@@ -1,0 +1,180 @@
+# Copyright (c) 2022 Christopher Berner
+# redb 4.4.0 InternalTableDefinition and TypeName data semantics.
+# MIT License retained in durable_audit_redb_xxh3_license.txt.
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 32 or read64(s, 0) != REQUEST:
+        return INVALID
+    op = read64(s, 8)
+    role = read64(s, 16)
+    n = read64(s, 24)
+    if n != length(s) - 32 or (op != 1 and op != 2):
+        return INVALID
+    if (op == 1 and role != 0) or (op == 2 and (role < 1 or role > 5)):
+        return INVALID
+    if length(o) < 32:
+        return CAPACITY
+    if n < 64:
+        return fatal(o)
+    kind = byte(s, 32)
+    if kind != 3 and kind != 4:
+        return fatal(o)
+    kn = read32(s, 92)
+    if kn == 0 or kn > n - 64 or kn == n - 64:
+        return fatal(o)
+    vn = n - 64 - kn
+    if typename(s, 96, kn) == 0 or typename(s, 96 + kn, vn) == 0:
+        return fatal(o)
+    if length(o) < 192 or n > length(o) - 192:
+        return CAPACITY
+    status = 0
+    if op == 2:
+        status = schema(s, role, kind, kn, vn)
+    fill_range(o, 0, 192, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, kind)
+    put(o, 24, read64(s, 33))
+    fields(s, o)
+    put(o, 120, 64)
+    put(o, 128, kn)
+    put(o, 136, 64 + kn)
+    put(o, 144, vn)
+    put(o, 152, n)
+    put(o, 160, role)
+    copy_range(o, s, 192, 32, n)
+    store(o, 201, get(o, 32))
+    if get(o, 32) == 0:
+        fill_range(o, 202, 32, 0)
+    else:
+        put(o, 202, get(o, 40))
+    store(o, 234, get(o, 72))
+    store(o, 239, get(o, 88))
+    if get(o, 72) == 0:
+        fill_range(o, 235, 4, 0)
+    if get(o, 88) == 0:
+        fill_range(o, 240, 4, 0)
+    return 192 + n
+
+def schema(s:readbuf, role:u64, kind:u64, kn:u64, vn:u64) -> u64:
+    if kind != 3:
+        return 1
+    if read32(s, 84) != 1:
+        return 2
+    if read32(s, 88) != 1:
+        return 3
+    kt = 1
+    vt = 1
+    expected_present = 0
+    expected_width = 0
+    if role == 5:
+        kt = 2
+    if role == 2:
+        vt = 3
+        expected_present = 1
+        expected_width = 1
+    if role == 4:
+        vt = 4
+        expected_present = 1
+        expected_width = 8
+    if type_match(s, 96, kn, kt) == 0 or type_match(s, 96 + kn, vn, vt) == 0:
+        return 4
+    if byte(s, 74) != 0:
+        return 5
+    present = 0
+    width = 0
+    if byte(s, 79) != 0:
+        present = 1
+        width = read32(s, 80)
+    if present != expected_present or width != expected_width:
+        return 6
+    return 0
+
+def fields(s:readbuf, o:mutbuf) -> u64:
+    if byte(s, 41) != 0:
+        put(o, 32, 1)
+        raw = read64(s, 42)
+        order = raw >> 59
+        page = (raw & (1048575 >> order)) | (((raw >> 20) & 1048575) << 20) | (order << 59)
+        put(o, 40, page)
+        put(o, 48, read64(s, 50))
+        put(o, 56, read64(s, 58))
+        put(o, 64, read64(s, 66))
+    if byte(s, 74) != 0:
+        put(o, 72, 1)
+        put(o, 80, read32(s, 75))
+    if byte(s, 79) != 0:
+        put(o, 88, 1)
+        put(o, 96, read32(s, 80))
+    put(o, 104, read32(s, 84))
+    put(o, 112, read32(s, 88))
+    return 0
+
+def fatal(o:mutbuf) -> u64:
+    fill_range(o, 0, 32, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 128)
+    return 32
+
+def typename(s:readbuf, at:u64, n:u64) -> u64:
+    if n == 0:
+        return 0
+    c = byte(s, at)
+    if c < 1 or c > 4:
+        return 0
+    i = 1
+    while i < n:
+        c = byte(s, at + i)
+        if c < 128:
+            i = i + 1
+        else:
+            count = 0
+            value = 0
+            minimum = 0
+            if c >= 194 and c <= 223:
+                count = 1
+                value = c & 31
+                minimum = 128
+            else:
+                if c >= 224 and c <= 239:
+                    count = 2
+                    value = c & 15
+                    minimum = 2048
+                else:
+                    if c >= 240 and c <= 244:
+                        count = 3
+                        value = c & 7
+                        minimum = 65536
+                    else:
+                        return 0
+            if count >= n - i:
+                return 0
+            j = 1
+            while j <= count:
+                next_byte = byte(s, at + i + j)
+                if next_byte < 128 or next_byte > 191:
+                    return 0
+                value = (value << 6) | (next_byte & 63)
+                j = j + 1
+            if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+                return 0
+            i = i + count + 1
+    return 1
+
+def type_match(s:readbuf, at:u64, n:u64, kind:u64) -> u64:
+    if byte(s, at) != 1:
+        return 0
+    if kind == 1:
+        if n == 6 and read32(s, at + 1) == BYTES_NAME4 and byte(s, at + 5) == 93:
+            return 1
+        return 0
+    if kind == 2:
+        if n == 5 and read32(s, at + 1) == STR_NAME4:
+            return 1
+        return 0
+    if kind == 3:
+        if n == 3 and byte(s, at + 1) == 117 and byte(s, at + 2) == 56:
+            return 1
+        return 0
+    if n == 4 and byte(s, at + 1) == 117 and byte(s, at + 2) == 54 and byte(s, at + 3) == 52:
+        return 1
+    return 0
