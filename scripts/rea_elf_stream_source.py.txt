@@ -1,0 +1,706 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Development author input; all report and error rendering executes as HIA.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 4096 or length(o) < 38:
+        return 4294967294
+    if get(w, 0) != MAGIC_STATE or get(w, 8) != 4 or length(i) != get(w, 56):
+        return 4294967295
+    if get(w, 16) == 6:
+        return 4294967294
+    if get(w, 16) > 5 or get(w, 304) < 4096 or get(w, 304) > length(w):
+        return 4294967295
+    if get(w, 752) > 1 or get(w, 760) == 0 or get(w, 760) > 3288334336:
+        return 4294967295
+    if get(w, 752) == 1 and get(w, 544) != 1:
+        return 4294967295
+    if get(w, 640) == 0:
+        if initialize(i, o, w) == 0:
+            return choose(get(w, 616) == 2, 4294967294, 4294967295)
+    if get(w, 640) != MAGIC_STREAM or get(w, 648) != 1:
+        return 4294967295
+    put(w, 784, 32)
+    while get(w, 680) != 0 and get(w, 784) < length(o):
+        pointer = get(w, 680)
+        if pointer < get(w, 304) or pointer > get(w, 712) or get(w, 712) - pointer < 48:
+            return 4294967295
+        amount = get(w, pointer + 32)
+        position = get(w, 688)
+        if position > amount:
+            return 4294967295
+        advanced = stream_span(i, o, w, pointer, position)
+        position = position + advanced
+        put(w, 688, position)
+        if position == amount:
+            put(w, 680, get(w, pointer))
+            put(w, 688, 0)
+        elif advanced == 0:
+            return reply(o, w)
+    return reply(o, w)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def emit(o:mutbuf, w:mutbuf, value:u64) -> u64:
+    return word(o, w, value, 1)
+
+def word(o:mutbuf, w:mutbuf, value:u64, count:u64) -> u64:
+    if get(w, 616) != 0:
+        return 0
+    if get(w, 728) == 0:
+        if append_record(w, 0, 1, 0, 0) == 0:
+            return 0
+        put(w, 728, get(w, 664))
+        put(w, get(w, 728) + 24, get(w, 672))
+        put(w, 736, 0)
+    at = get(w, 672)
+    if at > length(w) or count > length(w) - at:
+        put(w, 616, 2)
+        return 0
+    index = 0
+    while index < count:
+        store(w, at + index, (value >> (index * 8)) & 255)
+        index = index + 1
+    put(w, 672, at + count)
+    put(w, 736, get(w, 736) + count)
+    return 0
+
+def number128(o:mutbuf, w:mutbuf, low:u64, high:u64) -> u64:
+    count = 0
+    while low != 0 or high != 0:
+        remainder = high % 10
+        high = high // 10
+        upper = (remainder << 32) | (low >> 32)
+        upper_quotient = upper // 10
+        lower = ((upper % 10) << 32) | (low & 4294967295)
+        store(w, 3072 + count, 48 + lower % 10)
+        count = count + 1
+        low = (upper_quotient << 32) | (lower // 10)
+    if count == 0:
+        emit(o, w, 48)
+    while count != 0:
+        count = count - 1
+        emit(o, w, byte(w, 3072 + count))
+    return 0
+
+def number(o:mutbuf, w:mutbuf, value:u64) -> u64:
+    return number128(o, w, value, 0)
+
+def source_byte(i:readbuf, w:mutbuf, space:u64, at:u64) -> u64:
+    if space == 0:
+        return byte(i, at)
+    return byte(w, at)
+
+def hex_digit(value:u64) -> u64:
+    return choose(value < 10, 48 + value, 87 + value)
+
+def escape_byte(o:mutbuf, w:mutbuf, value:u64, latin:u64) -> u64:
+    if value == 34 or value == 92:
+        emit(o, w, 92)
+        emit(o, w, value)
+    else:
+        if value < 32:
+            emit(o, w, 92)
+            short = 0
+            if value == 8:
+                short = 98
+            if value == 9:
+                short = 116
+            if value == 10:
+                short = 110
+            if value == 12:
+                short = 102
+            if value == 13:
+                short = 114
+            if short != 0:
+                emit(o, w, short)
+            else:
+                emit(o, w, 117)
+                emit(o, w, 48)
+                emit(o, w, 48)
+                emit(o, w, hex_digit(value >> 4))
+                emit(o, w, hex_digit(value & 15))
+        else:
+            if latin != 0 and value >= 128:
+                emit(o, w, 192 | (value >> 6))
+                emit(o, w, 128 | (value & 63))
+            else:
+                emit(o, w, value)
+    return 0
+
+def escaped_range(i:readbuf, o:mutbuf, w:mutbuf, space:u64, offset:u64, amount:u64, latin:u64) -> u64:
+    return source_span(i, w, 2 + choose(latin != 0, 1, 0), space, offset, amount)
+
+def quoted_range(i:readbuf, o:mutbuf, w:mutbuf, space:u64, offset:u64, amount:u64, latin:u64) -> u64:
+    emit(o, w, 34)
+    escaped_range(i, o, w, space, offset, amount, latin)
+    emit(o, w, 34)
+    return 0
+
+def hex_range(i:readbuf, o:mutbuf, w:mutbuf, space:u64, offset:u64, amount:u64) -> u64:
+    emit(o, w, 34)
+    source_span(i, w, 4, space, offset, amount)
+    emit(o, w, 34)
+    return 0
+
+def location(o:mutbuf, w:mutbuf, offset:u64, amount:u64) -> u64:
+    literal(o, w, L_RANGE)
+    number(o, w, offset)
+    literal(o, w, L_BYTES)
+    number(o, w, amount)
+    emit(o, w, 125)
+    return 0
+
+def table_kind(o:mutbuf, w:mutbuf, kind:u64) -> u64:
+    return literal(o, w, choose(kind == 0, L_PROGRAM, L_SECTION))
+
+def object_type(o:mutbuf, w:mutbuf, kind:u64) -> u64:
+    if kind == 1:
+        return literal(o, w, L_RELOCATABLE)
+    if kind == 2:
+        return literal(o, w, L_EXECUTABLE)
+    if kind == 3:
+        return literal(o, w, L_SHARED)
+    if kind == 4:
+        return literal(o, w, L_CORE)
+    return literal(o, w, L_UNKNOWN)
+
+def gnu_type(o:mutbuf, w:mutbuf, kind:u64) -> u64:
+    if kind == 1:
+        return literal(o, w, L_GNU_ABI)
+    if kind == 2:
+        return literal(o, w, L_GNU_HWCAP)
+    if kind == 3:
+        return literal(o, w, L_GNU_BUILD)
+    if kind == 4:
+        return literal(o, w, L_GNU_GOLD)
+    if kind == 5:
+        return literal(o, w, L_GNU_PROPERTY)
+    return literal(o, w, L_UNKNOWN)
+
+def operating_system(o:mutbuf, w:mutbuf, kind:u64) -> u64:
+    if kind == 0:
+        return literal(o, w, L_LINUX)
+    if kind == 1:
+        return literal(o, w, L_HURD)
+    if kind == 2:
+        return literal(o, w, L_SOLARIS)
+    if kind == 3:
+        return literal(o, w, L_FREEBSD)
+    if kind == 4:
+        return literal(o, w, L_NETBSD)
+    if kind == 5:
+        return literal(o, w, L_SYLLABLE)
+    if kind == 6:
+        return literal(o, w, L_NACL)
+    return literal(o, w, L_NULL)
+
+def render(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if get(w, 16) == 0:
+        literal(o, w, choose(get(w, 752) == 0, L_OK, L_WORKER_REPORT))
+        if get(w, 544) == 2:
+            render_decoded_names(i, o, w)
+        else:
+            render_report(i, o, w)
+        emit(o, w, 125)
+        return 0
+    if get(w, 752) == 1:
+        return render_worker_failure(i, o, w)
+    return render_failure(i, o, w)
+
+def render_failure(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    kind = get(w, 16)
+    literal(o, w, L_ERROR)
+    if kind == 1 or kind == 2:
+        literal(o, w, choose(kind == 1, L_FORMAT, L_UNSUPPORTED))
+        literal(o, w, L_MSG)
+        message(i, o, w)
+        emit(o, w, 34)
+    else:
+        if kind == 3 or kind == 4:
+            literal(o, w, choose(kind == 3, L_ENTRY_BUDGET, L_TEXT_BUDGET))
+            literal(o, w, choose(kind == 3, L_MAX_ENTRIES, L_LIMIT_BYTES))
+            number(o, w, get(w, 32))
+        else:
+            if kind == 5:
+                literal(o, w, L_NAMES_BUDGET)
+                literal(o, w, L_REQUIRED)
+                number128(o, w, get(w, 32), get(w, 40))
+                literal(o, w, L_MAX_FILE)
+                number(o, w, get(w, 48))
+            else:
+                put(w, 616, 1)
+    literal(o, w, L_DISPLAY)
+    message(i, o, w)
+    emit(o, w, 34)
+    emit(o, w, 125)
+    return 0
+
+def message(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    kind = get(w, 16)
+    code = get(w, 24)
+    if kind == 1:
+        if code == 6:
+            literal(o, w, E6A)
+            number(o, w, get(w, 32))
+            literal(o, w, E6B)
+            number(o, w, get(w, 40))
+            literal(o, w, E6C)
+            return number(o, w, get(w, 48))
+        if code == 10:
+            literal(o, w, E10A)
+            number(o, w, get(w, 32))
+            literal(o, w, E10B)
+            number(o, w, get(w, 40))
+            return literal(o, w, E10C)
+        if code == 100:
+            literal(o, w, E100)
+            return escaped_range(i, o, w, 1, get(w, 32), get(w, 40), 0)
+        return fixed_error(o, w, code)
+    if kind == 2:
+        if code == 1:
+            return literal(o, w, EU1)
+        if code == 2:
+            return literal(o, w, EU2)
+    if kind == 3:
+        literal(o, w, EB3A)
+        number(o, w, get(w, 32))
+        return literal(o, w, EB3B)
+    if kind == 4:
+        literal(o, w, EB4A)
+        number(o, w, get(w, 32))
+        return literal(o, w, EB4B)
+    if kind == 5:
+        literal(o, w, EB5A)
+        number128(o, w, get(w, 32), get(w, 40))
+        literal(o, w, EB5B)
+        number(o, w, get(w, 48))
+        return literal(o, w, EB5C)
+    put(w, 616, 1)
+    return 0
+
+def render_report(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    literal(o, w, L_REPORT)
+    quoted_range(i, o, w, 0, get(w, 80), get(w, 88), 0)
+    literal(o, w, L_SHA)
+    quoted_range(i, o, w, 0, get(w, 96), get(w, 104), 0)
+    literal(o, w, L_BYTES)
+    number(o, w, get(w, 112))
+    literal(o, w, L_FORMAT_KEY)
+    literal(o, w, choose(get(w, 136) == 0, L_ELF32, L_ELF64))
+    literal(o, w, L_BYTE_ORDER)
+    literal(o, w, choose(get(w, 144) == 0, L_BIG, L_LITTLE))
+    literal(o, w, L_MACHINE)
+    number(o, w, get(w, 160))
+    literal(o, w, L_TYPE)
+    number(o, w, get(w, 168))
+    literal(o, w, L_TYPE_NAME)
+    object_type(o, w, get(w, 168))
+    literal(o, w, L_TABLES)
+    render_tables(i, o, w)
+    literal(o, w, L_ENTRIES)
+    render_entries(i, o, w)
+    literal(o, w, L_COVERAGE)
+    number(o, w, get(w, 328))
+    literal(o, w, L_EXAMINED)
+    number(o, w, get(w, 360))
+    literal(o, w, L_LIMITATIONS)
+    render_limitations(o, w)
+    emit(o, w, 93)
+    emit(o, w, 125)
+    return 0
+
+def valid_record(w:mutbuf, pointer:u64, size:u64) -> u64:
+    if pointer < 4096 or pointer > get(w, 304) or size > get(w, 304) - pointer:
+        put(w, 616, 1)
+        return 0
+    return 1
+
+def render_tables(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    pointer = get(w, 312)
+    index = 0
+    count = get(w, 328)
+    if count > get(w, 304) // 72:
+        put(w, 616, 1)
+        return 0
+    while index < count:
+        if valid_record(w, pointer, 72) == 0:
+            return 0
+        if index != 0:
+            emit(o, w, 44)
+        render_table(i, o, w, pointer)
+        pointer = get(w, pointer)
+        index = index + 1
+    if pointer != 0:
+        put(w, 616, 1)
+    return 0
+
+def render_table(i:readbuf, o:mutbuf, w:mutbuf, pointer:u64) -> u64:
+    literal(o, w, L_TABLE)
+    table_kind(o, w, get(w, pointer + 16))
+    literal(o, w, L_INDEX)
+    number(o, w, get(w, pointer + 8))
+    literal(o, w, L_NAME)
+    if get(w, pointer + 48) == 0:
+        literal(o, w, L_NULL)
+    else:
+        quoted_range(i, o, w, get(w, pointer + 48) - 1, get(w, pointer + 56), get(w, pointer + 64), 1)
+    literal(o, w, L_LOCATION)
+    location(o, w, get(w, pointer + 24), get(w, pointer + 32))
+    literal(o, w, L_ALIGNMENT)
+    number(o, w, get(w, pointer + 40))
+    emit(o, w, 125)
+    return 0
+
+def render_entries(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    pointer = get(w, 336)
+    index = 0
+    count = get(w, 352)
+    if count > get(w, 304) // 208:
+        put(w, 616, 1)
+        return 0
+    while index < count:
+        if valid_record(w, pointer, 208) == 0:
+            return 0
+        if index != 0:
+            emit(o, w, 44)
+        render_entry(i, o, w, pointer)
+        pointer = get(w, pointer)
+        index = index + 1
+    if pointer != 0:
+        put(w, 616, 1)
+    return 0
+
+def render_entry(i:readbuf, o:mutbuf, w:mutbuf, pointer:u64) -> u64:
+    literal(o, w, L_ENTRY)
+    number(o, w, get(w, pointer + 8))
+    literal(o, w, L_TABLE_KIND)
+    table_kind(o, w, get(w, pointer + 16))
+    literal(o, w, L_TABLE_INDEX)
+    number(o, w, get(w, pointer + 24))
+    literal(o, w, L_LOCATION)
+    location(o, w, get(w, pointer + 32), get(w, pointer + 40))
+    literal(o, w, L_NAMESZ)
+    number(o, w, get(w, pointer + 48))
+    literal(o, w, L_DESCSZ)
+    number(o, w, get(w, pointer + 56))
+    literal(o, w, L_TYPE)
+    number(o, w, get(w, pointer + 64))
+    literal(o, w, L_TYPE_NAME)
+    if get(w, pointer + 128) != 0:
+        gnu_type(o, w, get(w, pointer + 64))
+    else:
+        literal(o, w, L_UNKNOWN)
+    literal(o, w, L_OWNER)
+    quoted_range(i, o, w, 0, get(w, 64) + get(w, pointer + 72), get(w, pointer + 80), 1)
+    literal(o, w, L_OWNER_HEX)
+    hex_range(i, o, w, 0, get(w, 64) + get(w, pointer + 72), get(w, pointer + 48))
+    literal(o, w, L_DESCRIPTOR)
+    location(o, w, get(w, pointer + 88), get(w, pointer + 56))
+    literal(o, w, L_BYTES)
+    number(o, w, get(w, pointer + 56))
+    literal(o, w, L_SHA)
+    hex_range(i, o, w, 1, pointer + 96, 32)
+    literal(o, w, L_HEX)
+    if get(w, pointer + 56) <= 64:
+        hex_range(i, o, w, 0, get(w, 64) + get(w, pointer + 88), get(w, pointer + 56))
+    else:
+        literal(o, w, L_NULL)
+    literal(o, w, L_GNU)
+    render_gnu(i, o, w, pointer)
+    emit(o, w, 125)
+    return 0
+
+def render_gnu(i:readbuf, o:mutbuf, w:mutbuf, pointer:u64) -> u64:
+    flags = get(w, pointer + 128)
+    if flags == 0:
+        return literal(o, w, L_NULL)
+    literal(o, w, L_GNU_OBJECT)
+    if flags & 2 != 0:
+        hex_range(i, o, w, 0, get(w, 64) + get(w, pointer + 88), get(w, pointer + 56))
+    else:
+        literal(o, w, L_NULL)
+    literal(o, w, L_ABI)
+    if flags & 4 != 0:
+        literal(o, w, L_OS)
+        number(o, w, get(w, pointer + 136))
+        literal(o, w, L_OS_NAME)
+        operating_system(o, w, get(w, pointer + 136))
+        literal(o, w, L_MAJOR)
+        number(o, w, get(w, pointer + 144))
+        literal(o, w, L_MINOR)
+        number(o, w, get(w, pointer + 152))
+        literal(o, w, L_SUBMINOR)
+        number(o, w, get(w, pointer + 160))
+        emit(o, w, 125)
+    else:
+        literal(o, w, L_NULL)
+    literal(o, w, L_GOLD)
+    if flags & 8 != 0:
+        quoted_range(i, o, w, 0, get(w, 64) + get(w, pointer + 88), get(w, pointer + 168), 1)
+    else:
+        literal(o, w, L_NULL)
+    emit(o, w, 125)
+    return 0
+
+def render_limitations(o:mutbuf, w:mutbuf) -> u64:
+    if get(w, 328) == 0:
+        literal(o, w, L_ABSENT)
+        emit(o, w, 44)
+        literal(o, w, L_EXAMINATION)
+    else:
+        literal(o, w, L_EXAMINATION)
+        emit(o, w, 44)
+        literal(o, w, L_DUPLICATE)
+    if get(w, 504) > 4:
+        put(w, 616, 1)
+        return 0
+    index = 0
+    while index < get(w, 504):
+        code = (get(w, 496) >> (index * 8)) & 255
+        emit(o, w, 44)
+        if code == 1:
+            literal(o, w, L_NAMES_MISSING)
+        else:
+            if code == 2:
+                literal(o, w, L_NAMES_OUTSIDE)
+            else:
+                if code == 3:
+                    literal(o, w, L_NAMES_UNTERMINATED)
+                else:
+                    if code == 4:
+                        literal(o, w, L_COMPRESSION_PREFIX)
+                        number(o, w, get(w, 296))
+                        literal(o, w, L_COMPRESSION_SUFFIX)
+                    else:
+                        put(w, 616, 1)
+        index = index + 1
+    return 0
+
+def fixed_error(o:mutbuf, w:mutbuf, code:u64) -> u64:
+    if code == 1:
+        return literal(o, w, E1)
+    if code == 2:
+        return literal(o, w, E2)
+    if code == 3:
+        return literal(o, w, E3)
+    if code == 4:
+        return literal(o, w, E4)
+    if code == 5:
+        return literal(o, w, E5)
+    if code == 7:
+        return literal(o, w, E7)
+    if code == 8:
+        return literal(o, w, E8)
+    if code == 9:
+        return literal(o, w, E9)
+    if code == 11:
+        return literal(o, w, E11)
+    if code == 12:
+        return literal(o, w, E12)
+    if code == 13:
+        return literal(o, w, E13)
+    if code == 14:
+        return literal(o, w, E14)
+    if code == 15:
+        return literal(o, w, E15)
+    if code == 16:
+        return literal(o, w, E16)
+    if code == 17:
+        return literal(o, w, E17)
+    if code == 18:
+        return literal(o, w, E18)
+    if code == 19:
+        return literal(o, w, E19)
+    if code == 20:
+        return literal(o, w, E20)
+    if code == 21:
+        return literal(o, w, E21)
+    put(w, 616, 1)
+    return 0
+
+def render_decoded_names(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if get(w, 264) == 2:
+        literal(o, w, L_AVAILABLE_HEX)
+        hex_range(i, o, w, 1, get(w, 272), get(w, 280))
+    else:
+        literal(o, w, L_UNSUPPORTED_KIND)
+        number(o, w, get(w, 296))
+    emit(o, w, 125)
+    return 0
+
+def initialize(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    fill_range(w, 640, 112, 0)
+    put(w, 616, 0)
+    put(w, 640, MAGIC_STREAM)
+    put(w, 648, 1)
+    put(w, 672, (get(w, 304) + 7) & 18446744073709551608)
+    put(w, 720, get(w, 760))
+    render(i, o, w)
+    if get(w, 752) == 1:
+        emit(o, w, 10)
+    flush_literal(w)
+    if get(w, 616) != 0:
+        return 0
+    put(w, 712, get(w, 672))
+    put(w, 680, get(w, 656))
+    return 1
+
+def append_record(w:mutbuf, kind:u64, space:u64, offset:u64, amount:u64) -> u64:
+    if get(w, 616) != 0:
+        return 0
+    at = get(w, 672)
+    if at > length(w) or length(w) - at < 48:
+        put(w, 616, 2)
+        return 0
+    put(w, at, 0)
+    put(w, at + 8, kind)
+    put(w, at + 16, space)
+    put(w, at + 24, offset)
+    put(w, at + 32, amount)
+    put(w, at + 40, 0)
+    if get(w, 664) == 0:
+        put(w, 656, at)
+    else:
+        put(w, get(w, 664), at)
+    put(w, 664, at)
+    put(w, 672, at + 48)
+    put(w, 704, get(w, 704) + 1)
+    return 1
+
+def flush_literal(w:mutbuf) -> u64:
+    if get(w, 728) != 0:
+        put(w, get(w, 728) + 32, get(w, 736))
+        next = (get(w, 672) + 7) & 18446744073709551608
+        if next > length(w):
+            put(w, 616, 2)
+            return 0
+        put(w, 672, next)
+        put(w, 728, 0)
+        put(w, 736, 0)
+    return 1
+
+def source_span(i:readbuf, w:mutbuf, kind:u64, space:u64, offset:u64, amount:u64) -> u64:
+    if get(w, 616) != 0 or amount == 0:
+        return 0
+    bound = choose(space == 0, length(i), get(w, 304))
+    if space > 1 or offset > bound or amount > bound - offset:
+        put(w, 616, 1)
+        return 0
+    if flush_literal(w) == 0:
+        return 0
+    return append_record(w, kind, space, offset, amount)
+
+def stream_span(i:readbuf, o:mutbuf, w:mutbuf, pointer:u64, position:u64) -> u64:
+    kind = get(w, pointer + 8)
+    space = get(w, pointer + 16)
+    offset = get(w, pointer + 24)
+    amount = get(w, pointer + 32)
+    start = position
+    at = get(w, 784)
+    if kind == 0 or kind == 1:
+        take = choose(amount - position < length(o) - at, amount - position, length(o) - at)
+        if space == 0:
+            copy_range(o, i, at, offset + position, take)
+        else:
+            copy_range(o, w, at, offset + position, take)
+        put(w, 784, at + take)
+        return take
+    while position < amount:
+        value = source_byte(i, w, space, offset + position)
+        required = 1
+        short = 0
+        if kind == 4:
+            required = 2
+        elif value == 34 or value == 92:
+            required = 2
+        elif value < 32:
+            if value == 8:
+                short = 98
+            elif value == 9:
+                short = 116
+            elif value == 10:
+                short = 110
+            elif value == 12:
+                short = 102
+            elif value == 13:
+                short = 114
+            required = choose(short != 0, 2, 6)
+        elif kind == 3 and value >= 128:
+            required = 2
+        if required > length(o) - at:
+            put(w, 784, at)
+            return position - start
+        if kind == 4:
+            store(o, at, hex_digit(value >> 4))
+            store(o, at + 1, hex_digit(value & 15))
+        elif value == 34 or value == 92:
+            store(o, at, 92)
+            store(o, at + 1, value)
+        elif value < 32:
+            store(o, at, 92)
+            if short != 0:
+                store(o, at + 1, short)
+            else:
+                store(o, at + 1, 117)
+                store(o, at + 2, 48)
+                store(o, at + 3, 48)
+                store(o, at + 4, hex_digit(value >> 4))
+                store(o, at + 5, hex_digit(value & 15))
+        elif kind == 3 and value >= 128:
+            store(o, at, 192 | (value >> 6))
+            store(o, at + 1, 128 | (value & 63))
+        else:
+            store(o, at, value)
+        at = at + required
+        position = position + 1
+    put(w, 784, at)
+    return position - start
+
+def reply(o:mutbuf, w:mutbuf) -> u64:
+    amount = get(w, 784) - 32
+    if amount > get(w, 720) - get(w, 696):
+        return 4294967293
+    put(w, 696, get(w, 696) + amount)
+    put(o, 0, MAGIC_RESPONSE)
+    put(o, 8, choose(get(w, 680) == 0, 1, 0))
+    put(o, 16, amount)
+    put(o, 24, get(w, 696))
+    return 32 + amount
+
+def render_worker_failure(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    kind = get(w, 16)
+    literal(o, w, L_WORKER_FAILURE)
+    if kind == 1 or kind == 2:
+        literal(o, w, choose(kind == 1, L_FORMAT, L_UNSUPPORTED))
+    elif kind == 3 or kind == 4:
+        literal(o, w, choose(kind == 3, L_ENTRY_BUDGET, L_TEXT_BUDGET))
+        literal(o, w, choose(kind == 3, L_MAX_ENTRIES, L_LIMIT_BYTES))
+        number(o, w, get(w, 32))
+    elif kind == 5:
+        literal(o, w, L_NAMES_BUDGET)
+        literal(o, w, L_REQUIRED)
+        number128(o, w, get(w, 32), get(w, 40))
+        literal(o, w, L_MAX_FILE)
+        number(o, w, get(w, 48))
+    else:
+        put(w, 616, 1)
+    literal(o, w, L_MSG)
+    message(i, o, w)
+    emit(o, w, 34)
+    emit(o, w, 125)
+    emit(o, w, 125)
+    return 0
