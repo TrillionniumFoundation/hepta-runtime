@@ -337,4 +337,53 @@ def main():
     return historical_main()
 
 
+# An additional source projection has its own receipt and exact preimages.
+# Keep every earlier materializer function unchanged and independently callable.
+verify_original_materialized=verify_materialized
+original_materializer_main=main
+RECIPE_READER_SHA256="a9260530b982fa90237512d394813729f8b7d68a43a633035a22f7e01bb2ad26"
+
+def load_recipe_reader(root):
+    import types
+    path=PREFIX/"recipe_projection.py"
+    raw=read(root,path)
+    if SHA(raw)!=RECIPE_READER_SHA256:
+        raise ValueError("original recipe reader implementation changed")
+    module=types.ModuleType("historical_recipe_projection")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module,types.SimpleNamespace(**globals())
+
+def verify_materialized_with_recipes(root):
+    if (root/"HISTORICAL_RECIPE_SOURCE.json").exists():
+        module,reader=load_recipe_reader(root)
+        return module.verify(root,reader)
+    return verify_original_materialized(root)
+
+def materializer_with_original_recipes():
+    import contextlib,io
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--check-only",action="store_true")
+    args=parser.parse_args()
+    source=args.source.resolve(strict=True)
+    digest=SHA(read(source,"native/runtime_mcp_sources.json"))
+    if digest not in {"2e02569c77e019ae707719680e3d17dd05955fa3a2e2e25024bcb26b955a11ae",
+                      "290e1881098799cf3d9897b48b5ff386df4cda50e3375a504795cd0f35634c86"}:
+        return original_materializer_main()
+    module,reader=load_recipe_reader(source)
+    module.authority(source,reader)
+    captured=io.StringIO()
+    with contextlib.redirect_stdout(captured):original_materializer_main()
+    result=json.loads(captured.getvalue())
+    if args.check_only:
+        result["original_recipe_authority_admitted"]=module.PROFILE_PIN
+    else:
+        result["original_recipe_projection"]=module.project(args.output.absolute(),reader)
+    print(json.dumps(result,sort_keys=True))
+
+verify_materialized=verify_materialized_with_recipes
+main=materializer_with_original_recipes
+
 if __name__=="__main__":main()

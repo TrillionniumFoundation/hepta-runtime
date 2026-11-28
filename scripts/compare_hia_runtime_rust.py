@@ -84,9 +84,10 @@ import hia_native_bellman_commitment_qualification as bellman_commitment_qualifi
 import hia_native_local_create_pipeline as local_create_qualification
 import hia_native_local_create_spec_qualification as local_create_spec_qualification
 import hia_native_text_editor_params_qualification as text_editor_params_qualification
-from hia_native_batch_plan_qualification import (FOLDER as BATCH_PLAN_FOLDER,
-                                                ORIGINALS as BATCH_PLAN_ORIGINALS,
-                                                REFERENCE_ROWS as BATCH_PLAN_ROWS)
+import hia_native_batch_recipe as batch_recipe
+BATCH_PLAN_FOLDER = batch_recipe.value("plan", "FOLDER")
+BATCH_PLAN_ORIGINALS = batch_recipe.value("plan", "ORIGINALS")
+BATCH_PLAN_ROWS = batch_recipe.value("plan", "REFERENCE_ROWS")
 from hia_native_scope_os_qualification import (FOLDER as SCOPE_OS_FOLDER, PAIRED_RECEIPT as SCOPE_OS_PAIRED_RECEIPT,
                                               exact_profile as scope_os_profile, paired_evidence as scope_os_paired_evidence)
 
@@ -1271,6 +1272,7 @@ def batch_replay_stream_identity(path: Path, maximum: int) -> tuple[int, str]:
 
 
 def compare_batch_plan(output: Path, report: dict, rustc: Path) -> dict:
+    batch_root = batch_recipe.root()
     evidence = batch_plan_evidence(output, report)
     if evidence != report.get("batch_plan_evidence"):
         raise ValueError("batch native source, complete streams or actual artifacts changed before original replay")
@@ -1294,15 +1296,15 @@ def compare_batch_plan(output: Path, report: dict, rustc: Path) -> dict:
     env = qualification_env()
     compiled = record_check(output, report, name="batch-plan-rust-compile",
         command=[sys.executable, "-I", "-B", "-c", build_program,
-                 str(ROOT), str(build_dir), str(cargo), str(rustc)], env=env, timeout=180)
+                 str(batch_root), str(build_dir), str(cargo), str(rustc)], env=env, timeout=180)
     build = json.loads(compiled.stdout)
     source_map = {name: row["sha256"] for name, row in BATCH_PLAN_ORIGINALS.items()}
-    source_map.update({name: sha(ROOT / name) for name in (
+    source_map.update({name: sha(batch_root / name) for name in (
         "tests/hia_native/oracle_batch_plan.rs", "tests/hia_native/batch_plan_oracle/Cargo.toml",
         "tests/hia_native/batch_plan_oracle/Cargo.lock")})
     binary = build_dir / "target/release/hia-batch-plan-reference"
     expected_command = [str(cargo), "build", "--release", "--locked", "--manifest-path",
-                        str(ROOT / "tests/hia_native/batch_plan_oracle/Cargo.toml")]
+                        str(batch_root / "tests/hia_native/batch_plan_oracle/Cargo.toml")]
     if (compiled.stderr or build.get("schema") != "hepta.runtime.batch-plan.original-build.v1"
             or build.get("status") != "PASS" or build.get("exit_code") != 0
             or build.get("timed_out") is not False or build.get("command") != expected_command
@@ -1315,8 +1317,8 @@ def compare_batch_plan(output: Path, report: dict, rustc: Path) -> dict:
         raise ValueError("batch actual locked Cargo compilation receipt differs")
     replay = folder / "original-replay"
     row = record_check(output, report, name="batch-plan-rust-compare",
-        command=[sys.executable, "-I", "-B", str(ROOT / "tests/hia_native/compare_batch_plan_original.py"),
-                 "--source-root", str(ROOT), "--runtime", str(ROOT), "--corpus", str(folder),
+        command=[sys.executable, "-I", "-B", str(batch_root / "tests/hia_native/compare_batch_plan_original.py"),
+                 "--source-root", str(batch_root), "--runtime", str(batch_root), "--corpus", str(folder),
                  "--output", str(replay), "--binary", str(binary),
                  "--build-receipt", str(build_dir / "build.json")], env=env, timeout=180)
     observed = json.loads(row.stdout)
@@ -1357,14 +1359,15 @@ def compare_batch_plan(output: Path, report: dict, rustc: Path) -> dict:
 
 
 def compare_batch_apply(output: Path, report: dict, rustc: Path) -> dict:
-    import hia_native_batch_apply_qualification as q
+    q = batch_recipe.apply_qualification
+    batch_root = batch_recipe.root()
     evidence = batch_apply_evidence(output, report)
     if evidence != report.get("batch_apply_evidence"):
         raise ValueError("batch application native evidence changed before original replay")
     project = output / "batch-apply-rust-reference"
     folder = output / "batch-apply"
     q.prepare_original_reference(project, evidence["native_evidence"], folder / "corpus", folder / "artifacts",
-                                 source_root=ROOT)
+                                 source_root=batch_root, reference_root=batch_root)
     command = [sys.executable, "-I", "-B", str(project / "driver.py"), "--manifest", str(project / "input.json"),
                "--rustc", str(rustc), "--output", str(project / "replay")]
     record_check(output, report, name="batch-apply-rust-compare", command=command, timeout=180,
@@ -1374,7 +1377,7 @@ def compare_batch_apply(output: Path, report: dict, rustc: Path) -> dict:
             or (output / "batch-apply-rust-compare.stderr").read_bytes() != b""
             or check["command"] != command or check["timeout_seconds"] != 180):
         raise ValueError("batch application original driver differs from its actual process")
-    result = q.original_comparison_evidence(project, source_root=ROOT)
+    result = q.original_comparison_evidence(project, source_root=batch_root)
     if batch_apply_evidence(output, report) != evidence:
         raise ValueError("batch application native evidence changed during original replay")
     return {**result, "original_stdout_sha256": check["stdout_sha256"],
