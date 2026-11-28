@@ -1,0 +1,393 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 32 or read64(s, 0) != REQUEST:
+        return INVALID
+    operation = read64(s, 8)
+    if operation < 1 or operation > 5 or read64(s, 16) != length(s) - 32 or read64(s, 24) != 0:
+        return INVALID
+    if length(w) < 16384 or length(o) < 32:
+        return CAPACITY
+    fill_range(w, 0, 1024, 0)
+    if operation == 5:
+        if length(s) != 104:
+            return failure(o, 8)
+        decode_stamp(s, 32, w)
+        if length(o) < 112:
+            return CAPACITY
+        fill_range(o, 0, 112, 0)
+        put(o, 0, RESPONSE)
+        i = 0
+        while i < 10:
+            put(o, 32 + 8 * i, get(w, 512 + 8 * i))
+            i = i + 1
+        return 112
+    is_compact = 0
+    if length(s) >= 36:
+        if byte(s, 32) == 72 and byte(s, 33) == 65 and byte(s, 34) == 82 and byte(s, 35) == 49:
+            is_compact = 1
+    if operation == 2 or (operation == 4 and is_compact == 1):
+        diagnostic = compact(s, 32, length(s) - 32, w)
+        if diagnostic != 0:
+            return failure(o, diagnostic)
+        return emit_compact(s, o, w)
+    end = parse_entry(s, w, whitespace(s, 32))
+    if end >= CAPACITY:
+        return failure(o, 5)
+    if whitespace(s, end) != length(s):
+        return failure(o, 5)
+    if operation == 3:
+        if valid_tool(s, w) == 0:
+            return failure(o, 6)
+        if valid_identifier(s, w, 0) == 0 or valid_identifier(s, w, 1) == 0:
+            return failure(o, 7)
+        return encode(s, o, w)
+    return emit_json(s, o, w)
+
+def failure(o:mutbuf, diagnostic:u64) -> u64:
+    fill_range(o, 0, 32, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, diagnostic)
+    return 32
+
+def parse_entry(s:readbuf, w:mutbuf, at:u64) -> u64:
+    if at >= length(s):
+        return INVALID
+    if byte(s, at) == 91:
+        at = parse_record(s, w, whitespace(s, at + 1))
+        if at >= CAPACITY:
+            return at
+        at = whitespace(s, at)
+        if at >= length(s) or byte(s, at) != 44:
+            return INVALID
+        at = parse_stamp(s, w, whitespace(s, at + 1))
+        if at >= CAPACITY:
+            return at
+        at = whitespace(s, at)
+        if at >= length(s) or byte(s, at) != 93:
+            return INVALID
+        return at + 1
+    if byte(s, at) != 123:
+        return INVALID
+    at = whitespace(s, at + 1)
+    mask = 0
+    running = 1
+    while running == 1:
+        if at >= length(s) or byte(s, at) != 34:
+            return INVALID
+        end = string_info(s, w, at)
+        if end >= CAPACITY:
+            return end
+        field = identify_name(s, at + 1, get(w, 24), 1, 2)
+        if field == 0:
+            return INVALID
+        flag = 1 << (field - 1)
+        if (mask & flag) != 0:
+            return INVALID
+        mask = mask | flag
+        at = whitespace(s, end)
+        if at >= length(s) or byte(s, at) != 58:
+            return INVALID
+        at = whitespace(s, at + 1)
+        if field == 1:
+            at = parse_record(s, w, at)
+        else:
+            at = parse_stamp(s, w, at)
+        if at >= CAPACITY:
+            return at
+        at = whitespace(s, at)
+        if at >= length(s):
+            return INVALID
+        if byte(s, at) == 125:
+            if mask != 3:
+                return INVALID
+            return at + 1
+        if byte(s, at) != 44:
+            return INVALID
+        at = whitespace(s, at + 1)
+    return INVALID
+
+def parse_stamp(s:readbuf, w:mutbuf, at:u64) -> u64:
+    if at >= length(s):
+        return INVALID
+    if byte(s, at) == 91:
+        at = whitespace(s, at + 1)
+        field = 3
+        while field <= 10:
+            at = stamp_field(s, w, at, field)
+            if at >= CAPACITY:
+                return at
+            at = whitespace(s, at)
+            if at >= length(s):
+                return INVALID
+            if field == 10:
+                if byte(s, at) != 93:
+                    return INVALID
+                return at + 1
+            if byte(s, at) != 44:
+                return INVALID
+            at = whitespace(s, at + 1)
+            field = field + 1
+        return INVALID
+    if byte(s, at) != 123:
+        return INVALID
+    at = whitespace(s, at + 1)
+    mask = 0
+    running = 1
+    while running == 1:
+        if at >= length(s) or byte(s, at) != 34:
+            return INVALID
+        end = string_info(s, w, at)
+        if end >= CAPACITY:
+            return end
+        field = identify_name(s, at + 1, get(w, 24), 3, 10)
+        if field == 0:
+            return INVALID
+        flag = 1 << (field - 3)
+        if (mask & flag) != 0:
+            return INVALID
+        mask = mask | flag
+        at = whitespace(s, end)
+        if at >= length(s) or byte(s, at) != 58:
+            return INVALID
+        at = stamp_field(s, w, whitespace(s, at + 1), field)
+        if at >= CAPACITY:
+            return at
+        at = whitespace(s, at)
+        if at >= length(s):
+            return INVALID
+        if byte(s, at) == 125:
+            if mask != 255:
+                return INVALID
+            return at + 1
+        if byte(s, at) != 44:
+            return INVALID
+        at = whitespace(s, at + 1)
+    return INVALID
+
+def stamp_field(s:readbuf, w:mutbuf, at:u64, field:u64) -> u64:
+    if field < 9:
+        end = unsigned(s, w, at, 64)
+        if end >= CAPACITY:
+            return end
+        if (field == 5 or field == 6) and get(w, 8) > 4294967295:
+            return INVALID
+        put(w, 512 + (field - 3) * 8, get(w, 8))
+        return end
+    if at >= length(s) or byte(s, at) != 91:
+        return INVALID
+    slot = 560 + (field - 9) * 16
+    at = signed(s, w, whitespace(s, at + 1))
+    if at >= CAPACITY:
+        return at
+    put(w, slot, get(w, 8))
+    at = whitespace(s, at)
+    if at >= length(s) or byte(s, at) != 44:
+        return INVALID
+    at = signed(s, w, whitespace(s, at + 1))
+    if at >= CAPACITY:
+        return at
+    put(w, slot + 8, get(w, 8))
+    at = whitespace(s, at)
+    if at >= length(s) or byte(s, at) != 93:
+        return INVALID
+    return at + 1
+
+def signed(s:readbuf, w:mutbuf, at:u64) -> u64:
+    if at >= length(s):
+        return INVALID
+    negative = byte(s, at) == 45
+    if negative:
+        at = at + 1
+    end = unsigned(s, w, at, 64)
+    if end >= CAPACITY:
+        return end
+    magnitude = get(w, 8)
+    if negative:
+        if magnitude > 9223372036854775808:
+            return INVALID
+        put(w, 8, 0 - magnitude)
+    else:
+        if magnitude > 9223372036854775807:
+            return INVALID
+    return end
+
+def identify_name(s:readbuf, start:u64, size:u64, first:u64, last:u64) -> u64:
+    code = first
+    while code <= last:
+        if name_length(code) == size:
+            at = start
+            i = 0
+            equal = 1
+            while i < size and equal == 1:
+                value = decoded(s, at)
+                if (value & 4294967295) != name_byte(code, i):
+                    equal = 0
+                at = value >> 32
+                i = i + 1
+            if equal == 1:
+                return code
+        code = code + 1
+    return 0
+
+def compact(s:readbuf, at:u64, size:u64, w:mutbuf) -> u64:
+    if size < 167:
+        return 1
+    if byte(s, at) != 72 or byte(s, at + 1) != 65 or byte(s, at + 2) != 82 or byte(s, at + 3) != 49:
+        return 1
+    count = byte(s, at + 166)
+    if count == 0 or count > 64 or size != 167 + count:
+        return 1
+    elapsed_flag = byte(s, at + 84)
+    elapsed = big(s, at + 85, 8)
+    if elapsed_flag > 1 or (elapsed_flag == 0 and elapsed != 0):
+        return 2
+    state = byte(s, at + 93)
+    if state > 2:
+        return 3
+    i = 0
+    while i < count:
+        ch = byte(s, at + 167 + i)
+        if (ch < 97 or ch > 122) and ch != 95:
+            return 4
+        i = i + 1
+    put(w, 64, state)
+    put(w, 72, big(s, at + 76, 8))
+    put(w, 80, big(s, at + 68, 8))
+    put(w, 88, elapsed_flag)
+    put(w, 96, elapsed)
+    put(w, 320, count)
+    decode_stamp(s, at + 94, w)
+    return 0
+
+def decode_stamp(s:readbuf, at:u64, w:mutbuf) -> u64:
+    put(w, 512, big(s, at, 8))
+    put(w, 520, big(s, at + 8, 8))
+    put(w, 528, big(s, at + 16, 4))
+    put(w, 536, big(s, at + 20, 4))
+    i = 0
+    while i < 6:
+        put(w, 544 + i * 8, big(s, at + 24 + i * 8, 8))
+        i = i + 1
+    return 0
+
+def encode_stamp(o:mutbuf, at:u64, w:mutbuf) -> u64:
+    write_big(o, at, get(w, 512), 8)
+    write_big(o, at + 8, get(w, 520), 8)
+    write_big(o, at + 16, get(w, 528), 4)
+    write_big(o, at + 20, get(w, 536), 4)
+    i = 0
+    while i < 6:
+        write_big(o, at + 24 + i * 8, get(w, 544 + i * 8), 8)
+        i = i + 1
+    return 0
+
+def emit_json(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    required = 240 + get(w, 272) + get(w, 296) + get(w, 320)
+    if required < 240 or required >= CAPACITY or length(o) < required:
+        return CAPACITY
+    typed_header(o, w, required)
+    at = 240
+    i = 0
+    while i < 3:
+        put(o, 64 + i * 16, at)
+        put(o, 72 + i * 16, get(w, 272 + i * 24))
+        at = copy_string(s, o, get(w, 256 + i * 24), at)
+        i = i + 1
+    return required
+
+def emit_compact(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    required = 368 + get(w, 320)
+    if length(o) < required:
+        return CAPACITY
+    typed_header(o, w, required)
+    put(o, 64, 240)
+    put(o, 72, 64)
+    put(o, 80, 304)
+    put(o, 88, 64)
+    put(o, 96, 368)
+    put(o, 104, get(w, 320))
+    i = 0
+    while i < 64:
+        value = byte(s, 36 + i)
+        out_at = 240 + i * 2
+        store(o, out_at, hex_digit(value >> 4))
+        store(o, out_at + 1, hex_digit(value & 15))
+        i = i + 1
+    copy_range(o, s, 368, 199, get(w, 320))
+    return required
+
+def typed_header(o:mutbuf, w:mutbuf, required:u64) -> u64:
+    fill_range(o, 0, 240, 0)
+    put(o, 0, RESPONSE)
+    put(o, 16, get(w, 64))
+    put(o, 24, get(w, 72))
+    put(o, 32, get(w, 80))
+    put(o, 40, get(w, 88))
+    put(o, 48, get(w, 96))
+    put(o, 56, required)
+    i = 0
+    while i < 10:
+        put(o, 128 + i * 8, get(w, 512 + i * 8))
+        i = i + 1
+    return 0
+
+def encode(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    size = 167 + get(w, 320)
+    if length(o) < 32 + size:
+        return CAPACITY
+    fill_range(o, 0, 32 + size, 0)
+    put(o, 0, RESPONSE)
+    put(o, 16, size)
+    store(o, 32, 72)
+    store(o, 33, 65)
+    store(o, 34, 82)
+    store(o, 35, 49)
+    field = 0
+    while field < 2:
+        at = get(w, 256 + field * 24)
+        i = 0
+        while i < 32:
+            first = decoded(s, at)
+            second = decoded(s, first >> 32)
+            value = (unhex(first & 4294967295) << 4) | unhex(second & 4294967295)
+            store(o, 36 + field * 32 + i, value)
+            at = second >> 32
+            i = i + 1
+        field = field + 1
+    write_big(o, 100, get(w, 80), 8)
+    write_big(o, 108, get(w, 72), 8)
+    store(o, 116, get(w, 88))
+    write_big(o, 117, get(w, 96), 8)
+    store(o, 125, get(w, 64))
+    encode_stamp(o, 126, w)
+    store(o, 198, get(w, 320))
+    copy_string(s, o, get(w, 304), 199)
+    return 32 + size
+
+def big(s:readbuf, at:u64, size:u64) -> u64:
+    value = 0
+    i = 0
+    while i < size:
+        value = (value << 8) | byte(s, at + i)
+        i = i + 1
+    return value
+
+def write_big(o:mutbuf, at:u64, value:u64, size:u64) -> u64:
+    i = 0
+    while i < size:
+        store(o, at + size - i - 1, value & 255)
+        value = value >> 8
+        i = i + 1
+    return 0
+
+def hex_digit(value:u64) -> u64:
+    if value < 10:
+        return 48 + value
+    return 87 + value
+
+def unhex(value:u64) -> u64:
+    if value <= 57:
+        return value - 48
+    return value - 87

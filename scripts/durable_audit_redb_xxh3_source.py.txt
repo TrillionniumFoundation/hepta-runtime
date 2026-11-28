@@ -1,0 +1,208 @@
+# Copyright (c) 2022 Christopher Berner
+# Adapted from the complete redb 4.4.0 XXH3 implementation.
+# MIT License: retained in durable_audit_redb_xxh3_license.txt.
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 32 or read64(s, 0) != REQUEST:
+        return INVALID
+    if read64(s, 8) != 1 or read64(s, 24) != length(s) - 32:
+        return INVALID
+    if length(o) < 32 or length(w) < 512:
+        return CAPACITY
+    hash128(s, 32, length(s) - 32, read64(s, 16), w)
+    put(o, 0, RESPONSE)
+    put(o, 8, 0)
+    put(o, 16, get(w, 64))
+    put(o, 24, get(w, 72))
+    return 32
+
+def hash128(s:readbuf, start:u64, size:u64, seed:u64, w:mutbuf) -> u64:
+    secret(w)
+    if size <= 16:
+        return small(s, start, size, seed, w)
+    put(w, 64, P0 * size)
+    put(w, 72, 0)
+    if size <= 128:
+        if size > 32:
+            if size > 64:
+                if size > 96:
+                    mix32(s, start + 48, start + size - 64, w, 96, seed)
+                mix32(s, start + 32, start + size - 48, w, 64, seed)
+            mix32(s, start + 16, start + size - 32, w, 32, seed)
+        mix32(s, start, start + size - 16, w, 0, seed)
+        return finish_medium(w, size, seed)
+    if size <= 240:
+        i = 0
+        while i < 4:
+            mix32(s, start + 32 * i, start + 32 * i + 16, w, 32 * i, seed)
+            i = i + 1
+        put(w, 64, avalanche3(get(w, 64)))
+        put(w, 72, avalanche3(get(w, 72)))
+        while i < size // 32:
+            mix32(s, start + 32 * i, start + 32 * i + 16, w, 3 + 32 * (i - 4), seed)
+            i = i + 1
+        mix32(s, start + size - 16, start + size - 32, w, 103, 0 - seed)
+        return finish_medium(w, size, seed)
+    i = 0
+    while i < 12:
+        put(w, 128 + i * 16, get(w, 128 + i * 16) + seed)
+        put(w, 136 + i * 16, get(w, 136 + i * 16) - seed)
+        i = i + 1
+    put(w, 0, 3266489917)
+    put(w, 8, P0)
+    put(w, 16, P1)
+    put(w, 24, P2)
+    put(w, 32, P3)
+    put(w, 40, 2246822519)
+    put(w, 48, P4)
+    put(w, 56, 2654435761)
+    blocks = (size - 1) // 1024
+    i = 0
+    while i < blocks:
+        j = 0
+        while j < 16:
+            stripe(s, start + i * 1024 + j * 64, w, j * 8)
+            j = j + 1
+        scramble(w)
+        i = i + 1
+    count = ((size - 1) - blocks * 1024) // 64
+    j = 0
+    while j < count:
+        stripe(s, start + blocks * 1024 + j * 64, w, j * 8)
+        j = j + 1
+    stripe(s, start + size - 64, w, 121)
+    low = merge(w, 11, P0 * size)
+    high = merge(w, 117, MAXWORD ^ (P1 * size))
+    put(w, 64, low)
+    put(w, 72, high)
+    return 0
+
+def small(s:readbuf, start:u64, size:u64, seed:u64, w:mutbuf) -> u64:
+    if size == 0:
+        low = avalanche64(seed ^ get(w, 192) ^ get(w, 200))
+        high = avalanche64(seed ^ get(w, 208) ^ get(w, 216))
+        put(w, 64, low)
+        put(w, 72, high)
+        return 0
+    if size < 4:
+        combined = (byte(s, start) << 16) | (byte(s, start + (size >> 1)) << 24) | byte(s, start + size - 1) | (size << 8)
+        swapped = swap32(combined)
+        rotated = ((swapped << 13) | (swapped >> 19)) & MASK32
+        low = avalanche64(combined ^ ((read32(w, 128) ^ read32(w, 132)) + seed))
+        high = avalanche64(rotated ^ ((read32(w, 136) ^ read32(w, 140)) - seed))
+        put(w, 64, low)
+        put(w, 72, high)
+        return 0
+    if size <= 8:
+        seeded = seed ^ (swap32(seed & MASK32) << 32)
+        x = read32(s, start) | (read32(s, start + size - 4) << 32)
+        x = x ^ ((get(w, 144) ^ get(w, 152)) + seeded)
+        multiplier = P0 + (size << 2)
+        low = x * multiplier
+        high = multiply_high(x, multiplier)
+        high = high + (low << 1)
+        low = low ^ (high >> 3)
+        low = low ^ (low >> 35)
+        low = low * 11507291218515648293
+        low = low ^ (low >> 28)
+        high = avalanche3(high)
+        put(w, 64, low)
+        put(w, 72, high)
+        return 0
+    secret_low = (get(w, 160) ^ get(w, 168)) - seed
+    secret_high = (get(w, 176) ^ get(w, 184)) + seed
+    input_high = read64(s, start + size - 8)
+    mixed = read64(s, start) ^ input_high ^ secret_low
+    input_high = input_high ^ secret_high
+    low = mixed * P0
+    high = multiply_high(mixed, P0)
+    low = low + ((size - 1) << 54)
+    high = high + input_high
+    high = high + ((input_high & MASK32) * 2246822518)
+    low = low ^ swap64(high)
+    result_low = low * P1
+    result_high = multiply_high(low, P1) + high * P1
+    put(w, 64, avalanche3(result_low))
+    put(w, 72, avalanche3(result_high))
+    return 0
+
+def finish_medium(w:mutbuf, size:u64, seed:u64) -> u64:
+    low = get(w, 64)
+    high = get(w, 72)
+    result_low = avalanche3(low + high)
+    result_high = 0 - avalanche3(low * P0 + high * P3 + (size - seed) * P1)
+    put(w, 64, result_low)
+    put(w, 72, result_high)
+    return 0
+
+def mix32(s:readbuf, first:u64, second:u64, w:mutbuf, secret_offset:u64, seed:u64) -> u64:
+    low = get(w, 64) + mix16(s, first, w, secret_offset, seed)
+    low = low ^ (read64(s, second) + read64(s, second + 8))
+    high = get(w, 72) + mix16(s, second, w, secret_offset + 16, seed)
+    high = high ^ (read64(s, first) + read64(s, first + 8))
+    put(w, 64, low)
+    put(w, 72, high)
+    return 0
+
+def mix16(s:readbuf, at:u64, w:mutbuf, secret_offset:u64, seed:u64) -> u64:
+    first = read64(s, at) ^ (get(w, 128 + secret_offset) + seed)
+    second = read64(s, at + 8) ^ (get(w, 136 + secret_offset) - seed)
+    return (first * second) ^ multiply_high(first, second)
+
+def stripe(s:readbuf, at:u64, w:mutbuf, secret_offset:u64) -> u64:
+    i = 0
+    while i < 8:
+        value = read64(s, at + i * 8)
+        keyed = value ^ get(w, 128 + secret_offset + i * 8)
+        slot = (i ^ 1) * 8
+        put(w, slot, get(w, slot) + value)
+        put(w, i * 8, get(w, i * 8) + (keyed & MASK32) * (keyed >> 32))
+        i = i + 1
+    return 0
+
+def scramble(w:mutbuf) -> u64:
+    i = 0
+    while i < 8:
+        value = get(w, i * 8)
+        value = value ^ (value >> 47)
+        value = value ^ get(w, 256 + i * 8)
+        put(w, i * 8, value * 2654435761)
+        i = i + 1
+    return 0
+
+def merge(w:mutbuf, secret_offset:u64, initial:u64) -> u64:
+    result = initial
+    i = 0
+    while i < 4:
+        first = get(w, i * 16) ^ get(w, 128 + secret_offset + i * 16)
+        second = get(w, i * 16 + 8) ^ get(w, 136 + secret_offset + i * 16)
+        result = result + ((first * second) ^ multiply_high(first, second))
+        i = i + 1
+    return avalanche3(result)
+
+def multiply_high(first:u64, second:u64) -> u64:
+    lo = (first & MASK32) * (second & MASK32)
+    left = (first >> 32) * (second & MASK32)
+    right = (first & MASK32) * (second >> 32)
+    middle = (lo >> 32) + (left & MASK32) + (right & MASK32)
+    return (first >> 32) * (second >> 32) + (left >> 32) + (right >> 32) + (middle >> 32)
+
+def avalanche64(value:u64) -> u64:
+    value = value ^ (value >> 33)
+    value = value * P1
+    value = value ^ (value >> 29)
+    value = value * P2
+    return value ^ (value >> 32)
+
+def avalanche3(value:u64) -> u64:
+    value = value ^ (value >> 37)
+    value = value * 1609587791953885689
+    return value ^ (value >> 32)
+
+def read32(s:readbuf, at:u64) -> u64:
+    return byte(s, at) | (byte(s, at + 1) << 8) | (byte(s, at + 2) << 16) | (byte(s, at + 3) << 24)
+
+def swap32(value:u64) -> u64:
+    return ((value & 255) << 24) | ((value & 65280) << 8) | ((value >> 8) & 65280) | ((value >> 24) & 255)
+
+def swap64(value:u64) -> u64:
+    return (swap32(value & MASK32) << 32) | swap32(value >> 32)
