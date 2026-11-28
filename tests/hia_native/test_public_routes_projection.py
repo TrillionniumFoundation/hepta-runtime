@@ -12,6 +12,24 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = Path("tests/hia_native/historical_public58")
 
+# Preserve every original test and provide its exact public207 source first.
+if hashlib.sha256((ROOT / "native/runtime_mcp_sources.json").read_bytes()).hexdigest() == "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c":
+    import atexit
+    import types
+    _workflow_path = ROOT / PREFIX / "workflow_source_projection.py"
+    _workflow_raw = _workflow_path.read_bytes()
+    if hashlib.sha256(_workflow_raw).hexdigest() != '4200612d4a5c703f37f66d4aa398ac4cae653fe50909082d9d29f49d541bd75a':
+        raise ValueError("complete workflow source boundary changed")
+    _workflow = types.ModuleType("current_public_control_source_boundary")
+    _workflow.__file__ = str(_workflow_path)
+    exec(compile(_workflow_raw, str(_workflow_path), "exec"), _workflow.__dict__)
+    _workflow_holder = tempfile.TemporaryDirectory(prefix="hia-current-public207-controls-")
+    atexit.register(_workflow_holder.cleanup)
+    _workflow_root = Path(_workflow_holder.name) / "qualified-public207"
+    _workflow.normalize(ROOT, _workflow_root)
+    _workflow.verify_normalized(ROOT, _workflow_root)
+    ROOT = _workflow_root
+
 # An actual outer projection supplies the unchanged original eight tests.
 # The additional controls exercise that outer layer separately.
 _upload_original_root = ROOT

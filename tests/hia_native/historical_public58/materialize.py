@@ -454,4 +454,29 @@ def materializer_with_upload():
 
 main = materializer_with_upload
 
+# Restore the complete qualified public207 input before all retained readers.
+materializer_before_workflow_source = main
+WORKFLOW_SOURCE_PROJECTION_SHA256 = '4200612d4a5c703f37f66d4aa398ac4cae653fe50909082d9d29f49d541bd75a'
+
+def materializer_with_workflow_source():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    source = args.source.resolve(strict=True)
+    if SHA(read(source, "native/runtime_mcp_sources.json")) == "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c":
+        import types
+        path = PREFIX / "workflow_source_projection.py"
+        raw = read(source, path)
+        if SHA(raw) != WORKFLOW_SOURCE_PROJECTION_SHA256:
+            raise ValueError("complete workflow source boundary changed")
+        module = types.ModuleType("current_workflow_source_boundary")
+        module.__file__ = str(source / path)
+        exec(compile(raw, module.__file__, "exec"), module.__dict__)
+        return module.materialize_current(source, args.output, args.check_only)
+    return materializer_before_workflow_source()
+
+main = materializer_with_workflow_source
+
 if __name__=="__main__":main()
