@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys,runpy,json;from pathlib import Path;v=runpy.run_path(sys.argv[1]);print(json.dumps(v["verify"](Path(sys.argv[2])),sort_keys=True))
+                                                                                                  ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/qualification/runtime-rea-elf-rog-custody-20261128-2ac5/verify_evidence.py", line 36, in verify
+    assert re.fullmatch(r"evidence/objects/[0-9a-f]{64}\\.part", part["path"])
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
