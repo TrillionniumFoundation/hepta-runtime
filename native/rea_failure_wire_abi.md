@@ -23,7 +23,9 @@ Declared object orders match the complete original resolver. In particular, root
 
 Ordered numbers use the actual HIA rea_js_number callee and its actual numeric child. Fallback numbers retain the original canonical serde Number token produced by the owned Value decoder. Strings preserve UTF-8, controls and all JSON escaping. Output chunk boundaries are transport details; they do not change the completed original text. There is no new semantic string, object-member or tree-depth cap.
 
-The emitted JSON is one complete CallToolResult with a single text ContentBlock, isError=true, and _meta.provenance containing untrusted_content=true and source=analysis_target. The nested text bytes are compared exactly; the enclosing CallToolResult JSON value must match the original Rust result. wire_import and wire_overflow have separate selection logic and are not claimed by this entry.
+The emitted JSON is one complete CallToolResult with resultType=complete, a single text ContentBlock, isError=true, and _meta.provenance containing untrusted_content=true and source=analysis_target. The nested text bytes are compared exactly; the enclosing CallToolResult JSON value must match the original Rust result. wire_import and wire_overflow have separate selection logic and are not claimed by this entry.
+
+The complete discriminator is the actual rmcp 3.9.0 CallToolResult serialization field, including for errors. It is not added by the reference observer. The original locked crate archive and its complete model.rs are retained and matched byte for byte. This field does not alter the separately defined original response measurement algorithm.
 
 ## Ownership and flat ABI
 
