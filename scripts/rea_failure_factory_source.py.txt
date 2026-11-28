@@ -1,0 +1,727 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Pure original Failure construction; no filesystem, process, network or descriptors.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 4096 or length(o) < 256:
+        return CAPACITY
+    if get(w, 0) != REQUEST or get(w, 8) < 1 or get(w, 8) > 2:
+        return INVALID
+    mode = get(w, 24)
+    if mode < 1 or mode > 3 or get(w, 88) > 4294967295:
+        return INVALID
+    n = get(w, 56)
+    if n > length(w) - 4096 or get(w, 64) > length(w) - 4096 - n:
+        return CAPACITY
+    n = n + get(w, 64)
+    if get(w, 72) > length(w) - 4096 - n:
+        return CAPACITY
+    n = n + get(w, 72)
+    base = 4096 + n
+    if base > 18446744073709551608:
+        return INVALID
+    base = (base + 7) & 18446744073709551608
+    if get(w, 104) != base or base > length(w):
+        return CAPACITY
+    at = 112
+    while at < 256:
+        if byte(w, at) != 0:
+            return INVALID
+        at = at + 1
+    at = 4096 + n
+    while at < base:
+        if byte(w, at) != 0:
+            return INVALID
+        at = at + 1
+    if length(i) == 0:
+        if mode == 2 or get(w, 32) != 0 or get(w, 40) != 0 or get(w, 48) != 0 or get(w, 96) != 0:
+            return INVALID
+    else:
+        if length(i) < 77920 or load(i, 0) != ARENA_STATE or load(i, 40) != 4 or load(i, 416) != 0:
+            return INVALID
+        if get(w, 32) != load(i, 336) or get(w, 48) != load(i, 312) or get(w, 48) < 77920 or get(w, 48) > length(i):
+            return INVALID
+    if mode == 1:
+        if get(w, 40) != 0 or get(w, 72) != 0 or get(w, 80) != 0 or get(w, 88) != 0:
+            return INVALID
+    elif mode == 2:
+        if get(w, 40) == 0 or get(w, 56) != 0 or get(w, 64) != 0:
+            return INVALID
+    elif get(w, 40) != 0 or get(w, 64) != 0 or get(w, 72) != 0 or get(w, 80) != 0 or get(w, 88) != 0:
+        return INVALID
+    if get(w, 8) == 1:
+        if get(w, 16) != 1 or get(w, 256) != 0:
+            return INVALID
+        if utf8(w, 4096, get(w, 56)) == 0 or utf8(w, 4096 + get(w, 56), get(w, 64)) == 0:
+            return INVALID
+        if utf8(w, 4096 + get(w, 56) + get(w, 64), get(w, 72)) == 0:
+            return INVALID
+        fill_range(w, 256, 3840, 0)
+        put(w, 256, CONTEXT)
+        put(w, 264, 1)
+        put(w, 288, get(w, 32))
+        put(w, 296, get(w, 40))
+        put(w, 304, get(w, 48))
+        put(w, 496, base)
+        at = 24
+        while at <= 104:
+            put(w, 704 + at - 24, get(w, at))
+            at = at + 8
+        if get(w, 40) != 0 and resolve(i, w, get(w, 40)) == 0:
+            return INVALID
+        if get(w, 96) != 0 and resolve(i, w, get(w, 96)) == 0:
+            return INVALID
+        select_failure(i, w)
+        seed_failure(w)
+    else:
+        if get(w, 256) != CONTEXT or get(w, 264) == 18446744073709551615 or get(w, 16) != get(w, 264) + 1:
+            return INVALID
+        if get(w, 272) == 3 or get(w, 328) != 0:
+            return INVALID
+        at = 24
+        while at <= 104:
+            if get(w, at) != get(w, 704 + at - 24):
+                return INVALID
+            at = at + 8
+        put(w, 264, get(w, 16))
+    if get(w, 328) != 0:
+        return INVALID
+    if length(w) < get(w, 496):
+        put(w, 272, 2)
+        return reply(o, w, 2, 0)
+    if get(w, 272) == 2:
+        put(w, 272, 0)
+    return render(i, o, w)
+
+def utf8(w:mutbuf, at:u64, size:u64) -> u64:
+    end = at + size
+    while at < end:
+        c = byte(w, at)
+        if c < 128:
+            at = at + 1
+        else:
+            count = 0
+            minimum = 0
+            value = 0
+            if c >= 194 and c <= 223:
+                count = 1
+                minimum = 128
+                value = c & 31
+            elif c >= 224 and c <= 239:
+                count = 2
+                minimum = 2048
+                value = c & 15
+            elif c >= 240 and c <= 244:
+                count = 3
+                minimum = 65536
+                value = c & 7
+            else:
+                return 0
+            if count >= end - at:
+                return 0
+            at = at + 1
+            while count != 0:
+                c = byte(w, at)
+                if c < 128 or c > 191:
+                    return 0
+                value = (value << 6) | (c & 63)
+                at = at + 1
+                count = count - 1
+            if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+                return 0
+    return 1
+
+def select_failure(i:readbuf, w:mutbuf) -> u64:
+    mode = get(w, 24)
+    if mode == 1:
+        put(w, 432, 1)
+        return 0
+    if mode == 3:
+        put(w, 432, 2)
+        return 0
+    root = get(w, 296)
+    message = field(i, w, root, L_MESSAGE)
+    if message != 0 and load(i, message) == 4:
+        put(w, 408, message)
+    k = field(i, w, root, L_KIND)
+    flavor = 1
+    if equals(i, w, k, L_FORMAT) != 0:
+        flavor = 3
+    elif equals(i, w, k, L_UNSUPPORTED) != 0:
+        flavor = 4
+    elif equals(i, w, k, L_ENTRY_BUDGET) != 0:
+        flavor = 5
+    elif equals(i, w, k, L_TEXT_BUDGET) != 0:
+        flavor = 6
+    elif equals(i, w, k, L_SECTION_NAMES_BUDGET) != 0:
+        flavor = 7
+        minimum = field(i, w, root, L_MINIMUM_REQUIRED_BYTES)
+        if minimum != 0 and load(i, minimum) == 4:
+            put(w, 416, minimum)
+        put(w, 800, minimum_within_maximum(i, w))
+    put(w, 432, flavor)
+    return 0
+
+def minimum_within_maximum(i:readbuf, w:mutbuf) -> u64:
+    node = get(w, 416)
+    if node == 0:
+        return 1
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0 or size == 0:
+        return 0
+    end = at + size
+    if byte(i, at) == 43:
+        at = at + 1
+    if at == end:
+        return 0
+    value = 0
+    while at < end:
+        digit = byte(i, at)
+        if digit < 48 or digit > 57:
+            return 0
+        digit = digit - 48
+        if value > 53687091 or (value == 53687091 and digit > 2):
+            return 0
+        value = value * 10 + digit
+        at = at + 1
+    return 1
+
+def add(w:mutbuf, k:u64, x:u64, y:u64, escape:u64) -> u64:
+    count = get(w, 440)
+    if count >= 96:
+        return bad(w)
+    at = 1024 + count * 32
+    put(w, at, k)
+    put(w, at + 8, x)
+    put(w, at + 16, y)
+    put(w, at + 24, escape)
+    put(w, 440, count + 1)
+    return 0
+
+def add_literal(w:mutbuf, name:u64) -> u64:
+    return add(w, 1, name, 0, 0)
+
+def add_argument(w:mutbuf, which:u64) -> u64:
+    at = 4096
+    size = get(w, 56)
+    if which == 2:
+        at = at + size
+        size = get(w, 64)
+    elif which == 3:
+        at = at + size + get(w, 64)
+        size = get(w, 72)
+    return add(w, 2, at, size, 1)
+
+def add_message(w:mutbuf) -> u64:
+    node = get(w, 408)
+    if node == 0:
+        return add(w, 1, L_PARSER_DEFAULT, 0, 1)
+    return add(w, 3, node, 0, 1)
+
+def add_minimum(w:mutbuf) -> u64:
+    node = get(w, 416)
+    if node == 0:
+        return add(w, 1, L_ZERO, 0, 1)
+    return add(w, 3, node, 0, 1)
+
+def add_partial(w:mutbuf) -> u64:
+    if get(w, 96) != 0:
+        add_literal(w, L_PARTIAL_FIELD)
+        add(w, 5, get(w, 96), 0, 0)
+    return 0
+
+def add_unsigned(w:mutbuf, value:u64) -> u64:
+    return add(w, 4, value, 0, 0)
+
+def queue_workspace(w:mutbuf, at:u64, size:u64, escape:u64) -> u64:
+    if at > length(w) or size > length(w) - at:
+        return bad(w)
+    put(w, 552, 3)
+    put(w, 560, at)
+    put(w, 576, size)
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def queue_unsigned(w:mutbuf, value:u64) -> u64:
+    end = 916
+    at = end
+    if value == 0:
+        at = at - 1
+        store(w, at, 48)
+    else:
+        while value != 0:
+            at = at - 1
+            store(w, at, 48 + value % 10)
+            value = value // 10
+    return queue_workspace(w, at, end - at, 0)
+
+def push(i:readbuf, w:mutbuf, node:u64) -> u64:
+    depth = get(w, 480)
+    base = get(w, 104)
+    if base > 18446744073709551551 or depth > ((18446744073709551615 - base - 64) >> 6):
+        return bad(w)
+    required = base + (depth + 1) * 64
+    if required > length(w):
+        put(w, 496, required)
+        put(w, 272, 2)
+        return 0
+    resolved = resolve(i, w, node)
+    if resolved == 0 or load(i, resolved) > 6:
+        return bad(w)
+    at = base + depth * 64
+    fill_range(w, at, 64, 0)
+    put(w, at, node)
+    put(w, at + 8, resolved)
+    put(w, at + 48, load(i, resolved))
+    put(w, 480, depth + 1)
+    return 1
+
+def scalar_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    node = get(w, at + 8)
+    k = get(w, at + 48)
+    stage = get(w, at + 24)
+    if k < 3:
+        pop(w)
+        name = L_NULL
+        if k == 1:
+            name = L_FALSE
+        if k == 2:
+            name = L_TRUE
+        return queue_literal(w, name, 0)
+    if k == 3:
+        pop(w)
+        return queue_span(i, w, load(i, node + 56), load(i, node + 64), 0)
+    if stage == 0:
+        put(w, at + 24, 1)
+        return queue_literal(w, L_QUOTE, 0)
+    if stage == 1:
+        put(w, at + 24, 2)
+        return queue_span(i, w, load(i, node + 56), load(i, node + 64), 1)
+    pop(w)
+    return queue_literal(w, L_QUOTE, 0)
+
+def object_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    stage = get(w, at + 24)
+    if stage == 0:
+        put(w, at + 24, 10)
+        put(w, at + 32, load(i, get(w, at + 8) + 24))
+        return queue_literal(w, L_OBJECT_OPEN, 0)
+    if stage == 10:
+        child = get(w, at + 32)
+        if child == 0:
+            pop(w)
+            return queue_literal(w, L_OBJECT_CLOSE, 0)
+        if node_ok(i, w, child) == 0:
+            return 0
+        put(w, at + 32, load(i, child + 16))
+        put(w, at + 40, child)
+        if get(w, at + 56) != 0:
+            put(w, at + 24, 11)
+            return queue_literal(w, L_COMMA, 0)
+        put(w, at + 24, 12)
+        return queue_literal(w, L_QUOTE, 0)
+    if stage == 11:
+        put(w, at + 24, 12)
+        return queue_literal(w, L_QUOTE, 0)
+    child = get(w, at + 40)
+    if stage == 12:
+        put(w, at + 24, 13)
+        return queue_span(i, w, load(i, child + 40), load(i, child + 48), 1)
+    if stage == 13:
+        put(w, at + 24, 14)
+        return queue_literal(w, L_QUOTE_COLON, 0)
+    if push(i, w, child) == 0:
+        return 0
+    put(w, at + 24, 10)
+    put(w, at + 56, 1)
+    return 0
+
+def array_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    stage = get(w, at + 24)
+    if stage == 0:
+        put(w, at + 24, 20)
+        put(w, at + 32, load(i, get(w, at + 8) + 24))
+        return queue_literal(w, L_ARRAY_OPEN, 0)
+    child = get(w, at + 32)
+    if child == 0:
+        pop(w)
+        return queue_literal(w, L_ARRAY_CLOSE, 0)
+    if node_ok(i, w, child) == 0:
+        return 0
+    if stage == 20 and get(w, at + 56) != 0:
+        put(w, at + 24, 21)
+        return queue_literal(w, L_COMMA, 0)
+    if push(i, w, child) == 0:
+        return 0
+    put(w, at + 24, 20)
+    put(w, at + 32, load(i, child + 16))
+    put(w, at + 56, 1)
+    return 0
+
+def walk_piece(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 104) + (get(w, 480) - 1) * 64
+    k = get(w, at + 48)
+    if k < 5:
+        return scalar_piece(i, w, at)
+    if k == 5:
+        return array_piece(i, w, at)
+    return object_piece(i, w, at)
+
+def next_piece(i:readbuf, w:mutbuf) -> u64:
+    steps = 0
+    while steps < 4096 and get(w, 272) == 0 and get(w, 328) == 0:
+        cursor = get(w, 448)
+        if cursor == get(w, 440):
+            put(w, 272, 3)
+            return 0
+        at = 1024 + cursor * 32
+        k = get(w, at)
+        x = get(w, at + 8)
+        y = get(w, at + 16)
+        escape = get(w, at + 24)
+        if k == 5:
+            if get(w, 824) == 0:
+                if push(i, w, x) == 0:
+                    return 0
+                put(w, 824, 1)
+            if get(w, 480) != 0:
+                if walk_piece(i, w) != 0:
+                    return 1
+            else:
+                put(w, 824, 0)
+                put(w, 448, cursor + 1)
+        else:
+            put(w, 448, cursor + 1)
+            if k == 1:
+                return queue_literal(w, x, escape)
+            if k == 2:
+                return queue_workspace(w, x, y, escape)
+            if k == 3:
+                return queue_span(i, w, load(i, x + 56), load(i, x + 64), escape)
+            if k == 4:
+                return queue_unsigned(w, x)
+            return bad(w)
+        steps = steps + 1
+    return 0
+
+def reply(o:mutbuf, w:mutbuf, phase:u64, amount:u64) -> u32:
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, phase)
+    put(o, 16, get(w, 264))
+    put(o, 24, get(w, 24))
+    put(o, 32, get(w, 432))
+    put(o, 40, amount)
+    put(o, 48, get(w, 496))
+    put(o, 56, get(w, 424))
+    put(o, 64, get(w, 288))
+    put(o, 72, get(w, 304))
+    put(o, 80, get(w, 96))
+    return 128 + amount
+
+def render(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    capacity = length(o) - 128
+    if capacity > 65536:
+        capacity = 65536
+    put(w, 960, 0)
+    running = 1
+    while running != 0 and get(w, 328) == 0 and get(w, 272) == 0 and capacity - get(w, 960) >= 7:
+        if get(w, 552) == 0:
+            if next_piece(i, w) == 0:
+                running = 0
+        if running != 0:
+            if emit_piece(i, o, w, capacity) == 0:
+                running = 0
+    if get(w, 328) != 0:
+        return INVALID
+    amount = get(w, 960)
+    phase = 3
+    if get(w, 272) == 2:
+        phase = 2
+    if get(w, 272) == 3:
+        phase = 0
+    result = reply(o, w, phase, amount)
+    put(w, 424, get(w, 424) + amount)
+    return result
+
+
+def seed_output(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_1)
+    if get(w, 24) == 1:
+        add_argument(w, 1)
+    else:
+        add_literal(w, L_FIXED_2)
+    add_literal(w, L_QUOTE)
+    add_partial(w)
+    add_literal(w, L_FIXED_3)
+    if get(w, 24) == 1:
+        add_argument(w, 2)
+    else:
+        add_literal(w, L_FIXED_4)
+    add_literal(w, L_FIXED_5)
+    return 0
+
+def seed_cancelled(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_6)
+    add_argument(w, 1)
+    add_literal(w, L_QUOTE)
+    add_partial(w)
+    add_literal(w, L_FIXED_7)
+    return 0
+
+def seed_format(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_8)
+    add_message(w)
+    add_literal(w, L_FIXED_9)
+    add_partial(w)
+    add_literal(w, L_FIXED_10)
+    return 0
+
+def seed_unsupported(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_11)
+    add_partial(w)
+    add_literal(w, L_FIXED_12)
+    add_argument(w, 3)
+    add_literal(w, L_FIXED_13)
+    add_message(w)
+    add_literal(w, L_FIXED_14)
+    add_argument(w, 3)
+    add_literal(w, L_FIXED_15)
+    add_message(w)
+    add_literal(w, L_FIXED_16)
+    return 0
+
+def seed_resource(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_17)
+    add_partial(w)
+    add_literal(w, L_FIXED_3)
+    add_message(w)
+    add_literal(w, L_FIXED_18)
+    if get(w, 432) == 7:
+        add_literal(w, L_FIXED_19)
+        add_unsigned(w, get(w, 80))
+        add_literal(w, L_FIXED_20)
+        add_minimum(w)
+        add_literal(w, L_FIXED_21)
+    else:
+        add_literal(w, L_FIXED_22)
+        add_unsigned(w, get(w, 88))
+        add_literal(w, L_FIXED_23)
+        add_unsigned(w, get(w, 80))
+        add_literal(w, L_OBJECT_CLOSE)
+    add_literal(w, L_FIXED_24)
+    if get(w, 432) == 5:
+        add_literal(w, L_FIXED_25)
+    else:
+        add_literal(w, L_FIXED_26)
+    add_literal(w, L_FIXED_27)
+    add_message(w)
+    add_literal(w, L_FIXED_28)
+    if get(w, 432) == 5:
+        if get(w, 88) >= 256:
+            add_literal(w, L_FIXED_29)
+        else:
+            add_literal(w, L_FIXED_30)
+            add_unsigned(w, get(w, 88))
+            add_literal(w, L_FIXED_31)
+    elif get(w, 432) == 6:
+        add_literal(w, L_FIXED_32)
+    elif get(w, 800) != 0:
+        add_literal(w, L_FIXED_33)
+        add_minimum(w)
+        add_literal(w, L_FIXED_34)
+    else:
+        add_literal(w, L_FIXED_35)
+        add_minimum(w)
+        add_literal(w, L_FIXED_36)
+    add_literal(w, L_FIXED_37)
+    return 0
+
+def seed_failure(w:mutbuf) -> u64:
+    flavor = get(w, 432)
+    if flavor == 1:
+        return seed_output(w)
+    if flavor == 2:
+        return seed_cancelled(w)
+    if flavor == 3:
+        return seed_format(w)
+    if flavor == 4:
+        return seed_unsupported(w)
+    return seed_resource(w)
+
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def bad(w:mutbuf) -> u64:
+    put(w, 328, 1)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if node < 77824 or node > get(w, 304) or get(w, 304) - node < 96 or (node & 7) != 0:
+        return bad(w)
+    return 1
+
+def span(i:readbuf, w:mutbuf, at:u64, size:u64) -> u64:
+    if at > get(w, 304) or size > get(w, 304) - at:
+        return bad(w)
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 304) >> 6):
+            return bad(w)
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        count = count + 1
+    return 0
+
+def key_name(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    at = load(i, node + 40)
+    size = load(i, node + 48)
+    if span(i, w, at, size) == 0 or size != literal_len(name):
+        return 0
+    index = 0
+    while index < size:
+        if byte(i, at + index) != literal_byte(name, index):
+            return 0
+        index = index + 1
+    return 1
+
+def member(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 6:
+        return 0
+    node = load(i, node + 24)
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 304) >> 6):
+            return bad(w)
+        if key_name(i, w, node, name) != 0:
+            return node
+        node = load(i, node + 16)
+        count = count + 1
+    return 0
+
+def field(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    return resolve(i, w, member(i, w, node, name))
+
+def equals(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 4:
+        return 0
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0 or size != literal_len(name):
+        return 0
+    index = 0
+    while index < size:
+        if byte(i, at + index) != literal_byte(name, index):
+            return 0
+        index = index + 1
+    return 1
+
+def queue_literal(w:mutbuf, name:u64, escape:u64) -> u64:
+    put(w, 552, 1)
+    put(w, 560, name)
+    put(w, 576, literal_len(name))
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def queue_span(i:readbuf, w:mutbuf, at:u64, size:u64, escape:u64) -> u64:
+    if span(i, w, at, size) == 0:
+        return 0
+    put(w, 552, 2)
+    put(w, 560, at)
+    put(w, 576, size)
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def escaped_byte(o:mutbuf, at:u64, ch:u64, level:u64) -> u64:
+    if level == 0 or (ch >= 32 and ch != 34 and ch != 92):
+        store(o, at, ch)
+        return 1
+    if ch == 34 or ch == 92:
+        store(o, at, 92)
+        if level == 1:
+            store(o, at + 1, ch)
+            return 2
+        store(o, at + 1, 92)
+        store(o, at + 2, 92)
+        store(o, at + 3, ch)
+        return 4
+    store(o, at, 92)
+    extra = 0
+    if level == 2:
+        store(o, at + 1, 92)
+        extra = 1
+    if ch == 8 or ch == 9 or ch == 10 or ch == 12 or ch == 13:
+        escaped = 98
+        if ch == 9:
+            escaped = 116
+        if ch == 10:
+            escaped = 110
+        if ch == 12:
+            escaped = 102
+        if ch == 13:
+            escaped = 114
+        store(o, at + 1 + extra, escaped)
+        return 2 + extra
+    store(o, at + 1 + extra, 117)
+    store(o, at + 2 + extra, 48)
+    store(o, at + 3 + extra, 48)
+    store(o, at + 4 + extra, hex_digit(ch >> 4))
+    store(o, at + 5 + extra, hex_digit(ch & 15))
+    return 6 + extra
+
+def emit_piece(i:readbuf, o:mutbuf, w:mutbuf, capacity:u64) -> u64:
+    position = get(w, 592)
+    amount = get(w, 576)
+    written = get(w, 960)
+    while position < amount and capacity - written >= 7:
+        ch = 0
+        if get(w, 552) == 1:
+            ch = literal_byte(get(w, 560), position)
+        elif get(w, 552) == 2:
+            ch = byte(i, get(w, 560) + position)
+        else:
+            ch = byte(w, get(w, 560) + position)
+        written = written + escaped_byte(o, 128 + written, ch, get(w, 584))
+        position = position + 1
+    put(w, 592, position)
+    put(w, 960, written)
+    if position == amount:
+        put(w, 552, 0)
+        return 1
+    return 0
+
+def hex_digit(n:u64) -> u64:
+    if n < 10:
+        return n + 48
+    return n + 87
+
+def pop(w:mutbuf) -> u64:
+    if get(w, 480) == 0:
+        return bad(w)
+    put(w, 480, get(w, 480) - 1)
+    return 0
