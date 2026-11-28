@@ -1,6 +1,6 @@
 # Original Failure::wire - HREFWQ01 / HREFWR01
 
-Status: independent source candidate. Native behavior, public routing and whole Runtime qualification are false. This is a pure formatter with no filesystem, process, network, descriptor or registry effect. It does not resume the paused Btree v3 execution.
+Status: the independent pure formatter is native-qualified by the exact original 1,440 requests, 1,456 observations, 67 controls and mandatory complete 27,330-frame readback. Public routing, whole Runtime, a complete NativeBuild and the independent Failure factories remain false. Full evidence is in qualification/rea_failure_wire/native-v2. This is a pure formatter with no filesystem, process, network, descriptor or registry effect. It does not resume the paused Btree v3 execution.
 
 ## Original semantic scope
 
@@ -100,4 +100,4 @@ The immutable originals are in authoring/rea_failure_wire_v1/originals. Twelve m
 
 scripts/rea_failure_wire_cases.py preserves all 902 original Input mappings, selects every actual original failure and its already retained original wire, and adds explicit requests for all order profiles, unknown fields, nested fallback, string boundaries, numeric representations, duplicates and deep containers. It generates no semantic expected values. All new expected results must come from the original full Runtime observer's failure_wire operation.
 
-The downstream original observer extension is shared with the runtime owner's next fullcrate build. No extra build or product window is created by this source candidate.
+The shared original fullcrate observer 6c5de9e4050d3622668180a3ed3bd4da2225544b737ec64790ab37e171b5d71e supplied the complete fixed original results. The later native-v2 proof preserves both original failed and successful construction/behavior/readback receipts; historical source-only flags are retained.
