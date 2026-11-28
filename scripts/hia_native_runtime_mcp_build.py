@@ -1,7 +1,7 @@
 """Build the current fixed public HIA stdio executable from one source checkout.
 
-The default build includes 140 direct HIA members, the exact eight-member
-shared worker capability, and thirty-eight native I/O dependency image instances plus four additional
+The default build includes 141 direct HIA members, the exact eight-member
+shared worker capability, and fifty-four native I/O dependency image instances plus four additional
 full-catalog HIA images inside the retained-catalog capability. It needs no existing worker or public binary. The
 previous 58/91/102 graph qualifications keep their explicit frozen source views.
 """
@@ -81,7 +81,7 @@ def main():
         require(SHA((args.bootstrap / "B3.image.bin").read_bytes()) == B3_SHA256, "Verified B3 bytes differ.")
     output.mkdir(parents=True)
     started = time.monotonic()
-    report = dict(schema="hepta.runtime.public190-rea-profiles-routes.build.v1", status="RUNNING",
+    report = dict(schema="hepta.runtime.public207-upload-routes.build.v1", status="RUNNING",
         source_binding_sha256=source_identity["manifest_sha256"], rust_executed=False,
         actual_target_handshake_compared=False, full_async_runtime_qualified=False,
         full_sdk_qualified=False, independent_cold_qualified=False, production_activated=False,
@@ -94,7 +94,7 @@ def main():
 
     save()
     try:
-        require(len(MEMBERS) == 140 and len(EXTRA) == 94, "Fixed combined graph count changed.")
+        require(len(MEMBERS) == 141 and len(EXTRA) == 95, "Fixed combined graph count changed.")
         require(EXTRA[47:53] == ["batch_gateway", "batch_params", "batch_call", "batch_adapter", "batch_input", None]
                 and EXTRA[53:59] == ["target_shutdown", "current_get_info", "target_connection", None, None, "request_tasks"]
                 and EXTRA[59:64] == ["extract_gateway", "extract_params", "extract_call", "extract_adapter", None]
@@ -104,7 +104,7 @@ def main():
                 and EXTRA[73:83] == ["read_gateway", "read_ssh", "multi_read_params", "multi_read_plan",
                     "read_result", "read_wire", "read_bootstrap", "read_helpers", "read_serde_error", "jobs_audit"]
                 and EXTRA[83:] == ["health_gateway", "health_ssh", "health_params", "health_command", "health_result", "health_value",
-                    "weight_profiles_gateway", "weight_profiles_value", "weight_profiles_params", "rea_profiles_gateway", "rea_profiles_value"],
+                    "weight_profiles_gateway", "weight_profiles_value", "weight_profiles_params", "rea_profiles_gateway", "rea_profiles_value", "binary_upload_params"],
                 "Fixed Batch/SDK descriptor bindings changed.")
         package = source / "runtime_support/bellman_port"
         require(SHA((package / "PACKAGE.json").read_bytes()) == PORT_PACKAGE_SHA256, "Fixed dependency package changed.")
@@ -127,14 +127,14 @@ def main():
             bellman_port_package=package, bellman_worker_build=output / "worker")
         raw = manifest.read_bytes()
         md = json.loads(raw)
-        require(md["physical_images"] == 144 and len(md["members"]) == 140 and md["runtime_hia_images"] == 190,
+        require(md["physical_images"] == 145 and len(md["members"]) == 141 and md["runtime_hia_images"] == 207,
                 "Combined physical or HIA count changed.")
         fresh = sum(row["fresh_compile"] is True for row in md["members"])
-        require(fresh == 140 - len(reuse), "Direct member compile/reuse count changed.")
+        require(fresh == 141 - len(reuse), "Direct member compile/reuse count changed.")
         binary = manifest.parent / md["elf"]
         require(SHA(binary.read_bytes()) == md["elf_sha256"], "Actual public binary identity changed.")
-        report.update(status="NATIVE_BUILD_PASS", physical_images=144, runtime_hia_images=190,
-            direct_hia_members=140, packed_hia_members=8, manifest=str(manifest),
+        report.update(status="NATIVE_BUILD_PASS", physical_images=145, runtime_hia_images=207,
+            direct_hia_members=141, packed_hia_members=8, manifest=str(manifest),
             manifest_sha256=SHA(raw), elf=str(binary), elf_bytes=binary.stat().st_size,
             elf_sha256=md["elf_sha256"], fresh_member_compiles=fresh, checked_reused_members=len(reuse),
             fresh_packed_member_compiles=8, bootstrap_reused=args.bootstrap is not None,
@@ -149,6 +149,8 @@ def main():
             host_health_slots=[83,84,85,86,87,88], host_health_query=13, host_health_public_qualified=False,
             weight_profiles_slots=[89,90,91], weight_profiles_query=14, weight_profiles_public_qualified=False,
             rea_profiles_slots=[92,93], rea_profiles_query=16, rea_profiles_public_qualified=False,
+            binary_upload_params_slot=94, binary_upload_gateway_slot=73, binary_upload_owned_ssh_slot=74,
+            binary_upload_helper_kind=5, binary_upload_public_selector=21, binary_upload_public_qualified=False,
             file_info_params_slot=71, binary_read_params_slot=72, configured_ssh_target_operation=10,
             public_read_routes_qualified=False,
             publication_slots=[64,65,66,67,68], publication_callable_context="descriptor67+8",

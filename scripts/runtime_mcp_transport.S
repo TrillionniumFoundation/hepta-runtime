@@ -408,7 +408,7 @@ public_span_write_failed:
     ret
 .balign 8
 grow_fixture_images:
-    .zero 752 /* 94 fixed slots; read/write, health and profiles. */
+    .zero 760 /* 95 fixed slots; read/write, health and profiles. */
 
 /* G2 selects the actual final SDK initialization outcome. This fixed boundary
  * writes its admitted stderr span and retains its exit across config teardown. */
