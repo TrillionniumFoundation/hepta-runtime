@@ -424,4 +424,34 @@ def materializer_with_original_recipes():
 verify_materialized=verify_materialized_with_batches
 main=materializer_with_original_recipes
 
+# The public207 source layer preserves all earlier materializer functions.
+materializer_before_upload = main
+UPLOAD_PROJECTION_READER_SHA256 = '7659c2644f8601a3d72da08fc34095196fcd73343e09b34a5fe4ac910bc3d526'
+
+def load_upload_projection_reader(root):
+    import types
+    path = PREFIX / "upload_projection.py"
+    raw = read(root, path)
+    if SHA(raw) != UPLOAD_PROJECTION_READER_SHA256:
+        raise ValueError("upload projection reader implementation changed")
+    module = types.ModuleType("historical_upload_projection")
+    module.__file__ = str(root / path)
+    exec(compile(raw, module.__file__, "exec"), module.__dict__)
+    return module
+
+def materializer_with_upload():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    source = args.source.resolve(strict=True)
+    if (source / PREFIX / "UPLOAD_PROJECTION.json").is_file():
+        upload = load_upload_projection_reader(source)
+        if upload.matches(source):
+            return upload.main()
+    return materializer_before_upload()
+
+main = materializer_with_upload
+
 if __name__=="__main__":main()

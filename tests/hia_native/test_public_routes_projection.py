@@ -12,6 +12,34 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = Path("tests/hia_native/historical_public58")
 
+# An actual outer projection supplies the unchanged original eight tests.
+# The additional controls exercise that outer layer separately.
+_upload_original_root = ROOT
+if hashlib.sha256((ROOT / "native/runtime_mcp_sources.json").read_bytes()).hexdigest() == "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c":
+    import atexit
+    import types
+    _upload_path = ROOT / PREFIX / "upload_projection.py"
+    _upload_raw = _upload_path.read_bytes()
+    if hashlib.sha256(_upload_raw).hexdigest() != '7659c2644f8601a3d72da08fc34095196fcd73343e09b34a5fe4ac910bc3d526':
+        raise ValueError("complete upload projection reader changed")
+    _upload = types.ModuleType("original_public_tests_upload_projection")
+    _upload.__file__ = str(_upload_path)
+    exec(compile(_upload_raw, str(_upload_path), "exec"), _upload.__dict__)
+    _upload_holder = tempfile.TemporaryDirectory(prefix="hia-original-public190-controls-")
+    atexit.register(_upload_holder.cleanup)
+    _upload_root = Path(_upload_holder.name) / "public190"
+    _upload.project(ROOT, _upload_root)
+    _upload.verify(ROOT, _upload_root)
+    _controls_path = ROOT / PREFIX / "upload_projection_controls.py"
+    _controls_raw = _controls_path.read_bytes()
+    if hashlib.sha256(_controls_raw).hexdigest() != 'd51d3c74ff37869d6617bc3cde15f4cf2fcee355a895fc63028bbedad4e91308':
+        raise ValueError("complete upload projection controls changed")
+    _upload_controls = types.ModuleType("current_upload_projection_controls")
+    _upload_controls.__file__ = str(_controls_path)
+    exec(compile(_controls_raw, str(_controls_path), "exec"), _upload_controls.__dict__)
+    UploadSourceProjectionTests = _upload_controls.UploadSourceProjectionTests
+    ROOT = _upload_root
+
 
 def imported(name):
     path = ROOT / PREFIX / (name + ".py")
