@@ -46,3 +46,8 @@ capability binding, real SSH execution and all nine original public
 interfaces. File op12 does not authorize process roles. No shared router,
 global selector, original Rust implementation or original test body is
 changed by these components.
+
+The separate process_job_read_abi.md now defines the qualified native
+JobRecord reader and HIA-emitted descriptor bridge. Its complete component
+evidence is in docs/evidence/process-job-read/20261128-2ac5. The remaining
+transition, installed-role, SSH and public-router items above remain open.
