@@ -1,0 +1,466 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Actual owned Value streaming canonicalization; original finish f18 and f21 are retained.
+
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 40 or length(o) < 64 or length(w) < ARENA:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 8) < 1 or load(s, 8) > 4 or load(s, 16) == 0:
+        return INVALID
+    if load(w, 0) != STATE or load(w, 40) != 4 or load(w, 416) != 0 or load(w, 312) > length(w):
+        return INVALID
+    if node_ok(w, load(w, 336)) == 0:
+        return INVALID
+    op = load(s, 8)
+    seq = load(s, 16)
+    budget = load(s, 24)
+    mode = load(s, 32)
+    if op == 1:
+        if length(s) != 40 or seq != 1 or budget != 0 or mode > 1:
+            return INVALID
+        if fget(w, 0) == CANSTATE and fget(w, 16) != 3:
+            return INVALID
+        root = unwrap(w, load(w, 336))
+        subject = 0
+        if root == 0:
+            return INVALID
+        if mode == 1:
+            subject = projection_subject(w, root)
+            if subject == 0:
+                return INVALID
+        clear(w, 1024, 1024)
+        fput(w, 0, CANSTATE)
+        fput(w, 8, seq)
+        fput(w, 16, 1)
+        fput(w, 24, load(w, 320))
+        fput(w, 344, mode)
+        fput(w, 352, root)
+        fput(w, 360, subject)
+        return publish(o, w, 0)
+    if fget(w, 0) != CANSTATE or seq != fget(w, 8) + 1 or mode != 0:
+        return INVALID
+    if op == 4:
+        if length(s) != 168 or budget != 0 or fget(w, 16) != 5:
+            return INVALID
+        if load(s, 40) != NUMBER_REPLY or load(s, 48) != 0 or load(s, 64) == 0 or load(s, 64) > 32:
+            return INVALID
+        absolute = load(s, 72) & 9223372036854775807
+        if (absolute >> 52) == 2047 or load(s, 80) != 0 or load(s, 88) != 0 or load(s, 96) != 0:
+            return INVALID
+        expected = 3
+        if absolute == 0:
+            expected = 2
+        if load(s, 56) != expected or number_text(s, 104, load(s, 64)) == 0:
+            return INVALID
+        at = 104 + load(s, 64)
+        while at < 168:
+            if byte(s, at) != 0:
+                return INVALID
+            at = at + 1
+        copy_range(w, s, 1536, 104, load(s, 64))
+        fput(w, 272, 1536)
+        fput(w, 280, load(s, 64))
+        fput(w, 288, 0)
+        fput(w, 264, 3)
+        fput(w, 16, 2)
+        fput(w, 8, seq)
+        return publish(o, w, 0)
+    if length(s) != 40 or budget == 0 or budget > CHUNK:
+        return INVALID
+    if op == 2:
+        if fget(w, 16) != 1:
+            return INVALID
+        fput(w, 8, seq)
+        while budget != 0 and fget(w, 16) == 1:
+            sort_step(w)
+            budget = budget - 1
+        return publish(o, w, 0)
+    if fget(w, 16) != 2 or budget < 8 or length(o) - 64 < budget:
+        return CAPACITY
+    fput(w, 8, seq)
+    written = render(o, w, budget)
+    return publish(o, w, written)
+
+def publish(o:mutbuf, w:mutbuf, count:u64) -> u32:
+    put(o, 0, RESPONSE)
+    put(o, 8, fget(w, 16))
+    put(o, 16, count)
+    put(o, 24, fget(w, 8))
+    put(o, 32, fget(w, 328))
+    first = load(w, 336)
+    second = load(w, 312)
+    if fget(w, 16) == 5:
+        node = fget(w, 376)
+        first = load(w, node + 56)
+        second = load(w, node + 64)
+    put(o, 40, first)
+    put(o, 48, second)
+    put(o, 56, 1)
+    return 64 + count
+
+def compare_begin(w:mutbuf, left:u64, right:u64) -> u64:
+    if node_ok(w, left) == 0 or node_ok(w, right) == 0:
+        return fail(w)
+    left_at = load(w, left + 40)
+    left_size = load(w, left + 48)
+    right_at = load(w, right + 40)
+    right_size = load(w, right + 48)
+    used = load(w, 312)
+    if left_at > used or left_size > used - left_at or right_at > used or right_size > used - right_at:
+        return fail(w)
+    fput(w, 128, left)
+    fput(w, 136, right)
+    fput(w, 384, 0)
+    fput(w, 392, 0)
+    fput(w, 400, 0)
+    fput(w, 408, 0)
+    fput(w, 152, 3)
+    return 0
+
+def compare_step(w:mutbuf) -> u64:
+    a = next_utf16(w, fget(w, 128), 384, 400)
+    b = next_utf16(w, fget(w, 136), 392, 408)
+    if a == 65537 or b == 65537:
+        fail(w)
+        fput(w, 152, 0)
+        return 0
+    result = 3
+    if a == 65536:
+        result = 1
+        if b == 65536:
+            result = 0
+    else:
+        if b == 65536:
+            result = 2
+        else:
+            if a < b:
+                result = 1
+            if a > b:
+                result = 2
+    fput(w, 152, result)
+    return result
+
+def enter_node(o:mutbuf, w:mutbuf, written:u64) -> u64:
+    if fget(w, 368) > 128:
+        fput(w, 16, 6)
+        return written
+    node = fget(w, 256)
+    if node_ok(w, node) == 0:
+        fail(w)
+        return written
+    kind = load(w, node)
+    if kind == 0:
+        store(o, 64 + written, 110)
+        store(o, 65 + written, 117)
+        store(o, 66 + written, 108)
+        store(o, 67 + written, 108)
+        fput(w, 264, 4)
+        return written + 4
+    if kind == 1:
+        store(o, 64 + written, 102)
+        store(o, 65 + written, 97)
+        store(o, 66 + written, 108)
+        store(o, 67 + written, 115)
+        store(o, 68 + written, 101)
+        fput(w, 264, 4)
+        return written + 5
+    if kind == 2:
+        store(o, 64 + written, 116)
+        store(o, 65 + written, 114)
+        store(o, 66 + written, 117)
+        store(o, 67 + written, 101)
+        fput(w, 264, 4)
+        return written + 4
+    if kind == 3:
+        at = load(w, node + 56)
+        size = load(w, node + 64)
+        if size == 0 or size > 32 or at > load(w, 312) or size > load(w, 312) - at:
+            fail(w)
+            return written
+        fput(w, 376, node)
+        fput(w, 16, 5)
+        return written
+    if kind == 4:
+        string_begin(w, node, 0)
+        return written
+    if kind == 5 or kind == 6:
+        begin = 91
+        end = 93
+        if kind == 6:
+            begin = 123
+            end = 125
+        store(o, 64 + written, begin)
+        written = written + 1
+        child = next_visible(w, node, load(w, node + 24))
+        if child == 0:
+            store(o, 64 + written, end)
+            fput(w, 264, 4)
+            return written + 1
+        fput(w, 256, child)
+        fput(w, 368, fget(w, 368) + 1)
+        if kind == 6:
+            string_begin(w, child, 1)
+        return written
+    if kind == 8:
+        fput(w, 256, load(w, node + 24))
+        return written
+    fail(w)
+    return written
+
+def after_node(o:mutbuf, w:mutbuf, written:u64) -> u64:
+    node = fget(w, 256)
+    parent = load(w, node + 8)
+    if parent == 0:
+        fput(w, 16, 3)
+        return written
+    if node_ok(w, parent) == 0:
+        fail(w)
+        return written
+    kind = load(w, parent)
+    if kind == 8:
+        fput(w, 256, parent)
+        return written
+    next = next_visible(w, parent, load(w, node + 16))
+    if next == 0:
+        end = 93
+        if kind == 6:
+            end = 125
+        store(o, 64 + written, end)
+        fput(w, 256, parent)
+        if fget(w, 368) == 0:
+            fail(w)
+            return written + 1
+        fput(w, 368, fget(w, 368) - 1)
+        return written + 1
+    store(o, 64 + written, 44)
+    fput(w, 256, next)
+    fput(w, 264, 0)
+    if kind == 6:
+        string_begin(w, next, 1)
+    return written + 1
+
+def unwrap(w:mutbuf, node:u64) -> u64:
+    remaining = load(w, 312) >> 3
+    while remaining != 0:
+        if node_ok(w, node) == 0:
+            return 0
+        if load(w, node) != 8:
+            return node
+        node = load(w, node + 24)
+        remaining = remaining - 1
+    return 0
+
+def key_is(w:mutbuf, node:u64, size:u64, first:u64, second:u64, third:u64) -> u64:
+    if node_ok(w, node) == 0 or load(w, node + 48) != size or size > 24:
+        return 0
+    at = load(w, node + 40)
+    used = load(w, 312)
+    if at > used or size > used - at:
+        return 0
+    pos = 0
+    word = first
+    while pos < size:
+        if pos == 8:
+            word = second
+        if pos == 16:
+            word = third
+        if byte(w, at + pos) != (word & 255):
+            return 0
+        word = word >> 8
+        pos = pos + 1
+    return 1
+
+def projection_subject(w:mutbuf, root:u64) -> u64:
+    if load(w, root) != 6:
+        return 0
+    node = load(w, root + 24)
+    fields = 0
+    subject = 0
+    remaining = load(w, 312) >> 3
+    while node != 0 and remaining != 0:
+        if node_ok(w, node) == 0:
+            return 0
+        bit = semantic_key(w, node)
+        fields = fields | bit
+        if bit == 16384:
+            subject = unwrap(w, node)
+        node = load(w, node + 16)
+        remaining = remaining - 1
+    if node != 0 or fields != 32767 or subject == 0:
+        return 0
+    if load(w, subject) != 0 and load(w, subject) != 6:
+        return 0
+    return subject
+
+def visible(w:mutbuf, parent:u64, node:u64) -> u64:
+    if fget(w, 344) == 0:
+        return 1
+    if parent == fget(w, 352):
+        if semantic_key(w, node) != 0:
+            return 1
+        return 0
+    if parent == fget(w, 360):
+        return subject_key(w, node)
+    return 1
+
+def next_visible(w:mutbuf, parent:u64, node:u64) -> u64:
+    remaining = load(w, 312) >> 3
+    while node != 0 and remaining != 0:
+        if node_ok(w, node) == 0:
+            fail(w)
+            return 0
+        if visible(w, parent, node) != 0:
+            return node
+        node = load(w, node + 16)
+        remaining = remaining - 1
+    if node != 0:
+        fail(w)
+    return 0
+
+def utf8_scalar(w:mutbuf, at:u64, end:u64) -> u64:
+    ch = byte(w, at)
+    if ch < 128:
+        return 4294967296 | ch
+    count = 0
+    scalar = 0
+    minimum = 0
+    if ch >= 194 and ch <= 223:
+        count = 2
+        scalar = ch & 31
+        minimum = 128
+    elif ch >= 224 and ch <= 239:
+        count = 3
+        scalar = ch & 15
+        minimum = 2048
+    elif ch >= 240 and ch <= 244:
+        count = 4
+        scalar = ch & 7
+        minimum = 65536
+    else:
+        return 0
+    if count > end - at:
+        return 0
+    pos = 1
+    while pos < count:
+        ch = byte(w, at + pos)
+        if ch < 128 or ch > 191:
+            return 0
+        scalar = (scalar << 6) | (ch & 63)
+        pos = pos + 1
+    if scalar < minimum or scalar > 1114111 or (scalar >= 55296 and scalar <= 57343):
+        return 0
+    return (count << 32) | scalar
+
+def next_utf16(w:mutbuf, node:u64, position_slot:u64, pending_slot:u64) -> u64:
+    pending = fget(w, pending_slot)
+    if pending != 0:
+        fput(w, pending_slot, 0)
+        return pending
+    pos = fget(w, position_slot)
+    size = load(w, node + 48)
+    if pos == size:
+        return 65536
+    if pos > size:
+        return 65537
+    at = load(w, node + 40)
+    decoded = utf8_scalar(w, at + pos, at + size)
+    if decoded == 0:
+        return 65537
+    fput(w, position_slot, pos + (decoded >> 32))
+    scalar = decoded & 4294967295
+    if scalar <= 65535:
+        return scalar
+    scalar = scalar - 65536
+    fput(w, pending_slot, 56320 + (scalar & 1023))
+    return 55296 + (scalar >> 10)
+
+def number_text(s:readbuf, start:u64, size:u64) -> u64:
+    pos = 0
+    if byte(s, start) == 45:
+        pos = 1
+    if pos >= size:
+        return 0
+    ch = byte(s, start + pos)
+    if ch == 48:
+        pos = pos + 1
+    elif ch >= 49 and ch <= 57:
+        pos = pos + 1
+        pos = scan_digits(s, start, pos, size)
+    else:
+        return 0
+    if pos < size and byte(s, start + pos) == 46:
+        pos = pos + 1
+        begin = pos
+        pos = scan_digits(s, start, pos, size)
+        if begin == pos:
+            return 0
+    if pos < size and byte(s, start + pos) == 101:
+        pos = pos + 1
+        if pos == size:
+            return 0
+        ch = byte(s, start + pos)
+        if ch != 43 and ch != 45:
+            return 0
+        pos = pos + 1
+        begin = pos
+        while pos < size:
+            ch = byte(s, start + pos)
+            if ch < 48 or ch > 57:
+                return 0
+            pos = pos + 1
+        if begin == pos:
+            return 0
+    if pos != size:
+        return 0
+    return 1
+
+def scan_digits(s:readbuf, start:u64, pos:u64, size:u64) -> u64:
+    while pos < size:
+        ch = byte(s, start + pos)
+        if ch < 48 or ch > 57:
+            return pos
+        pos = pos + 1
+    return pos
+
+def semantic_key(w:mutbuf, node:u64) -> u64:
+    if key_is(w, node, 16, 8316305152262893153, 7308332183992823903, 0) == 1:
+        return 1
+    if key_is(w, node, 9, 8388361603773658465, 121, 0) == 1:
+        return 2
+    if key_is(w, node, 10, 7954874720672706403, 25955, 0) == 1:
+        return 4
+    if key_is(w, node, 11, 7885362534758641253, 7630437, 0) == 1:
+        return 8
+    if key_is(w, node, 14, 7305804402280461925, 126905251097695, 0) == 1:
+        return 16
+    if key_is(w, node, 11, 7598805623893748076, 7564911, 0) == 1:
+        return 32
+    if key_is(w, node, 9, 7957695015157985132, 115, 0) == 1:
+        return 64
+    if key_is(w, node, 17, 8820700510885670766, 7815279607919109221, 116) == 1:
+        return 128
+    if key_is(w, node, 9, 8028075772644520047, 110, 0) == 1:
+        return 256
+    if key_is(w, node, 10, 7310579615589884272, 29554, 0) == 1:
+        return 512
+    if key_is(w, node, 14, 8386093285447660144, 111533748412261, 0) == 1:
+        return 1024
+    if key_is(w, node, 8, 8243105097092919920, 0, 0) == 1:
+        return 2048
+    if key_is(w, node, 10, 8463219666661630322, 29804, 0) == 1:
+        return 4096
+    if key_is(w, node, 21, 7957695015158572402, 8534149080449378419, 435526136421) == 1:
+        return 8192
+    if key_is(w, node, 7, 32760384526120307, 0, 0) == 1:
+        return 16384
+    return 0
+
+def subject_key(w:mutbuf, node:u64) -> u64:
+    if key_is(w, node, 6, 128038971337060, 0, 0) == 1:
+        return 1
+    if key_is(w, node, 6, 127961796865894, 0, 0) == 1:
+        return 1
+    if key_is(w, node, 12, 7162258778474377825, 1701999988, 0) == 1:
+        return 1
+    return 0

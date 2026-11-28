@@ -1,0 +1,290 @@
+{
+  "bytes": 1129467623,
+  "commands": [
+    {
+      "argv": [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "desktop",
+        "/usr/bin/python3 -B -c 'import hashlib,json,pathlib\nB=pathlib.Path(\"/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5\")\nG=B/\"complete-evidence-qualification-v1\";assert json.loads((G/\"terminal.json\").read_bytes())[\"state\"]==\"FAIL\"\nitems={}\nfor p in sorted(G.rglob(\"*\")):\n if p.is_file():\n  assert not p.is_symlink();s=p.stat();h=hashlib.sha256()\n  with p.open(\"rb\")as f:\n   while b:=f.read(1048576):h.update(b)\n  t=p.stat();assert(s.st_ino,s.st_size,s.st_mtime_ns)==(t.st_ino,t.st_size,t.st_mtime_ns)\n  items[str(p.relative_to(G))]={\"bytes\":s.st_size,\"sha256\":h.hexdigest(),\"mode\":s.st_mode&0o7777}\nprint(json.dumps({\"root\":str(G),\"files\":items},sort_keys=True))\n'"
+      ],
+      "elapsed": 6.631827625213191,
+      "exit": 0,
+      "label": "manifest",
+      "timeout": 120
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/complete-evidence-qualification-v1",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/complete-evidence-v1-failure-readback-v1/files"
+      ],
+      "elapsed": 11.01891200011596,
+      "exit": 0,
+      "label": "copy",
+      "timeout": 600
+    }
+  ],
+  "elapsed": 18.205151333939284,
+  "files": 7,
+  "first_timing": [
+    {
+      "at": 1254554.131372532,
+      "frame": 27,
+      "native": {
+        "canonical-base": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "canonical-fast": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "decode": {
+          "calls": 14,
+          "nanoseconds": 438718
+        },
+        "evidence-append": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "evidence-finalize": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "finish": {
+          "calls": 2,
+          "nanoseconds": 116577
+        },
+        "js-number": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "number": {
+          "calls": 11,
+          "nanoseconds": 238161
+        },
+        "report": {
+          "calls": 1,
+          "nanoseconds": 127953
+        },
+        "sha-base": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "sha-fast": {
+          "calls": 0,
+          "nanoseconds": 0
+        }
+      }
+    },
+    {
+      "at": 1254554.133300904,
+      "frame": 28,
+      "native": {
+        "canonical-base": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "canonical-fast": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "decode": {
+          "calls": 14,
+          "nanoseconds": 438718
+        },
+        "evidence-append": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "evidence-finalize": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "finish": {
+          "calls": 2,
+          "nanoseconds": 116577
+        },
+        "js-number": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "number": {
+          "calls": 11,
+          "nanoseconds": 238161
+        },
+        "report": {
+          "calls": 2,
+          "nanoseconds": 240194
+        },
+        "sha-base": {
+          "calls": 0,
+          "nanoseconds": 0
+        },
+        "sha-fast": {
+          "calls": 0,
+          "nanoseconds": 0
+        }
+      }
+    }
+  ],
+  "last_timing": [
+    {
+      "at": 1254673.397553043,
+      "frame": 132674,
+      "native": {
+        "canonical-base": {
+          "calls": 17847,
+          "nanoseconds": 1496515539
+        },
+        "canonical-fast": {
+          "calls": 17847,
+          "nanoseconds": 616285668
+        },
+        "decode": {
+          "calls": 18176,
+          "nanoseconds": 683385265
+        },
+        "evidence-append": {
+          "calls": 141,
+          "nanoseconds": 27457587
+        },
+        "evidence-finalize": {
+          "calls": 399,
+          "nanoseconds": 35633525
+        },
+        "finish": {
+          "calls": 1587,
+          "nanoseconds": 146236790
+        },
+        "js-number": {
+          "calls": 25248,
+          "nanoseconds": 294294620
+        },
+        "number": {
+          "calls": 32217,
+          "nanoseconds": 1846599973
+        },
+        "report": {
+          "calls": 769,
+          "nanoseconds": 96961903
+        },
+        "sha-base": {
+          "calls": 9222,
+          "nanoseconds": 786373147
+        },
+        "sha-fast": {
+          "calls": 9222,
+          "nanoseconds": 265347124
+        }
+      }
+    },
+    {
+      "at": 1254673.532709899,
+      "frame": 132751,
+      "native": {
+        "canonical-base": {
+          "calls": 17847,
+          "nanoseconds": 1496515539
+        },
+        "canonical-fast": {
+          "calls": 17847,
+          "nanoseconds": 616285668
+        },
+        "decode": {
+          "calls": 18214,
+          "nanoseconds": 685451774
+        },
+        "evidence-append": {
+          "calls": 141,
+          "nanoseconds": 27457587
+        },
+        "evidence-finalize": {
+          "calls": 399,
+          "nanoseconds": 35633525
+        },
+        "finish": {
+          "calls": 1587,
+          "nanoseconds": 146236790
+        },
+        "js-number": {
+          "calls": 25248,
+          "nanoseconds": 294294620
+        },
+        "number": {
+          "calls": 32256,
+          "nanoseconds": 1848616018
+        },
+        "report": {
+          "calls": 769,
+          "nanoseconds": 96961903
+        },
+        "sha-base": {
+          "calls": 9222,
+          "nanoseconds": 786373147
+        },
+        "sha-fast": {
+          "calls": 9222,
+          "nanoseconds": 265347124
+        }
+      }
+    },
+    {
+      "at": 1254673.814415431,
+      "frame": 132930,
+      "native": {
+        "canonical-base": {
+          "calls": 17847,
+          "nanoseconds": 1496515539
+        },
+        "canonical-fast": {
+          "calls": 17847,
+          "nanoseconds": 616285668
+        },
+        "decode": {
+          "calls": 18304,
+          "nanoseconds": 689797289
+        },
+        "evidence-append": {
+          "calls": 141,
+          "nanoseconds": 27457587
+        },
+        "evidence-finalize": {
+          "calls": 399,
+          "nanoseconds": 35633525
+        },
+        "finish": {
+          "calls": 1587,
+          "nanoseconds": 146236790
+        },
+        "js-number": {
+          "calls": 25248,
+          "nanoseconds": 294294620
+        },
+        "number": {
+          "calls": 32345,
+          "nanoseconds": 1853200757
+        },
+        "report": {
+          "calls": 769,
+          "nanoseconds": 96961903
+        },
+        "sha-base": {
+          "calls": 9222,
+          "nanoseconds": 786373147
+        },
+        "sha-fast": {
+          "calls": 9222,
+          "nanoseconds": 265347124
+        }
+      }
+    }
+  ],
+  "native_gate_state": "FAIL_TIMEOUT_120_SECONDS_UNCHANGED",
+  "state": "PASS_COMPLETE_FAILURE_COPY",
+  "timing_rows": 1799
+}

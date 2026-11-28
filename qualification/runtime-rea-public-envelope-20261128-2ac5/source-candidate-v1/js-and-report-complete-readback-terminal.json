@@ -1,0 +1,131 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "desktop",
+        "/usr/bin/python3 -B -c 'import hashlib,json,pathlib\nB=pathlib.Path(\"/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5\")\nitems={}\nroots=[\"report-qualification-v7\",\"js-number-qualification-v1\",\"native-report-build-v1\",\"native-js-number-build-v1\",\"native-evidence-append-build-v1\"]\nfor root in roots:\n for p in sorted((B/root).rglob(\"*\")):\n  if p.is_file():\n   assert not p.is_symlink();h=hashlib.sha256()\n   with p.open(\"rb\")as f:\n    while b:=f.read(1048576):h.update(b)\n   items[str(p.relative_to(B))]={\"bytes\":p.stat().st_size,\"sha256\":h.hexdigest()}\nfor name in[\"report-cases.jsonl\",\"report-reference.stdout\",\"js-number-cases.jsonl\",\"js-number-reference.stdout\",\"qualify_report_v7.py\",\"qualify_rea_js_number.py\"]:\n p=B/name;raw=p.read_bytes();items[name]={\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\nprint(json.dumps({\"base\":str(B),\"roots\":roots,\"files\":items},sort_keys=True))\n'"
+      ],
+      "elapsed": 3.898913542041555,
+      "exit": 0,
+      "label": "remote-manifest",
+      "timeout": 120
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/report-qualification-v7",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 7.551995958900079,
+      "exit": 0,
+      "label": "copy-report-qualification-v7",
+      "timeout": 600
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/js-number-qualification-v1",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 1.0937321251258254,
+      "exit": 0,
+      "label": "copy-js-number-qualification-v1",
+      "timeout": 600
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/native-report-build-v1",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 0.9681762501131743,
+      "exit": 0,
+      "label": "copy-native-report-build-v1",
+      "timeout": 600
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/native-js-number-build-v1",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 0.938475624890998,
+      "exit": 0,
+      "label": "copy-native-js-number-build-v1",
+      "timeout": 600
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "-r",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/native-evidence-append-build-v1",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 1.0282879590522498,
+      "exit": 0,
+      "label": "copy-native-evidence-append-build-v1",
+      "timeout": 600
+    },
+    {
+      "argv": [
+        "scp",
+        "-q",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/js-number-cases.jsonl",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/js-number-reference.stdout",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/qualify_rea_js_number.py",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/qualify_report_v7.py",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/report-cases.jsonl",
+        "desktop:/home/qian-qi/hia-runtime-rea-public-envelope-reference-v1-20261128-2ac5/report-reference.stdout",
+        "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/report-js-complete-native-readback-v1/files"
+      ],
+      "elapsed": 2.490592750022188,
+      "exit": 0,
+      "label": "copy-single",
+      "timeout": 60
+    }
+  ],
+  "complete_files": 78,
+  "elapsed": 49.9664838751778,
+  "js_number": {
+    "complete_original_frames_verified": true,
+    "frames": 75301,
+    "logical_bytes": 306796458,
+    "logical_sha256": "a4726ea9d5053bc787e881e5ac6f77486bca39e3b7854cc6112320ebad66757b",
+    "state": "PASS",
+    "tags": {
+      "constructor": 28,
+      "js": 45167,
+      "number": 30106
+    }
+  },
+  "report_v7": {
+    "complete_original_frames_verified": true,
+    "frames": 42929,
+    "gate_state": "FAIL",
+    "logical_bytes": 30479587973,
+    "logical_sha256": "efce2e1b39cbc4888816b1f50f1bd9a49e45d5cb69d628dcd825dff6dfdf0621",
+    "product_qualified": false,
+    "reason": "QA timer global value alias was overwritten by constructor loop; original failure retained",
+    "report_observations": 768,
+    "state": "FULL_READBACK_PASS_OF_FAILED_GATE",
+    "tags": {
+      "decode": 22120,
+      "finish": 1536,
+      "number": 18505,
+      "report": 768
+    }
+  },
+  "state": "PASS"
+}
