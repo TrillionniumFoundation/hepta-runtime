@@ -1,0 +1,591 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Pure HIA append-only ELF Evidence envelope construction inside an exclusive
+# real owned Value edit lease. Canonical identity and verification follow later.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) != 128 or length(o) < 128 or length(w) < 77920:
+        return 4294967294
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    status = prepare(i, o, w)
+    if status != 0:
+        put(o, 16, status)
+        return 128
+    if get(o, 24) > length(w):
+        put(o, 16, 2)
+        return 128
+    construct(i, o, w)
+    return 128
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def aligned(value:u64) -> u64:
+    return (value + 7) & 18446744073709551608
+
+def node_valid(w:mutbuf, node:u64, used:u64) -> u64:
+    return choose(node >= 77824 and node <= used and used - node >= 96 and (node & 7) == 0, 1, 0)
+
+def resolve(w:mutbuf, node:u64, used:u64) -> u64:
+    count = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 0
+        if get(w, node) != 8:
+            return node
+        node = get(w, node + 24)
+        count = count + 1
+    return 0
+
+def word(w:mutbuf, at:u64, size:u64) -> u64:
+    value = 0
+    shift = 0
+    while size != 0:
+        value = value | (byte(w, at) << shift)
+        shift = shift + 8
+        at = at + 1
+        size = size - 1
+    return value
+
+def matches_key(w:mutbuf, node:u64, name:u64, used:u64) -> u64:
+    at = get(w, node + 40)
+    size = get(w, node + 48)
+    if at > used or size > used - at:
+        return 0
+    if name == 1 and size == 6:
+        return choose(word(w, at + 0, 6) == 126879447277940, 1, 0)
+    if name == 2 and size == 8:
+        return choose(word(w, at + 0, 8) == 8386654023577793121, 1, 0)
+    if name == 3 and size == 4:
+        return choose(word(w, at + 0, 4) == 1752457584, 1, 0)
+    if name == 4 and size == 6:
+        return choose(word(w, at + 0, 6) == 59602106411123, 1, 0)
+    if name == 5 and size == 11:
+        return choose(word(w, at + 0, 8) == 7598805623893748076 and word(w, at + 8, 3) == 7564911, 1, 0)
+    if name == 6 and size == 7:
+        return choose(word(w, at + 0, 7) == 28550371649741165, 1, 0)
+    if name == 7 and size == 8:
+        return choose(word(w, at + 0, 8) == 7957695015157985132, 1, 0)
+    if name == 8 and size == 6:
+        return choose(word(w, at + 0, 6) == 127979076609647, 1, 0)
+    if name == 9 and size == 5:
+        return choose(word(w, at + 0, 5) == 495623371106, 1, 0)
+    return 0
+
+def field(w:mutbuf, node:u64, name:u64, used:u64) -> u64:
+    node = resolve(w, node, used)
+    if node == 0 or get(w, node) != 6:
+        return 0
+    node = get(w, node + 24)
+    count = 0
+    found = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 0
+        if matches_key(w, node, name, used) != 0:
+            found = resolve(w, node, used)
+        node = get(w, node + 16)
+        count = count + 1
+    return found
+
+def integer(w:mutbuf, node:u64, used:u64) -> u64:
+    node = resolve(w, node, used)
+    if node == 0 or get(w, node) != 3:
+        return 18446744073709551615
+    at = get(w, node + 56)
+    size = get(w, node + 64)
+    if at > used or size > used - at or size == 0 or size > 20:
+        return 18446744073709551615
+    value = 0
+    count = 0
+    while count < size:
+        digit = byte(w, at + count)
+        if digit < 48 or digit > 57:
+            return 18446744073709551615
+        digit = digit - 48
+        if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5):
+            return 18446744073709551615
+        value = value * 10 + digit
+        count = count + 1
+    return value
+
+def architecture(machine:u64) -> u64:
+    if machine == 3 or machine == 62 or machine == 8 or machine == 20 or machine == 40 or machine == 164 or machine == 183 or machine == 243:
+        return machine
+    return 0
+
+def prepare(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if load(i, 0) != REQUEST or load(i, 8) != 1:
+        return 254
+    if load(i, 96) != 0 or load(i, 104) != 0 or load(i, 112) != 0 or load(i, 120) != 0:
+        return 254
+    if get(w, 0) != STATE or get(w, 40) != 4 or get(w, 416) != 0:
+        return 255
+    used = load(i, 24)
+    root = load(i, 16)
+    if used != get(w, 312) or used > length(w) or used < 77920 or root != get(w, 336):
+        return 254
+    if node_valid(w, root, used) == 0 or get(w, root + 8) != 0 or get(w, root + 16) != 0:
+        return 255
+    last = get(w, 328)
+    if node_valid(w, last, used) == 0 or get(w, last + 72) != 0:
+        return 255
+    if load(i, 64) < 64 or load(i, 64) > 536870912 or load(i, 72) < 1 or load(i, 72) > 256 or load(i, 80) > load(i, 64):
+        return 254
+    report = load(i, 32)
+    if resolve(w, report, used) != report or report == 0 or get(w, report) != 6:
+        return 255
+    if node_valid(w, get(w, report + 8), used) == 0:
+        return 255
+    if field(w, report, 1, used) != load(i, 40) or field(w, report, 5, used) != load(i, 48):
+        return 254
+    if architecture(integer(w, field(w, report, 6, used), used)) != load(i, 56):
+        return 254
+    if prepare_strings(i, o, w) == 0:
+        return 255
+    return prepare_counts(i, o, w)
+
+def prepare_strings(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    used = load(i, 24)
+    artifact = field(w, load(i, 32), 2, used)
+    path = field(w, artifact, 3, used)
+    digest = field(w, artifact, 4, used)
+    if path == 0 or digest == 0 or get(w, path) != 4 or get(w, digest) != 4:
+        return 0
+    at = get(w, path + 56)
+    size = get(w, path + 64)
+    if at > used or size > used - at:
+        return 0
+    put(o, 32, at)
+    put(o, 40, size)
+    at = get(w, digest + 56)
+    size = get(w, digest + 64)
+    if at > used or size > used - at:
+        return 0
+    put(o, 48, at)
+    put(o, 56, size)
+    return 1
+
+def prepare_counts(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    used = load(i, 24)
+    tables = load(i, 40)
+    if node_valid(w, tables, used) == 0 or get(w, tables) != 5:
+        return 255
+    node = get(w, tables + 24)
+    count = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 255
+        location = field(w, node, 7, used)
+        start = integer(w, field(w, location, 8, used), used)
+        amount = integer(w, field(w, location, 9, used), used)
+        if start > load(i, 80) or amount > load(i, 80) - start:
+            return 255
+        count = count + 1
+        node = get(w, node + 16)
+    if count != load(i, 88):
+        return 254
+    put(o, 72, count)
+    limitations = load(i, 48)
+    clones = 0
+    if limitations != 0:
+        if node_valid(w, limitations, used) == 0:
+            return 255
+        if get(w, limitations) != 0:
+            if get(w, limitations) != 5:
+                return 1
+            clones = count_tree(w, limitations, used)
+            if clones == 18446744073709551615:
+                return 255
+            clones = clones - 1
+    put(o, 64, clones)
+    needed = aligned(used) + 520 + (31 + 4 * count + clones) * 96 + (2 + 2 * count) * 16
+    if needed < used:
+        return 255
+    put(o, 24, needed)
+    return 0
+
+def count_tree(w:mutbuf, root:u64, used:u64) -> u64:
+    node = root
+    count = 0
+    moves = 0
+    ended = 0
+    while ended == 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 18446744073709551615
+        kind = get(w, node)
+        if kind > 6 and kind != 8:
+            return 18446744073709551615
+        if kind == 3 or kind == 4:
+            at = get(w, node + 56)
+            size = get(w, node + 64)
+            if at > used or size > used - at:
+                return 18446744073709551615
+        count = count + 1
+        child = get(w, node + 24)
+        if child != 0:
+            if kind != 5 and kind != 6 and kind != 8:
+                return 18446744073709551615
+            if node_valid(w, child, used) == 0 or get(w, child + 8) != node:
+                return 18446744073709551615
+            node = child
+        else:
+            while node != root and get(w, node + 16) == 0:
+                node = get(w, node + 8)
+                moves = moves + 1
+                if node_valid(w, node, used) == 0 or moves >= (used >> 6):
+                    return 18446744073709551615
+            if node == root:
+                ended = 1
+            else:
+                node = get(w, node + 16)
+    return count
+
+def new_node(w:mutbuf, kind:u64, parent:u64, key_at:u64, key_size:u64) -> u64:
+    node = aligned(get(w, 312))
+    at = 0
+    while at < 96:
+        store(w, node + at, 0)
+        at = at + 1
+    put(w, node, kind)
+    if key_size != 0:
+        put(w, node + 40, get(w, 2048) + key_at)
+        put(w, node + 48, key_size)
+    put(w, get(w, 328) + 72, node)
+    put(w, 328, node)
+    put(w, 312, node + 96)
+    append_child(w, parent, node)
+    return node
+
+def append_child(w:mutbuf, parent:u64, node:u64) -> u64:
+    put(w, node + 8, parent)
+    put(w, node + 16, 0)
+    if parent != 0:
+        last = get(w, parent + 32)
+        if last == 0:
+            put(w, parent + 24, node)
+        else:
+            put(w, last + 16, node)
+        put(w, parent + 32, node)
+    return 0
+
+def string_reference(w:mutbuf, parent:u64, key_at:u64, key_size:u64, value_at:u64, value_size:u64) -> u64:
+    node = new_node(w, 4, parent, key_at, key_size)
+    put(w, node + 56, value_at)
+    put(w, node + 64, value_size)
+    return node
+
+def string_constant(w:mutbuf, parent:u64, key_at:u64, key_size:u64, value_at:u64, value_size:u64) -> u64:
+    return string_reference(w, parent, key_at, key_size, get(w, 2048) + value_at, value_size)
+
+def decimal_power(index:u64) -> u64:
+    if index == 0:
+        return 1000000000
+    if index == 1:
+        return 100000000
+    if index == 2:
+        return 10000000
+    if index == 3:
+        return 1000000
+    if index == 4:
+        return 100000
+    if index == 5:
+        return 10000
+    if index == 6:
+        return 1000
+    if index == 7:
+        return 100
+    if index == 8:
+        return 10
+    return 1
+
+def number(w:mutbuf, parent:u64, key_at:u64, key_size:u64, value:u64) -> u64:
+    node = new_node(w, 3, parent, key_at, key_size)
+    start = get(w, 312)
+    amount = 0
+    index = 0
+    while index < 10:
+        power = decimal_power(index)
+        digit = 0
+        while value >= power:
+            value = value - power
+            digit = digit + 1
+        if digit != 0 or amount != 0 or index == 9:
+            store(w, start + amount, 48 + digit)
+            amount = amount + 1
+        index = index + 1
+    put(w, node + 56, start)
+    put(w, node + 64, amount)
+    put(w, 312, start + amount)
+    return node
+
+def initialize_pool(w:mutbuf, base:u64) -> u64:
+    put(w, base + 0, 8316305152262893153)
+    put(w, base + 8, 7308332183992823903)
+    put(w, base + 16, 8388361603773658465)
+    put(w, base + 24, 7306080384162161529)
+    put(w, base + 32, 8244250809398027118)
+    put(w, base + 40, 8531353086620167791)
+    put(w, base + 48, 7809071756612035689)
+    put(w, base + 56, 7596844060957699689)
+    put(w, base + 64, 7814711203207602548)
+    put(w, base + 72, 8317708060514673519)
+    put(w, base + 80, 8820700510885670766)
+    put(w, base + 88, 7815279607919109221)
+    put(w, base + 96, 7598805615236902772)
+    put(w, base + 104, 7308604914181107311)
+    put(w, base + 112, 7234314203739350388)
+    put(w, base + 120, 8751724865236591465)
+    put(w, base + 128, 7235444497380828528)
+    put(w, base + 136, 7310010111516373605)
+    put(w, base + 144, 7020097461417702771)
+    put(w, base + 152, 8100120249785870708)
+    put(w, base + 160, 7449361038751785823)
+    put(w, base + 168, 8386658438686798693)
+    put(w, base + 176, 7305804402280461925)
+    put(w, base + 184, 7234308641671899487)
+    put(w, base + 192, 7018986963246344041)
+    put(w, base + 200, 7020393216922236210)
+    put(w, base + 208, 7310583992195113332)
+    put(w, base + 216, 7165064715137545315)
+    put(w, base + 224, 7595448733406293089)
+    put(w, base + 232, 7957695011148363364)
+    put(w, base + 240, 6879355553340219760)
+    put(w, base + 248, 8392847542444648806)
+    put(w, base + 256, 7954869287455126373)
+    put(w, base + 264, 7956008360093512308)
+    put(w, base + 272, 7954892351429964644)
+    put(w, base + 280, 7598824233936643428)
+    put(w, base + 288, 3270006346701037926)
+    put(w, base + 296, 7310590614127930469)
+    put(w, base + 304, 5065499685721297523)
+    put(w, base + 312, 7021147439187848736)
+    put(w, base + 320, 8317701222893450098)
+    put(w, base + 328, 7380385350002369904)
+    put(w, base + 336, 7093014817714171487)
+    put(w, base + 344, 7526469789207913843)
+    put(w, base + 352, 8241918702286565481)
+    put(w, base + 360, 7310033115360422260)
+    put(w, base + 368, 8320800952263192161)
+    put(w, base + 376, 7018413018159608681)
+    put(w, base + 384, 7379275951289234531)
+    put(w, base + 392, 8315446389675224169)
+    put(w, base + 400, 7306930285238383717)
+    put(w, base + 408, 3917909816998508664)
+    put(w, base + 416, 8606221054037814580)
+    put(w, base + 424, 7524796315011674725)
+    put(w, base + 432, 8241990217819584613)
+    put(w, base + 440, 8530789015894636141)
+    put(w, base + 448, 3472328296230778469)
+    put(w, base + 456, 3472328296227680304)
+    put(w, base + 464, 3472328296227680304)
+    put(w, base + 472, 3472328296227680304)
+    put(w, base + 480, 3472328296227680304)
+    put(w, base + 488, 3472328296227680304)
+    put(w, base + 496, 3472328296227680304)
+    put(w, base + 504, 3472328296227680304)
+    store(w, base + 512, 48)
+    store(w, base + 513, 48)
+    store(w, base + 514, 48)
+    return 0
+
+def clone_one(w:mutbuf, source:u64, parent:u64) -> u64:
+    node = new_node(w, get(w, source), parent, 0, 0)
+    put(w, node + 40, get(w, source + 40))
+    put(w, node + 48, get(w, source + 48))
+    put(w, node + 56, get(w, source + 56))
+    put(w, node + 64, get(w, source + 64))
+    return node
+
+def clone_tree(w:mutbuf, root:u64, parent:u64) -> u64:
+    source = root
+    target = clone_one(w, source, parent)
+    result = target
+    ended = 0
+    while ended == 0:
+        child = get(w, source + 24)
+        if child != 0:
+            source = child
+            target = clone_one(w, source, target)
+        else:
+            while source != root and get(w, source + 16) == 0:
+                source = get(w, source + 8)
+                target = get(w, target + 8)
+            if source == root:
+                ended = 1
+            else:
+                source = get(w, source + 16)
+                target = clone_one(w, source, get(w, target + 8))
+    return result
+
+def limitations(w:mutbuf, source:u64, parent:u64) -> u64:
+    target = new_node(w, 5, parent, 60, 11)
+    put(w, 2104, target)
+    if source != 0 and get(w, source) == 5:
+        source = get(w, source + 24)
+        while source != 0:
+            clone_tree(w, source, target)
+            source = get(w, source + 16)
+    return target
+
+def subject_name(w:mutbuf, parent:u64) -> u64:
+    begin = get(w, 2056)
+    end = begin + get(w, 2064)
+    found = 0
+    start = begin
+    while end > begin and found == 0:
+        while end > begin and byte(w, end - 1) == 47:
+            end = end - 1
+        start = end
+        while start > begin and byte(w, start - 1) != 47:
+            start = start - 1
+        if end - start == 1 and byte(w, start) == 46:
+            end = start
+        else:
+            found = 1
+    if end == start or (end - start == 2 and byte(w, start) == 46 and byte(w, start + 1) == 46):
+        return string_constant(w, parent, 187, 4, 284, 8)
+    return string_reference(w, parent, 187, 4, start, end - start)
+
+def subject_architecture(w:mutbuf, parent:u64, machine:u64) -> u64:
+    if machine == 3:
+        return string_constant(w, parent, 209, 12, 408, 3)
+    if machine == 62:
+        return string_constant(w, parent, 209, 12, 411, 6)
+    if machine == 8:
+        return string_constant(w, parent, 209, 12, 417, 4)
+    if machine == 20:
+        return string_constant(w, parent, 209, 12, 421, 7)
+    if machine == 40:
+        return string_constant(w, parent, 209, 12, 428, 3)
+    if machine == 164:
+        return string_constant(w, parent, 209, 12, 431, 7)
+    if machine == 183:
+        return string_constant(w, parent, 209, 12, 438, 5)
+    if machine == 243:
+        return string_constant(w, parent, 209, 12, 443, 5)
+    return new_node(w, 0, parent, 209, 12)
+
+def subject(w:mutbuf, parent:u64, machine:u64) -> u64:
+    node = new_node(w, 6, parent, 169, 7)
+    subject_name(w, node)
+    digest = new_node(w, 6, node, 191, 6)
+    string_reference(w, digest, 197, 6, get(w, 2072), get(w, 2080))
+    string_constant(w, node, 203, 6, 281, 3)
+    subject_architecture(w, node, machine)
+    string_reference(w, node, 221, 10, get(w, 2056), get(w, 2064))
+    return node
+
+def provider(w:mutbuf, parent:u64) -> u64:
+    node = new_node(w, 6, parent, 130, 8)
+    string_constant(w, node, 231, 2, 292, 13)
+    string_constant(w, node, 187, 4, 305, 19)
+    string_constant(w, node, 233, 7, 324, 1)
+    return node
+
+def parameters(w:mutbuf, parent:u64, maximum:u64, entries:u64) -> u64:
+    node = new_node(w, 6, parent, 106, 10)
+    string_reference(w, node, 240, 4, get(w, 2056), get(w, 2064))
+    number(w, node, 244, 14, maximum)
+    number(w, node, 258, 11, entries)
+    return node
+
+def locations(i:readbuf, w:mutbuf, parent:u64) -> u64:
+    node = new_node(w, 5, parent, 71, 9)
+    item = new_node(w, 6, node, 0, 0)
+    string_constant(w, item, 269, 4, 378, 13)
+    string_reference(w, item, 240, 4, get(w, 2056), get(w, 2064))
+    source = get(w, load(i, 40) + 24)
+    while source != 0:
+        location = field(w, source, 7, load(i, 24))
+        offset = integer(w, field(w, location, 8, load(i, 24)), load(i, 24))
+        amount = integer(w, field(w, location, 9, load(i, 24)), load(i, 24))
+        item = new_node(w, 6, node, 0, 0)
+        string_constant(w, item, 269, 4, 391, 17)
+        number(w, item, 273, 5, offset)
+        number(w, item, 278, 3, offset + amount)
+        source = get(w, source + 16)
+    return node
+
+def move_report(w:mutbuf, parent:u64, report:u64) -> u64:
+    previous = get(w, report + 8)
+    # The prior parent is unreachable after the worker object is consumed.
+    # Preserve its allocation link; remove its child list before finalizer sorting.
+    put(w, previous, 0)
+    put(w, previous + 24, 0)
+    put(w, previous + 32, 0)
+    put(w, report + 40, get(w, 2048) + 80)
+    put(w, report + 48, 17)
+    append_child(w, parent, report)
+    return report
+
+def build_record(i:readbuf, w:mutbuf) -> u64:
+    root = new_node(w, 6, 0, 0, 0)
+    put(w, 2088, root)
+    new_node(w, 0, root, 0, 16)
+    string_constant(w, root, 16, 9, 350, 16)
+    string_constant(w, root, 25, 10, 342, 8)
+    new_node(w, 0, root, 35, 11)
+    new_node(w, 5, root, 46, 14)
+    evidence = string_constant(w, root, 176, 11, 448, 67)
+    put(w, 2096, evidence)
+    limitations(w, load(i, 48), root)
+    locations(i, w, root)
+    move_report(w, root, load(i, 32))
+    string_constant(w, root, 97, 9, 325, 17)
+    parameters(w, root, load(i, 64), load(i, 72))
+    string_constant(w, root, 116, 14, 366, 12)
+    provider(w, root)
+    new_node(w, 0, root, 138, 10)
+    new_node(w, 0, root, 148, 21)
+    subject(w, root, load(i, 56))
+    return root
+
+def construct(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    needed = get(o, 24)
+    pool = aligned(load(i, 24))
+    put(w, 2048, pool)
+    put(w, 2056, get(o, 32))
+    put(w, 2064, get(o, 40))
+    put(w, 2072, get(o, 48))
+    put(w, 2080, get(o, 56))
+    initialize_pool(w, pool)
+    put(w, 312, pool + 520)
+    root = build_record(i, w)
+    put(w, 336, root)
+    at = 1024
+    while at < 2048:
+        store(w, at, 0)
+        at = at + 1
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    put(o, 24, needed)
+    put(o, 32, root)
+    put(o, 40, get(w, 312))
+    put(o, 48, get(w, 2096))
+    put(o, 56, pool + 448)
+    put(o, 64, load(i, 32))
+    put(o, 72, get(w, 2104))
+    put(o, 80, pool)
+    put(o, 88, load(i, 24))
+    put(o, 96, load(i, 16))
+    put(o, 104, load(i, 88))
+    return 0
