@@ -39,6 +39,13 @@
 .equ PM_READ_ENV,1208
 .equ PM_READ_HUB,1216
 .equ PM_JOBS_AUDIT_HUB,1224
+.equ PM_HEALTH_HUB,1232
+.equ PN_H_ACTIVE,2272
+.equ PN_H_DESCRIPTORS,2304
+.equ PN_H_CONTINUATIONS,2432
+.equ PN_H_CONTEXT,2560
+.equ PN_H_WORKMAP,2568
+.equ PN_H_OUTMAP,2576
 .equ PN_R_ACTIVE,1952
 .equ PN_R_DESCRIPTORS,1984
 .equ PN_R_CONTINUATIONS,2112
@@ -477,6 +484,8 @@ pump_detach_frontend_admitted:
     mov rdi,rbp
     call pump_read_detach
     mov rdi,rbp
+    call pump_health_detach
+    mov rdi,rbp
     call pump_fence_detach
     mov rdi,rbp
     call pump_scope_detach
@@ -538,6 +547,8 @@ pump_restore_frontend:
     mov rdi,rbp
     call pump_read_restore
     mov rdi,rbp
+    call pump_health_restore
+    mov rdi,rbp
     call pump_fence_restore
     mov rdi,rbp
     call pump_scope_restore
@@ -596,6 +607,8 @@ pump_retire_untracked:
     call pump_publication_retire
     mov rdi,rbp
     call pump_read_retire
+    mov rdi,rbp
+    call pump_health_retire
     lea rbx,[r12+PM_ALL]
 pump_unlink_node:
     mov rax,[rbx]
@@ -652,6 +665,8 @@ pump_scope_detach:
     call pump_waiting_kind
     cmp eax,3
     je ps_detach_done /* Original remote reads hold no local Scope. */
+    cmp eax,4
+    je ps_detach_done /* Fixed health owns no local Scope or write fence. */
     test eax,eax
     jz ps_detach_done
     call pump_waiting_context
@@ -877,6 +892,8 @@ ps_restore_absent:
     call pump_waiting_kind
     cmp eax,3
     je ps_restore_done
+    cmp eax,4
+    je ps_restore_done /* Fixed health owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 ps_restore_done:
@@ -965,6 +982,8 @@ pf_detach_absent:
     call pump_waiting_kind
     cmp eax,3
     je pf_detach_done /* Original remote reads hold no write fence. */
+    cmp eax,4
+    je pf_detach_done /* Fixed health owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 pf_detach_done:
@@ -1102,6 +1121,8 @@ pf_restore_absent:
     call pump_waiting_kind
     cmp eax,3
     je pf_restore_done
+    cmp eax,4
+    je pf_restore_done /* Fixed health owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 pf_restore_done:

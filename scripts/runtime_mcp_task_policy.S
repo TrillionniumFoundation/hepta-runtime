@@ -56,9 +56,14 @@ pump_accept:
     je pump_accept_extract_wait
     cmp rax,73
     je pump_accept_read_wait
+    cmp rax,83
+    je pump_accept_health_wait
     cmp rax,64
     jne public_span_fail
     mov qword ptr [rbp+PN_P_ACTIVE],1
+    jmp pump_accept_frontend_returned
+pump_accept_health_wait:
+    mov qword ptr [rbp+PN_H_ACTIVE],1
     jmp pump_accept_frontend_returned
 pump_accept_read_wait:
     mov qword ptr [rbp+PN_R_ACTIVE],1
@@ -119,12 +124,18 @@ pump_handle_frontend:
     call pump_waiting_kind
     test eax,eax
     jz pump_handle_settled_frontend
+    cmp eax,4
+    je pump_handle_health_wait
     cmp eax,3
     je pump_handle_read_wait
     cmp eax,2
     je pump_handle_publication_wait
     mov rdi,rbp
     call pump_extract_pending
+    jmp pump_frontend_done
+pump_handle_health_wait:
+    mov rdi,rbp
+    call pump_health_pending
     jmp pump_frontend_done
 pump_handle_read_wait:
     mov rdi,rbp

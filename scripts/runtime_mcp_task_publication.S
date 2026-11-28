@@ -10,6 +10,7 @@
 
 /* Return0=settled,1=extract WAIT,2=publisher await; reject mixed ownership. */
 pump_waiting_kind:
+    push r8
     mov rax,[rbp+PN_X_ACTIVE]
     cmp rax,1
     ja public_span_fail
@@ -19,6 +20,10 @@ pump_waiting_kind:
     mov rcx,[rbp+PN_R_ACTIVE]
     cmp rcx,1
     ja public_span_fail
+    mov r8,[rbp+PN_H_ACTIVE]
+    cmp r8,1
+    ja public_span_fail
+    add rcx,r8
     add rcx,rdx
     add rcx,rax
     cmp rcx,1
@@ -30,7 +35,11 @@ pump_waiting_kind:
     jnz pp_kind_done
     mov rcx,[rbp+PN_R_ACTIVE]
     lea rax,[rcx+rcx*2]
+    test rax,rax
+    jnz pp_kind_done
+    lea rax,[r8*4]
 pp_kind_done:
+    pop r8
     ret
 pump_waiting_context:
     sub rsp,8

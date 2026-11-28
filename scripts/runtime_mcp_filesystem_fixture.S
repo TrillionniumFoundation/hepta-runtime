@@ -295,7 +295,7 @@ fs_fixture_failure:
     jmp fatal
 .balign 8
 grow_fixture_images:
-    .zero 664 /* 83 fixed slots; private extract selector64 remains a fixture alias. */
+    .zero 736 /* 92 fixed slots; private extract selector64 remains a fixture alias. */
 
 /* Private qualification observation. These actions never enter stdio JSON. */
 fs_fixture_authority_release:

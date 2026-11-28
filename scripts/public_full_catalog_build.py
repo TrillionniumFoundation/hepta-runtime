@@ -75,7 +75,7 @@ def build_image(root, build, folder, retained_image):
         "flat_image": str(image), "flat_image_pin": pin(image), "source_files": before,
         "runtime_hia_images": 5, "additional_runtime_hia_images": 4,
         "original_public_catalog_retained_image": pin(retained_image),
-        "complete_declaration_input_count": 136, "profile": 11,
-        "configured_presence_flags": [0, 1], "public_dispatch_qualified": False,
+        "complete_declaration_input_count": 136, "profile": 136,
+        "configured_presence_flags": [0,1,3,5,7,9,11,13,15], "public_dispatch_qualified": False,
         "build": record, "process": step,
     }

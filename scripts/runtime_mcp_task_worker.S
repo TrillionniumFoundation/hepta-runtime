@@ -113,6 +113,8 @@ pump_resume_prepare:
     call pump_waiting_kind
     test eax,eax
     jz pump_resume_bellman_prepare
+    cmp eax,4
+    je pump_resume_health_prepare
     cmp eax,3
     je pump_resume_read_prepare
     cmp eax,2
@@ -120,6 +122,11 @@ pump_resume_prepare:
     mov rdi,rbp
     mov rsi,r13
     call pump_resume_extract
+    PM_RETURN
+pump_resume_health_prepare:
+    mov rdi,rbp
+    mov rsi,r13
+    call pump_resume_health
     PM_RETURN
 pump_resume_read_prepare:
     mov rdi,rbp

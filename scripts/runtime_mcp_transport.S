@@ -37,6 +37,8 @@ public_span_start:
     mov [r15 + 480], rdx
     lea rdx, [r12 + PM_READ_HUB]
     mov [r15 + 472], rdx /* Borrow the process-owned singleton cell. */
+    lea rdi, [r12 + PM_HEALTH_HUB]
+    mov [r15 + 496], rdi
     lea rdi, [r12 + PM_JOBS_AUDIT_HUB]
     mov [r15 + 488], rdi
     mov rsi, [r15 + 32]
@@ -406,7 +408,7 @@ public_span_write_failed:
     ret
 .balign 8
 grow_fixture_images:
-    .zero 664 /* 83 fixed slots; shared I/O and process-owned audit82. */
+    .zero 736 /* 92 fixed slots; read/write, health and profiles. */
 
 /* G2 selects the actual final SDK initialization outcome. This fixed boundary
  * writes its admitted stderr span and retains its exit across config teardown. */

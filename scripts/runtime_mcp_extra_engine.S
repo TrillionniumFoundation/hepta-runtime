@@ -11,11 +11,11 @@
 .global runtime_grow_owned
 .global runtime_grow_suspended
 .global runtime_grow_target
-.equ RG_SLOTS, 83
+.equ RG_SLOTS, 92
 .equ RG_ENGINE, 16384
 .equ RG_TABLE, 8192
-.equ RG_WORK_HIGH, 13504
-.equ RG_OUTPUT_HIGH, 13512
+.equ RG_WORK_HIGH, 14080
+.equ RG_OUTPUT_HIGH, 14088
 .equ RG_HIGH_BYTES, 8
 .equ RG_INVALID, 0xffffffff
 .equ RG_RESOURCE, 0xfffffffc
@@ -121,6 +121,7 @@ runtime_grow_destroy_fs_admitted:
     mov rax, [r15 + 440]
     or rax, [r15 + 448]
     or rax, [r15 + 488] /* The process audit cell must be detached. */
+    or rax, [r15 + 496] /* The process health cell must be detached. */
     jnz runtime_grow_destroy_invalid
     xor ebp, ebp
 runtime_grow_destroy_admit:
@@ -137,6 +138,9 @@ runtime_grow_destroy_admit:
     test rax, rax
     jnz runtime_grow_destroy_done
     call runtime_read_public_destroy
+    test rax, rax
+    jnz runtime_grow_destroy_done
+    call runtime_health_public_destroy
     test rax, rax
     jnz runtime_grow_destroy_done
     call runtime_authority_release
@@ -282,6 +286,8 @@ runtime_grow_entry:
     jne runtime_grow_bad_early
     cmp qword ptr [r12 + 8], 0
     jne runtime_grow_bad_early
+    cmp ebp, 84
+    je runtime_grow_health_body_dispatch
     cmp ebp, 82
     je runtime_grow_jobs_audit_dispatch
     cmp ebp, 74
@@ -335,6 +341,9 @@ runtime_grow_regular_dispatch:
 runtime_grow_allocate_ordinary_work:
     mov edi, 268435456
     cmp ebp, 81
+    je runtime_grow_allocate_work
+    mov edi, 8192
+    cmp ebp, 88
     je runtime_grow_allocate_work
     mov edi, 4096
     cmp ebp, 4
@@ -470,7 +479,7 @@ runtime_grow_publication_installed:
     je runtime_grow_config_query_admitted
     cmp rax, 7
     jb runtime_grow_bad
-    cmp rax, 12
+    cmp rax, 15
     ja runtime_grow_bad
 runtime_grow_config_query_admitted:
     mov rcx, [rsp + 8]
@@ -526,11 +535,17 @@ runtime_grow_classify_return:
     mov qword ptr [rbx + 56], 0
     cmp eax, 0xfffffffe
     jne runtime_grow_classify_result
+    cmp ebp, 88
+    je runtime_grow_config_output /* Pure health rendering; workspace is already 8192 bytes. */
     cmp ebp, 11
     jne runtime_grow_classify_result
     /* op1/2/6/7/9/10 are installed-state reads without state-setting effects.
      * A short output is retried only for these exact operations. */
     mov rdx, [rsp]
+    cmp qword ptr [rdx + 8], 13
+    je runtime_grow_config_output
+    cmp qword ptr [rdx + 8], 14
+    je runtime_grow_config_output
     cmp qword ptr [rdx + 8], 11
     je runtime_grow_config_output
     cmp qword ptr [rdx + 8], 12
@@ -563,6 +578,10 @@ runtime_grow_config_output:
     mov esi, 2
     jmp runtime_grow_resize_requested
 runtime_grow_classify_result:
+    cmp ebp, 83
+    je runtime_grow_text_gateway_result
+    cmp ebp, 89
+    je runtime_grow_text_gateway_result
     cmp ebp, 73
     je runtime_grow_text_gateway_result
     cmp ebp, 64
@@ -629,6 +648,10 @@ runtime_grow_text_classified:
     je runtime_grow_extract_params_result
     cmp ebp, 65
     je runtime_grow_publication_params_result
+    cmp ebp, 85
+    je runtime_grow_host_params_result
+    cmp ebp, 91
+    je runtime_grow_host_params_result
     cmp ebp, 71
     je runtime_grow_binary_read_params_result
     cmp ebp, 72
@@ -1774,6 +1797,8 @@ runtime_grow_suspend:
 runtime_grow_resume_suspended:
     cmp qword ptr [r12], 1
     jne runtime_grow_bad_early
+    cmp ebp, 84
+    je runtime_grow_resume_health_body
     cmp ebp, 74
     je runtime_grow_resume_read_body
     cmp ebp, 63
@@ -1867,6 +1892,13 @@ runtime_grow_resume_span_disjoint:
     mov r9, [rsp + 80]
     call runtime_grow_suspended
     jmp runtime_grow_child_returned
+runtime_grow_resume_health_body:
+    cmp qword ptr [r12 + 8], 0
+    jne runtime_grow_bad_early
+    mov rdx, [rsp + 80]
+    call runtime_health_public_resume
+    jmp runtime_grow_done
+
 runtime_grow_resume_read_body:
     cmp qword ptr [r12 + 8], 0
     jne runtime_grow_bad_early
@@ -1897,6 +1929,8 @@ runtime_grow_extract_chain:
     cmp esi, 64
     je runtime_grow_extract_chain_ok
     cmp esi, 73
+    je runtime_grow_extract_chain_ok
+    cmp esi, 83
     je runtime_grow_extract_chain_ok
     jmp runtime_grow_extract_chain_bad
 runtime_grow_extract_chain_59:
@@ -1931,8 +1965,14 @@ runtime_grow_publication_chain_66:
     jmp runtime_grow_extract_chain_ok
 runtime_grow_read_chain_73:
     cmp edi, 73
-    jne runtime_grow_extract_chain_bad
+    jne runtime_grow_health_chain_83
     cmp esi, 74
+    jne runtime_grow_extract_chain_bad
+    jmp runtime_grow_extract_chain_ok
+runtime_grow_health_chain_83:
+    cmp edi, 83
+    jne runtime_grow_extract_chain_bad
+    cmp esi, 84
     jne runtime_grow_extract_chain_bad
 runtime_grow_extract_chain_ok:
     xor eax, eax
@@ -1943,6 +1983,10 @@ runtime_grow_extract_chain_bad:
 
 runtime_grow_jobs_audit_dispatch:
     call runtime_jobs_audit_owned
+    jmp runtime_grow_done
+
+runtime_grow_health_body_dispatch:
+    call runtime_health_public_owned
     jmp runtime_grow_done
 
 runtime_grow_read_body_dispatch:
@@ -2167,6 +2211,10 @@ runtime_grow_trace_restore:
 
 /* Exact private graph: rdi parent slot, rsi local selector. */
 runtime_grow_target:
+    cmp edi, 83
+    je runtime_grow_target_health_gateway
+    cmp edi, 89
+    je runtime_grow_target_weight_gateway
     cmp edi, 73
     je runtime_grow_target_read_gateway
     cmp edi, 64
@@ -2216,6 +2264,16 @@ runtime_grow_target:
     cmp edi, 27
     je runtime_grow_target_fence
     jmp runtime_grow_target_invalid
+runtime_grow_target_health_gateway:
+    cmp rsi, 4
+    ja runtime_grow_target_invalid
+    lea rdx, [rip + runtime_grow_health_gateway_targets]
+    jmp runtime_grow_target_byte
+runtime_grow_target_weight_gateway:
+    cmp rsi, 2
+    ja runtime_grow_target_invalid
+    lea rdx, [rip + runtime_grow_weight_gateway_targets]
+    jmp runtime_grow_target_byte
 runtime_grow_target_read_gateway:
     cmp rsi, 12
     ja runtime_grow_target_invalid
@@ -2297,7 +2355,7 @@ runtime_grow_target_sdk_protocol:
     lea rdx, [rip + runtime_grow_sdk_protocol_targets]
     jmp runtime_grow_target_byte
 runtime_grow_target_frontend:
-    cmp rsi, 17
+    cmp rsi, 19
     ja runtime_grow_target_invalid
     lea rdx, [rip + runtime_grow_frontend_targets]
     jmp runtime_grow_target_byte
@@ -2341,6 +2399,72 @@ runtime_grow_target_invalid:
     mov rax, -1
     ret
 
+
+/* The two original Host parameter projections return a 256-byte header.
+ * Only kind, owned extent and requested capacity are interpreted here. */
+runtime_grow_host_params_result:
+    cmp eax,256
+    jne runtime_grow_bad
+    cmp qword ptr [rbx+40],256
+    jb runtime_grow_bad
+    mov rdx,0x3130305252504848 /* HHPRR001 */
+    cmp ebp,85
+    je runtime_grow_host_params_magic
+    mov rdx,0x3130305250505748 /* HWPPR001 */
+runtime_grow_host_params_magic:
+    cmp [r13],rdx
+    jne runtime_grow_bad
+    cmp qword ptr [r13+16],1
+    jne runtime_grow_bad
+    mov rdx,[r13+24]
+    or rdx,[r13+32]
+    or rdx,[r13+40]
+    or rdx,[r13+48]
+    or rdx,[r13+64]
+    mov ecx,88
+runtime_grow_host_params_reserved:
+    or rdx,[r13+rcx]
+    add ecx,8
+    cmp ecx,256
+    jb runtime_grow_host_params_reserved
+    test rdx,rdx
+    jnz runtime_grow_bad
+    mov rax,[r13+8]
+    cmp rax,4
+    ja runtime_grow_bad
+    test rax,rax
+    jz runtime_grow_host_params_success
+    cmp qword ptr [r13+56],0
+    jne runtime_grow_bad
+    cmp rax,1
+    je runtime_grow_host_params_error
+    cmp qword ptr [r13+72],0
+    jne runtime_grow_bad
+    cmp rax,4
+    je runtime_grow_resource
+    mov rdx,[r13+80]
+    lea rsi,[rax-1]
+    jmp runtime_grow_resize_requested
+runtime_grow_host_params_error:
+    cmp qword ptr [r13+80],0
+    jne runtime_grow_bad
+    mov rax,[r13+72]
+    add rax,256
+    jc runtime_grow_bad
+    jmp runtime_grow_extent_ready
+runtime_grow_host_params_success:
+    mov rdx,[r13+72]
+    or rdx,[r13+80]
+    jnz runtime_grow_bad
+    mov rax,[r13+56]
+    cmp ebp,85
+    je runtime_grow_host_params_extent
+    test rax,rax
+    jnz runtime_grow_bad
+runtime_grow_host_params_extent:
+    add rax,256
+    jc runtime_grow_bad
+    jmp runtime_grow_extent_ready
 
 /* Dynamic typed-vector result; business path count remains HIA-owned. */
 runtime_grow_multi_read_params_result:
@@ -2471,6 +2595,14 @@ runtime_grow_action_magics:
     .quad 0, 0 /* 71 FileInfoParams and 72 BinaryReadParams: closed HIA leaves. */
     .ascii "HRDWGA01" /* 73 owned read gateway */
     .zero 72 /* 74..82 fixed I/O and audit dependencies; no caller-selected code. */
+    .ascii "HHGWA001" /* 83 health gateway */
+    .zero 40 /* 84..88 health actor and closed HIA leaves */
+    .ascii "HWPGA001" /* 89 weight profiles gateway */
+    .zero 16 /* 90 value and 91 typed params */
+runtime_grow_health_gateway_targets:
+    .byte 85, 11, 84, 87, 88
+runtime_grow_weight_gateway_targets:
+    .byte 91, 11, 90
 runtime_grow_read_gateway_targets:
     .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69
 runtime_grow_publication_gateway_targets:
@@ -2490,7 +2622,7 @@ runtime_grow_filesystem_caller_targets:
 runtime_grow_fence_targets:
     .byte 11, 28, 17
 runtime_grow_frontend_targets:
-    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73
+    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89
 runtime_grow_context_targets:
     .byte 6, 10, 7, 8
 runtime_grow_workdir_targets:

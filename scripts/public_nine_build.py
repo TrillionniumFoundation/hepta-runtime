@@ -21,7 +21,7 @@ from hia_native_build import NativeBuild, json_bytes, write_new
 from hia_native_runtime_mcp_adapter import combine
 from runtime_mcp_publication_async import combine_async
 from text_editor_create_private_pack import pack
-from public_io_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base
+from public_health_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base
 from public_full_catalog_build import source_paths as catalog_source_paths, build_image as build_catalog_image
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
@@ -37,6 +37,9 @@ BOUNDARIES = [
     'scripts/runtime_mcp_task_extract.S',
     'scripts/runtime_mcp_task_publication.S',
     'scripts/runtime_mcp_task_read.S',
+    'scripts/runtime_mcp_task_health.S',
+    'scripts/runtime_mcp_health_bridge.S',
+    'asm/public_health_ssh.S',
     'scripts/runtime_mcp_read_bridge.S',
     'asm/public_io_ssh.S',
     'asm/jobs_audit_pump.S',
@@ -92,7 +95,7 @@ HELPERS = ['scripts/hia_native_runtime_mcp_build.py',
 # are specified separately. The configuration Value ABI remains an actual,
 # separately compiled dependency while the public Value interface uses spans.
 MEMBERS = [
-    ('owner', 'config_directory_owner_span', 'history.v1'),
+    ('owner', 'config_catalog_owner_span', 'history.v1'),
     ('fs', 'config_fs_span', 'history.v1'),
     ('json', 'config_json_span', 'history.v1'),
     ('validation', 'config_validation_span', 'history.v1'),
@@ -125,7 +128,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_io_frontend', 'history.v1'),
+    ('mcp', 'public_catalog_frontend', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),
@@ -217,6 +220,14 @@ MEMBERS = [
     ('jobs_audit', 'jobs_audit_append', 'history.v1'),
     ('jobs_audit_namespace', 'jobs_audit_namespace', 'history.v1'),
     ('jobs_audit_canonical', 'local_canonical', 'history.v1'),
+    ('health_gateway', 'public_health_gateway', 'history.v1'),
+    ('health_params', 'host_health_params', 'history.v1'),
+    ('health_command', 'host_health_command', 'history.v1'),
+    ('health_result', 'host_health_probe_result', 'history.v1'),
+    ('health_value', 'host_health_value', 'history.v1'),
+    ('weight_profiles_gateway', 'public_weight_profiles_gateway', 'history.v1'),
+    ('weight_profiles_value', 'weight_profiles_value', 'history.v1'),
+    ('weight_profiles_params', 'weight_profiles_params', 'history.v1'),
     ('rf_owner', 'effect_owner_fence', 'standard'),
     ('rf_fs', 'effect_fence_fs', 'standard'),
     ('rf_json', 'fence_json', 'standard'),
@@ -307,6 +318,8 @@ EXTRA.extend(['binary_write_params', 'binary_call_plan'])
 EXTRA.extend(['file_info_params', 'binary_read_params'])
 EXTRA.extend(['read_gateway','read_ssh','multi_read_params','multi_read_plan','read_result','read_wire','read_bootstrap','read_helpers','read_serde_error'])
 EXTRA.append('jobs_audit')
+EXTRA.extend(['health_gateway','health_ssh','health_params','health_command','health_result','health_value',
+              'weight_profiles_gateway','weight_profiles_value','weight_profiles_params'])
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
@@ -492,7 +505,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         physical.setdefault(image, []).append('grow_image_' + str(slot))
     for member, source, profile in MEMBERS:
         physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 3 or len(MEMBERS) != 130
+    if (len(physical) != len(MEMBERS) + 4 or len(MEMBERS) != 138
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
     elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
@@ -580,7 +593,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'batch_public_route_registered': True, 'batch_public_route_qualified': False,
               'batch_gateway_caller_qualified': False, 'batch_callable_scope_borrow_maximum': 1048672,
               'advertised_catalog_tools': 113,
-              'advertised_catalog_tools_by_presence': {'0': 10, '1': 113},
+              'advertised_catalog_tools_by_presence': {'0':10,'1':113,'3':124,'5':118,'7':129,'9':119,'11':130,'13':125,'15':136},
+              'installed_catalog_query': 15, 'installed_catalog_profile': 136,
               'original_catalog_declaration_input_count': 136,
               'candidate_extra_registered_tools': ['batch_edit', 'weight_bellman_plan'],
               'combined_installed102_task_pump_qualified': False,
@@ -601,7 +615,12 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'jobs_audit_native_syscalls_integrated': True,
               'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
               'binary_write_lifecycle_qualified': False,
-              'private_slots': 83, 'private_work_high': 13504, 'private_output_high': 13512,
+              'private_slots': 92, 'private_work_high': 14080, 'private_output_high': 14088,
+              'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
+              'host_health_pending_node_span': [2272,2584],
+              'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
+              'weight_profiles_slots': [89,90,91], 'weight_profiles_query': 14,
+              'weight_profiles_public_route_registered': True, 'weight_profiles_public_route_qualified': False,
               'file_info_params_slot': 71, 'binary_read_params_slot': 72,
               'configured_ssh_target_operation': 10, 'public_read_routes_qualified': False,
               'shared_session_slot': 6, 'shared_installed_config_owner_slot': 11,
@@ -610,10 +629,10 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'json_nesting_depth_policy': 128, 'result_publication_grows': True,
               'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
               'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'workdir'],
+              'implemented_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
               'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'workdir'],
-              'source_registered_route_count': 17,
+              'source_registered_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'source_registered_route_count': 19,
               'source_unregistered_route_count': 119,
               'filesystem_sdk_semantic_qualification': 'NOT_RUN',
               'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',

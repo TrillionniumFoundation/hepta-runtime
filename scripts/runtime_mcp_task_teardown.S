@@ -86,6 +86,8 @@ pump_drop_handler_next:
     jmp pump_drop_handler_next
 pump_handlers_retired:
     call pump_read_clear_idle
+    call pump_health_clear_idle
+    mov qword ptr [r15+496],0
     mov qword ptr [r15+472],0
     mov qword ptr [r15+480],0
     mov qword ptr [r15+488],0
@@ -152,6 +154,7 @@ pump_reap_publication:
     jmp pump_reap_publication
 pump_publication_retired:
     call pump_close_read
+    call pump_close_health
     lea rdi,[r12+PM_JOBS_AUDIT_HUB]
     call runtime_jobs_audit_close
     test rax,rax
