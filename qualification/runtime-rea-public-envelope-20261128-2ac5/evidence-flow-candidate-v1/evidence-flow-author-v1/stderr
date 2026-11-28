@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/scripts/author_rea_elf_evidence_flow.py", line 39, in <module>
+    if __name__=="__main__":main()
+                            ~~~~^^
+  File "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/scripts/author_rea_elf_evidence_flow.py", line 28, in main
+    b=Builder(node,names,signatures,total);b.statements(node.body)
+                                           ~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/qianqi/work/hia-runtime-final-integration-20261128-2ac5/pinned-hepta-d3e2/tools/generate_hia_selfhost.py", line 2053, in statements
+    self.block,self.env=yes,ye; self.statements(s.body); yb,yend=self.block,dict(self.env)
+                                ~~~~~~~~~~~~~~~^^^^^^^^
+  File "/Users/qianqi/work/hia-runtime-final-integration-20261128-2ac5/pinned-hepta-d3e2/tools/generate_hia_selfhost.py", line 1994, in statements
+    elif isinstance(s,ast.Expr): self.expr(s.value)
+                                 ~~~~~~~~~^^^^^^^^^
+  File "/Users/qianqi/work/hia-runtime-final-integration-20261128-2ac5/pinned-hepta-d3e2/tools/generate_hia_selfhost.py", line 1982, in expr
+    sig=self.signatures[name]
+        ~~~~~~~~~~~~~~~^^^^^^
+KeyError: 'copy_range'
