@@ -1,0 +1,248 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) != 32 or read64(s, 0) != REQUEST:
+        return INVALID
+    operation = read64(s, 8)
+    mode = read64(s, 16)
+    count = read64(s, 24)
+    if operation < 1 or operation > 3 or mode > 1 or count > 258 or mode == 0 and count != 0:
+        return INVALID
+    if mode == 0 and operation == 1:
+        return INVALID
+    if length(o) < 64 or length(w) != 4096:
+        return CAPACITY
+    if get(w, 0) == 0:
+        if zeros(w, 0, 4096) == 0 or mode == 1 and operation == 2:
+            return INVALID
+        put(w, 0, STATE)
+        put(w, 16, mode)
+        put(w, 24, count)
+    if get(w, 0) != STATE or get(w, 16) != mode or get(w, 24) != count or get(w, 48) > 1 or get(w, 56) > 1 or get(w, 64) > 1 or get(w, 176) != 0:
+        return INVALID
+    if get(w, 8) == 0:
+        if operation == 1 and get(w, 56) != 0:
+            return INVALID
+        if operation == 2 and mode == 1 and get(w, 56) == 0:
+            return INVALID
+        copy_bytes(w, s, 96, 0, 32)
+        put(w, 88, operation)
+        put(w, 128, 1)
+        put(w, 136, 0)
+        put(w, 144, 0)
+        put(w, 152, 0)
+        put(w, 168, 0)
+        if operation == 3:
+            if get(w, 48) == 1:
+                return effect(w, 4, 0, 0, 0, 80)
+            put(w, 176, 1)
+            return finish(w, o, 1)
+        if mode == 1:
+            if operation == 1:
+                put(w, 512, SCOPE_REQUEST)
+                put(w, 520, 1)
+                put(w, 528, count)
+                put(w, 536, 0)
+                return effect(w, 1, 0, 32, 32, 10)
+            if get(w, 64) != 0:
+                return finish(w, o, 1)
+            if get(w, 48) != 1:
+                return INVALID
+            return child(w, 5, 0, 0, 0, 70)
+        if get(w, 48) == 0:
+            return effect(w, 2, 0, 0, 0, 20)
+        return child(w, 1, 0, 0, 0, 60)
+    if equal_inputs(s, w, 96) == 0 or get(w, 80) != 1 or ack_valid(w) == 0:
+        return INVALID
+    put(w, 80, 0)
+    phase = get(w, 8)
+    result = get(w, 328)
+    error = get(w, 336)
+    if phase == 10:
+        if error != 0:
+            return unavailable(w, o, 1)
+        if result != 32 or get(w, 640) != NEXT_RESPONSE or get(w, 648) > 1 or get(w, 664) == 0 or get(w, 664) >= HIGH:
+            return INVALID
+        if get(w, 648) == 1:
+            if get(w, 656) != 0:
+                return INVALID
+            return unavailable(w, o, 2)
+        scope = get(w, 656)
+        if scope <= HIGH or scope >= MAXWORD or scope != HIGH + get(w, 664) - 1:
+            return INVALID
+        put(w, 40, scope)
+        return effect(w, 2, 0, 0, 0, 20)
+    if phase == 20:
+        if error != 0:
+            return unavailable(w, o, 3)
+        if result != 0 or get(w, 48) != 0:
+            return INVALID
+        put(w, 48, 1)
+        return child(w, 0, choose(get(w, 16) == 1, get(w, 24), 128), get(w, 40), 0, 30)
+    if phase == 30:
+        checked = checked_child(w, 0, result, error)
+        if checked == INVALID:
+            return INVALID
+        if checked != 0:
+            return unavailable(w, o, 4)
+        if get(w, 16) == 0:
+            return child(w, 1, 0, 0, 0, 60)
+        put(w, 32, 0)
+        return next_directory(w)
+    if phase == 40:
+        checked = checked_child(w, 1, result, error)
+        if checked == INVALID:
+            return INVALID
+        if checked != 0:
+            return unavailable(w, o, 5)
+        put(w, 32, get(w, 32) + 1)
+        return next_directory(w)
+    if phase == 50:
+        checked = checked_child(w, 4, result, error)
+        if checked == INVALID:
+            return INVALID
+        if checked != 0:
+            return unavailable(w, o, 6)
+        put(w, 56, 1)
+        put(w, 144, get(w, 672))
+        put(w, 152, get(w, 680))
+        return finish(w, o, 0)
+    if phase == 60:
+        checked = checked_child(w, 1, result, error)
+        if checked == INVALID:
+            return INVALID
+        if checked != 0:
+            return finish(w, o, 1)
+        put(w, 144, get(w, 672))
+        put(w, 152, get(w, 680))
+        return finish(w, o, 0)
+    if phase == 70:
+        checked = checked_child(w, 5, result, error)
+        if checked == INVALID:
+            return INVALID
+        if checked != 0:
+            put(w, 64, 1)
+            return finish(w, o, 1)
+        put(w, 144, get(w, 672))
+        put(w, 152, get(w, 680))
+        return finish(w, o, 0)
+    if phase == 80:
+        if error != 0 or result != 0:
+            put(w, 136, error)
+            return finish(w, o, 2)
+        put(w, 48, 0)
+        if get(w, 88) == 3:
+            put(w, 176, 1)
+        return finish(w, o, 1)
+    return INVALID
+
+def next_directory(w:mutbuf) -> u32:
+    index = get(w, 32)
+    count = get(w, 24)
+    if index > count:
+        return INVALID
+    if index == count:
+        return child(w, 4, 0, 0, 0, 50)
+    return child(w, 1, 0, 0, index + 1, 40)
+
+def unavailable(w:mutbuf, o:mutbuf, reason:u64) -> u32:
+    put(w, 168, reason)
+    if get(w, 16) == 1:
+        put(w, 64, 1)
+        put(w, 56, 1)
+    if get(w, 48) == 1:
+        return effect(w, 4, 0, 0, 0, 80)
+    return finish(w, o, 1)
+
+def child(w:mutbuf, operation:u64, limit:u64, scope:u64, slot:u64, resume:u64) -> u32:
+    clear(w, 512, 64)
+    put(w, 512, WATCH_REQUEST)
+    put(w, 520, operation)
+    if operation == 0:
+        put(w, 528, limit)
+        put(w, 536, 1)
+        put(w, 544, scope)
+    put(w, 160, operation)
+    return effect(w, 3, slot, 64, 112, resume)
+
+def checked_child(w:mutbuf, operation:u64, result:u64, error:u64) -> u64:
+    if error != 0:
+        return 1
+    if result != 112 or get(w, 640) != WATCH_RESPONSE or get(w, 648) > 2 or get(w, 656) > 4095 or get(w, 664) != operation:
+        return INVALID
+    if get(w, 688) > choose(get(w, 16) == 1, get(w, 24), 128) or get(w, 696) >= HIGH or get(w, 704) > get(w, 688) or get(w, 712) > 64 or get(w, 720) > 16384 or get(w, 736) > 1 or get(w, 744) > 1:
+        return INVALID
+    if get(w, 648) != 0:
+        return 1
+    if get(w, 656) != 0:
+        return INVALID
+    if operation == 4 or operation == 5:
+        if get(w, 672) != get(w, 40) or get(w, 680) != get(w, 696) or get(w, 736) != 0 or get(w, 744) != 1 or get(w, 688) != get(w, 24) or get(w, 704) != 0:
+            return INVALID
+    if operation == 1:
+        if get(w, 672) == 0 or get(w, 672) >= HIGH or get(w, 680) == 0 or get(w, 680) >= HIGH:
+            return INVALID
+    return 0
+
+def finish(w:mutbuf, o:mutbuf, status:u64) -> u32:
+    clear(o, 0, 64)
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    if status == 2:
+        put(o, 16, get(w, 136))
+    put(o, 24, get(w, 88))
+    put(o, 32, get(w, 16))
+    if status == 0:
+        put(o, 40, get(w, 144))
+        put(o, 48, get(w, 152))
+    put(o, 56, get(w, 56))
+    put(w, 8, 0)
+    return 64
+
+def effect(w:mutbuf, kind:u64, slot:u64, size:u64, capacity:u64, resume:u64) -> u32:
+    sequence = get(w, 72)
+    if sequence == MAXWORD:
+        return INVALID
+    clear(w, 256, 96)
+    put(w, 256, ACTION)
+    put(w, 264, sequence + 1)
+    put(w, 272, kind)
+    put(w, 280, slot)
+    put(w, 288, 512)
+    put(w, 296, size)
+    put(w, 304, 640)
+    put(w, 312, capacity)
+    move_bytes(w, 384, 256, 64)
+    put(w, 72, sequence + 1)
+    put(w, 80, 1)
+    put(w, 8, resume)
+    return YIELD
+
+def ack_valid(w:mutbuf) -> u64:
+    if get(w, 256) != ACTION or equal(w, 256, 384, 64) == 0 or get(w, 264) != get(w, 72) or get(w, 320) != get(w, 72) or get(w, 344) != 0 or get(w, 336) > 4095:
+        return 0
+    if get(w, 336) != 0:
+        return choose(get(w, 328) == 0, 1, 0)
+    if get(w, 272) == 1 or get(w, 272) == 3:
+        return choose(get(w, 328) <= get(w, 312), 1, 0)
+    return choose(get(w, 328) == 0, 1, 0)
+
+def clear(w:mutbuf, at:u64, count:u64) -> u64:
+    i = 0
+    while i < count:
+        store(w, at + i, 0)
+        i = i + 1
+    return 0
+
+def copy_bytes(w:mutbuf, s:readbuf, dest:u64, source:u64, count:u64) -> u64:
+    i = 0
+    while i < count:
+        store(w, dest + i, byte(s, source + i))
+        i = i + 1
+    return 0
+
+def move_bytes(w:mutbuf, dest:u64, source:u64, count:u64) -> u64:
+    i = 0
+    while i < count:
+        value = byte(w, source + i)
+        store(w, dest + i, value)
+        i = i + 1
+    return 0
