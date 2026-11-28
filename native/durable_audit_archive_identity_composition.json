@@ -1,0 +1,68 @@
+{
+  "actual_sources": {
+    "native/durable_audit_record_io.hepta": {
+      "bytes": 98637,
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    },
+    "scripts/author_durable_audit_archive_identity.py": {
+      "bytes": 2555,
+      "sha256": "5cdbd956d42de48584cfdd6c73ca9be97695f0de583e88a1b2ac6a343634cf06"
+    },
+    "scripts/author_durable_common.py": {
+      "bytes": 6909,
+      "sha256": "9f6f6f8268bf33dec5df5a645ef51e2afe209d8b5db901360419021fb6b59a01"
+    },
+    "scripts/durable_audit_archive_identity_source.py.txt": {
+      "bytes": 1399,
+      "sha256": "c130d73239fb4999529c1d225f8fd379ee3a9f506b0bc9b632f92db581c5ae3e"
+    },
+    "src/mcp/runtime/request_archive_store.rs": {
+      "bytes": 39570,
+      "sha256": "efecc499d8032f06230e5048dfe2daf65d74560ab171aed707c187653e511c48"
+    },
+    "src/mcp/runtime/request_audit.rs": {
+      "bytes": 68414,
+      "sha256": "b5189f2923153ffa83d0b45a7cdf89873b0f17ebbe6ec1b174c05bab291d73da"
+    }
+  },
+  "authored_functions": 1,
+  "authored_sha256": "adc11b35d04cad7a00865c075368aff762bb4050e767dce8f6af6e2937a2466a",
+  "domain": "Original private_directory_metadata for root then legacy; actual kernel device/inode identity only, no path or caller-supplied identity authority",
+  "functions": {
+    "entry": "f0",
+    "get": "f1",
+    "put": "f2",
+    "read64": "f3"
+  },
+  "imported_exact_functions": [
+    {
+      "complete_functions": {
+        "f23": "96a6aede4f4584068e874350fdec26cf182d579b8ccf64bd31b589bc4d7fb8ef",
+        "f24": "2e3242dbb6458e8cc087cff3a437044bf33ac020b38cb089eef1b135aeb985e9",
+        "f25": "5e81cfb5bced402829a4c1778ddb98176830b10f7d897dbd3cd1c14bb635957b"
+      },
+      "path": "native/durable_audit_record_io.hepta",
+      "relocation": {
+        "f23": "f1",
+        "f24": "f2",
+        "f25": "f3"
+      },
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    }
+  ],
+  "module": "durable_audit_archive_identity",
+  "output_bytes": 64,
+  "production_routing_qualified": false,
+  "public_archive_qualified": false,
+  "requires_mechanical_binding": [
+    "actual retained root and legacy descriptors",
+    "kernel fstat and effective uid before each admission",
+    "phase one refusal prevents phase two"
+  ],
+  "schema": "hepta.runtime.durable-source-composition.v1",
+  "source_bytes": 12684,
+  "source_sha256": "b98ba724946a5740a2205ad326e0f5d31265c60aa51e531874ec6afc1a7c7ec9",
+  "total_blocks": 56,
+  "total_functions": 4,
+  "workspace_bytes": 64
+}
