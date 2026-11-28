@@ -53,10 +53,10 @@ from hia_native_scope_os_qualification import (FOLDER as SCOPE_OS_FOLDER, SUITES
                                               native_evidence as checked_scope_os_evidence)
 from hia_native_authority_qualification import (FOLDER as AUTHORITY_FOLDER, SUITES as AUTHORITY_SUITES,
                                                evidence as checked_authority_evidence)
-from hia_native_batch_plan_qualification import (FOLDER as BATCH_PLAN_FOLDER,
-                                                batch_plan_evidence as checked_batch_plan_evidence)
-
-import hia_native_batch_apply_qualification as batch_apply_qualification
+import hia_native_batch_recipe as batch_recipe
+BATCH_PLAN_FOLDER = batch_recipe.value("plan", "FOLDER")
+checked_batch_plan_evidence = batch_recipe.plan_evidence
+batch_apply_qualification = batch_recipe.apply_qualification
 import hia_native_batch_write_pipeline as batch_write_pipeline
 import hia_native_atomic_write_qualification as atomic_write_qualification
 import hia_native_filesystem_parity_qualification as filesystem_parity_qualification
@@ -623,7 +623,7 @@ def sources() -> dict:
         "shell_process_adapter.S", "qualify_hia_shell_process.py",
         "hia_native_effect_fence_build.py", "hia_native_effect_fence_qualification.py",
         "hia_native_line_verify_qualification.py",
-        "hia_native_batch_plan_build.py", "hia_native_batch_plan_qualification.py",
+        "hia_native_batch_plan_build.py", "hia_native_batch_plan_qualification.py", "hia_native_batch_recipe.py",
         "hia_native_batch_edit_params_build.py", "hia_native_batch_edit_params_qualification.py",
         "hia_native_batch_edit_params_pipeline.py",
         "hia_native_batch_plan_input_build.py", "hia_native_batch_plan_input_qualification.py",
@@ -704,6 +704,8 @@ def record_check(output: Path, report: dict, *, name: str, command: list[str],
                  report_path: Path | None = None,
                  record_identity: bool = False) -> subprocess.CompletedProcess:
     """Retain completed, refused and timed-out checks before propagating failure."""
+    if name in batch_recipe.TESTS:
+        env = batch_recipe.environment(env)
     started = time.monotonic()
     stdout, stderr = b"", b""
     code, start_error, pid = None, None, None
@@ -826,7 +828,8 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
     exact_commands = {**config_commands, **shell_commands, **outcome_commands,
                       **output_commands, **foreground_commands, **capture_commands}
     def command(name):
-        prefix = [sys.executable, "-I", "-B", str(ROOT / "tests/hia_native" / name)]
+        command_root = batch_recipe.root() if name in batch_recipe.TESTS else ROOT
+        prefix = [sys.executable, "-I", "-B", str(command_root / "tests/hia_native" / name)]
         argv = commands.get(name, prefix)
         if (type(argv) is not list or any(type(value) is not str for value in argv)
                 or (argv != exact_commands[name] if name in exact_commands
@@ -1542,11 +1545,13 @@ def batch_diff_evidence(output: Path, report: dict) -> dict:
 
 
 def batch_plan_evidence(output: Path, report: dict) -> dict:
+    if report.get("batch_recipe_source") != batch_recipe.receipt():
+        raise ValueError("batch plan original recipe source custody differs")
     hepta = Path(report["compiler_checkout"]).resolve(strict=True)
     bootstrap = json.loads((output / "build/bootstrap/bootstrap.json").read_bytes())
     if check_dependency(hepta) != bootstrap.get("dependency"):
         raise ValueError("batch source parser differs from the actual pinned compiler checkout")
-    evidence = checked_batch_plan_evidence(ROOT, output, report, completed_test_summary, hepta=hepta)
+    evidence = checked_batch_plan_evidence(batch_recipe.root(), output, report, completed_test_summary, hepta=hepta)
     bundle = output / report["modules"]["batch_plan"]["manifest"]
     manifest = json.loads(bundle.read_bytes())
     build = output / "build"
@@ -1570,7 +1575,7 @@ def batch_plan_evidence(output: Path, report: dict) -> dict:
 
 def batch_apply_test_commands(output: Path, bundle: Path) -> dict[str, list[str]]:
     folder = output / "batch-apply"
-    prefix = lambda name: [sys.executable, "-I", "-B", str(ROOT / "tests/hia_native" / name)]
+    prefix = lambda name: [sys.executable, "-I", "-B", str(batch_recipe.root() / "tests/hia_native" / name)]
     return {
         "test_batch_apply.py": prefix("test_batch_apply.py") + ["--bundle", str(bundle),
             "--corpus", str(folder / "corpus")],
@@ -1585,6 +1590,8 @@ def batch_apply_test_commands(output: Path, bundle: Path) -> dict[str, list[str]
 
 
 def batch_apply_evidence(output: Path, report: dict) -> dict:
+    if report.get("batch_recipe_source") != batch_recipe.receipt():
+        raise ValueError("batch application original recipe source custody differs")
     q = batch_apply_qualification
     hepta = Path(report["compiler_checkout"]).resolve(strict=True)
     bootstrap = json.loads((output / "build/bootstrap/bootstrap.json").read_bytes())
@@ -1593,7 +1600,7 @@ def batch_apply_evidence(output: Path, report: dict) -> dict:
     bundle = output / report["modules"]["batch_apply"]["manifest"]
     folder = output / "batch-apply"
     raw = q.evidence(folder / "corpus", folder / "contract.json", folder / "artifacts", bundle,
-                     source_root=ROOT, hepta=hepta)
+                     source_root=batch_recipe.root(), reference_root=batch_recipe.root(), hepta=hepta)
     receipts = (
         ("test_batch_apply.py", folder / "corpus/native-corpus.json", {"rows", "controls"}),
         ("test_batch_apply_contract.py", folder / "contract.json", {"rows", "wire_hex", "success_hex"}),
@@ -3160,6 +3167,7 @@ def native_environment(output: Path, hepta: Path, report: dict) -> dict:
 
 def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
     report["source_sha256"] = sources()
+    report["batch_recipe_source"] = batch_recipe.receipt()
     report["checkout_head"] = git_head()
     report["inventory"] = inspect(ROOT)
     required = ({item["source"] for item in MODULES} | PACKERS
@@ -3298,8 +3306,8 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
             from hia_native_batch_write_build import build_batch_write
             built = build_batch_write(hepta, output / "build", source_root=ROOT)
         elif item.get("builder") == "batch_apply":
-            from hia_native_batch_apply_build import build_batch_apply
-            built = build_batch_apply(hepta, output / "build", source_root=ROOT)
+            built = batch_recipe.call("apply_build", "build_batch_apply", hepta, output / "build",
+                                      source_root=batch_recipe.root(), reference_root=batch_recipe.root())
         elif item.get("builder") == "shell_process":
             from hia_native_shell_process_build import build_shell_process
             built = build_shell_process(hepta, output / "build", source_root=ROOT)
@@ -3337,8 +3345,8 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
             from hia_native_batch_diff_pipeline import build as build_batch_diff
             built = build_batch_diff(hepta, output, source_root=ROOT)
         elif item.get("builder") == "batch_plan":
-            from hia_native_batch_plan_build import build_batch_plan
-            built = build_batch_plan(hepta, output / "build", source_root=ROOT)
+            built = batch_recipe.call("plan_build", "build_batch_plan", hepta, output / "build",
+                                      source_root=batch_recipe.root(), reference_root=batch_recipe.root())
         else:
             built = builder.compile(item["name"], ROOT / item["source"], standalone=item["standalone"],
                                     buffer_profile=item.get("buffer_profile", "standard"))
@@ -3413,6 +3421,8 @@ def native_tests() -> tuple[str, ...]:
 
 def native_commands(output: Path, report: dict, tests: tuple[str, ...]) -> dict[str, list[str]]:
     commands = batch_apply_test_commands(output, output / report["modules"]["batch_apply"]["manifest"])
+    commands.update({name: [sys.executable, "-I", "-B", str(batch_recipe.root() / "tests/hia_native" / name)]
+                     for name in ("test_batch_plan.py", "test_batch_plan_evidence.py")})
     commands.update(execution_test_commands(output, report))
     commands.update(config_qualification.test_commands(ROOT, output, report))
     from hia_native_config_span_pipeline import test_commands as config_span_commands

@@ -337,4 +337,91 @@ def main():
     return historical_main()
 
 
+# An additional source projection has its own receipt and exact preimages.
+# Keep every earlier materializer function unchanged and independently callable.
+verify_original_materialized=verify_materialized
+original_materializer_main=main
+RECIPE_READER_SHA256="a9260530b982fa90237512d394813729f8b7d68a43a633035a22f7e01bb2ad26"
+PUBLIC_ROUTES_READER_SHA256="9ddec48957574652f8746ee34c2265b9ca00668f8d268a3c7bfaea4b16627ad1"
+BATCH_ROUTING_READER_SHA256="3c83fb522dee2b972086146fbb606735755e2417d6ccc20076686e291be3f88a"
+
+def load_recipe_reader(root):
+    import types
+    path=PREFIX/"recipe_projection.py"
+    raw=read(root,path)
+    if SHA(raw)!=RECIPE_READER_SHA256:
+        raise ValueError("original recipe reader implementation changed")
+    module=types.ModuleType("historical_recipe_projection")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module,types.SimpleNamespace(**globals())
+
+def verify_materialized_with_recipes(root):
+    if (root/"HISTORICAL_RECIPE_SOURCE.json").exists():
+        module,reader=load_recipe_reader(root)
+        return module.verify(root,reader)
+    return verify_original_materialized(root)
+
+def load_public_routes_reader(root):
+    import types
+    path=PREFIX/"public_routes_projection.py"
+    raw=read(root,path)
+    if SHA(raw)!=PUBLIC_ROUTES_READER_SHA256:
+        raise ValueError("public routes projection reader implementation changed")
+    module=types.ModuleType("historical_public_routes_projection")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module
+
+def load_batch_routing_reader(root):
+    import types
+    path=PREFIX/"batch_routing_projection.py"
+    raw=read(root,path)
+    if SHA(raw)!=BATCH_ROUTING_READER_SHA256:
+        raise ValueError("batch routing projection reader implementation changed")
+    module=types.ModuleType("historical_batch_routing_projection")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module,types.SimpleNamespace(**globals())
+
+def verify_materialized_with_batches(root):
+    if (root/"HISTORICAL_BATCH_ROUTING_SOURCE.json").exists():
+        module,reader=load_batch_routing_reader(root)
+        return module.verify(root,reader)
+    return verify_materialized_with_recipes(root)
+
+def materializer_with_original_recipes():
+    import contextlib,io
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--check-only",action="store_true")
+    args=parser.parse_args()
+    source=args.source.resolve(strict=True)
+    digest=SHA(read(source,"native/runtime_mcp_sources.json"))
+    public190=digest=="92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f"
+    if not public190 and digest!="2e02569c77e019ae707719680e3d17dd05955fa3a2e2e25024bcb26b955a11ae":
+        return original_materializer_main()
+    module,reader=load_recipe_reader(source)
+    module.authority(source,reader)
+    if public190:
+        routes=load_public_routes_reader(source)
+        batch,batch_reader=load_batch_routing_reader(source)
+        batch.authority(source,batch_reader)
+    captured=io.StringIO()
+    with contextlib.redirect_stdout(captured):
+        if public190:routes.main()
+        else:original_materializer_main()
+    result=json.loads(captured.getvalue())
+    if args.check_only:
+        result["original_recipe_authority_admitted"]=module.PROFILE_PIN
+        if public190:result["batch_routing_authority_admitted"]=batch.PROFILE_PIN
+    else:
+        result["original_recipe_projection"]=module.project(args.output.absolute(),reader)
+        if public190:result["original_batch_routing_projection"]=batch.project(args.output.absolute(),batch_reader)
+    print(json.dumps(result,sort_keys=True))
+
+verify_materialized=verify_materialized_with_batches
+main=materializer_with_original_recipes
+
 if __name__=="__main__":main()

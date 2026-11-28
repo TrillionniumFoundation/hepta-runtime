@@ -11,11 +11,11 @@
 .global runtime_grow_owned
 .global runtime_grow_suspended
 .global runtime_grow_target
-.equ RG_SLOTS, 92
+.equ RG_SLOTS, 94
 .equ RG_ENGINE, 16384
 .equ RG_TABLE, 8192
-.equ RG_WORK_HIGH, 14080
-.equ RG_OUTPUT_HIGH, 14088
+.equ RG_WORK_HIGH, 14208
+.equ RG_OUTPUT_HIGH, 14216
 .equ RG_HIGH_BYTES, 8
 .equ RG_INVALID, 0xffffffff
 .equ RG_RESOURCE, 0xfffffffc
@@ -479,7 +479,7 @@ runtime_grow_publication_installed:
     je runtime_grow_config_query_admitted
     cmp rax, 7
     jb runtime_grow_bad
-    cmp rax, 15
+    cmp rax, 16
     ja runtime_grow_bad
 runtime_grow_config_query_admitted:
     mov rcx, [rsp + 8]
@@ -546,6 +546,8 @@ runtime_grow_classify_return:
     je runtime_grow_config_output
     cmp qword ptr [rdx + 8], 14
     je runtime_grow_config_output
+    cmp qword ptr [rdx + 8], 16
+    je runtime_grow_config_output
     cmp qword ptr [rdx + 8], 11
     je runtime_grow_config_output
     cmp qword ptr [rdx + 8], 12
@@ -581,6 +583,8 @@ runtime_grow_classify_result:
     cmp ebp, 83
     je runtime_grow_text_gateway_result
     cmp ebp, 89
+    je runtime_grow_text_gateway_result
+    cmp ebp, 92
     je runtime_grow_text_gateway_result
     cmp ebp, 73
     je runtime_grow_text_gateway_result
@@ -2215,6 +2219,8 @@ runtime_grow_target:
     je runtime_grow_target_health_gateway
     cmp edi, 89
     je runtime_grow_target_weight_gateway
+    cmp edi, 92
+    je runtime_grow_target_rea_gateway
     cmp edi, 73
     je runtime_grow_target_read_gateway
     cmp edi, 64
@@ -2273,6 +2279,11 @@ runtime_grow_target_weight_gateway:
     cmp rsi, 2
     ja runtime_grow_target_invalid
     lea rdx, [rip + runtime_grow_weight_gateway_targets]
+    jmp runtime_grow_target_byte
+runtime_grow_target_rea_gateway:
+    cmp rsi, 2
+    ja runtime_grow_target_invalid
+    lea rdx, [rip + runtime_grow_rea_gateway_targets]
     jmp runtime_grow_target_byte
 runtime_grow_target_read_gateway:
     cmp rsi, 12
@@ -2355,7 +2366,7 @@ runtime_grow_target_sdk_protocol:
     lea rdx, [rip + runtime_grow_sdk_protocol_targets]
     jmp runtime_grow_target_byte
 runtime_grow_target_frontend:
-    cmp rsi, 19
+    cmp rsi, 20
     ja runtime_grow_target_invalid
     lea rdx, [rip + runtime_grow_frontend_targets]
     jmp runtime_grow_target_byte
@@ -2599,10 +2610,14 @@ runtime_grow_action_magics:
     .zero 40 /* 84..88 health actor and closed HIA leaves */
     .ascii "HWPGA001" /* 89 weight profiles gateway */
     .zero 16 /* 90 value and 91 typed params */
+    .ascii "HRPGA001" /* 92 installed REA profiles gateway */
+    .zero 8 /* 93 REA JSON and profile identity */
 runtime_grow_health_gateway_targets:
     .byte 85, 11, 84, 87, 88
 runtime_grow_weight_gateway_targets:
     .byte 91, 11, 90
+runtime_grow_rea_gateway_targets:
+    .byte 91, 11, 93
 runtime_grow_read_gateway_targets:
     .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69
 runtime_grow_publication_gateway_targets:
@@ -2622,7 +2637,7 @@ runtime_grow_filesystem_caller_targets:
 runtime_grow_fence_targets:
     .byte 11, 28, 17
 runtime_grow_frontend_targets:
-    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89
+    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92
 runtime_grow_context_targets:
     .byte 6, 10, 7, 8
 runtime_grow_workdir_targets:

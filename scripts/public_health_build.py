@@ -46,6 +46,18 @@ def verify_base(root):
         path=io_folder/name if name in io_retained else selected[name]
         require(path.is_file() and not path.is_symlink() and path.resolve()==path and pin(path)==expected,
                 'complete previous read inverse differs: '+name)
+    # Independently reconstruct the complete qualified public188 source closure.
+    rea=root/'authoring/rea_profiles'
+    previous_binding=rea/'public_base/native/runtime_mcp_sources.json'
+    require(pin(previous_binding)['sha256']=='290e1881098799cf3d9897b48b5ff386df4cda50e3375a504795cd0f35634c86',
+            'complete retained public188 binding changed')
+    previous=json.loads(previous_binding.read_bytes())
+    paths=set(json.loads((rea/'PUBLIC_BASE.json').read_bytes())['retained_paths'])
+    require(len(previous['sources'])==1159 and len(paths)==6,'complete retained public188 extent changed')
+    for name,expected in previous['sources'].items():
+        path=(rea/'public_base' if name in paths else root)/name
+        require(path.is_file() and not path.is_symlink() and path.resolve()==path and pin(path)==expected,
+                'complete public188 source inverse differs: '+name)
     return selected,binding
 
 
@@ -54,16 +66,20 @@ def source_paths(root):
     paths=set(old['sources'])|set(io_paths(root))
     paths.update(('scripts/public_health_build.py','native/public_health_component.json',
                   'native/public_health_transport_composition.json','native/public_health_integration_composition.json',
+                  'native/public_rea_integration_composition.json',
                   'native/finite_binary64.hepta','src/mcp/runtime/binary_file.py',
                   'src/mcp/runtime/multi_read_host.py','scripts/local_canonical_adapter.S'))
-    for directory in ['authoring/host_health','authoring/weight_profiles','authoring/installed_catalog']:
+    for directory in ['authoring/host_health','authoring/weight_profiles','authoring/installed_catalog','authoring/rea_profiles']:
         paths.update(p.relative_to(root).as_posix() for p in (root/directory).rglob('*')
                      if p.is_file() and '__pycache__' not in p.parts)
     for name in ['config_health_owner_span','host_health_command','host_health_params','host_health_probe_child',
                  'host_health_probe_io','host_health_probe_result','host_health_value','public_health_frontend',
                  'public_health_gateway','config_weight_profiles_owner_span','weight_profiles_params',
                  'config_catalog_owner_span','public_catalog_frontend',
-                 'weight_profiles_value','public_weight_profiles_gateway']:
+                 'weight_profiles_value','public_weight_profiles_gateway',
+                 'config_json_span_rea','config_validation_span_rea','config_identity_rea',
+                 'config_rea_profiles_owner_span','rea_profiles_value','public_rea_profiles_gateway',
+                 'public_rea_frontend']:
         paths.add('native/'+name+'.hepta')
         composition=name.replace('_owner_span','_owner') if name.endswith('_owner_span') else name
         paths.add('native/'+composition+'_composition.json')
