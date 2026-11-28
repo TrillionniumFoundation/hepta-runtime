@@ -1,6 +1,6 @@
 # Pure ELF input semantics — HREINQ01 / HREINR01
 
-Status: source candidate only. Native behavior, public routing, and whole-runtime qualification are **false**. This component has no filesystem, process, network, descriptor, or registry effects. It does not resume or replace the paused Btree task.
+Status: the independent pure Input component is native-qualified by 902 fixed original Rust requests, 922 native observations, 87 controls and complete 10,462-frame readback. Public routing, Failure.wire and whole-runtime qualification remain **false**. Complete evidence is in qualification/rea_elf_input/native-v1; source-v1 retains the earlier source-only record. This component has no filesystem, process, network, descriptor, or registry effects. It does not resume or replace the paused Btree task.
 
 ## Original semantic domains
 
