@@ -846,13 +846,14 @@ fn typed_session_wire_has_no_caller_authority_or_paths() {
 }
 
 #[test]
-fn session_request_schema_preserves_all_three_closed_object_branches() {
+fn session_request_schema_preserves_all_four_closed_object_branches() {
 	let schema = serde_json::to_value(schemars::schema_for!(SessionWeightRequest)).unwrap();
 	assert_eq!(schema["type"], "object");
 	let branches = schema["anyOf"].as_array().expect("untagged alternatives");
-	assert_eq!(branches.len(), 3);
+	assert_eq!(branches.len(), 4);
 	for (branch, required) in branches.iter().zip([
 		["operation", "parent_sha256", "readout", "session_id"],
+		["operation", "parent_sha256", "profile", "session_id"],
 		["operation", "parent_sha256", "profile", "session_id"],
 		["operation", "parent_sha256", "profile", "session_id"],
 	]) {
@@ -874,6 +875,7 @@ fn session_request_schema_preserves_all_three_closed_object_branches() {
 	for (branch, expected) in branches.iter().skip(1).zip([
 		"smallhcsn_centered_sender_drive_and_bias40_v1",
 		"smallhcsn_late_quote_min_mark4_task_route_v1",
+		"avtext_lookup_text_flow_fold19008_v1",
 	]) {
 		let reference = branch["$ref"].as_str().unwrap();
 		let payload = schema
@@ -899,13 +901,17 @@ fn session_request_schema_preserves_all_three_closed_object_branches() {
 		"late_quote_prepare",
 		"late_quote_roundtrip",
 		"late_quote_recover",
+		"avtext_derived_compile",
+		"avtext_derived_prepare",
+		"avtext_derived_roundtrip",
+		"avtext_derived_recover",
 	] {
 		assert!(encoded.contains(operation), "missing {operation}");
 	}
 }
 
 #[test]
-fn session_request_wire_keeps_f32_and_both_fixed_profiles_disjoint() {
+fn session_request_wire_keeps_f32_and_all_three_fixed_profiles_disjoint() {
 	let f32 = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"readout":{"weight_tensor":"w","weight_payload_sha256":"0".repeat(64),"bias_tensor":"b","bias_payload_sha256":"1".repeat(64),"outputs":2,"columns":2},
 		"operation":{"kind":"f32_recover","journal_id":"wgj1_test","expected_candidate_sha256":"2".repeat(64),"candidate_artifact_id":null}});
@@ -915,7 +921,15 @@ fn session_request_wire_keeps_f32_and_both_fixed_profiles_disjoint() {
 	let late = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"profile":"smallhcsn_late_quote_min_mark4_task_route_v1",
 		"operation":{"kind":"late_quote_recover","journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
-	let wires = [(&f32, "f32"), (&hidden, "smallhcsn"), (&late, "late_quote")];
+	let avtext = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
+		"profile":"avtext_lookup_text_flow_fold19008_v1",
+		"operation":{"kind":"avtext_derived_recover","journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
+	let wires = [
+		(&f32, "f32"),
+		(&hidden, "smallhcsn"),
+		(&late, "late_quote"),
+		(&avtext, "avtext_derived"),
+	];
 	for (wire, expected) in wires {
 		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
 		assert_eq!(
@@ -923,6 +937,7 @@ fn session_request_wire_keeps_f32_and_both_fixed_profiles_disjoint() {
 				SessionWeightRequest::F32(_) => "f32",
 				SessionWeightRequest::SmallHcsn(_) => "smallhcsn",
 				SessionWeightRequest::LateQuote(_) => "late_quote",
+				SessionWeightRequest::AvtextDerived(_) => "avtext_derived",
 			},
 			expected
 		);
@@ -955,7 +970,7 @@ fn session_request_wire_keeps_f32_and_both_fixed_profiles_disjoint() {
 			}
 		}
 	}
-	for profiled in [&hidden, &late] {
+	for profiled in [&hidden, &late, &avtext] {
 		let mut hybrid = f32.clone();
 		hybrid["profile"] = profiled["profile"].clone();
 		assert!(serde_json::from_value::<SessionWeightRequest>(hybrid).is_err());
@@ -976,6 +991,39 @@ fn session_request_wire_keeps_f32_and_both_fixed_profiles_disjoint() {
 		wire["operation"]["request"]["owner"] = json!("forged");
 		assert!(serde_json::from_value::<SessionWeightRequest>(wire).is_err());
 	}
+	let derived_request = json!({"token_u16_hex":"0000".repeat(864),
+		"maximum_update_l2_norm":1.0});
+	for operation in [
+		json!({"kind":"avtext_derived_compile","request":derived_request}),
+		json!({"kind":"avtext_derived_prepare","request":derived_request}),
+		json!({"kind":"avtext_derived_roundtrip","request":derived_request,"expected_journal_id":"3".repeat(64)}),
+	] {
+		let mut wire = avtext.clone();
+		wire["operation"] = operation;
+		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
+		assert!(matches!(&decoded, SessionWeightRequest::AvtextDerived(_)));
+		assert_eq!(serde_json::to_value(decoded).unwrap(), wire);
+		for field in ["owner", "path", "edits", "profile_json", "executable"] {
+			let mut forged = wire.clone();
+			forged["operation"]["request"][field] = json!("forged");
+			assert!(serde_json::from_value::<SessionWeightRequest>(forged).is_err());
+		}
+		for field in ["token_u16_hex", "maximum_update_l2_norm"] {
+			let mut missing = wire.clone();
+			missing["operation"]["request"]
+				.as_object_mut()
+				.unwrap()
+				.remove(field);
+			assert!(serde_json::from_value::<SessionWeightRequest>(missing).is_err());
+		}
+		let mut wrong_request = wire.clone();
+		wrong_request["operation"]["request"] = request.clone();
+		assert!(serde_json::from_value::<SessionWeightRequest>(wrong_request).is_err());
+	}
+	let mut wrong_late_request = late.clone();
+	wrong_late_request["operation"] =
+		json!({"kind":"late_quote_prepare","request":derived_request});
+	assert!(serde_json::from_value::<SessionWeightRequest>(wrong_late_request).is_err());
 	for non_object in [Value::Null, json!([]), json!("rms1_test")] {
 		assert!(serde_json::from_value::<SessionWeightRequest>(non_object).is_err());
 	}

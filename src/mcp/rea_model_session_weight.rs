@@ -19,6 +19,8 @@ use crate::mcp::{
 	weight_tensor::ExactElementEdit,
 };
 
+#[path = "rea_model_session_avtext_derived.rs"]
+pub(in crate::mcp) mod avtext_derived;
 #[path = "rea_model_session_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
 #[path = "rea_model_session_smallhcsn.rs"]
@@ -92,6 +94,7 @@ pub enum SessionWeightRequest {
 	F32(SessionWeightParams),
 	SmallHcsn(smallhcsn::Params),
 	LateQuote(late_quote::Params),
+	AvtextDerived(avtext_derived::Params),
 }
 
 struct Lease {
@@ -278,6 +281,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			late_quote::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("late-quote response deadline exceeded; the admitted original owner retains graph and weight compensation; recover only its prepared journal and plan identity")?,
+		SessionWeightRequest::AvtextDerived(params) => tokio::time::timeout_at(
+			deadline,
+			avtext_derived::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("AVText derived response deadline exceeded; the original owner retains complete function compensation; recover only the same prepared journal and plan identity")?,
 	}
 }
 
