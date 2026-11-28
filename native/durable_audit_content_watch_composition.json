@@ -1,0 +1,108 @@
+{
+  "actual_sources": {
+    "native/durable_audit_record_io.hepta": {
+      "bytes": 98637,
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    },
+    "scripts/author_durable_audit_content_watch.py": {
+      "bytes": 3304,
+      "sha256": "4ce3ca07a5bd14b7c2848a7ad316e01f52d9cc01da64aca9ff1914c87dc2d8d0"
+    },
+    "scripts/author_durable_common.py": {
+      "bytes": 6909,
+      "sha256": "9f6f6f8268bf33dec5df5a645ef51e2afe209d8b5db901360419021fb6b59a01"
+    },
+    "scripts/durable_audit_content_watch_source.py.txt": {
+      "bytes": 13635,
+      "sha256": "ef53c136727397ab1167648f8563d185dc468ebeb3514bc10d1e138cd8344937"
+    },
+    "src/mcp/runtime/namespace_content_watch_tests.rs": {
+      "bytes": 5464,
+      "sha256": "789adb74304f27855571013bfef7085eeadb396b27a6b580e66d85492d9854f5"
+    },
+    "src/mcp/runtime/namespace_drain_budget_tests.rs": {
+      "bytes": 3930,
+      "sha256": "fcf5331d6032674003036eab5e39cbc6ef1e0a0946a819913018928cef3b32e3"
+    },
+    "src/mcp/runtime/namespace_version.rs": {
+      "bytes": 12833,
+      "sha256": "7dd63c53bc1a85995a353bedc9643e7e4eb864cc7a5603dc331f0b4dd12576db"
+    },
+    "src/mcp/runtime/namespace_version_tests.rs": {
+      "bytes": 3808,
+      "sha256": "73b2e8ab0c38a4dd130842f627ae9921daa4c2c8632a04ed9589f6846fcddc6d"
+    }
+  },
+  "authored_functions": 23,
+  "authored_sha256": "4be00f373a1b91ec7a1a33be382ce6329668599188bf2d5c249f6c73868826b9",
+  "domain": "Actual original Watcher generation/LRU/event-drain policy and immutable composite content scope; finite read budgets, original lost-watch behavior and separate low/high identity domains",
+  "fingerprint_fallback_qualified": false,
+  "functions": {
+    "action": "f17",
+    "allocate_scope": "f2",
+    "append": "f9",
+    "changed": "f4",
+    "clear": "f21",
+    "dead_count": "f13",
+    "drain_failed": "f7",
+    "drained": "f6",
+    "entry": "f0",
+    "find_identity": "f12",
+    "finish": "f18",
+    "get": "f23",
+    "increment": "f3",
+    "move": "f22",
+    "new_pin": "f8",
+    "next_read": "f5",
+    "next_scope": "f1",
+    "put": "f24",
+    "read32": "f19",
+    "read64": "f25",
+    "remove": "f10",
+    "rotate": "f11",
+    "same_request": "f16",
+    "save_request": "f15",
+    "valid_state": "f14",
+    "zero_bytes": "f20"
+  },
+  "imported_exact_functions": [
+    {
+      "complete_functions": {
+        "f23": "96a6aede4f4584068e874350fdec26cf182d579b8ccf64bd31b589bc4d7fb8ef",
+        "f24": "2e3242dbb6458e8cc087cff3a437044bf33ac020b38cb089eef1b135aeb985e9",
+        "f25": "5e81cfb5bced402829a4c1778ddb98176830b10f7d897dbd3cd1c14bb635957b"
+      },
+      "path": "native/durable_audit_record_io.hepta",
+      "relocation": {
+        "f23": "f23",
+        "f24": "f24",
+        "f25": "f25"
+      },
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    }
+  ],
+  "module": "durable_audit_content_watch",
+  "original_limits": {
+    "complete_directories": 258,
+    "drain_events": 16384,
+    "drain_reads": 64,
+    "event_buffer": 16384,
+    "ordinary_watches": 128
+  },
+  "output_bytes": 112,
+  "production_routing_qualified": false,
+  "public_archive_qualified": false,
+  "requires_mechanical_binding": [
+    "actual retained inotify stream",
+    "actual metadata and descriptor pin leases",
+    "real add/rm/read syscalls",
+    "shared serial source under native mutex",
+    "caller lifetime for composite borrowed descriptor scope"
+  ],
+  "schema": "hepta.runtime.durable-audit-content-watch-source.v1",
+  "source_bytes": 84957,
+  "source_sha256": "f444078906ad47c8c863272732968e36520694267b8098d9b71f72147f225ca7",
+  "total_blocks": 366,
+  "total_functions": 26,
+  "workspace_bytes": 65536
+}

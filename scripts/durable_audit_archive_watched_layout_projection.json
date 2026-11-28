@@ -1,0 +1,49 @@
+{
+  "schema": "hepta.runtime.durable-archive-watched-layout-source-projection.v1",
+  "original_path": "scripts/durable_audit_archive_layout_source.py.txt",
+  "original_sha256": "d6a2871d7b791b7e772f0e55e9f3c502ec7513677e800caf2ee894a91709bd0a",
+  "patches": [
+    {
+      "original": "read64(s, 8) > 5",
+      "current": "read64(s, 8) > 6"
+    },
+    {
+      "original": "        put(w, 136, 0)\n        if get(w, 4096) == 0:",
+      "current": "        put(w, 136, 0)\n        put(w, 4424, 0)\n        put(w, 4432, 0)\n        put(w, 4440, 0)\n        if get(w, 4096) == 0:"
+    },
+    {
+      "original": "        if phase >= 200 and phase < 220:",
+      "current": "        if phase >= 180 and phase < 190:\n            result = watching(w)\n        if phase >= 200 and phase < 220:"
+    },
+    {
+      "original": "    if operation == 5:\n        put(w, 0, 600)\n    return 0",
+      "current": "    if operation == 5:\n        put(w, 0, 600)\n    if operation == 6:\n        call_fence(w, 0, 180)\n    return 0"
+    },
+    {
+      "original": "        if index == 256:\n            call_validate(w, 1, 150)",
+      "current": "        if index == 256:\n            if get(w, 4400) != 0:\n                return INVALID\n            return watch_call(w, 103, 1, 1, 258, 115)"
+    },
+    {
+      "original": "    if phase == 150:\n        call_finish(w, 151)",
+      "current": "    if phase == 115:\n        checked = checked_watch(w, 1, 1, value, error)\n        if checked == INVALID:\n            return INVALID\n        put(w, 4400, choose(checked == 0, 1, 0))\n        put(w, 4408, get(w, 262184))\n        call_validate(w, 1, 150)\n    if phase == 150:\n        call_finish(w, 151)"
+    },
+    {
+      "original": "    if phase == 900:\n        slot = 7",
+      "current": "    if phase == 900:\n        if get(w, 4104) == 0 and get(w, 4400) == 1:\n            return watch_call(w, 104, 3, 1, 258, 904)\n        slot = 7"
+    },
+    {
+      "original": "    if phase == 950:\n        size = choose",
+      "current": "    if phase == 904:\n        if get(w, 328) != 0 or get(w, 336) != 0:\n            return INVALID\n        put(w, 4400, 0)\n        put(w, 4408, 0)\n        put(w, 0, 900)\n    if phase == 950:\n        size = choose"
+    },
+    {
+      "original": "        put(o, 112, get(w, 136))\n        if get(w, 4104) == 1:",
+      "current": "        put(o, 112, get(w, 136))\n        if get(w, 24) == 6:\n            put(o, 208, get(w, 4424))\n            put(o, 216, get(w, 4432))\n            put(o, 224, get(w, 4440))\n        if get(w, 4104) == 1:"
+    },
+    {
+      "original": "    if kind >= 100 and kind <= 102:",
+      "current": "    if kind >= 100 and kind <= 106:"
+    }
+  ],
+  "appended": "\ndef watching(w:mutbuf) -> u64:\n    phase = get(w, 0)\n    if phase == 180:\n        if get(w, 4104) == 1:\n            if get(w, 4400) == 0:\n                put(w, 0, 900)\n            else:\n                return watch_call(w, 105, 2, 1, 258, 181)\n        else:\n            return watch_call(w, 106, 2, 0, 0, 181)\n    if phase == 181:\n        mode = get(w, 4104)\n        checked = checked_watch(w, 2, mode, get(w, 328), get(w, 336))\n        if checked == INVALID:\n            return INVALID\n        if checked == 0:\n            if mode == 1 and get(w, 262184) != get(w, 4408):\n                return INVALID\n            put(w, 4424, 1)\n            put(w, 4432, get(w, 262184))\n            put(w, 4440, get(w, 262192))\n        put(w, 0, 900)\n    return 0\n\ndef watch_call(w:mutbuf, kind:u64, operation:u64, mode:u64, count:u64, resume:u64) -> u64:\n    put(w, 131072, WATCH_REQUEST)\n    put(w, 131080, operation)\n    put(w, 131088, mode)\n    put(w, 131096, count)\n    return action(w, kind, 0, 131072, 32, 262144, choose(kind == 104, 0, 64), resume)\n\ndef checked_watch(w:mutbuf, operation:u64, mode:u64, value:u64, error:u64) -> u64:\n    if error != 0 or value != 64:\n        return INVALID\n    if get(w, 262144) != WATCH_RESPONSE or get(w, 262152) > 1 or get(w, 262160) != 0 or get(w, 262168) != operation or get(w, 262176) != mode or get(w, 262200) != mode:\n        return INVALID\n    status = get(w, 262152)\n    identity = get(w, 262184)\n    generation = get(w, 262192)\n    if status == 1:\n        return choose(identity == 0 and generation == 0, 1, INVALID)\n    if generation == 0 or generation >= HIGH:\n        return INVALID\n    if mode == 1:\n        if identity <= HIGH or identity >= MAXWORD or generation < 258:\n            return INVALID\n    else:\n        if identity == 0 or identity >= HIGH:\n            return INVALID\n    return 0\n",
+  "domain": "Same original v12 layout state machine plus actual ContentWatchSet before validate/finish; original content_version fence and optional token"
+}

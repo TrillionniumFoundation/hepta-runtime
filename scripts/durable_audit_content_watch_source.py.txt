@@ -1,0 +1,428 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) == 16 and read64(s, 0) == NEXT_REQUEST:
+        return next_scope(s, o, w)
+    if length(s) == 32 and read64(s, 0) == SCOPE_REQUEST:
+        return allocate_scope(s, o, w)
+    if length(s) != 64 or read64(s, 0) != REQUEST or read64(s, 8) > 8:
+        return INVALID
+    operation = read64(s, 8)
+    if read64(s, 56) != 0:
+        return INVALID
+    if operation == 0:
+        if read64(s, 16) == 0 or read64(s, 16) > 258 or read64(s, 24) > 1 or read64(s, 40) != 0 or read64(s, 48) != 0:
+            return INVALID
+        scope = read64(s, 32)
+        if scope != 0 and (scope <= HIGH or scope == MAXWORD or read64(s, 24) != 1):
+            return INVALID
+    else:
+        if read64(s, 16) != 0 or read64(s, 32) != 0:
+            return INVALID
+        if operation == 8:
+            if read64(s, 24) > 1:
+                return INVALID
+        else:
+            if read64(s, 24) != 0:
+                return INVALID
+        if operation == 3:
+            if read64(s, 40) > MAX32 or read64(s, 48) > MAX32:
+                return INVALID
+        else:
+            if read64(s, 40) != 0 or read64(s, 48) != 0:
+                return INVALID
+    if length(o) < 112 or length(w) != 65536:
+        return CAPACITY
+    phase = get(w, 8)
+    if phase == 0 and operation == 0:
+        if zero_bytes(w, 0, length(w)) == 0:
+            return INVALID
+        put(w, 0, STATE)
+        put(w, 16, read64(s, 16))
+        put(w, 40, read64(s, 24))
+        put(w, 48, read64(s, 32))
+        save_request(s, w)
+        return action(w, 1, 1, 0, 0, 0, 526336)
+    if valid_state(w) == 0:
+        return INVALID
+    if phase != 0:
+        if same_request(s, w) == 0 or get(w, 256) != EFFECT or get(w, 264) != get(w, 80) or get(w, 320) != get(w, 80) or get(w, 344) != 0 or get(w, 336) > 4095:
+            return INVALID
+        result = get(w, 328)
+        error = get(w, 336)
+        put(w, 8, 0)
+        if phase == 1:
+            if error != 0:
+                return finish(w, o, 2, error)
+            return finish(w, o, 0, 0)
+        if phase == 2:
+            if error == 11:
+                return drained(w, o)
+            if error == 4:
+                return next_read(w, o)
+            if error != 0:
+                return drain_failed(w, o, 1, error)
+            if result == 0:
+                return drain_failed(w, o, 2, 0)
+            if result > 16384:
+                return drain_failed(w, o, 3, 0)
+            at = 0
+            while at < result:
+                if get(w, 96) == 16384:
+                    return drain_failed(w, o, 4, 0)
+                if result - at < 16:
+                    return drain_failed(w, o, 5, 0)
+                wd = read32(w, 2048 + at)
+                mask = read32(w, 2052 + at)
+                size = read32(w, 2060 + at)
+                if size > result - at - 16:
+                    return drain_failed(w, o, 6, 0)
+                if changed(w, wd, mask) == 0:
+                    return drain_failed(w, o, 7, 0)
+                put(w, 96, get(w, 96) + 1)
+                at = at + 16 + size
+            return next_read(w, o)
+        if phase == 3:
+            if error != 0:
+                return finish(w, o, 2, error)
+            if (read32(w, 1048) & 61440) != 16384:
+                put(w, 192, 8)
+                return finish(w, o, 2, 0)
+            put(w, 128, get(w, 1024))
+            put(w, 136, get(w, 1032))
+            found = find_identity(w, get(w, 128), get(w, 136))
+            if found != 0:
+                if get(w, found + 40) == 0:
+                    put(w, 104, get(w, found + 24))
+                    put(w, 112, get(w, found + 32))
+                    rotate(w, found)
+                    return finish(w, o, 0, 0)
+                remove(w, found)
+                return action(w, 4, 3, 0, 0, 0, get(w, 168))
+            return new_pin(w)
+        if phase == 4:
+            return action(w, 5, 6, get(w, 176), 0, 0, 0)
+        if phase == 5:
+            return new_pin(w)
+        if phase == 6:
+            if error != 0:
+                return finish(w, o, 2, error)
+            mask = 16781248
+            if get(w, 40) != 0:
+                mask = mask | 14
+            return action(w, 7, 5, get(w, 152), 0, 0, mask)
+        if phase == 7:
+            if error != 0:
+                put(w, 184, error)
+                return action(w, 10, 6, get(w, 152), 0, 0, 0)
+            if result > 2147483647:
+                return INVALID
+            put(w, 144, result)
+            serial = increment(w)
+            if serial == 0:
+                put(w, 192, 7)
+                put(w, 184, 0)
+                return action(w, 10, 6, get(w, 152), 0, 0, 0)
+            put(w, 160, serial)
+            if get(w, 24) >= get(w, 16):
+                remove(w, 18432)
+                return action(w, 8, 3, 0, 0, 0, get(w, 168))
+            return append(w, o)
+        if phase == 8:
+            return action(w, 9, 6, get(w, 176), 0, 0, 0)
+        if phase == 9:
+            return append(w, o)
+        if phase == 10:
+            return finish(w, o, 2, get(w, 184))
+        return INVALID
+    save_request(s, w)
+    if operation == 0:
+        return INVALID
+    if operation == 3:
+        if changed(w, read64(s, 40), read64(s, 48)) == 0:
+            put(w, 192, 7)
+            return finish(w, o, 2, 0)
+        return finish(w, o, 0, 0)
+    if operation == 6:
+        return finish(w, o, 0, 0)
+    if operation == 8:
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, 40, read64(s, 24))
+        return finish(w, o, 0, 0)
+    if operation == 7:
+        put(w, 56, 1)
+        return finish(w, o, 1, 0)
+    if operation == 4 or operation == 5:
+        if get(w, 48) == 0:
+            return INVALID
+        if operation == 4 and get(w, 64) != 0 or operation == 5 and get(w, 64) == 0:
+            return INVALID
+        if get(w, 56) != 0:
+            return finish(w, o, 1, 0)
+    if operation == 1 and get(w, 48) != 0:
+        if get(w, 64) != 0:
+            return INVALID
+        if get(w, 56) != 0:
+            return finish(w, o, 1, 0)
+    put(w, 88, 0)
+    put(w, 96, 0)
+    return next_read(w, o)
+
+def next_scope(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if read64(s, 8) > 1:
+        return INVALID
+    if length(o) < 32 or length(w) != 32:
+        return CAPACITY
+    operation = read64(s, 8)
+    if operation == 0:
+        if zero_bytes(w, 0, 32) == 0:
+            return INVALID
+        put(w, 0, NEXT_STATE)
+        put(w, 8, 1)
+    else:
+        if get(w, 0) != NEXT_STATE or get(w, 8) == 0 or get(w, 8) >= HIGH or get(w, 16) != 0 or get(w, 24) != 0:
+            return INVALID
+    clear(o, 0, 32)
+    put(o, 0, NEXT_RESPONSE)
+    if operation == 1:
+        current = get(w, 8)
+        if current == HIGH - 1:
+            put(o, 8, 1)
+        else:
+            put(w, 8, current + 1)
+            put(o, 16, HIGH | current)
+    put(o, 24, get(w, 8))
+    return 32
+
+def allocate_scope(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if read64(s, 8) != 1 or read64(s, 24) != 0:
+        return INVALID
+    if length(o) < 32 or length(w) != 32:
+        return CAPACITY
+    if get(w, 0) != NEXT_STATE or get(w, 8) == 0 or get(w, 8) >= HIGH or get(w, 16) != 0 or get(w, 24) != 0:
+        return INVALID
+    clear(o, 0, 32)
+    put(o, 0, NEXT_RESPONSE)
+    count = read64(s, 16)
+    current = get(w, 8)
+    if count == 0 or count > 258 or current == HIGH - 1:
+        put(o, 8, 1)
+    else:
+        put(w, 8, current + 1)
+        put(o, 16, HIGH | current)
+    put(o, 24, get(w, 8))
+    return 32
+
+def increment(w:mutbuf) -> u64:
+    if get(w, 32) == HIGH - 1:
+        return 0
+    value = get(w, 32) + 1
+    put(w, 32, value)
+    return value
+
+def changed(w:mutbuf, wd:u64, mask:u64) -> u64:
+    serial = increment(w)
+    if serial == 0:
+        return 0
+    at = 18432
+    end = at + get(w, 24) * 64
+    while at < end:
+        if (mask & 16384) != 0 or get(w, at + 16) == wd:
+            put(w, at + 32, serial)
+            if (mask & 58368) != 0:
+                put(w, at + 40, 1)
+        at = at + 64
+    return 1
+
+def next_read(w:mutbuf, o:mutbuf) -> u32:
+    if get(w, 88) == 64:
+        return drain_failed(w, o, 4, 0)
+    put(w, 88, get(w, 88) + 1)
+    return action(w, 2, 2, 0, 2048, 16384, 0)
+
+def drained(w:mutbuf, o:mutbuf) -> u32:
+    operation = get(w, 72)
+    if operation == 1:
+        return action(w, 3, 4, 0, 1024, 144, 0)
+    if operation == 2:
+        return finish(w, o, 0, 0)
+    if operation == 4 or operation == 5:
+        if get(w, 56) != 0 or dead_count(w) != 0 or operation == 4 and get(w, 24) != get(w, 16):
+            put(w, 56, 1)
+            return finish(w, o, 1, 0)
+        put(w, 64, 1)
+        put(w, 104, get(w, 48))
+        put(w, 112, get(w, 32))
+        return finish(w, o, 0, 0)
+    return INVALID
+
+def drain_failed(w:mutbuf, o:mutbuf, reason:u64, error:u64) -> u32:
+    put(w, 192, reason)
+    operation = get(w, 72)
+    if operation == 1:
+        if changed(w, 4294967295, 16384) == 0:
+            put(w, 192, 7)
+            error = 0
+    if operation == 4 or operation == 5:
+        put(w, 56, 1)
+        return finish(w, o, 1, error)
+    return finish(w, o, 2, error)
+
+def new_pin(w:mutbuf) -> u32:
+    slot = 1
+    while slot <= get(w, 16) + 1:
+        used = 0
+        at = 18432
+        end = at + get(w, 24) * 64
+        while at < end:
+            if get(w, at + 48) == slot:
+                used = 1
+            at = at + 64
+        if used == 0:
+            put(w, 152, slot)
+            return action(w, 6, 7, slot, 0, 0, get(w, 48))
+        slot = slot + 1
+    return INVALID
+
+def append(w:mutbuf, o:mutbuf) -> u32:
+    at = 18432 + get(w, 24) * 64
+    put(w, at, get(w, 128))
+    put(w, at + 8, get(w, 136))
+    put(w, at + 16, get(w, 144))
+    put(w, at + 24, get(w, 160))
+    put(w, at + 32, get(w, 160))
+    put(w, at + 40, 0)
+    put(w, at + 48, get(w, 152))
+    put(w, at + 56, 0)
+    put(w, 24, get(w, 24) + 1)
+    put(w, 104, get(w, 160))
+    put(w, 112, get(w, 160))
+    return finish(w, o, 0, 0)
+
+def remove(w:mutbuf, at:u64) -> u64:
+    put(w, 168, get(w, at + 16))
+    put(w, 176, get(w, at + 48))
+    end = 18432 + get(w, 24) * 64
+    move(w, at, at + 64, end - at - 64)
+    clear(w, end - 64, 64)
+    put(w, 24, get(w, 24) - 1)
+    return 0
+
+def rotate(w:mutbuf, at:u64) -> u64:
+    end = 18432 + get(w, 24) * 64
+    move(w, 512, at, 64)
+    move(w, at, at + 64, end - at - 64)
+    move(w, end - 64, 512, 64)
+    clear(w, 512, 64)
+    return 0
+
+def find_identity(w:mutbuf, device:u64, inode:u64) -> u64:
+    at = 18432
+    end = at + get(w, 24) * 64
+    while at < end:
+        if get(w, at) == device and get(w, at + 8) == inode:
+            return at
+        at = at + 64
+    return 0
+
+def dead_count(w:mutbuf) -> u64:
+    count = 0
+    at = 18432
+    end = at + get(w, 24) * 64
+    while at < end:
+        count = count + get(w, at + 40)
+        at = at + 64
+    return count
+
+def valid_state(w:mutbuf) -> u64:
+    if get(w, 0) != STATE or get(w, 8) > 10 or get(w, 16) == 0 or get(w, 16) > 258 or get(w, 24) > get(w, 16) or get(w, 32) >= HIGH or get(w, 40) > 1 or get(w, 56) > 1 or get(w, 64) > 1:
+        return 0
+    at = 18432
+    end = at + get(w, 24) * 64
+    while at < end:
+        if get(w, at + 16) > 2147483647 or get(w, at + 24) == 0 or get(w, at + 24) > get(w, 32) or get(w, at + 32) == 0 or get(w, at + 32) > get(w, 32) or get(w, at + 40) > 1 or get(w, at + 48) == 0 or get(w, at + 48) > get(w, 16) + 1 or get(w, at + 56) != 0:
+            return 0
+        at = at + 64
+    return 1
+
+def save_request(s:readbuf, w:mutbuf) -> u64:
+    at = 0
+    while at < 64:
+        store(w, 384 + at, byte(s, at))
+        at = at + 1
+    put(w, 72, read64(s, 8))
+    put(w, 104, 0)
+    put(w, 112, 0)
+    put(w, 192, 0)
+    return 0
+
+def same_request(s:readbuf, w:mutbuf) -> u64:
+    at = 0
+    while at < 64:
+        if byte(s, at) != byte(w, 384 + at):
+            return 0
+        at = at + 1
+    return 1
+
+def action(w:mutbuf, phase:u64, kind:u64, slot:u64, span:u64, capacity:u64, argument:u64) -> u32:
+    if get(w, 80) == MAXWORD:
+        return FATAL
+    sequence = get(w, 80) + 1
+    put(w, 80, sequence)
+    put(w, 8, phase)
+    clear(w, 256, 96)
+    put(w, 256, EFFECT)
+    put(w, 264, sequence)
+    put(w, 272, kind)
+    put(w, 280, slot)
+    put(w, 288, span)
+    put(w, 296, capacity)
+    put(w, 304, argument)
+    return YIELD
+
+def finish(w:mutbuf, o:mutbuf, status:u64, error:u64) -> u32:
+    if status == 2 and get(w, 48) != 0 and get(w, 64) == 0:
+        put(w, 56, 1)
+        status = 1
+    clear(o, 0, 112)
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, error)
+    put(o, 24, get(w, 72))
+    put(o, 32, get(w, 104))
+    put(o, 40, get(w, 112))
+    put(o, 48, get(w, 24))
+    put(o, 56, get(w, 32))
+    put(o, 64, dead_count(w))
+    put(o, 72, get(w, 88))
+    put(o, 80, get(w, 96))
+    put(o, 88, get(w, 192))
+    put(o, 96, get(w, 56))
+    put(o, 104, get(w, 64))
+    put(w, 8, 0)
+    return 112
+
+def read32(s:readbuf, start:u64) -> u64:
+    return byte(s, start) | (byte(s, start + 1) << 8) | (byte(s, start + 2) << 16) | (byte(s, start + 3) << 24)
+
+def zero_bytes(s:readbuf, start:u64, size:u64) -> u64:
+    at = 0
+    while at < size:
+        if byte(s, start + at) != 0:
+            return 0
+        at = at + 1
+    return 1
+
+def clear(w:mutbuf, start:u64, size:u64) -> u64:
+    at = 0
+    while at < size:
+        store(w, start + at, 0)
+        at = at + 1
+    return 0
+
+def move(w:mutbuf, target:u64, source:u64, size:u64) -> u64:
+    at = 0
+    while at < size:
+        value = byte(w, source + at)
+        store(w, target + at, value)
+        at = at + 1
+    return 0
