@@ -7,3 +7,5 @@ pub mod compiler;
 pub mod selection;
 pub mod solver;
 pub mod source;
+
+pub mod worker;

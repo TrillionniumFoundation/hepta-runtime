@@ -207,7 +207,15 @@ fn run() -> Result<()> {
 }
 
 fn main() -> ExitCode {
-	match run() {
+	let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+	let result = if arguments.len() == 1 && arguments[0] == "--source-stdio-v1" {
+		hepta_shared_cosine_compiler::worker::serve_once()
+	} else if arguments.len() == 1 && arguments[0] == "--worker-isolation-probe-v1" {
+		hepta_shared_cosine_compiler::worker::isolation_probe()
+	} else {
+		run()
+	};
+	match result {
 		Ok(()) => ExitCode::SUCCESS,
 		Err(error) => {
 			eprintln!("{error}");
