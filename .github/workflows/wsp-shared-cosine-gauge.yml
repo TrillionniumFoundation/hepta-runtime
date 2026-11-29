@@ -20,17 +20,9 @@ jobs:
         with:
           toolchain: 1.95.0
           components: rustfmt, clippy
-      - name: Format and retain exact source
+      - name: Check sealed formatting
         working-directory: qualification/shared_cosine_gauge_20261129
-        run: |
-          cargo fmt --all -- --config-path ../../rustfmt.toml
-          python3 - <<'PY'
-          import base64,hashlib,json
-          from pathlib import Path
-          for p in sorted(Path("src").rglob("*.rs")):
-              b=p.read_bytes()
-              print("FORMATTED_SOURCE "+json.dumps({"path":str(p),"sha256":hashlib.sha256(b).hexdigest(),"base64":base64.b64encode(b).decode()}))
-          PY
+        run: cargo fmt --all --check -- --config-path ../../rustfmt.toml
       - name: Locked compile
         working-directory: qualification/shared_cosine_gauge_20261129
         run: cargo check --locked --all-targets
