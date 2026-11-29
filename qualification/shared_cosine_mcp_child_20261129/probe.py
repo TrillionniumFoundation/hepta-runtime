@@ -195,6 +195,10 @@ def main():
         helper_path=Path(args.runtime_source)/"tests/rea_javascript_cancellation_external.py"
         spec=importlib.util.spec_from_file_location("existing_owned_mcp",helper_path)
         helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        report["helper_sha256"]=sha(helper_path.read_bytes())
+        report["probe_sha256"]=sha(Path(__file__).read_bytes())
+        report["observation_response_timeout_seconds"]=450
+        report["native_child_wall_timeout_seconds"]=75
         request_id=0
         def start(which):
             client=helper.Mcp(runtime,config,paths[which]);clients.append(client)
@@ -205,7 +209,9 @@ def main():
         def call(client,name,arguments,refuse=False):
             nonlocal request_id
             request_id+=1
-            wire=client.request(10+request_id,"tools/call",{"name":name,"arguments":arguments})
+            client.send({"jsonrpc":"2.0","id":10+request_id,"method":"tools/call",
+                         "params":{"name":name,"arguments":arguments}})
+            wire=client.response(10+request_id,timeout=450)
             blocks=wire.get("content",[])
             if len(blocks)!=1 or blocks[0].get("type")!="text":
                 raise RuntimeError("typed MCP result differs")
