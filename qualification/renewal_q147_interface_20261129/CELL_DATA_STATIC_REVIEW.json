@@ -1,0 +1,49 @@
+{
+  "schema": "hepta.fixed-b-cell-data.independent-static-review.v1",
+  "status": "PASS_STATIC_SCOPE_ONLY",
+  "repository": "TrillionniumFoundation/hepta-private-ci",
+  "commit": "9f8ccfae994292bd3582bd2d99134ad4c13481ec",
+  "source_sha256": {
+    "cell_io.py": "493802fb73cedf8ee7deb367171a6747311c1bb0bb3f68bcce13b45bacb15511",
+    "cell_data.py": "df4a419ff31f0228b55a7d29c3e34cde6d9e6b2121de2bd06aba085189e73e42",
+    "DATA_PROTOCOL.json": "b69b3fdde2f956a05ee9fa8586afff179b8830b0956a595e3a9bab1c9d6d683d",
+    "DATA_CONTRACT.md": "d6f0e52d7ad1305161c78ba1ea168d4d0b4fcf0325a9e8186ba72f1d8e2282a5",
+    "test_cell_data.py": "2580d7665e9d17101a6650cfec823a7121955954d888689e8def53690c97a3cc"
+  },
+  "reviewer": "runtime_wsp",
+  "dependency_review": {
+    "commit": "def96748960a30eaf917bd43a368cfddddfd547f",
+    "files": {
+      "tools/hcsn/wsp_20261122_next/study_io.py": "eaa27770f550a2e967563c8159289fb6daebd7053a7301230145c3309c66df56",
+      "tools/hcsn/wsp_20261122_next/vendor/data_contract.py": "d88e9439ca93eb2aa0c222ea8ecbb33b4599d548c9e4bffa5076614ba06994a5"
+    }
+  },
+  "findings": [
+    "The original gen_items verifies whole model, hidden NPZ and graph byte counts/hashes through checked/verify, then checks graph state-order identity and hidden-slice length.",
+    "The original target archive is whole-hash verified before NPZ decode; its complete 96-key set is required, and the selected fixed_b_actions arrays require original int8 shape.",
+    "Each current parent's complete six-score F64 stream is hashed and compared before its exact Bellman or parent-value DP. This is stronger than terminal ordering alone.",
+    "The exact Bellman pass chooses the fixed terminal using actual score order but evaluates that action using the graph's task payoff. Full lowest-index policy agreement is required.",
+    "All maximizing action sets are derived during the same exact reverse pass, and positive support is computed separately. Unique supported optima give the documented conditional necessity upgrade.",
+    "Completed score/DP work counters are recorded before the following budget call can reject. Pre-unit counters remain attempts, not guaranteed completed operations."
+  ],
+  "external_obligations": [
+    "The outer driver must authenticate protocol, Bank RESULT, source/module closure and numeric execution identity before this function; injected module objects alone carry no provenance.",
+    "This is one-parent preflight. The all-five-parent/all-160-graph barrier before any optimizer is not implemented here and remains a required driver gate.",
+    "Original checked followed by read is intended for an owned immutable input directory, not as a same-UID adversarial filesystem transaction.",
+    "Known whole-file pins constrain NPZ inputs; this is not a general hostile archive parser or Runtime source authority.",
+    "No model-quality, fresh-data, candidate-feasibility or hardware attestation follows from this static review."
+  ],
+  "nonblocking_followup": {
+    "issue": "Mismatch exceptions currently discard the already computed world/current/expected score digests and first differing exact-UB node/action.",
+    "resolution": "Author accepted preserving these bounded diagnostics in the next source revision, without additional forward/DP or target changes.",
+    "closure_status": "PENDING_SOURCE_READBACK"
+  },
+  "executed_by_review": {
+    "tests": 0,
+    "models": 0,
+    "forwards": 0,
+    "DPs": 0,
+    "optimizers": 0
+  },
+  "blocking_findings": []
+}
