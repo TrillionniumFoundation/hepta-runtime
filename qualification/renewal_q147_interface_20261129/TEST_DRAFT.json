@@ -181,6 +181,16 @@
       "id": "failed_candidate_compensation",
       "fixture": "a future admitted fixed-format artifact trial whose semantic/quality check fails or is unknown",
       "must": "retain original source/function identity, run mandatory inverse, and verify restored bytes; no active model pointer change"
+    },
+    {
+      "id": "terminal_score_is_not_terminal_payoff",
+      "fixture": "learned B terminal winner disagrees with the analytic posterior or has negative task-law payoff",
+      "must": "use actual B score only to choose the fixed available terminal; compute UB from authenticated law payoffs and costs, never from classifier scores"
+    },
+    {
+      "id": "upper_envelope_policy_is_derived",
+      "fixture": "legal caller policy with a Bellman-suboptimal action on the bound DAG",
+      "must": "internally derive or exactly verify the fixed-B Bellman envelope; legal action validation and a matching policy hash alone cannot certify UB optimality"
     }
   ],
   "execution": {
