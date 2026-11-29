@@ -1,0 +1,347 @@
+{
+  "schema": "hepta.ndu.conditional-mcp.actual-protocol.v3",
+  "state": "SOURCE_READY_NOT_EXECUTED_WORKER_CUSTODY_AND_FINAL_PLAN_PENDING",
+  "intent": "Qualify the dedicated read-only native conditional-compiler MCP route over real stdio. No Python oracle or checkpoint/model operation is called.",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source_commit": "c05b5d4871dfbdd93750786a50330f0c0643318b",
+  "source_tree": "e4dbd7027da602ced304230dd692a2317b540be6",
+  "pull_request": 187,
+  "driver": {
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "49dcdeaa9806546657749e0055b84998fe93c50e",
+    "bytes": 39917,
+    "sha256": "b16171283fe835689dc9c5f69f72afee1e3f967b03cb89919db879a258150e89"
+  },
+  "source_profile": {
+    "blob": "409c10fa8b510e1d1b7d2ff3ebf40508ba83bed3",
+    "bytes": 3698,
+    "sha256": "7cf71024ca9bd7e8886fd1de65a31c38b699dff0a78e5eb526e33b234f37d783"
+  },
+  "native_adapter": {
+    "path": "src/mcp/weight_conditional_compile_mcp.rs",
+    "git_blob": "7f2a8bf48f878a985de3c9939af10a9d7d2faa1d",
+    "bytes": 7457,
+    "sha256": "d4c122ecea6d4686a4a930e99f99081ce3b500d1919798d399764fd07d2b99ff"
+  },
+  "unchanged_core_sources": [
+    {
+      "path": "src/mcp/weight_conditional_compile.rs",
+      "bytes": 8568,
+      "sha256": "df009e02426f71a27c3cff88919258def3be1d7cf9c958deb54cec95f3489440"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_exact.rs",
+      "bytes": 3604,
+      "sha256": "efd0d39b51b33f6ce80cd3ea645cd271b10baaf58f4a509eb0bc4b74904461ea"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_input.rs",
+      "bytes": 5976,
+      "sha256": "6de7034563455da1d24e3cd7d53a2fd37adf9eb9500f5f87f3b7addc6f4d5797"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_algebra.rs",
+      "bytes": 6000,
+      "sha256": "35edb021fc941c666ad22e8a886ce77f498cbcdaa03f4be92afb7b2e05731121"
+    }
+  ],
+  "run_key": "ndu-conditional-mcp-c05b5d4-seven-stdio-once-20261129-cd3d",
+  "transport": {
+    "type": "real stdio, one native child",
+    "argv": [
+      "PINNED_HEPTA_RUNTIME",
+      "mcp",
+      "--runtime-config",
+      "NEW_PRIVATE_ROOT/runtime.json"
+    ],
+    "protocolVersion": "2026-07-28",
+    "primary_cli": {
+      "path": "src/cli.rs",
+      "blob": "be4651bd00a7f0823465c84f848ec20bd093733c",
+      "bytes": 6792,
+      "sha256": "5a8608a268de3165c6e6476417cd25af5d5684d425c7274a435a508f2eea271c"
+    },
+    "primary_existing_stdio_example": {
+      "path": "tests/rea_javascript_cancellation_external.py",
+      "blob": "2c6164c5a66e09bd2132fc6936af0bd76ea36a86",
+      "bytes": 25130,
+      "sha256": "7c7e504f2227846d6434ba1306454455aea1c3178799def379e5c37f1f54735d",
+      "old_test_execution": false
+    },
+    "http_or_token_used": false,
+    "loopback_socket_opened": false,
+    "external_network_calls_by_driver": 0,
+    "outer_JSONRPC_numbers_do_not_decode_inner_JSON": true
+  },
+  "sequence": [
+    {
+      "id": 1,
+      "method": "initialize"
+    },
+    {
+      "notification": "notifications/initialized"
+    },
+    {
+      "id": 2,
+      "method": "tools/list"
+    },
+    {
+      "id": 3,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "raw_80bit_negative_zero"
+    },
+    {
+      "id": 4,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "nonadapted_driver"
+    },
+    {
+      "id": 5,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "singular_driver"
+    },
+    {
+      "id": 6,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "duplicate_inner_keys"
+    },
+    {
+      "id": 7,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "wrong_inner_sha"
+    },
+    {
+      "id": 8,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "unknown_outer_field"
+    },
+    {
+      "id": 9,
+      "method": "tools/call",
+      "tool": "weight_conditional_compile",
+      "case": "utf8_bytes_over_limit"
+    }
+  ],
+  "cases": [
+    {
+      "name": "raw_80bit_negative_zero",
+      "input_bytes": 209,
+      "input_sha256": "6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a",
+      "expected_status_or_denial": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "isError_or_invalid_params": false
+    },
+    {
+      "name": "nonadapted_driver",
+      "input_bytes": 162,
+      "input_sha256": "43be48f35aad32b777364e0e36e8bd0967da6c6ab6118268014785334bb79d1a",
+      "expected_status_or_denial": "DENY_NONADAPTED_DRIVER",
+      "isError_or_invalid_params": false
+    },
+    {
+      "name": "singular_driver",
+      "input_bytes": 162,
+      "input_sha256": "b992d7a8125c8dc66a0939c739e33e163dc41c3e751170558385e219e25510bd",
+      "expected_status_or_denial": "DENY_SINGULAR_CURRENT_PROFILE",
+      "isError_or_invalid_params": false
+    },
+    {
+      "name": "duplicate_inner_keys",
+      "input_bytes": 27,
+      "input_sha256": "dc17c8452494c7ec75bdc59584f59ba4f9ae1fd929b7ca237a78cfc8aec1105f",
+      "expected_status_or_denial": "DENY",
+      "isError_or_invalid_params": true
+    },
+    {
+      "name": "wrong_inner_sha",
+      "input_bytes": 209,
+      "input_sha256": "6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a",
+      "expected_status_or_denial": "INGRESS_SHA_DENY",
+      "isError_or_invalid_params": true
+    },
+    {
+      "name": "unknown_outer_field",
+      "input_bytes": 209,
+      "input_sha256": "6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a",
+      "expected_status_or_denial": "OUTER_SCHEMA_DENY",
+      "isError_or_invalid_params": true
+    },
+    {
+      "name": "utf8_bytes_over_limit",
+      "input_bytes": 65538,
+      "input_sha256": "97501d96998fdec2b773e64e7d2bb114df99d46f9bc541803dc2a9927e909f35",
+      "expected_status_or_denial": "INGRESS_BYTE_DENY",
+      "isError_or_invalid_params": true
+    }
+  ],
+  "case_semantics": {
+    "first_case": "Exact 209 UTF-8 bytes with original leading/trailing whitespace, integer tokens 2^70 and 2^70+1 (71-bit magnitude, above u64 and within the admitted 80-bit profile) and numeric -0. Require coefficient [[1]], utility mean 2361183241434822606849/2, residual [[0],[0]], target_complete true. The preserved case name is a profile label; this case does not exercise the maximum 80-bit boundary.",
+    "second_and_third": "Valid mathematical refusals remain isError=false; exact analysis.status must be DENY_NONADAPTED_DRIVER and DENY_SINGULAR_CURRENT_PROFILE respectively.",
+    "duplicate_inner": "Core returns exactly its existing eight-field invalid-input DENY object with reason EXACT_SCHEMA_REQUIRED and isError=true. Law/head/input identity fields are absent by original contract; raw byte SHA/length remain bound by the adapter envelope.",
+    "wrong_sha": "Same valid raw bytes but all-zero expected digest; tool isError=true and source-defined SHA256 mismatch text. No analysis envelope admitted.",
+    "unknown_outer": "Same valid two fields plus checkpoint='not admitted'. Accept only source-supported JSON-RPC invalid-params code -32602 OR tool isError=true with unknown-field reason; preserve complete original error including metadata.",
+    "unicode_oversize": "32769 U+00E9 characters give 65538 decoded UTF-8 bytes. Require tool isError=true and UTF-8 bytes admission reason; the character-count schema alone would allow this string.",
+    "no_byte_source_replay_of_original_32_suite": true
+  },
+  "gates": {
+    "tool_discovery": "Exactly one named tool; annotations readOnly true/destructive false/idempotent true/openWorld false; only the two required outer string fields, additionalProperties false, exact length declarations.",
+    "complete_envelopes": "Exactly one content text JSON and typed equality to structuredContent. Preserve CallToolResult _meta/JSON-RPC metadata; do not compare full result to a metadata-free template.",
+    "compiled_identity": "All four unchanged core byte counts/SHA plus exact formatted adapter SHA must match the final source profile; these hashes identify compiled source but are explicitly not executable authentication.",
+    "executable_identity": "Full ordinary ELF SHA/size from final standard CI package manifest plus head/tree/Cargo.lock/rustc1.95/cargo1.95/build command/run attempt1; no rebuilding or local Cargo.",
+    "authority": "Every envelope keeps all five law/head/edit/global/efficacy booleans false and tensor binding UNAVAILABLE. Valid analysis has the same boundaries; malformed-inner analysis keeps its original smaller explicit false fields. All three model/training/mutation counters remain zero.",
+    "completion": "All seven cases pass; exactly one Runtime launch, nine requests and one notification; native graceful stdin EOF exit0/reaped, no TERM/KILL needed for a PASS, complete streams EOF and no pending/torn JSON frames.",
+    "cost": "Per-RPC8s and original55s operation window, remaining5s reserved for cleanup; final post-census acceptance at original60s. No automatic retry or second child.",
+    "unchanged_inputs": "Same complete package/source/profile/CI/driver/interpreter pins checked after terminal output without reopening any checkpoint."
+  },
+  "limits": {
+    "whole_wall_seconds": 60,
+    "operation_window_seconds": 55,
+    "rpc_seconds": 8,
+    "native_processes": 1,
+    "rpc_requests": 9,
+    "notifications": 1,
+    "tool_calls": 7,
+    "native_cpu_seconds": 20,
+    "native_address_space_bytes": 2147483648,
+    "native_rss_bytes": 536870912,
+    "parent_cpu_seconds": 10,
+    "parent_soft_address_space_bytes": 536870912,
+    "parent_rss_bytes": 268435456,
+    "stdin_total_bytes": 1048576,
+    "stdout_total_bytes": 16777216,
+    "stderr_total_bytes": 2097152,
+    "wire_frame_bytes": 8388608,
+    "owned_artifact_bytes": 67108864,
+    "native_file_bytes": 8388608,
+    "open_files": 128,
+    "graceful_eof_seconds": 2,
+    "term_seconds": 1,
+    "kill_reap_seconds": 2,
+    "poll_seconds": 0.02
+  },
+  "supervision": {
+    "child_process_group": "A new owned session; normal shutdown closes stdin. If needed, TERM1s/KILL2s only that owned group, within original60s; any forced shutdown fails the qualification.",
+    "parent_death": "PR_SET_PDEATHSIG SIGKILL with parent PID checked before and after prctl. Full ordinary ELF rejects set-ID/security.capability before dispatch. Parent death is not a reap receipt; fatal parent/unknown launch remains UNKNOWN.",
+    "limits": "Parent AS soft512MiB/hard2GiB so the child can set its own2GiB; CPU parent soft10/hard20 then child20. Native FD128/FSIZE8MiB/core0. Runtime threads2. Sampled RSS and evidence sizes are acceptance bounds, not a complete OS sandbox or hard realtime guarantee.",
+    "wall": "Three original clocks are checked; operations finish by55s. Parent signal at60s is supplementary. Parent cost fields explicitly end before final RESULT publication; native wait4 includes startup through exit/reap. No claim that a killed parent preserved a complete receipt.",
+    "scope": "All configured hosts have execute/PTY/write/job-network false. Driver has no HTTP client or remote-host calls. This is not a claim of an OS network namespace or syscall sandbox."
+  },
+  "outputs": [
+    "CLAIM.json",
+    "FROZEN_PLAN.json",
+    "runtime.json",
+    "FROZEN_CALLS.json",
+    "NATIVE_START_INTENT.json",
+    "NATIVE_STARTED.json",
+    "10 original outbound INTENT/SENT records",
+    "9 complete response bodies + observation records",
+    "7 case result JSONs",
+    "MCP_stdin.bin",
+    "MCP_stdout.bin",
+    "MCP_stderr.bin",
+    "NATIVE_PROCESS.json",
+    "RESULT.json with recursive bounded full file census"
+  ],
+  "final_plan_requirements": {
+    "schema": "hepta.ndu.conditional-mcp.actual-plan.v1",
+    "state": "FROZEN_FINAL_APPROVED",
+    "fields": [
+      "run_key",
+      "source_commit",
+      "source_tree",
+      "run_directory",
+      "driver",
+      "protocol",
+      "python",
+      "native",
+      "package_manifest",
+      "package_ci_run_id",
+      "cargo_lock_sha256",
+      "source_profile",
+      "compiled_sources",
+      "ci_binding",
+      "ci_binding_scope",
+      "limits",
+      "automatic_retry"
+    ],
+    "package_wait": "Reuse only the original successful c05b5d4 standard CI package. Owner and root independently verify original GitHub run/source/API artifact and ELF pins; the unique qualification worker verifies complete archive SHA and all mounted identities before emitting the immutable final plan and invoking this unchanged seven-call qualification.",
+    "ci_binding_schema": "hepta.ndu.conditional-mcp.final-ci-binding.v1",
+    "ci_binding_fields": [
+      "source_commit",
+      "source_tree",
+      "all_required_gates_passed=true",
+      "actual_scientific_execution=0",
+      "package_ci_run_id",
+      "package_ci_run_attempt=1",
+      "package_manifest_sha256",
+      "original_required_run_ids",
+      "complete original CI receipts/source pins as additional evidence"
+    ],
+    "ci_scope": "Owner and root independently inspected original GitHub runs, source and API artifact/ELF pins; the single qualification worker verifies the complete original archive and mounted ELF before final-plan admission. This offline driver verifies frozen receipt bytes, not fresh GitHub authenticity.",
+    "pending": [
+      "Unique CI worker complete original archive and mounted package verification against already published source/API pins",
+      "Actual worker canonical ordinary Python ELF path/full SHA and unchanged runtime ELF/compiled-source pins",
+      "Final root source/outer/workflow review and immutable worker plan SHA"
+    ]
+  },
+  "mathematical_calls": {
+    "new_dedicated_tools_calls": 7,
+    "completed_analyzer_envelopes_expected": 4,
+    "valid_math_inputs": 3,
+    "invalid_inner_input": 1,
+    "pre_analysis_transport_denials": 3,
+    "python_oracle_calls": 0,
+    "old_32_fixture_batches": 0,
+    "model_forwards": 0,
+    "gradient_steps": 0,
+    "weight_edits": 0,
+    "full_scientific_quality_comparison": 0
+  },
+  "boundaries": [
+    "Qualifies the dedicated route and opaque UTF-8/source binding on seven frozen inputs; does not re-prove all32 finite-law cases.",
+    "Sequential7 calls do not empirically exercise busy or cancellation branches; their separate new source CI controls remain separate evidence.",
+    "No source-law authenticity, actual Belief/Q/NDU tensor edit, shared head solution, global stochastic optimum or predictive quality gain is established.",
+    "Original preflight/workflow failures and first32 parity evidence remain unchanged. This is a new transport qualification, not a retry of old oracle fixtures."
+  ],
+  "metadata_revision": {
+    "previous_protocol": {
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "74177f9776d7ade2843758ffe82fcd8cbcc87694",
+      "bytes": 14802,
+      "sha256": "d8b2ee8b3d75800fe561d615a91e8cc7e315f3b359f5bf36d4b9da54b893168b"
+    },
+    "reason": "Placement/custody wording correction for a single normal GitHub qualification worker while h controller is unavailable. Old source preparation remains historical and native execution remains zero at freeze.",
+    "driver_modified": true,
+    "driver_replacement": {
+      "before": "Owner and root independently inspected original GitHub runs and mounted package; this offline driver verifies frozen receipt bytes, not fresh GitHub authenticity.",
+      "after": "Owner and root independently inspected original GitHub runs, source and API artifact/ELF pins; the single qualification worker verifies the complete original archive and mounted ELF before final-plan admission. This offline driver verifies frozen receipt bytes, not fresh GitHub authenticity.",
+      "occurrences": 1
+    },
+    "mathematical_case_bytes_changed": false,
+    "transport_sequence_changed": false,
+    "budgets_and_denial_gates_changed": false,
+    "actual_executions_at_freeze": 0
+  },
+  "execution_placement": {
+    "kind": "one normal GitHub qualification worker",
+    "original_h_source_preparation_is_not_native_execution": true,
+    "original_h_native_launches": 0,
+    "old_32_fixture_batches_repeated": 0,
+    "python": "Use the actual worker's canonical ordinary interpreter ELF and complete byte SHA in the final plan. The original driver already accepts such externally pinned interpreters; no ai395-specific Python3.14 promise.",
+    "original_artifact": {
+      "id": 15306573236,
+      "bytes": 13545971,
+      "sha256": "faed427e72d4776fb4af52664c2bc150798fe7b613b3e49c187f41149e025e7e",
+      "tar_sha256": "6ebf809f1121f149843cd4efca50ea55c7da80323ddde0d9af7832422c97d07c",
+      "runtime_bytes": 26905576,
+      "runtime_sha256": "0cb377c5c71539b82a625cc198a1e21aa7b0c02aae34bdd01b1eb158b0486b97"
+    },
+    "network_scope": "Normal authenticated GitHub artifact retrieval in preparation only; the frozen driver performs local real-stdio RPC and verifies local receipt bytes.",
+    "old_failures_preserved": true
+  }
+}
