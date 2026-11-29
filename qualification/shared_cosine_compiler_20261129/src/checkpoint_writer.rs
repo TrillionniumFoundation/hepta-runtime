@@ -253,7 +253,7 @@ fn patch_storage(original: &[u8], replacement: &[u8], offset: usize) -> Result<(
 			"storage_bytes":replacement.len(),"original_crc32":format!("{:08x}",info.original_crc),
 			"candidate_crc32":format!("{new_crc:08x}"),"changed_byte_count":changed,
 			"allowed_changed_ranges":ranges,"all_other_bytes_identical":true,
-			"metadata_and_pickle_bytes_identical":true,"zip_crc_readback_pass":true,
+			"model_metadata_and_pickle_bytes_identical":true,"zip_crc_readback_pass":true,
 			"central_crc_offset":info.central_crc,"local_crc_offset":info.local_crc,
 			"descriptor_crc_offset":info.descriptor_crc
 		}),

@@ -6,6 +6,7 @@ on:
       - 'qualification/shared_cosine_compiler_20261129/src/checkpoint_writer*.rs'
       - 'qualification/shared_cosine_compiler_20261129/src/bin/full_checkpoint_writer.rs'
       - '.github/workflows/wsp-full-checkpoint-controls.yml'
+      - 'qualification/shared_cosine_full_checkpoint_20261129/*.py'
 permissions:
   contents: read
 concurrency:
@@ -47,6 +48,7 @@ jobs:
       - name: Compile and run binary-format controls
         run: |
           set -euo pipefail
+          python3 -m py_compile qualification/shared_cosine_full_checkpoint_20261129/run.py qualification/shared_cosine_full_checkpoint_20261129/validate.py
           cargo +1.95.0 fmt --manifest-path "$CRATE/Cargo.toml" --all -- --check
           cargo +1.95.0 check --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer
           cargo +1.95.0 clippy --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer -- -D warnings

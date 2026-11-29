@@ -105,7 +105,7 @@ fn five_descriptor_forms_preserve_every_other_byte_and_restore() {
 		assert_eq!(changed.len(), original.len());
 		assert_eq!(&changed[offset..offset + 16], b"FEDCBA9876543210");
 		assert_eq!(receipt["all_other_bytes_identical"], true);
-		assert_eq!(receipt["metadata_and_pickle_bytes_identical"], true);
+		assert_eq!(receipt["model_metadata_and_pickle_bytes_identical"], true);
 		let (restored, _) = patch_storage(&changed, &original[offset..offset + 16], offset)
 			.expect("inverse fixture");
 		assert_eq!(restored, original);
