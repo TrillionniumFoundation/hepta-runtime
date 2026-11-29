@@ -15,8 +15,9 @@ import tarfile
 import time
 
 # Keep linear algebra comparison within one declared CPU worker.
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 
 SEEDS = (137, 311, 557)
@@ -33,6 +34,7 @@ REFERENCE_HEADS = "cd4578fe0e4e128ac32b46a98d5d8fcbe1438afefad94867ed9127cd8f24b
 TOLERANCES = {
     "gradient_relative_l2": 1e-8,
     "rank16_projector_frobenius": 1e-5,
+    "native_basis_max_orthogonality_error": 1e-10,
     "raw_delta_relative_l2": 1e-5,
     "native_dev_score_max_abs": 1e-9,
     "native_dev_metric_max_abs": 1e-9,
@@ -152,6 +154,7 @@ def main():
                                        "train_contexts": 3, "dev_contexts": 12, "held_contexts": 0},
         "independent_reference_bounds": {"gradients": 3, "svd": 3, "dev_contexts": 15,
                                           "exact_jvps": 0, "held_contexts": 0},
+        "reference_blas_environment": {k: os.environ[k] for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")},
         "gradient_free": False, "optimizer_updates": 0, "historical_held_known": True,
         "new_held_loaded": False, "promotion": False, "retry": "none",
     }
@@ -201,11 +204,18 @@ def main():
             basis_ref = np.einsum("ir,rj->rij", left[:, :16], right[:16]).reshape(16, -1)
             basis_native = np.fromfile(native/"directions.f64", dtype="<f8").reshape(16, -1)
             overlap = basis_native@basis_ref.T
-            projector_error = float(np.sqrt(max(0., 32.-2*np.sum(overlap*overlap))))
+            native_gram = basis_native@basis_native.T
+            reference_gram = basis_ref@basis_ref.T
+            orthogonality_error = float(np.max(np.abs(native_gram-np.eye(16))))
+            # General frame-operator identity; the independent Gram gate is also required.
+            squared = (np.sum(native_gram*native_gram)+np.sum(reference_gram*reference_gram)
+                       -2*np.sum(overlap*overlap))
+            projector_error = float(np.sqrt(max(0., squared)))
             delta = np.fromfile(native/"delta.f64", dtype="<f8").reshape(96, 256)
             values = {
                 "gradient_relative_l2": relative(np.fromfile(native/"gradient.f64", dtype="<f8").reshape(96, 256), grad),
                 "rank16_projector_frobenius": projector_error,
+                "native_basis_max_orthogonality_error": orthogonality_error,
                 "raw_delta_relative_l2": relative(delta, raw[f"{seed}/objective_matched"]),
             }
             observed = []

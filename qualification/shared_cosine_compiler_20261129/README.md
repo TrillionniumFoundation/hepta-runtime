@@ -10,7 +10,12 @@ unit tests, and built a release executable.** Run 46265801244 failed only its
 format check; its exact formatter output and resolved lock are now committed.
 The corrected source at 11ddec5ebcf926447bbab66576ae30222a8eeace then passed
 check, all eight tests, release build and formatting in run 46266108134.
-See CI_GREEN_BUILD.json for its exact identities. The
+See CI_GREEN_BUILD.json for its exact identities. The later c985a4021bf8b6fb3927f39fa9ac52b1eee5a295
+revision passed nine tests, including a complete public synthetic compiler call,
+and all check/release/format gates in run 46266680802. Its four compiler tests
+completed in 0.64 seconds as one group, including the synthetic case; this is not
+a real-data compiler timing. CI_SYNTHETIC_BUILD.json preserves the original build
+record and corrects its older imprecise wording about whether any compiler ran. The
 initial source publication preceded all of these checks after the local executor
 became unavailable. This compiler has not yet run on any of the three real sources. Real-source compiler parity,
 native new-candidate held transactions, and production integration remain pending.

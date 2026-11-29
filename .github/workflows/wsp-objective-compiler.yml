@@ -91,7 +91,8 @@ jobs:
               "cargo_lock_sha256":os.environ["HEPTA_COMPILER_LOCK_SHA256"],
               "binary_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
               "rustc":subprocess.check_output(["rustc","+1.95.0","-vV"],text=True),
-              "scope":"isolated compile and analytic units; no real data or compiler fit executed",
+              "scope":"isolated compile, analytic units and one synthetic full compiler test; no real checkpoint fits",
+              "synthetic_full_compiler_tests":1,
               "real_parent_compilations":0,"held_forwards":0,"promotion":False,
           }
           (out/"BUILD.json").write_text(json.dumps(record,sort_keys=True,indent=2)+"\n")
