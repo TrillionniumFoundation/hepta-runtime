@@ -65,3 +65,8 @@ compiler source. Each directory must be new and have an existing parent.
 
 The protocol is frozen before the first real run. Actual outcomes are recorded
 separately, including failed numerical or quality gates.
+
+The real-data workflow runs only when this research PR is first opened. Later
+synchronize/reopen events and same-run attempts do not silently repeat the
+cohort. Any necessary new research attempt must have its own explicit source
+and preserved failure history.
