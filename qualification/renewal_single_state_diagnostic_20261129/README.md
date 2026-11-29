@@ -16,7 +16,7 @@ The gates compare X85 words, z48 words, current original NumPy H versus old cach
 
 ## Exact new work
 
-On a completed real attempt: Python performs one physical semantic pass and one strict hidden row, no head call; Rust performs one original hidden-plus-head readout and one extra traced hidden-equivalent row. Additional Python unary work is 48 NumPy and 48 math.tanh evaluations. Native extra 48 tanh evaluations are part of the traced row. Graph constructions, policy DPs, gradients, optimizers, edits and adoption grants are zero.
+On a completed real attempt: Python performs one physical semantic pass (including the unchanged checked_mm explicit-reduction and BLAS audit work, whose original AUDIT is retained) and one strict hidden row, no head call; Rust performs one original hidden-plus-head readout and one extra traced hidden-equivalent row. Additional Python unary work is 48 NumPy and 48 math.tanh evaluations. Native extra 48 tanh evaluations are part of the traced row. Graph constructions, policy DPs, gradients, optimizers, edits and adoption grants are zero.
 
 The science driver admits at most 60 cumulative CPU seconds and 90 entry wall seconds. The native child uses the already qualified PID/reap owner with 15 wall seconds plus 5 cleanup seconds, unchanged 35/40 CPU limits, and a 10-second cooperative trace deadline. The full input/output pipeline retains an independent external owner and complete waited-cost/artifact receipt. A missing reap never becomes zero cost. These are research ownership assumptions, not a defense against a hostile same-UID writer.
 

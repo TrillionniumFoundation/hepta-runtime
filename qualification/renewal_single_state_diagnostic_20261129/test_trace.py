@@ -59,6 +59,7 @@ class TraceControls(unittest.TestCase):
         self.assertEqual(delta["semantic_physical_calls"],1)
         self.assertEqual(delta["own_graphs"],0)
         self.assertEqual(delta["readout_forward_calls"],0)
+        self.assertGreater(ctx.arithmetic_audit["count"],0)
         print("ONE_STATE_PYTHON_CONTROL "+json.dumps(dict(work=delta,real_checkpoint_rows=0)))
 
     def test_real_pre_tanh_capture_has_independent_known_pairwise85_word(self):

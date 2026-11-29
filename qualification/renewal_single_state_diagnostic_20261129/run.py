@@ -107,6 +107,7 @@ def execute(config, protocol_sha256):
     work, pins, numerical = {}, {}, {}
     complete, cleanup_certain, error, stage = False, True, None, "ADMISSION"
     process, report, python_trace = None, {}, {}
+    arithmetic_audit, python_trace_pin = None, None
     check_mode = lambda: None
 
     def budget():
@@ -212,6 +213,7 @@ def execute(config, protocol_sha256):
             fixed_read(location, pin["sha256"])
             semantic[name] = dict(pin, path=str(location))
         ctx = own.load(semantic)
+        arithmetic_audit = ctx.arithmetic_audit
         policy = ctx.NumpyPolicy(base)
         native = Path(config["native"]).resolve()
         files.read(native, protocol["native_elf_sha256"], cap=128 << 20)
@@ -242,7 +244,7 @@ def execute(config, protocol_sha256):
             original_row_index=index, archive_row_index=chosen["row_start"]+index,
             feature_counts=feature_counts, actual_numpy_shape=list(z.shape),
             actual_numpy_strides=list(z.strides), actual_numpy_c_contiguous=bool(z.flags.c_contiguous))
-        files.save(output / "PYTHON_TRACE.json", python_trace)
+        python_trace_pin = files.save(output / "PYTHON_TRACE.json", python_trace)
         budget()
         if files.cpu() > 15 or time.monotonic() - START > 65:
             raise TimeoutError("no remaining 45CPU/25wall native reserve")
@@ -250,12 +252,14 @@ def execute(config, protocol_sha256):
         request = dict(profile=protocol["native_profile"], checkpoint_json=model_text.decode(),
             public_json=public_text.decode(), original_native_json=old_raw.decode())
         work["native_child_launches_attempted"] = 1
+        cleanup_certain = False  # No return/receipt means cleanup remains UNKNOWN.
         process = files.native_once(native, request, output / "native",
             dict(protocol_sha256=protocol_sha256, state_sha256=STATE_SHA,
                 native_elf_sha256=protocol["native_elf_sha256"]), wall_seconds=15)
         if not process["child_reaped"] or not process["cleanup_certain"]:
             cleanup_certain = False
             raise RuntimeError("unknown native child stops diagnostic")
+        cleanup_certain = True
         if not process["complete"]:
             raise RuntimeError("known native child failure; no automatic retry")
         response = files.decode(files.read(output / "native" / "NATIVE.json", cap=64 << 10))
@@ -312,8 +316,9 @@ def execute(config, protocol_sha256):
         complete=complete, cleanup_certain=cleanup_certain, stage=stage, error=error,
         fixed_fit=11, fixed_gen_index=0, fixed_world_index=62, fixed_state_sha256=STATE_SHA,
         process=process, report=report, work=work, original_work_counters=dict(graph_code.WORK),
+        original_checked_mm_audit=None if arithmetic_audit is None else dict(arithmetic_audit),
         numerical=numerical, authenticated_input_members=list(pins.values()),
-        python_trace_sha256=(files.digest(files.canonical(python_trace)+b"\n") if python_trace else None),
+        python_trace_pin=python_trace_pin,
         cpu_seconds_before_final_receipt=files.cpu(), wall_seconds_before_final_receipt=time.monotonic()-START,
         cost_scope="Cumulative science driver plus waited child; stdlib-entry wall, external owner completes process accounting",
         failed_native_work_unknown=work.get("native_child_launches_attempted", 0) > 0 and (process is None or not process.get("complete", False)),
