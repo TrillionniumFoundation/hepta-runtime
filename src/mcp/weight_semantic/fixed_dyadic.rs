@@ -45,9 +45,16 @@ impl Dyadic {
 		self.exponent2
 	}
 	pub(super) fn zero() -> Self {
-		Self { coefficient: BigInt::from(0), exponent2: 0 }
+		Self {
+			coefficient: BigInt::from(0),
+			exponent2: 0,
+		}
 	}
-	pub(super) fn normalized(mut coefficient: BigInt, mut exponent2: i32, work: &mut Work) -> Result<Self> {
+	pub(super) fn normalized(
+		mut coefficient: BigInt,
+		mut exponent2: i32,
+		work: &mut Work,
+	) -> Result<Self> {
 		work.check()?;
 		let bits = coefficient.bits();
 		ensure!(bits <= MAX_BITS, "exact dyadic coefficient bit cap");
@@ -55,11 +62,21 @@ impl Dyadic {
 		if coefficient.sign() == Sign::NoSign {
 			return Ok(Self::zero());
 		}
-		let shift = coefficient.trailing_zeros().context("nonzero dyadic coefficient")?;
+		let shift = coefficient
+			.trailing_zeros()
+			.context("nonzero dyadic coefficient")?;
 		coefficient >>= shift as usize;
-		exponent2 = exponent2.checked_add(shift as i32).context("dyadic exponent overflow")?;
-		ensure!(exponent2.unsigned_abs() <= 16384, "exact dyadic exponent cap");
-		Ok(Self { coefficient, exponent2 })
+		exponent2 = exponent2
+			.checked_add(shift as i32)
+			.context("dyadic exponent overflow")?;
+		ensure!(
+			exponent2.unsigned_abs() <= 16384,
+			"exact dyadic exponent cap"
+		);
+		Ok(Self {
+			coefficient,
+			exponent2,
+		})
 	}
 	pub(super) fn from_f64(value: f64, work: &mut Work) -> Result<Self> {
 		work.operation("conversions")?;
@@ -67,16 +84,27 @@ impl Dyadic {
 		let exponent = (bits >> 52) & 0x7ff;
 		ensure!(exponent != 0x7ff, "nonfinite exact coefficient");
 		let fraction = bits & ((1_u64 << 52) - 1);
-		let mantissa = if exponent == 0 { fraction } else { fraction | (1_u64 << 52) };
+		let mantissa = if exponent == 0 {
+			fraction
+		} else {
+			fraction | (1_u64 << 52)
+		};
 		let mut coefficient = BigInt::from(mantissa);
 		if bits >> 63 != 0 {
 			coefficient = -coefficient;
 		}
-		let exponent2 = if exponent == 0 { -1074 } else { exponent as i32 - 1075 };
+		let exponent2 = if exponent == 0 {
+			-1074
+		} else {
+			exponent as i32 - 1075
+		};
 		Self::normalized(coefficient, exponent2, work)
 	}
 	fn scaled(&self, exponent2: i32) -> Result<BigInt> {
-		let shift = self.exponent2.checked_sub(exponent2).context("dyadic scale overflow")?;
+		let shift = self
+			.exponent2
+			.checked_sub(exponent2)
+			.context("dyadic scale overflow")?;
 		ensure!(shift >= 0, "negative dyadic alignment");
 		ensure!(
 			self.coefficient.bits() + shift as u64 <= MAX_BITS,
@@ -93,7 +121,11 @@ impl Dyadic {
 			return Ok(self.clone());
 		}
 		let exponent = self.exponent2.min(other.exponent2);
-		Self::normalized(self.scaled(exponent)? + other.scaled(exponent)?, exponent, work)
+		Self::normalized(
+			self.scaled(exponent)? + other.scaled(exponent)?,
+			exponent,
+			work,
+		)
 	}
 	pub(super) fn sub(&self, other: &Self, work: &mut Work) -> Result<Self> {
 		work.operation("subtractions")?;
@@ -104,7 +136,11 @@ impl Dyadic {
 			return Self::normalized(-&other.coefficient, other.exponent2, work);
 		}
 		let exponent = self.exponent2.min(other.exponent2);
-		Self::normalized(self.scaled(exponent)? - other.scaled(exponent)?, exponent, work)
+		Self::normalized(
+			self.scaled(exponent)? - other.scaled(exponent)?,
+			exponent,
+			work,
+		)
 	}
 	pub(super) fn mul(&self, other: &Self, work: &mut Work) -> Result<Self> {
 		work.operation("multiplications")?;
@@ -115,7 +151,10 @@ impl Dyadic {
 			self.coefficient.bits() + other.coefficient.bits() <= MAX_BITS,
 			"exact dyadic product bit cap"
 		);
-		let exponent = self.exponent2.checked_add(other.exponent2).context("dyadic exponent overflow")?;
+		let exponent = self
+			.exponent2
+			.checked_add(other.exponent2)
+			.context("dyadic exponent overflow")?;
 		Self::normalized(&self.coefficient * &other.coefficient, exponent, work)
 	}
 	pub(super) fn cmp(&self, other: &Self, work: &mut Work) -> Result<Ordering> {

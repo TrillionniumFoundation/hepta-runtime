@@ -102,3 +102,5 @@ forwards are explicitly counted; only the exact-value stage has zero new
 neural forwards. Original checkpoints, old scientific cohorts and frozen
 three-parent compiler experiments are not replayed. All private five-parent
 parity and production integration gates remain separate.
+
+The 16 MiB byte limit applies to the streamed proof tuple. It does not cap an external serialization of the complete `ExactEnvelope`. A future owner must account actual elapsed/CPU work on refusal; a returned error carries no partial certificate or zero-work claim.

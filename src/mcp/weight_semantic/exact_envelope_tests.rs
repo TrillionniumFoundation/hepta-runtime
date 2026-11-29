@@ -15,8 +15,8 @@
 // limitations under the License.
 //! Exact scalar, closed-form and exhaustive-path controls on public models.
 
-use super::*;
 use super::super::complete_graph::{generate, GraphParams, GRAPH_PROFILE};
+use super::*;
 use num_bigint::BigInt;
 use serde_json::{json, Value};
 
@@ -91,22 +91,30 @@ fn work() -> Work {
 
 fn graph(params: &GraphParams) -> CompleteGraph {
 	let graph = generate(params).unwrap();
-	println!("EXACT_GRAPH_SOURCE {}", serde_json::to_string(&json!({
-		"content_sha256": graph.identity().content_sha256,
-		"work": graph.work(), "real_checkpoint": false
-	})).unwrap());
+	println!(
+		"EXACT_GRAPH_SOURCE {}",
+		serde_json::to_string(&json!({
+			"content_sha256": graph.identity().content_sha256,
+			"work": graph.work(), "real_checkpoint": false
+		}))
+		.unwrap()
+	);
 	graph
 }
 
 fn envelope(graph: &CompleteGraph) -> ExactEnvelope {
 	let result = evaluate(graph).unwrap();
-	println!("EXACT_ENVELOPE_CONTROL {}", serde_json::to_string(&json!({
-		"identity": result.identity(), "work": result.work(),
-		"initial_upper": result.nodes()[0].upper_value,
-		"initial_current": result.nodes()[0].current_policy_value,
-		"initial_gap": result.initial_upper_minus_current(),
-		"real_checkpoint": false
-	})).unwrap());
+	println!(
+		"EXACT_ENVELOPE_CONTROL {}",
+		serde_json::to_string(&json!({
+			"identity": result.identity(), "work": result.work(),
+			"initial_upper": result.nodes()[0].upper_value,
+			"initial_current": result.nodes()[0].current_policy_value,
+			"initial_gap": result.initial_upper_minus_current(),
+			"real_checkpoint": false
+		}))
+		.unwrap()
+	);
 	result
 }
 
@@ -118,8 +126,16 @@ fn assert_word(value: &Dyadic, hex: &str, exponent: i32) {
 #[test]
 fn exact_binary64_extremes_and_nonfinite_refusal() {
 	let mut work = work();
-	assert_word(&Dyadic::from_f64(f64::from_bits(1), &mut work).unwrap(), "1", -1074);
-	assert_word(&Dyadic::from_f64(f64::MAX, &mut work).unwrap(), "1fffffffffffff", 971);
+	assert_word(
+		&Dyadic::from_f64(f64::from_bits(1), &mut work).unwrap(),
+		"1",
+		-1074,
+	);
+	assert_word(
+		&Dyadic::from_f64(f64::MAX, &mut work).unwrap(),
+		"1fffffffffffff",
+		971,
+	);
 	assert_word(&Dyadic::from_f64(-0., &mut work).unwrap(), "0", 0);
 	assert_word(&Dyadic::from_f64(1., &mut work).unwrap(), "1", 0);
 	assert!(Dyadic::from_f64(f64::NAN, &mut work).is_err());
@@ -134,7 +150,10 @@ fn exact_decimal_sum_is_not_a_rounded_float_comparison() {
 	let c = Dyadic::from_f64(0.3, &mut work).unwrap();
 	let residual = a.add(&b, &mut work).unwrap().sub(&c, &mut work).unwrap();
 	assert_word(&residual, "1", -55);
-	assert_eq!(residual.cmp(&Dyadic::zero(), &mut work).unwrap(), Ordering::Greater);
+	assert_eq!(
+		residual.cmp(&Dyadic::zero(), &mut work).unwrap(),
+		Ordering::Greater
+	);
 }
 
 #[test]
@@ -169,7 +188,14 @@ fn zero_utility_ties_have_complete_optimal_union_and_canonical_stop() {
 	assert_word(&result.nodes()[0].current_policy_value, "0", 0);
 	assert_eq!(result.nodes()[0].optimal_action_mask, 0b111);
 	assert_eq!(result.nodes()[0].canonical_optimal_action, 0);
-	assert_eq!(result.canonical_positive_support().iter().filter(|v| **v).count(), 1);
+	assert_eq!(
+		result
+			.canonical_positive_support()
+			.iter()
+			.filter(|v| **v)
+			.count(),
+		1
+	);
 	assert!(result.all_optimal_positive_union().iter().all(|v| *v));
 	assert!(!result.unique_optimum_on_canonical_support());
 	assert_eq!(result.work().decision_nodes_completed, 469);
@@ -209,17 +235,34 @@ fn boolean_positive_support_survives_underflow_and_nonunit_exact_row_mass() {
 	});
 	let graph = graph(&params);
 	let result = envelope(&graph);
-	let rare = graph.nodes().iter().position(|node| {
-		node.state.tick == 5 && node.state.budget == 0 && node.state.broken
-			&& node.state.history.is_empty()
-	}).unwrap();
+	let rare = graph
+		.nodes()
+		.iter()
+		.position(|node| {
+			node.state.tick == 5
+				&& node.state.budget == 0
+				&& node.state.broken
+				&& node.state.history.is_empty()
+		})
+		.unwrap();
 	assert!(result.all_optimal_positive_union()[rare]);
 	assert_word(&result.nodes()[0].upper_value, "0", 0);
-	let first_read = graph.nodes()[0].continuations.iter().find(|c| c.action == 2).unwrap();
+	let first_read = graph.nodes()[0]
+		.continuations
+		.iter()
+		.find(|c| c.action == 2)
+		.unwrap();
 	let mut work = work();
-	let exact_mass = first_read.outcomes.iter().fold(Dyadic::zero(), |sum, edge| {
-		sum.add(&Dyadic::from_f64(edge.probability, &mut work).unwrap(), &mut work).unwrap()
-	});
+	let exact_mass = first_read
+		.outcomes
+		.iter()
+		.fold(Dyadic::zero(), |sum, edge| {
+			sum.add(
+				&Dyadic::from_f64(edge.probability, &mut work).unwrap(),
+				&mut work,
+			)
+			.unwrap()
+		});
 	let one = Dyadic::from_f64(1., &mut work).unwrap();
 	assert_word(&exact_mass.sub(&one, &mut work).unwrap(), "1", -1074);
 }
@@ -229,13 +272,25 @@ fn proof_binding_changes_with_source_head_even_when_value_ties() {
 	let params = fixture();
 	let first = envelope(&graph(&params));
 	let mut changed = params;
-	change(&mut changed, true, |model| model["network"]["b2"][0] = json!(1.));
+	change(&mut changed, true, |model| {
+		model["network"]["b2"][0] = json!(1.)
+	});
 	let second = envelope(&graph(&changed));
-	assert_ne!(first.identity().graph_content_sha256, second.identity().graph_content_sha256);
-	assert_ne!(first.identity().exact_proof_content_sha256, second.identity().exact_proof_content_sha256);
+	assert_ne!(
+		first.identity().graph_content_sha256,
+		second.identity().graph_content_sha256
+	);
+	assert_ne!(
+		first.identity().exact_proof_content_sha256,
+		second.identity().exact_proof_content_sha256
+	);
 	assert!(!second.identity().external_source_authenticated);
 	assert!(!second.identity().original_host_numeric_parity_verified);
-	assert!(!second.identity().optimum_over_bounded_neural_parameters_proved);
+	assert!(
+		!second
+			.identity()
+			.optimum_over_bounded_neural_parameters_proved
+	);
 	assert!(!second.identity().production_adoption_eligible);
 }
 
@@ -305,7 +360,11 @@ fn exhaustive_deterministic_paths_and_closed_form_match_reverse_bellman() {
 	assert_word(result.initial_upper_minus_current(), "3", -1);
 	assert_eq!(result.nodes()[0].canonical_optimal_action, 1);
 	assert!(result.unique_optimum_on_canonical_support());
-	println!("EXACT_EXHAUSTIVE_REFERENCE {}", serde_json::to_string(&json!({
-		"paths": enumerated.len(), "work": work, "real_checkpoint": false
-	})).unwrap());
+	println!(
+		"EXACT_EXHAUSTIVE_REFERENCE {}",
+		serde_json::to_string(&json!({
+			"paths": enumerated.len(), "work": work, "real_checkpoint": false
+		}))
+		.unwrap()
+	);
 }

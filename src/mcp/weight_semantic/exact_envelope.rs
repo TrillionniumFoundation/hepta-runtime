@@ -76,7 +76,10 @@ impl Work {
 		}
 	}
 	fn check(&self) -> Result<()> {
-		ensure!(Instant::now() < self.deadline, "exact envelope deadline exceeded");
+		ensure!(
+			Instant::now() < self.deadline,
+			"exact envelope deadline exceeded"
+		);
 		Ok(())
 	}
 	fn operation(&mut self, kind: &'static str) -> Result<()> {
@@ -222,8 +225,9 @@ pub fn evaluate_until(graph: &CompleteGraph, outer_end: Instant) -> Result<Exact
 		!graph.nodes().is_empty() && graph.nodes().len() <= MAX_GRAPH_NODES,
 		"exact envelope source graph size"
 	);
-	let mut values: Vec<Option<ExactNode>> =
-		std::iter::repeat_with(|| None).take(graph.nodes().len()).collect();
+	let mut values: Vec<Option<ExactNode>> = std::iter::repeat_with(|| None)
+		.take(graph.nodes().len())
+		.collect();
 	for index in (0..graph.nodes().len()).rev() {
 		work.check()?;
 		let node = &graph.nodes()[index];
@@ -256,11 +260,15 @@ pub fn evaluate_until(graph: &CompleteGraph, outer_end: Instant) -> Result<Exact
 			let mut selected_value = Dyadic::zero();
 			for edge in &continuation.outcomes {
 				ensure!(
-					edge.target > index && edge.target < values.len()
-						&& edge.probability.is_finite() && edge.probability > 0.,
+					edge.target > index
+						&& edge.target < values.len()
+						&& edge.probability.is_finite()
+						&& edge.probability > 0.,
 					"source graph edge contract"
 				);
-				let child = values[edge.target].as_ref().context("source graph is not topological")?;
+				let child = values[edge.target]
+					.as_ref()
+					.context("source graph is not topological")?;
 				let probability = Dyadic::from_f64(edge.probability, &mut work)?;
 				let fee = Dyadic::from_f64(edge.fee, &mut work)?;
 				let net = child.upper_value.sub(&fee, &mut work)?;
@@ -313,9 +321,13 @@ pub fn evaluate_until(graph: &CompleteGraph, outer_end: Instant) -> Result<Exact
 		.iter()
 		.zip(&nodes)
 		.all(|(reached, node)| !reached || node.optimal_action_mask.count_ones() == 1);
-	let initial_upper_minus_current =
-		nodes[0].upper_value.sub(&nodes[0].current_policy_value, &mut work)?;
-	let mut digest = BoundedDigest { digest: Sha256::new(), bytes: 0 };
+	let initial_upper_minus_current = nodes[0]
+		.upper_value
+		.sub(&nodes[0].current_policy_value, &mut work)?;
+	let mut digest = BoundedDigest {
+		digest: Sha256::new(),
+		bytes: 0,
+	};
 	serde_json::to_writer(
 		&mut digest,
 		&(
@@ -345,7 +357,10 @@ pub fn evaluate_until(graph: &CompleteGraph, outer_end: Instant) -> Result<Exact
 			checkpoint_sha256: graph.identity().checkpoint_sha256.clone(),
 			public_sha256: graph.identity().public_sha256.clone(),
 			source_sha256: hex(&source.finalize()),
-			source_hash_scope: ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"],
+			source_hash_scope: [
+				"weight_semantic/exact_envelope.rs",
+				"weight_semantic/fixed_dyadic.rs",
+			],
 			exact_proof_content_sha256: hex(&digest.digest.finalize()),
 			exact_proof_bytes: digest.bytes,
 			external_source_authenticated: false,
