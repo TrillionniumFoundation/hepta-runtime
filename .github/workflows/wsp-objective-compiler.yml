@@ -9,6 +9,12 @@ on:
       - 'qualification/shared_cosine_metric_20261129/**'
       - 'qualification/shared_cosine_source_adapter_20261129/**'
       - '.github/workflows/wsp-objective-compiler.yml'
+  push:
+    branches:
+      - 'research/wsp-compiler-stdio-20261129-4cbd'
+    paths:
+      - 'qualification/shared_cosine_compiler_20261129/**'
+      - '.github/workflows/wsp-objective-compiler.yml'
   workflow_dispatch:
 
 permissions:
@@ -100,6 +106,12 @@ jobs:
               archive.add(binary,arcname="hepta-shared-cosine-compiler")
           print(json.dumps(record,sort_keys=True))
           PY
+
+      - name: Actual sealed-descriptor worker and syscall refusal probes
+        run: |
+          python3 "$COMPILER_CRATE/probe_worker.py" \
+            --binary "$COMPILER_CRATE/target/release/hepta-shared-cosine-compiler" \
+            --output "$RUNNER_TEMP/wsp-compiler-evidence/WORKER_PROBES.json"
 
       - name: Report exact-source formatting independently
         if: always()
