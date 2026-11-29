@@ -64,26 +64,39 @@ async fn forward(
 		"phase artifact differs before charging"
 	);
 	let started = std::time::Instant::now();
+	let phase_boot_ns = model::boottime_nanoseconds()?;
 	let phase_deadline = started
 		.checked_add(Duration::from_secs(PHASE_SECONDS))
 		.context("AVText phase deadline overflow")?
 		.min(original_deadline);
+	let dispatch_window = model::DispatchWindow {
+		instant_deadline: phase_deadline,
+		original_boottime_nanoseconds: saved.native_boot_clock.boottime_nanoseconds,
+		boottime_deadline_nanoseconds: saved
+			.native_boot_clock
+			.boottime_nanoseconds
+			.checked_add(ATTEMPT_SECONDS * 1_000_000_000)
+			.context("AVText original boot deadline overflow")?
+			.min(
+				phase_boot_ns
+					.checked_add(PHASE_SECONDS * 1_000_000_000)
+					.context("AVText phase boot deadline overflow")?,
+			),
+		created_unix_ms: saved.created_unix_ms,
+		expires_unix_ms: saved.expires_unix_ms,
+	};
 	journal::charge(directory, saved, phase).await?;
 	let measured = async {
 		// The charge is deliberately retained if revocation or expiry happened
 		// while preparing it. Recheck both authority and the original dual clock;
 		// the kernel entry also checks this conservative Instant after queueing.
 		authority.revalidate().await?;
-		let dispatch_sampled_at = std::time::Instant::now();
-		let dispatch_deadline = dispatch_sampled_at
-			.checked_add(saved.remaining().await?)
-			.context("original AVText dispatch deadline overflow")?
-			.min(phase_deadline);
-		model::check_dispatch_deadline(dispatch_deadline)?;
+		saved.remaining().await?;
+		dispatch_window.check()?;
 		// Await the owned worker even if the external RPC has been cancelled. The
 		// fixed kernel is finite; this is a cooperative deadline, not an OS kill.
 		tokio::task::spawn_blocking(move || {
-			model::forward(&bytes, &input, &function, dispatch_deadline)
+			model::forward(&bytes, &input, &function, dispatch_window)
 		})
 		.await
 		.context("charged AVText full-forward worker failed")
@@ -91,7 +104,7 @@ async fn forward(
 	}
 	.await;
 	let elapsed = started.elapsed();
-	let within = std::time::Instant::now() <= phase_deadline && saved.remaining().await.is_ok();
+	let within = saved.remaining().await.is_ok() && dispatch_window.check().is_ok();
 	let (observation, error) = match measured {
 		Ok(value) => (
 			value,
@@ -106,7 +119,9 @@ async fn forward(
 	let value = json!({"schema":"hepta.avtext-derived.phase-result.v1","journal_id":saved.journal_id,
 		"plan_sha256":saved.plan_sha256,"attempt_sha256":saved.sha()?,"phase":phase,
 		"completed":!observation.is_null(),"within_original_deadline":within,"observation":observation,
-		"error":error,"wall_seconds":elapsed.as_secs_f64(),"optimizer_steps":0,"phase_replay_allowed":false});
+		"error":error,"wall_seconds":elapsed.as_secs_f64(),
+		"reported_duration_clock":"std_instant_may_exclude_suspend; admission also checks CLOCK_BOOTTIME and original wall",
+		"optimizer_steps":0,"phase_replay_allowed":false});
 	journal::result(directory, saved, phase, &value).await?;
 	Ok(value)
 }

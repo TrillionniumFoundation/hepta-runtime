@@ -7,10 +7,23 @@ use super::*;
 
 #[test]
 fn expired_dispatch_window_cannot_enter_the_kernel() {
-	let past = std::time::Instant::now();
-	assert!(model::check_dispatch_deadline(past).is_err());
-	let future = std::time::Instant::now() + Duration::from_secs(60);
-	assert!(model::check_dispatch_deadline(future).is_ok());
+	let now = std::time::Instant::now();
+	let window = model::DispatchWindow {
+		instant_deadline: now + Duration::from_secs(60),
+		original_boottime_nanoseconds: 1_000,
+		boottime_deadline_nanoseconds: 2_000,
+		created_unix_ms: 100,
+		expires_unix_ms: 200,
+	};
+	assert!(window.check_at(now, 1_500, 150).is_ok());
+	// A suspended system can retain a live Instant while BOOTTIME has expired.
+	assert!(window.check_at(now, 2_000, 150).is_err());
+	assert!(window.check_at(now, 999, 150).is_err());
+	assert!(window.check_at(now, 1_500, 200).is_err());
+	assert!(window.check_at(now, 1_500, 99).is_err());
+	assert!(window
+		.check_at(window.instant_deadline, 1_500, 150)
+		.is_err());
 }
 
 #[test]

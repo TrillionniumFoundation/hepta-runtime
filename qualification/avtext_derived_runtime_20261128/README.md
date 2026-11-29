@@ -52,8 +52,11 @@ most one full text forward and 20 seconds per phase: parent, candidate, restored
 The original boot clock and nondecreasing wall window are sealed into the saved
 attempt. A charged partial phase cannot be replayed or refunded. Before dispatch,
 authority and both original clocks are checked again; the conservative absolute
-Instant deadline is checked at kernel entry after worker queueing and model-byte
-validation. A finite kernel already started is awaited even after cancellation.
+Instant deadline, original wall interval and kernel CLOCK_BOOTTIME deadline are
+checked synchronously at kernel entry after worker queueing and model-byte
+validation. The BOOTTIME deadline is the earlier of the original attempt and
+phase limits and includes system suspend. A finite kernel already started is
+awaited even after cancellation.
 This is a cooperative deadline, not an OS hard real-time termination guarantee.
 
 The candidate is always inverted, whether retention passes or fails. Recovery

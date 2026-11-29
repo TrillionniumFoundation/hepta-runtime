@@ -305,19 +305,72 @@ pub(super) fn compile(parent: &[u8]) -> Result<(Vec<CompactMember>, Vec<u8>)> {
 	Ok((members, bytes))
 }
 
-pub(super) fn check_dispatch_deadline(deadline: std::time::Instant) -> Result<()> {
+/// Conservative dispatch window: Linux BOOTTIME includes system suspend.
+#[derive(Clone, Copy)]
+pub(super) struct DispatchWindow {
+	pub instant_deadline: std::time::Instant,
+	pub original_boottime_nanoseconds: u64,
+	pub boottime_deadline_nanoseconds: u64,
+	pub created_unix_ms: u64,
+	pub expires_unix_ms: u64,
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn boottime_nanoseconds() -> Result<u64> {
+	let mut value = libc::timespec {
+		tv_sec: 0,
+		tv_nsec: 0,
+	};
+	// The initialized timespec is exclusively borrowed by this nonblocking call.
+	let status = unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut value) };
+	if status != 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
 	ensure!(
-		std::time::Instant::now() < deadline,
-		"original AVText dispatch deadline expired after its nonrefundable charge"
+		value.tv_sec >= 0 && (0..1_000_000_000).contains(&value.tv_nsec),
+		"invalid AVText kernel boottime"
 	);
-	Ok(())
+	u64::try_from(value.tv_sec)?
+		.checked_mul(1_000_000_000)
+		.and_then(|seconds| seconds.checked_add(value.tv_nsec as u64))
+		.context("AVText kernel boottime overflow")
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn boottime_nanoseconds() -> Result<u64> {
+	anyhow::bail!("AVText dispatch requires the original Linux boot clock")
+}
+
+impl DispatchWindow {
+	pub fn check_at(
+		&self,
+		instant: std::time::Instant,
+		boottime_nanoseconds: u64,
+		wall_unix_ms: u64,
+	) -> Result<()> {
+		ensure!(
+			instant < self.instant_deadline
+				&& boottime_nanoseconds >= self.original_boottime_nanoseconds
+				&& boottime_nanoseconds < self.boottime_deadline_nanoseconds
+				&& wall_unix_ms >= self.created_unix_ms
+				&& wall_unix_ms < self.expires_unix_ms,
+			"original AVText dispatch window expired or moved backward after its nonrefundable charge"
+		);
+		Ok(())
+	}
+
+	pub fn check(&self) -> Result<()> {
+		let boot = boottime_nanoseconds()?;
+		let wall = journal::now_ms()?;
+		self.check_at(std::time::Instant::now(), boot, wall)
+	}
 }
 
 pub(super) fn forward(
 	raw: &[u8],
 	token_bytes: &[u8],
 	function: &Function,
-	dispatch_deadline: std::time::Instant,
+	dispatch_window: DispatchWindow,
 ) -> Result<Value> {
 	function.validate()?;
 	ensure!(
@@ -329,7 +382,7 @@ pub(super) fn forward(
 	let mut counts = evaluator::Counts::default();
 	// Recheck after the blocking-worker queue and full byte/model validation,
 	// immediately before the only scientific forward entry. No phase is refunded.
-	check_dispatch_deadline(dispatch_deadline)?;
+	dispatch_window.check()?;
 	let started = std::time::Instant::now();
 	let output = evaluator::forward(
 		&bound.model,
