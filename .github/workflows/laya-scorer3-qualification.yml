@@ -1,0 +1,93 @@
+name: Laya fixed scorer3 split source qualification
+
+on:
+  push:
+    branches: ['research/wsp-laya-scorer3-split-20261129-cd3d']
+    paths:
+      - 'qualification/laya_scorer3_split_20261129/**'
+      - 'qualification/avtext_lookup_text_20261128/src/digest.rs'
+      - 'qualification/avtext_lookup_text_20261128/src/digest_tests.rs'
+      - '.github/workflows/laya-scorer3-qualification.yml'
+  pull_request:
+    branches: ['codex/wsp-avtext-derived-runtime-20261128-cd3d']
+    paths:
+      - 'qualification/laya_scorer3_split_20261129/**'
+      - 'qualification/avtext_lookup_text_20261128/src/digest.rs'
+      - 'qualification/avtext_lookup_text_20261128/src/digest_tests.rs'
+      - '.github/workflows/laya-scorer3-qualification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laya-scorer3-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exact-head:
+    name: Exact-head pure source controls and native binary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned compiler and tools
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+      - name: Build and attest source-only binary
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 -B qualification/laya_scorer3_split_20261129/ci_build.py --expected-commit "$EXPECTED_SOURCE_SHA"
+      - name: Preserve complete source build and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: laya-scorer3-head-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            qualification/laya_scorer3_split_20261129/laya-scorer3-worker.tar.gz
+            qualification/laya_scorer3_split_20261129/ci_artifact/BUILD_RESULT.json
+            qualification/laya_scorer3_split_20261129/ci_artifact/ARTIFACT_MANIFEST.json
+  prospective-merge:
+    if: github.event_name == 'pull_request'
+    name: Prospective-merge pure source controls and native binary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: Checkout original prospective merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Install pinned compiler and tools
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+      - name: Build and attest source-only merged binary
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+        run: python3 -B qualification/laya_scorer3_split_20261129/ci_build.py --expected-commit "$EXPECTED_SOURCE_SHA"
+      - name: Preserve complete source merge build and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: laya-scorer3-merge-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            qualification/laya_scorer3_split_20261129/laya-scorer3-worker.tar.gz
+            qualification/laya_scorer3_split_20261129/ci_artifact/BUILD_RESULT.json
+            qualification/laya_scorer3_split_20261129/ci_artifact/ARTIFACT_MANIFEST.json
