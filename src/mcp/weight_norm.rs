@@ -278,3 +278,7 @@ pub(super) fn check_edits(edits: &[ExactElementEdit], radius: f64) -> Result<F32
 #[cfg(test)]
 #[path = "weight_norm_tests.rs"]
 mod tests;
+
+#[path = "weight_norm_shared_cosine.rs"]
+mod shared_cosine;
+pub(super) use shared_cosine::check_shared_cosine_ratio;

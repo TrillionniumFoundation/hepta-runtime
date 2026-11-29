@@ -23,6 +23,8 @@ use crate::mcp::{
 pub(in crate::mcp) mod avtext_derived;
 #[path = "rea_model_session_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
+#[path = "rea_model_session_shared_cosine.rs"]
+pub(in crate::mcp) mod shared_cosine;
 #[path = "rea_model_session_smallhcsn.rs"]
 pub(in crate::mcp) mod smallhcsn;
 #[path = "rea_model_session_weight_transaction.rs"]
@@ -95,6 +97,7 @@ pub enum SessionWeightRequest {
 	SmallHcsn(smallhcsn::Params),
 	LateQuote(late_quote::Params),
 	AvtextDerived(avtext_derived::Params),
+	SharedCosine(shared_cosine::Params),
 }
 
 struct Lease {
@@ -285,6 +288,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			avtext_derived::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("AVText derived response deadline exceeded; the original owner retains complete function compensation; recover only the same prepared journal and plan identity")?,
+		SessionWeightRequest::SharedCosine(params) => tokio::time::timeout_at(
+			deadline,
+			shared_cosine::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("shared-cosine source admission exceeded its response deadline; no compiler, model write or adoption was requested")?,
 	}
 }
 
