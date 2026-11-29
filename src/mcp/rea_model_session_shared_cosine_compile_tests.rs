@@ -93,7 +93,7 @@ fn public_source_capsule() -> Vec<u8> {
 		("basis_npz", b"unit".to_vec()),
 	];
 	let mut directory = serde_json::Map::new();
-	let mut payload = Vec::new();
+	let mut payload: Vec<u8> = Vec::new();
 	for (name, bytes) in body {
 		let start = payload.len();
 		payload.extend(&bytes);

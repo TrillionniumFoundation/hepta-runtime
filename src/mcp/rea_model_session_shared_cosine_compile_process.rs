@@ -135,18 +135,20 @@ async fn collect(
 ) -> Result<Collected> {
 	let started = std::time::Instant::now();
 	let mut stop = control().stop.subscribe();
-	let pin=reap::pin(&child);
+	let pin = reap::pin(&child);
 	if pin.is_none() {
-		reap::finish(child,pin).await;
-		anyhow::bail!("native compiler pidfd custody unavailable; original budget remains consumed");
+		reap::finish(child, pin).await;
+		anyhow::bail!(
+			"native compiler pidfd custody unavailable; original budget remains consumed"
+		);
 	}
 	if *stop.borrow() {
-		reap::finish(child,pin).await;
+		reap::finish(child, pin).await;
 		anyhow::bail!("compiler controller already shut down after spawn");
 	}
-	let pipes=child.stdout.take().zip(child.stderr.take());
-	let Some((stdout,stderr))=pipes else {
-		reap::finish(child,pin).await;
+	let pipes = child.stdout.take().zip(child.stderr.take());
+	let Some((stdout, stderr)) = pipes else {
+		reap::finish(child, pin).await;
 		anyhow::bail!("compiler stdio capture unavailable after claim");
 	};
 	let result = tokio::select! {
@@ -160,7 +162,7 @@ async fn collect(
 	let (stdout, stderr, status) = match result {
 		Ok(collected) => collected,
 		Err(error) => {
-			reap::finish(child,pin).await;
+			reap::finish(child, pin).await;
 			return Err(error);
 		}
 	};
