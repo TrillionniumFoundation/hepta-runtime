@@ -77,6 +77,7 @@ pub mod weight_bellman;
 pub mod weight_binary_choice;
 pub mod weight_certificate;
 pub mod weight_config;
+pub mod weight_compile_config;
 pub mod weight_exact_rank;
 pub mod weight_f16_proposal;
 pub mod weight_forward;

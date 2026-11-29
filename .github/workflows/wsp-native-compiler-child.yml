@@ -1,0 +1,137 @@
+name: Native shared-head compiler child
+
+on:
+  push:
+    branches:
+      - 'research/wsp-runtime-child-20261129-4cbd'
+    paths:
+      - 'src/mcp/rea_model_session_shared_cosine*.rs'
+      - 'src/mcp/weight_compile_config*.rs'
+      - 'src/mcp/rea_model_session_weight*.rs'
+      - 'src/mcp/runtime/config.rs'
+      - 'src/mcp/runtime/mod.rs'
+      - 'src/mcp/mod.rs'
+      - 'src/mcp/server*.rs'
+      - 'scripts/package_shared_cosine_source.py'
+      - 'docs/weight-runtime/SHARED_COSINE_NATIVE_CHILD_20261129.md'
+      - 'docs/rea-native/compatibility/REA_6_8_0_*.json'
+      - '.github/workflows/wsp-native-compiler-child.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp-native-compiler-child-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  owned-child:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - name: Checkout exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Source identity and fixed toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          rustc +1.95.0 -vV
+          mkdir "$RUNNER_TEMP/wsp-child-evidence"
+      - name: Check both feature modes
+        run: |
+          cargo +1.95.0 check --locked --all-targets --all-features
+          cargo +1.95.0 check --locked --all-targets --no-default-features
+      - name: Lint both feature modes
+        run: |
+          cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings
+          cargo +1.95.0 clippy --locked --all-targets --no-default-features -- -D warnings
+      - name: Compile real library tests without running shared-global tests together
+        run: |
+          cargo +1.95.0 test --locked --all-features --lib --no-run --message-format=json > "$RUNNER_TEMP/wsp-child-evidence/build.jsonl"
+      - name: Run selected actual owner and process tests in separate processes
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, time
+          out = pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-child-evidence"
+          records = [json.loads(line) for line in (out/"build.jsonl").read_text().splitlines() if line.startswith("{")]
+          bins = [row["executable"] for row in records if row.get("reason")=="compiler-artifact"
+                  and row.get("profile",{}).get("test") and row.get("executable")]
+          if len(bins) != 1:
+              raise RuntimeError("one exact library-test executable required")
+          binary = bins[0]
+          listing = subprocess.check_output([binary,"--list"],text=True,timeout=30)
+          names = [line.removesuffix(": test") for line in listing.splitlines() if line.endswith(": test")]
+          selected = [name for name in names if "shared_cosine" in name
+                      or "session_request_schema_preserves_all_six" in name
+                      or "session_request_wire_keeps_f32_and_all_five" in name]
+          if len(selected) < 15:
+              raise RuntimeError("required native profile tests missing")
+          results = []
+          for name in selected:
+              start = time.monotonic()
+              run = subprocess.run([binary,"--exact",name,"--nocapture","--test-threads=1"],
+                                   capture_output=True,text=True,timeout=120,check=False)
+              results.append({"test":name,"exit_code":run.returncode,"seconds":time.monotonic()-start,
+                              "stdout_sha256":hashlib.sha256(run.stdout.encode()).hexdigest(),
+                              "stderr_sha256":hashlib.sha256(run.stderr.encode()).hexdigest()})
+              print(json.dumps(results[-1]),flush=True)
+              if run.returncode:
+                  print(run.stdout[-16000:]); print(run.stderr[-16000:])
+          report = {"schema":"hepta.runtime-owned-compiler-tests.v1",
+                    "source_commit":os.environ["EXPECTED_SOURCE"],
+                    "test_executable_sha256":hashlib.sha256(pathlib.Path(binary).read_bytes()).hexdigest(),
+                    "separate_processes":True,"retries":0,"tests":results,
+                    "all_pass":all(row["exit_code"]==0 for row in results),
+                    "real_parent_compilations":0,"promotion":False}
+          (out/"TESTS.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          if not report["all_pass"]:
+              raise SystemExit(1)
+          PY
+      - name: Frozen source map and packaging syntax
+        if: success() || failure()
+        run: |
+          python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          python3 - <<'PY'
+          import ast, pathlib
+          ast.parse(pathlib.Path("scripts/package_shared_cosine_source.py").read_text())
+          print("No original checkpoint or newly generated weights are uploaded by this gate.")
+          PY
+      - name: Exact formatting and reproducible repair diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          status=0
+          cargo +1.95.0 fmt --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --all
+            python3 - <<'PY'
+          import json, pathlib, subprocess
+          budget = 350000
+          for path in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():
+              if path.endswith(".rs"):
+                  source = pathlib.Path(path).read_text()
+                  if len(source.encode()) > budget:
+                      raise RuntimeError("formatter diagnostic cap exceeded")
+                  print("FORMATTED_SOURCE "+json.dumps({"path":path,"content":source},ensure_ascii=True))
+                  budget -= len(source.encode())
+          PY
+          fi
+          exit "$status"
+      - name: Retain bounded public source test receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-compiler-child-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wsp-child-evidence/
+          if-no-files-found: warn
+          retention-days: 7
