@@ -51,16 +51,31 @@ fn sha(bytes: &[u8]) -> String {
 }
 
 fn deadline(end: Instant) -> Result<()> {
-	ensure!(Instant::now() <= end, "conditional MCP cooperative deadline exceeded");
+	ensure!(
+		Instant::now() <= end,
+		"conditional MCP cooperative deadline exceeded"
+	);
 	Ok(())
 }
 
 fn core_sources() -> Vec<Value> {
 	[
-		("weight_conditional_compile.rs", include_bytes!("weight_conditional_compile.rs").as_slice()),
-		("weight_conditional_compile_exact.rs", include_bytes!("weight_conditional_compile_exact.rs").as_slice()),
-		("weight_conditional_compile_input.rs", include_bytes!("weight_conditional_compile_input.rs").as_slice()),
-		("weight_conditional_compile_algebra.rs", include_bytes!("weight_conditional_compile_algebra.rs").as_slice()),
+		(
+			"weight_conditional_compile.rs",
+			include_bytes!("weight_conditional_compile.rs").as_slice(),
+		),
+		(
+			"weight_conditional_compile_exact.rs",
+			include_bytes!("weight_conditional_compile_exact.rs").as_slice(),
+		),
+		(
+			"weight_conditional_compile_input.rs",
+			include_bytes!("weight_conditional_compile_input.rs").as_slice(),
+		),
+		(
+			"weight_conditional_compile_algebra.rs",
+			include_bytes!("weight_conditional_compile_algebra.rs").as_slice(),
+		),
 	]
 	.into_iter()
 	.map(|(path, bytes)| json!({"path": path, "bytes": bytes.len(), "sha256": sha(bytes)}))
@@ -75,7 +90,9 @@ struct BoundedOutput {
 impl Write for BoundedOutput {
 	fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
 		if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
-			return Err(std::io::Error::other("conditional MCP output byte budget exceeded"));
+			return Err(std::io::Error::other(
+				"conditional MCP output byte budget exceeded",
+			));
 		}
 		self.bytes.extend_from_slice(bytes);
 		Ok(bytes.len())
@@ -94,18 +111,23 @@ fn execute(params: &ConditionalCompileParams, end: Instant) -> Result<CallToolRe
 	);
 	ensure!(
 		params.expected_request_sha256.len() == 64
-			&& params.expected_request_sha256.bytes()
+			&& params
+				.expected_request_sha256
+				.bytes()
 				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
 		"conditional MCP request digest must be 64 lowercase hexadecimal characters"
 	);
 	let request_sha256 = sha(params.request_json.as_bytes());
-	ensure!(request_sha256 == params.expected_request_sha256, "conditional MCP request SHA256 mismatch");
+	ensure!(
+		request_sha256 == params.expected_request_sha256,
+		"conditional MCP request SHA256 mismatch"
+	);
 	deadline(end)?;
 	// Only the analyzer's already encoded OUTPUT is parsed as a Value. Its
 	// exact rationals are strings; no caller numeric token is reserialized.
 	let encoded = core::evaluate_bytes_with_deadline(params.request_json.as_bytes(), end)?;
-	let analysis: Value = serde_json::from_slice(&encoded)
-		.context("conditional analyzer returned invalid JSON")?;
+	let analysis: Value =
+		serde_json::from_slice(&encoded).context("conditional analyzer returned invalid JSON")?;
 	// A mathematical refusal is a completed analysis, not malformed input.
 	// Callers must inspect analysis.status; neither success nor refusal grants edits.
 	let denied = analysis["status"] == "DENY";
@@ -134,7 +156,10 @@ fn execute(params: &ConditionalCompileParams, end: Instant) -> Result<CallToolRe
 		"scope": "exact finite-law conditional analysis of caller declarations; no checkpoint, law authentication, model evaluation, edit or global stochastic qualification"
 	});
 	deadline(end)?;
-	let mut output = BoundedOutput { bytes: Vec::new(), limit: MAX_ENVELOPE_BYTES };
+	let mut output = BoundedOutput {
+		bytes: Vec::new(),
+		limit: MAX_ENVELOPE_BYTES,
+	};
 	serde_json::to_writer(&mut output, &response).context("encoding conditional MCP envelope")?;
 	let text = String::from_utf8(output.bytes).context("conditional MCP output is not UTF-8")?;
 	let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
@@ -155,7 +180,8 @@ async fn run_worker<F>(workers: Arc<Semaphore>, work: F) -> Result<CallToolResul
 where
 	F: FnOnce() -> Result<CallToolResult> + Send + 'static,
 {
-	let permit = workers.try_acquire_owned()
+	let permit = workers
+		.try_acquire_owned()
 		.context("native conditional analysis busy; no work admitted or queued")?;
 	tokio::task::spawn_blocking(move || {
 		// Dropping the async JoinHandle cannot release admission for this CPU task.

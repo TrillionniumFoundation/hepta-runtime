@@ -1,0 +1,108 @@
+{
+  "schema": "hepta.ndu.conditional-mcp-independent-source-review.v1",
+  "status": "PASS_STATIC_SOURCE_REVIEW_PENDING_FORMAT_BUILD_AND_TRANSPORT_EXECUTION",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "base": "cdd5f18c9f9e9f5d0d4f54aa7380bf0e2cd4f1c7",
+  "sources": [
+    {
+      "path": "src/mcp/weight_conditional_compile_mcp.rs",
+      "blob": "9ee0705dbe392fc8301e28d470340e4778f4defc",
+      "bytes": 7371,
+      "sha256": "6639c41a27c3a3a411c7f94dd3819844b73aa82d21ff2f23a4012a1e93fe3c20"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_mcp_tests.rs",
+      "blob": "762cb8870401137978d56aaaf457c7da08b79faa",
+      "bytes": 5630,
+      "sha256": "3bb1e3b4cdb8cc8916f33be90724093b0b1e00b48f0b6c5d02dd12a640cc71a0"
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "blob": "ea07b63c37dc1059adb629c49251b9adb4d43be2",
+      "bytes": 203231,
+      "sha256": "ac0e3eaba5baa40318b01659c849837e462cd69a596df10a8256a9721b36eee8"
+    },
+    {
+      "path": "src/mcp/mod.rs",
+      "blob": "5adb664368fb5cac88e497808add338b8eaab732",
+      "bytes": 3913,
+      "sha256": "d7c28792348db356dcc209c832ab70786cde31e5781267db9f1e6e2c49bda640"
+    },
+    {
+      "path": "src/mcp/server_tests.rs",
+      "blob": "df8de005fc54b2c655bc3b6ecec8f5ab9f999461",
+      "bytes": 53846,
+      "sha256": "4d167aed26d6f717e02679d2285c3c26810dcd91349a3d63b629d8d4cec39a62"
+    }
+  ],
+  "delta": {
+    "blob": "7d21e7da77953688de41fbfdf1137c90908dc014",
+    "bytes": 9130,
+    "sha256": "e360e0f14fb472f851cf22e8723ac92b7441409cbafb5394d47b070b2c680b3e"
+  },
+  "read_scope": {
+    "full_adapter_and_controls": true,
+    "full_delta": true,
+    "base_and_modified_server_mod_and_server_tests_whole_bytes_hashed": true,
+    "all_five_exact_replacements_reconstructed": true,
+    "unchanged_raw_input_source_full_read": {
+      "blob": "4b343f285b7afd137a253fca133ea97ebf01a916",
+      "bytes": 5976,
+      "sha256": "6de7034563455da1d24e3cd7d53a2fd37adf9eb9500f5f87f3b7addc6f4d5797"
+    },
+    "original_core_already_reviewed": true
+  },
+  "findings": [
+    {
+      "area": "actual route",
+      "finding": "Module export, server import, RUNTIME_TOOL_NAMES discovery and an rmcp tool method now directly call weight_conditional_compile_mcp::analyze. This removes the prior source-level absence of a dedicated route; no transport execution is claimed by this static review."
+    },
+    {
+      "area": "opaque bytes",
+      "finding": "request_json is an outer string with deny_unknown_fields. The adapter checks exact UTF-8 byte length and lowercase SHA before passing as_bytes to the unchanged evaluate_bytes_with_deadline. Only the already encoded core OUTPUT is parsed into Value. Admitted large integers, whitespace and numeric -0 are not reserialized through a floating-point Value input."
+    },
+    {
+      "area": "source fixture identity",
+      "finding": "The fixed raw transport string independently hashes to 6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a and is exactly 209 UTF-8 bytes. The unchanged native parser explicitly handles numeric cell -0 as zero. These are source/byte checks, not running the fixture."
+    },
+    {
+      "area": "admission and cancellation",
+      "finding": "try_acquire_owned refuses rather than queues a second task. The owned permit moves into the spawn_blocking closure, so cancellation of the awaiting future does not prematurely release admission. The same Instant deadline begins before task scheduling and is retained by the core and checked through output encoding. This is a cooperative deadline, not a hard OS CPU kill."
+    },
+    {
+      "area": "bounded result",
+      "finding": "The core has a 1,048,576-byte output cap. An additional bounded writer caps the envelope; a final writer serializes the complete CallToolResult including both text and structured copies against MAX_RESULT_BYTES. Exact rationals remain strings. A serialization/deadline failure returns an error rather than a partial authority-granting response."
+    },
+    {
+      "area": "error meaning",
+      "finding": "V2 explicitly distinguishes malformed inner input status DENY (is_error=true) from completed mathematical refusal statuses DENY_NONADAPTED_DRIVER, DENY_SINGULAR_CURRENT_PROFILE and REQUIRES_* (is_error=false). The latter require inspecting analysis.status and never authorize checkpoint edits. V2 changes only comments, tool description and refusal assertions, not analyzer or adapter execution logic."
+    },
+    {
+      "area": "authority boundary",
+      "finding": "Law/observer verification, shared-head solution, external efficacy, global stochastic qualification and checkpoint editing remain false; tensor binding remains UNAVAILABLE and forward/training/mutation counts zero. Compiled source SHA is explicitly not executable authentication."
+    },
+    {
+      "area": "narrow controls",
+      "finding": "Five unit-test functions cover exact raw input transport, UTF-8 byte versus character limits, SHA/lowercase/unknown-field admission, malformed versus mathematical refusal semantics, expired deadline/output writer cap, and cancellation-held permit. The real MCP test runs a full in-memory rmcp client/server in an isolated test child, checks discovery and schema, one opaque large-integer input, bad digest and unknown outer field. It is not a deployed remote MCP qualification."
+    }
+  ],
+  "source_checks_only": {
+    "new_core_or_oracle_executions": 0,
+    "old_32_cases_reexecuted": 0,
+    "cargo_commands": 0,
+    "model_forwards": 0,
+    "checkpoint_writes": 0
+  },
+  "pending_exact_gates": [
+    "Official rustfmt delta and new source hashes",
+    "Compile and the declared narrow controls/real in-memory MCP test in normal CI",
+    "Actual CI/process/log identities before marking transport qualified",
+    "No automatic promotion to real checkpoint/NDU utility or installed-tool availability"
+  ],
+  "previous_actual_native_parity": {
+    "review_blob": "cf1f3bf7fcb391c77d806df67e7420dc5c16a276",
+    "bytes": 35001,
+    "sha256": "77713fbd850f9a15682e3cc5d6c4876cfa646ed9e98968a9ab01044fcd6ae240",
+    "scope": "Original cdd ELF only; this prior execution does not qualify the newly added adapter."
+  }
+}
