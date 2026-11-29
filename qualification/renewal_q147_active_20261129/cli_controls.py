@@ -31,7 +31,12 @@ with tempfile.TemporaryDirectory(prefix="q147-controls-") as temporary:
         return args, out, data
 
     args, out, data = invoke("analytical", [1.,0.,0.,1.], [1.,2.], 2)
-    assert data["solution"]["point"] == [1.,2.]
+    point, multipliers = data["solution"]["point"], data["solution"]["multipliers"]
+    assert max(abs(x-y) for x,y in zip(point,[1.,2.])) <= 1e-12, point
+    assert all(x >= 0 for x in multipliers)
+    assert max(abs(x-y) for x,y in zip(point,multipliers)) <= 1e-12
+    assert point[0] >= 1.-1e-10 and point[1] >= 2.-1e-10
+    records[-1]["analytical_point"] = point
     original = out.read_bytes()
     repeat = subprocess.run(args, capture_output=True, timeout=10, check=False)
     assert repeat.returncode != 0 and out.read_bytes() == original
