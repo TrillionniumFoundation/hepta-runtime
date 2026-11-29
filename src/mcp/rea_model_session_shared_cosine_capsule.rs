@@ -48,7 +48,7 @@ pub(super) struct Parts<'a> {
 	pub selection_json: &'a [u8],
 }
 
-pub(super) fn function() -> Value {
+pub(crate) fn function() -> Value {
 	json!({
 		"profile":"shared96x256-cosine72-beta12",
 		"beta":12.0,
@@ -75,6 +75,37 @@ fn parent_head(source: &[u8], original: &Original) -> Result<Vec<u8>> {
 		}
 	}
 	Ok(output)
+}
+
+/// In-memory verified originals; no deserialization or caller-provided constructor.
+pub(crate) struct AuthenticatedSource {
+	pub seed: u32,
+	pub checkpoint_sha256: String,
+	pub basis_sha256: String,
+	pub head: Vec<u8>,
+}
+
+pub(crate) fn authenticate_original(parent: &[u8], basis: &[u8]) -> Result<AuthenticatedSource> {
+	ensure!(
+		parent.len() == 3_286_207 && (1..=4 * 1024 * 1024).contains(&basis.len()),
+		"fixed compiler original source extents differ"
+	);
+	let checkpoint_sha256 = hash(parent);
+	let original = ORIGINALS
+		.iter()
+		.find(|row| row.checkpoint == checkpoint_sha256)
+		.context("compiler source is not one of the three original checkpoints")?;
+	let basis_sha256 = hash(basis);
+	ensure!(
+		basis_sha256 == original.basis,
+		"complete original basis hash differs"
+	);
+	Ok(AuthenticatedSource {
+		seed: original.seed,
+		checkpoint_sha256,
+		basis_sha256,
+		head: parent_head(parent, original)?,
+	})
 }
 
 fn selected_binding(

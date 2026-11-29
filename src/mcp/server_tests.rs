@@ -585,7 +585,7 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.iter()
 		.find(|tool| tool.name == "rea_model_session_weight")
 		.unwrap();
-	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 5);
+	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 6);
 	let schema = serde_json::to_string(weight.input_schema.as_ref()).unwrap();
 	for operation in [
 		"late_quote_compile",
@@ -597,6 +597,10 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		"avtext_derived_roundtrip",
 		"avtext_derived_recover",
 		"shared_cosine_prepare",
+		"shared_cosine_compiler_prepare",
+		"shared_cosine_compiler_execute",
+		"shared_cosine_compiler_status",
+		"shared_cosine_compiler_read",
 	] {
 		assert!(schema.contains(operation));
 	}
@@ -1478,3 +1482,7 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 #[cfg(target_os = "linux")]
 #[path = "rea_model_session_shared_cosine_protocol_tests.rs"]
 mod shared_cosine_protocol;
+
+#[cfg(target_os = "linux")]
+#[path = "rea_model_session_shared_cosine_compile_protocol_tests.rs"]
+mod shared_cosine_compiler_protocol;
