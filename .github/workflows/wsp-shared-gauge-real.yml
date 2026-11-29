@@ -1,0 +1,161 @@
+name: WSP sealed three-parent gauge ablation
+on:
+  pull_request:
+    types: [opened]
+    branches: ['research/**']
+    paths:
+      - 'qualification/shared_cosine_gauge_trial_20261129/**'
+      - '.github/workflows/wsp-shared-gauge-real.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wsp-shared-gauge-real-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  single-fixed-cohort:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+      RUSTFLAGS: '-D warnings'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      CRATE: qualification/shared_cosine_gauge_20261129
+      STUDY: qualification/shared_cosine_gauge_trial_20261129
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Authenticate immutable worker and reviewed trial source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+          git fetch --no-tags --depth=1 origin 99ace8fdcbcadbd1389e3d1b48721703ed7accc1
+          git diff --exit-code 99ace8fdcbcadbd1389e3d1b48721703ed7accc1 HEAD -- . ':!qualification/shared_cosine_gauge_trial_20261129' ':!.github/workflows/wsp-shared-gauge-trial-controls.yml' ':!.github/workflows/wsp-shared-gauge-real.yml'
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,sys
+          study=pathlib.Path(os.environ["STUDY"])
+          sys.path.insert(0,str(study))
+          from bindings import protocol,active
+          p=protocol()
+          active(p)
+          assert p["worker_source_reference"]=="99ace8fdcbcadbd1389e3d1b48721703ed7accc1"
+          mapping={
+            "gauge/worker.rs":"shared_cosine_gauge_20261129/src/bin/gauge_compiler.rs",
+            "gauge/io.rs":"shared_cosine_gauge_20261129/src/gauge_worker_io.rs",
+            "gauge/lib.rs":"shared_cosine_gauge_20261129/src/lib.rs",
+            "gauge/Cargo.toml":"shared_cosine_gauge_20261129/Cargo.toml",
+            "gauge/Cargo.lock":"shared_cosine_gauge_20261129/Cargo.lock",
+            "compiler/compiler.rs":"shared_cosine_compiler_20261129/src/compiler.rs",
+            "compiler/source.rs":"shared_cosine_compiler_20261129/src/source.rs",
+            "compiler/solver.rs":"shared_cosine_compiler_20261129/src/solver.rs",
+            "compiler/selection.rs":"shared_cosine_compiler_20261129/src/selection.rs",
+            "metric/metric.rs":"shared_cosine_metric_20261129/src/metric.rs",
+            "metric/differential.rs":"shared_cosine_metric_20261129/src/metric_differential.rs",
+            "source_adapter/lib.rs":"shared_cosine_source_adapter_20261129/src/lib.rs",
+            "source_adapter/profile.rs":"shared_cosine_source_adapter_20261129/src/profile.rs"}
+          assert set(mapping)==set(p["worker_source_files"])
+          for key,path in mapping.items():
+              assert hashlib.sha256((pathlib.Path("qualification")/path).read_bytes()).hexdigest()==p["worker_source_files"][key],key
+          workflow=pathlib.Path(".github/workflows/wsp-shared-gauge-real.yml")
+          assert hashlib.sha256(workflow.read_bytes()).hexdigest()==p["execution_workflow_sha256"]
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("HEPTA_COMPILER_SOURCE_COMMIT="+os.environ["EXPECTED_HEAD_SHA"]+"\n")
+          print("SEALED_SOURCE_CHECKS_PASS protocol="+hashlib.sha256((study/"PROTOCOL.json").read_bytes()).hexdigest())
+          PY
+      - name: Install fixed Rust and CPU-only framework
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          python3 -m venv "$RUNNER_TEMP/wsp-gauge-venv"
+          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
+          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m pip install --disable-pip-version-check torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Compile the unchanged native proposal and verify source controls
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 fmt --manifest-path "$CRATE/Cargo.toml" --all -- --check --config-path "$GITHUB_WORKSPACE/rustfmt.toml"
+          cargo +1.95.0 check --manifest-path "$CRATE/Cargo.toml" --locked --all-targets
+          cargo +1.95.0 clippy --manifest-path "$CRATE/Cargo.toml" --locked --all-targets -- -D warnings
+          cargo +1.95.0 build --manifest-path "$CRATE/Cargo.toml" --locked --release --bin gauge_compiler
+          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m unittest discover -s "$STUDY" -p 'test_*.py' -v
+          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          study=pathlib.Path(os.environ["STUDY"])
+          crate=pathlib.Path(os.environ["CRATE"])
+          binary=crate/"target/release/gauge_compiler"
+          digest=hashlib.sha256(binary.read_bytes()).hexdigest()
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-gauge-build"
+          root.mkdir(mode=0o700,exist_ok=False)
+          record=dict(schema="hepta.gauge.sealed-build.v1",
+              execution_source_commit=os.environ["EXPECTED_HEAD_SHA"],
+              worker_source_reference="99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+              worker_sha256=digest,protocol_sha256=hashlib.sha256((study/"PROTOCOL.json").read_bytes()).hexdigest(),
+              rustc=subprocess.check_output(["rustc","+1.95.0","-vV"],text=True),
+              numpy="2.3.5",torch="2.6.0+cpu",model_executions_at_build=0,
+              original_worker_tree_unchanged=True,raw_data_exported=False)
+          with (root/"BUILD.json").open("x") as f:
+              json.dump(record,f,sort_keys=True,indent=2,allow_nan=False);f.write("\n")
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("GAUGE_WORKER_SHA256="+digest+"\n")
+          PY
+      - name: Run exactly one frozen three-parent trial
+        run: |
+          set -euo pipefail
+          umask 077
+          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -B "$STUDY/outer.py" --worker "$GITHUB_WORKSPACE/$CRATE/target/release/gauge_compiler" --worker-sha256 "$GAUGE_WORKER_SHA256" --execution-source-commit "$EXPECTED_HEAD_SHA" --output "$RUNNER_TEMP/wsp-gauge-trial" --external-summary "$RUNNER_TEMP/wsp-gauge-external"
+      - name: Retain bounded aggregate receipts including partial failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          base=pathlib.Path(os.environ["RUNNER_TEMP"])
+          dest=base/"wsp-gauge-public"
+          dest.mkdir(mode=0o700,exist_ok=False)
+          allowed={"EXECUTION_PROTOCOL.json","PREFLIGHT.json","PREFLIGHT_PROCESS.json",
+              "ALL_HEADS_SEALED.json","RESULT.json"}
+          for seed in (137,311,557):
+              allowed.update((f"NATIVE_{seed}.json",f"EVALUATION_{seed}.json",f"EVALUATION_PROCESS_{seed}.json"))
+          sources=[(base/"wsp-gauge-trial/summary",allowed),
+              (base/"wsp-gauge-external",{"OUTER_INTENT.json","OUTER_RESULT.json"}),
+              (base/"wsp-gauge-build",{"BUILD.json"})]
+          records=[];total=0
+          for directory,names in sources:
+              if not directory.is_dir():
+                  continue
+              for path in sorted(directory.glob("*.json")):
+                  if path.name not in names or path.is_symlink() or path.stat().st_size>2<<20:
+                      raise ValueError("metadata export outside the sealed bounded names")
+                  raw=path.read_bytes()
+                  json.loads(raw,parse_constant=lambda _:(_ for _ in ()).throw(ValueError("nonfinite metadata")))
+                  total+=len(raw)
+                  if total>8<<20 or len(records)>=32:
+                      raise ValueError("aggregate export cap")
+                  with (dest/path.name).open("xb") as f:
+                      f.write(raw)
+                  record=dict(name=path.name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  records.append(record)
+                  encoded=base64.b64encode(raw).decode()
+                  chunks=[encoded[i:i+8192] for i in range(0,len(encoded),8192)]
+                  for index,chunk in enumerate(chunks):
+                      print("GAUGE_METADATA_JSON="+json.dumps(dict(**record,index=index,chunks=len(chunks),base64=chunk),sort_keys=True),flush=True)
+          manifest=dict(schema="hepta.gauge.aggregate-export.v1",
+              execution_source_commit=os.environ["EXPECTED_HEAD_SHA"],files=records,
+              raw_checkpoints=False,raw_heads=False,raw_caches=False,raw_logs=False,executables=False,
+              repeated_model_execution=False,production_promotion=False)
+          with (dest/"EXPORT_MANIFEST.json").open("x") as f:
+              json.dump(manifest,f,sort_keys=True,indent=2);f.write("\n")
+          print("GAUGE_EXPORT_MANIFEST_JSON="+json.dumps(manifest,sort_keys=True))
+          PY
+      - name: Upload aggregate evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsp-gauge-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/wsp-gauge-public/*.json
+          if-no-files-found: warn
+          retention-days: 7
