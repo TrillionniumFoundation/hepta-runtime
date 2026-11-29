@@ -12,6 +12,31 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = Path("tests/hia_native/historical_public58")
 
+# Supply the exact public207 source to every original public control.
+if hashlib.sha256((ROOT / "native/runtime_mcp_sources.json").read_bytes()).hexdigest() == 'a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b':
+    import atexit
+    import subprocess
+    import sys
+    import types
+    _inode_path = ROOT / PREFIX / "inode_source_projection.py"
+    _inode_raw = _inode_path.read_bytes()
+    if hashlib.sha256(_inode_raw).hexdigest() != 'ab9bcb80d18a9d6a9eba4da46ca26ecdd130ef451dfef2fbfd4a8d68de6c0bfc':
+        raise ValueError("complete inode source projection changed")
+    _inode = types.ModuleType("current_inode_public_control_source")
+    _inode.__file__ = str(_inode_path)
+    exec(compile(_inode_raw, str(_inode_path), "exec"), _inode.__dict__)
+    _inode_controls = ROOT / PREFIX / "inode_projection_controls.py"
+    if hashlib.sha256(_inode_controls.read_bytes()).hexdigest() != '31f769d4b03033bb40afea4c8cc3a6632493786a79716c30eda3c15063011eb4':
+        raise ValueError("complete inode projection controls changed")
+    subprocess.run([sys.executable, "-I", "-B", str(_inode_controls),
+        "--source", str(ROOT), "--helper-sha256", 'ab9bcb80d18a9d6a9eba4da46ca26ecdd130ef451dfef2fbfd4a8d68de6c0bfc'], check=True)
+    _inode_holder = tempfile.TemporaryDirectory(prefix="hia-current-inode-controls-")
+    atexit.register(_inode_holder.cleanup)
+    _inode_root = Path(_inode_holder.name) / "public207"
+    _inode.project(ROOT, _inode_root)
+    _inode.verify(ROOT, _inode_root)
+    ROOT = _inode_root
+
 # Preserve every original test and provide its exact public207 source first.
 if hashlib.sha256((ROOT / "native/runtime_mcp_sources.json").read_bytes()).hexdigest() == "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c":
     import atexit

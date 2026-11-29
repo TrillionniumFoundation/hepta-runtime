@@ -11,11 +11,11 @@
 .global runtime_grow_owned
 .global runtime_grow_suspended
 .global runtime_grow_target
-.equ RG_SLOTS, 95
+.equ RG_SLOTS, 98
 .equ RG_ENGINE, 16384
 .equ RG_TABLE, 8192
-.equ RG_WORK_HIGH, 14272
-.equ RG_OUTPUT_HIGH, 14280
+.equ RG_WORK_HIGH, 14464
+.equ RG_OUTPUT_HIGH, 14472
 .equ RG_HIGH_BYTES, 8
 .equ RG_INVALID, 0xffffffff
 .equ RG_RESOURCE, 0xfffffffc
@@ -523,6 +523,28 @@ runtime_grow_call_config:
     mov [rbx + 16], rcx
     jmp runtime_grow_called
 runtime_grow_call_leaf:
+    cmp ebp, 73
+    jne runtime_grow_call_original_leaf
+    mov rax, [r15]
+    call qword ptr [rax + 97 * 8]
+    cmp rax, 1
+    ja runtime_grow_bad
+    mov r10, [rbx]
+    test rax, rax
+    jz runtime_grow_call_selected_leaf
+    mov r10, [r15]
+    mov r10, [r10 + 96 * 8]
+runtime_grow_call_selected_leaf:
+    mov rdi, [rsp]
+    mov rsi, [rsp + 8]
+    mov rdx, [rbx + 32]
+    mov rcx, [rbx + 40]
+    mov r8, [rbx + 8]
+    mov r9, [rbx + 16]
+    inc qword ptr [r15 + 128]
+    call r10
+    jmp runtime_grow_called
+runtime_grow_call_original_leaf:
     call qword ptr [rbx]
 runtime_grow_called:
     mov edi, 1
@@ -672,6 +694,8 @@ runtime_grow_text_classified:
     je runtime_grow_binary_write_params_result
     cmp ebp, 94
     je runtime_grow_binary_upload_params_result
+    cmp ebp, 95
+    je runtime_grow_binary_inode_params_result
     cmp ebp, 70
     je runtime_grow_binary_call_plan_result
     cmp ebp, 48
@@ -1219,6 +1243,71 @@ runtime_grow_binary_read_extent:
     inc ecx
     cmp ecx, 8
     jb runtime_grow_binary_read_extent
+    jmp runtime_grow_extent_ready
+
+runtime_grow_binary_inode_params_result:
+    cmp eax, 256
+    jne runtime_grow_bad
+    mov rdx, 0x3130305252504248
+    cmp [r13], rdx
+    jne runtime_grow_bad
+    mov edx, 5
+    cmp [r13 + 16], rdx
+    jne runtime_grow_bad
+    xor ecx, ecx
+runtime_grow_binary_inode_reserved:
+    cmp qword ptr [r13 + rcx * 8 + 152], 0
+    jne runtime_grow_bad
+    inc ecx
+    cmp ecx, 13
+    jb runtime_grow_binary_inode_reserved
+    mov rax, [r13 + 8]
+    cmp rax, 4
+    ja runtime_grow_bad
+    test rax, rax
+    jz runtime_grow_binary_inode_success
+    mov rdx, [r13 + 24]
+    or rdx, [r13 + 32]
+    or rdx, [r13 + 40]
+    or rdx, [r13 + 48]
+    or rdx, [r13 + 56]
+    or rdx, [r13 + 64]
+    xor ecx, ecx
+runtime_grow_binary_inode_nonvalue:
+    or rdx, [r13 + rcx * 8 + 88]
+    inc ecx
+    cmp ecx, 8
+    jb runtime_grow_binary_inode_nonvalue
+    test rdx, rdx
+    jnz runtime_grow_bad
+    cmp rax, 1
+    je runtime_grow_binary_inode_error
+    cmp qword ptr [r13 + 72], 0
+    jne runtime_grow_bad
+    cmp rax, 4
+    je runtime_grow_resource
+    mov rdx, [r13 + 80]
+    lea rsi, [rax - 1]
+    jmp runtime_grow_resize_requested
+runtime_grow_binary_inode_error:
+    cmp qword ptr [r13 + 80], 0
+    jne runtime_grow_bad
+    mov rax, [r13 + 72]
+    add rax, 256
+    jc runtime_grow_bad
+    jmp runtime_grow_extent_ready
+runtime_grow_binary_inode_success:
+    mov rdx, [r13 + 72]
+    or rdx, [r13 + 80]
+    jnz runtime_grow_bad
+    mov eax, 256
+    xor ecx, ecx
+runtime_grow_binary_inode_extent:
+    add rax, [r13 + rcx * 8 + 88]
+    jc runtime_grow_bad
+    inc ecx
+    cmp ecx, 8
+    jb runtime_grow_binary_inode_extent
     jmp runtime_grow_extent_ready
 
 /* Qualified binary leaves keep application decisions in their HIA owners.
@@ -2352,7 +2441,7 @@ runtime_grow_target_rea_gateway:
     lea rdx, [rip + runtime_grow_rea_gateway_targets]
     jmp runtime_grow_target_byte
 runtime_grow_target_read_gateway:
-    cmp rsi, 13
+    cmp rsi, 14
     ja runtime_grow_target_invalid
     lea rdx, [rip + runtime_grow_read_gateway_targets]
     jmp runtime_grow_target_byte
@@ -2432,7 +2521,7 @@ runtime_grow_target_sdk_protocol:
     lea rdx, [rip + runtime_grow_sdk_protocol_targets]
     jmp runtime_grow_target_byte
 runtime_grow_target_frontend:
-    cmp rsi, 21
+    cmp rsi, 22
     ja runtime_grow_target_invalid
     lea rdx, [rip + runtime_grow_frontend_targets]
     jmp runtime_grow_target_byte
@@ -2679,6 +2768,7 @@ runtime_grow_action_magics:
     .ascii "HRPGA001" /* 92 installed REA profiles gateway */
     .zero 8 /* 93 REA JSON and profile identity */
     .quad 0 /* 94 BinaryUploadParams: closed HIA leaf. */
+    .quad 0, 0, 0 /* 95 typed inode, 96 selected gateway, 97 pure selector. */
 runtime_grow_health_gateway_targets:
     .byte 85, 11, 84, 87, 88
 runtime_grow_weight_gateway_targets:
@@ -2686,7 +2776,7 @@ runtime_grow_weight_gateway_targets:
 runtime_grow_rea_gateway_targets:
     .byte 91, 11, 93
 runtime_grow_read_gateway_targets:
-    .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69, 94
+    .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69, 94, 95
 runtime_grow_publication_gateway_targets:
     .byte 65, 27, 5, 6, 11, 9, 7, 66, 3
 runtime_grow_publication_caller_targets:
@@ -2704,7 +2794,7 @@ runtime_grow_filesystem_caller_targets:
 runtime_grow_fence_targets:
     .byte 11, 28, 17
 runtime_grow_frontend_targets:
-    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73
+    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73, 73
 runtime_grow_context_targets:
     .byte 6, 10, 7, 8
 runtime_grow_workdir_targets:

@@ -479,4 +479,27 @@ def materializer_with_workflow_source():
 
 main = materializer_with_workflow_source
 
+# Preserve the original entry and add only the current inode source boundary.
+_inode_previous_main = main
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    source = args.source.absolute()
+    binding = source / "native/runtime_mcp_sources.json"
+    if hashlib.sha256(binding.read_bytes()).hexdigest() != 'a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b':
+        return _inode_previous_main()
+    import types
+    path = source / "tests/hia_native/historical_public58/inode_source_projection.py"
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != 'ab9bcb80d18a9d6a9eba4da46ca26ecdd130ef451dfef2fbfd4a8d68de6c0bfc':
+        raise ValueError("complete inode source projection changed")
+    module = types.ModuleType("current_inode_source_boundary")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module.materialize_current(source, args.output, args.check_only)
+
 if __name__=="__main__":main()
