@@ -18,7 +18,7 @@ fn add_at(words: &mut [u64; LIMBS], mut index: usize, mut value: u64) -> bool {
 }
 
 /// Each finite F32 is an integer multiple of 2^-149. Squaring and summing 769
-/// words, with a factor of 100, needs fewer than 571 bits, even at F32::MAX.
+/// words, with a factor of 100, needs at most 571 bits, even at F32::MAX.
 /// This compares exact stored words with the decimal radius 1/10.
 pub fn within_radius(words: &[f32]) -> bool {
 	if words.len() != 769 {

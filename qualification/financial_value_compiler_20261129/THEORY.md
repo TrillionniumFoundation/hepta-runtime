@@ -35,7 +35,7 @@ s=exponent_bits-1. Therefore the radius condition is exactly
 
     100 sum_i m_i^2 2^(2s_i) <= 2^298.
 
-Each coefficient fits in u64; 769 full-range finite words need fewer than 571
+Each coefficient fits in u64; 769 full-range finite words need at most 571
 bits in the accumulated expression. Nine u64 limbs suffice. The comparison
 admits the final words without relying on a floating-point norm tolerance.
 NaN and infinities reject. Numerical rounding toward zero is counted and

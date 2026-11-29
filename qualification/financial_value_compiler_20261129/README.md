@@ -27,7 +27,9 @@ Matching that example is an in-sample arithmetic result, not generalization.
 
 - Require a finite 768-coordinate feature with squared norm at most 1.00001.
   The small allowance admits numerical normalization error; the formula uses the
-  actual norm, including zero or small normalized inputs.
+  actual norm, including zero or small normalized inputs. For this numerical
+  admission allowance the uniform USD bound is 10*sqrt(2.00001), approximately
+  14.142170979; the tighter 14.142135624 figure assumes exactly unit features.
 - Preserve the existing scaled target range and decimal norm radius 1/10.
 - Compute the minimum-norm continuous solution using the augmented feature.
 - Cast to F32 and independently compare the exact stored squared norm with 1/100.
@@ -47,8 +49,9 @@ Run on Rust 1.95.0:
 and `cargo run --locked --offline --release`.
 The CLI uses a synthetic unit feature and the public scalar example. It is not a
 replay of the private 768-vector or of the original checkpoint's exact F32 bytes.
-Eight tests cover the analytical reference, saturation, bias-only geometry,
-dense/subnormal inputs, one-ULP radius overshoot and invalid inputs.
+Nine tests cover the analytical reference, saturation, bias-only geometry,
+dense/subnormal inputs, one-ULP radius overshoot, invalid inputs and 30
+independent arbitrary-precision near-radius summation cases.
 
 ## Source
 

@@ -120,3 +120,48 @@ fn perpendicular_displacement_cannot_improve_the_minimum_norm_interpolant() {
 	);
 	assert!((new_norm - base_norm - 0.0004).abs() < 1e-18);
 }
+
+#[test]
+fn multiple_word_carries_match_independent_bigint_oracles() {
+	let cases = [
+		(1, 0x3dcc_cccc, true),
+		(1, 0x3dcc_cccd, false),
+		(1, 0x3dcc_ccce, false),
+		(2, 0x3d90_d0c2, true),
+		(2, 0x3d90_d0c3, false),
+		(2, 0x3d90_d0c4, false),
+		(3, 0x3d6c_7b8f, true),
+		(3, 0x3d6c_7b90, true),
+		(3, 0x3d6c_7b91, false),
+		(7, 0x3d1a_d072, true),
+		(7, 0x3d1a_d073, false),
+		(7, 0x3d1a_d074, false),
+		(31, 0x3c93_21f5, true),
+		(31, 0x3c93_21f6, true),
+		(31, 0x3c93_21f7, false),
+		(127, 0x3c11_626d, true),
+		(127, 0x3c11_626e, false),
+		(127, 0x3c11_626f, false),
+		(256, 0x3bcc_cccc, true),
+		(256, 0x3bcc_cccd, false),
+		(256, 0x3bcc_ccce, false),
+		(512, 0x3b90_d0c2, true),
+		(512, 0x3b90_d0c3, false),
+		(512, 0x3b90_d0c4, false),
+		(768, 0x3b6c_7b8f, true),
+		(768, 0x3b6c_7b90, true),
+		(768, 0x3b6c_7b91, false),
+		(769, 0x3b6c_542f, true),
+		(769, 0x3b6c_5430, true),
+		(769, 0x3b6c_5431, false),
+	];
+	for (count, bits, expected) in cases {
+		let mut words = vec![0.0; WORDS];
+		words[..count].fill(f32::from_bits(bits));
+		assert_eq!(
+			within_radius(&words),
+			expected,
+			"near-radius BigInt oracle count={count} bits={bits:x}"
+		);
+	}
+}
