@@ -88,6 +88,23 @@ class OwnerControls(unittest.TestCase):
             # A timeout is an UNKNOWN control, never a cleanup pass. The actual
             # green control requires the original supervisor's complete receipt.
             done=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
+            if done.returncode!=0:
+                failure=dict(exit_code=done.returncode,owner_stdout=done.stdout.decode(),
+                    owner_stderr=done.stderr.decode(),actual_model_calls=0,
+                    actual_native_trace_calls=0)
+                process_path=root/"owned/PROCESS_RESULT.json"
+                process=json.loads(process_path.read_bytes()) if process_path.is_file() else None
+                failure["original_process_result"]=process
+                # Read child logs only after the original group owner confirms
+                # complete cleanup. A missing receipt remains UNKNOWN.
+                if process is not None and process.get("cleanup_certain") is True:
+                    for name in ("STDERR.log","STDOUT.log","ONE_STATE_OWNER_FINAL.json"):
+                        path=root/"owned"/name
+                        if path.is_file():failure[name]=path.read_text()[:65536]
+                output=Path(os.environ["RUNNER_TEMP"])/"renewal-one-state-owner-controls"
+                with (output/"FAILED_INTEGRATION.json").open("xb") as stream:
+                    stream.write(canonical(failure));stream.flush();os.fsync(stream.fileno())
+                print("ONE_STATE_OWNER_FAILURE "+json.dumps(failure,sort_keys=True))
             self.assertEqual(done.returncode,0,done.stderr.decode())
             final=json.loads((root/"owned/ONE_STATE_OWNER_FINAL.json").read_text())
             self.assertTrue(final["complete_diagnostic_qualified"])

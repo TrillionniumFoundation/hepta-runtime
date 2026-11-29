@@ -95,8 +95,10 @@ def main():
     profile=json.loads(read(request["profile"]["path"],protocol["profile_sha256"]))
     if Path("/proc/sys/kernel/random/boot_id").read_text().strip()!=profile["boot_id"]:
         raise ValueError("qualified boot changed")
-    executable=Path(sys.executable).resolve(strict=True)
-    read(executable,profile["numeric_capsule"]["python_executable_sha256"])
+    # Preserve the authenticated interpreter invocation (including a venv).
+    # Resolve only for ELF identity; exec of the resolved ELF can lose its venv.
+    executable=Path(os.path.abspath(sys.executable))
+    read(executable.resolve(strict=True),profile["numeric_capsule"]["python_executable_sha256"])
     archive=load(root/"artifacts.py","_one_state_artifacts_owner")
     supervisor=load(root/"reference/owned_process.py","_one_state_original_supervisor")
     provenance=dict(schema="hepta.renewal.one-state-owner-binding.v1",
