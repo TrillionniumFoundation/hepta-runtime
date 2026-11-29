@@ -36,7 +36,7 @@ jobs:
           original={str(p):p.read_bytes() for p in paths}
           for p in paths:
               subprocess.run(["rustfmt","+1.95.0","--edition","2024","--config-path",
-                              str(root/"rustfmt.toml"),str(p)],check=True)
+                              "rustfmt.toml",str(p)],check=True)
           for p in paths:
               b=p.read_bytes()
               print("FORMATTED_SOURCE_JSON="+json.dumps({
