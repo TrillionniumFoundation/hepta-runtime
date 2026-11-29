@@ -1,0 +1,19 @@
+[package]
+name = "hepta-avtext-head-fixed-research"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[lib]
+path = "../../src/mcp/weight_artifact_avtext_head_kernel.rs"
+
+[dependencies]
+hepta-avtext-lookup-text-research = { path = "../avtext_lookup_text_20261128" }
+
+[profile.test]
+opt-level = 1
+debug = 0
