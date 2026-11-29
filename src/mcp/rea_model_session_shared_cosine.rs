@@ -11,8 +11,8 @@ use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
 
-use crate::mcp::{rea_files, runtime::effect_owner_fence::AdmissionPermit, weight_config};
 use super::super::hash;
+use crate::mcp::{rea_files, runtime::effect_owner_fence::AdmissionPermit, weight_config};
 
 #[path = "rea_model_session_shared_cosine_capsule.rs"]
 mod capsule;
@@ -52,37 +52,72 @@ struct Extent {
 }
 
 fn member_extent(name: &str, row: &Value, snapshot_bytes: usize) -> Result<Extent> {
-	let offset = usize::try_from(row["file_offset"].as_u64().context("capsule offset missing")?)?;
-	let length = usize::try_from(row["byte_length"].as_u64().context("capsule length missing")?)?;
+	let offset = usize::try_from(
+		row["file_offset"]
+			.as_u64()
+			.context("capsule offset missing")?,
+	)?;
+	let length = usize::try_from(
+		row["byte_length"]
+			.as_u64()
+			.context("capsule length missing")?,
+	)?;
 	let (dtype, shape, accepted) = match name {
 		"parent_pt" => ("U8", json!([length.to_string()]), length == 3_286_207),
-		"basis_npz" => ("U8", json!([length.to_string()]), (1..=4 * 1024 * 1024).contains(&length)),
+		"basis_npz" => (
+			"U8",
+			json!([length.to_string()]),
+			(1..=4 * 1024 * 1024).contains(&length),
+		),
 		"candidate" => ("F32", json!(["96", "256"]), length == capsule::WEIGHT_BYTES),
-		"selection_json" => ("U8", json!([length.to_string()]), (1..=64 * 1024).contains(&length)),
+		"selection_json" => (
+			"U8",
+			json!([length.to_string()]),
+			(1..=64 * 1024).contains(&length),
+		),
 		_ => anyhow::bail!("unknown fixed capsule member"),
 	};
 	ensure!(
-		accepted && row["name"] == name && row["dtype"] == dtype && row["shape"] == shape
+		accepted
+			&& row["name"] == name
+			&& row["dtype"] == dtype
+			&& row["shape"] == shape
 			&& row["storage_length_verified"] == true
-			&& offset.checked_add(length).is_some_and(|end| end <= snapshot_bytes),
+			&& offset
+				.checked_add(length)
+				.is_some_and(|end| end <= snapshot_bytes),
 		"fixed capsule actual tensor dtype, shape or extent differs"
 	);
 	Ok(Extent { offset, length })
 }
 
 fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
-	ensure!(extents.len() == 4 && bytes.len() >= 8, "fixed capsule directory differs");
+	ensure!(
+		extents.len() == 4 && bytes.len() >= 8,
+		"fixed capsule directory differs"
+	);
 	let header = usize::try_from(u64::from_le_bytes(bytes[..8].try_into()?))?;
-	ensure!((1..=16 * 1024).contains(&header), "fixed capsule header exceeds its closed cap");
+	ensure!(
+		(1..=16 * 1024).contains(&header),
+		"fixed capsule header exceeds its closed cap"
+	);
 	let start = header.checked_add(8).context("capsule header overflow")?;
 	let mut ordered = extents.to_vec();
 	ordered.sort_by_key(|extent| extent.offset);
 	let mut expected = start;
 	for extent in ordered {
-		ensure!(extent.offset == expected, "capsule tensor overlap, gap or header alias");
-		expected = expected.checked_add(extent.length).context("capsule extent overflow")?;
+		ensure!(
+			extent.offset == expected,
+			"capsule tensor overlap, gap or header alias"
+		);
+		expected = expected
+			.checked_add(extent.length)
+			.context("capsule extent overflow")?;
 	}
-	ensure!(expected == bytes.len(), "capsule contains unindexed or missing payload bytes");
+	ensure!(
+		expected == bytes.len(),
+		"capsule contains unindexed or missing payload bytes"
+	);
 	Ok(())
 }
 
@@ -95,17 +130,26 @@ fn implementation() -> String {
 		include_bytes!("rea_model_session.rs").as_slice(),
 		include_bytes!("rea_model_session_store.rs").as_slice(),
 	];
-	hash(&source.iter().flat_map(|part| hash(part).into_bytes()).collect::<Vec<_>>())
+	hash(
+		&source
+			.iter()
+			.flat_map(|part| hash(part).into_bytes())
+			.collect::<Vec<_>>(),
+	)
 }
 
 async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result<Value> {
-	ensure!(weight_config::valid_sha256(&params.capsule_sha256), "full capsule SHA-256 required");
+	ensure!(
+		weight_config::valid_sha256(&params.capsule_sha256),
+		"full capsule SHA-256 required"
+	);
 	let scope = super::super::Scope::current(owner)?;
 	let (directory, saved) = super::super::load(&scope, &params.session_id).await?;
 	ensure!(
 		saved.source_sha256 == params.capsule_sha256
 			&& (8..=MAX_CAPSULE_BYTES).contains(&saved.byte_length)
-			&& saved.tensor_count == 4 && saved.metadata_count == 0
+			&& saved.tensor_count == 4
+			&& saved.metadata_count == 0
 			&& saved.summary["format"] == "safetensors",
 		"owned session is not the fixed four-tensor safetensors research capsule"
 	);
@@ -121,11 +165,15 @@ async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result
 	snapshot.read_exact(&mut bytes).await?;
 	#[cfg(unix)]
 	rea_files::ensure_unchanged(&before, &snapshot.metadata().await?)?;
-	ensure!(hash(&bytes) == saved.source_sha256, "retained complete capsule digest differs");
+	ensure!(
+		hash(&bytes) == saved.source_sha256,
+		"retained complete capsule digest differs"
+	);
 	check_extents(&bytes, &extents)?;
 	let part = |index: usize| -> Result<&[u8]> {
 		let extent = &extents[index];
-		bytes.get(extent.offset..extent.offset + extent.length)
+		bytes
+			.get(extent.offset..extent.offset + extent.length)
 			.context("fixed capsule member exceeds retained bytes")
 	};
 	let proposal = capsule::verify(capsule::Parts {
@@ -138,8 +186,10 @@ async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result
 	let current = super::super::Scope::current(owner)?;
 	let (_, again) = super::super::load(&current, &params.session_id).await?;
 	ensure!(
-		again.owner_sha256 == saved.owner_sha256 && again.policy_sha256 == saved.policy_sha256
-			&& again.source_sha256 == saved.source_sha256 && again.byte_length == saved.byte_length,
+		again.owner_sha256 == saved.owner_sha256
+			&& again.policy_sha256 == saved.policy_sha256
+			&& again.source_sha256 == saved.source_sha256
+			&& again.byte_length == saved.byte_length,
 		"capsule owner, policy or immutable snapshot binding changed"
 	);
 	let binding = json!({
@@ -190,10 +240,17 @@ pub(super) async fn run(
 	let report = tokio::time::timeout(
 		Duration::from_secs(60),
 		prepare(&params, owner, credential_bound),
-	).await.context("fixed shared-cosine source admission exceeded sixty seconds; no model effect requested")??;
+	)
+	.await
+	.context(
+		"fixed shared-cosine source admission exceeded sixty seconds; no model effect requested",
+	)??;
 	let text = serde_json::to_string(&report)?;
 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
-	ensure!(serde_json::to_vec(&wire)?.len() <= 60 * 1024, "shared-cosine admission receipt exceeds wire cap");
+	ensure!(
+		serde_json::to_vec(&wire)?.len() <= 60 * 1024,
+		"shared-cosine admission receipt exceeds wire cap"
+	);
 	Ok(text)
 }
 

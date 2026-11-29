@@ -9,7 +9,11 @@ use super::check_shared_cosine_ratio;
 fn shared_ratio_detects_subnormal_excess_at_an_exact_boundary() {
 	let mut pairs = vec![(0.0, 0.0); 96 * 256];
 	pairs[0] = (5.0, 6.0);
-	assert!(check_shared_cosine_ratio(pairs.clone()).unwrap().within_budget);
+	assert!(
+		check_shared_cosine_ratio(pairs.clone())
+			.unwrap()
+			.within_budget
+	);
 	pairs[96 * 256 - 1] = (0.0, f32::from_bits(1));
 	assert!(!check_shared_cosine_ratio(pairs).unwrap().within_budget);
 }
@@ -20,7 +24,12 @@ fn shared_ratio_exact_count_and_nonfinite_refusals_preserve_generic_cap() {
 		assert!(check_shared_cosine_ratio(vec![(0.0, 0.0); count]).is_err());
 	}
 	assert!(super::super::check_pairs(vec![(0.0, 0.0); 1025], 1.0).is_err());
-	for pair in [(f32::NAN, 0.0), (0.0, f32::NAN), (f32::INFINITY, 0.0), (0.0, f32::NEG_INFINITY)] {
+	for pair in [
+		(f32::NAN, 0.0),
+		(0.0, f32::NAN),
+		(f32::INFINITY, 0.0),
+		(0.0, f32::NEG_INFINITY),
+	] {
 		let mut values = vec![(0.0, 0.0); 24576];
 		values[123] = pair;
 		assert!(check_shared_cosine_ratio(values).is_err());

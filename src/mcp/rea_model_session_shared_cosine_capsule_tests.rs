@@ -49,23 +49,43 @@ fn selection_binding_keeps_its_unverified_scope_and_rejects_changed_bytes_or_gra
 		("/compilation/source/basis_sha256", json!("e".repeat(64))),
 		("/compilation/selection/index", json!(4)),
 		("/artifacts/selected.f32", json!("e".repeat(64))),
-		("/compilation/selection/candidates/1/candidate_sha256", json!("e".repeat(64))),
+		(
+			"/compilation/selection/candidates/1/candidate_sha256",
+			json!("e".repeat(64)),
+		),
 		("/promotion", json!(true)),
 	] {
 		let mut wrong = value.clone();
 		*wrong.pointer_mut(pointer).unwrap() = replacement;
-		assert!(selected_binding(
-			&serde_json::to_vec(&wrong).unwrap(), &ORIGINALS[0], &parent, &candidate
-		).is_err(), "{pointer}");
+		assert!(
+			selected_binding(
+				&serde_json::to_vec(&wrong).unwrap(),
+				&ORIGINALS[0],
+				&parent,
+				&candidate
+			)
+			.is_err(),
+			"{pointer}"
+		);
 	}
-	assert!(selected_binding(br#"{"schema":1,"schema":2}"#, &ORIGINALS[0], &parent, &candidate).is_err());
+	assert!(selected_binding(
+		br#"{"schema":1,"schema":2}"#,
+		&ORIGINALS[0],
+		&parent,
+		&candidate
+	)
+	.is_err());
 }
 
 #[test]
 fn public_synthetic_source_never_enters_the_real_parent_allowlist() {
 	let error = verify(Parts {
-		parent_pt:&vec![0;3_286_207],basis_npz:b"unit",
-		candidate:&vec![0;WEIGHT_BYTES],selection_json:b"{}",
-	}).unwrap_err().to_string();
+		parent_pt: &vec![0; 3_286_207],
+		basis_npz: b"unit",
+		candidate: &vec![0; WEIGHT_BYTES],
+		selection_json: b"{}",
+	})
+	.unwrap_err()
+	.to_string();
 	assert!(error.contains("three fixed original checkpoints"));
 }

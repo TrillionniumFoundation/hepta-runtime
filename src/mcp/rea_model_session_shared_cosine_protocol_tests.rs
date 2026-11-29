@@ -24,8 +24,11 @@ fn synthetic_capsule() -> Vec<u8> {
 	for (name, dtype, shape, bytes) in members {
 		let start = body.len();
 		body.extend(bytes);
-		header.insert(name.into(), json!({"dtype":dtype,"shape":shape,
-			"data_offsets":[start,body.len()]}));
+		header.insert(
+			name.into(),
+			json!({"dtype":dtype,"shape":shape,
+			"data_offsets":[start,body.len()]}),
+		);
 	}
 	let encoded = serde_json::to_vec(&header).unwrap();
 	let mut result = (encoded.len() as u64).to_le_bytes().to_vec();
@@ -35,33 +38,57 @@ fn synthetic_capsule() -> Vec<u8> {
 }
 
 async fn set_phase(fence: &Path, state: &Path, phase: &str) {
-	let lock = fs::OpenOptions::new().read(true).write(true)
-		.open(fence.join(".owner.lock")).await.unwrap();
-	assert_eq!(unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }, 0);
+	let lock = fs::OpenOptions::new()
+		.read(true)
+		.write(true)
+		.open(fence.join(".owner.lock"))
+		.await
+		.unwrap();
+	assert_eq!(
+		unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) },
+		0
+	);
 	let record = json!({"schema":"hepta-effect-owner-fence-v1","owner":"v4",
 		"epoch":7,"phase":phase,"state_root":state,"predecessor_state_root":null});
 	let path = fence.join(".owner.json");
-	fs::write(&path, serde_json::to_vec(&record).unwrap()).await.unwrap();
-	fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).await.unwrap();
+	fs::write(&path, serde_json::to_vec(&record).unwrap())
+		.await
+		.unwrap();
+	fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+		.await
+		.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn shared_cosine_mcp_preserves_real_owner_fence_and_retained_snapshot() {
 	let temp = tempfile::tempdir().unwrap();
-	fs::set_permissions(temp.path(), std::fs::Permissions::from_mode(0o700)).await.unwrap();
+	fs::set_permissions(temp.path(), std::fs::Permissions::from_mode(0o700))
+		.await
+		.unwrap();
 	let workspace = temp.path().join("workspace");
 	let state = temp.path().join("state");
 	let fence = temp.path().join("effect-owner");
 	for path in [&workspace, &state, &fence] {
 		fs::create_dir(path).await.unwrap();
-		fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).await.unwrap();
+		fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
+			.await
+			.unwrap();
 	}
 	let lock = fence.join(".owner.lock");
 	fs::write(&lock, b"").await.unwrap();
-	fs::set_permissions(lock, std::fs::Permissions::from_mode(0o600)).await.unwrap();
+	fs::set_permissions(lock, std::fs::Permissions::from_mode(0o600))
+		.await
+		.unwrap();
 	set_phase(&fence, &state, "admitting").await;
-	let keys = ["HEPTA_EFFECT_OWNER_FENCE_DIR", "HEPTA_EFFECT_OWNER_SELF", "HEPTA_EFFECT_OWNER_FENCE_REQUIRED"];
-	let saved: Vec<_> = keys.iter().map(|key| (*key, std::env::var_os(key))).collect();
+	let keys = [
+		"HEPTA_EFFECT_OWNER_FENCE_DIR",
+		"HEPTA_EFFECT_OWNER_SELF",
+		"HEPTA_EFFECT_OWNER_FENCE_REQUIRED",
+	];
+	let saved: Vec<_> = keys
+		.iter()
+		.map(|key| (*key, std::env::var_os(key)))
+		.collect();
 	std::env::set_var(keys[0], &fence);
 	std::env::set_var(keys[1], "v4");
 	std::env::set_var(keys[2], "1");
@@ -70,15 +97,23 @@ async fn shared_cosine_mcp_preserves_real_owner_fence_and_retained_snapshot() {
 		"hosts":{"denied":{"ssh_target":"never-connect-capsule-protocol",
 			"remote_state_dir":temp.path().join("no-remote"),"allow_execute":false,
 			"allow_pty":false,"allow_write":false,"allow_job_network":false}}
-	})).unwrap();
+	}))
+	.unwrap();
 	runtime::init_runtime(config).unwrap();
 	let bytes = synthetic_capsule();
-	let digest = Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+	let digest = Sha256::digest(&bytes)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect::<String>();
 	let path = workspace.join("public-synthetic-capsule.safetensors");
 	fs::write(&path, &bytes).await.unwrap();
 	let (client, server_task, _) = connect_legacy().await;
-	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_open",
-		json!({"path":path,"expected_sha256":digest})).await;
+	let (failed, text) = call_runtime_tool_text(
+		&client,
+		"rea_model_session_open",
+		json!({"path":path,"expected_sha256":digest}),
+	)
+	.await;
 	assert!(!failed, "{text}");
 	let opened: Value = serde_json::from_str(&text).unwrap();
 	let request = json!({
@@ -86,20 +121,33 @@ async fn shared_cosine_mcp_preserves_real_owner_fence_and_retained_snapshot() {
 		"profile":"shared_cosine_cremad96x256_capsule_v1",
 		"operation":{"kind":"shared_cosine_prepare"}
 	});
-	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
-	assert!(failed && text.contains("three fixed original checkpoints"), "{text}");
+	let (failed, text) =
+		call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
+	assert!(
+		failed && text.contains("three fixed original checkpoints"),
+		"{text}"
+	);
 	let (foreign, foreign_task, _) = connect_legacy().await;
-	let (failed, text) = call_runtime_tool_text(&foreign, "rea_model_session_weight", request.clone()).await;
+	let (failed, text) =
+		call_runtime_tool_text(&foreign, "rea_model_session_weight", request.clone()).await;
 	assert!(failed && text.contains("owner"), "{text}");
 	fs::remove_file(&path).await.unwrap();
-	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
-	assert!(failed && text.contains("three fixed original checkpoints"), "{text}");
+	let (failed, text) =
+		call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
+	assert!(
+		failed && text.contains("three fixed original checkpoints"),
+		"{text}"
+	);
 	set_phase(&fence, &state, "frozen").await;
-	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
+	let (failed, text) =
+		call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
 	assert!(failed && text.contains("admission frozen"), "{text}");
 	set_phase(&fence, &state, "admitting").await;
 	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_weight", request).await;
-	assert!(failed && text.contains("three fixed original checkpoints"), "{text}");
+	assert!(
+		failed && text.contains("three fixed original checkpoints"),
+		"{text}"
+	);
 	assert!(!state.join("weight-artifacts-v1").exists());
 	assert!(!state.join("weight-cohort-journal-v1").exists());
 	server_task.abort();

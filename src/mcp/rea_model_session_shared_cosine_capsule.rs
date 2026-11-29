@@ -6,8 +6,8 @@
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 
-use crate::mcp::{rea_evidence, weight_norm};
 use super::hash;
+use crate::mcp::{rea_evidence, weight_norm};
 
 pub(super) const WORDS: usize = 96 * 256;
 pub(super) const WEIGHT_BYTES: usize = WORDS * 4;
@@ -60,9 +60,13 @@ pub(super) fn function() -> Value {
 }
 
 fn parent_head(source: &[u8], original: &Original) -> Result<Vec<u8>> {
-	let storage = source.get(STORAGE_OFFSET..STORAGE_OFFSET + WEIGHT_BYTES)
+	let storage = source
+		.get(STORAGE_OFFSET..STORAGE_OFFSET + WEIGHT_BYTES)
 		.context("fixed original head storage extent differs")?;
-	ensure!(hash(storage) == original.storage, "fixed original head storage hash differs");
+	ensure!(
+		hash(storage) == original.storage,
+		"fixed original head storage hash differs"
+	);
 	let mut output = vec![0; WEIGHT_BYTES];
 	for i in 0..96 {
 		for j in 0..256 {
@@ -101,26 +105,34 @@ fn selected_binding(
 	);
 	ensure!(
 		compilation["function"] == function()
-			&& compilation["method"] == "one-analytic-gradient-rank16-exact-JVP-objective-matched-ball"
+			&& compilation["method"]
+				== "one-analytic-gradient-rank16-exact-JVP-objective-matched-ball"
 			&& compilation["gradient_free"] == false
 			&& compilation["promotion"] == false
 			&& compilation["candidate_sha256"] == candidate_sha
 			&& selection["artifacts"]["selected.f32"] == candidate_sha,
 		"fixed tied graph or selected candidate byte commitment differs"
 	);
-	let alternatives = compilation["selection"]["candidates"].as_array()
+	let alternatives = compilation["selection"]["candidates"]
+		.as_array()
 		.context("fixed four-choice selection record required")?;
-	let index = compilation["selection"]["index"].as_u64()
+	let index = compilation["selection"]["index"]
+		.as_u64()
 		.context("fixed selection index required")?;
-	ensure!(alternatives.len() == 4 && index < 4, "fixed selection choice extent differs");
+	ensure!(
+		alternatives.len() == 4 && index < 4,
+		"fixed selection choice extent differs"
+	);
 	let selected = &alternatives[index as usize];
 	ensure!(
-		selected["index"].as_u64() == Some(index)
-			&& selected["candidate_sha256"] == candidate_sha,
+		selected["index"].as_u64() == Some(index) && selected["candidate_sha256"] == candidate_sha,
 		"actual candidate is not the committed selected alternative"
 	);
 	if index == 0 {
-		ensure!(candidate_sha == parent_head_sha, "KEEP must contain exact original head bytes");
+		ensure!(
+			candidate_sha == parent_head_sha,
+			"KEEP must contain exact original head bytes"
+		);
 	}
 	Ok(json!({
 		"selection_sha256":hash(bytes),
@@ -136,27 +148,40 @@ fn selected_binding(
 pub(super) fn verify(parts: Parts<'_>) -> Result<Value> {
 	ensure!(
 		parts.parent_pt.len() == 3_286_207
-			&& !parts.basis_npz.is_empty() && parts.basis_npz.len() <= 4 * 1024 * 1024
+			&& !parts.basis_npz.is_empty()
+			&& parts.basis_npz.len() <= 4 * 1024 * 1024
 			&& parts.candidate.len() == WEIGHT_BYTES
-			&& !parts.selection_json.is_empty() && parts.selection_json.len() <= 64 * 1024,
+			&& !parts.selection_json.is_empty()
+			&& parts.selection_json.len() <= 64 * 1024,
 		"fixed shared-cosine capsule member size differs"
 	);
 	let checkpoint_sha = hash(parts.parent_pt);
-	let original = ORIGINALS.iter().find(|row| row.checkpoint == checkpoint_sha)
+	let original = ORIGINALS
+		.iter()
+		.find(|row| row.checkpoint == checkpoint_sha)
 		.context("capsule parent is not one of the three fixed original checkpoints")?;
-	ensure!(hash(parts.basis_npz) == original.basis, "complete original basis hash differs");
+	ensure!(
+		hash(parts.basis_npz) == original.basis,
+		"complete original basis hash differs"
+	);
 	let parent = parent_head(parts.parent_pt, original)?;
 	let parent_sha = hash(&parent);
 	let candidate_sha = hash(parts.candidate);
-	let pairs = parent.chunks_exact(4).zip(parts.candidate.chunks_exact(4))
+	let pairs = parent
+		.chunks_exact(4)
+		.zip(parts.candidate.chunks_exact(4))
 		.map(|(before, after)| {
 			Ok((
 				f32::from_le_bytes(before.try_into().context("parent F32 extent")?),
 				f32::from_le_bytes(after.try_into().context("candidate F32 extent")?),
 			))
-		}).collect::<Result<Vec<_>>>()?;
+		})
+		.collect::<Result<Vec<_>>>()?;
 	let radius = weight_norm::check_shared_cosine_ratio(pairs)?;
-	ensure!(radius.within_budget, "actual candidate exceeds exact fixed relative radius 1/5");
+	ensure!(
+		radius.within_budget,
+		"actual candidate exceeds exact fixed relative radius 1/5"
+	);
 	let selection = selected_binding(parts.selection_json, original, &parent_sha, &candidate_sha)?;
 	let graph = function();
 	Ok(json!({

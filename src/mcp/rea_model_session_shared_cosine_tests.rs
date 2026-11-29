@@ -15,7 +15,12 @@ fn public_capsule() -> Vec<u8> {
 	let contents = [
 		("parent_pt", "U8", vec![3_286_207], vec![0; 3_286_207]),
 		("basis_npz", "U8", vec![4], b"unit".to_vec()),
-		("candidate", "F32", vec![96, 256], vec![0; capsule::WEIGHT_BYTES]),
+		(
+			"candidate",
+			"F32",
+			vec![96, 256],
+			vec![0; capsule::WEIGHT_BYTES],
+		),
 		("selection_json", "U8", vec![2], b"{}".to_vec()),
 	];
 	let mut header = serde_json::Map::new();
@@ -23,9 +28,12 @@ fn public_capsule() -> Vec<u8> {
 	for (name, dtype, shape, bytes) in contents {
 		let start = body.len();
 		body.extend(bytes);
-		header.insert(name.to_owned(), json!({
-			"dtype":dtype,"shape":shape,"data_offsets":[start,body.len()]
-		}));
+		header.insert(
+			name.to_owned(),
+			json!({
+				"dtype":dtype,"shape":shape,"data_offsets":[start,body.len()]
+			}),
+		);
 	}
 	let header = serde_json::to_vec(&header).unwrap();
 	let mut result = (header.len() as u64).to_le_bytes().to_vec();
@@ -37,7 +45,9 @@ fn public_capsule() -> Vec<u8> {
 #[tokio::test]
 async fn retained_capsule_owner_source_deletion_and_tamper_gates_are_real() {
 	let temp = tempfile::tempdir().unwrap();
-	fs::set_permissions(temp.path(), Permissions::from_mode(0o700)).await.unwrap();
+	fs::set_permissions(temp.path(), Permissions::from_mode(0o700))
+		.await
+		.unwrap();
 	let workspace = temp.path().join("workspace");
 	let state = temp.path().join("state");
 	fs::create_dir(&workspace).await.unwrap();
@@ -46,7 +56,8 @@ async fn retained_capsule_owner_source_deletion_and_tamper_gates_are_real() {
 		"hosts":{"denied":{"ssh_target":"never-connect-shared-cosine-tests",
 			"remote_state_dir":temp.path().join("no-remote"),"allow_execute":false,
 			"allow_pty":false,"allow_write":false,"allow_job_network":false}}
-	})).unwrap();
+	}))
+	.unwrap();
 	runtime::init_runtime(config).unwrap();
 	let bytes = public_capsule();
 	let path = workspace.join("public-synthetic-capsule.safetensors");
@@ -55,22 +66,30 @@ async fn retained_capsule_owner_source_deletion_and_tamper_gates_are_real() {
 	let opened = session::open_with_admission(
 		&scope,
 		&session::OpenModelSessionParams {
-			path:path.to_string_lossy().into(),
-			expected_sha256:hash(&bytes),
+			path: path.to_string_lossy().into(),
+			expected_sha256: hash(&bytes),
 		},
 		(),
-	).await.unwrap();
+	)
+	.await
+	.unwrap();
 	let params = Params {
-		session_id:opened["session_id"].as_str().unwrap().to_owned(),
-		capsule_sha256:hash(&bytes),
-		profile:FixedProfile::SharedCosineCremad96x256CapsuleV1,
-		operation:Operation::Prepare {},
+		session_id: opened["session_id"].as_str().unwrap().to_owned(),
+		capsule_sha256: hash(&bytes),
+		profile: FixedProfile::SharedCosineCremad96x256CapsuleV1,
+		operation: Operation::Prepare {},
 	};
 	// No synthetic input is added to the three-source allowlist. Reaching this
 	// refusal proves real retained descriptors and bytes passed the envelope checks.
 	let before = prepare(&params, OWNER, true).await.unwrap_err().to_string();
-	assert!(before.contains("three fixed original checkpoints"), "{before}");
-	let foreign = prepare(&params, "foreign-owner", true).await.unwrap_err().to_string();
+	assert!(
+		before.contains("three fixed original checkpoints"),
+		"{before}"
+	);
+	let foreign = prepare(&params, "foreign-owner", true)
+		.await
+		.unwrap_err()
+		.to_string();
 	assert!(foreign.contains("owner"), "{foreign}");
 	fs::remove_file(&path).await.unwrap();
 	let without_source = prepare(&params, OWNER, true).await.unwrap_err().to_string();
@@ -85,7 +104,10 @@ async fn retained_capsule_owner_source_deletion_and_tamper_gates_are_real() {
 	changed[last] ^= 1;
 	fs::write(&snapshot, &changed).await.unwrap();
 	let damaged = prepare(&params, OWNER, true).await.unwrap_err().to_string();
-	assert!(damaged.contains("retained complete capsule digest differs"), "{damaged}");
+	assert!(
+		damaged.contains("retained complete capsule digest differs"),
+		"{damaged}"
+	);
 	fs::write(&snapshot, &bytes).await.unwrap();
 	assert_eq!(
 		prepare(&params, OWNER, true).await.unwrap_err().to_string(),
@@ -93,7 +115,9 @@ async fn retained_capsule_owner_source_deletion_and_tamper_gates_are_real() {
 	);
 	let mut changed_policy = session::Scope::current(OWNER).unwrap();
 	changed_policy.policy_sha256 = hash(b"changed exact policy");
-	assert!(session::load(&changed_policy, &params.session_id).await.is_err());
+	assert!(session::load(&changed_policy, &params.session_id)
+		.await
+		.is_err());
 	assert!(!state.join("weight-artifacts-v1").exists());
 	assert!(!state.join("weight-cohort-journal-v1").exists());
 }
@@ -122,7 +146,12 @@ fn fixed_descriptor_rejects_transpose_dtype_and_unverified_storage() {
 fn whole_capsule_extents_reject_overlap_gap_header_alias_and_trailing_bytes() {
 	let mut bytes = vec![0; 40];
 	bytes[..8].copy_from_slice(&16_u64.to_le_bytes());
-	let extents: Vec<_> = (0..4).map(|i| Extent { offset:24 + 4 * i,length:4 }).collect();
+	let extents: Vec<_> = (0..4)
+		.map(|i| Extent {
+			offset: 24 + 4 * i,
+			length: 4,
+		})
+		.collect();
 	check_extents(&bytes, &extents).unwrap();
 	for offset in [8, 27, 29] {
 		let mut wrong = extents.clone();
@@ -142,12 +171,24 @@ fn wire_cannot_supply_a_source_path_owner_write_plan_or_alternate_operation() {
 		"operation":{"kind":"shared_cosine_prepare"}
 	});
 	assert!(serde_json::from_value::<Params>(original.clone()).is_ok());
-	for field in ["path", "owner", "state_dir", "parent_sha256", "edits", "executable", "authority"] {
+	for field in [
+		"path",
+		"owner",
+		"state_dir",
+		"parent_sha256",
+		"edits",
+		"executable",
+		"authority",
+	] {
 		let mut wrong = original.clone();
 		wrong[field] = json!("forged");
 		assert!(serde_json::from_value::<Params>(wrong).is_err());
 	}
-	for operation in ["f32_roundtrip", "shared_cosine_roundtrip", "shared_cosine_compile"] {
+	for operation in [
+		"f32_roundtrip",
+		"shared_cosine_roundtrip",
+		"shared_cosine_compile",
+	] {
 		let mut wrong = original.clone();
 		wrong["operation"]["kind"] = json!(operation);
 		assert!(serde_json::from_value::<Params>(wrong).is_err());
