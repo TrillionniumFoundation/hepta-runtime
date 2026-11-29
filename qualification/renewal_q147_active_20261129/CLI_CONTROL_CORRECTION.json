@@ -1,0 +1,13 @@
+{
+  "schema": "hepta-q147-cli-control-correction-v1",
+  "prior_source_commit": "77ec42bfe35f4c34b9427584e9ebaaa1de35b62a",
+  "run_id": 46281461345,
+  "job_id": 141404395727,
+  "stage": "real binary admission controls",
+  "failure": "The first CLI fixture required the floating-point SVD solution to compare exactly equal to integer-valued analytical coordinates. That equality failed. The original eleven numerical KKT/oracle tests, locked check, Clippy and formatting all passed.",
+  "correction": "Replace that control's bit-equality assertion by an independent 1e-12 coordinate/stationarity comparison and the original 1e-10 raw feasibility threshold; require nonnegative multipliers and preserve the actual coordinates in the receipt. The solver and its stopping tolerances are unchanged.",
+  "scope": "The failing console assertion did not print the coordinate values; no exact value or failure magnitude is inferred.",
+  "real_checkpoints": 0,
+  "new_neural_forwards": 0,
+  "algorithm_changed": false
+}
