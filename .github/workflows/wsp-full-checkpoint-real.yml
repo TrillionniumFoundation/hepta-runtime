@@ -1,0 +1,97 @@
+name: WSP full checkpoint and F32 qualification
+on:
+  pull_request:
+    types: [opened]
+    branches: ['research/**']
+    paths:
+      - 'qualification/shared_cosine_full_checkpoint_20261129/*.py'
+      - 'qualification/shared_cosine_full_checkpoint_20261129/PROTOCOL.json'
+      - 'qualification/shared_cosine_compiler_20261129/src/checkpoint_writer*.rs'
+      - 'qualification/shared_cosine_compiler_20261129/src/bin/full_checkpoint_writer.rs'
+      - '.github/workflows/wsp-full-checkpoint-real.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wsp-full-checkpoint-real-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  fixed-three-checkpoints:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+      RUSTFLAGS: '-D warnings'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      CRATE: qualification/shared_cosine_compiler_20261129
+      STUDY: qualification/shared_cosine_full_checkpoint_20261129
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Bind unchanged compiler and exact source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+          git fetch --no-tags --depth=1 origin fd7177ec2c69701762023e7c48c89da0ced6e2d1
+          git diff --exit-code fd7177ec2c69701762023e7c48c89da0ced6e2d1 HEAD -- . ':!qualification/shared_cosine_full_checkpoint_20261129' ':!qualification/shared_cosine_compiler_20261129/src/checkpoint_writer.rs' ':!qualification/shared_cosine_compiler_20261129/src/checkpoint_writer_tests.rs' ':!qualification/shared_cosine_compiler_20261129/src/bin/full_checkpoint_writer.rs' ':!.github/workflows/wsp-full-checkpoint-controls.yml' ':!.github/workflows/wsp-full-checkpoint-real.yml'
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=json.loads((pathlib.Path(os.environ["STUDY"])/"PROTOCOL.json").read_text())
+          actual=hashlib.sha256((pathlib.Path(os.environ["CRATE"])/"Cargo.lock").read_bytes()).hexdigest()
+          if actual!=p["original_lock_sha256"]: raise SystemExit("Original compiler lock changed")
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("HEPTA_COMPILER_SOURCE_COMMIT="+os.environ["EXPECTED_HEAD_SHA"]+"\n")
+              f.write("HEPTA_COMPILER_LOCK_SHA256="+actual+"\n")
+          PY
+      - name: Fixed Rust and CPU framework
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          python3 -m venv "$RUNNER_TEMP/wsp-full-pt-venv"
+          "$RUNNER_TEMP/wsp-full-pt-venv/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
+          "$RUNNER_TEMP/wsp-full-pt-venv/bin/python" -m pip install --disable-pip-version-check torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/wsp-full-pt-venv/bin/python" -m py_compile "$STUDY/run.py" "$STUDY/validate.py"
+      - name: Check unchanged source and writer controls
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 fmt --manifest-path "$CRATE/Cargo.toml" --all -- --check
+          cargo +1.95.0 check --manifest-path "$CRATE/Cargo.toml" --locked --all-targets
+          cargo +1.95.0 clippy --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer -- -D warnings
+          cargo +1.95.0 test --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer
+          cargo +1.95.0 build --manifest-path "$CRATE/Cargo.toml" --locked --release --bins
+      - name: Execute the frozen full checkpoint qualification once
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/wsp-full-pt-venv/bin/python" -B "$STUDY/run.py" --compiler "$CRATE/target/release/hepta-shared-cosine-compiler" --writer "$CRATE/target/release/full_checkpoint_writer" --inputs "$RUNNER_TEMP/wsp-full-pt-inputs" --work "$RUNNER_TEMP/wsp-full-pt-work" --summary "$RUNNER_TEMP/wsp-full-pt-summary"
+      - name: Bind completed evidence including failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-full-pt-summary"
+          if root.is_dir():
+              files=[{"name":p.name,"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+                     for p in sorted(root.glob("*.json"))]
+              m={"source":os.environ["EXPECTED_HEAD_SHA"],"files":files,"raw_checkpoints_uploaded":False,
+                 "raw_arrays_uploaded":False,"production_promotion":False}
+              with (root/"MANIFEST.json").open("x") as f:
+                  json.dump(m,f,sort_keys=True,indent=2)
+                  f.write("\n")
+              print("FULL_CHECKPOINT_MANIFEST_JSON="+json.dumps(m,sort_keys=True))
+          else:
+              print("No real-input stage was reached.")
+          PY
+      - name: Retain aggregate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsp-full-checkpoint-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/wsp-full-pt-summary/*.json
+          if-no-files-found: warn
+          retention-days: 7
