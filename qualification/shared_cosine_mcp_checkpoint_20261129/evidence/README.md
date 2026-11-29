@@ -31,3 +31,8 @@ or production adoption is claimed here.
 
 Only bounded aggregate metadata and source identities are published. No new
 checkpoint, NPZ, candidate weight, raw MCP log or executable is included.
+
+FOUNDATION_FULL_CI.json records completed full exact-head and prospective-merge
+Runtime CI for #199 and #200. Both runs passed all steps. This closes their
+separate repository-wide gates; it does not replace pending full CI on the new
+complete-checkpoint or inspection branches.
