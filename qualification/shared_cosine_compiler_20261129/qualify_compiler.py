@@ -216,6 +216,8 @@ def main():
                 payload = read(native/f"candidate-{index}.f32")
                 if not exact_radius(parent_bytes, payload):
                     raise ValueError("native final F32 exact radius")
+                if digest(payload) != record["selection"]["candidates"][index]["candidate_sha256"]:
+                    raise ValueError("candidate record is not bound to the scored bytes")
                 c = np.frombuffer(payload, dtype="<f4").astype(np.float64).reshape(96, 256)
                 z = score(dev, t, c)
                 reference_dev_count += 1
@@ -237,6 +239,14 @@ def main():
                                         norms[i], i))
             if winner != record["selection"]["index"]:
                 raise ValueError("independent dev selection differs")
+            selected_bytes = read(native/"selected.f32")
+            chosen_bytes = read(native/f"candidate-{winner}.f32")
+            chosen_record = record["selection"]["candidates"][winner]
+            if (selected_bytes != chosen_bytes
+                    or digest(selected_bytes) != record["candidate_sha256"]
+                    or digest(selected_bytes) != chosen_record["candidate_sha256"]
+                    or not exact_radius(parent_bytes, selected_bytes)):
+                raise ValueError("actual selected bytes are not the admitted scored winner")
             native_scores = np.fromfile(native/"selected-dev.scores.f64", dtype="<f8").reshape(1147, 72)
             values["native_dev_metric_max_abs"] = float(metric_error)
             values["native_dev_score_max_abs"] = float(np.max(np.abs(native_scores-scores[winner])))

@@ -225,3 +225,7 @@ pub fn compile(data: &Data) -> Result<Compilation> {
 		evidence,
 	})
 }
+
+#[cfg(test)]
+#[path = "compiler_tests.rs"]
+mod tests;

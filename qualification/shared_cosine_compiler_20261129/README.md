@@ -8,7 +8,9 @@ PRs [189](https://github.com/TrillionniumFoundation/hepta-runtime/pull/189) and
 **The first bounded CI run compiled this crate, passed all eight analytic/kernel
 unit tests, and built a release executable.** Run 46265801244 failed only its
 format check; its exact formatter output and resolved lock are now committed.
-See CI_INITIAL_BUILD.json for the tested source and executable identities. The
+The corrected source at 11ddec5ebcf926447bbab66576ae30222a8eeace then passed
+check, all eight tests, release build and formatting in run 46266108134.
+See CI_GREEN_BUILD.json for its exact identities. The
 initial source publication preceded all of these checks after the local executor
 became unavailable. This compiler has not yet run on any of the three real sources. Real-source compiler parity,
 native new-candidate held transactions, and production integration remain pending.
@@ -120,8 +122,12 @@ cannot hide a compiler error behind an earlier formatting failure.
 
 New sibling unit tests cover an independent analytic ball solution, an interior
 solution/non-SPD refusal, a known full-size diagonal SVD, and two-sided finite
-differences with a one-gradient/sixteen-JVP budget. These are numerical unit tests,
-not substitutes for the original checkpoint experiment.
+differences with a one-gradient/sixteen-JVP budget. A further public synthetic
+full-shape case exercises the complete compiler, requires an actual selected
+edit, and compares its stored-F32 dev output with an independent factor-space
+forward. It contains no original model or cache. These numerical unit/integration
+tests do not substitute for the original checkpoint experiment. The exact local
+optimality argument and its limits are in MATHEMATICAL_CONTRACT.md.
 
 ## Intended real-source invocation
 
