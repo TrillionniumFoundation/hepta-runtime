@@ -19,7 +19,12 @@ impl<'a> Prepared<'a> {
 		input.validate()?;
 		let metric = multiply(&input.weights, &input.weights.transpose(), deadline)?;
 		let context = Context::new(input, &metric, deadline)?;
-		Ok(Self { context, deadline, gradients: 0, jvps: 0 })
+		Ok(Self {
+			context,
+			deadline,
+			gradients: 0,
+			jvps: 0,
+		})
 	}
 	pub fn probabilities(&self) -> &Matrix {
 		&self.context.probabilities
@@ -31,7 +36,11 @@ impl<'a> Prepared<'a> {
 	pub fn target_ce_gradient(&mut self, boundary: usize) -> Result<Matrix> {
 		check(self.deadline)?;
 		let input = self.context.input;
-		let count = input.labels.iter().filter(|label| **label < boundary).count();
+		let count = input
+			.labels
+			.iter()
+			.filter(|label| **label < boundary)
+			.count();
 		if self.gradients != 0 || count == 0 || count == input.labels.len() {
 			return Err("one nonempty target/protected gradient partition is required".into());
 		}
@@ -42,7 +51,8 @@ impl<'a> Prepared<'a> {
 				for j in 0..input.text.rows {
 					let k = i * input.text.rows + j;
 					cotangent.values[k] = (self.context.probabilities.values[k]
-						- if j == *label { 1.0 } else { 0.0 }) / count as f64;
+						- if j == *label { 1.0 } else { 0.0 })
+						/ count as f64;
 				}
 			}
 		}
@@ -52,8 +62,11 @@ impl<'a> Prepared<'a> {
 	pub fn weight_jvp(&mut self, direction: &Matrix) -> Result<Matrix> {
 		check(self.deadline)?;
 		let weights = &self.context.input.weights;
-		if self.jvps >= 16 || direction.rows != weights.rows || direction.cols != weights.cols
-			|| direction.rows.checked_mul(direction.cols) != Some(direction.values.len()) {
+		if self.jvps >= 16
+			|| direction.rows != weights.rows
+			|| direction.cols != weights.cols
+			|| direction.rows.checked_mul(direction.cols) != Some(direction.values.len())
+		{
 			return Err("sixteen exact fixed-shape JVP budget exceeded".into());
 		}
 		direction.finite()?;
@@ -62,7 +75,8 @@ impl<'a> Prepared<'a> {
 		let mut metric_direction = product.clone();
 		for i in 0..product.rows {
 			for j in 0..product.cols {
-				metric_direction.values[i * product.cols + j] += product.values[j * product.cols + i];
+				metric_direction.values[i * product.cols + j] +=
+					product.values[j * product.cols + i];
 			}
 		}
 		self.context.jvp(&metric_direction, self.deadline)

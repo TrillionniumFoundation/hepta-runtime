@@ -5,10 +5,12 @@ missing after the real-checkpoint scoring, source admission, and rollback work i
 PRs [189](https://github.com/TrillionniumFoundation/hepta-runtime/pull/189) and
 [190](https://github.com/TrillionniumFoundation/hepta-runtime/pull/190).
 
-**At initial publication, this new compiler has not been built or executed.**
-The local executor became unavailable after dependency fetch and before a build.
-The bounded GitHub workflow is intended to obtain compile/unit evidence; its
-definition is not evidence that it ran or passed. Real-source compiler parity,
+**The first bounded CI run compiled this crate, passed all eight analytic/kernel
+unit tests, and built a release executable.** Run 46265801244 failed only its
+format check; its exact formatter output and resolved lock are now committed.
+See CI_INITIAL_BUILD.json for the tested source and executable identities. The
+initial source publication preceded all of these checks after the local executor
+became unavailable. This compiler has not yet run on any of the three real sources. Real-source compiler parity,
 native new-candidate held transactions, and production integration remain pending.
 Previously qualified binaries and receipts retain their original hashes; adding
 these source files does not requalify those binaries or their new dependencies.
@@ -102,11 +104,12 @@ and it is not a crash-atomic production model publisher.
 The crate is outside the runtime workspace. It adds no root Cargo dependency and
 does not change persistent runtime journal identity through the root manifest.
 It uses exact direct versions of nalgebra 0.34.1, flate2 1.1.10 and serde_json
-1.0.151. A complete new Cargo.lock was generated on the unavailable executor but
-could not be recovered at initial publication. The bounded CI job records its
-resolved lock before using --locked for every build and test. That CI resolution
-must be recovered and committed before real-source qualification is called a
-locked reproducible build.
+1.0.151. The original Cargo.lock generated on the unavailable executor was unrecoverable.
+The first bounded CI run resolved and recorded its own lock before using --locked
+for every build and test. That exact 13,466-byte lock is now committed with SHA-256
+3dc33dbe4831dbf729cae394baa46ee900afc3927023ff9c19fba3e8688cbc98.
+New builds use that committed resolution. The earlier pre-outage resolution is
+not assumed to match it.
 
 The CI job has read-only repository permission, no credentials, no data upload,
 a ten-minute ceiling, exact source checkout, and Rust 1.95.0. It checks the
@@ -155,10 +158,10 @@ qualification; tolerances must not be relaxed after looking at the result.
 The driver deliberately does not load held.npz. After all new candidates are
 sealed, the already qualified source-adapter and transaction can independently
 evaluate their actual F32 bytes under the unchanged held gate and always restore
-the parent. Exact candidate identity may permit reuse of an already sealed
-matching transaction; any such reuse must check source, function, candidate,
-binary and receipt hashes and be declared explicitly. Different bytes need their
-own bounded transaction and must not borrow the earlier quality result.
+the parent. Each new compilation seal needs its own bounded source-admission and transaction
+receipt. An older mathematically identical candidate can provide historical
+comparison evidence, but it does not authenticate this compiler's new selection
+capsule or authorize copying an old transaction completion claim.
 
 ## Remaining integration work
 

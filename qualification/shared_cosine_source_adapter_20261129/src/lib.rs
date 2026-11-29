@@ -99,9 +99,12 @@ pub fn original_head(checkpoint: &[u8]) -> Result<(u32, Vec<u8>)> {
 		return Err("original checkpoint exceeds fixed extent".into());
 	}
 	let actual = sha256(checkpoint);
-	let profile = profile::PARENTS.iter().find(|p| p.checkpoint_sha256 == actual)
+	let profile = profile::PARENTS
+		.iter()
+		.find(|p| p.checkpoint_sha256 == actual)
 		.ok_or("checkpoint is not one of the three authenticated original parents")?;
-	let storage = checkpoint.get(2_493_568..2_493_568 + WEIGHT_BYTES)
+	let storage = checkpoint
+		.get(2_493_568..2_493_568 + WEIGHT_BYTES)
 		.ok_or("authenticated original tensor range differs")?;
 	hash_bytes(storage, profile.storage_sha256)?;
 	let mut head = vec![0; WEIGHT_BYTES];
