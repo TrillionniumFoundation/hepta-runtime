@@ -19,6 +19,7 @@ def execute(command, directory, name, limits):
         resource.setrlimit(resource.RLIMIT_AS, (limits["address_space_bytes"],) * 2)
         resource.setrlimit(resource.RLIMIT_CPU, (limits["cpu_soft"], limits["cpu_hard"]))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_size_bytes"],) * 2)
         os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
     try:
         save(directory/(name+"_CLAIM.json"), dict(limits=limits, retry=False))

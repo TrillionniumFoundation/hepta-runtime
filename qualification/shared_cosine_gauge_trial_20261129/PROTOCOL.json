@@ -11,7 +11,6 @@
     "horizontal",
     "scale_free"
   ],
-  "worker_source_commit": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
   "worker_source_files": {
     "gauge/worker.rs": "7ceff9118d412b8c0eabe41f41e504b5e57ce7c2a1b987d34f1858edcb7d65b0",
     "gauge/io.rs": "c442c7d8b474e0fef1e95f2a4cbc28a67bcaa449577bb6dcb4250f4192b9314b",
@@ -29,9 +28,11 @@
   },
   "driver_sources": {
     "contract.py": "de7eb6b629a5b3d78d14527877e162ecdd69c63de8c30e20cba0e6df0443aa82",
-    "process.py": "148f1328a996a1b03322aa1f7ba2636dea1982d2025256c4428767b9d4736573",
-    "bindings.py": "4c3b6fff690e1dcf03b4ca416d22306605b30018f668ea0e37dee3f0871674e3",
-    "evaluate.py": "07cc6585b6fbbbb4d6873898f41821016a34e833a3c12a9fc0c7c268a7e8f570"
+    "process.py": "812d196f20aef081e0f785e2bcb18b91fd62b6af020ff5aeee8d0cad1141da88",
+    "bindings.py": "8cedf36255d7ca4457694f9924b1f26d2b63a6a766ac7a0a915d4f3b1ca1e869",
+    "evaluate.py": "5352356f6a4bcc2bd6638ca88a8d7db97da7ce120d4bbadade6aefeb9f5c341b",
+    "run.py": "0cfd8302ff06c7d06b6532fc03f8795549da9bf711d3bef815f76470f173532f",
+    "ledger.py": "91c93a40f8e4c2f7e4f0eeea71567f912eeb5ecf3f4b64a6029b3eded2d74ed8"
   },
   "reused_local_sources": {
     "shared_cosine_real_source_20261129/common.py": "91bde244262d12ee24d500143323a5672dfd23beca37566935922f13eff4b2f8",
@@ -83,13 +84,15 @@
       "cpu_soft": 120,
       "cpu_hard": 125,
       "wall": 140,
-      "address_space_bytes": 2147483648
+      "address_space_bytes": 2147483648,
+      "file_size_bytes": 33554432
     },
     "framework": {
       "cpu_soft": 100,
       "cpu_hard": 110,
       "wall": 120,
-      "address_space_bytes": 4294967296
+      "address_space_bytes": 4294967296,
+      "file_size_bytes": 33554432
     }
   },
   "sequence": [
@@ -125,5 +128,17 @@
   "comparison_scope": "Three fixed previously seen checkpoints and held caches; no fresh confirmation. The new raw keys target classes0-35 and old keys retained36-71 are already trained labels, not newly installed unseen classes. BP is the original frozen historical128-step arm, zero new BP.",
   "public_outputs": "Only bounded scalar/hash/protocol/process aggregates. No checkpoint, selected head, feature cache, scores, private logs, or ELF.",
   "production_promotions": 0,
-  "fresh_confirmation_changes": 0
+  "fresh_confirmation_changes": 0,
+  "worker_source_reference": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+  "worker_identity_scope": "worker_source_reference is the immutable per-file source retrieval ref, not necessarily the combined experiment build commit. Authenticate embedded source_files and actual ELF; record the current execution source and embedded build claims separately.",
+  "worker_upper_bounds": {
+    "train_score_contexts": 1,
+    "target_ce_gradients": 1,
+    "exact_two_sided_jvps": 16,
+    "svd": 1,
+    "symmetric_eigensolves": 6,
+    "lyapunov_direction_solves": 32,
+    "dev_score_contexts": 12
+  },
+  "prior_draft_protocol_sha256": "1518f0980666de213e6cc3c4b96c965ca899c235b9e868bcc69b5e02df8e9bd5"
 }

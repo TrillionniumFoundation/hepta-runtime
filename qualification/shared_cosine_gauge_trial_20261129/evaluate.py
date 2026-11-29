@@ -16,7 +16,7 @@ def run(args):
     work=dict(framework_loads_started=0,framework_loads_completed=0,
         f32_head_contexts_started=0,f32_head_contexts_completed=0,
         f64_head_contexts_started=0,f64_head_contexts_completed=0,
-        f32_head_rows_started=0,f64_head_rows_started=0,exact_radius_checks=0)
+        f32_head_rows_started=0,f64_head_rows_started=0,exact_radius_checks=0,exact_radius_started=0)
     directory=args.work if args.stage=="preflight" else args.work/str(args.seed)
     ledger=directory/(args.stage+"_CALLS.jsonl")
     with ledger.open("xb") as stream:
@@ -66,9 +66,11 @@ def run(args):
                 payloads={"KEEP":parent_bytes,**{a:read(native/(a+".f32")) for a in ARMS}}
                 decisions={}
                 for arm in ARMS:
-                    if not qc.exact_radius(parent_bytes,payloads[arm]):
-                        raise ValueError("independent final F32 radius")
+                    work["exact_radius_started"]+=1
+                    admitted=qc.exact_radius(parent_bytes,payloads[arm])
                     work["exact_radius_checks"]+=1
+                    if not admitted:
+                        raise ValueError("independent final F32 radius")
                     decisions[arm]=replay(report["arms"][arm],sha(payloads[arm]),sha(parent_bytes))
                     actual_norm=float(np.linalg.norm(np.frombuffer(payloads[arm],dtype="<f4").astype(np.float64)
                         -np.frombuffer(parent_bytes,dtype="<f4").astype(np.float64)))
