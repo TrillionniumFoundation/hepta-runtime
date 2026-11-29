@@ -1,0 +1,129 @@
+{
+  "schema": "hepta.shared-gauge.paired-trial.protocol-v1",
+  "status": "DRAFT_NO_REAL_EXECUTION",
+  "seeds": [
+    137,
+    311,
+    557
+  ],
+  "arms": [
+    "original",
+    "horizontal",
+    "scale_free"
+  ],
+  "worker_source_commit": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+  "worker_source_files": {
+    "gauge/worker.rs": "7ceff9118d412b8c0eabe41f41e504b5e57ce7c2a1b987d34f1858edcb7d65b0",
+    "gauge/io.rs": "c442c7d8b474e0fef1e95f2a4cbc28a67bcaa449577bb6dcb4250f4192b9314b",
+    "gauge/lib.rs": "1ee8623c1b53f6099f17c133b8ba433d260c66c3c34ff3c61b8ac3d6732a34a2",
+    "gauge/Cargo.toml": "e7668a92d3e78e7d33037ffdc4e4992e6942d4042625e432705310ca9d6ef8d6",
+    "gauge/Cargo.lock": "f94fb8bc9579f686ae601a28c669eace9829ddf6ddd4e4de22ea95d1bb3758ba",
+    "compiler/compiler.rs": "74907ba8644c6b0037aeec020042c3db511af3f0172c5325c1b76550b83c92d9",
+    "compiler/source.rs": "fb611b5eb9a96394c309cbc29651fc839e213f5386454ef51d12cfa85d7da9a4",
+    "compiler/solver.rs": "811d5d4019591cdd62ece367263f46ef149ae91de0c6d3d9abd5b7e8b1d31eab",
+    "compiler/selection.rs": "0105fdda38912960462c362f0d64016292b0db5b184455e78cc87fa999dd4594",
+    "metric/metric.rs": "43215aaa46c41107305efbfc0c0a8f10badad7f03d07fbedf7ac61dc8efbfd5a",
+    "metric/differential.rs": "3ea1f05b1fb58addba96d3cf577b5fd1aa14c08c6dab308d2a584baae9b66882",
+    "source_adapter/lib.rs": "10386225c9a152cd4fd44baf655ded05a150f22c1218dbcb743af4320c2eacb4",
+    "source_adapter/profile.rs": "c54cf8d25d71aad5482053e40d4df4d0ef6c0ca6ac49e40fe9efcf780bf2edad"
+  },
+  "driver_sources": {
+    "contract.py": "de7eb6b629a5b3d78d14527877e162ecdd69c63de8c30e20cba0e6df0443aa82",
+    "process.py": "148f1328a996a1b03322aa1f7ba2636dea1982d2025256c4428767b9d4736573",
+    "bindings.py": "4c3b6fff690e1dcf03b4ca416d22306605b30018f668ea0e37dee3f0871674e3",
+    "evaluate.py": "07cc6585b6fbbbb4d6873898f41821016a34e833a3c12a9fc0c7c268a7e8f570"
+  },
+  "reused_local_sources": {
+    "shared_cosine_real_source_20261129/common.py": "91bde244262d12ee24d500143323a5672dfd23beca37566935922f13eff4b2f8",
+    "shared_cosine_real_source_20261129/PROTOCOL.json": "311323e1f8d31f9db09cb35b5240dad627035082ac29bd803635b44648f88423",
+    "shared_cosine_full_checkpoint_20261129/validate.py": "8cb4c9ec6eefbb6354750122112fdfdfcaba385b60b4e8a7fd0843b9e32cf383",
+    "shared_cosine_full_checkpoint_20261129/PROTOCOL.json": "b571bba66f7dd66331ce7b89f45e62b71332fea11a64c07bb87163eaacb7f756",
+    "shared_cosine_compiler_20261129/qualify_compiler.py": "1c7e4b6b45bda8e29af4ef0de88cefd46871962cb8600d9917d3b2c25403477e"
+  },
+  "original_head_sha256": {
+    "137": "4eb45c76de364257cebc17f1ef04c8f9614d76d8b45f3e64553548c4c0747a24",
+    "311": "37d9241390593989649c51b7e2ee69c0ac3e3755fa0fd43d8a33a349b9d9c6fc",
+    "557": "ab2d1d5b9ceffa7288699d3544877c31a7637e7cf3ef9b958bd0f75c6941ddc4"
+  },
+  "source_contract": "The byte-pinned original source-reader protocol retains the three public tar SHA/size/member pins and historical BP result/selection pins. No new source or artificial basis is allowed.",
+  "runtime": {
+    "numpy": "2.3.5",
+    "torch": "2.6.0+cpu",
+    "rust": "1.95.0",
+    "threads": 1,
+    "device": "cpu"
+  },
+  "single_thread_env": [
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS"
+  ],
+  "tolerance": {
+    "f32_score_max_abs": 0.0001,
+    "f32_mean_nll_max_abs": 0.00001,
+    "argmax_disagreements": 0,
+    "native_selected_metric_max_abs": 1e-9,
+    "represented_selected_norm_abs": 1e-10
+  },
+  "gates": {
+    "target_nll_decrease": 0.1,
+    "retained_nll_increase": 0.1,
+    "retained_top1_decrease": 0.02,
+    "comparison_roundoff": 1e-12,
+    "radius": "exact 25*sum(delta_F32_integer^2)<=sum(parent_F32_integer^2)",
+    "scales": [
+      0,
+      0.25,
+      0.5,
+      1
+    ]
+  },
+  "limits": {
+    "native": {
+      "cpu_soft": 120,
+      "cpu_hard": 125,
+      "wall": 140,
+      "address_space_bytes": 2147483648
+    },
+    "framework": {
+      "cpu_soft": 100,
+      "cpu_hard": 110,
+      "wall": 120,
+      "address_space_bytes": 4294967296
+    }
+  },
+  "sequence": [
+    "Authenticate protocol, all source pins and configured executable",
+    "Recover only the existing public source archives and historical BP metadata",
+    "Load all three original parents with torch.weights_only and bind cached W0 before any compiler",
+    "Run exactly one three-arm native worker per parent, retaining failures and abstentions",
+    "Require original arm exact previous selected SHA; independently check all nine final represented radii",
+    "Seal and fsync all three parents, nine selected payloads and three native results",
+    "Only then extract/decode seen held; score KEEP and each selected arm once per DEV/held per precision",
+    "Replay selection logic over native records and check actual selected DEV values; never rerun selection from held",
+    "Compare original frozen BP128 aggregate metrics with parent/function identity checks",
+    "Preserve all outcomes without adding/replacing any arm"
+  ],
+  "failure_policy": "Native original failure makes the parent FAIL and prevents the whole three-parent held phase. Explicit projected-arm abstention uses byte-identical parent, remains labelled abstained, and does not erase its completed or unresolved cost. No retries or replacement solver.",
+  "selection_scope": "Independent logic replay on native four-candidate records plus actual selected/KEEP DEV score validation; the other candidates are not independently rescored.",
+  "maximum_new_work": {
+    "native_parents": 3,
+    "train_score_contexts": 3,
+    "target_ce_gradients": 3,
+    "exact_two_sided_jvps": 48,
+    "svd": 3,
+    "symmetric_eigensolves": 18,
+    "lyapunov_direction_solves": 96,
+    "native_dev_score_contexts": 36,
+    "framework_parent_loads": 3,
+    "independent_f32_head_contexts": 24,
+    "independent_f64_head_contexts": 24,
+    "independent_selected_radius_checks": 18,
+    "new_optimizer_updates": 0,
+    "encoder_forwards": 0
+  },
+  "comparison_scope": "Three fixed previously seen checkpoints and held caches; no fresh confirmation. The new raw keys target classes0-35 and old keys retained36-71 are already trained labels, not newly installed unseen classes. BP is the original frozen historical128-step arm, zero new BP.",
+  "public_outputs": "Only bounded scalar/hash/protocol/process aggregates. No checkpoint, selected head, feature cache, scores, private logs, or ELF.",
+  "production_promotions": 0,
+  "fresh_confirmation_changes": 0
+}
