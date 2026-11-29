@@ -11,18 +11,25 @@ pub(super) fn apply() -> Result<(), String> {
 		(libc::RLIMIT_CORE, 0),
 		(libc::RLIMIT_FSIZE, 0),
 	] {
-		let mut previous = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+		let mut previous = libc::rlimit {
+			rlim_cur: 0,
+			rlim_max: 0,
+		};
 		if unsafe { libc::getrlimit(kind, &mut previous) } != 0 {
 			return Err(std::io::Error::last_os_error().to_string());
 		}
 		let bounded = allowed.min(previous.rlim_cur).min(previous.rlim_max);
-		let value = libc::rlimit { rlim_cur: bounded, rlim_max: bounded };
+		let value = libc::rlimit {
+			rlim_cur: bounded,
+			rlim_max: bounded,
+		};
 		if unsafe { libc::setrlimit(kind, &value) } != 0 {
 			return Err(std::io::Error::last_os_error().to_string());
 		}
 	}
 	let parent = unsafe { libc::getppid() };
-	if parent == 1 || unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) } != 0
+	if parent == 1
+		|| unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) } != 0
 		|| unsafe { libc::getppid() } != parent
 	{
 		return Err("compiler worker requires its original live controller".into());

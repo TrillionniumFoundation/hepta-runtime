@@ -29,7 +29,10 @@ fn public_unpinned_parent_is_rejected_before_compilation() {
 	let parent = vec![0; PARENT_BYTES];
 	let bytes = encode_request(&parent, b"unit", &"b".repeat(64)).unwrap();
 	let error = compile_frame(&bytes).unwrap_err();
-	assert!(error.contains("original") || error.contains("fixed"), "{error}");
+	assert!(
+		error.contains("original") || error.contains("fixed"),
+		"{error}"
+	);
 }
 
 #[test]
