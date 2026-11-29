@@ -94,7 +94,10 @@ fn main() -> Result<()> {
 	let request: complete_graph::GraphParams = serde_json::from_str(&input)?;
 	let graph = complete_graph::generate_until(&request, deadline)?;
 	let envelope = exact_envelope::evaluate_until(&graph, deadline)?;
-	ensure!(Instant::now() < deadline, "private probe encoding admission");
+	ensure!(
+		Instant::now() < deadline,
+		"private probe encoding admission"
+	);
 	let response = Response {
 		schema: "hepta.renewal.private-native-graph-probe.v1",
 		graph,

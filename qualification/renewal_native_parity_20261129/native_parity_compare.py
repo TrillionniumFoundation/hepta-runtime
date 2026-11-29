@@ -170,7 +170,7 @@ def compare(graph, hidden, scores, profile, policy_values, response, work, budge
         checks = {
             "legal": list(graph["masks"][i]) == node["legal"],
             "positive_edges": expected_edges == actual_edges,
-            "fixed_terminal": node["fixed_terminal_action"] == max(TERMINAL, key=lambda a: (scores[i][a], -a)),
+            "fixed_terminal": node["fixed_terminal_action"] == max((a for a in TERMINAL if graph["masks"][i][a]), key=lambda a: (scores[i][a], -a)),
             "policy_action": node["policy_action"] == first_argmax(scores[i], graph["masks"][i]),
             "exact_upper": dyadic(value["upper_value"]) == profile["values"][i],
             "exact_current": dyadic(value["current_policy_value"]) == policy_values[i],

@@ -138,8 +138,9 @@ def native_once(executable, request, directory, claim, wall_seconds=45):
         except OSError:
             errors.append("pidfd_open failed; owned-unreaped direct wait fallback")
         while time.monotonic()-started < wall_seconds:
-            got, status, usage = os.wait4(pid, os.WNOHANG)
+            got, observed_status, observed_usage = os.wait4(pid, os.WNOHANG)
             if got == pid:
+                status, usage = observed_status, observed_usage
                 reaped = cleanup_certain = True
                 break
             if pidfd is not None:
@@ -167,8 +168,9 @@ def native_once(executable, request, directory, claim, wall_seconds=45):
                     pass  # A known exit still requires the original wait4 receipt.
                 end = time.monotonic() + 5
                 while time.monotonic() < end:
-                    got, status, usage = os.wait4(pid, os.WNOHANG)
+                    got, observed_status, observed_usage = os.wait4(pid, os.WNOHANG)
                     if got == pid:
+                        status, usage = observed_status, observed_usage
                         reaped = cleanup_certain = True
                         break
                     select.select([], [], [], 0.025)
@@ -198,7 +200,9 @@ def native_once(executable, request, directory, claim, wall_seconds=45):
     record = dict(schema="hepta.renewal.native-private-child.v1", pid=pid,
         complete=complete, child_reaped=reaped, cleanup_certain=cleanup_certain,
         timed_out=timed_out, exit_code=exit_code, child_signal=child_signal,
-        waited_child_cpu_seconds=None if usage is None else usage.ru_utime+usage.ru_stime,
+        waited_child_cpu_seconds=None if not reaped or usage is None else usage.ru_utime+usage.ru_stime,
+        terminal_wait4_received=reaped,
+        cpu_scope="Only terminal wait4 for this child; missing receipt means UNKNOWN, not zero",
         wall_seconds_before_receipt=time.monotonic()-started, errors=errors,
         native_work_on_failure="UNKNOWN unless an authenticated complete response exists",
         request=request_pin, model_writes=0, production_promotions=0)

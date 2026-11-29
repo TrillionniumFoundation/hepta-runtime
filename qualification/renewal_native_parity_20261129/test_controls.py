@@ -128,23 +128,36 @@ class OwnedChildControls(unittest.TestCase):
 
     def test_lost_wait_ack_and_missing_pidfd_never_send_numeric_signal(self):
         actual_wait=os.wait4
-        reaped=[]
-        def lost_ack(pid, flags):
-            got,status,usage=actual_wait(pid,0)
-            reaped.append((got,status,usage.ru_utime+usage.ru_stime))
-            raise ChildProcessError("injected lost real wait4 acknowledgement")
+        reaped=[]; polls=[]
         with tempfile.TemporaryDirectory() as root:
+            release=Path(root)/"release"
+            child=Path(root)/"controlled-child"
+            child.write_text("#!"+sys.executable+"\nfrom pathlib import Path\nimport select\n"
+                +"while not Path("+repr(str(release))+").exists(): select.select([],[],[],.005)\n")
+            child.chmod(0o700)
+            def lost_ack(pid, flags):
+                if not polls:
+                    got,status,usage=actual_wait(pid,os.WNOHANG)
+                    self.assertEqual(got,0)  # Child cannot exit until this owner releases it.
+                    polls.append(got);release.write_text("go")
+                    return got,status,usage
+                got,status,usage=actual_wait(pid,0)
+                reaped.append((got,status,usage.ru_utime+usage.ru_stime))
+                raise ChildProcessError("injected lost real wait4 acknowledgement after a live poll")
             with mock.patch.object(os,"pidfd_open",side_effect=OSError("injected")), \
                  mock.patch.object(os,"wait4",side_effect=lost_ack), \
                  mock.patch.object(os,"kill",side_effect=AssertionError("must not signal reused PID")) as kill:
-                result=owned.native_once(Path("/bin/true"),{},Path(root)/"attempt",dict(control=True),wall_seconds=1)
+                result=owned.native_once(child,{},Path(root)/"attempt",dict(control=True),wall_seconds=1)
+            self.assertEqual(polls,[0])
             self.assertEqual(len(reaped),1)
             self.assertEqual(kill.call_count,0)
             self.assertFalse(result["cleanup_certain"])
             self.assertFalse(result["child_reaped"])
             self.assertFalse(result["complete"])
             self.assertIsNone(result["waited_child_cpu_seconds"])
-            print("PARITY_CHILD_CONTROL "+json.dumps(dict(result,independent_control_reaped=reaped),sort_keys=True))
+            print("PARITY_CHILD_CONTROL "+json.dumps(dict(result,
+                independent_control_reaped=reaped,real_live_poll_observed=True),sort_keys=True))
+
 
 
 if __name__=="__main__":
