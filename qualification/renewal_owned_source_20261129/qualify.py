@@ -18,6 +18,7 @@ PATHS=(
     "src/mcp/rea_model_session_renewal_capsule_tests.rs",
     "src/mcp/rea_model_session_weight.rs",
     "src/mcp/rea_model_session_weight_tests.rs",
+    "src/mcp/server.rs",
     "qualification/renewal_owned_source_20261129/qualify.py",
     ".github/workflows/wsp-renewal-owned-source.yml")
 def save(name,value):

@@ -28,7 +28,11 @@ use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_config};
 mod capsule;
 
 const MAX_CAPSULE_BYTES: u64 = 1024 * 1024;
-const MEMBERS: [&str; 3] = ["original_protocol_json", "checkpoint_gz", "selected_graph_gz"];
+const MEMBERS: [&str; 3] = [
+	"original_protocol_json",
+	"checkpoint_gz",
+	"selected_graph_gz",
+];
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 pub enum FixedProfile {
@@ -65,11 +69,13 @@ fn member_extent(name: &str, row: &Value, total: usize) -> Result<Extent> {
 	let accepted = match name {
 		"original_protocol_json" => length == capsule::ORIGINAL_PROTOCOL_BYTES,
 		"checkpoint_gz" => (170_000..=180_000).contains(&length),
-		"selected_graph_gz" => (1..=128*1024).contains(&length),
+		"selected_graph_gz" => (1..=128 * 1024).contains(&length),
 		_ => false,
 	};
 	ensure!(
-		accepted && row["name"] == name && row["dtype"] == "U8"
+		accepted
+			&& row["name"] == name
+			&& row["dtype"] == "U8"
 			&& row["shape"] == json!([length.to_string()])
 			&& row["storage_length_verified"] == true
 			&& offset.checked_add(length).is_some_and(|end| end <= total),
@@ -79,14 +85,22 @@ fn member_extent(name: &str, row: &Value, total: usize) -> Result<Extent> {
 }
 
 fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
-	ensure!(bytes.len() >= 8 && extents.len() == 3, "fixed Renewal capsule directory");
+	ensure!(
+		bytes.len() >= 8 && extents.len() == 3,
+		"fixed Renewal capsule directory"
+	);
 	let header = usize::try_from(u64::from_le_bytes(bytes[..8].try_into()?))?;
-	ensure!((1..=16*1024).contains(&header), "fixed Renewal capsule header cap");
+	ensure!(
+		(1..=16 * 1024).contains(&header),
+		"fixed Renewal capsule header cap"
+	);
 	let start = 8usize.checked_add(header).context("header overflow")?;
 	let directory = crate::mcp::rea_evidence::parse_unique_json(
 		bytes.get(8..start).context("source header bounds")?,
 	)?;
-	let entries = directory.as_object().context("fixed source header object")?;
+	let entries = directory
+		.as_object()
+		.context("fixed source header object")?;
 	ensure!(
 		entries.len() == 3 && MEMBERS.iter().all(|name| entries.contains_key(*name)),
 		"fixed Renewal capsule accepts exactly three original U8 members and no metadata"
@@ -95,10 +109,18 @@ fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
 	ordered.sort_by_key(|extent| extent.offset);
 	let mut cursor = start;
 	for extent in ordered {
-		ensure!(extent.offset == cursor, "Renewal capsule overlap, gap or header alias");
-		cursor = cursor.checked_add(extent.length).context("source extent overflow")?;
+		ensure!(
+			extent.offset == cursor,
+			"Renewal capsule overlap, gap or header alias"
+		);
+		cursor = cursor
+			.checked_add(extent.length)
+			.context("source extent overflow")?;
 	}
-	ensure!(cursor == bytes.len(), "Renewal capsule unindexed or missing bytes");
+	ensure!(
+		cursor == bytes.len(),
+		"Renewal capsule unindexed or missing bytes"
+	);
 	Ok(())
 }
 
@@ -109,13 +131,17 @@ struct Source {
 }
 
 async fn admit(params: &Params, owner: &str) -> Result<Source> {
-	ensure!(weight_config::valid_sha256(&params.capsule_sha256), "complete source capsule SHA required");
+	ensure!(
+		weight_config::valid_sha256(&params.capsule_sha256),
+		"complete source capsule SHA required"
+	);
 	let scope = super::super::Scope::current(owner)?;
 	let (directory, saved) = super::super::load(&scope, &params.session_id).await?;
 	ensure!(
 		saved.source_sha256 == params.capsule_sha256
 			&& (8..=MAX_CAPSULE_BYTES).contains(&saved.byte_length)
-			&& saved.tensor_count == 3 && saved.metadata_count == 0
+			&& saved.tensor_count == 3
+			&& saved.metadata_count == 0
 			&& saved.summary["format"] == "safetensors",
 		"fixed Renewal original-source capsule binding differs"
 	);
@@ -131,15 +157,22 @@ async fn admit(params: &Params, owner: &str) -> Result<Source> {
 	snapshot.read_exact(&mut bytes).await?;
 	#[cfg(unix)]
 	crate::mcp::rea_files::ensure_unchanged(&before, &snapshot.metadata().await?)?;
-	ensure!(hash(&bytes) == saved.source_sha256, "retained Renewal capsule SHA differs");
+	ensure!(
+		hash(&bytes) == saved.source_sha256,
+		"retained Renewal capsule SHA differs"
+	);
 	check_extents(&bytes, &extents)?;
 	let part = |index: usize| -> Result<&[u8]> {
 		let extent = &extents[index];
-		bytes.get(extent.offset..extent.offset+extent.length).context("source member bounds")
+		bytes
+			.get(extent.offset..extent.offset + extent.length)
+			.context("source member bounds")
 	};
 	let authenticated = capsule::authenticate(part(0)?, part(1)?, part(2)?)?;
 	let source = Source {
-		authenticated, owner_sha256:saved.owner_sha256,policy_sha256:saved.policy_sha256,
+		authenticated,
+		owner_sha256: saved.owner_sha256,
+		policy_sha256: saved.policy_sha256,
 	};
 	revalidate(params, owner, &source).await?;
 	Ok(source)
@@ -149,7 +182,8 @@ async fn revalidate(params: &Params, owner: &str, source: &Source) -> Result<()>
 	let current = super::super::Scope::current(owner)?;
 	let (_, saved) = super::super::load(&current, &params.session_id).await?;
 	ensure!(
-		saved.owner_sha256 == source.owner_sha256 && saved.policy_sha256 == source.policy_sha256
+		saved.owner_sha256 == source.owner_sha256
+			&& saved.policy_sha256 == source.policy_sha256
 			&& saved.source_sha256 == params.capsule_sha256,
 		"Renewal source owner, policy or immutable snapshot changed"
 	);
@@ -218,15 +252,29 @@ async fn inspect(params: &Params, owner: &str, credential_bound: bool) -> Result
 	Ok(report)
 }
 
-pub(super) async fn run(params: Params, owner: &str, credential_bound: bool, admission: AdmissionPermit) -> Result<String> {
+pub(super) async fn run(
+	params: Params,
+	owner: &str,
+	credential_bound: bool,
+	admission: AdmissionPermit,
+) -> Result<String> {
 	serde_json::to_writer(&mut super::BoundedRequest(0), &params)?;
 	let _admission = admission;
 	let Operation::Inspect {} = &params.operation;
-	let report = tokio::time::timeout(Duration::from_secs(60), inspect(&params, owner, credential_bound))
-		.await.context("Renewal original-source inspection deadline; no model execution or effect requested")??;
+	let report = tokio::time::timeout(
+		Duration::from_secs(60),
+		inspect(&params, owner, credential_bound),
+	)
+	.await
+	.context(
+		"Renewal original-source inspection deadline; no model execution or effect requested",
+	)??;
 	let text = serde_json::to_string(&report)?;
 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
-	ensure!(serde_json::to_vec(&wire)?.len() <= 60*1024, "Renewal inspection wire cap");
+	ensure!(
+		serde_json::to_vec(&wire)?.len() <= 60 * 1024,
+		"Renewal inspection wire cap"
+	);
 	Ok(text)
 }
 
