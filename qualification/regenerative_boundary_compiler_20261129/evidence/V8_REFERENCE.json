@@ -1,0 +1,118 @@
+{
+  "schema": "hepta.affine-boundary.v8-reference.v1",
+  "execution": "V8 code-mode numeric reference; Rust not yet compiled",
+  "fixtures": [
+    {
+      "name": "task_0",
+      "parameters": [
+        -0.15,
+        0.35,
+        0.2,
+        1,
+        0.25,
+        1,
+        0.4,
+        0.3
+      ],
+      "expected_boundary": 0.546649206678534,
+      "expected_reset_value": 2.6288942060276095
+    },
+    {
+      "name": "task_1",
+      "parameters": [
+        -0.4,
+        0.6,
+        0.35,
+        1.2,
+        0.4,
+        0.7,
+        0.3,
+        0.5
+      ],
+      "expected_boundary": 0.14857937414030664,
+      "expected_reset_value": 0.725914208368853
+    },
+    {
+      "name": "task_2",
+      "parameters": [
+        0.1,
+        0.25,
+        0.15,
+        0.8,
+        0.1,
+        1.3,
+        0.2,
+        0.15
+      ],
+      "expected_boundary": 0.651849185314199,
+      "expected_reset_value": 12.438448973429733
+    }
+  ],
+  "results": [
+    {
+      "name": "task_0",
+      "boundary": 0.546649206678534,
+      "reset_value": 2.6288942060276104,
+      "boundary_error": 0,
+      "reset_value_error": 8.881784197001252e-16,
+      "residual": 1.6653345369377348e-16,
+      "root_bracket": [
+        0.5466492066785339,
+        0.546649206678534
+      ],
+      "evaluations": 59,
+      "derivative_lower_bound": 0.24430864922976223,
+      "numerical_root_error_estimate": 6.816518949239313e-16,
+      "max_active_ode_residual": 2.3314683517128287e-15,
+      "min_obstacle_gap": 0,
+      "max_stop_residual": -0.2934870978560471,
+      "analytic_stop_residual": -0.2934870978560469,
+      "bisection_evaluations": 56
+    },
+    {
+      "name": "task_1",
+      "boundary": 0.14857937414030653,
+      "reset_value": 0.725914208368853,
+      "boundary_error": 1.1102230246251565e-16,
+      "reset_value_error": 0,
+      "residual": 0,
+      "root_bracket": [
+        0.14857937414030653,
+        0.14857937414030653
+      ],
+      "evaluations": 59,
+      "derivative_lower_bound": 0.26140034396836126,
+      "numerical_root_error_estimate": 0,
+      "max_active_ode_residual": 1.0547118733938987e-15,
+      "min_obstacle_gap": -2.220446049250313e-16,
+      "max_stop_residual": -0.24187226143524887,
+      "analytic_stop_residual": -0.24187226143524843,
+      "bisection_evaluations": 56
+    },
+    {
+      "name": "task_2",
+      "boundary": 0.651849185314199,
+      "reset_value": 12.43844897342973,
+      "boundary_error": 0,
+      "reset_value_error": 1.7763568394002505e-15,
+      "residual": 1.942890293094024e-16,
+      "root_bracket": [
+        0.6518491853141989,
+        0.651849185314199
+      ],
+      "evaluations": 59,
+      "derivative_lower_bound": 0.13271128752278136,
+      "numerical_root_error_estimate": 1.46399777242799e-15,
+      "max_active_ode_residual": 4.274358644806853e-15,
+      "min_obstacle_gap": 0,
+      "max_stop_residual": -1.168085748171904,
+      "analytic_stop_residual": -1.168085748171904,
+      "bisection_evaluations": 56
+    }
+  ],
+  "gradient_steps": 0,
+  "model_forwards": 0,
+  "parameter_edits": 0,
+  "residual_evaluations_total": 177,
+  "sampled_policy_states": 24582
+}
