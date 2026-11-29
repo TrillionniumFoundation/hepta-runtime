@@ -1,0 +1,117 @@
+{
+  "schema": "hepta.ndu.native-source-profile.v1",
+  "base_commit": "c1ae4b51f70224a1c75e5c01449d627b959c1dfa",
+  "source_preparation_commit": "0929e5fda1ae6279eed33d23f617d49038d0c403",
+  "scope": "Pinned semantic subset; the clean exact Git HEAD/tree binds the complete checkout. Toolchain and Cargo lock are separately recorded. This list is not a claim that no other compiler inputs exist.",
+  "files": [
+    {
+      "path": "src/mcp/weight_conditional_compile_exact.rs",
+      "bytes": 3604,
+      "sha256": "efd0d39b51b33f6ce80cd3ea645cd271b10baaf58f4a509eb0bc4b74904461ea"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_input.rs",
+      "bytes": 5976,
+      "sha256": "6de7034563455da1d24e3cd7d53a2fd37adf9eb9500f5f87f3b7addc6f4d5797"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_algebra.rs",
+      "bytes": 6000,
+      "sha256": "35edb021fc941c666ad22e8a886ce77f498cbcdaa03f4be92afb7b2e05731121"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile.rs",
+      "bytes": 8568,
+      "sha256": "df009e02426f71a27c3cff88919258def3be1d7cf9c958deb54cec95f3489440"
+    },
+    {
+      "path": "src/mcp/mod.rs",
+      "bytes": 3873,
+      "sha256": "e103b88f07c446f431a2ef73c99fc1dfd8a9fce24d89e03438b94b435f47e214"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_tests.rs",
+      "bytes": 5441,
+      "sha256": "bc73e854f18548615b3f594f6d30ebccdbfdfb4a8e4cca144db14566d37b46ff"
+    },
+    {
+      "path": "examples/conditional_compile.rs",
+      "bytes": 644,
+      "sha256": "9efeecf13d2a0ea9dd05c997f0d87aa1221fbcc7babba75214ad9067dc7d1d6a"
+    },
+    {
+      "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+      "bytes": 811427,
+      "sha256": "302057de9bdc36a0f0fad5140b0d7990242032238f2af51ff88569f056604a06"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 4443,
+      "sha256": "7f2ab6f98f295d54805eeb6b5cf6fd151f074c0232517a48035afd5fc676e10d"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 90300,
+      "sha256": "fbf014467cade82c182646e3a19ad54a3890e8d2e3c2cf90a770133847f4c26b"
+    },
+    {
+      "path": "qualification/ndu_conditional_native_20261129/parity/conditional_compile_gate.py",
+      "bytes": 13083,
+      "sha256": "a5004b35fd2ca35935828a9d010dabf49d1bfefa9b73efe0524c2f604be307f5"
+    },
+    {
+      "path": "qualification/ndu_conditional_native_20261129/parity/run_exact_conditional_parity.py",
+      "bytes": 24334,
+      "sha256": "816d873ff30badcf5a2b5401e78bdb628ea0c539e907fc5eb76f9bc66a1a75f3"
+    },
+    {
+      "path": "qualification/ndu_conditional_native_20261129/parity/FIXTURES_V1.json",
+      "bytes": 30598,
+      "sha256": "00ab2bacba512aa9ee286408afd6d81a20cd3cc479944734267741c7234e84a9"
+    },
+    {
+      "path": "qualification/ndu_conditional_native_20261129/parity/PROTOCOL_V2.json",
+      "bytes": 17559,
+      "sha256": "7cc82dbd34c2c063f555a1d4bbca85019f02838584b89f88d1e94a97c5669dcc"
+    }
+  ],
+  "build": {
+    "argv": [
+      "cargo",
+      "+1.95.0",
+      "build",
+      "--locked",
+      "--release",
+      "--no-default-features",
+      "--example",
+      "conditional_compile"
+    ],
+    "toolchain": "1.95.0",
+    "default_features": false,
+    "locked": true
+  },
+  "parity": {
+    "run_key": "ndu-conditional-rust-python-parity-v2-20261129-cd3d",
+    "fixtures": 32,
+    "maximum_process_attempts": 64,
+    "old_python_unittest_invocations": 0,
+    "outer_wall_seconds": 130,
+    "termination_reap_allowance_seconds": 1,
+    "each_outer_and_harness_address_space_bytes": 268435456,
+    "each_control_process_address_space_bytes": 134217728,
+    "each_control_process_wall_seconds": 5,
+    "internal_batch_wall_seconds": 120
+  },
+  "authority": {
+    "checkpoint_edit_authorized": false,
+    "stochastic_fbsde_global_qualified": false,
+    "source_law_and_observer_verified": false,
+    "shared_parameter_head_solved": false,
+    "actual_checkpoint_tensor_binding": "UNAVAILABLE",
+    "external_efficacy_claimed": false,
+    "model_forwards": 0,
+    "training_steps": 0,
+    "checkpoint_mutations": 0
+  },
+  "validation_status": "SOURCE_READY_NOT_YET_COMPILED_OR_EXECUTED"
+}

@@ -37,7 +37,10 @@ const MOMENT_SOURCE_BLOB: &str = "880309f6fca0965304975006b02504e695b1b8bd";
 
 fn bounded(result: Value, budget: &Budget) -> Result<Value> {
 	budget.check_deadline()?;
-	ensure!(serde_json::to_vec(&result)?.len() <= MAX_OUTPUT_BYTES, "OUTPUT_BYTE_BUDGET");
+	ensure!(
+		serde_json::to_vec(&result)?.len() <= MAX_OUTPUT_BYTES,
+		"OUTPUT_BYTE_BUDGET"
+	);
 	budget.check_deadline()?;
 	Ok(result)
 }
@@ -49,12 +52,19 @@ fn analyze_inner(input: &ConditionalCompileInput, arithmetic: &mut Budget) -> Re
 	let d = data.drivers[0].len();
 	let k = data.utilities[0].len();
 	let (centered_driver, means) = center(&data.drivers, &data.probabilities, arithmetic)?;
-	let (centered_utility, utility_means) = center(&data.utilities, &data.probabilities, arithmetic)?;
+	let (centered_utility, utility_means) =
+		center(&data.utilities, &data.probabilities, arithmetic)?;
 	let driver_rank = rank(&centered_driver, arithmetic)?;
-	let augmented: Matrix = centered_driver.iter().zip(&centered_utility)
-		.map(|(a, b)| a.iter().chain(b).cloned().collect()).collect();
+	let augmented: Matrix = centered_driver
+		.iter()
+		.zip(&centered_utility)
+		.map(|(a, b)| a.iter().chain(b).cloned().collect())
+		.collect();
 	let augmented_rank = rank(&augmented, arithmetic)?;
-	ensure!(driver_rank < n && augmented_rank >= driver_rank, "INTERNAL_RANK_BOUNDS");
+	ensure!(
+		driver_rank < n && augmented_rank >= driver_rank,
+		"INTERNAL_RANK_BOUNDS"
+	);
 	let mut result = json!({
 		"schema": "hepta.ndu.conditional_compile_result.v1", "status": null,
 		"source_commit": SOURCE_COMMIT, "canonical_spec_blob": CANONICAL_SPEC_BLOB,
@@ -86,9 +96,17 @@ fn analyze_inner(input: &ConditionalCompileInput, arithmetic: &mut Budget) -> Re
 		} else if driver_rank != d {
 			result["status"] = json!("DENY_SINGULAR_CURRENT_PROFILE");
 		} else {
-			let moments = normal_equations(&centered_driver, &centered_utility, &data.probabilities, arithmetic)?;
+			let moments = normal_equations(
+				&centered_driver,
+				&centered_utility,
+				&data.probabilities,
+				arithmetic,
+			)?;
 			let residual_rank = rank(&moments.residual, arithmetic)?;
-			ensure!(residual_rank == augmented_rank - driver_rank, "INTERNAL_RESIDUAL_RANK_MISMATCH");
+			ensure!(
+				residual_rank == augmented_rank - driver_rank,
+				"INTERNAL_RESIDUAL_RANK_MISMATCH"
+			);
 			result["covariance"] = json!(strings(&moments.covariance));
 			result["cross_moment_driver_by_utility"] = json!(strings(&moments.cross));
 			result["coefficient_driver_by_utility"] = json!(strings(&moments.coefficient));
@@ -102,9 +120,16 @@ fn analyze_inner(input: &ConditionalCompileInput, arithmetic: &mut Budget) -> Re
 			} else {
 				result["status"] = json!("REQUIRES_DECLARED_OBSERVABLE_DRIVER_EXTENSION");
 				let (_, independent_columns) = rref(&moments.residual, arithmetic, None)?;
-				let basis: Matrix = moments.residual.iter().map(|row| {
-					independent_columns.iter().map(|j| row[*j].clone()).collect()
-				}).collect();
+				let basis: Matrix = moments
+					.residual
+					.iter()
+					.map(|row| {
+						independent_columns
+							.iter()
+							.map(|j| row[*j].clone())
+							.collect()
+					})
+					.collect();
 				result["residual_basis_target_columns"] = json!(independent_columns);
 				result["mathematical_residual_basis"] = json!(strings(&basis));
 				result["basis_is_admitted_runtime_driver"] = json!(false);
@@ -139,10 +164,14 @@ pub fn run_bytes_with_deadline(raw: &[u8], deadline: Instant) -> Result<Value> {
 	ensure!(raw.len() <= MAX_INPUT_BYTES, "INPUT_BYTE_BUDGET");
 	// Struct duplicate/unknown fields are rejected. Objects in scalar positions
 	// remain raw and are rejected as objects, never collapsed into a Value map.
-	let input: ConditionalCompileInput = serde_json::from_slice(raw).context("EXACT_SCHEMA_REQUIRED")?;
+	let input: ConditionalCompileInput =
+		serde_json::from_slice(raw).context("EXACT_SCHEMA_REQUIRED")?;
 	let mut result = analyze_inner(&input, &mut budget)?;
 	result["input_bytes"] = json!(raw.len());
-	let digest = Sha256::digest(raw).iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+	let digest = Sha256::digest(raw)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect::<String>();
 	result["input_sha256"] = json!(digest);
 	bounded(result, &budget)
 }

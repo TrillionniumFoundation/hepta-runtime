@@ -10,19 +10,31 @@ use super::exact::{Budget, Rational};
 
 pub(super) type Matrix = Vec<Vec<Rational>>;
 
-pub(super) fn rref(matrix: &Matrix, arithmetic: &mut Budget, pivot_limit: Option<usize>) -> Result<(Matrix, Vec<usize>)> {
-	ensure!(!matrix.is_empty() && !matrix[0].is_empty(), "EMPTY_INTERNAL_MATRIX");
+pub(super) fn rref(
+	matrix: &Matrix,
+	arithmetic: &mut Budget,
+	pivot_limit: Option<usize>,
+) -> Result<(Matrix, Vec<usize>)> {
+	ensure!(
+		!matrix.is_empty() && !matrix[0].is_empty(),
+		"EMPTY_INTERNAL_MATRIX"
+	);
 	let mut result = matrix.clone();
 	let rows = result.len();
 	let width = result[0].len();
-	ensure!(result.iter().all(|row| row.len() == width), "RAGGED_INTERNAL_MATRIX");
+	ensure!(
+		result.iter().all(|row| row.len() == width),
+		"RAGGED_INTERNAL_MATRIX"
+	);
 	let limit = pivot_limit.unwrap_or(width);
 	ensure!(limit <= width, "INTERNAL_PIVOT_LIMIT");
 	let mut pivots = Vec::new();
 	for column in 0..limit {
 		arithmetic.check_deadline()?;
 		let rank = pivots.len();
-		let Some(pivot) = (rank..rows).find(|i| !result[*i][column].is_zero()) else { continue; };
+		let Some(pivot) = (rank..rows).find(|i| !result[*i][column].is_zero()) else {
+			continue;
+		};
 		result.swap(rank, pivot);
 		let scale = result[rank][column].clone();
 		for value in &mut result[rank] {
@@ -30,16 +42,22 @@ pub(super) fn rref(matrix: &Matrix, arithmetic: &mut Budget, pivot_limit: Option
 		}
 		let pivot_row = result[rank].clone();
 		for (i, row) in result.iter_mut().enumerate() {
-			if i == rank { continue; }
+			if i == rank {
+				continue;
+			}
 			let scale = row[column].clone();
-			if scale.is_zero() { continue; }
+			if scale.is_zero() {
+				continue;
+			}
 			for (value, basis) in row.iter_mut().zip(&pivot_row) {
 				let product = arithmetic.mul(&scale, basis)?;
 				*value = arithmetic.sub(value, &product)?;
 			}
 		}
 		pivots.push(column);
-		if pivots.len() == rows { break; }
+		if pivots.len() == rows {
+			break;
+		}
 	}
 	Ok((result, pivots))
 }
@@ -48,7 +66,11 @@ pub(super) fn rank(matrix: &Matrix, arithmetic: &mut Budget) -> Result<usize> {
 	Ok(rref(matrix, arithmetic, None)?.1.len())
 }
 
-pub(super) fn center(matrix: &Matrix, probabilities: &[Rational], arithmetic: &mut Budget) -> Result<(Matrix, Vec<Rational>)> {
+pub(super) fn center(
+	matrix: &Matrix,
+	probabilities: &[Rational],
+	arithmetic: &mut Budget,
+) -> Result<(Matrix, Vec<Rational>)> {
 	let mut means = Vec::with_capacity(matrix[0].len());
 	for column in 0..matrix[0].len() {
 		let mut total = Rational::zero();
@@ -58,9 +80,15 @@ pub(super) fn center(matrix: &Matrix, probabilities: &[Rational], arithmetic: &m
 		}
 		means.push(total);
 	}
-	let centered = matrix.iter().map(|row| {
-		row.iter().zip(&means).map(|(value, mean)| arithmetic.sub(value, mean)).collect()
-	}).collect::<Result<Matrix>>()?;
+	let centered = matrix
+		.iter()
+		.map(|row| {
+			row.iter()
+				.zip(&means)
+				.map(|(value, mean)| arithmetic.sub(value, mean))
+				.collect()
+		})
+		.collect::<Result<Matrix>>()?;
 	Ok((centered, means))
 }
 
@@ -91,7 +119,12 @@ pub(super) struct Moments {
 	pub(super) residual: Matrix,
 }
 
-pub(super) fn normal_equations(drivers: &Matrix, target: &Matrix, probabilities: &[Rational], arithmetic: &mut Budget) -> Result<Moments> {
+pub(super) fn normal_equations(
+	drivers: &Matrix,
+	target: &Matrix,
+	probabilities: &[Rational],
+	arithmetic: &mut Budget,
+) -> Result<Moments> {
 	let d = drivers[0].len();
 	let k = target[0].len();
 	let mut sigma = Vec::with_capacity(d);
@@ -122,11 +155,16 @@ pub(super) fn normal_equations(drivers: &Matrix, target: &Matrix, probabilities:
 		}
 		cross.push(values);
 	}
-	let augmented = sigma.iter().zip(&cross).map(|(a, b)| {
-		a.iter().chain(b).cloned().collect()
-	}).collect();
+	let augmented = sigma
+		.iter()
+		.zip(&cross)
+		.map(|(a, b)| a.iter().chain(b).cloned().collect())
+		.collect();
 	let (reduced, pivots) = rref(&augmented, arithmetic, Some(d))?;
-	ensure!(pivots == (0..d).collect::<Vec<_>>(), "SINGULAR_CURRENT_PROFILE");
+	ensure!(
+		pivots == (0..d).collect::<Vec<_>>(),
+		"SINGULAR_CURRENT_PROFILE"
+	);
 	let coefficient: Matrix = reduced.iter().map(|row| row[d..].to_vec()).collect();
 	let mut residual = Vec::with_capacity(target.len());
 	for (row, value) in drivers.iter().zip(target) {
@@ -160,9 +198,17 @@ pub(super) fn normal_equations(drivers: &Matrix, target: &Matrix, probabilities:
 		}
 		ensure!(total.is_zero(), "INTERNAL_NONCENTERED_RESIDUAL");
 	}
-	Ok(Moments { covariance: sigma, cross, coefficient, residual })
+	Ok(Moments {
+		covariance: sigma,
+		cross,
+		coefficient,
+		residual,
+	})
 }
 
 pub(super) fn strings(matrix: &Matrix) -> Vec<Vec<String>> {
-	matrix.iter().map(|row| row.iter().map(ToString::to_string).collect()).collect()
+	matrix
+		.iter()
+		.map(|row| row.iter().map(ToString::to_string).collect())
+		.collect()
 }

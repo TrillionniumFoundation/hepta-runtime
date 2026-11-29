@@ -1,0 +1,115 @@
+{
+  "schema": "hepta.ndu.native-parity-independent-outer-review.v1",
+  "status": "PASS_STATIC_OUTER_AND_WORKFLOW_REVIEW",
+  "reviewer": "/root/wsp_resume",
+  "independence": "Reviewer authored the fixed inner parity harness. Root and the Rust core owner independently reviewed that inner harness. This record independently reviews the core owner's outer driver, workflow, source/build custody and their interaction with the frozen harness; it does not claim independently self-reviewing the harness.",
+  "sources": [
+    {
+      "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+      "path": "scripts/qualify_ndu_conditional.py",
+      "blob": "84f0b2313c0f48a028d824c360469f02ca5dadc2",
+      "bytes": 20415,
+      "sha256": "452160993c59e0f15f779d6ba5dec290694cb933370170c414747228ed64d94b",
+      "complete_byte_recount": true
+    },
+    {
+      "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+      "path": ".github/workflows/ndu-conditional-parity.yml",
+      "blob": "c4418cb542e1cb15f00427b1fb4ca8cf1a80d28d",
+      "bytes": 3847,
+      "sha256": "ea489549e99d602a40387054f2cfbf22b317e1fc5d4c8ec47ba1cc3e3ee584de",
+      "complete_byte_recount": true
+    },
+    {
+      "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+      "path": "qualification/ndu_conditional_native_20261129/NATIVE_SOURCE_PROFILE_V1.json",
+      "blob": "b7bb06d56c7f7531add944b0d3da409edd1abd44",
+      "bytes": 4128,
+      "sha256": "aed66cd5761e0ebf66bd0e6518ee47f6c301281349196606115a05b2dc134891",
+      "complete_byte_recount": true
+    }
+  ],
+  "frozen_harness": {
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "1923e4b1696440cceab38a68538f045569d3c555",
+    "bytes": 24334,
+    "sha256": "816d873ff30badcf5a2b5401e78bdb628ea0c539e907fc5eb76f9bc66a1a75f3",
+    "fixtures_blob": "73a6b6bd6d67abd6c6d66d8d486f12ff0af4ede2",
+    "fixture_sha256": "00ab2bacba512aa9ee286408afd6d81a20cd3cc479944734267741c7234e84a9"
+  },
+  "reviewed_findings": [
+    {
+      "topic": "source_to_build",
+      "finding": "The driver requires the exact expected Git HEAD, clean tracked/untracked checkout, full profile file hashes and complete HEAD/tree. The profile accurately describes a pinned semantic subset; it does not assert complete transitive compiler-input attestation."
+    },
+    {
+      "topic": "build_and_artifact_order",
+      "finding": "The fixed locked Rust1.95 no-default-features example build occurs first. Raw Cargo stdout/stderr and direct return code are retained. On success the exact complete ELF is copied to a fresh 0700 single-link path and read back. The GitHub immutable artifact upload must succeed and yield a positive artifact ID/full digest before any fixture process starts."
+    },
+    {
+      "topic": "batch_binding",
+      "finding": "The outer command pins the same 24334-byte V2 harness, actual complete Python ELF/version, staged Rust ELF and exact oracle/fixture paths. No dependency installation or data fetching occurs inside the scientific batch."
+    },
+    {
+      "topic": "finite_work",
+      "finding": "The fixed inner batch remains32 cases and64 maximum child attempts, one Python then one Rust per case. No old ten-method unittest invocation, model, checkpoint or labels is added. Process/format/resource failure aborts without refill."
+    },
+    {
+      "topic": "resource_inheritance",
+      "finding": "The outer driver and harness AS ceiling is256MiB; inner children lower it to128MiB. This hierarchy requires no forbidden raise above an inherited hard limit. The batch has120s internal and130s outer wall ceilings with1s termination/reap allowance, plus5s/5CPU-second individual children."
+    },
+    {
+      "topic": "prelaunch_deadline",
+      "finding": "The revised outer driver now checks its original130s remaining budget before Popen and recomputes remaining time after launch before communicate. Independent exact textual reconstruction confirms this is the only driver change from the fully reviewed20,292-byte prior draft.",
+      "exact_single_insertion_reconstructs_new_source": true
+    },
+    {
+      "topic": "death_and_reap",
+      "finding": "Both levels set parent-death SIGKILL and check the original parent PID race before exec. Ordinary executable mode/capability checks preserve this setting across exec. Normal timeout kills the owned process group and waits. Missing descendant PROCESS evidence is explicitly not treated as a successful reap."
+    },
+    {
+      "topic": "complete_result_gate",
+      "finding": "On normal completion the outer driver requires PASS with32 cases,64 charged attempts, zero unused attempts, exact fixture order and every case passed. It authenticates all64 referenced PROCESS files and requires exit0, reaped=true, no timeout, successful process status and≤5s wall. These are additional custody/process checks over the frozen type-sensitive comparison and predeclared reason classes."
+    },
+    {
+      "topic": "no_automatic_new_head_retry",
+      "finding": "The dedicated workflow is restricted to pull_request opened for the named same-repository research head and base. Synchronize/reopen do not automatically repeat this fixed batch; GITHUB_RUN_ATTEMPT must equal1. Standard repository CI remains separate and unmodified. A later deliberately opened new PR would be a distinct authorized action, not free unused budget."
+    },
+    {
+      "topic": "failures_and_authority",
+      "finding": "All failed or unknown outputs remain retained. Native parity does not authorize a checkpoint edit, bind a supplied law to an actual model, prove global stochastic NDU optimality, or establish training/quality/profit gains."
+    }
+  ],
+  "prior_source_only_review_findings": {
+    "old_driver_blob": "edeca08838fe62be9c024470812cf2a8dec93243",
+    "old_workflow_blob": "5b271890ff8a5abed8a94a672b4dcd8a04231cc6",
+    "old_driver_executed_by_reviewer": false,
+    "issue": "Prelaunch budget check originally occurred only after Popen; fixed before any execution. The old trigger could allow a new PR synchronization run; the dedicated opened-only gate prevents that automatic same-key route.",
+    "no_new_fixtures_or_algorithms": true
+  },
+  "remaining_external_gates": [
+    "Root final approval of exact assembled commit and all source/profile hashes.",
+    "Actual successful locked build and immutable artifact identity; this review does not predict compilation success.",
+    "Exactly one reviewed workflow batch and full raw result/launch/process evidence.",
+    "Unchanged standard full repository CI before any merge or production claim."
+  ],
+  "activities": {
+    "source_reads": true,
+    "exact_source_hashes": true,
+    "source_delta_reconstruction": true,
+    "cargo_invocations": 0,
+    "algebra_process_invocations": 0,
+    "old_unittest_invocations": 0,
+    "model_forward_count": 0,
+    "checkpoint_mutation_count": 0
+  },
+  "result_claims": {
+    "native_compilation_executed_by_reviewer": false,
+    "cross_language_numeric_parity_established": false,
+    "source_law_and_observer_verified": false,
+    "shared_parameter_head_solved": false,
+    "checkpoint_edit_authorized": false,
+    "stochastic_fbsde_global_qualified": false,
+    "external_efficacy_claimed": false
+  }
+}

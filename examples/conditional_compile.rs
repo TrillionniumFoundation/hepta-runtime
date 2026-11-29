@@ -9,7 +9,10 @@ use std::io::{Read, Write};
 
 fn main() -> Result<()> {
 	let mut raw = Vec::new();
-	std::io::stdin().lock().take((MAX_INPUT_BYTES + 1) as u64).read_to_end(&mut raw)?;
+	std::io::stdin()
+		.lock()
+		.take((MAX_INPUT_BYTES + 1) as u64)
+		.read_to_end(&mut raw)?;
 	let encoded = evaluate_bytes(&raw)?;
 	let mut output = std::io::stdout().lock();
 	output.write_all(&encoded)?;
