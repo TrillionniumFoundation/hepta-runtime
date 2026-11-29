@@ -1,0 +1,60 @@
+name: Public Renewal tanh primitive diagnostic
+on:
+  push:
+    branches: ['research/wsp-renewal-public-tanh-20261129-4cbd']
+    paths:
+      - 'qualification/renewal_tanh_diagnostic_20261129/**'
+      - '.github/workflows/wsp-renewal-public-tanh.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin source and Rust1.95
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+      - name: Frozen formatting gate
+        run: |
+          cargo fmt --manifest-path qualification/renewal_tanh_diagnostic_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          for name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))
+          PY
+          git diff --exit-code
+      - name: Bind source and frozen public input words
+        run: python3 qualification/renewal_tanh_diagnostic_20261129/qualify.py bind
+      - name: Locked source build parser controls and lint
+        run: |
+          cargo build --locked --release --manifest-path qualification/renewal_tanh_diagnostic_20261129/Cargo.toml
+          cargo test --locked --release --manifest-path qualification/renewal_tanh_diagnostic_20261129/Cargo.toml -- --test-threads=1 --nocapture
+          cargo clippy --locked --manifest-path qualification/renewal_tanh_diagnostic_20261129/Cargo.toml --all-targets -- -D warnings
+      - name: Fixed NumPy and readonly numerical-mode probe
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tanh-venv"
+          "$RUNNER_TEMP/tanh-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
+          cc -shared -fPIC -O2 qualification/renewal_tanh_diagnostic_20261129/mxcsr.c -o "$RUNNER_TEMP/renewal-tanh-diagnostic/mxcsr.so"
+      - name: One public unary batch and full byte comparisons
+        run: '"$RUNNER_TEMP/tanh-venv/bin/python" -B qualification/renewal_tanh_diagnostic_20261129/qualify.py run'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-public-tanh-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-tanh-diagnostic
+          if-no-files-found: ignore
