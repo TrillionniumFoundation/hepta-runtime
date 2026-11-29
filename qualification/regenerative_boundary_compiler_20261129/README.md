@@ -6,14 +6,14 @@ known-law analytic structure usable as a bounded native proposal/reference
 backend. It does not estimate an unknown transition law or edit an arbitrary
 neural checkpoint.
 
-**Current status:** bounded hosted CI executed the native crate after the local
-executor disconnected. At source `e8337107c6f53816af16f13770dfda9bb419aab7`,
-all-target check, Clippy with warnings denied, five tests, the release build,
-and all three native fixtures passed. Formatting failed; the exact rustfmt
-changes are applied in this revision and require a clean rerun. The first
-failure remains in `evidence/NATIVE_ATTEMPT_1.json`. The V8 results remain
-separate reference evidence, not a substitute for native execution. See
-`evidence/STATUS.json`.
+**Current status:** native qualification passed at source
+`ebf050bb08b67650eb81809bfce196ce260e9b2c` in hosted
+[run 46265271282](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46265271282):
+format, all-target check, Clippy with warnings denied, five tests, release build,
+and all three native fixtures. The first run's formatting failure remains in
+`evidence/NATIVE_ATTEMPT_1.json`; the successful run, exact output, and generated
+Cargo lockfile are retained separately. The V8 results are independent reference
+evidence. Full-runtime and model-quality qualification remain separate.
 
 ## Admitted problem
 
@@ -93,8 +93,10 @@ head with read-only permissions, installs Rust 1.95.0, generates the
 no-dependency lockfile, and runs offline locked check/test/Clippy/build plus the
 fixed executable. It has a ten-minute cap, preserves gate failures independently,
 and retains source-bound output. The first run failed only formatting; the
-current formatting correction still needs a clean rerun. The full runtime
-release gates in AGENTS.md are separate and remain open.
+second run passed every isolated gate. Its native result matches the first run,
+and its exact output SHA256 is
+`fbe6311d812b93af88b232b7d98864d9baa1fb1c8b48fb1a1897268a64f7402f`.
+The full runtime release gates in AGENTS.md are separate and remain open.
 
 The package is not a production MCP route. Integrating it requires an admitted
 semantic profile, server-owned inputs and objective, parameter mapping,
