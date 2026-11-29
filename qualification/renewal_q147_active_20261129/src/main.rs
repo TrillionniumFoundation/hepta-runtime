@@ -11,12 +11,24 @@ use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
 fn hash(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
-fn read_values(path: &str, words: usize, expected_sha: &str, work: &mut Work) -> Result<Vec<f64>, String> {
+fn read_values(
+	path: &str,
+	words: usize,
+	expected_sha: &str,
+	work: &mut Work,
+) -> Result<Vec<f64>, String> {
 	let size = words.checked_mul(8).ok_or("input size overflow")?;
-	if expected_sha.len() != 64 || !expected_sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+	if expected_sha.len() != 64
+		|| !expected_sha
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+	{
 		return Err("lowercase SHA-256 required".into());
 	}
 	let file = File::open(path).map_err(|e| e.to_string())?;
@@ -25,15 +37,18 @@ fn read_values(path: &str, words: usize, expected_sha: &str, work: &mut Work) ->
 		return Err("exact regular-file input length required".into());
 	}
 	let mut bytes = Vec::with_capacity(size);
-	file.take(size as u64 + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+	file.take(size as u64 + 1)
+		.read_to_end(&mut bytes)
+		.map_err(|e| e.to_string())?;
 	*work.counts.entry("input_bytes_read").or_default() += bytes.len() as u64;
 	if bytes.len() != size || hash(&bytes) != expected_sha {
 		return Err("input SHA or length changed".into());
 	}
 	*work.counts.entry("input_hashes_checked").or_default() += 1;
-	Ok(bytes.chunks_exact(8).map(|c| {
-		f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])
-	}).collect())
+	Ok(bytes
+		.chunks_exact(8)
+		.map(|c| f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
+		.collect())
 }
 
 fn execute(args: &[String], start: Instant) -> (Value, bool) {
@@ -65,18 +80,24 @@ fn execute(args: &[String], start: Instant) -> (Value, bool) {
 		Ok(value) => ("NUMERICAL_QP_ONLY", value, Value::Null),
 		Err(reason) => ("ABSTAIN", Value::Null, Value::String(reason)),
 	};
-	(json!({"schema": "hepta-native-q147-active-v1", "status": status,
+	(
+		json!({"schema": "hepta-native-q147-active-v1", "status": status,
 		"solution": solution, "reason": reason, "work": work.as_json(),
 		"io_work": io_work.as_json(), "matrix_sha256": args[6], "rhs_sha256": args[7],
 		"wall_seconds_before_output": start.elapsed().as_secs_f64(),
-		"policy_and_exact_radius_validated": false, "neural_gradients": 0}), success)
+		"policy_and_exact_radius_validated": false, "neural_gradients": 0}),
+		success,
+	)
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let start = Instant::now();
 	let args: Vec<String> = std::env::args().collect();
 	if args.len() != 8 {
-		return Err("usage: q147-active MATRIX.f64 RHS.f64 NEW_OUTPUT.json ROWS COLS MATRIX_SHA RHS_SHA".into());
+		return Err(
+			"usage: q147-active MATRIX.f64 RHS.f64 NEW_OUTPUT.json ROWS COLS MATRIX_SHA RHS_SHA"
+				.into(),
+		);
 	}
 	let mut options = OpenOptions::new();
 	options.write(true).create_new(true);

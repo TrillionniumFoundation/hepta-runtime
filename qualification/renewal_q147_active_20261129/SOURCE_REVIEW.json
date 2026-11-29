@@ -1,0 +1,27 @@
+{
+  "schema": "hepta-q147-native-pre-model-review-v1",
+  "reviewed_source_commit": "f61f1f024f28ad82a02f3632941ea4147ac54021",
+  "independent_static_review": "No blocking issue found in SVD projection, two-pass correction, blocking deletion and pending multiplier, complete dual reconstruction, raw KKT tests or bounded exact-dependency arithmetic. No actual parent executed.",
+  "review_scope": "Static source review, not numerical parity or production approval.",
+  "initial_mathematical_ci": {
+    "run_id": 46281154201,
+    "job_id": 141403394056,
+    "conclusion": "success",
+    "controls": 11,
+    "independent_dyadic_oracle_cases": 12,
+    "locked_check": true,
+    "clippy": true,
+    "format": true
+  },
+  "formatting": "The initial CI formatted source before compilation. This commit imports those exact recorded bytes; subsequent CI checks formatting without changing source.",
+  "formatted_source_sha256": {
+    "src/dependency.rs": "6c90ffda3508cdf83dd60ad02604f1f07ca66648bab7085a482dc545aa50877a",
+    "src/lib.rs": "a3f4424ace23d0c5e5dffcbc5d98811df815f5491cacc02d8efa91a6cda1f163",
+    "src/main.rs": "4dc4f4641b54c9d036315e3a0903878c7ae778fbc0352f7eb8223fb0481c6388",
+    "src/solver.rs": "07989b6b45a344b920cb237a69139e91f5dddeb9a854864db7e67176daa4db7f",
+    "src/solver_tests.rs": "b02c9842e976574272b8f180bcac6d33a6671da0eb8297382030a46fa3653f60"
+  },
+  "additional_refusal": "Each nalgebra SVD is bounded at 4096 internal iterations. This is an additional numerical refusal, not a claim of complete equivalence to NumPy.",
+  "process_boundary": "120s cooperative whole-worker deadline. An independent owner must enforce hard CPU/memory/wall and output-write/sync limits.",
+  "real_models_executed": 0
+}

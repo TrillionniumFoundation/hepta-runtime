@@ -38,15 +38,15 @@ pub(crate) fn exact_dependency(
 	for (i, value) in row.iter().enumerate() {
 		let mut line = Vec::with_capacity(count + 1);
 		for input in rows.iter().map(|r| r[i]).chain(std::iter::once(*value)) {
-			let exact = BigRational::from_float(input)
-				.ok_or("nonfinite exact-dependency input")?;
+			let exact = BigRational::from_float(input).ok_or("nonfinite exact-dependency input")?;
 			line.push(checked(exact, work, limits, budget)?);
 		}
 		table.push(line);
 	}
 	for column in 0..count {
 		budget()?;
-		let pivot = (column..dimension).find(|&i| !table[i][column].is_zero())
+		let pivot = (column..dimension)
+			.find(|&i| !table[i][column].is_zero())
 			.ok_or("active independence failed exact dependency check")?;
 		table.swap(column, pivot);
 		let scale = table[column][column].clone();
@@ -69,13 +69,21 @@ pub(crate) fn exact_dependency(
 			}
 		}
 	}
-	if table[count..].iter().any(|line| line.iter().any(|v| !v.is_zero())) {
+	if table[count..]
+		.iter()
+		.any(|line| line.iter().any(|v| !v.is_zero()))
+	{
 		return Err("small numerical residual is not exact row dependence".into());
 	}
-	let result: Vec<f64> = table[..count].iter().map(|line| {
-		line[count].to_f64().filter(|v| v.is_finite())
-			.ok_or_else(|| "nonfinite exact-dependency coefficients".into())
-	}).collect::<Result<_, String>>()?;
+	let result: Vec<f64> = table[..count]
+		.iter()
+		.map(|line| {
+			line[count]
+				.to_f64()
+				.filter(|v| v.is_finite())
+				.ok_or_else(|| "nonfinite exact-dependency coefficients".into())
+		})
+		.collect::<Result<_, String>>()?;
 	work.charge("exact_dependencies_proved", 1);
 	Ok(result)
 }

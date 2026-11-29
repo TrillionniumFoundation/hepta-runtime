@@ -53,8 +53,15 @@ pub(crate) struct Limits {
 }
 impl Default for Limits {
 	fn default() -> Self {
-		Self { scans: 512, pivots: 2048, svds: 2048, active: 147,
-			exact_support: 16, rational_bits: 4096, svd_iterations: 4096 }
+		Self {
+			scans: 512,
+			pivots: 2048,
+			svds: 2048,
+			active: 147,
+			exact_support: 16,
+			rational_bits: 4096,
+			svd_iterations: 4096,
+		}
 	}
 }
 

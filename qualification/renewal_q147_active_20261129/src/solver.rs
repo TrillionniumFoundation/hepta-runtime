@@ -4,7 +4,9 @@
 //! Independently ported dual working set; no neural gradients or warm start.
 
 use crate::dependency::exact_dependency;
-use crate::{FEASIBILITY_TOL, GAP_TOL, Limits, MAX_DIMENSION, MAX_ROWS, RANK_RATIO, Work, dot, norm};
+use crate::{
+	FEASIBILITY_TOL, GAP_TOL, Limits, MAX_DIMENSION, MAX_ROWS, RANK_RATIO, Work, dot, norm,
+};
 use nalgebra::{DMatrix, DVector, linalg::SVD};
 use serde_json::json;
 
@@ -33,7 +35,9 @@ pub(crate) fn solve_with_limits(
 	budget: &mut impl FnMut() -> Result<(), String>,
 	limits: Limits,
 ) -> Result<Solution, String> {
-	if !work.counts.is_empty() || !work.trace.is_empty() || work.refusal.is_some()
+	if !work.counts.is_empty()
+		|| !work.trace.is_empty()
+		|| work.refusal.is_some()
 		|| work.last_event.is_some()
 	{
 		return Err("fresh work ledger required".into());
@@ -98,8 +102,11 @@ fn direction(
 	}
 	work.charge("active_projection_matvec_calls", 6);
 	if norm(&z) <= RANK_RATIO * length {
-		return Ok((exact_dependency(rows, row, work, limits, budget)?,
-			vec![0.0; row.len()], true));
+		return Ok((
+			exact_dependency(rows, row, work, limits, budget)?,
+			vec![0.0; row.len()],
+			true,
+		));
 	}
 	let maximum = rows.iter().map(|r| dot(r, &z).abs()).fold(0.0, f64::max);
 	let rows_norm = rows.iter().map(|r| dot(r, r)).sum::<f64>().sqrt();
@@ -119,9 +126,7 @@ fn run(
 ) -> Result<Solution, String> {
 	let m = rhs.len();
 	let n = dimension;
-	if m == 0 || m > MAX_ROWS || n == 0 || n > MAX_DIMENSION
-		|| matrix.len() != m * n
-	{
+	if m == 0 || m > MAX_ROWS || n == 0 || n > MAX_DIMENSION || matrix.len() != m * n {
 		return Err("bounded QP dimensions".into());
 	}
 	if !matrix.iter().chain(rhs).all(|v| v.is_finite()) {
@@ -165,10 +170,14 @@ fn run(
 		if ![primal, dual, gap].iter().all(|v| v.is_finite()) {
 			return Err("nonfinite objective".into());
 		}
-		work.trace.push(json!({"scan": scan + 1, "active": active.len(),
+		work.trace
+			.push(json!({"scan": scan + 1, "active": active.len(),
 			"maximum_violation": violation, "primal": primal, "dual": dual, "gap": gap}));
 		if violation <= FEASIBILITY_TOL && gap.abs() <= GAP_TOL * (1.0 + primal) {
-			return Ok(Solution { point: x, multipliers });
+			return Ok(Solution {
+				point: x,
+				multipliers,
+			});
 		}
 		let mut choice = None;
 		let mut largest = f64::NEG_INFINITY;
@@ -178,7 +187,8 @@ fn run(
 				largest = value / lengths[i];
 			}
 		}
-		let pending = choice.ok_or("raw feasibility passed but numerical complementarity did not")?;
+		let pending =
+			choice.ok_or("raw feasibility passed but numerical complementarity did not")?;
 		if active.contains(&pending) {
 			return Err("active equality drift exceeds original feasibility tolerance".into());
 		}
@@ -205,7 +215,11 @@ fn run(
 			if !dependent && (!denominator.is_finite() || denominator <= 0.0) {
 				return Err("projected curvature unconfirmed".into());
 			}
-			let full_step = if dependent { f64::INFINITY } else { residual_pending / denominator };
+			let full_step = if dependent {
+				f64::INFINITY
+			} else {
+				residual_pending / denominator
+			};
 			let mut partial_step = f64::INFINITY;
 			let mut blocker = None;
 			for (&i, &r) in active.iter().zip(&coefficients) {
@@ -224,10 +238,16 @@ fn run(
 				return Err("no finite dual-feasible step; infeasibility is not certified".into());
 			}
 			let previous_x = x.clone();
-			let values: Vec<f64> = active.iter().zip(&coefficients)
-				.map(|(&i, r)| multipliers[i] - step * r).collect();
+			let values: Vec<f64> = active
+				.iter()
+				.zip(&coefficients)
+				.map(|(&i, r)| multipliers[i] - step * r)
+				.collect();
 			pending_multiplier += step;
-			let scale = values.iter().map(|v| v.abs()).fold(pending_multiplier.abs(), f64::max);
+			let scale = values
+				.iter()
+				.map(|v| v.abs())
+				.fold(pending_multiplier.abs(), f64::max);
 			let tolerance = 1e-12 * (1.0 + scale);
 			if !values.iter().all(|v| v.is_finite() && *v >= -tolerance)
 				|| !pending_multiplier.is_finite()
@@ -251,9 +271,16 @@ fn run(
 			for (value, a) in x.iter_mut().zip(row) {
 				*value += a * pending_multiplier;
 			}
-			work.charge("active_reconstruction_scalar_products", (active.len() + 1) * n);
-			let difference: Vec<f64> = x.iter().zip(&previous_x).zip(&z)
-				.map(|((now, previous), z)| now - (previous + step * z)).collect();
+			work.charge(
+				"active_reconstruction_scalar_products",
+				(active.len() + 1) * n,
+			);
+			let difference: Vec<f64> = x
+				.iter()
+				.zip(&previous_x)
+				.zip(&z)
+				.map(|((now, previous), z)| now - (previous + step * z))
+				.collect();
 			if !x.iter().chain(&multipliers).all(|v| v.is_finite())
 				|| norm(&difference) > 1e-9 * (1.0 + norm(&x))
 			{
@@ -274,7 +301,12 @@ fn run(
 	Err("fixed global scan cap".into())
 }
 
-fn add(active: &mut Vec<usize>, pending: usize, work: &mut Work, limits: Limits) -> Result<(), String> {
+fn add(
+	active: &mut Vec<usize>,
+	pending: usize,
+	work: &mut Work,
+	limits: Limits,
+) -> Result<(), String> {
 	if active.len() >= limits.active {
 		return Err("active support cap".into());
 	}
