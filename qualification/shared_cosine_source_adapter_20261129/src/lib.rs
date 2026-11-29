@@ -69,9 +69,8 @@ fn integer(word: &[u8]) -> Result<BigInt> {
 	})
 }
 
-/// Fixed rational relative radius: 25 sum(delta_int²) <= sum(parent_int²).
-/// Every finite F32 is represented exactly in integer units of 2^-149.
-fn exact_radius(parent: &[u8], candidate: &[u8]) -> Result<(BigInt, BigInt)> {
+/// Exact squared update and parent totals in integer units of 2^-298.
+pub fn represented_norm_squares(parent: &[u8], candidate: &[u8]) -> Result<(BigInt, BigInt)> {
 	if parent.len() != WEIGHT_BYTES || candidate.len() != WEIGHT_BYTES {
 		return Err("fixed shared head requires exactly 24,576 F32 words".into());
 	}
@@ -83,10 +82,40 @@ fn exact_radius(parent: &[u8], candidate: &[u8]) -> Result<(BigInt, BigInt)> {
 		base += &original * &original;
 		update += &delta * &delta;
 	}
+	Ok((update, base))
+}
+
+fn exact_radius(parent: &[u8], candidate: &[u8]) -> Result<(BigInt, BigInt)> {
+	let (update, base) = represented_norm_squares(parent, candidate)?;
 	if &update * 25 > base {
 		return Err("represented F32 exceeds exact relative radius 1/5".into());
 	}
 	Ok((update, base))
+}
+
+/// Authenticate one original source and return its actual transposed head.
+pub fn original_head(checkpoint: &[u8]) -> Result<(u32, Vec<u8>)> {
+	if checkpoint.len() > 4 * 1024 * 1024 {
+		return Err("original checkpoint exceeds fixed extent".into());
+	}
+	let actual = sha256(checkpoint);
+	let profile = profile::PARENTS
+		.iter()
+		.find(|p| p.checkpoint_sha256 == actual)
+		.ok_or("checkpoint is not one of the three authenticated original parents")?;
+	let storage = checkpoint
+		.get(2_493_568..2_493_568 + WEIGHT_BYTES)
+		.ok_or("authenticated original tensor range differs")?;
+	hash_bytes(storage, profile.storage_sha256)?;
+	let mut head = vec![0; WEIGHT_BYTES];
+	for i in 0..96 {
+		for j in 0..256 {
+			head[(i * 256 + j) * 4..(i * 256 + j + 1) * 4]
+				.copy_from_slice(&storage[(j * 96 + i) * 4..(j * 96 + i + 1) * 4]);
+		}
+	}
+	finite_f32(&head)?;
+	Ok((profile.seed, head))
 }
 
 fn npy_payload(source: &[u8], member: &profile::Member) -> Result<Vec<u8>> {
@@ -149,18 +178,7 @@ pub fn prepare(request: Request<'_>) -> Result<Prepared> {
 	let selection_hash = hash_bytes(request.selection, request.expected_selection_sha256)?;
 	hash_bytes(request.candidate_f32, request.expected_candidate_sha256)?;
 	check_time(start)?;
-	let original_storage = request
-		.checkpoint
-		.get(2_493_568..2_493_568 + WEIGHT_BYTES)
-		.ok_or("authenticated original tensor range differs")?;
-	hash_bytes(original_storage, profile.storage_sha256)?;
-	let mut parent = vec![0; WEIGHT_BYTES];
-	for i in 0..96 {
-		for j in 0..256 {
-			parent[(i * 256 + j) * 4..(i * 256 + j + 1) * 4]
-				.copy_from_slice(&original_storage[(j * 96 + i) * 4..(j * 96 + i + 1) * 4]);
-		}
-	}
+	let (_, parent) = original_head(request.checkpoint)?;
 	let cached_weights = npy_payload(request.held_npz, &profile.weights)?;
 	if parent != cached_weights {
 		return Err("cached parent head differs bytewise from original checkpoint storage".into());

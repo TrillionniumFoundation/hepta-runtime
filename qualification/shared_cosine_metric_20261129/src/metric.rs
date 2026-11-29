@@ -363,3 +363,6 @@ pub fn evaluate(input: &Input) -> Result<Output> {
 #[cfg(test)]
 #[path = "metric_tests.rs"]
 mod tests;
+
+#[path = "metric_differential.rs"]
+pub mod differential;

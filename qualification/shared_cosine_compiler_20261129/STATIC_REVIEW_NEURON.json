@@ -1,0 +1,25 @@
+{
+  "schema": "hepta.native-objective-compiler.static-review.v1",
+  "reviewer": "/root/neuron_audit",
+  "reviewed_source_commit": "c6fc68b567c8a0e4a9ec8449ad849ffe500be5cb",
+  "reviewed_scope": [
+    "src/compiler.rs",
+    "src/solver.rs",
+    "src/selection.rs",
+    "shared_cosine_metric_20261129/src/metric_differential.rs",
+    "qualify_compiler.py"
+  ],
+  "mathematical_review": "No blocking discrepancy found in full tied gradient, centered exact JVPs, separately averaged Fishers, +0.002 I, bounded scalar-ball solve, or fixed dev selection/exact F32 radius",
+  "findings": [
+    {
+      "id": "selected-byte-binding",
+      "severity": "qualification-integrity",
+      "before": "independent driver scored candidate-winner bytes and native score output without requiring selected.f32 to be that same byte string",
+      "change": "require selected.f32 equal candidate-winner bytes; hash equal compiler candidate SHA and winner record SHA; independently exact-admit selected; independently check all candidate record hashes",
+      "additional_model_forwards": 0
+    }
+  ],
+  "scope_limit": "Static review only; not native real-source compiler parity, held quality, or production integration",
+  "new_original_checkpoint_work": 0,
+  "promotion": false
+}
