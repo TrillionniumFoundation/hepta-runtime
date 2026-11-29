@@ -92,7 +92,10 @@ fn portable_numbers(value: &Value) -> Result<()> {
 	match value {
 		Value::Number(number) => {
 			if let Some(integer) = number.as_u64() {
-				ensure!(integer <= MAX_SAFE_INTEGER, "unencoded unsafe unsigned integer");
+				ensure!(
+					integer <= MAX_SAFE_INTEGER,
+					"unencoded unsafe unsigned integer"
+				);
 			} else if let Some(integer) = number.as_i64() {
 				ensure!(
 					integer >= -(MAX_SAFE_INTEGER as i64),
@@ -137,15 +140,22 @@ fn convert(mut certificate: Value, internal_sha256: &str) -> Result<Value> {
 			&& certificate["external_parameter_writes"] == 0,
 		"closed internally verified bias schema"
 	);
-	let object = certificate.as_object_mut().context("internal certificate object")?;
+	let object = certificate
+		.as_object_mut()
+		.context("internal certificate object")?;
 	for (source, target) in [
 		("selected_bias_word", "selected_bias_f64_le_hex"),
 		("original_bias_word", "original_bias_f64_le_hex"),
 		("low_bias_word", "low_bias_f64_le_hex"),
 		("high_bias_word", "high_bias_f64_le_hex"),
 	] {
-		ensure!(!object.contains_key(target), "duplicate portable parameter field");
-		let value = object.remove(source).context("missing original parameter word")?;
+		ensure!(
+			!object.contains_key(target),
+			"duplicate portable parameter field"
+		);
+		let value = object
+			.remove(source)
+			.context("missing original parameter word")?;
 		object.insert(target.into(), word(value)?);
 	}
 	let cells = object
