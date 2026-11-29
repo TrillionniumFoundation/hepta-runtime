@@ -15,17 +15,19 @@
 // limitations under the License.
 //! Source-derived exact optimization of one original Q147 bias; research only.
 use anyhow::{ensure, Result};
-use hepta_renewal_exact_envelope_research::{complete_graph::CompleteGraph, exact_envelope::ExactEnvelope};
+use hepta_renewal_exact_envelope_research::{
+	complete_graph::CompleteGraph, exact_envelope::ExactEnvelope,
+};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 mod arithmetic;
-mod source;
-mod sweep;
 #[path = "../../../src/mcp/weight_semantic/fixed_dyadic.rs"]
 mod dyadic;
+mod source;
+mod sweep;
 pub use dyadic::Dyadic;
 pub use source::derive;
 pub use sweep::{sweep, verify};
@@ -35,7 +37,11 @@ pub const PROFILE: &str = "hepta.renewal.original-single-bias.v1";
 
 #[derive(Clone, Copy, Debug)]
 #[repr(u8)]
-pub enum Action { Wait = 1, Read = 2, Repair = 3 }
+pub enum Action {
+	Wait = 1,
+	Read = 2,
+	Repair = 3,
+}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Caps {
@@ -47,8 +53,12 @@ pub struct Caps {
 
 impl Default for Caps {
 	fn default() -> Self {
-		Self { exact_operations: 10_000_000, dp_nodes: 2_000_000,
-			scalar_scores: 1_000_000, certificate_bytes: 65_536 }
+		Self {
+			exact_operations: 10_000_000,
+			dp_nodes: 2_000_000,
+			scalar_scores: 1_000_000,
+			certificate_bytes: 65_536,
+		}
 	}
 }
 
@@ -64,16 +74,23 @@ pub struct Work {
 
 impl Work {
 	pub fn new(deadline: Instant) -> Self {
-		Self { counts: BTreeMap::new(), operations_by_kind: BTreeMap::new(),
-			maximum_integer_bits: 0, caps: Caps::default(),
-			deadline: deadline.min(Instant::now() + Duration::from_secs(60)) }
+		Self {
+			counts: BTreeMap::new(),
+			operations_by_kind: BTreeMap::new(),
+			maximum_integer_bits: 0,
+			caps: Caps::default(),
+			deadline: deadline.min(Instant::now() + Duration::from_secs(60)),
+		}
 	}
 	/// Limits may only shrink; no deadline or already spent work is reset.
 	pub fn lower_caps(&mut self, caps: Caps) -> Result<()> {
-		ensure!(caps.exact_operations <= self.caps.exact_operations
-			&& caps.dp_nodes <= self.caps.dp_nodes
-			&& caps.scalar_scores <= self.caps.scalar_scores
-			&& caps.certificate_bytes <= self.caps.certificate_bytes, "caps may only decrease");
+		ensure!(
+			caps.exact_operations <= self.caps.exact_operations
+				&& caps.dp_nodes <= self.caps.dp_nodes
+				&& caps.scalar_scores <= self.caps.scalar_scores
+				&& caps.certificate_bytes <= self.caps.certificate_bytes,
+			"caps may only decrease"
+		);
 		self.caps = caps;
 		Ok(())
 	}
@@ -81,12 +98,17 @@ impl Work {
 		self.counts.get(name).copied().unwrap_or(0)
 	}
 	fn check(&self) -> Result<()> {
-		ensure!(Instant::now() < self.deadline, "single-bias shared deadline");
+		ensure!(
+			Instant::now() < self.deadline,
+			"single-bias shared deadline"
+		);
 		Ok(())
 	}
 	fn add(&mut self, name: &'static str, n: u64) -> Result<()> {
 		self.check()?;
-		let next = self.count(name).checked_add(n)
+		let next = self
+			.count(name)
+			.checked_add(n)
 			.ok_or_else(|| anyhow::anyhow!("work counter overflow"))?;
 		let cap = match name {
 			"exact_operations" => self.caps.exact_operations,
@@ -94,7 +116,10 @@ impl Work {
 			"scalar_scores" => self.caps.scalar_scores,
 			_ => u64::MAX,
 		};
-		ensure!(next <= cap, "single-bias {name} cap; no optimum certificate");
+		ensure!(
+			next <= cap,
+			"single-bias {name} cap; no optimum certificate"
+		);
 		self.counts.insert(name, next);
 		Ok(())
 	}
@@ -106,20 +131,29 @@ impl Work {
 }
 
 fn sha(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 fn method_sha() -> String {
 	let mut hasher = Sha256::new();
 	for bytes in [
-		include_bytes!("lib.rs").as_slice(), include_bytes!("arithmetic.rs").as_slice(),
-		include_bytes!("source.rs").as_slice(), include_bytes!("sweep.rs").as_slice(),
+		include_bytes!("lib.rs").as_slice(),
+		include_bytes!("arithmetic.rs").as_slice(),
+		include_bytes!("source.rs").as_slice(),
+		include_bytes!("sweep.rs").as_slice(),
 		include_bytes!("../../../src/mcp/weight_semantic/fixed_dyadic.rs").as_slice(),
 	] {
 		hasher.update((bytes.len() as u64).to_le_bytes());
 		hasher.update(bytes);
 	}
-	hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
+	hasher
+		.finalize()
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 struct World<'a> {
@@ -191,14 +225,20 @@ pub struct Plan {
 }
 
 impl Plan {
-	pub fn selected_bias(&self) -> f64 { f64::from_bits(self.selected_bias_word) }
-	pub fn work(&self) -> &Work { &self.work }
+	pub fn selected_bias(&self) -> f64 {
+		f64::from_bits(self.selected_bias_word)
+	}
+	pub fn work(&self) -> &Work {
+		&self.work
+	}
 }
 
 /// A replay result is still research evidence, never an edit/adoption grant.
 pub struct VerifiedPlan(Plan);
 impl VerifiedPlan {
-	pub fn plan(&self) -> &Plan { &self.0 }
+	pub fn plan(&self) -> &Plan {
+		&self.0
+	}
 }
 
 #[cfg(test)]
