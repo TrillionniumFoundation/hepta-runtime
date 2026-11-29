@@ -1,0 +1,51 @@
+{
+  "schema": "hepta.renewal.one-state-owner.protocol.v1",
+  "status": "DRAFT_REQUIRES_DEDICATED_OWNER_CONTROL_AND_REVIEW",
+  "scientific_source_commit": "88a0db1ebc737f697e36f9a7f25bcbc24a380503",
+  "scientific_protocol_sha256": "b9a5ad9374fc0a349479ad60c0c98eda883426f03a89f8662a5acf1eed7c974a",
+  "program_sha256": "4b6b80921b08a2e3c50bcc5b8b5238bf7b480a26539be9f63224a538de3895c0",
+  "native_elf_sha256": "1b110c700eb69445390f0f87db7cf324c5bfc986aacf6dbd6fc9c0a5257cfbaa",
+  "old_native_sha256": "5748334fa0b66c8a4db79712ad030d72698a9019a784d04ae44d8247704630ea",
+  "profile_sha256": "c703ef82e122df4088c7628bd31422efbbeceb51277973abbdcb273d4a60a901",
+  "numeric_reader_sha256": "1d1a3b0b1f702e2959483055e4a91ec4c52a401a2a59ceebb00a9d5afce364ec",
+  "local_sources": {
+    "owner.py": "c7b597b8ce67e4190789df8e4c3c6f542ecd9e6613507ff666aba1b067690c6a",
+    "entry.py": "e6a20efda5934c5cfcbc8c53fac44358a17c3cb843cd2d3b9186787a7684a4cd",
+    "artifacts.py": "2c17170c18f18c8e673906185fac9a73634c1ff1c141f3e36cef8e8fcd07f401",
+    "reference/owned_process.py": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a",
+    "reference/fresh_io.py": "96520388e7712c8a8e52626e4493147f24f0f6e3f0bbc8c930728ba56151c759"
+  },
+  "control_source_sha256": {
+    "qualification/renewal_single_state_owner_20261129/test_integration.py": "c3ae868803b2005998533c69086a32d33713a3ef1284e6e40cc5f813d5330171",
+    "qualification/renewal_single_state_owner_20261129/README.md": "802fd522956705ab03c2a2e22e2c9eb7e0e310d50605ce002803922315831ede",
+    "qualification/renewal_single_state_owner_20261129/qualify.py": "438bf41fb34fcca3b6de235aa4eaa9f0691810e13998de2452560c0a479b1420",
+    "qualification/renewal_single_state_owner_20261129/mxcsr.c": "5e5ab95ccae6581e4935091ccd7729e28aadd447ceed2936e8f697b8bfe20e89",
+    ".github/workflows/wsp-renewal-one-state-owner.yml": "e5c08054860409d52c2052c0410dbeae2b996d958f5a0a2bb4d4c63c4aa60e96"
+  },
+  "original_source_api": {
+    "supervisor_source_commit": "a02a4ab822311838c8874ab86ffe8875b23513c9",
+    "supervise_return": "(launch, process)",
+    "numeric_api": "runtime_record(control_path, control_sha256)",
+    "scientific_api": "execute(config, protocol_sha256)",
+    "source_helpers_unchanged": true
+  },
+  "limits": {
+    "cpu_seconds": 60,
+    "owner_entry_wall_seconds": 90,
+    "supervise_run_wall_seconds": 90,
+    "supervise_cleanup_wall_seconds": 30,
+    "child_self_cpu_soft_seconds": 60,
+    "child_self_cpu_hard_seconds": 65,
+    "combined_artifact_input_bytes": 33554432,
+    "archive_bytes": 33554432
+  },
+  "qualification_requires": [
+    "Original h terminal exit0 with complete output",
+    "Confirmed original supervisor complete waited group cleanup",
+    "Independent fixed10member ZIP/disk/SUMMARY/RESULT identity",
+    "Cumulative owner+science CPU60 and entrywall90 including archive readback"
+  ],
+  "causal_qualification": "Separate from completion: exact9 named gates true, original mismatch list includes integer0, and source driver causal flag true",
+  "real_execution_eligible": false,
+  "real_execution_occurred": false
+}
