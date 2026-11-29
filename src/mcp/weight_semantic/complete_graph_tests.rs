@@ -90,7 +90,8 @@ fn generated(params: &GraphParams) -> CompleteGraph {
 			"work": graph.work(),
 			"real_checkpoint": false,
 			"external_source_authenticated": false
-		})).unwrap()
+		}))
+		.unwrap()
 	);
 	graph
 }
@@ -102,7 +103,14 @@ fn full_graph_matches_independent_combinatorial_count() {
 	let graph = generated(&fixture());
 	let expected_by_tick = [1, 3, 9, 27, 65, 131, 233];
 	for (tick, expected) in expected_by_tick.into_iter().enumerate() {
-		assert_eq!(graph.nodes().iter().filter(|n| n.state.tick == tick).count(), expected);
+		assert_eq!(
+			graph
+				.nodes()
+				.iter()
+				.filter(|n| n.state.tick == tick)
+				.count(),
+			expected
+		);
 	}
 	assert_eq!(graph.nodes().len(), 469);
 	assert_eq!(graph.work().hidden_forwards, 469);
@@ -117,10 +125,22 @@ fn full_graph_matches_independent_combinatorial_count() {
 		assert_eq!(node.fixed_terminal_action, 0);
 		assert_eq!(node.policy_action, 0);
 		for action in 1..4 {
-			assert_eq!(node.continuations.iter().any(|c| c.action as usize == action), node.legal[action]);
+			assert_eq!(
+				node.continuations
+					.iter()
+					.any(|c| c.action as usize == action),
+				node.legal[action]
+			);
 		}
 		for continuation in &node.continuations {
-			assert!((continuation.outcomes.iter().map(|e| e.probability).sum::<f64>() - 1.).abs() < 2e-11);
+			assert!(
+				(continuation
+					.outcomes
+					.iter()
+					.map(|e| e.probability)
+					.sum::<f64>() - 1.)
+					.abs() < 2e-11
+			);
 			for edge in &continuation.outcomes {
 				assert!(edge.target > index && edge.probability > 0. && edge.fee == 0.);
 				assert_eq!(graph.nodes()[edge.target].state.tick, node.state.tick + 1);
@@ -147,11 +167,17 @@ fn state_key_preserves_every_feature_relevant_word() {
 	state.last_symbol = -1;
 	variants.push(state);
 	let mut state = original.clone();
-	state.pending = Some(super::super::Pending { source_tick: 0, due_tick: 2 });
+	state.pending = Some(super::super::Pending {
+		source_tick: 0,
+		due_tick: 2,
+	});
 	variants.push(state);
 	let mut state = original.clone();
 	state.history.push(super::super::Observation {
-		source_tick: 0, observation_tick: 1, observation: 1, reliability: 0.75,
+		source_tick: 0,
+		observation_tick: 1,
+		observation: 1,
+		reliability: 0.75,
 	});
 	variants.push(state);
 	for state in variants {
@@ -181,17 +207,28 @@ fn fee_bit_differences_are_real_distinct_network_states() {
 		public["failure_probability"] = json!(0.08);
 	});
 	let graph = generated(&params);
-	let matched: Vec<_> = graph.nodes().iter().filter(|node| {
-		let s = &node.state;
-		s.tick == 3 && s.budget == 1 && s.broken && s.pending.is_none()
-			&& s.history.len() == 1 && s.history[0].source_tick == 0
-			&& s.history[0].observation_tick == 1 && s.history[0].observation == 1
-	}).collect();
+	let matched: Vec<_> = graph
+		.nodes()
+		.iter()
+		.filter(|node| {
+			let s = &node.state;
+			s.tick == 3
+				&& s.budget == 1
+				&& s.broken && s.pending.is_none()
+				&& s.history.len() == 1
+				&& s.history[0].source_tick == 0
+				&& s.history[0].observation_tick == 1
+				&& s.history[0].observation == 1
+		})
+		.collect();
 	assert_eq!(matched.len(), 2);
 	let words: HashSet<_> = matched.iter().map(|n| n.state.charges.to_bits()).collect();
 	assert!(words.contains(&0.265_f64.to_bits()));
 	assert!(words.contains(&0.26499999999999996_f64.to_bits()));
-	assert_ne!(matched[0].hidden[0].to_bits(), matched[1].hidden[0].to_bits());
+	assert_ne!(
+		matched[0].hidden[0].to_bits(),
+		matched[1].hidden[0].to_bits()
+	);
 	assert_ne!(matched[0].state_bits_sha256, matched[1].state_bits_sha256);
 }
 
@@ -202,10 +239,15 @@ fn belief_action_is_not_replaced_by_analytic_terminal_oracle() {
 		model["network"]["b2"][3] = json!(1.);
 	});
 	let graph = generated(&params);
-	let node = graph.nodes().iter().find(|node| {
-		node.state.tick == 1 && node.state.history.len() == 1
-			&& node.state.history[0].observation == 0
-	}).unwrap();
+	let node = graph
+		.nodes()
+		.iter()
+		.find(|node| {
+			node.state.tick == 1
+				&& node.state.history.len() == 1
+				&& node.state.history[0].observation == 0
+		})
+		.unwrap();
 	assert_eq!(node.fixed_terminal_action, 5);
 	assert_eq!(node.policy_action, 5);
 	assert_eq!(node.terminal_payoffs, [0., 0.5, -0.5]);
@@ -249,8 +291,14 @@ fn fixed_pairwise49_has_known_dyadic_word_and_zero_identity() {
 	let mut products = [2.0_f64.powi(-54); 49];
 	products[0] = 1.;
 	// Five tiny additions in lane zero round away, the other 43 are combined.
-	assert_eq!(sum49(&products).to_bits(), (1. + 11. * 2.0_f64.powi(-52)).to_bits());
-	assert_ne!(sum49(&products).to_bits(), products.iter().fold(0., |a, b| a + b).to_bits());
+	assert_eq!(
+		sum49(&products).to_bits(),
+		(1. + 11. * 2.0_f64.powi(-52)).to_bits()
+	);
+	assert_ne!(
+		sum49(&products).to_bits(),
+		products.iter().fold(0., |a, b| a + b).to_bits()
+	);
 	assert_eq!(sum49(&[-0.; 49]).to_bits(), 0.0_f64.to_bits());
 }
 
@@ -259,17 +307,41 @@ fn source_and_readout_identity_repeat_without_time_in_content_hash() {
 	let params = fixture();
 	let left = generated(&params);
 	let right = generated(&params);
-	assert_eq!(left.identity().content_sha256, right.identity().content_sha256);
-	assert_eq!(left.identity().hidden_f64_le_sha256, right.identity().hidden_f64_le_sha256);
-	assert_eq!(left.identity().scores_f64_le_sha256, right.identity().scores_f64_le_sha256);
+	assert_eq!(
+		left.identity().content_sha256,
+		right.identity().content_sha256
+	);
+	assert_eq!(
+		left.identity().hidden_f64_le_sha256,
+		right.identity().hidden_f64_le_sha256
+	);
+	assert_eq!(
+		left.identity().scores_f64_le_sha256,
+		right.identity().scores_f64_le_sha256
+	);
 	let mut changed = params;
-	change(&mut changed, true, |model| model["network"]["b2"][0] = json!(0.125));
+	change(&mut changed, true, |model| {
+		model["network"]["b2"][0] = json!(0.125)
+	});
 	let changed = generated(&changed);
-	assert_eq!(left.identity().hidden_f64_le_sha256, changed.identity().hidden_f64_le_sha256);
-	assert_ne!(left.identity().scores_f64_le_sha256, changed.identity().scores_f64_le_sha256);
-	assert_ne!(left.identity().head_f64_le_sha256, changed.identity().head_f64_le_sha256);
+	assert_eq!(
+		left.identity().hidden_f64_le_sha256,
+		changed.identity().hidden_f64_le_sha256
+	);
+	assert_ne!(
+		left.identity().scores_f64_le_sha256,
+		changed.identity().scores_f64_le_sha256
+	);
+	assert_ne!(
+		left.identity().head_f64_le_sha256,
+		changed.identity().head_f64_le_sha256
+	);
 	assert!(!left.identity().external_source_authenticated);
-	assert!(!left.identity().original_numpy_encoder_and_score_parity_verified);
+	assert!(
+		!left
+			.identity()
+			.original_numpy_encoder_and_score_parity_verified
+	);
 	assert!(!left.identity().production_adoption_eligible);
 }
 
@@ -286,8 +358,12 @@ fn rejected_source_claims_and_budget_never_return_partial_graph() {
 	assert!(serde_json::from_value::<GraphParams>(encoded).is_err());
 	let params = fixture();
 	assert!(generate_until(&params, Instant::now()).is_err());
-	assert!(generate_with_cap(&params, Instant::now() + Duration::from_secs(30), 1)
-		.unwrap_err().to_string().contains("state cap"));
+	assert!(
+		generate_with_cap(&params, Instant::now() + Duration::from_secs(30), 1)
+			.unwrap_err()
+			.to_string()
+			.contains("state cap")
+	);
 }
 
 #[test]
@@ -298,7 +374,9 @@ fn malformed_law_and_source_bytes_fail_before_graph_generation() {
 	});
 	assert!(generate(&params).is_err());
 	let mut params = fixture();
-	change(&mut params, false, |public| public["initial_budget"] = json!(4));
+	change(&mut params, false, |public| {
+		public["initial_budget"] = json!(4)
+	});
 	assert!(generate(&params).is_err());
 	let mut params = fixture();
 	params.checkpoint_json.push(' ');

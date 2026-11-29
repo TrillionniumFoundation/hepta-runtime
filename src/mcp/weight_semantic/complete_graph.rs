@@ -22,8 +22,8 @@
 //! participates. Hashes bind bytes but do not authenticate an external owner.
 
 use super::{
-	digest_ok, dot, due_request, hex, initial, legal, public_features, sha, sigmoid,
-	successor, Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
+	digest_ok, dot, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
+	Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
 };
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -36,8 +36,7 @@ pub const MAX_GRAPH_NODES: usize = 8192;
 const MAX_GRAPH_BYTES: usize = 16 * 1024 * 1024;
 const SCORE_ARITHMETIC: &str =
 	"separate-f64-products-fixed-numpy-2.3.5-pairwise49-then-clipped-sigmoid";
-const ENCODER_ARITHMETIC: &str =
-	"existing-native-mass-bank-left-fold85-plus-bias-and-host-tanh";
+const ENCODER_ARITHMETIC: &str = "existing-native-mass-bank-left-fold85-plus-bias-and-host-tanh";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -230,7 +229,11 @@ fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
 	))
 }
 
-fn outcomes(engine: &mut Engine, state: &State, action: usize) -> Result<Vec<(f64, Option<Completion>)>> {
+fn outcomes(
+	engine: &mut Engine,
+	state: &State,
+	action: usize,
+) -> Result<Vec<(f64, Option<Completion>)>> {
 	let Some(tick) = due_request(&engine.public, state, action)? else {
 		return Ok(vec![(1., None)]);
 	};
@@ -292,8 +295,14 @@ fn generate_with_cap(
 ) -> Result<CompleteGraph> {
 	let started = Instant::now();
 	let deadline = outer_end.min(started + Duration::from_secs(30));
-	ensure!(started < deadline, "complete graph deadline expired before admission");
-	ensure!(params.profile == GRAPH_PROFILE, "unsupported complete graph profile");
+	ensure!(
+		started < deadline,
+		"complete graph deadline expired before admission"
+	);
+	ensure!(
+		params.profile == GRAPH_PROFILE,
+		"unsupported complete graph profile"
+	);
 	ensure!(
 		params.checkpoint_json.len() <= MAX_CHECKPOINT_BYTES
 			&& params.public_json.len() <= 16 * 1024
@@ -349,8 +358,15 @@ fn generate_with_cap(
 		// Engine::q/value or uses the teacher's quotient-state representatives.
 		let endpoint_probability = engine.teacher_posterior(&state)?;
 		work.law_terminal_evaluations += 1;
-		let terminal_payoffs = [0., 1. - 2. * endpoint_probability, 2. * endpoint_probability - 1.];
-		ensure!(terminal_payoffs.iter().all(|x| x.is_finite()), "nonfinite law payoff");
+		let terminal_payoffs = [
+			0.,
+			1. - 2. * endpoint_probability,
+			2. * endpoint_probability - 1.,
+		];
+		ensure!(
+			terminal_payoffs.iter().all(|x| x.is_finite()),
+			"nonfinite law payoff"
+		);
 		let fixed_terminal_action = first_maximum(&scores, [0, 4, 5].into_iter())?;
 		let policy_action = first_maximum(&scores, (0..6).filter(|i| mask[*i]))?;
 		let mut continuations = Vec::new();
@@ -360,7 +376,9 @@ fn generate_with_cap(
 			}
 			let events = outcomes(&mut engine, &state, action)?;
 			ensure!(
-				events.iter().all(|(p, _)| p.is_finite() && *p >= 0. && *p <= 1. + 2e-11),
+				events
+					.iter()
+					.all(|(p, _)| p.is_finite() && *p >= 0. && *p <= 1. + 2e-11),
 				"invalid complete graph probability"
 			);
 			let error = (events.iter().map(|(p, _)| *p).sum::<f64>() - 1.).abs();
@@ -373,25 +391,38 @@ fn generate_with_cap(
 					continue;
 				}
 				let next = successor(&engine.public, &state, action, &completion)?;
-				ensure!(next.tick == state.tick + 1 && !next.terminal, "non-DAG successor");
+				ensure!(
+					next.tick == state.tick + 1 && !next.terminal,
+					"non-DAG successor"
+				);
 				let fee = next.charges - state.charges;
 				ensure!(fee.is_finite() && fee >= 0., "invalid complete graph fee");
 				let key = state_bits(&next);
 				let target = if let Some(target) = seen.get(&key) {
 					*target
 				} else {
-					ensure!(states.len() < node_cap, "complete graph state cap; no partial graph");
+					ensure!(
+						states.len() < node_cap,
+						"complete graph state cap; no partial graph"
+					);
 					let target = states.len();
 					seen.insert(key, target);
 					states.push(next);
 					target
 				};
 				ensure!(target > index, "complete graph topological order");
-				edges.push(Edge { target, probability, fee });
+				edges.push(Edge {
+					target,
+					probability,
+					fee,
+				});
 				work.positive_edges += 1;
 			}
 			ensure!(!edges.is_empty(), "empty legal continuation");
-			continuations.push(Continuation { action: action as u8, outcomes: edges });
+			continuations.push(Continuation {
+				action: action as u8,
+				outcomes: edges,
+			});
 		}
 		for value in &hidden {
 			hidden_hash.update(value.to_le_bytes());
@@ -430,7 +461,10 @@ fn generate_with_cap(
 		ENCODER_ARITHMETIC,
 		&nodes,
 	))?;
-	ensure!(content.len() <= MAX_GRAPH_BYTES, "complete graph output byte cap");
+	ensure!(
+		content.len() <= MAX_GRAPH_BYTES,
+		"complete graph output byte cap"
+	);
 	engine.check_deadline()?;
 	let result = CompleteGraph {
 		identity: Identity {
@@ -438,7 +472,10 @@ fn generate_with_cap(
 			checkpoint_sha256: params.expected_checkpoint_sha256.clone(),
 			public_sha256: params.expected_public_sha256.clone(),
 			source_sha256: hex(&source_hash.finalize()),
-			source_hash_scope: ["weight_semantic/lib.rs", "weight_semantic/complete_graph.rs"],
+			source_hash_scope: [
+				"weight_semantic/lib.rs",
+				"weight_semantic/complete_graph.rs",
+			],
 			content_sha256: sha(&content),
 			head_f64_le_sha256: sha(&head_bytes),
 			hidden_f64_le_sha256: hex(&hidden_hash.finalize()),
@@ -460,7 +497,10 @@ fn generate_with_cap(
 		maximum_outcome_probability_error: engine.probability_error,
 		wall_seconds_before_result_encoding: started.elapsed().as_secs_f64(),
 	};
-	ensure!(serde_json::to_vec(&result)?.len() <= MAX_GRAPH_BYTES, "complete graph result byte cap");
+	ensure!(
+		serde_json::to_vec(&result)?.len() <= MAX_GRAPH_BYTES,
+		"complete graph result byte cap"
+	);
 	engine.check_deadline()?;
 	Ok(result)
 }
