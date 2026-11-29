@@ -27,7 +27,7 @@ jobs:
       - name: Fixed Rust and author formatting
         run: |
           set -euo pipefail
-          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
           python3 - <<'PY'
           import base64, hashlib, json, os, pathlib, subprocess
           root=pathlib.Path(os.environ["CRATE"])
