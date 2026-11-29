@@ -1,0 +1,45 @@
+name: WSP Q147 native mathematical controls
+on:
+  push:
+    branches: [research/wsp-q147-native-core-20261129-4cbd]
+  pull_request:
+    paths:
+      - 'qualification/renewal_q147_active_20261129/**'
+      - '.github/workflows/wsp-q147-native-controls.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+      - name: Freeze formatted numerical source
+        working-directory: qualification/renewal_q147_active_20261129
+        run: |
+          cargo fmt --all -- --config-path ../../rustfmt.toml
+          python3 - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          for path in sorted(Path("src").rglob("*.rs")):
+              data=path.read_bytes()
+              print("FORMATTED_SOURCE " + json.dumps({"path":str(path),"sha256":hashlib.sha256(data).hexdigest(),"base64":base64.b64encode(data).decode()}))
+          PY
+      - name: Locked check
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo check --locked --all-targets
+      - name: Clippy
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Release mathematical controls
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo test --locked --release --all-targets
+      - name: Format check
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo fmt --all -- --check --config-path ../../rustfmt.toml
