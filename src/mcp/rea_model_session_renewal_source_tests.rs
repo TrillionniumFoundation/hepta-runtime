@@ -32,7 +32,7 @@ fn synthetic_capsule() -> Vec<u8> {
 		("selected_graph_gz", b"unit".to_vec()),
 	];
 	let mut header = serde_json::Map::new();
-	let mut body = Vec::new();
+	let mut body: Vec<u8> = Vec::new();
 	for (name, bytes) in parts {
 		let start = body.len();
 		body.extend(&bytes);

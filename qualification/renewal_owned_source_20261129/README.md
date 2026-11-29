@@ -12,7 +12,8 @@ The fixed original protocol SHA is adca7eed0c7dc63a5d884fc44f8e8431d7dae56eb44d0
 
 Planned necessary qualification:
 - four public pure gzip/tensor/selector/allowlist controls;
-- four real Runtime retained-session/header/wire boundary controls;
+- five real Runtime retained-session/header/wire boundary controls, including the MCP owner/fence path;
+- two required existing request-schema and disjoint-wire compatibility controls extended to the eighth branch;
 - actual original positive source admission remains separate and has not run;
 - full Runtime compile/tests and later owner-bound graph/plan execution remain pending.
 

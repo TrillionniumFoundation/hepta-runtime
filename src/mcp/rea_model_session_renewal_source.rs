@@ -202,7 +202,7 @@ fn circuit() -> Value {
 			{"id":"H49","operation":"tanh(W1 X85+b1), append exact1"},
 			{"id":"Q147","operation":"three shared linear49-coordinate continuation rows"},
 			{"id":"B49","operation":"one protected learned Belief row"},
-			{"id":"terminal_scores","operation":"0, 1-2sigmoid(BH), 2sigmoid(BH)-1"},
+			{"id":"terminal_scores","operation":"b=sigmoid(clip(BH,-700,700)); terminal scores0, 1-2b, 2b-1"},
 			{"id":"legal_policy","operation":"lowest-index argmax over six legal action scores"},
 			{"id":"value","operation":"transition/payoff law evaluated under that policy"}
 		],
