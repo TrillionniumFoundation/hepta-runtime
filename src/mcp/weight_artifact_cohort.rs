@@ -11,6 +11,8 @@ use super::*;
 
 #[path = "weight_artifact_avtext_derived.rs"]
 pub(in crate::mcp) mod avtext_derived;
+#[path = "weight_artifact_avtext_head.rs"]
+pub(in crate::mcp) mod avtext_head;
 #[path = "weight_artifact_f16_research.rs"]
 pub mod f16_research;
 #[path = "weight_artifact_f32_recovery.rs"]

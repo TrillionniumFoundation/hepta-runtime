@@ -2,7 +2,8 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Typed F32 research operations admitted by an existing REA model session.
-//! Callers select a session and tensor scope, never a path, state directory or executable.
+//! Callers select a session and tensor scope, never a parameter path, state directory or executable.
+//! A closed fixed-head profile also accepts a confined immutable data-packet path.
 
 use anyhow::{anyhow, bail, Context, Result};
 use rmcp::schemars;
@@ -21,6 +22,8 @@ use crate::mcp::{
 
 #[path = "rea_model_session_avtext_derived.rs"]
 pub(in crate::mcp) mod avtext_derived;
+#[path = "rea_model_session_avtext_head.rs"]
+pub(in crate::mcp) mod avtext_head;
 #[path = "rea_model_session_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
 #[path = "rea_model_session_smallhcsn.rs"]
@@ -95,6 +98,7 @@ pub enum SessionWeightRequest {
 	SmallHcsn(smallhcsn::Params),
 	LateQuote(late_quote::Params),
 	AvtextDerived(avtext_derived::Params),
+	AvtextHead(avtext_head::Params),
 }
 
 struct Lease {
@@ -281,6 +285,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			late_quote::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("late-quote response deadline exceeded; the admitted original owner retains graph and weight compensation; recover only its prepared journal and plan identity")?,
+		SessionWeightRequest::AvtextHead(params) => tokio::time::timeout_at(
+			deadline,
+			avtext_head::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("AVText head response deadline exceeded; the original owner retains complete projection-head compensation; recover only the same prepared journal and plan identity")?,
 		SessionWeightRequest::AvtextDerived(params) => tokio::time::timeout_at(
 			deadline,
 			avtext_derived::run(params, owner.owner(), owner.authenticated(), owner_admission),
