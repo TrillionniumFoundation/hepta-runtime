@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   single-fixed-cohort:
-    if: github.run_attempt == 1
+    if: github.run_attempt == 1 && github.event.pull_request.head.ref == 'research/wsp-shared-gauge-trial-20261129-4cbd' && github.event.pull_request.base.ref == 'research/wsp-shared-gauge-paired-controls-20261129-4cbd' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -71,18 +71,14 @@ jobs:
       - name: Install fixed Rust and CPU-only framework
         run: |
           set -euo pipefail
-          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup toolchain install 1.95.0 --profile minimal
           python3 -m venv "$RUNNER_TEMP/wsp-gauge-venv"
           "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
           "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m pip install --disable-pip-version-check torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-      - name: Compile the unchanged native proposal and verify source controls
+      - name: Build the unchanged source-qualified native proposal
         run: |
           set -euo pipefail
-          cargo +1.95.0 fmt --manifest-path "$CRATE/Cargo.toml" --all -- --check --config-path "$GITHUB_WORKSPACE/rustfmt.toml"
-          cargo +1.95.0 check --manifest-path "$CRATE/Cargo.toml" --locked --all-targets
-          cargo +1.95.0 clippy --manifest-path "$CRATE/Cargo.toml" --locked --all-targets -- -D warnings
           cargo +1.95.0 build --manifest-path "$CRATE/Cargo.toml" --locked --release --bin gauge_compiler
-          "$RUNNER_TEMP/wsp-gauge-venv/bin/python" -m unittest discover -s "$STUDY" -p 'test_*.py' -v
           "$RUNNER_TEMP/wsp-gauge-venv/bin/python" - <<'PY'
           import hashlib,json,os,pathlib,subprocess
           study=pathlib.Path(os.environ["STUDY"])

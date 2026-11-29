@@ -1,6 +1,6 @@
 {
   "schema": "hepta.shared-gauge.paired-trial.protocol-v1",
-  "status": "DRAFT_NO_REAL_EXECUTION",
+  "status": "SEALED_BEFORE_SINGLE_EXECUTION",
   "seeds": [
     137,
     311,
@@ -150,5 +150,26 @@
     "address_space_bytes": 4294967296,
     "file_size_bytes": 33554432
   },
-  "outer_process_scope": "Linux owned process group; observe leader with WNOWAIT, clear surviving group before reaping the reserved leader PID. Outer rusage covers the leader and descendants it actually waited, never proves all descendant CPU complete; orphaned grandchildren remain UNVERIFIED even on leader exit 0. Independently inspect fixed driver child receipts. No retry."
+  "outer_process_scope": "Linux owned process group; observe leader with WNOWAIT, clear surviving group before reaping the reserved leader PID. Outer rusage covers the leader and descendants it actually waited, never proves all descendant CPU complete; orphaned grandchildren remain UNVERIFIED even on leader exit 0. Independently inspect fixed driver child receipts. No retry.",
+  "reviewed_driver_source": "0bc967f2c515a63a5eb085087c361b6417ee8987",
+  "execution_workflow_sha256": "b7ac6cf7b902a34bd978c38697fb5f7fd992654d6443fbfeee25dfe4148510c4",
+  "single_execution_boundary": {
+    "event": "pull_request.opened",
+    "run_attempt": 1,
+    "head_branch": "research/wsp-shared-gauge-trial-20261129-4cbd",
+    "base_branch": "research/wsp-shared-gauge-paired-controls-20261129-4cbd",
+    "same_repository": true,
+    "only_one_pr_will_be_created": true,
+    "automatic_resubmission": false
+  },
+  "static_qualifications": {
+    "worker_source": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+    "worker_run": 46289473501,
+    "driver_source": "0bc967f2c515a63a5eb085087c361b6417ee8987",
+    "driver_run": 46291690200,
+    "driver_job": 141436501256,
+    "driver_controls": 13,
+    "actual_models_in_static_qualifications": 0
+  },
+  "prior_combined_draft_protocol_sha256": "32a146c4929b621d99bead4499dc99ab65afa5a775b79770f9e061bf6cfd4fc8"
 }
