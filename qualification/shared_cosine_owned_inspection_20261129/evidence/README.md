@@ -53,6 +53,8 @@ The downloaded ZIP bytes and member bytes have not been independently
 extracted or hashed by this evidence recovery. No model or private cache is
 included in these files.
 
-Full root CI is a separate gate. The older #206 and #207 exact-head jobs have
-completed; their prospective-merge jobs and #211's complete root CI are tracked
-separately and are not inferred from these 42 controls.
+## Complete Runtime gate
+
+Full Runtime run [46293320065](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46293320065) is now successful in both modes: exact source job 141441676732 and prospective merge job 141441676915. The checked-out commits are `70a405259af1b7943e782f1bcde236b4b3e28bf8` and `46b42ec4877f1830660718903efd8e28e8d739f4` respectively. Each passed 2,881 all-feature tests (52 skipped), 2,824 no-default tests (40 skipped), the original eleven native semantic controls, formatting, locked checks, warnings-denied Clippy, release build and release MCP checks.
+
+FULL_ROOT_CI.json binds the complete returned logs and API step conclusions. Evidence recovery invoked no new compiler, neural forward, gradient or checkpoint experiment. These full CI suites have their own synthetic/integration cost; this record does not treat them as zero work or repeat the earlier release-stdio scientific probe.
