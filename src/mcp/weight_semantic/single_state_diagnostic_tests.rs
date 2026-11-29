@@ -14,9 +14,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Public one-state controls only. No actual source or graph construction.
-use super::*;
-use super::super::{GraphParams, GRAPH_PROFILE};
 use super::super::super::initial;
+use super::super::{GraphParams, GRAPH_PROFILE};
+use super::*;
 
 fn fixture() -> GraphParams {
 	let coordinates: Vec<f64> = (1..32)
@@ -76,37 +76,53 @@ fn single_state_trace_uses_original_readout_and_counts_extra_pass() {
 		serde_json::from_str(&params.checkpoint_json).unwrap(),
 		serde_json::from_str(&params.public_json).unwrap(),
 		Instant::now() + Duration::from_secs(10),
-	).unwrap();
+	)
+	.unwrap();
 	let result = trace(&mut engine, &initial()).unwrap();
 	assert_eq!(result.input_f64_le_hex.len(), 85);
 	assert_eq!(result.input_f64_le_hex[42], hex(&0.375_f64.to_le_bytes()));
 	assert_eq!(result.pre_tanh_f64_le_hex[0], hex(&0.5_f64.to_le_bytes()));
-	assert_eq!(result.hidden_f64_le_hex[0], hex(&0.5_f64.tanh().to_le_bytes()));
+	assert_eq!(
+		result.hidden_f64_le_hex[0],
+		hex(&0.5_f64.tanh().to_le_bytes())
+	);
 	assert_eq!(result.hidden_f64_le_hex[48], hex(&1.0_f64.to_le_bytes()));
-	assert_eq!(result.scores_f64_le_hex[1],
-		hex(&(0.5 * 0.5_f64.tanh() + 0.125).to_le_bytes()));
+	assert_eq!(
+		result.scores_f64_le_hex[1],
+		hex(&(0.5 * 0.5_f64.tanh() + 0.125).to_le_bytes())
+	);
 	assert!(result.readout_hidden_equals_same_z_tanh);
 	assert_eq!(result.mass_cache_states, 1);
 	assert!(engine.values.is_empty() && engine.teacher_representatives.is_empty());
-	println!("ONE_STATE_PUBLIC_CONTROL {}", json!({
-		"source_readout_hidden_rows": 1, "source_readout_head_rows": 1,
-		"additional_feature_passes": 1, "additional_affine_rows": 1,
-		"additional_same_z_host_tanh_words": 48, "total_hidden_equivalent_rows": 2,
-		"graph_constructions": 0, "dynamic_programs": 0, "real_checkpoint_rows": 0
-	}));
+	println!(
+		"ONE_STATE_PUBLIC_CONTROL {}",
+		json!({
+			"source_readout_hidden_rows": 1, "source_readout_head_rows": 1,
+			"additional_feature_passes": 1, "additional_affine_rows": 1,
+			"additional_same_z_host_tanh_words": 48, "total_hidden_equivalent_rows": 2,
+			"graph_constructions": 0, "dynamic_programs": 0, "real_checkpoint_rows": 0
+		})
+	);
 }
 
 #[test]
 fn fixed_source_gate_rejects_unbound_dump_and_extra_request_fields() {
-	let request = Request { profile: PROFILE.into(), checkpoint_json: "{}".into(),
-		public_json: "{}".into(), original_native_json: "{}".into() };
+	let request = Request {
+		profile: PROFILE.into(),
+		checkpoint_json: "{}".into(),
+		public_json: "{}".into(),
+		original_native_json: "{}".into(),
+	};
 	assert!(diagnose(&request, Instant::now() + Duration::from_secs(10))
-		.unwrap_err().to_string().contains("before decoding"));
+		.unwrap_err()
+		.to_string()
+		.contains("before decoding"));
 	assert!(diagnose(&request, Instant::now()).is_err());
 	assert!(serde_json::from_value::<Request>(json!({
 		"profile": PROFILE, "checkpoint_json": "{}", "public_json": "{}",
 		"original_native_json": "{}", "state": "caller-selected"
-	})).is_err());
+	}))
+	.is_err());
 	assert!(words(&[f64::NAN]).is_err());
 	assert!(words(&[f64::INFINITY]).is_err());
 	assert_ne!(words(&[-0.]).unwrap(), words(&[0.]).unwrap());
