@@ -18,15 +18,25 @@ fn shared_cosine_inspection_keeps_unmeasured_values_unknown_and_authority_empty(
 	] {
 		assert!(map["not_measured_by_this_call"][key].is_null());
 	}
-	assert_eq!(map["authentication_scope"]["compiler_source_load_executed"], false);
+	assert_eq!(
+		map["authentication_scope"]["compiler_source_load_executed"],
+		false
+	);
 	assert_eq!(map["compiler_configuration_required"], false);
 	assert_eq!(map["compiler_child_spawned"], false);
 	assert_eq!(map["quality_gate_verified"], false);
 	assert_eq!(map["weight_write_authority"], false);
 	assert_eq!(map["production_promotion"], false);
 	assert_eq!(map["tensor"]["raw_parameter_words_returned"], false);
-	assert_eq!(map["shared_parameter_consumers"], json!(["keys_projection", "text_projection"]));
-	let digest = map.as_object_mut().unwrap().remove("inspection_sha256").unwrap();
+	assert_eq!(
+		map["shared_parameter_consumers"],
+		json!(["keys_projection", "text_projection"])
+	);
+	let digest = map
+		.as_object_mut()
+		.unwrap()
+		.remove("inspection_sha256")
+		.unwrap();
 	assert_eq!(digest, hash(&serde_json::to_vec(&map).unwrap()));
 }
 

@@ -9,7 +9,8 @@ use std::time::Duration;
 use tokio::sync::oneshot;
 
 const REFERENCE_COMMIT: &str = "a13c89fa3cd77462eabff1d0b05ae9bb80322595";
-const REFERENCE_MAP_SOURCE_SHA256: &str = "f8580487a9d397ccdd412c4698b29da8f90d5dbdd5213ca79dbbbd42adeaff7d";
+const REFERENCE_MAP_SOURCE_SHA256: &str =
+	"f8580487a9d397ccdd412c4698b29da8f90d5dbdd5213ca79dbbbd42adeaff7d";
 
 pub(super) async fn run(
 	params: &Params,
@@ -204,7 +205,6 @@ fn edges() -> Value {
 		["weight_penalty", "local_objective"]
 	])
 }
-
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "rea_model_session_shared_cosine_inspect_tests.rs"]
