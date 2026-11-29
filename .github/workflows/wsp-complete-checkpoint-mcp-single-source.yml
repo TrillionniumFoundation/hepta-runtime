@@ -1,0 +1,160 @@
+name: One native complete-checkpoint MCP roundtrip
+
+on:
+  pull_request:
+    types: [opened]
+    branches:
+      - 'research/wsp-checkpoint-runtime-20261129-4cbd'
+    paths:
+      - 'qualification/shared_cosine_mcp_checkpoint_20261129/**'
+      - '.github/workflows/wsp-complete-checkpoint-mcp-single-source.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp-complete-checkpoint-mcp-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  original-source-once:
+    if: github.event.pull_request.head.ref == 'research/wsp-checkpoint-mcp-positive-20261129-4cbd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      DRIVER_SOURCE: ${{ github.event.pull_request.head.sha }}
+      RUNTIME_SOURCE: '272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4'
+      WORKER_SOURCE: 'f6e4fb9e9d3d65f9082fc41744d953c752acd2c9'
+      WORKER_LOCK: 'd7e9ac2804815709733ebd945b3b321858775f04fbd123ad5d36968ea3848b20'
+    steps:
+      - name: Checkout exact predeclared qualification driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: driver
+          persist-credentials: false
+      - name: Checkout frozen qualified Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.RUNTIME_SOURCE }}
+          path: runtime
+          persist-credentials: false
+      - name: Checkout frozen separately qualified native worker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.WORKER_SOURCE }}
+          path: compiler
+          persist-credentials: false
+      - name: Verify identities, protocol and syntax before any model computation
+        run: |
+          set -euo pipefail
+          test "$(git -C driver rev-parse HEAD)" = "$DRIVER_SOURCE"
+          test "$(git -C runtime rev-parse HEAD)" = "$RUNTIME_SOURCE"
+          test "$(git -C compiler rev-parse HEAD)" = "$WORKER_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal
+          python3 - <<'PY'
+          import ast, hashlib, json, os, pathlib
+          work=pathlib.Path.cwd()
+          crate=work/"compiler/qualification/shared_cosine_compiler_20261129"
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          if h(crate/"Cargo.lock")!=os.environ["WORKER_LOCK"]:
+              raise RuntimeError("frozen worker lock differs")
+          folder=work/"driver/qualification/shared_cosine_mcp_checkpoint_20261129"
+          protocol=json.loads((folder/"PROTOCOL.json").read_text())
+          if (protocol["status"]!="SEALED_BEFORE_SINGLE_EXECUTION"
+              or protocol["runtime_source"]!=os.environ["RUNTIME_SOURCE"]
+              or protocol["worker_source"]!=os.environ["WORKER_SOURCE"]
+              or protocol["worker_lock_sha256"]!=os.environ["WORKER_LOCK"]):
+              raise RuntimeError("predeclared executable source or sealed status differs")
+          if (protocol["retries"]!=0 or protocol["source_seed"]!=137
+              or protocol["additional_model_compute"]["analytic_gradients"]!=1
+              or protocol["additional_model_compute"]["exact_two_sided_jvps"]!=16
+              or protocol["additional_model_compute"]["held_score_contexts"]!=0
+              or protocol["additional_framework_operations"]["weights_only_loads"]!=3):
+              raise RuntimeError("fixed one-attempt computation budget differs")
+          if set(protocol["qualification_source_sha256"])!={"probe.py","loader.py","run.py"}:
+              raise RuntimeError("closed qualification source set differs")
+          for name,expected in protocol["qualification_source_sha256"].items():
+              ast.parse((folder/name).read_text())
+              if h(folder/name)!=expected:
+                  raise RuntimeError("sealed qualification code differs")
+          helper=work/"runtime"/protocol["helper_path"]
+          if h(helper)!=protocol["helper_sha256"]:
+              raise RuntimeError("sealed MCP ownership helper differs")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-pt-mcp-public"
+          out.mkdir(mode=0o700)
+          print(json.dumps({"protocol_sha256":h(folder/"PROTOCOL.json"),
+              "qualified_source_sha256":protocol["qualification_source_sha256"],
+              "helper_sha256":h(helper),"real_source_compilations_started":0}))
+          PY
+      - name: Install pinned independent CPU weights-only loader
+        timeout-minutes: 8
+        run: |
+          python3 -m venv "$RUNNER_TEMP/wsp-pt-python"
+          "$RUNNER_TEMP/wsp-pt-python/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
+          "$RUNNER_TEMP/wsp-pt-python/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
+      - name: Build exact production Runtime with all features
+        working-directory: runtime
+        run: cargo +1.95.0 build --locked --all-features --release --bin hepta-runtime
+      - name: Build exact isolated native compiler worker
+        env:
+          HEPTA_COMPILER_SOURCE_COMMIT: ${{ env.WORKER_SOURCE }}
+          HEPTA_COMPILER_LOCK_SHA256: ${{ env.WORKER_LOCK }}
+          RUSTFLAGS: '-D warnings'
+        run: |
+          cargo +1.95.0 build --locked --release \
+            --manifest-path compiler/qualification/shared_cosine_compiler_20261129/Cargo.toml
+      - name: Bind both actual ELFs and the complete qualification source set
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          base=pathlib.Path.cwd()
+          runtime=base/"runtime/target/release/hepta-runtime"
+          compiler=base/"compiler/qualification/shared_cosine_compiler_20261129/target/release/hepta-shared-cosine-compiler"
+          folder=base/"driver/qualification/shared_cosine_mcp_checkpoint_20261129"
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-pt-mcp-public"
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          protocol=json.loads((folder/"PROTOCOL.json").read_text())
+          record={"schema":"hepta.complete-checkpoint-mcp.build.v1",
+              "driver_commit":os.environ["DRIVER_SOURCE"],"runtime_commit":os.environ["RUNTIME_SOURCE"],
+              "worker_commit":os.environ["WORKER_SOURCE"],"runtime_elf_sha256":h(runtime),
+              "worker_elf_sha256":h(compiler),"runtime_lock_sha256":h(base/"runtime/Cargo.lock"),
+              "worker_lock_sha256":os.environ["WORKER_LOCK"],"protocol_sha256":h(folder/"PROTOCOL.json"),
+              "qualification_source_sha256":protocol["qualification_source_sha256"],
+              "helper_sha256":h(base/"runtime"/protocol["helper_path"]),
+              "rustc":subprocess.check_output(["rustc","+1.95.0","-vV"],text=True),
+              "source_checkout_verified":True,"raw_model_data_in_artifact":False,
+              "model_compilations_at_build":0}
+          with (out/"BUILD.json").open("x") as stream:
+              stream.write(json.dumps(record,sort_keys=True,indent=2)+"\n")
+          with open(os.environ["GITHUB_ENV"],"a") as stream:
+              for key,value in {"QUALIFIED_RUNTIME":str(runtime),"QUALIFIED_COMPILER":str(compiler),
+                  "RUNTIME_ELF_SHA":record["runtime_elf_sha256"],
+                  "WORKER_ELF_SHA":record["worker_elf_sha256"]}.items():
+                  stream.write(key+"="+value+"\n")
+          print(json.dumps(record,sort_keys=True))
+          PY
+      - name: Execute one original source through complete checkpoint MCP
+        run: |
+          "$RUNNER_TEMP/wsp-pt-python/bin/python" driver/qualification/shared_cosine_mcp_checkpoint_20261129/run.py \
+            --runtime "$QUALIFIED_RUNTIME" --runtime-sha256 "$RUNTIME_ELF_SHA" \
+            --compiler "$QUALIFIED_COMPILER" --compiler-sha256 "$WORKER_ELF_SHA" \
+            --runtime-source "$GITHUB_WORKSPACE/runtime" \
+            --owned-root "$RUNNER_TEMP/wsp-pt-mcp-owned-source137" \
+            --output-directory "$RUNNER_TEMP/wsp-pt-mcp-public"
+      - name: Retain bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-checkpoint-mcp-source137-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/wsp-pt-mcp-public/BUILD.json
+            ${{ runner.temp }}/wsp-pt-mcp-public/MCP_RESULT.json
+            ${{ runner.temp }}/wsp-pt-mcp-public/EXECUTION.json
+          if-no-files-found: warn
+          retention-days: 7
