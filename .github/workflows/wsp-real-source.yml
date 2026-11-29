@@ -1,0 +1,108 @@
+name: Native WSP three original checkpoints
+
+on:
+  pull_request:
+    branches:
+      - 'research/**'
+    paths:
+      - 'qualification/shared_cosine_real_source_20261129/*.py'
+      - 'qualification/shared_cosine_real_source_20261129/PROTOCOL.json'
+      - '.github/workflows/wsp-real-source.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp-real-source-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixed-three-source:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      RUSTFLAGS: '-D warnings'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      COMPILER_CRATE: qualification/shared_cosine_compiler_20261129
+      STUDY_DIR: qualification/shared_cosine_real_source_20261129
+      STUDY_PYTHON: ${{ runner.temp }}/wsp-native-real-venv/bin/python
+    steps:
+      - name: Checkout exact experiment source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Bind source and preserve the fixed native compiler
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+          git fetch --no-tags --depth=1 origin a9be98cc4e4be0ccc3c5bc91fe48c58b1908ce1a
+          git diff --exit-code a9be98cc4e4be0ccc3c5bc91fe48c58b1908ce1a HEAD -- . ':!qualification/shared_cosine_real_source_20261129' ':!.github/workflows/wsp-real-source.yml'
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          p = json.loads((pathlib.Path(os.environ["STUDY_DIR"])/"PROTOCOL.json").read_text())
+          lock_sha = hashlib.sha256((pathlib.Path(os.environ["COMPILER_CRATE"])/"Cargo.lock").read_bytes()).hexdigest()
+          if lock_sha != p["native_cargo_lock_sha256"]:
+              raise SystemExit("Frozen compiler Cargo.lock changed")
+          with open(os.environ["GITHUB_ENV"], "a") as stream:
+              stream.write("HEPTA_COMPILER_SOURCE_COMMIT="+os.environ["EXPECTED_HEAD_SHA"]+"\n")
+              stream.write("HEPTA_COMPILER_LOCK_SHA256="+lock_sha+"\n")
+          print(json.dumps({"source":os.environ["EXPECTED_HEAD_SHA"],"lock_sha256":lock_sha}))
+          PY
+
+      - name: Install fixed numeric runtime
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          python3 -m venv "$RUNNER_TEMP/wsp-native-real-venv"
+          "$STUDY_PYTHON" -m pip install --disable-pip-version-check numpy==2.3.5
+          "$STUDY_PYTHON" -m py_compile "$STUDY_DIR/common.py" "$STUDY_DIR/reference.py" "$STUDY_DIR/run.py"
+          rustc +1.95.0 -vV
+          "$STUDY_PYTHON" --version
+
+      - name: Build the unchanged native compiler
+        run: cargo +1.95.0 build --locked --release --manifest-path "$COMPILER_CRATE/Cargo.toml"
+
+      - name: Execute the one fixed real-source cohort
+        run: |
+          set -euo pipefail
+          "$STUDY_PYTHON" -B "$STUDY_DIR/run.py" \
+            --binary "$COMPILER_CRATE/target/release/hepta-shared-cosine-compiler" \
+            --inputs "$RUNNER_TEMP/wsp-native-real-inputs" \
+            --output "$RUNNER_TEMP/wsp-native-real-work" \
+            --summary "$RUNNER_TEMP/wsp-native-real-aggregate"
+
+      - name: Bind every completed aggregate
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          out = pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-native-real-aggregate"
+          if not out.is_dir():
+              print("No model-result directory was created; inspect preceding setup gates.")
+          else:
+              files=[{"path":p.name,"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+                     for p in sorted(out.glob("*.json"))]
+              record={"source":os.environ["EXPECTED_HEAD_SHA"],"files":files,
+                      "raw_arrays_uploaded":False,"model_write":False,"production_promotion":False}
+              with (out/"MANIFEST.json").open("x") as stream:
+                  json.dump(record,stream,sort_keys=True,indent=2)
+                  stream.write("\n")
+              print("MANIFEST_JSON="+json.dumps(record,sort_keys=True))
+          PY
+
+      - name: Retain aggregate evidence and every failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-wsp-real-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/wsp-native-real-aggregate/*.json
+          if-no-files-found: warn
+          retention-days: 7
