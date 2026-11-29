@@ -109,7 +109,10 @@ impl Law {
 			|| p.maintenance < 0.0
 			|| p.spike_cost <= 0.0
 		{
-			return Err(error("parameters outside the original admitted law", Work::default()));
+			return Err(error(
+				"parameters outside the original admitted law",
+				Work::default(),
+			));
 		}
 		let slope = p.gain / p.discount;
 		let discriminant = p.mu.hypot((2.0 * p.discount).sqrt() * p.sigma);
@@ -140,7 +143,10 @@ impl Law {
 			|| kappa <= 0.0
 			|| derivative_lower_bound <= 0.0
 		{
-			return Err(error("derived law is not numerically representable", Work::default()));
+			return Err(error(
+				"derived law is not numerically representable",
+				Work::default(),
+			));
 		}
 		Ok(Self {
 			parameters,
@@ -161,8 +167,7 @@ impl Law {
 		let residual = self.one_minus_eta * self.p_reset
 			+ self.slope * (boundary - p.log_reset)
 			+ self.amplitude
-				* -(-p.discount * p.refractory - self.kappa * (p.log_reset - boundary))
-					.exp_m1()
+				* -(-p.discount * p.refractory - self.kappa * (p.log_reset - boundary)).exp_m1()
 			+ p.spike_cost;
 		if !residual.is_finite() {
 			return Err(error("nonfinite boundary residual", *work));
@@ -171,7 +176,8 @@ impl Law {
 	}
 
 	fn active_value(&self, boundary: f64, state: f64) -> f64 {
-		self.p_reset + self.slope * (state - self.parameters.log_reset)
+		self.p_reset
+			+ self.slope * (state - self.parameters.log_reset)
 			+ self.amplitude * (-self.kappa * (state - boundary)).exp()
 	}
 }
@@ -254,11 +260,19 @@ impl Solution {
 			(self.stopped_value, 0.0, 0.0)
 		};
 		let pde_residual = p.mu * first_derivative + 0.5 * p.sigma.powi(2) * second_derivative
-			- p.discount * value + p.gain * state - p.maintenance;
+			- p.discount * value
+			+ p.gain * state
+			- p.maintenance;
 		let obstacle_gap = value - self.stopped_value;
-		if [value, first_derivative, second_derivative, pde_residual, obstacle_gap]
-			.iter()
-			.any(|x| !x.is_finite())
+		if [
+			value,
+			first_derivative,
+			second_derivative,
+			pde_residual,
+			obstacle_gap,
+		]
+		.iter()
+		.any(|x| !x.is_finite())
 		{
 			return Err(error("nonfinite policy sample", self.work));
 		}
@@ -282,7 +296,10 @@ pub fn compile(parameters: Parameters) -> Result<Solution> {
 	let low_residual = law.residual(lower, &mut work)?;
 	let high_residual = law.residual(upper, &mut work)?;
 	if !(lower < upper && low_residual < 0.0 && high_residual > 0.0) {
-		return Err(error("no strictly interior root in the original bracket", work));
+		return Err(error(
+			"no strictly interior root in the original bracket",
+			work,
+		));
 	}
 	let mut terminated = false;
 	for _ in 0..MAX_BISECTIONS {

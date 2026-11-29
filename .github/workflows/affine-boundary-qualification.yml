@@ -103,6 +103,8 @@ jobs:
               ],
           }
           (root / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("MANIFEST_JSON=" + json.dumps(manifest, separators=(",", ":")))
+          print("CARGO_LOCK_JSON=" + json.dumps((root / "Cargo.lock").read_text()))
           PY
 
       - name: Retain every completed gate output

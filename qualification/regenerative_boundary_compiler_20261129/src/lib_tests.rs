@@ -11,7 +11,10 @@ fn original_tasks_match_and_obey_both_qvi_regions() {
 		assert!((solution.boundary() - fixture.expected_boundary).abs() < 2e-12);
 		assert!((solution.reset_value() - fixture.expected_reset_value).abs() < 2e-12);
 		assert!(solution.work().bisections <= 256);
-		assert_eq!(solution.work().residual_evaluations, solution.work().bisections + 3);
+		assert_eq!(
+			solution.work().residual_evaluations,
+			solution.work().bisections + 3
+		);
 		let p = fixture.parameters;
 		for index in 0..=4096 {
 			let below = solution.boundary() - 8.0 * index as f64 / 4096.0;
@@ -29,10 +32,11 @@ fn original_tasks_match_and_obey_both_qvi_regions() {
 				assert!(active.first_derivative >= 0.0);
 			}
 		}
-		let stopped = solution.sample(solution.boundary()).expect("boundary state");
+		let stopped = solution
+			.sample(solution.boundary())
+			.expect("boundary state");
 		assert!(
-			(stopped.pde_residual - solution.analytic_stop_residual_at_boundary()).abs()
-				< 1e-11
+			(stopped.pde_residual - solution.analytic_stop_residual_at_boundary()).abs() < 1e-11
 		);
 	}
 }
@@ -42,18 +46,51 @@ fn original_parameter_domain_is_not_relaxed() {
 	let base = FIXTURES[0].parameters;
 	let invalid = [
 		super::Parameters { mu: 2.01, ..base },
-		super::Parameters { sigma: 0.049, ..base },
-		super::Parameters { sigma: 2.01, ..base },
-		super::Parameters { discount: 0.0009, ..base },
-		super::Parameters { discount: 4.01, ..base },
-		super::Parameters { log_reset: 1000.0, ..base },
-		super::Parameters { log_reset: -1000.0, ..base },
-		super::Parameters { refractory: 0.0, ..base },
-		super::Parameters { refractory: 2.01, ..base },
+		super::Parameters {
+			sigma: 0.049,
+			..base
+		},
+		super::Parameters {
+			sigma: 2.01,
+			..base
+		},
+		super::Parameters {
+			discount: 0.0009,
+			..base
+		},
+		super::Parameters {
+			discount: 4.01,
+			..base
+		},
+		super::Parameters {
+			log_reset: 1000.0,
+			..base
+		},
+		super::Parameters {
+			log_reset: -1000.0,
+			..base
+		},
+		super::Parameters {
+			refractory: 0.0,
+			..base
+		},
+		super::Parameters {
+			refractory: 2.01,
+			..base
+		},
 		super::Parameters { gain: 0.0, ..base },
-		super::Parameters { maintenance: -0.1, ..base },
-		super::Parameters { spike_cost: 0.0, ..base },
-		super::Parameters { mu: f64::NAN, ..base },
+		super::Parameters {
+			maintenance: -0.1,
+			..base
+		},
+		super::Parameters {
+			spike_cost: 0.0,
+			..base
+		},
+		super::Parameters {
+			mu: f64::NAN,
+			..base
+		},
 	];
 	for parameters in invalid {
 		let failure = compile(parameters).expect_err("out-of-domain law rejected");
@@ -87,7 +124,8 @@ fn negative_drift_characteristic_uses_stable_root() {
 	parameters.discount = 0.001;
 	let law = Law::new(parameters).expect("finite admitted coefficients");
 	let characteristic = 0.5 * parameters.sigma.powi(2) * law.kappa.powi(2)
-		- parameters.mu * law.kappa - parameters.discount;
+		- parameters.mu * law.kappa
+		- parameters.discount;
 	assert!(characteristic.abs() < 1e-16);
 	assert!(law.kappa > 0.0);
 }

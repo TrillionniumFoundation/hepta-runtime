@@ -20,8 +20,8 @@ fn run() -> Result<(), String> {
 			max_stopped_residual = max_stopped_residual.max(stopped.pde_residual);
 			if index > 0 {
 				let above = solution.boundary()
-					+ (fixture.parameters.log_reset - solution.boundary() + 8.0)
-						* index as f64 / 4096.0;
+					+ (fixture.parameters.log_reset - solution.boundary() + 8.0) * index as f64
+						/ 4096.0;
 				let active = solution.sample(above).map_err(|error| error.to_string())?;
 				max_active_residual = max_active_residual.max(active.pde_residual.abs());
 				min_obstacle_gap = min_obstacle_gap.min(active.obstacle_gap);
@@ -33,7 +33,10 @@ fn run() -> Result<(), String> {
 			|| min_obstacle_gap < -1e-11
 			|| max_stopped_residual > 1e-11
 		{
-			return Err(format!("{} failed fixed-source qualification", fixture.name));
+			return Err(format!(
+				"{} failed fixed-source qualification",
+				fixture.name
+			));
 		}
 		records.push(format!(
 			concat!(

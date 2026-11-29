@@ -6,10 +6,13 @@ known-law analytic structure usable as a bounded native proposal/reference
 backend. It does not estimate an unknown transition law or edit an arbitrary
 neural checkpoint.
 
-**Current status:** the independent V8 numerical reference completed; Rust source
-was preserved through GitHub after the local execution environment disconnected.
-Native compilation, formatting, tests, and executable output are pending. Do not
-treat the reference JSON as Rust execution evidence. See
+**Current status:** bounded hosted CI executed the native crate after the local
+executor disconnected. At source `e8337107c6f53816af16f13770dfda9bb419aab7`,
+all-target check, Clippy with warnings denied, five tests, the release build,
+and all three native fixtures passed. Formatting failed; the exact rustfmt
+changes are applied in this revision and require a clean rerun. The first
+failure remains in `evidence/NATIVE_ATTEMPT_1.json`. The V8 results remain
+separate reference evidence, not a substitute for native execution. See
 `evidence/STATUS.json`.
 
 ## Admitted problem
@@ -56,7 +59,7 @@ The fixed executable checks the original three tasks and 24,579 state samples.
 It emits JSON only after all fixed comparisons and both QVI regions pass. Its
 separate test module covers source fixtures, law-domain rejections, a missing
 interior root with charged endpoint work, extreme arithmetic, and stable
-negative-drift decay. These checks are designed but have not yet run in Rust.
+negative-drift decay. All five native tests passed in the first hosted CI attempt.
 
 ## Independent reference result
 
@@ -77,12 +80,21 @@ The original Python study already performed its nine L-BFGS fits and Bellman-gri
 comparisons. This package does not repeat or count those historical fits as new
 work, and matching an analytic reference is not a model-quality improvement.
 
-## Native qualification still required
+## Native qualification
 
-Run this isolated package with Rust 1.95.0, first generating its dependency-free
-Cargo lockfile, then formatting, locked build/test, Clippy with warnings denied,
-and the fixed executable. Preserve stdout and failed attempts. The full runtime
-release gates in the repository AGENTS.md are separate and remain open.
+The first native executable matched the source boundaries within 2.23e-16 and
+reset values within 1.78e-15. The maximum active ODE residual was 4.28e-15; every
+sampled obstacle gap was nonnegative and all stopped-region residuals were
+negative. It consumed 179 residual evaluations and sampled 24,579 states.
+The Rust test suite separately repeated the source checks; this is not free work.
+
+`.github/workflows/affine-boundary-qualification.yml` checks out the exact PR
+head with read-only permissions, installs Rust 1.95.0, generates the
+no-dependency lockfile, and runs offline locked check/test/Clippy/build plus the
+fixed executable. It has a ten-minute cap, preserves gate failures independently,
+and retains source-bound output. The first run failed only formatting; the
+current formatting correction still needs a clean rerun. The full runtime
+release gates in AGENTS.md are separate and remain open.
 
 The package is not a production MCP route. Integrating it requires an admitted
 semantic profile, server-owned inputs and objective, parameter mapping,

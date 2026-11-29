@@ -1,13 +1,18 @@
 {
-  "schema": "hepta.affine-boundary.validation-status.v1",
-  "native_compile": "PENDING_EXECUTOR_RECOVERY",
-  "native_tests": "NOT_RUN",
-  "native_source_static_review": "PENDING_INDEPENDENT_REVIEW",
+  "schema": "hepta.affine-boundary.validation-status.v2",
+  "native_compile": "PASS_AT_E833710",
+  "native_tests": "5_PASS_0_FAIL_AT_E833710",
+  "native_release_fixture": "3_TASKS_PASS_AT_E833710",
+  "format": "FIX_APPLIED_RECHECK_PENDING",
+  "native_source_static_review": "PASS_WITH_SCOPE_LIMITS_AT_64D45FA",
+  "first_native_workflow_run": 46264867043,
+  "first_native_job": 141352485667,
+  "first_native_workflow_overall": "FAIL_FORMAT",
   "v8_reference": "COMPLETED",
-  "v8_reference_only": true,
-  "root_runtime_release_gates": "NOT_RUN",
+  "independent_v8_reference": "COMPLETED",
+  "root_runtime_release_gates": "SEPARATE_NOT_COMPLETE",
   "production_mcp_route": false,
   "model_quality_improvement_claimed": false,
   "training_steps": 0,
-  "reason": "Local executor disconnected before the Rust implementation could be written or compiled. This draft preserves reviewable source; V8 arithmetic is separately labeled."
+  "reason": "Hosted CI replaced the disconnected local executor for this isolated dependency-free crate. The first run compiled, linted, passed five tests, and executed the three source fixtures; formatting failed and its exact changes are now applied. This commit must be requalified."
 }
