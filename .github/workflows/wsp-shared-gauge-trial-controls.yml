@@ -1,0 +1,27 @@
+name: WSP combined paired-trial source controls
+on:
+  push:
+    branches: [research/wsp-shared-gauge-trial-controls-20261129-4cbd]
+permissions:
+  contents: read
+jobs:
+  bounded-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Python syntax and frozen source pins
+        working-directory: qualification/shared_cosine_gauge_trial_20261129
+        run: |
+          python3 -m py_compile *.py
+          python3 - <<'PY'
+          from bindings import protocol
+          p=protocol()
+          assert p["status"]=="DRAFT_NO_REAL_EXECUTION"
+          print("PINNED_DRIVER_SOURCES",len(p["driver_sources"]))
+          PY
+      - name: Mathematical-free process and sealing controls
+        working-directory: qualification/shared_cosine_gauge_trial_20261129
+        run: python3 -m unittest discover -s . -p 'test_*.py' -v
