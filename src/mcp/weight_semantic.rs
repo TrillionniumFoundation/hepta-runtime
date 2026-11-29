@@ -35,6 +35,9 @@ pub(super) mod core;
 // Pure source-generating API; no MCP route or model-edit authority is added.
 pub use core::complete_graph;
 
+#[path = "weight_semantic/exact_envelope.rs"]
+pub mod exact_envelope;
+
 const MAX_RESULT_BYTES: usize = 1024 * 1024;
 const TARGET_CONTRACT: &[u8] = include_bytes!("weight_semantic/target_contract.json");
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
