@@ -39,15 +39,8 @@ fn terminal(pin: &File) -> Option<(bool, bool)> {
 }
 
 fn stop(child: &mut Child, pin: Option<&File>) {
-	let observed = pin.and_then(terminal);
-	if observed == Some((false, false)) {
-		if let Some(pid) = child.id() {
-			// The fixed worker has a dedicated group and denies creation of descendants.
-			unsafe {
-				libc::kill(-(pid as i32), libc::SIGKILL);
-			}
-		}
-	}
+	// The fixed worker creates no descendants. Never signal a numeric process group:
+	// even a just-observed live PID can be externally reaped and recycled before killpg.
 	if let Some(pin) = pin {
 		// A pidfd cannot be rebound to an unrelated recycled numeric PID.
 		unsafe {
