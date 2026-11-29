@@ -1,0 +1,18 @@
+[package]
+name = "hepta-renewal-bias-wire-research"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "=1.0.104"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "raw_value"] }
+sha2 = "=0.11.0"
+hepta-renewal-single-bias-research = { path = "../renewal_single_bias_20261129" }
+
+[profile.release]
+opt-level = 3
