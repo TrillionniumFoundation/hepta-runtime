@@ -1,0 +1,44 @@
+name: WSP native Q147 adapter controls
+on:
+  push:
+    branches: [research/wsp-q147-native-validation-20261129-4cbd]
+  pull_request:
+    paths:
+      - 'qualification/renewal_q147_active_validation_20261129/**'
+      - '.github/workflows/wsp-q147-native-validation.yml'
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pinned NumPy
+        run: python -m pip install numpy==2.3.5
+      - name: Build already-qualified native source
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo build --locked --release --bin hepta-renewal-q147-active
+      - name: Check frozen protocol source bytes
+        working-directory: qualification/renewal_q147_active_validation_20261129
+        run: |
+          python - <<'PY'
+          import hashlib,json,py_compile
+          from pathlib import Path
+          protocol=json.loads(Path("PROTOCOL_FROZEN.json").read_text())
+          for name,pin in (protocol["source_sha256"]|protocol["control_source_sha256"]).items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==pin,name
+              py_compile.compile(name,doraise=True)
+          print("FROZEN_NATIVE_ADAPTER_SOURCE_PASS")
+          PY
+      - name: Actual child adapter controls
+        working-directory: qualification/renewal_q147_active_validation_20261129
+        run: python test_native_adapter.py -v ../renewal_q147_active_20261129/target/release/hepta-renewal-q147-active
