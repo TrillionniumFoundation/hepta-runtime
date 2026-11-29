@@ -55,24 +55,36 @@ def run(args):
     records = []
     binary = args.binary.resolve(strict=True)
     save(args.summary/"INTENT.json", dict(schema="hepta-shared-program-map-inspection-v1",
-        source_commit=os.environ["GITHUB_SHA"], driver_sha256=sha(Path(__file__).read_bytes()),
+        source_commit=os.environ["INSPECTION_SOURCE_SHA"], driver_sha256=sha(Path(__file__).read_bytes()),
         binary_sha256=sha(binary.read_bytes()), input_pins=PIN,
         checkpoint_forward_calls=0, neural_gradients=0, compiler_invocations=0,
-        checkpoint_weight_writes=0, actual_inspections=1, corrupt_source_controls=2,
+        checkpoint_weight_writes=0, actual_inspections=1, corrupt_source_controls=2, negative_fixture_byte_writes=2,
         create_only_replay_controls=1, automatic_retries=0, held_extraction=False))
-    def invoke(name, parent, basis, expected):
-        output = args.work/(name+".json")
+    def invoke(name, parent, basis, expected, output=None):
+        output = output or args.work/(name+".json")
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         begin = time.monotonic()
-        with (args.work/(name+".stdout")).open("xb") as stdout, (args.work/(name+".stderr")).open("xb") as stderr:
-            process = subprocess.run([str(binary),str(parent),str(basis),str(output)],
-                stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,timeout=20,check=False,preexec_fn=limits)
-        after = resource.getrusage(resource.RUSAGE_CHILDREN)
-        record = dict(case=name, exit_code=process.returncode,
-            child_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
-            wall_seconds=time.monotonic()-begin,
-            output_sha256=sha(output.read_bytes()) if output.exists() else None)
-        records.append(record)
+        process, failure = None, None
+        try:
+            with (args.work/(name+".stdout")).open("xb") as stdout, (args.work/(name+".stderr")).open("xb") as stderr:
+                process = subprocess.run([str(binary),str(parent),str(basis),str(output)],
+                    stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,timeout=20,check=False,preexec_fn=limits)
+        except Exception as error:
+            failure = error
+        finally:
+            after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            record = dict(case=name, exit_code=None if process is None else process.returncode,
+                child_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+                wall_seconds=time.monotonic()-begin,
+                subprocess_exception=None if failure is None else type(failure).__name__,
+                output_sha256=None)
+            records.append(record)
+            try:
+                record["output_sha256"] = sha(output.read_bytes()) if output.exists() else None
+            except OSError as read_error:
+                record["output_read_error"] = type(read_error).__name__
+        if failure is not None:
+            raise failure
         if (process.returncode == 0) != expected:
             raise ValueError("actual source inspection or refusal control failed: "+name)
         return json.loads(output.read_bytes())
@@ -134,11 +146,10 @@ def run(args):
             raise ValueError("actual program map scope/binding gate")
         save(args.summary/"PROGRAM_MAP.json",graph)
         frozen = (args.work/"original.json").read_bytes()
-        repeat = subprocess.run([str(binary),str(parent),str(basis),str(args.work/"original.json")],
-            stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20,check=False,preexec_fn=limits)
-        if repeat.returncode == 0 or (args.work/"original.json").read_bytes() != frozen:
+        invoke("create_only_replay",parent,basis,False,args.work/"original.json")
+        if (args.work/"original.json").read_bytes() != frozen:
             raise ValueError("exclusive output replay changed original record")
-        records.append(dict(case="create_only_replay",exit_code=repeat.returncode,original_unchanged=True))
+        records[-1]["original_unchanged"] = True
         bad_parent = args.work/"changed-parent.pt"
         bad_parent.write_bytes(checkpoint[:-1]+bytes([checkpoint[-1]^1]))
         bad_basis = args.work/"changed-basis.npz"
@@ -155,13 +166,16 @@ def run(args):
             public_map_file_sha256=sha((args.summary/"PROGRAM_MAP.json").read_bytes()),
             process_child_cpu_seconds=total.ru_utime+total.ru_stime,
             driver_cpu_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-started,
-            actual_authenticated_checkpoints=1,checkpoint_forwards=0,compiler_invocations=0,
+            actual_authenticated_checkpoints=1,negative_fixture_byte_writes=2,checkpoint_forwards=0,compiler_invocations=0,
             gradients=0,checkpoint_weight_writes=0,held_members_extracted=0,production_promotions=0)
         save(args.summary/"RESULT.json",result)
         print(json.dumps(result,sort_keys=True))
     except Exception as error:
         save(args.summary/"FAILURE.json",dict(error=type(error).__name__+": "+str(error),
-            records=records,no_retry=True,checkpoint_forwards=0,compiler_invocations=0,gradients=0))
+            records=records,no_retry=True,checkpoint_forwards=0,compiler_invocations=0,gradients=0,
+            process_child_cpu_seconds=(resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+
+                                       resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime),
+            driver_cpu_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-started))
         raise
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ jobs:
   controls:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      INSPECTION_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,17 +24,9 @@ jobs:
         with:
           toolchain: 1.95.0
           components: rustfmt, clippy
-      - name: Format source and preserve exact formatted bytes
+      - name: Frozen source formatting
         working-directory: qualification/shared_cosine_program_map_20261129
-        run: |
-          cargo fmt --all -- --config-path ../../rustfmt.toml
-          python3 - <<'PY'
-          import base64,hashlib,json
-          from pathlib import Path
-          for p in sorted(Path("src").rglob("*.rs")):
-              b=p.read_bytes()
-              print("FORMATTED_SOURCE "+json.dumps({"path":str(p),"sha256":hashlib.sha256(b).hexdigest(),"base64":base64.b64encode(b).decode()}))
-          PY
+        run: cargo fmt --all -- --check --config-path ../../rustfmt.toml
       - name: Locked compile
         working-directory: qualification/shared_cosine_program_map_20261129
         run: cargo check --locked --all-targets

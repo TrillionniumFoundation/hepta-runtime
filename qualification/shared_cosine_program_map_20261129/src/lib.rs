@@ -12,7 +12,12 @@ use serde_json::{Value, json};
 pub fn inspect(checkpoint: &[u8], basis: &[u8]) -> Result<Value, String> {
 	let data = source::load(checkpoint, basis)?;
 	let weight = &data.train.weights;
-	let target_rows = data.train.labels.iter().filter(|&&label| label < 36).count();
+	let target_rows = data
+		.train
+		.labels
+		.iter()
+		.filter(|&&label| label < 36)
+		.count();
 	let retained_rows = data.train.labels.len() - target_rows;
 	let squared_norm: f64 = weight.values.iter().map(|x| x * x).sum();
 	if !squared_norm.is_finite() {
@@ -74,7 +79,7 @@ pub fn inspect(checkpoint: &[u8], basis: &[u8]) -> Result<Value, String> {
 			"dev_candidate_scales":[0.0,0.25,0.5,1.0],
 			"selection":"Among retained DEV candidates choose minimum target NLL, then update norm, then index",
 			"retention_gate":{"old_nll_max_increase":0.10,"old_top1_max_decrease":0.02,"comparison_roundoff":1e-12},
-			"reported_quality_gate":"Retained and target NLL decrease at least 0.10; this flag is separate from winner selection",
+			"reported_quality_gate":"Retention gate passes and target NLL decreases at least 0.10; this flag is separate from winner selection",
 			"gradient_free":false,"neural_autograd":false,"optimizer_updates":0,
 			"predicted_quadratic_improvement_is_actual_quality":false
 		},
@@ -93,7 +98,9 @@ pub fn inspect(checkpoint: &[u8], basis: &[u8]) -> Result<Value, String> {
 		"owner_authority_granted":false,"model_forward_calls":0,
 		"gradient_calls":0,"weight_writes":0,"production_promotion":false
 	});
-	map["program_map_sha256"] = json!(sha256(&serde_json::to_vec(&map).map_err(|e| e.to_string())?));
+	map["program_map_sha256"] = json!(sha256(
+		&serde_json::to_vec(&map).map_err(|e| e.to_string())?
+	));
 	Ok(map)
 }
 
@@ -121,16 +128,30 @@ fn nodes() -> Value {
 
 fn edges() -> Value {
 	json!([
-		["keys","keys_projection"],["W","keys_projection"],
-		["text","text_projection"],["W","text_projection"],
-		["keys_projection","keys_normalized"],["text_projection","text_normalized"],
-		["keys_normalized","scores"],["text_normalized","scores"],
-		["scores","probabilities"],["scores","label_nll"],["labels","label_nll"],
-		["label_nll","target_ce"],["labels","target_ce"],
-		["W_parent","parent_probabilities"],["keys","parent_probabilities"],["text","parent_probabilities"],
-		["probabilities","retention_kl"],["parent_probabilities","retention_kl"],["labels","retention_kl"],
-		["W","weight_penalty"],["W_parent","weight_penalty"],
-		["target_ce","local_objective"],["retention_kl","local_objective"],["weight_penalty","local_objective"]
+		["keys", "keys_projection"],
+		["W", "keys_projection"],
+		["text", "text_projection"],
+		["W", "text_projection"],
+		["keys_projection", "keys_normalized"],
+		["text_projection", "text_normalized"],
+		["keys_normalized", "scores"],
+		["text_normalized", "scores"],
+		["scores", "probabilities"],
+		["scores", "label_nll"],
+		["labels", "label_nll"],
+		["label_nll", "target_ce"],
+		["labels", "target_ce"],
+		["W_parent", "parent_probabilities"],
+		["keys", "parent_probabilities"],
+		["text", "parent_probabilities"],
+		["probabilities", "retention_kl"],
+		["parent_probabilities", "retention_kl"],
+		["labels", "retention_kl"],
+		["W", "weight_penalty"],
+		["W_parent", "weight_penalty"],
+		["target_ce", "local_objective"],
+		["retention_kl", "local_objective"],
+		["weight_penalty", "local_objective"]
 	])
 }
 

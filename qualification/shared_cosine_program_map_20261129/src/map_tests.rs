@@ -26,10 +26,16 @@ fn objective_graph_is_closed_and_has_both_shared_paths() {
 		assert!(names.contains(from) && names.contains(to));
 		adjacency.entry(from).or_default().push(to);
 	}
-	fn visit<'a>(node: &'a str, adjacency: &BTreeMap<&'a str, Vec<&'a str>>,
-		active: &mut BTreeSet<&'a str>, seen: &mut BTreeSet<&'a str>) {
+	fn visit<'a>(
+		node: &'a str,
+		adjacency: &BTreeMap<&'a str, Vec<&'a str>>,
+		active: &mut BTreeSet<&'a str>,
+		seen: &mut BTreeSet<&'a str>,
+	) {
 		assert!(!active.contains(node), "cycle");
-		if seen.contains(node) { return; }
+		if seen.contains(node) {
+			return;
+		}
 		active.insert(node);
 		for next in adjacency.get(node).into_iter().flatten() {
 			visit(next, adjacency, active, seen);
@@ -84,13 +90,22 @@ fn shared_factor_gauge_example_matches_executed_metric_kernel() {
 	let (_, a) = scores_only(&original).expect("original");
 	let (_, b) = scores_only(&permuted).expect("permuted");
 	let (_, c) = scores_only(&scaled).expect("scaled");
-	let expected = [48. / 52.0_f64.sqrt(), 132. / 130.0_f64.sqrt(),
-		180. / 234.0_f64.sqrt(), 36. / 18.0_f64.sqrt(), -36. / 45.0_f64.sqrt(), 0.];
+	let expected = [
+		48. / 52.0_f64.sqrt(),
+		132. / 130.0_f64.sqrt(),
+		180. / 234.0_f64.sqrt(),
+		36. / 18.0_f64.sqrt(),
+		-36. / 45.0_f64.sqrt(),
+		0.,
+	];
 	for ((x, y), z) in a.values.iter().zip(&b.values).zip(&c.values) {
 		assert!((x - y).abs() <= 1e-12 && (x - z).abs() <= 1e-12);
 	}
 	// Independently calculated from G=[[2,1],[1,5]], including both denominator paths.
 	for (value, reference) in a.values.iter().zip(expected) {
-		assert!((value - reference).abs() <= 1e-12, "{value} versus {reference}");
+		assert!(
+			(value - reference).abs() <= 1e-12,
+			"{value} versus {reference}"
+		);
 	}
 }
