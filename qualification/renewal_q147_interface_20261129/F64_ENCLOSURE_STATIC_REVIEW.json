@@ -1,0 +1,46 @@
+{
+  "schema": "hepta.binary64-enclosure.independent-static-review.v1",
+  "status": "PASS_STATIC_SCOPE_ONLY",
+  "reviewed_repository": "TrillionniumFoundation/hepta-private-ci",
+  "reviewed_commit": "641a7dc1fa8c3aee2e854a2551305702549f5510",
+  "directory": "qualification/wsp_renewal_f64_enclosures_20261129",
+  "source_sha256": {
+    "enclosure.py": "bc3cb93d450a50fef489ce23f96331fed4f084d96f9c804f1139283f4ae2d1f9",
+    "THEORY.md": "16bce213d38434ea48cb02542314bef5c8f4a69667be968a141b46afe0f979ba",
+    "test_enclosure.py": "19556fdc1242fb707b99f5d70c78f0e6c7726b22ee3075e9487fb22027b5ba90",
+    "PROTOCOL.json": "14853878ee98a8edc8a46e2978f32ced3ac3c93af26a9ae7cefcc8a7e1303478"
+  },
+  "reviewer": "runtime_wsp",
+  "validated_by_reasoning": [
+    "Under the original represented global Q147 sphere, each absolute coordinate displacement is bounded by R1 = one half of the full parent Q147 l1 norm; the actual radius gate is unchanged.",
+    "Leaf DAZ changes each product by at most tau(|w_i|+|h_i|)+tau^2. Summing and using |w_i|<=|q0_i|+R1 yields the declared E_in.",
+    "An addition can flush both input operands. Its additive local term is bounded by 2tau(1+u)+tau=(3+2u)tau<4tau; one-tau-per-operation alone would omit this case.",
+    "For any included nonduplicating addition tree with at most N=98 rounded operations, every propagated leaf/local error has gain at most 1/(1-Nu), and its multiplicative deviation is at most gamma=Nu/(1-Nu).",
+    "The resulting absolute error gamma*T+(E_in+4N*tau)/(1-Nu) includes initial input perturbation and its propagation exactly once with coefficient 1+gamma=1/(1-Nu).",
+    "The same whole absolute bound dominates each subtree. A strict T+E<MAX_FINITE check can be proved first for the corresponding unbounded-upper-exponent rounding model, then rules out overflow in the finite implementation.",
+    "The 320-context count follows ten represented candidate contexts times four rounding directions times four independent FTZ/DAZ combinations times two reduction orders."
+  ],
+  "scope_conditions": [
+    "Fixed represented F64 parent, final represented candidate-minus-parent displacement, protected B49, and hidden vector with absolute entries <=1 and final bias 1.",
+    "49 individual stored binary64 products, each included once in a sum, at most 98 nonfused rounded multiply/add operations, no reused intermediate contribution, and no unmasked exception abort.",
+    "Every relevant instruction follows the stated ordinary rounding and optional FTZ/DAZ abstract model; arbitrary GPU, reduced precision, approximate arithmetic, FMA or changed source requires its own operation contract.",
+    "H, sigmoid/terminal values, state graph, source provenance, and hardware/ELF identity are not authenticated or enclosed by this theorem.",
+    "The synthetic controls exercise fixed modes per context and two reduction orders. They are not an exhaustive proof of mixed-mode programs or arbitrary binaries; the uniform claim rests on the local-error argument.",
+    "An outer exclusion remains conditional on the correct necessary policy-cell construction and actual bound terminal words. The first sealed RN/gradual model protocol is unchanged."
+  ],
+  "implementation_observations": [
+    "All bounds and original radius quantities use Fraction arithmetic; finite-range refusal is not reported as model success.",
+    "Returned hardware_authenticated, terminal_scores_enclosed and candidate_validated flags remain false.",
+    "The synthetic shifts used by the 320-context control are exactly represented and fit their stated original ball."
+  ],
+  "blocking_findings": [],
+  "executed_by_this_review": {
+    "tests": 0,
+    "synthetic_dot_contexts": 0,
+    "real_model_calls": 0,
+    "optimizers": 0,
+    "candidates": 0,
+    "cloud_allocations": 0
+  },
+  "limitations": "Static source and mathematical review only; does not certify CI execution, source completeness, numerical environment or empirical quality."
+}
