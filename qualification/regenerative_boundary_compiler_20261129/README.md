@@ -43,7 +43,8 @@ The decay and first-hit formula ASTs are identical between those two versions.
 `compile(Parameters)` is pure: it receives numbers, performs no file or process
 operation, and returns an immutable solution or a typed failure carrying the
 number of residual evaluations and bisections already consumed. There is no
-optimizer, neural forward, parameter edit, or automatic deployment.
+neural training optimizer, neural forward, parameter edit, or automatic deployment.
+The bounded scalar root finder still performs and counts numerical work.
 
 The compiler uses a cancellation-resistant decay root, `expm1` residuals, strict
 bracketing, and at most 256 midpoint evaluations. An F64 zero residual or adjacent
