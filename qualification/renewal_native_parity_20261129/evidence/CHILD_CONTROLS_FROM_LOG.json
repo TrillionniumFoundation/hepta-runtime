@@ -1,0 +1,80 @@
+[
+  {
+    "child_reaped": true,
+    "child_signal": null,
+    "cleanup_certain": true,
+    "complete": true,
+    "cpu_scope": "Only terminal wait4 for this child; missing receipt means UNKNOWN, not zero",
+    "errors": [],
+    "exit_code": 0,
+    "model_writes": 0,
+    "native_work_on_failure": "UNKNOWN unless an authenticated complete response exists",
+    "pid": 3362,
+    "production_promotions": 0,
+    "request": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "schema": "hepta.renewal.native-private-child.v1",
+    "terminal_wait4_received": true,
+    "timed_out": false,
+    "waited_child_cpu_seconds": 0.002129,
+    "wall_seconds_before_receipt": 0.0032268810000033454
+  },
+  {
+    "child_reaped": true,
+    "child_signal": 9,
+    "cleanup_certain": true,
+    "complete": false,
+    "cpu_scope": "Only terminal wait4 for this child; missing receipt means UNKNOWN, not zero",
+    "errors": [],
+    "exit_code": null,
+    "model_writes": 0,
+    "native_work_on_failure": "UNKNOWN unless an authenticated complete response exists",
+    "pid": 3363,
+    "production_promotions": 0,
+    "request": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "schema": "hepta.renewal.native-private-child.v1",
+    "terminal_wait4_received": true,
+    "timed_out": true,
+    "waited_child_cpu_seconds": 0.013401,
+    "wall_seconds_before_receipt": 0.08492218699999654
+  },
+  {
+    "child_reaped": false,
+    "child_signal": null,
+    "cleanup_certain": false,
+    "complete": false,
+    "cpu_scope": "Only terminal wait4 for this child; missing receipt means UNKNOWN, not zero",
+    "errors": [
+      "pidfd_open failed; owned-unreaped direct wait fallback",
+      "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_native_parity_20261129/native_parity_io.py\", line 141, in native_once\n    got, observed_status, observed_usage = os.wait4(pid, os.WNOHANG)\n                                           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1134, in __call__\n    return self._mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1138, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/unittest/mock.py\", line 1199, in _execute_mock_call\n    result = effect(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_native_parity_20261129/test_controls.py\", line 146, in lost_ack\n    raise ChildProcessError(\"injected lost real wait4 acknowledgement after a live poll\")\nChildProcessError: injected lost real wait4 acknowledgement after a live poll\n",
+      "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_native_parity_20261129/native_parity_io.py\", line 163, in native_once\n    raise RuntimeError(\"unknown wait identity forbids numeric PID signal\")\nRuntimeError: unknown wait identity forbids numeric PID signal\n"
+    ],
+    "exit_code": null,
+    "independent_control_reaped": [
+      [
+        3364,
+        0,
+        0.022454
+      ]
+    ],
+    "model_writes": 0,
+    "native_work_on_failure": "UNKNOWN unless an authenticated complete response exists",
+    "pid": 3364,
+    "production_promotions": 0,
+    "real_live_poll_observed": true,
+    "request": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "schema": "hepta.renewal.native-private-child.v1",
+    "terminal_wait4_received": false,
+    "timed_out": false,
+    "waited_child_cpu_seconds": null,
+    "wall_seconds_before_receipt": 0.038375190000003556
+  }
+]
