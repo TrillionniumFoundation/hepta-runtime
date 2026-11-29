@@ -1,0 +1,59 @@
+name: WSP authenticated shared-cosine program map
+on:
+  push:
+    branches: [research/wsp-shared-program-map-20261129-4cbd]
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'qualification/shared_cosine_program_map_20261129/**'
+      - '.github/workflows/wsp-shared-program-map.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+      - name: Format source and preserve exact formatted bytes
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: |
+          cargo fmt --all -- --config-path ../../rustfmt.toml
+          python3 - <<'PY'
+          import base64,hashlib,json
+          from pathlib import Path
+          for p in sorted(Path("src").rglob("*.rs")):
+              b=p.read_bytes()
+              print("FORMATTED_SOURCE "+json.dumps({"path":str(p),"sha256":hashlib.sha256(b).hexdigest(),"base64":base64.b64encode(b).decode()}))
+          PY
+      - name: Locked compile
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: cargo check --locked --all-targets
+      - name: Clippy
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Static graph and analytical metric controls
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: cargo test --locked --release --all-targets
+      - name: Build read-only inspector
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: cargo build --locked --release --bin hepta-shared-cosine-program-map
+      - name: One actual public checkpoint inspection
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.run_attempt == 1
+        working-directory: qualification/shared_cosine_program_map_20261129
+        run: |
+          python3 qualify_map.py --binary target/release/hepta-shared-cosine-program-map --work "$RUNNER_TEMP/program-map-inputs" --summary "$RUNNER_TEMP/program-map-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request' && github.event.action == 'opened' && github.run_attempt == 1
+        with:
+          name: shared-cosine-program-map
+          path: ${{ runner.temp }}/program-map-evidence
+          if-no-files-found: warn
+          retention-days: 7
