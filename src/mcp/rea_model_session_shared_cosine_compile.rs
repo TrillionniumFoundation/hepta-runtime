@@ -305,7 +305,10 @@ pub(in crate::mcp) async fn checkpoint_proposal(
 	};
 	let source = source::admit(&params, owner, credential_bound).await?;
 	let (actual_id, semantic) = contract::semantic(&source)?;
-	ensure!(actual_id == attempt_id, "completed compiler attempt differs");
+	ensure!(
+		actual_id == attempt_id,
+		"completed compiler attempt differs"
+	);
 	let config = crate::mcp::runtime::runtime_config()?;
 	let executable = config
 		.shared_cosine_compiler

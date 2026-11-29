@@ -18,6 +18,7 @@ use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_config};
 
 #[path = "rea_model_session_shared_cosine_capsule.rs"]
 pub(super) mod capsule;
+pub(in crate::mcp) use capsule::{authenticate_checkpoint, function};
 
 const MAX_CAPSULE_BYTES: u64 = 9 * 1024 * 1024;
 const MEMBERS: [&str; 4] = ["parent_pt", "basis_npz", "candidate", "selection_json"];

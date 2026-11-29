@@ -69,3 +69,35 @@ fn shared_cosine_checkpoint_compact_inverse_rejects_noncanonical_and_nonfinite_b
 	candidate[..4].copy_from_slice(&f32::NAN.to_le_bytes());
 	assert!(exact_radius(&parent, &candidate).is_err());
 }
+
+
+/// Filesystem crash fixture only: never a compiler capability, API input or execution proof.
+pub(in super::super) fn journal_fixture(parent: &[u8], authority: Value) -> (Plan, Vec<u8>) {
+	let original = capsule::authenticate_checkpoint(parent).unwrap();
+	let mut head = original.head.clone();
+	let word = u32::from_le_bytes(head[..4].try_into().unwrap()) ^ 1;
+	head[..4].copy_from_slice(&word.to_le_bytes());
+	let (candidate, byte_transform) = core::replace_fixed_head(parent, &head).unwrap();
+	let pin = digest(b"private filesystem crash fixture; no compiler execution claimed by this control");
+	let compiler = json!({
+		"schema":"hepta.native-compiler.checkpoint-handoff.v1",
+		"attempt_id":pin,"claim_sha256":pin,"complete_sha256":pin,
+		"evidence_sha256":pin,"executed_elf_sha256":pin,
+		"source":{"seed":original.seed,"checkpoint_sha256":original.checkpoint_sha256,
+			"basis_sha256":original.basis_sha256,"parent_head_sha256":digest(&original.head)},
+		"candidate_sha256":digest(&head),"function":capsule::function(),
+		"owner_sha256":authority["owner_sha256"],"policy_sha256":authority["policy_sha256"],
+		"configured_elf_execution_authenticated":true,"proposal_grants_write_authority":false,
+		"quality_gate_verified":false,"promotion":false,
+		"fixture_only_not_a_compiler_execution_certificate":true
+	});
+	let plan = Plan {
+		schema:"hepta.shared-checkpoint.plan.v1".into(),authority,compiler,
+		transform_source_sha256:implementation(),function:capsule::function(),
+		parent_sha256:digest(parent),candidate_sha256:digest(&candidate),
+		original_storage_hex:hex(&parent[STORAGE..STORAGE+HEAD]),
+		candidate_storage_hex:hex(&candidate[STORAGE..STORAGE+HEAD]),
+		exact_radius:exact_radius(&original.head,&head).unwrap(),byte_transform
+	};
+	(plan,candidate)
+}

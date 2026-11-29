@@ -4,7 +4,7 @@
 //! Fixed original-byte proof, compact inverse and shared-head exact radius.
 use super::*;
 use crate::mcp::rea_model::session::weight::{
-	shared_cosine::capsule,
+	shared_cosine as capsule,
 	shared_cosine_compile::CompletedProposal,
 };
 #[path = "../../qualification/shared_cosine_checkpoint_core_20261129/src/lib.rs"]
@@ -213,4 +213,4 @@ pub(super) fn restore(plan: &Plan, candidate: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 #[path = "weight_artifact_shared_cosine_model_tests.rs"]
-mod tests;
+pub(super) mod tests;

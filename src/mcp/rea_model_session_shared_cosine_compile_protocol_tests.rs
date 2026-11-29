@@ -136,13 +136,14 @@ async fn shared_cosine_compiler_mcp_preserves_source_owner_and_effect_fence() {
 			"session_id":opened["session_id"],"capsule_sha256":digest,
 			"compiler_attempt_id":"a".repeat(64)}}
 	});
-	let (failed, text) = call_runtime_tool_text(
-		&client, "rea_model_session_weight", checkpoint.clone(),
-	).await;
-	assert!(failed && text.contains("three original checkpoints"), "{text}");
-	let (failed, text) = call_runtime_tool_text(
-		&foreign, "rea_model_session_weight", checkpoint.clone(),
-	).await;
+	let (failed, text) =
+		call_runtime_tool_text(&client, "rea_model_session_weight", checkpoint.clone()).await;
+	assert!(
+		failed && text.contains("three original checkpoints"),
+		"{text}"
+	);
+	let (failed, text) =
+		call_runtime_tool_text(&foreign, "rea_model_session_weight", checkpoint.clone()).await;
 	assert!(failed && text.contains("owner"), "{text}");
 	fs::remove_file(&path).await.unwrap();
 	let (failed, text) =
@@ -155,9 +156,8 @@ async fn shared_cosine_compiler_mcp_preserves_source_owner_and_effect_fence() {
 	let (failed, text) =
 		call_runtime_tool_text(&client, "rea_model_session_weight", request.clone()).await;
 	assert!(failed && text.contains("admission frozen"), "{text}");
-	let (failed, text) = call_runtime_tool_text(
-		&client, "rea_model_session_weight", checkpoint,
-	).await;
+	let (failed, text) =
+		call_runtime_tool_text(&client, "rea_model_session_weight", checkpoint).await;
 	assert!(failed && text.contains("admission frozen"), "{text}");
 	set_phase(&fence, &state, "admitting").await;
 	let (failed, text) = call_runtime_tool_text(&client, "rea_model_session_weight", request).await;

@@ -49,6 +49,27 @@ jobs:
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
           rustc +1.95.0 -vV
           mkdir "$RUNNER_TEMP/wsp-child-evidence"
+      - name: Exact formatting and reproducible repair diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          status=0
+          cargo +1.95.0 fmt --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --all
+            python3 - <<'PY'
+          import json, pathlib, subprocess
+          budget = 350000
+          for path in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():
+              if path.endswith(".rs"):
+                  source = pathlib.Path(path).read_text()
+                  if len(source.encode()) > budget:
+                      raise RuntimeError("formatter diagnostic cap exceeded")
+                  print("FORMATTED_SOURCE "+json.dumps({"path":path,"content":source},ensure_ascii=True))
+                  budget -= len(source.encode())
+          PY
+          fi
+          exit "$status"
       - name: Check both feature modes
         run: |
           cargo +1.95.0 check --locked --all-targets --all-features
@@ -96,6 +117,7 @@ jobs:
           selected = [name for name in names if "shared_cosine" in name
                       or "session_request_schema_preserves_all_seven" in name
                       or "session_request_wire_keeps_f32_and_all_six" in name]
+          selected = [name for name in selected if not name.endswith("shared_cosine_checkpoint_crash_fixture_entry")]
           if len(selected) < 31:
               raise RuntimeError("required native profile tests missing")
           os.environ["HEPTA_SHARED_PT_137_FIXTURE"] = str(pathlib.Path(os.environ["RUNNER_TEMP"])/"shared-pt-original137.pt")
@@ -133,27 +155,6 @@ jobs:
           ast.parse(pathlib.Path("scripts/package_shared_cosine_source.py").read_text())
           print("No original checkpoint or newly generated weights are uploaded by this gate.")
           PY
-      - name: Exact formatting and reproducible repair diagnostics
-        if: always()
-        run: |
-          set -euo pipefail
-          status=0
-          cargo +1.95.0 fmt --all -- --check || status=$?
-          if test "$status" != 0; then
-            cargo +1.95.0 fmt --all
-            python3 - <<'PY'
-          import json, pathlib, subprocess
-          budget = 350000
-          for path in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():
-              if path.endswith(".rs"):
-                  source = pathlib.Path(path).read_text()
-                  if len(source.encode()) > budget:
-                      raise RuntimeError("formatter diagnostic cap exceeded")
-                  print("FORMATTED_SOURCE "+json.dumps({"path":path,"content":source},ensure_ascii=True))
-                  budget -= len(source.encode())
-          PY
-          fi
-          exit "$status"
       - name: Retain bounded public source test receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

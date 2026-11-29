@@ -35,6 +35,8 @@ The new core from #203 is a byte primitive, not authentication or authorization;
 Runtime authenticates the full parent and verifies the exact represented-F32
 `25 sum(delta^2) <= sum(parent^2)` independently before calling it.
 
+The saved plan is read privately before its owner binding can be inspected; no
+candidate artifact is opened and no old path/result is returned to another owner.
 The saved plan and each artifact manifest contain compact original/candidate
 storage hex, complete parent/candidate SHA, fixed graph, original compiler
 claim/completion/evidence/ELF commitments and real owner/current policy. They fit
@@ -54,14 +56,22 @@ tampering fails. No pickle executes.
 This path reuses the existing cohort's effect admission, retained task, shared
 store lock, 8 GiB / 128-directory quota, private 0600 files, private 0700
 directories, create-only journals, fsync and NOREPLACE directory publication.
-It reserves space/count for both candidate and inverse before starting.
+It checks room for both artifacts, then durably writes and verifies the private
+inverse stage before any candidate publication. That complete two-file stage
+occupies the existing shared byte/count quota, including across process death.
+Recovery independently reconstructs the original from the retained candidate and
+compact inverse, compares it with the reserved stage, then renames the stage
+without requiring new store capacity. The reserved copy is an owned artifact;
+no old workspace source or session snapshot is required.
 The original journal and seal precede candidate publication. A lost publication
 acknowledgement is reconciled from actual retained bytes before inverse.
 Dropping the RPC does not abort its owner or compensation.
 
 An uncertain roundtrip cannot publish another candidate. Explicit recovery may
 finish only its original inverse and does not run a compiler or model. Unknown
-or corrupted byte evidence never becomes a quality pass. Another owner receives
+or corrupted byte evidence never becomes a quality pass. Repeated recovery
+revalidates actual bytes and reuses the first immutable completed receipt,
+including any original publication-ack diagnostics. Another owner receives
 a uniform refusal before any old artifact or result is returned. A new stdio
 connection normally has a new owner; cross-process recovery requires an already
 supported verified owner continuity mechanism, not a caller-supplied string.
@@ -82,7 +92,12 @@ substitute for this new Runtime route. A focused source gate compiles both
 feature modes, exercises real filesystem refusal/quotas and actual MCP ownership,
 and separately enables a pinned historical-parent pure inverse control. That
 control fabricates no successful compiler execution and cannot authorize any MCP
-publication.
+publication. A separate native filesystem lifecycle control uses a clearly marked
+private journal fixture: actual SIGKILL after publication, an observed real effect
+fence, removal of the old source, all 128 artifact slots occupied, a foreign owner
+refusal, source-free inverse, injected lost inverse acknowledgement and an exactly
+identical repeated recovery receipt. That fixture exercises the existing store and
+inverse; it does not authenticate a compiler or a network/MCP caller.
 
 A real server-completed proposal → full PT publication → mandatory inverse MCP
 qualification is a separate pending gate. All quality, framework-load-at-runtime,

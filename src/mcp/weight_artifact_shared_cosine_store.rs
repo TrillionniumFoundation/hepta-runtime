@@ -69,8 +69,7 @@ pub(super) async fn reserve_pair(root: &Path) -> Result<()> {
 	Ok(())
 }
 
-async fn retained_bytes(root: &Path, expected: &Manifest) -> Result<Vec<u8>> {
-	let directory = root.join(&expected.artifact_id);
+async fn retained_bytes(root: &Path, directory: &Path, expected: &Manifest) -> Result<Vec<u8>> {
 	verify_private_directory(&directory).await?;
 	let raw = crate::mcp::rea_files::read_private_bounded(
 		&directory.join("manifest.json"), &[root.to_owned()], MAX_MANIFEST_BYTES,
@@ -107,7 +106,56 @@ pub(super) async fn present(
 	if !exists(root, &expected.artifact_id).await? {
 		return Ok(None);
 	}
-	Ok(Some(retained_bytes(root, &expected).await?))
+	Ok(Some(retained_bytes(root, &root.join(&expected.artifact_id), &expected).await?))
+}
+
+
+fn inverse_reservation(plan: &model::Plan) -> Result<Value> {
+	let expected = manifest(plan, true)?;
+	Ok(json!({
+		"schema":"hepta.shared-checkpoint.inverse-reservation.v1",
+		"journal_id":plan.id()?,"plan_sha256":plan.sha()?,
+		"artifact_id":expected.artifact_id,"complete_checkpoint_bytes":model::BYTES,
+		"manifest_sha256":digest(&serde_json::to_vec(&expected)?),
+		"target_sha256":plan.parent_sha256,"occupies_existing_artifact_quota":true,
+		"inverse_requires_no_additional_store_capacity":true
+	}))
+}
+
+fn inverse_stage(root: &Path, plan: &model::Plan) -> Result<PathBuf> {
+	Ok(root.join(format!(".pending-shared-pt-{}",plan.artifact_id(true)?)))
+}
+
+async fn reserved_inverse(
+	root: &Path, journal: &Path, plan: &model::Plan,
+) -> Result<Vec<u8>> {
+	ensure!(
+		read(journal,"pt-inverse-reservation.json").await? == inverse_reservation(plan)?,
+		"original durable inverse-capacity reservation differs"
+	);
+	retained_bytes(root,&inverse_stage(root,plan)?,&manifest(plan,true)?).await
+}
+
+/// Reserve actual inverse bytes/count durably before any candidate publication.
+/// Other owners' existing quota checks count this private two-file stage.
+pub(super) async fn reserve_inverse(
+	root: &Path, journal: &Path, plan: &model::Plan, candidate: &[u8],
+) -> Result<()> {
+	let original = model::restore(plan,candidate)?;
+	let expected = manifest(plan,true)?;
+	let stage = inverse_stage(root,plan)?;
+	reset(&stage,root,&serde_json::to_vec(&expected)?).await?;
+	let mut output = create_private(&stage.join("model.pt")).await?;
+	output.write_all(&original).await?;
+	output.sync_all().await?;
+	drop(output);
+	tokio::fs::File::open(&stage).await?.sync_all().await?;
+	tokio::fs::File::open(root).await?.sync_all().await?;
+	ensure!(
+		retained_bytes(root,&stage,&expected).await? == original,
+		"durable inverse-capacity byte reservation failed"
+	);
+	write(journal,"pt-inverse-reservation.json",&inverse_reservation(plan)?).await
 }
 
 fn names(inverse: bool) -> (&'static str, &'static str) {
@@ -209,12 +257,22 @@ pub(super) async fn publish(
 	write(journal, intent_name, &intent(plan, inverse)?).await?;
 	test_boundary(if inverse {"inverse-intent"} else {"candidate-intent"}).await?;
 	let stage = root.join(format!(".pending-shared-pt-{}", expected.artifact_id));
-	reset(&stage, root, &serde_json::to_vec(&expected)?).await?;
-	let mut output = create_private(&stage.join("model.pt")).await?;
-	output.write_all(bytes).await?;
-	output.sync_all().await?;
-	drop(output);
-	tokio::fs::File::open(&stage).await?.sync_all().await?;
+	if inverse {
+		// The original private stage occupies the quota already. Validate and rename;
+		// never release its reserved slot and ask for fresh capacity after a crash.
+		ensure!(
+			reserved_inverse(root,journal,plan).await? == bytes,
+			"independent candidate-derived inverse differs from the reserved original"
+		);
+	} else {
+		let _ = reserved_inverse(root,journal,plan).await?;
+		reset(&stage, root, &serde_json::to_vec(&expected)?).await?;
+		let mut output = create_private(&stage.join("model.pt")).await?;
+		output.write_all(bytes).await?;
+		output.sync_all().await?;
+		drop(output);
+		tokio::fs::File::open(&stage).await?.sync_all().await?;
+	}
 	test_boundary(if inverse {"inverse-staged"} else {"candidate-staged"}).await?;
 	rename_exclusive(&stage, &root.join(&expected.artifact_id)).await?;
 	tokio::fs::File::open(root).await?.sync_all().await?;

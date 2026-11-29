@@ -21,7 +21,8 @@ fn budget() -> Value {
 		"generic_edit_cap_unchanged":1024,"request_cap_unchanged":1024*1024,
 		"new_compiler_executions":0,"gradient_evaluations":0,"model_forwards":0,
 		"encoder_forwards":0,"optimizer_updates":0,
-		"mandatory_inverse":true,"publication_is_not_hard_realtime":true,
+		"mandatory_inverse":true,"durable_inverse_bytes_and_slot_reserved":true,
+		"inverse_requires_no_additional_store_capacity":true,"publication_is_not_hard_realtime":true,
 		"caller_timeout_does_not_cancel_retained_inverse":true
 	})
 }
@@ -29,6 +30,11 @@ fn budget() -> Value {
 async fn test_boundary(name: &str) -> Result<()> {
 	#[cfg(test)]
 	{
+		if name == "inverse-published"
+			&& std::env::var("HEPTA_TEST_SHARED_PT_ACK_ERROR").as_deref() == Ok("1")
+		{
+			bail!("injected lost inverse publication acknowledgement");
+		}
 		if std::env::var("HEPTA_TEST_SHARED_PT_PHASE").as_deref() == Ok(name) {
 			let marker = std::env::var("HEPTA_TEST_SHARED_PT_MARKER")?;
 			tokio::fs::write(marker, name).await?;
@@ -166,6 +172,24 @@ async fn finish(
 	let name = if verified || status == "ABORTED_NO_PUBLISHED_CANDIDATE" {
 		if recovered {"shared-pt-recovery.json"} else {"shared-pt-complete.json"}
 	} else {"shared-pt-unknown.json"};
+	if artifact::exists(directory,name).await? {
+		let prior=artifact::read(directory,name).await?;
+		let mut expected=result.clone();
+		// Preserve the first durable diagnostics. Later successful reconciliation
+		// must not erase an earlier publication-ack error or rewrite completion.
+		ensure!(
+			prior["recovered"].is_boolean()
+				&& prior["errors"].as_array().is_some_and(|rows| rows.len() <= 8
+					&& rows.iter().all(|row|
+						row["phase"].as_str().is_some_and(|phase|phase.len() <= 64)
+						&& row["error_sha256"].as_str().is_some_and(crate::mcp::weight_config::valid_sha256))),
+			"bounded original checkpoint completion diagnostics required"
+		);
+		expected["errors"]=prior["errors"].clone();
+		expected["recovered"]=prior["recovered"].clone();
+		ensure!(expected==prior,"saved complete-checkpoint outcome differs from actual revalidation");
+		return Ok(prior);
+	}
 	artifact::write(directory, name, &result).await?;
 	Ok(result)
 }
@@ -206,6 +230,7 @@ async fn roundtrip(
 	artifact::write(&directory, "shared-pt-plan.json", &serde_json::to_value(&prepared.plan)?).await?;
 	artifact::write(&directory, "shared-pt-seal.json", &seal(&prepared.plan)?).await?;
 	test_boundary("plan-sealed").await?;
+	artifact::reserve_inverse(&root, &directory, &prepared.plan, &prepared.candidate).await?;
 	let mut errors = Vec::new();
 	let publication = async {
 		authority.revalidate_source(&input).await?;
@@ -247,3 +272,7 @@ pub(in crate::mcp) async fn run(
 		}
 	}).await
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_artifact_shared_cosine_crash_tests.rs"]
+mod tests;

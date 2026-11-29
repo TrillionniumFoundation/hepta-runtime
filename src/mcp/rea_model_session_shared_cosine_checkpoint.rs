@@ -67,6 +67,11 @@ impl Authority {
 			}),
 		})
 	}
+	#[cfg(test)]
+	pub(in crate::mcp) fn fixture_identity(owner: &str) -> Result<Self> {
+		// Test-only private-owner continuity. This is not authenticated MCP transport evidence.
+		Self::current(owner, false)
+	}
 	pub(in crate::mcp) fn binding(&self) -> &Value {
 		&self.binding
 	}

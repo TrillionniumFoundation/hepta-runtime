@@ -318,7 +318,6 @@ pub(super) async fn read(
 	)
 }
 
-
 pub(super) async fn checkpoint_proposal(
 	attempt: &Attempt,
 	source: &Source,
@@ -354,8 +353,12 @@ pub(super) async fn checkpoint_proposal(
 	let checked = contract::output(
 		&frame,
 		source,
-		attempt.claim["attempt_id"].as_str().context("original attempt ID")?,
-		attempt.claim["input_frame_sha256"].as_str().context("original frame SHA")?,
+		attempt.claim["attempt_id"]
+			.as_str()
+			.context("original attempt ID")?,
+		attempt.claim["input_frame_sha256"]
+			.as_str()
+			.context("original frame SHA")?,
 	)?;
 	ensure!(
 		record["summary"] == checked.summary && checked.candidate == candidate,

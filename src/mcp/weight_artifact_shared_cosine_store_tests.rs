@@ -20,13 +20,22 @@ async fn shared_cosine_checkpoint_staging_preserves_foreign_files_and_rejects_ha
 	assert!(!stage.join("model.pt").exists());
 	let foreign = temp.path().join("foreign");
 	tokio::fs::write(&foreign, b"must remain").await.unwrap();
-	tokio::fs::hard_link(&foreign, stage.join("model.pt")).await.unwrap();
+	tokio::fs::hard_link(&foreign, stage.join("model.pt"))
+		.await
+		.unwrap();
 	assert!(reset(&stage, &root, raw).await.is_err());
 	assert_eq!(tokio::fs::read(&foreign).await.unwrap(), b"must remain");
-	tokio::fs::remove_file(stage.join("model.pt")).await.unwrap();
-	tokio::fs::write(stage.join("unowned"), b"must remain too").await.unwrap();
+	tokio::fs::remove_file(stage.join("model.pt"))
+		.await
+		.unwrap();
+	tokio::fs::write(stage.join("unowned"), b"must remain too")
+		.await
+		.unwrap();
 	assert!(reset(&stage, &root, raw).await.is_err());
-	assert_eq!(tokio::fs::read(stage.join("unowned")).await.unwrap(), b"must remain too");
+	assert_eq!(
+		tokio::fs::read(stage.join("unowned")).await.unwrap(),
+		b"must remain too"
+	);
 }
 
 #[tokio::test]
@@ -35,7 +44,9 @@ async fn shared_cosine_checkpoint_reserves_two_existing_quota_slots() {
 	let root = store_root(temp.path()).await.unwrap();
 	let _lock = lock_store(&root).await.unwrap();
 	for index in 0..126 {
-		private_directory(&root.join(format!("reserved-{index}"))).await.unwrap();
+		private_directory(&root.join(format!("reserved-{index}")))
+			.await
+			.unwrap();
 	}
 	reserve_pair(&root).await.unwrap();
 	private_directory(&root.join("reserved-126")).await.unwrap();
