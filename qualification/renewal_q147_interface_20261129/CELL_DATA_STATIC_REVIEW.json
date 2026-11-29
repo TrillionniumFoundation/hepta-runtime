@@ -36,7 +36,10 @@
   "nonblocking_followup": {
     "issue": "Mismatch exceptions currently discard the already computed world/current/expected score digests and first differing exact-UB node/action.",
     "resolution": "Author accepted preserving these bounded diagnostics in the next source revision, without additional forward/DP or target changes.",
-    "closure_status": "PENDING_SOURCE_READBACK"
+    "closure_status": "CLOSED_SOURCE_READBACK",
+    "verified_commit": "2193fd14fce031066f163a955559771852d5885d",
+    "cell_data_sha256": "895b2e1320020c8045fe7334edb33e35be1edeb3578b9897f3884e30cea30a9d",
+    "observed_change": "Score mismatch retains world and both complete score digests; UB mismatch retains first differing node, expected and rebuilt action. No extra forward/DP or target change."
   },
   "executed_by_review": {
     "tests": 0,
