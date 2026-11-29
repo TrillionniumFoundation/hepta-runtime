@@ -1,0 +1,186 @@
+{
+  "schema": "hepta.native-wsp.real-source-recomputed-reference.v1",
+  "seeds": [
+    137,
+    311,
+    557
+  ],
+  "native_base_commit": "a9be98cc4e4be0ccc3c5bc91fe48c58b1908ce1a",
+  "native_crate": "qualification/shared_cosine_compiler_20261129",
+  "qualification_helper_sha256": "1c7e4b6b45bda8e29af4ef0de88cefd46871962cb8600d9917d3b2c25403477e",
+  "reference_commit": "4a4e968fdd3e0599e82b8bda377ca0c672bea016",
+  "reference_directory": "qualification/wsp_real_labels_20261129",
+  "reference_source_pins": {
+    "objective_compiler.py": {
+      "bytes": 3479,
+      "sha256": "025238432ec8d6e646dbef4a51771ed6d45f88d20ad4e196f8d421832cef0880"
+    },
+    "core.py": {
+      "bytes": 7374,
+      "sha256": "8e0ce198468b8b300c586ca7f64d466fe96d1b1c3ac2064efb2fd6626f12f0ee"
+    },
+    "round3_methods.py": {
+      "bytes": 6683,
+      "sha256": "33f300b79c26e4cc58436facd4b2e9924a4fe70f231781227b61e7ab9a62a424"
+    },
+    "radius_exact.py": {
+      "bytes": 1465,
+      "sha256": "521b137159d935ca259e51c822f0c0aa9e28aaace14fba83f1baaeff85bdeaaf"
+    },
+    "SELECTION_V2.json": {
+      "bytes": 73563,
+      "sha256": "4e74fe923f920304524300e874b884beb48b35e264ceca173d349be9bf22a6b8"
+    },
+    "RESULTS_V2.json": {
+      "bytes": 29796,
+      "sha256": "3d14f12aeb6ee1bc844da4d99117772fffa6ca5bba37f78c32c9910a95de215e"
+    }
+  },
+  "archives": {
+    "137": {
+      "bytes": 6205440,
+      "file": "basis-parent-137.tar",
+      "sha256": "012de46ecaf47d330e32b44ad8792b8189777cf58d2cd93c3156d0f9396ddb35",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/342921898e8ce2cbb1a1a4a2cb1cbe85a715cbec/qualification/hcsn_sustained_20261128/rls_edit_raw/basis-parent-137.tar"
+    },
+    "311": {
+      "bytes": 6205440,
+      "file": "basis-parent-311.tar",
+      "sha256": "341d3596e6c02d79909438912031ffa5c6ef27c6ee4234453ca64d6e7e6e16b0",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/75e4551dea62a0de357414d3dcfd6dcca8ecdb5c/qualification/hcsn_sustained_20261128/rls_edit_raw/basis-parent-311.tar"
+    },
+    "557": {
+      "bytes": 6205440,
+      "file": "basis-parent-557.tar",
+      "sha256": "43a2a786bd26291f092e43a12e60341ae2eede5c59f9a5b3aecfb1c8d210aa74",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/75e4551dea62a0de357414d3dcfd6dcca8ecdb5c/qualification/hcsn_sustained_20261128/rls_edit_raw/basis-parent-557.tar"
+    }
+  },
+  "member_sha256": {
+    "137": {
+      "parent": "cdf99ad47ae80967a97b861f8d539a073fdeadfb1a9768951e45f5b70f9ef8d4",
+      "basis": "af7f96eaf1e3de6cb997678fea34be8d05e77ac2d0f4fc6074d9daeb6c93cfd2",
+      "held": "8925db7ec42bab0d38a13795201f95371146bf6c584fd805b13dd4bef4dee5f9"
+    },
+    "311": {
+      "parent": "674e1489cf3020d9013aa3ade1fbca8b99e235a21ee04de8012e862c8ed28bba",
+      "basis": "d2e905d67b336ba3091825076d91986db9e50bc2f84b0bf491f7d3c69d05ba5b",
+      "held": "4e75be227a493d057dda4231211e1b4e56cec6c69730bfd1dbbd72caaad62ea3"
+    },
+    "557": {
+      "parent": "8e31faf9f7e9a8f11474ebe1ccb3db2f87aaedf20f85e543969e128e2fb79dc8",
+      "basis": "18ea07d54ef3788ef4ca7b393c087cba7447a84e69061a28e496a9ec0b19e772",
+      "held": "85a415616090f7b6b5d0cd5556dab0d6431a85e7903aef3509c2ddac33063d0d"
+    }
+  },
+  "expected_numpy": "2.3.5",
+  "shape": {
+    "weight": [
+      96,
+      256
+    ],
+    "train": [
+      4984,
+      96
+    ],
+    "dev": [
+      1147,
+      96
+    ],
+    "held": [
+      1311,
+      96
+    ],
+    "text": [
+      72,
+      96
+    ]
+  },
+  "order": [
+    "verify_source_and_publish_protocol",
+    "compile_all_three_native_heads",
+    "seal_all_native_heads",
+    "recompute_fixed_python_v4_and_compare",
+    "seal_all_reference_heads",
+    "evaluate_only_sealed_heads_on_seen_held",
+    "compare_pinned_historical_bp_aggregates"
+  ],
+  "tolerance": {
+    "gradient_relative_l2": 1e-8,
+    "rank16_projector_frobenius": 0.00001,
+    "native_basis_max_orthogonality_error": 1e-10,
+    "raw_delta_relative_l2": 0.00001,
+    "native_dev_score_max_abs": 1e-9,
+    "native_dev_metric_max_abs": 1e-9,
+    "recomputed_v4_selected_dev_score_max_abs": 0.0001,
+    "represented_norm_abs": 1e-10,
+    "baseline_parent_metric_abs": 1e-9
+  },
+  "gate": {
+    "target_nll_decrease": 0.1,
+    "retained_nll_increase": 0.1,
+    "retained_top1_decrease": 0.02,
+    "comparison_roundoff": 1e-12,
+    "radius": "exact 25*sum(delta_F32_integer^2)<=sum(parent_F32_integer^2)",
+    "scales": [
+      0,
+      0.25,
+      0.5,
+      1
+    ]
+  },
+  "process": {
+    "native_wall_seconds": 75,
+    "native_cpu_soft_seconds": 70,
+    "native_cpu_hard_seconds": 72,
+    "reference_wall_seconds": 120,
+    "reference_cpu_soft_seconds": 110,
+    "reference_cpu_hard_seconds": 115,
+    "held_wall_seconds": 30,
+    "held_cpu_soft_seconds": 25,
+    "held_cpu_hard_seconds": 28,
+    "address_space_bytes": 2147483648,
+    "one_cpu": true,
+    "automatic_retries": 0
+  },
+  "charged_bounds": {
+    "native": {
+      "parents": 3,
+      "train_score_contexts": 3,
+      "analytic_gradients": 3,
+      "exact_jvps": 48,
+      "svd": 3,
+      "eigh": 3,
+      "dev_score_contexts": 12
+    },
+    "recomputed_reference_and_independent_check": {
+      "parents": 3,
+      "train_score_contexts": 9,
+      "analytic_gradients": 6,
+      "exact_jvps": 48,
+      "svd": 6,
+      "eigh": 3,
+      "dev_score_contexts": 30
+    },
+    "held": {
+      "head_score_contexts": 9
+    },
+    "neural_optimizer_updates": 0,
+    "encoder_forwards": 0
+  },
+  "scope": {
+    "inputs": "Previously published immutable research archives; no private host or Library transfers",
+    "old_v4_raw_evidence_restored": false,
+    "python_reference": "New execution of the frozen V4 source; never substitute the old raw-evidence hashes",
+    "historical_held_already_known": true,
+    "new_blind_test": false,
+    "gradient_free": false,
+    "network_autograd": false,
+    "production_promotion": false,
+    "full_model_write": false,
+    "full_encoder_or_HIP_qualification": false,
+    "public_outputs": "Hash manifests, aggregate metrics, costs and failures only; no arrays, checkpoints, logits or executable"
+  },
+  "early_failure": "Keep claims and every completed parent result. Do not retry. No held decoding unless all native seals and all reference checks pass.",
+  "native_cargo_lock_sha256": "3dc33dbe4831dbf729cae394baa46ee900afc3927023ff9c19fba3e8688cbc98"
+}
