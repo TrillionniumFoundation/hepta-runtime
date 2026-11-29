@@ -2,7 +2,7 @@
 
 This HIA module is a continuation controller after successful actual report validation. It owns the next call, request construction, capacity retry, canonical and SHA sequencing, numeric continuations, fresh-record verification, semantic errors, and ready-tree commit. The mechanical owner calls a closed table on the same exclusive owned Value. It does not select keys, parse JSON, convert numbers, compute a digest, or choose a semantic error.
 
-The candidate has two real identical pinned B3 builds. Behavioral, default-route and whole-runtime qualification are separate gates. The report failure path and general imported-record verifier remain outside this fresh constructor specialization.
+The fresh owned-Value controller has two real identical pinned B3 builds and complete behavioral qualification with actual parent acquisition and edit capability. Default-route and whole-runtime qualification are separate gates. The report failure path and general imported-record verifier remain outside this fresh constructor specialization.
 
 ## Calling convention and lifetime
 
@@ -11,6 +11,8 @@ Use the established six-parameter SysV borrowed-bytes entry:
 Output capacity is at least 66048 bytes. Private flow work is at least 2048 initially zero bytes and is separate from the owned arena and all callee work buffers. Input/output/flow-work/callee-work and immutable code are disjoint. The owner admits actual pointers and code identities; public JSON cannot manufacture a flow or callee ACK.
 
 The owner retains the real Value capability and actual immutable callee images throughout. Every native callee receives the current actual arena pointer and extent where work kind is 1. No borrowed pointer survives edit reserve. The returned edit borrow is copied completely and submitted to this controller; its pointer is not dereferenced by HIA as an arbitrary address.
+
+The report reply carries the resolved worker-object node. The actual Value and edit borrow retain the original root, which may be a transparent RawValue shell. These roots need not have the same offset. Initial lease admission checks the actual root node extent and the identical used extent, then passes the actual borrowed root to the appender. The immutable report reply still supplies the report/table/limitation nodes. Reserve must retain that same actual original root, used extent, finish sequence and finish entry.
 
 No cancellation is injected inside the blocking original fresh constructor. The outer HIA operation retains the resulting owned record and origin before applying the original post-construction cancellation/partial-reference behavior.
 
@@ -88,3 +90,43 @@ Success inline payload is the first actual 32-byte digest. Header96/104 are the 
 Semantic error inline bytes are the exact full reason starting with "Evidence construction failed: ". Code1 is the original non-array limitations error, code2 the canonical depth error, and codes17..20 the qualified finalizer's four semantic errors. The outer native Failure factory receives those bytes; the mechanical owner does not construct a public JSON error.
 
 A private failure has no semantic text. The owner preserves the actual failure and destroys the still-owned handle through the established cleanup path. A failed begin leaves ready ownership; a failed reserve, native constructor or commit leaves the actual active edit lease destroyable. A terminal flow accepts no further ACK.
+
+## Qualification on 2026-11-29
+
+The qualified HIA source is 105,138 bytes / SHA-256
+534cb6824742dc93fb8dde40f7aa7960e3ac6c13ab063c838cf70254c3d3d766.
+Two actual pinned B3 emissions produced the same 166,644-byte image /
+bf1e6accc953e58e6941b3aebc8e3943d23b21fe111ff8e4764c152c8d66a673.
+The unchanged compiler profile admits 1,768 operations, 372 blocks, at most
+9 block parameters and 70 blocks in one function.
+
+The actual gate retained all 200 original observations and 165 byte-exact
+original successful records. An additional naturally constrained owned Value
+completed real reserve, a moved mapping, refreshed borrow, retry and commit.
+All 78 controls passed in 72.509602251 seconds under the original 120-second
+limit. There were 230,528 captured calls, equal task and FD baselines, no adopted
+descendants, and unchanged 5,502 original sources and 43 complete borrowed inputs.
+
+Independent full readback passed in 44.354088333 seconds under 120. It reconstructed
+230,528 original frames / 46,377,685,908 original five-segment bytes, SHA-256
+ece8efe2188f12829cfec1b48852ff076644b29e903bfb0eb9d4c9ac1517c8c0.
+All 166 successful records, including the capacity fixture, were compared again
+with actual original outputs. Every retained-finish reply exactly matched its
+actual commit input. The real mapping moved from 262,144 to 281,960 bytes.
+
+The complete six-role capture body is 1,772,855,813 bytes / SHA-256
+756aff51fbec0308bc8c1e1964700437f0a88ff13bf8fb1ac7257a02f2d51d6e,
+followed by a separate 56-byte terminal footer. Its body digest differs from the
+whole-file digest. Logical six-role preimages total 82,979,271,302 bytes.
+
+All failed predecessors remain preserved: v1 observer timeout, v2 RawValue
+original/resolved-root mismatch, and v3 successful original 200 cases with a
+capacity fixture that never requested reserve. The successful successor keeps
+every original assertion and deadline. Its additional capacity fixture uses an
+explicit QA JSON producer with seven-byte writes and a one-millisecond delay,
+so the real decoder grows naturally before limitations cloning requires reserve.
+
+Complete source, captures, failures and independent readers are retained under
+qualification/runtime-rea-public-envelope-20261128-2ac5/owned-evidence-flow-v1.
+Author composition metadata records the source recipe; the separate qualification
+manifest records the completed behavioral gate.

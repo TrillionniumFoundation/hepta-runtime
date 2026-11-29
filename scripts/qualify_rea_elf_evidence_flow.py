@@ -32,7 +32,7 @@ def lowered(folder,source_pin,manifest_pin,image_pin):
  assert m["lowering"]["product_is_direct_b3_output"]is False
  raw=(folder/"module.image.bin").read_bytes();assert SHA(raw)==image_pin==m["image_sha256"]
  return CF(g["image"](raw,str(folder)))
-flow=direct(C/"native-evidence-flow-build-v1/build-1","2f51a5b33a728a241aecd1a925b1434492867c0b292d84e91f4865a5eaab1776","0165401a530f3d8b970000f63b2d9ae80de0d776a279dcb35070cf20e0b10352",166566)
+flow=direct(C/"native-evidence-flow-build-v2/build-1","534cb6824742dc93fb8dde40f7aa7960e3ac6c13ab063c838cf70254c3d3d766","bf1e6accc953e58e6941b3aebc8e3943d23b21fe111ff8e4764c152c8d66a673",166644)
 report=direct(C/"native-report-build-v1/build-1","9b578bcc770ce9a8ae9c56b90271c4d8e5b5c44bb81a64aa9758cfecd504bd3b","f1593bf005e438048e61fa7ba7615a12816a38b2553544b1146efd4228554121",78610)
 native={
  4:direct(C/"native-evidence-append-build-v1/build-1","9a0e85043d354907ca861e5a0c2d619d2991dd5793f78b984c642328cb7fc409","bc83e92f8de565d481bb8f5ce211c6e82a0414309455a65e2f94d6ba8be571cc",136212),
@@ -54,7 +54,7 @@ libc.mmap.argtypes=[P,ctypes.c_size_t,ctypes.c_int,ctypes.c_int,ctypes.c_int,cty
 libc.munmap.argtypes=[P,ctypes.c_size_t]
 libc.mincore.argtypes=[P,ctypes.c_size_t,P]
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from hia_full_frame_capture_groups import FrameCaptureWriter
+from hia_full_frame_capture_nativecmp import FrameCaptureWriter
 rawlog=(O/"full-frame-preimages.bin").open("xb");log=FrameCaptureWriter(rawlog)
 calls=0;counts={};timing={};observations=[];controls=[];leases=[];live=0;blocking=None
 writer=O/"fixture_writer.py"
@@ -63,23 +63,63 @@ cases_raw=(C/"report-cases.jsonl").read_bytes();ref_raw=(C/"report-reference.std
 cases=[json.loads(x)for x in cases_raw.splitlines()];ref_lines=ref_raw.splitlines();reference=[json.loads(x)for x in ref_lines]
 old_rows=json.loads((C/"complete-evidence-qualification-v2/native/complete-rows.json").read_bytes())
 assert len(cases)==744 and len(old_rows)==200 and sum(x["status"]=="success"for x in old_rows)==165
+
+capacity_cases_raw=(C/"evidence-flow-capacity-original-v2/cases.jsonl").read_bytes()
+capacity_reference_raw=(C/"evidence-flow-capacity-original-v2/reference.stdout").read_bytes()
+assert SHA(capacity_cases_raw)=="201d4adf1cd5d6881babf4333bf0c48e4bfdfe7d67242c5d796008911d64b115"
+assert SHA(capacity_reference_raw)=="1f12456bf4e42497f888cd9dff23ec10d534865ef2522ee0caacffd656f7d337"
+capacity_cases=[json.loads(x)for x in capacity_cases_raw.splitlines()]
+capacity_lines=capacity_reference_raw.splitlines()
+assert len(capacity_cases)==len(capacity_lines)==4
+for case,line in zip(capacity_cases,capacity_lines):
+ case["ordinal"]=len(cases);cases.append(case);ref_lines.append(line);reference.append(json.loads(line))
+slow_writer=O/"capacity_fixture_writer.py"
+slow_writer.write_text(writer.read_text().replace("import os,sys","import os,sys,time",1)+" time.sleep(float(sys.argv[3]))\n")
 GUARD=b"\x91"*64
+_buffer_pool={}
+def _observed_buffer(role,data_length):
+ key=(role,data_length)
+ if key not in _buffer_pool:_buffer_pool[key]=ctypes.create_string_buffer(data_length+129)
+ buf=_buffer_pool[key];address=ctypes.addressof(buf)
+ ctypes.memmove(address,GUARD,64);ctypes.memmove(address+64+data_length,GUARD,64)
+ return address,buf
+def _observed_data(role,data):
+ address,buf=_observed_buffer(role,len(data))
+ ctypes.memmove(address+64,data,len(data))
+ return buf,address+64
+def _observed_output(role,capacity):
+ address,buf=_observed_buffer(role,capacity)
+ ctypes.memset(address+64,0xa5,capacity)
+ return buf,address+64
+
+_arena_snapshot_cache={}
+_snapshot_bytes_address=ctypes.pythonapi.PyBytes_AsString
+_snapshot_bytes_address.argtypes=[ctypes.py_object];_snapshot_bytes_address.restype=ctypes.c_void_p
+_snapshot_memory_compare=ctypes.PyDLL(None).memcmp
+_snapshot_memory_compare.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.c_size_t];_snapshot_memory_compare.restype=ctypes.c_int
+def arena_snapshot(address,size):
+ old=_arena_snapshot_cache.get(size)
+ if old is not None and _snapshot_memory_compare(address,old[1],size)==0:return old[0]
+ raw=ctypes.string_at(address,size);_arena_snapshot_cache[size]=(raw,_snapshot_bytes_address(raw))
+ return raw
+
 def guarded(data):
  b=ctypes.create_string_buffer(GUARD+data+GUARD);return b,ctypes.addressof(b)+64
 def guards(b,n):
- assert b.raw[:64]==b.raw[64+n:128+n]==GUARD
+ a=ctypes.addressof(b)
+ assert ctypes.string_at(a,64)==ctypes.string_at(a+64+n,64)==GUARD
 def frame_log(tag,returned,wire,out,before,after):
  global calls
  meta=json.dumps({"number":calls,"tag":tag,"result":returned&MASK},sort_keys=True).encode()
  for data in (struct.pack("<6Q",len(meta),len(wire),len(out),len(before),len(after),0),meta,wire,out,before,after):log.write(data)
  calls+=1;counts[tag.split(":")[0]]=counts.get(tag.split(":")[0],0)+1
- if calls%5000==0:(O/"progress.json").write_text(json.dumps({"calls":calls,"observations":len(observations),"elapsed":time.monotonic()-started})+"\n")
+ if calls%5000==0:(O/"progress.json").write_text(json.dumps({"calls":calls,"observations":len(observations),"elapsed":time.monotonic()-started,"native_seconds":{k:v/1e9 for k,v in timing.items()}})+"\n")
 def call_timed(name,fn,*args):
  t=time.perf_counter_ns();r=fn(*args);timing[name]=timing.get(name,0)+time.perf_counter_ns()-t;return r
 def flow_call(wire,state,label,cap=66048,wcap=2048):
- ib,ip=guarded(wire);ob,op=guarded(b"\xa5"*cap);wb,wp=guarded(state)
+ ib,ip=_observed_data(0,wire);ob,op=_observed_output(1,cap);wb,wp=_observed_data(2,state)
  r=call_timed("flow",flow,ip,len(wire),op,cap,wp,wcap)
- out=ob.raw[64:64+cap];after=wb.raw[64:64+len(state)]
+ out=ctypes.string_at(op,cap);after=ctypes.string_at(wp,len(state))
  assert ib.raw[64:64+len(wire)]==wire
  for b,n in [(ib,len(wire)),(ob,cap),(wb,len(state))]:guards(b,n)
  if r<=cap:assert out[r:]==b"\xa5"*(cap-r)
@@ -89,7 +129,9 @@ def words(handle):return struct.unpack("<16Q",ctypes.string_at(handle,128))
 def acquired(raw,label,chunk):
  global live
  p=O/("fixture-"+label+".json");p.write_bytes(raw)
- script="exec "+shlex.join(["/usr/bin/python3","-I","-S","-B",str(writer),str(p),str(chunk)])
+ args=["/usr/bin/python3","-I","-S","-B",str(writer),str(p),str(chunk)]
+ if label.startswith("capacity-"):args=["/usr/bin/python3","-I","-S","-B",str(slow_writer),str(p),str(chunk),"0.001"]
+ script="exec "+shlex.join(args)
  c=g["begin"](script,deadline=30000,limit=3288334336)
  f=g["until"](c,lambda v:v[1]!=0,seconds=35);assert f[1]==1,f
  assert g["release"](c)==0;f=g["query"](c)
@@ -110,13 +152,13 @@ def destroy_owned(handle,label):
   ctypes.set_errno(0);assert libc.mincore(p,4096,ctypes.addressof(vec))==-1 and ctypes.get_errno()==12,(label,p)
  leases.append({"label":label,"action":"destroy","actual_unmapped":True,"handle_before":before.hex()})
 def report_reply(handle,case,label):
- h=words(handle);arena,cap=h[5:7];raw=ctypes.string_at(arena,cap)
+ h=words(handle);arena,cap=h[5:7];raw=arena_snapshot(arena,cap)
  path=case["input"]["path"].encode();digest=case["digest"].encode()
  ctx=struct.pack("<8s15Q",b"HREARVQ1",1,h[10],h[11],case["length"],case["input"]["max_file_bytes"],case["input"]["max_entries"],128,len(path),128+len(path),len(digest),0,0,0,0,0)+path+digest
- ob,op=guarded(b"\xa5"*128);wb,wp=guarded(ctx)
+ ob,op=_observed_output(1,128);wb,wp=_observed_data(2,ctx)
  r=call_timed("report",report,arena,cap,op,128,wp,len(ctx))
- out=ob.raw[64:192];after=wb.raw[64:64+len(ctx)]
- guards(ob,128);guards(wb,len(ctx));assert ctypes.string_at(arena,cap)==raw
+ out=ctypes.string_at(op,128);after=ctypes.string_at(wp,len(ctx))
+ guards(ob,128);guards(wb,len(ctx));assert arena_snapshot(arena,cap)==raw
  frame_log("report:"+label,r,raw,out,ctx,after)
  rh=struct.unpack("<8s15Q",out);assert r==128 and rh[:3]==(b"HREARVR1",1,0)
  assert after[:96]==ctx[:96]and after[96:104]==bytes(8)and after[104:]==ctx[104:]
@@ -144,6 +186,13 @@ def ack_controls(wire,state,callee,label):
   r,o,w=flow_call(bytes(bad),state,"control:"+label+":bad-callee-frame")
   h=struct.unpack("<8s15Q",o[:128]);assert r==128 and h[2]==3 and struct.unpack_from("<Q",w,16)[0]==0
   controls.append({"label":label+":bad-callee-frame","callee":callee,"result":r,"private_failure":list(h[12:15])})
+ if callee==1:
+  actual_root=struct.unpack_from("<Q",wire,96)[0];actual_used=struct.unpack_from("<Q",wire,104)[0]
+  for name,at,value in [("borrow-root-zero",96,0),("borrow-root-unaligned",96,actual_root+1),("borrow-root-short",96,actual_used-88),("borrow-used-mismatch",104,actual_used+8),("borrow-sequence-zero",112,0),("borrow-finish-zero",120,0)]:
+   bad=bytearray(wire);struct.pack_into("<Q",bad,at,value)
+   r,o,w=flow_call(bytes(bad),state,"control:"+label+":"+name)
+   h=struct.unpack("<8s15Q",o[:128]);assert r==128 and h[2]==3 and h[12:14]==(1,7)and struct.unpack_from("<Q",w,16)[0]==0
+   controls.append({"label":label+":"+name,"callee":callee,"result":r,"private_failure":list(h[12:15])})
 def invoke_action(handle,h,inline,buffers,label,force_move):
  global blocking
  callee=h[4];suffix_at,suffix_len=h[6:8];kind,reset,wcap,cap=h[8:12]
@@ -156,10 +205,10 @@ def invoke_action(handle,h,inline,buffers,label,force_move):
  if suffix_len:assert callee==8 and suffix_len<=32
  else:assert suffix_at==0
  wire=inline+ctypes.string_at(arena+suffix_at,suffix_len)
- ib,ip=guarded(wire);ob,op=guarded(b"\xa5"*cap)
+ ib,ip=_observed_data(0,wire);ob,op=_observed_output(1,cap)
  if callee<=3:
   assert reset==0 and not suffix_len
-  before=ctypes.string_at(arena,arena_cap)
+  before=arena_snapshot(arena,arena_cap)
   if callee==1:
    assert wire==b"" and h[12:15]==(0,0,0)
    ret=call_timed("edit-begin",edit_begin,handle,op,64)
@@ -174,7 +223,7 @@ def invoke_action(handle,h,inline,buffers,label,force_move):
   else:
    assert len(wire)==64
    ret=call_timed("edit-commit",edit_commit,handle,ip,64)
-  new=words(handle);after=ctypes.string_at(new[5],new[6])
+  new=words(handle);after=arena_snapshot(new[5],new[6])
   if callee==2 and ret==64:
    assert after[:len(before)]==before
    if force_move:assert new[5]!=arena
@@ -182,25 +231,25 @@ def invoke_action(handle,h,inline,buffers,label,force_move):
   leases.append({"label":label,"callee":callee,"result":ret,"handle_before":handle_before.hex(),"handle_after":ctypes.string_at(handle,128).hex(),"arena_moved":new[5]!=arena})
  else:
   if kind==1:
-   assert reset==0;wp=arena;before=ctypes.string_at(arena,arena_cap);wb=None
+   assert reset==0;wp=arena;before=arena_snapshot(arena,arena_cap);wb=None
   else:
    wb,wp,n=buffers[kind];assert n==wcap
    if reset:ctypes.memset(wp,0,wcap)
    before=ctypes.string_at(wp,wcap)
   ret=call_timed("callee-"+str(callee),native[callee],ip,len(wire),op,cap,wp,wcap)
-  after=ctypes.string_at(wp,wcap)
+  after=arena_snapshot(wp,wcap) if kind==1 else ctypes.string_at(wp,wcap)
   if wb is not None:guards(wb,wcap)
   assert ctypes.string_at(handle,128)==handle_before
- out=ob.raw[64:64+cap];guards(ob,cap);guards(ib,len(wire));assert ib.raw[64:64+len(wire)]==wire
+ out=ctypes.string_at(op,cap);guards(ob,cap);guards(ib,len(wire));assert ib.raw[64:64+len(wire)]==wire
  if 0<=ret<=cap:assert out[ret:]==b"\xa5"*(cap-ret)
  frame_log("callee"+str(callee)+":"+label,ret,wire,out,before,after)
  return ret,out[:ret]if 0<=ret<=cap else b""
 def render_owned(handle,label):
  h=words(handle);seq=h[7];total=0;parts=[]
  while True:
-  hh=words(handle);before=ctypes.string_at(hh[5],hh[6]);ob,op=guarded(b"\xa5"*65600)
+  hh=words(handle);before=arena_snapshot(hh[5],hh[6]);ob,op=_observed_output(1,65600)
   ret=call_timed("owned-render",g["value_step"],handle,op,65600)
-  after=ctypes.string_at(hh[5],hh[6]);out=ob.raw[64:65664];guards(ob,65600)
+  after=arena_snapshot(hh[5],hh[6]);out=ctypes.string_at(op,65600);guards(ob,65600)
   assert 64<=ret<=65600 and out[ret:]==b"\xa5"*(65600-ret)
   frame_log("owned-render:"+label,ret,b"",out,before,after)
   rh=struct.unpack("<8s7Q",out[:64]);seq+=1;total+=ret-64
@@ -213,6 +262,7 @@ def render_owned(handle,label):
  return actual
 control_callees=set()
 def observe(case,want,label,chunk,raw=None,force_move=False,main=True):
+ _arena_snapshot_cache.clear()
  handle=acquired(case["result_json"].encode()if raw is None else raw,label,chunk)
  initial=words(handle);reply=report_reply(handle,case,label)
  payload=struct.pack("<4Q",case["input"]["max_file_bytes"],case["input"]["max_entries"],case["length"],0)+reply
@@ -256,7 +306,7 @@ def observe(case,want,label,chunk,raw=None,force_move=False,main=True):
   (O/("flow-private-failure-"+label+".bin")).write_bytes(out[:r])
   raise AssertionError((label,"private flow failure",h))
  row.update({"calls":loops,"reserve_calls":reserve_count,"initial_capacity":initial[6],"initial_used":initial[11],"actual_owned_value":True,"actual_edit_lease":True,"main":main})
- observations.append(row);(O/"progress.json").write_text(json.dumps({"calls":calls,"observations":len(observations),"last":row,"elapsed":time.monotonic()-started})+"\n")
+ observations.append(row);(O/"progress.json").write_text(json.dumps({"calls":calls,"observations":len(observations),"last":row,"elapsed":time.monotonic()-started,"native_seconds":{k:v/1e9 for k,v in timing.items()}})+"\n")
  return row
 started=time.monotonic();result={"state":"FAIL","public_qualified":False,"whole_runtime_qualified":False}
 try:
@@ -264,15 +314,11 @@ try:
   ordinal,chunk=map(int,old["label"].split("-"));case=cases[ordinal];assert case["ordinal"]==ordinal
   observe(case,reference[ordinal],old["label"],chunk)
  assert len(observations)==200 and sum(x["status"]=="success"for x in observations)==165
- baseline=next(x for x in observations if x["status"]=="success");ordinal=int(baseline["label"].split("-")[0]);case=cases[ordinal]
- pad=max(1,baseline["initial_capacity"]-baseline["initial_used"]-256);moved=False
- for attempt in range(8):
-  raw=case["result_json"].encode().rstrip();assert raw[-1:]==b"}"
-  raw=raw[:-1]+b',"_flow_capacity_padding":"'+b"x"*pad+b'"}'
-  row=observe(case,reference[ordinal],"capacity-"+str(attempt),7,raw=raw,force_move=True,main=False)
+ moved=False
+ for attempt,case in enumerate(capacity_cases):
+  row=observe(case,reference[case["ordinal"]],"capacity-"+str(attempt),7,force_move=True,main=False)
   if row["reserve_calls"]:
    moved=True;break
-  pad+=max(1,row["initial_capacity"]-row["initial_used"]-256)
  assert moved,"no real capacity/mremap continuation reached"
  assert control_callees==set(range(1,11)),control_callees
  assert g["tasks"]()==g["before_tasks"]

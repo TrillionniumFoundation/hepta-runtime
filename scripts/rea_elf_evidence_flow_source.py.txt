@@ -194,7 +194,7 @@ def lease_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
     if pointer == 0 or capacity < 77920 or capacity > 9223372036854775807 or pointer + capacity < pointer:
         return private_failure(o, w, 6, capacity)
     if get(w, 24) == 1:
-        if load(i, 96) != get(w, 280) or load(i, 104) != get(w, 344) or load(i, 104) > capacity or load(i, 112) == 0 or load(i, 120) == 0:
+        if node_valid(load(i, 96), load(i, 104)) == 0 or load(i, 104) != get(w, 344) or load(i, 104) > capacity or load(i, 112) == 0 or load(i, 120) == 0:
             return private_failure(o, w, 7, load(i, 96))
         put(w, 48, load(i, 96))
         put(w, 56, load(i, 104))
