@@ -2,11 +2,11 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Closed complete-checkpoint trial from a server-completed proposal; no caller edit bytes.
+use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_artifact::cohort};
 use anyhow::{ensure, Result};
 use rmcp::schemars;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_artifact::cohort};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 pub enum Profile {
@@ -126,9 +126,11 @@ pub(super) async fn run(
 ) -> Result<String> {
 	serde_json::to_writer(&mut super::BoundedRequest(0), &params)?;
 	let authority = Authority::current(owner, credential_bound)?;
-	let value = cohort::shared_cosine_checkpoint::run(params.operation, authority, admission).await?;
+	let value =
+		cohort::shared_cosine_checkpoint::run(params.operation, authority, admission).await?;
 	let encoded = serde_json::to_string(&value)?;
-	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&encoded)]);
+	let wire =
+		rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&encoded)]);
 	ensure!(
 		serde_json::to_vec(&wire)?.len() <= 60 * 1024,
 		"checkpoint trial response exceeds fixed wire cap"

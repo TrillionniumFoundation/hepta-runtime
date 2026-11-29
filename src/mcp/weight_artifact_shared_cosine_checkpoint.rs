@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Native complete PT trial from a completed compiler capability. Always compensate; never activate.
 use super::*;
-use anyhow::ensure;
 use crate::mcp::{
 	rea_model::session::weight::shared_cosine_checkpoint::{Authority, Input, Operation},
 	runtime,
 };
-#[path = "weight_artifact_shared_cosine_model.rs"]
-mod model;
+use anyhow::ensure;
 #[path = "weight_artifact_shared_cosine_store.rs"]
 mod artifact;
+#[path = "weight_artifact_shared_cosine_model.rs"]
+mod model;
 
 fn budget() -> Value {
 	json!({
@@ -58,7 +58,8 @@ async fn preflight(input: &Input, authority: &Authority) -> Result<model::Prepar
 
 async fn prepare(input: Input, authority: &Authority) -> Result<Value> {
 	let p = tokio::time::timeout(Duration::from_secs(60), preflight(&input, authority))
-		.await.context("complete checkpoint preparation exceeded sixty seconds")??;
+		.await
+		.context("complete checkpoint preparation exceeded sixty seconds")??;
 	Ok(json!({
 		"schema":"hepta.shared-checkpoint.preparation.v1","status":"PLAN_READY",
 		"journal_id":p.plan.id()?,"plan_sha256":p.plan.sha()?,
@@ -83,7 +84,10 @@ fn seal(plan: &model::Plan) -> Result<Value> {
 }
 
 async fn load(
-	state: &Path, id: &str, expected_plan: &str, authority: &Authority,
+	state: &Path,
+	id: &str,
+	expected_plan: &str,
+	authority: &Authority,
 ) -> Result<(PathBuf, model::Plan)> {
 	ensure!(
 		crate::mcp::weight_config::valid_sha256(id)
@@ -102,7 +106,8 @@ async fn load(
 	let plan: model::Plan = serde_json::from_value(value)?;
 	plan.validate(authority)?;
 	ensure!(
-		plan.id()? == id && plan.sha()? == expected_plan
+		plan.id()? == id
+			&& plan.sha()? == expected_plan
 			&& artifact::read(&directory, "shared-pt-seal.json").await? == seal(&plan)?,
 		"original complete-checkpoint plan or seal differs"
 	);
@@ -114,7 +119,10 @@ fn note(errors: &mut Vec<Value>, phase: &str, error: anyhow::Error) {
 }
 
 async fn compensate(
-	root: &Path, directory: &Path, plan: &model::Plan, errors: &mut Vec<Value>,
+	root: &Path,
+	directory: &Path,
+	plan: &model::Plan,
+	errors: &mut Vec<Value>,
 ) -> Result<(Value, Value, bool)> {
 	// Reconciliation is essential: exclusive publication can succeed before its acknowledgement fails.
 	let candidate = artifact::reconcile(root, directory, plan, false).await?;
@@ -122,39 +130,58 @@ async fn compensate(
 		return Ok((Value::Null, Value::Null, false));
 	};
 	if let Some(restored) = artifact::reconcile(root, directory, plan, true).await? {
-		let actual = artifact::present(root, plan, true).await?
+		let actual = artifact::present(root, plan, true)
+			.await?
 			.context("restored full checkpoint disappeared")?;
-		ensure!(digest(&actual) == plan.parent_sha256, "restored original SHA differs");
+		ensure!(
+			digest(&actual) == plan.parent_sha256,
+			"restored original SHA differs"
+		);
 		return Ok((candidate, restored, true));
 	}
-	let actual = artifact::present(root, plan, false).await?
+	let actual = artifact::present(root, plan, false)
+		.await?
 		.context("retained complete candidate missing for mandatory inverse")?;
 	let restored = model::restore(plan, &actual)?;
 	let publication = artifact::publish(root, directory, plan, true, &restored).await;
 	if let Err(error) = publication {
 		note(errors, "inverse_publication", error);
 	}
-	let receipt = artifact::reconcile(root, directory, plan, true).await?
+	let receipt = artifact::reconcile(root, directory, plan, true)
+		.await?
 		.context("mandatory complete-checkpoint inverse remains pending")?;
-	let readback = artifact::present(root, plan, true).await?
+	let readback = artifact::present(root, plan, true)
+		.await?
 		.context("published original checkpoint is missing")?;
-	ensure!(readback == restored, "actual inverse readback differs from original reconstructed bytes");
+	ensure!(
+		readback == restored,
+		"actual inverse readback differs from original reconstructed bytes"
+	);
 	Ok((candidate, receipt, true))
 }
 
 async fn finish(
-	root: &Path, directory: &Path, plan: &model::Plan, mut errors: Vec<Value>, recovered: bool,
+	root: &Path,
+	directory: &Path,
+	plan: &model::Plan,
+	mut errors: Vec<Value>,
+	recovered: bool,
 ) -> Result<Value> {
-	let (candidate, inverse, verified) = match compensate(root, directory, plan, &mut errors).await {
+	let (candidate, inverse, verified) = match compensate(root, directory, plan, &mut errors).await
+	{
 		Ok(value) => value,
 		Err(error) => {
 			note(&mut errors, "mandatory_inverse", error);
 			(Value::Null, Value::Null, false)
 		}
 	};
-	let status = if verified { "RESTORED" } else if errors.is_empty() {
+	let status = if verified {
+		"RESTORED"
+	} else if errors.is_empty() {
 		"ABORTED_NO_PUBLISHED_CANDIDATE"
-	} else { "UNKNOWN_INVERSE_REQUIRED" };
+	} else {
+		"UNKNOWN_INVERSE_REQUIRED"
+	};
 	let result = json!({
 		"schema":"hepta.shared-checkpoint.roundtrip-result.v1","status":status,
 		"journal_id":plan.id()?,"plan_sha256":plan.sha()?,
@@ -170,24 +197,38 @@ async fn finish(
 	});
 	// A failed record does not become completion and cannot authorize another candidate.
 	let name = if verified || status == "ABORTED_NO_PUBLISHED_CANDIDATE" {
-		if recovered {"shared-pt-recovery.json"} else {"shared-pt-complete.json"}
-	} else {"shared-pt-unknown.json"};
-	if artifact::exists(directory,name).await? {
-		let prior=artifact::read(directory,name).await?;
-		let mut expected=result.clone();
+		if recovered {
+			"shared-pt-recovery.json"
+		} else {
+			"shared-pt-complete.json"
+		}
+	} else {
+		"shared-pt-unknown.json"
+	};
+	if artifact::exists(directory, name).await? {
+		let prior = artifact::read(directory, name).await?;
+		let mut expected = result.clone();
 		// Preserve the first durable diagnostics. Later successful reconciliation
 		// must not erase an earlier publication-ack error or rewrite completion.
 		ensure!(
 			prior["recovered"].is_boolean()
-				&& prior["errors"].as_array().is_some_and(|rows| rows.len() <= 8
-					&& rows.iter().all(|row|
-						row["phase"].as_str().is_some_and(|phase|phase.len() <= 64)
-						&& row["error_sha256"].as_str().is_some_and(crate::mcp::weight_config::valid_sha256))),
+				&& prior["errors"]
+					.as_array()
+					.is_some_and(|rows| rows.len() <= 8
+						&& rows.iter().all(|row| row["phase"]
+							.as_str()
+							.is_some_and(|phase| phase.len() <= 64)
+							&& row["error_sha256"]
+								.as_str()
+								.is_some_and(crate::mcp::weight_config::valid_sha256))),
 			"bounded original checkpoint completion diagnostics required"
 		);
-		expected["errors"]=prior["errors"].clone();
-		expected["recovered"]=prior["recovered"].clone();
-		ensure!(expected==prior,"saved complete-checkpoint outcome differs from actual revalidation");
+		expected["errors"] = prior["errors"].clone();
+		expected["recovered"] = prior["recovered"].clone();
+		ensure!(
+			expected == prior,
+			"saved complete-checkpoint outcome differs from actual revalidation"
+		);
 		return Ok(prior);
 	}
 	artifact::write(directory, name, &result).await?;
@@ -195,7 +236,11 @@ async fn finish(
 }
 
 async fn roundtrip(
-	input: Input, id: String, expected_plan: String, authority: &Authority, state: &Path,
+	input: Input,
+	id: String,
+	expected_plan: String,
+	authority: &Authority,
+	state: &Path,
 ) -> Result<Value> {
 	ensure!(
 		crate::mcp::weight_config::valid_sha256(&id)
@@ -220,22 +265,36 @@ async fn roundtrip(
 		return finish(&root, &directory, &plan, Vec::new(), true).await;
 	}
 	let prepared = tokio::time::timeout(Duration::from_secs(60), preflight(&input, authority))
-		.await.context("original complete-checkpoint preparation deadline")??;
+		.await
+		.context("original complete-checkpoint preparation deadline")??;
 	ensure!(
 		prepared.plan.id()? == id && prepared.plan.sha()? == expected_plan,
 		"prepared complete checkpoint differs; no publication"
 	);
 	artifact::reserve_pair(&root).await?;
 	let directory = journal_directory(state, &id).await?;
-	artifact::write(&directory, "shared-pt-plan.json", &serde_json::to_value(&prepared.plan)?).await?;
+	artifact::write(
+		&directory,
+		"shared-pt-plan.json",
+		&serde_json::to_value(&prepared.plan)?,
+	)
+	.await?;
 	artifact::write(&directory, "shared-pt-seal.json", &seal(&prepared.plan)?).await?;
 	test_boundary("plan-sealed").await?;
 	artifact::reserve_inverse(&root, &directory, &prepared.plan, &prepared.candidate).await?;
 	let mut errors = Vec::new();
 	let publication = async {
 		authority.revalidate_source(&input).await?;
-		artifact::publish(&root, &directory, &prepared.plan, false, &prepared.candidate).await
-	}.await;
+		artifact::publish(
+			&root,
+			&directory,
+			&prepared.plan,
+			false,
+			&prepared.candidate,
+		)
+		.await
+	}
+	.await;
 	if let Err(error) = publication {
 		note(&mut errors, "candidate_publication", error);
 	}
@@ -244,7 +303,10 @@ async fn roundtrip(
 }
 
 async fn recover(
-	id: String, expected_plan: String, authority: &Authority, state: &Path,
+	id: String,
+	expected_plan: String,
+	authority: &Authority,
+	state: &Path,
 ) -> Result<Value> {
 	authority.revalidate()?;
 	let root = store_root(state).await?;
@@ -254,23 +316,40 @@ async fn recover(
 }
 
 pub(in crate::mcp) async fn run(
-	operation: Operation, authority: Authority,
+	operation: Operation,
+	authority: Authority,
 	admission: runtime::effect_owner_fence::AdmissionPermit,
 ) -> Result<Value> {
-	ensure!(cfg!(target_os = "linux"), "fixed complete-checkpoint publication requires Linux");
+	ensure!(
+		cfg!(target_os = "linux"),
+		"fixed complete-checkpoint publication requires Linux"
+	);
 	let state = runtime::runtime_config()?.state_dir.clone();
 	let guards = owner_guards_from_admission(admission).await?;
 	retained_transaction(guards, async move {
 		match operation {
-			Operation::Prepare {source} => prepare(source, &authority).await,
-			Operation::Roundtrip {source, expected_journal_id, expected_plan_sha256} => {
-				roundtrip(source, expected_journal_id, expected_plan_sha256, &authority, &state).await
+			Operation::Prepare { source } => prepare(source, &authority).await,
+			Operation::Roundtrip {
+				source,
+				expected_journal_id,
+				expected_plan_sha256,
+			} => {
+				roundtrip(
+					source,
+					expected_journal_id,
+					expected_plan_sha256,
+					&authority,
+					&state,
+				)
+				.await
 			}
-			Operation::Recover {journal_id, expected_plan_sha256} => {
-				recover(journal_id, expected_plan_sha256, &authority, &state).await
-			}
+			Operation::Recover {
+				journal_id,
+				expected_plan_sha256,
+			} => recover(journal_id, expected_plan_sha256, &authority, &state).await,
 		}
-	}).await
+	})
+	.await
 }
 
 #[cfg(all(test, target_os = "linux"))]

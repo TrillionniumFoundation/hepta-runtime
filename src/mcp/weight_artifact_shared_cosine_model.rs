@@ -4,8 +4,7 @@
 //! Fixed original-byte proof, compact inverse and shared-head exact radius.
 use super::*;
 use crate::mcp::rea_model::session::weight::{
-	shared_cosine as capsule,
-	shared_cosine_compile::CompletedProposal,
+	shared_cosine as capsule, shared_cosine_compile::CompletedProposal,
 };
 #[path = "../../qualification/shared_cosine_checkpoint_core_20261129/src/lib.rs"]
 mod core;
@@ -39,10 +38,14 @@ pub(super) fn implementation() -> String {
 fn storage_bytes(value: &str) -> Result<Vec<u8>> {
 	ensure!(
 		value.len() == HEAD * 2
-			&& value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+			&& value
+				.bytes()
+				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
 		"fixed compact checkpoint storage encoding"
 	);
-	value.as_bytes().chunks_exact(16)
+	value
+		.as_bytes()
+		.chunks_exact(16)
 		.map(|part| weight_tensor::unhex(std::str::from_utf8(part)?))
 		.collect::<Result<Vec<_>>>()
 		.map(|parts| parts.concat())
@@ -61,12 +64,25 @@ fn logical_head(storage: &[u8]) -> Result<Vec<u8>> {
 }
 
 fn exact_radius(parent: &[u8], candidate: &[u8]) -> Result<Value> {
-	ensure!(parent.len() == HEAD && candidate.len() == HEAD, "fixed head extent");
-	let pairs = parent.chunks_exact(4).zip(candidate.chunks_exact(4))
-		.map(|(a, b)| Ok((f32::from_le_bytes(a.try_into()?), f32::from_le_bytes(b.try_into()?))))
+	ensure!(
+		parent.len() == HEAD && candidate.len() == HEAD,
+		"fixed head extent"
+	);
+	let pairs = parent
+		.chunks_exact(4)
+		.zip(candidate.chunks_exact(4))
+		.map(|(a, b)| {
+			Ok((
+				f32::from_le_bytes(a.try_into()?),
+				f32::from_le_bytes(b.try_into()?),
+			))
+		})
 		.collect::<Result<Vec<_>>>()?;
 	let exact = crate::mcp::weight_norm::check_shared_cosine_ratio(pairs)?;
-	ensure!(exact.within_budget, "checkpoint candidate exceeds exact F32 1/5 radius");
+	ensure!(
+		exact.within_budget,
+		"checkpoint candidate exceeds exact F32 1/5 radius"
+	);
 	Ok(serde_json::to_value(exact)?)
 }
 
@@ -92,7 +108,8 @@ impl Plan {
 			self.schema == "hepta.shared-checkpoint.plan.v1"
 				&& self.transform_source_sha256 == implementation()
 				&& self.function == capsule::function()
-				&& valid(&self.parent_sha256) && valid(&self.candidate_sha256)
+				&& valid(&self.parent_sha256)
+				&& valid(&self.candidate_sha256)
 				&& self.compiler["schema"] == "hepta.native-compiler.checkpoint-handoff.v1"
 				&& self.compiler["source"]["checkpoint_sha256"] == self.parent_sha256
 				&& self.compiler["source"]["parent_head_sha256"] == digest(&parent)
@@ -108,7 +125,13 @@ impl Plan {
 				&& serde_json::to_vec(self)?.len() as u64 <= MAX_MANIFEST_BYTES,
 			"fixed checkpoint plan, source, graph or compact inverse differs"
 		);
-		for key in ["attempt_id", "claim_sha256", "complete_sha256", "evidence_sha256", "executed_elf_sha256"] {
+		for key in [
+			"attempt_id",
+			"claim_sha256",
+			"complete_sha256",
+			"evidence_sha256",
+			"executed_elf_sha256",
+		] {
 			ensure!(
 				self.compiler[key].as_str().is_some_and(valid),
 				"original compiler completion commitment missing"
@@ -117,13 +140,20 @@ impl Plan {
 		Ok(())
 	}
 	pub fn artifact_id(&self, inverse: bool) -> Result<String> {
-		Ok(format!("wc1_{}", digest(&serde_json::to_vec(&json!({
-			"schema":"hepta.shared-checkpoint.artifact-id.v1",
-			"plan_sha256":self.sha()?,"inverse":inverse
-		}))?)))
+		Ok(format!(
+			"wc1_{}",
+			digest(&serde_json::to_vec(&json!({
+				"schema":"hepta.shared-checkpoint.artifact-id.v1",
+				"plan_sha256":self.sha()?,"inverse":inverse
+			}))?)
+		))
 	}
 	pub fn target_sha(&self, inverse: bool) -> &str {
-		if inverse { &self.parent_sha256 } else { &self.candidate_sha256 }
+		if inverse {
+			&self.parent_sha256
+		} else {
+			&self.candidate_sha256
+		}
 	}
 	pub fn function_capsule(&self, inverse: bool) -> Value {
 		json!({
@@ -156,8 +186,9 @@ pub(super) fn prepare(proposal: CompletedProposal, authority: &Authority) -> Res
 		"server-created proposal differs from the original checkpoint and real owner"
 	);
 	let radius = exact_radius(proposal.parent_head(), proposal.candidate())?;
-	let (candidate, byte_transform) = core::replace_fixed_head(proposal.parent(), proposal.candidate())
-		.map_err(anyhow::Error::msg)?;
+	let (candidate, byte_transform) =
+		core::replace_fixed_head(proposal.parent(), proposal.candidate())
+			.map_err(anyhow::Error::msg)?;
 	let plan = Plan {
 		schema: "hepta.shared-checkpoint.plan.v1".into(),
 		authority: authority.binding().clone(),
@@ -173,8 +204,15 @@ pub(super) fn prepare(proposal: CompletedProposal, authority: &Authority) -> Res
 	};
 	plan.validate(authority)?;
 	let restored = restore(&plan, &candidate)?;
-	ensure!(restored == proposal.parent(), "preflight complete inverse differs from original bytes");
-	Ok(Prepared {plan, candidate, seconds:start.elapsed().as_secs_f64()})
+	ensure!(
+		restored == proposal.parent(),
+		"preflight complete inverse differs from original bytes"
+	);
+	Ok(Prepared {
+		plan,
+		candidate,
+		seconds: start.elapsed().as_secs_f64(),
+	})
 }
 
 /// Inverse depends only on the saved compact plan and the retained complete candidate.
@@ -189,21 +227,27 @@ pub(super) fn restore(plan: &Plan, candidate: &[u8]) -> Result<Vec<u8>> {
 		candidate[STORAGE..STORAGE + HEAD] == candidate_storage,
 		"retained checkpoint head differs from its admitted proposal"
 	);
-	let (parent, _) = core::replace_fixed_storage(candidate, &original_storage)
-		.map_err(anyhow::Error::msg)?;
+	let (parent, _) =
+		core::replace_fixed_storage(candidate, &original_storage).map_err(anyhow::Error::msg)?;
 	let original = capsule::authenticate_checkpoint(&parent)?;
 	ensure!(
 		digest(&parent) == plan.parent_sha256
 			&& original.checkpoint_sha256 == plan.compiler["source"]["checkpoint_sha256"]
 			&& original.basis_sha256 == plan.compiler["source"]["basis_sha256"]
-			&& original.seed as u64 == plan.compiler["source"]["seed"].as_u64().context("fixed seed")?
+			&& original.seed as u64
+				== plan.compiler["source"]["seed"]
+					.as_u64()
+					.context("fixed seed")?
 			&& digest(&original.head) == plan.compiler["source"]["parent_head_sha256"],
 		"complete inverse does not equal the authenticated original"
 	);
 	let head = logical_head(&candidate_storage)?;
-	ensure!(exact_radius(&original.head, &head)? == plan.exact_radius, "inverse exact radius differs");
-	let (replayed, transform) = core::replace_fixed_head(&parent, &head)
-		.map_err(anyhow::Error::msg)?;
+	ensure!(
+		exact_radius(&original.head, &head)? == plan.exact_radius,
+		"inverse exact radius differs"
+	);
+	let (replayed, transform) =
+		core::replace_fixed_head(&parent, &head).map_err(anyhow::Error::msg)?;
 	ensure!(
 		replayed == candidate && transform == plan.byte_transform,
 		"candidate contains changes outside the original fixed ZIP transform"

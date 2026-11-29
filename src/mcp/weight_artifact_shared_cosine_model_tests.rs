@@ -30,10 +30,12 @@ fn shared_cosine_actual_checkpoint_inverse_and_protected_byte_refusals() {
 			"basis_sha256":original.basis_sha256,"parent_head_sha256":digest(&original.head)}}),
 		transform_source_sha256: implementation(),
 		function: capsule::function(),
-		parent_sha256: digest(&parent),candidate_sha256:digest(&candidate),
-		original_storage_hex:hex(&parent[STORAGE..STORAGE+HEAD]),
-		candidate_storage_hex:hex(&candidate[STORAGE..STORAGE+HEAD]),
-		exact_radius:radius,byte_transform,
+		parent_sha256: digest(&parent),
+		candidate_sha256: digest(&candidate),
+		original_storage_hex: hex(&parent[STORAGE..STORAGE + HEAD]),
+		candidate_storage_hex: hex(&candidate[STORAGE..STORAGE + HEAD]),
+		exact_radius: radius,
+		byte_transform,
 	};
 	assert_eq!(restore(&plan, &candidate).unwrap(), parent);
 	assert!(serde_json::to_vec(&plan).unwrap().len() < 512 * 1024);
@@ -49,10 +51,14 @@ fn shared_cosine_actual_checkpoint_inverse_and_protected_byte_refusals() {
 	assert!(restore(&forged, &changed_head).is_err());
 	let mut bad_inverse = plan.clone();
 	let toggled = u8::from_str_radix(&bad_inverse.original_storage_hex[..2], 16).unwrap() ^ 1;
-	bad_inverse.original_storage_hex.replace_range(0..2, &format!("{toggled:02x}"));
+	bad_inverse
+		.original_storage_hex
+		.replace_range(0..2, &format!("{toggled:02x}"));
 	assert!(restore(&bad_inverse, &candidate).is_err());
-	let doubled:Vec<u8> = original.head.chunks_exact(4)
-		.flat_map(|word| (2.0*f32::from_le_bytes(word.try_into().unwrap())).to_le_bytes())
+	let doubled: Vec<u8> = original
+		.head
+		.chunks_exact(4)
+		.flat_map(|word| (2.0 * f32::from_le_bytes(word.try_into().unwrap())).to_le_bytes())
 		.collect();
 	assert!(exact_radius(&original.head, &doubled).is_err());
 	println!("ACTUAL_PT_BYTE_PROOF original_seed=137 source_authenticated=true source_bytes={} compiler_executions=0 forwards=0 gradients=0 encoder_forwards=0 fixture_not_publication_authority=true",parent.len());
@@ -70,7 +76,6 @@ fn shared_cosine_checkpoint_compact_inverse_rejects_noncanonical_and_nonfinite_b
 	assert!(exact_radius(&parent, &candidate).is_err());
 }
 
-
 /// Filesystem crash fixture only: never a compiler capability, API input or execution proof.
 pub(in super::super) fn journal_fixture(parent: &[u8], authority: Value) -> (Plan, Vec<u8>) {
 	let original = capsule::authenticate_checkpoint(parent).unwrap();
@@ -78,7 +83,8 @@ pub(in super::super) fn journal_fixture(parent: &[u8], authority: Value) -> (Pla
 	let word = u32::from_le_bytes(head[..4].try_into().unwrap()) ^ 1;
 	head[..4].copy_from_slice(&word.to_le_bytes());
 	let (candidate, byte_transform) = core::replace_fixed_head(parent, &head).unwrap();
-	let pin = digest(b"private filesystem crash fixture; no compiler execution claimed by this control");
+	let pin =
+		digest(b"private filesystem crash fixture; no compiler execution claimed by this control");
 	let compiler = json!({
 		"schema":"hepta.native-compiler.checkpoint-handoff.v1",
 		"attempt_id":pin,"claim_sha256":pin,"complete_sha256":pin,
@@ -92,12 +98,17 @@ pub(in super::super) fn journal_fixture(parent: &[u8], authority: Value) -> (Pla
 		"fixture_only_not_a_compiler_execution_certificate":true
 	});
 	let plan = Plan {
-		schema:"hepta.shared-checkpoint.plan.v1".into(),authority,compiler,
-		transform_source_sha256:implementation(),function:capsule::function(),
-		parent_sha256:digest(parent),candidate_sha256:digest(&candidate),
-		original_storage_hex:hex(&parent[STORAGE..STORAGE+HEAD]),
-		candidate_storage_hex:hex(&candidate[STORAGE..STORAGE+HEAD]),
-		exact_radius:exact_radius(&original.head,&head).unwrap(),byte_transform
+		schema: "hepta.shared-checkpoint.plan.v1".into(),
+		authority,
+		compiler,
+		transform_source_sha256: implementation(),
+		function: capsule::function(),
+		parent_sha256: digest(parent),
+		candidate_sha256: digest(&candidate),
+		original_storage_hex: hex(&parent[STORAGE..STORAGE + HEAD]),
+		candidate_storage_hex: hex(&candidate[STORAGE..STORAGE + HEAD]),
+		exact_radius: exact_radius(&original.head, &head).unwrap(),
+		byte_transform,
 	};
-	(plan,candidate)
+	(plan, candidate)
 }

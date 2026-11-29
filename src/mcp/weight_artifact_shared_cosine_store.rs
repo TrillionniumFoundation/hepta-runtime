@@ -26,7 +26,11 @@ fn manifest(plan: &model::Plan, inverse: bool) -> Result<Manifest> {
 		original_plan_sha256: plan.sha()?,
 		target_sha256: plan.target_sha(inverse).into(),
 		inverse,
-		parent_artifact_id: if inverse { Some(plan.artifact_id(false)?) } else { None },
+		parent_artifact_id: if inverse {
+			Some(plan.artifact_id(false)?)
+		} else {
+			None
+		},
 		function_capsule: plan.function_capsule(inverse),
 		plan: plan.clone(),
 	};
@@ -47,14 +51,20 @@ pub(super) async fn exists(directory: &Path, name: &str) -> Result<bool> {
 
 pub(super) async fn write(directory: &Path, name: &str, value: &Value) -> Result<()> {
 	let bytes = serde_json::to_vec(value)?;
-	ensure!(bytes.len() as u64 <= MAX_MANIFEST_BYTES, "bounded original checkpoint record");
+	ensure!(
+		bytes.len() as u64 <= MAX_MANIFEST_BYTES,
+		"bounded original checkpoint record"
+	);
 	write_record(directory, name, &bytes).await
 }
 
 pub(super) async fn read(directory: &Path, name: &str) -> Result<Value> {
 	let bytes = crate::mcp::rea_files::read_private_bounded(
-		&directory.join(name), &[directory.to_owned()], MAX_MANIFEST_BYTES,
-	).await?;
+		&directory.join(name),
+		&[directory.to_owned()],
+		MAX_MANIFEST_BYTES,
+	)
+	.await?;
 	crate::mcp::rea_evidence::parse_unique_json(&bytes)
 }
 
@@ -65,50 +75,67 @@ pub(super) async fn reserve_pair(root: &Path) -> Result<()> {
 	while entries.next_entry().await?.is_some() {
 		count += 1;
 	}
-	ensure!(count + 2 <= MAX_ARTIFACTS, "candidate and inverse require two existing-quota slots");
+	ensure!(
+		count + 2 <= MAX_ARTIFACTS,
+		"candidate and inverse require two existing-quota slots"
+	);
 	Ok(())
 }
 
 async fn retained_bytes(root: &Path, directory: &Path, expected: &Manifest) -> Result<Vec<u8>> {
 	verify_private_directory(&directory).await?;
 	let raw = crate::mcp::rea_files::read_private_bounded(
-		&directory.join("manifest.json"), &[root.to_owned()], MAX_MANIFEST_BYTES,
-	).await?;
-	let actual: Manifest = serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
+		&directory.join("manifest.json"),
+		&[root.to_owned()],
+		MAX_MANIFEST_BYTES,
+	)
+	.await?;
+	let actual: Manifest =
+		serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
 	ensure!(
 		serde_json::to_vec(&actual)? == serde_json::to_vec(expected)?,
 		"complete checkpoint manifest differs from original sealed plan"
 	);
-	let (mut file, before) = crate::mcp::rea_files::open_confined(
-		&directory.join("model.pt"), &[root.to_owned()],
-	).await?;
+	let (mut file, before) =
+		crate::mcp::rea_files::open_confined(&directory.join("model.pt"), &[root.to_owned()])
+			.await?;
 	#[cfg(unix)]
 	{
 		use std::os::unix::fs::MetadataExt;
 		ensure!(
-			before.nlink() == 1 && before.uid() == unsafe {libc::geteuid()}
+			before.nlink() == 1
+				&& before.uid() == unsafe { libc::geteuid() }
 				&& before.mode() & 0o777 == 0o600,
 			"retained full checkpoint must be private and singly linked"
 		);
 	}
-	ensure!(before.len() == model::BYTES as u64, "fixed complete checkpoint extent");
+	ensure!(
+		before.len() == model::BYTES as u64,
+		"fixed complete checkpoint extent"
+	);
 	let mut bytes = vec![0; model::BYTES];
 	file.read_exact(&mut bytes).await?;
 	unchanged(&before, &file.metadata().await?)?;
-	ensure!(digest(&bytes) == expected.target_sha256, "complete checkpoint readback SHA differs");
+	ensure!(
+		digest(&bytes) == expected.target_sha256,
+		"complete checkpoint readback SHA differs"
+	);
 	Ok(bytes)
 }
 
 pub(super) async fn present(
-	root: &Path, plan: &model::Plan, inverse: bool,
+	root: &Path,
+	plan: &model::Plan,
+	inverse: bool,
 ) -> Result<Option<Vec<u8>>> {
 	let expected = manifest(plan, inverse)?;
 	if !exists(root, &expected.artifact_id).await? {
 		return Ok(None);
 	}
-	Ok(Some(retained_bytes(root, &root.join(&expected.artifact_id), &expected).await?))
+	Ok(Some(
+		retained_bytes(root, &root.join(&expected.artifact_id), &expected).await?,
+	))
 }
-
 
 fn inverse_reservation(plan: &model::Plan) -> Result<Value> {
 	let expected = manifest(plan, true)?;
@@ -123,28 +150,29 @@ fn inverse_reservation(plan: &model::Plan) -> Result<Value> {
 }
 
 fn inverse_stage(root: &Path, plan: &model::Plan) -> Result<PathBuf> {
-	Ok(root.join(format!(".pending-shared-pt-{}",plan.artifact_id(true)?)))
+	Ok(root.join(format!(".pending-shared-pt-{}", plan.artifact_id(true)?)))
 }
 
-async fn reserved_inverse(
-	root: &Path, journal: &Path, plan: &model::Plan,
-) -> Result<Vec<u8>> {
+async fn reserved_inverse(root: &Path, journal: &Path, plan: &model::Plan) -> Result<Vec<u8>> {
 	ensure!(
-		read(journal,"pt-inverse-reservation.json").await? == inverse_reservation(plan)?,
+		read(journal, "pt-inverse-reservation.json").await? == inverse_reservation(plan)?,
 		"original durable inverse-capacity reservation differs"
 	);
-	retained_bytes(root,&inverse_stage(root,plan)?,&manifest(plan,true)?).await
+	retained_bytes(root, &inverse_stage(root, plan)?, &manifest(plan, true)?).await
 }
 
 /// Reserve actual inverse bytes/count durably before any candidate publication.
 /// Other owners' existing quota checks count this private two-file stage.
 pub(super) async fn reserve_inverse(
-	root: &Path, journal: &Path, plan: &model::Plan, candidate: &[u8],
+	root: &Path,
+	journal: &Path,
+	plan: &model::Plan,
+	candidate: &[u8],
 ) -> Result<()> {
-	let original = model::restore(plan,candidate)?;
-	let expected = manifest(plan,true)?;
-	let stage = inverse_stage(root,plan)?;
-	reset(&stage,root,&serde_json::to_vec(&expected)?).await?;
+	let original = model::restore(plan, candidate)?;
+	let expected = manifest(plan, true)?;
+	let stage = inverse_stage(root, plan)?;
+	reset(&stage, root, &serde_json::to_vec(&expected)?).await?;
 	let mut output = create_private(&stage.join("model.pt")).await?;
 	output.write_all(&original).await?;
 	output.sync_all().await?;
@@ -152,10 +180,15 @@ pub(super) async fn reserve_inverse(
 	tokio::fs::File::open(&stage).await?.sync_all().await?;
 	tokio::fs::File::open(root).await?.sync_all().await?;
 	ensure!(
-		retained_bytes(root,&stage,&expected).await? == original,
+		retained_bytes(root, &stage, &expected).await? == original,
 		"durable inverse-capacity byte reservation failed"
 	);
-	write(journal,"pt-inverse-reservation.json",&inverse_reservation(plan)?).await
+	write(
+		journal,
+		"pt-inverse-reservation.json",
+		&inverse_reservation(plan)?,
+	)
+	.await
 }
 
 fn names(inverse: bool) -> (&'static str, &'static str) {
@@ -187,12 +220,16 @@ async fn reset(stage: &Path, root: &Path, expected: &[u8]) -> Result<()> {
 				"interrupted fixed checkpoint stage contains an unowned entry"
 			);
 			let meta = tokio::fs::symlink_metadata(entry.path()).await?;
-			ensure!(meta.is_file() && !meta.file_type().is_symlink(), "invalid checkpoint stage file");
+			ensure!(
+				meta.is_file() && !meta.file_type().is_symlink(),
+				"invalid checkpoint stage file"
+			);
 			#[cfg(unix)]
 			{
 				use std::os::unix::fs::MetadataExt;
 				ensure!(
-					meta.nlink() == 1 && meta.uid() == unsafe {libc::geteuid()}
+					meta.nlink() == 1
+						&& meta.uid() == unsafe { libc::geteuid() }
 						&& meta.mode() & 0o777 == 0o600,
 					"checkpoint stage members must be private and singly linked"
 				);
@@ -208,7 +245,12 @@ async fn reset(stage: &Path, root: &Path, expected: &[u8]) -> Result<()> {
 	write_record(stage, "manifest.json", expected).await
 }
 
-pub(super) fn receipt(root: &Path, plan: &model::Plan, inverse: bool, reused: bool) -> Result<Value> {
+pub(super) fn receipt(
+	root: &Path,
+	plan: &model::Plan,
+	inverse: bool,
+	reused: bool,
+) -> Result<Value> {
 	let id = plan.artifact_id(inverse)?;
 	Ok(json!({
 		"schema":"hepta.shared-checkpoint.artifact-receipt.v1","artifact_id":id,
@@ -222,28 +264,43 @@ pub(super) fn receipt(root: &Path, plan: &model::Plan, inverse: bool, reused: bo
 }
 
 pub(super) async fn reconcile(
-	root: &Path, journal: &Path, plan: &model::Plan, inverse: bool,
+	root: &Path,
+	journal: &Path,
+	plan: &model::Plan,
+	inverse: bool,
 ) -> Result<Option<Value>> {
 	let (intent_name, outcome_name) = names(inverse);
 	let Some(_) = present(root, plan, inverse).await? else {
-		ensure!(!exists(journal, outcome_name).await?, "completed checkpoint artifact disappeared");
+		ensure!(
+			!exists(journal, outcome_name).await?,
+			"completed checkpoint artifact disappeared"
+		);
 		return Ok(None);
 	};
 	ensure!(
 		read(journal, intent_name).await? == intent(plan, inverse)?,
 		"published checkpoint lacks its original sealed intent"
 	);
-	write(journal, outcome_name, &json!({
-		"schema":"hepta.shared-checkpoint.publication-outcome.v1",
-		"intent":intent(plan,inverse)?,"target_sha256":plan.target_sha(inverse),
-		"complete_byte_readback_verified":true
-	})).await?;
+	write(
+		journal,
+		outcome_name,
+		&json!({
+			"schema":"hepta.shared-checkpoint.publication-outcome.v1",
+			"intent":intent(plan,inverse)?,"target_sha256":plan.target_sha(inverse),
+			"complete_byte_readback_verified":true
+		}),
+	)
+	.await?;
 	Ok(Some(receipt(root, plan, inverse, true)?))
 }
 
 /// Requires the original shared store lock for the whole candidate/inverse transaction.
 pub(super) async fn publish(
-	root: &Path, journal: &Path, plan: &model::Plan, inverse: bool, bytes: &[u8],
+	root: &Path,
+	journal: &Path,
+	plan: &model::Plan,
+	inverse: bool,
+	bytes: &[u8],
 ) -> Result<Value> {
 	ensure!(
 		bytes.len() == model::BYTES && digest(bytes) == plan.target_sha(inverse),
@@ -255,17 +312,22 @@ pub(super) async fn publish(
 	let expected = manifest(plan, inverse)?;
 	let (intent_name, _) = names(inverse);
 	write(journal, intent_name, &intent(plan, inverse)?).await?;
-	test_boundary(if inverse {"inverse-intent"} else {"candidate-intent"}).await?;
+	test_boundary(if inverse {
+		"inverse-intent"
+	} else {
+		"candidate-intent"
+	})
+	.await?;
 	let stage = root.join(format!(".pending-shared-pt-{}", expected.artifact_id));
 	if inverse {
 		// The original private stage occupies the quota already. Validate and rename;
 		// never release its reserved slot and ask for fresh capacity after a crash.
 		ensure!(
-			reserved_inverse(root,journal,plan).await? == bytes,
+			reserved_inverse(root, journal, plan).await? == bytes,
 			"independent candidate-derived inverse differs from the reserved original"
 		);
 	} else {
-		let _ = reserved_inverse(root,journal,plan).await?;
+		let _ = reserved_inverse(root, journal, plan).await?;
 		reset(&stage, root, &serde_json::to_vec(&expected)?).await?;
 		let mut output = create_private(&stage.join("model.pt")).await?;
 		output.write_all(bytes).await?;
@@ -273,11 +335,22 @@ pub(super) async fn publish(
 		drop(output);
 		tokio::fs::File::open(&stage).await?.sync_all().await?;
 	}
-	test_boundary(if inverse {"inverse-staged"} else {"candidate-staged"}).await?;
+	test_boundary(if inverse {
+		"inverse-staged"
+	} else {
+		"candidate-staged"
+	})
+	.await?;
 	rename_exclusive(&stage, &root.join(&expected.artifact_id)).await?;
 	tokio::fs::File::open(root).await?.sync_all().await?;
-	test_boundary(if inverse {"inverse-published"} else {"candidate-published"}).await?;
-	reconcile(root, journal, plan, inverse).await?
+	test_boundary(if inverse {
+		"inverse-published"
+	} else {
+		"candidate-published"
+	})
+	.await?;
+	reconcile(root, journal, plan, inverse)
+		.await?
 		.context("published complete checkpoint is missing")
 }
 
