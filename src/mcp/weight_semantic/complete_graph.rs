@@ -360,7 +360,10 @@ fn generate_with_cap(
 		let index = nodes.len();
 		let state = states[index].clone();
 		let mask = legal(&engine.public, &state);
-		ensure!(mask[0] && mask[4] && mask[5], "fixed terminal legality contract");
+		ensure!(
+			mask[0] && mask[4] && mask[5],
+			"fixed terminal legality contract"
+		);
 		let (hidden, scores) = readout(&mut engine, &state)?;
 		work.hidden_forwards += 1;
 		work.head_forwards += 1;
