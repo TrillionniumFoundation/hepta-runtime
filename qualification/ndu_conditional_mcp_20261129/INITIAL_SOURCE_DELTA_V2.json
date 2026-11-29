@@ -1,0 +1,64 @@
+{
+  "schema": "hepta.ndu.conditional-mcp-source-delta.v2",
+  "base": "cdd5f18c9f9e9f5d0d4f54aa7380bf0e2cd4f1c7",
+  "server_exact_replacements": [
+    {
+      "from": "use super::weight_certificate;\n",
+      "to": "use super::weight_certificate;\nuse super::weight_conditional_compile_mcp;\n"
+    },
+    {
+      "from": "\t\"weight_bellman_plan\",\n",
+      "to": "\t\"weight_bellman_plan\",\n\t\"weight_conditional_compile\",\n"
+    },
+    {
+      "from": "\t#[tool(\n\t\ttitle = \"Verify an Exact Continuation Ordering Certificate\",",
+      "to": "\t#[tool(\n\t\ttitle = \"Analyze Exact Finite-Law Conditional Coefficients\",\n\t\tannotations(\n\t\t\tread_only_hint = true,\n\t\t\tdestructive_hint = false,\n\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"Analyze caller-declared finite conditional probabilities, driver increments, utilities and observation cells with the bounded native exact rational compiler. Pass the complete inner JSON as request_json plus its exact UTF-8 SHA256; do not round or reserialize integer tokens through floating point. At most 65536 inner bytes, 32 support atoms, four driver and eight target coordinates, 80-bit inputs, 16384-bit intermediates and 200000 counted arithmetic operations. One nonqueued worker retains admission after caller cancellation and shares a cooperative five-second deadline through encoding. Returns identical structured and text JSON with the original analysis and byte/source identities. is_error marks invalid inner input or transport failure; a valid mathematical refusal such as DENY_NONADAPTED_DRIVER, DENY_SINGULAR_CURRENT_PROFILE or REQUIRES_* remains a completed analysis. Always inspect analysis.status; is_error=false never authorizes edits. Supplied law and observer remain unverified, tensor binding is UNAVAILABLE, and checkpoint edit, shared-head, efficacy and global stochastic NDU qualification remain false. No checkpoint access, model evaluation or mutation.\"\n\t)]\n\tasync fn weight_conditional_compile(\n\t\t&self,\n\t\tParameters(params): Parameters<weight_conditional_compile_mcp::ConditionalCompileParams>,\n\t) -> Result<CallToolResult, String> {\n\t\tweight_conditional_compile_mcp::analyze(params)\n\t\t\t.await\n\t\t\t.map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n\t\ttitle = \"Verify an Exact Continuation Ordering Certificate\","
+    }
+  ],
+  "mod_exact_replacement": {
+    "from": "pub mod weight_conditional_compile;\n",
+    "to": "pub mod weight_conditional_compile;\npub mod weight_conditional_compile_mcp;\n"
+  },
+  "server_tests_append": "\n/// The real MCP boundary must preserve an opaque inner JSON string rather than\n/// round its admitted numeric tokens through the outer argument Value map.\n#[tokio::test(flavor = \"multi_thread\")]\nasync fn runtime_conditional_compile_raw_json_over_real_mcp() {\n\tconst CHILD: &str = \"HEPTA_TEST_CONDITIONAL_COMPILE_MCP_CHILD\";\n\tif std::env::var_os(CHILD).is_none() {\n\t\tlet mut command = tokio::process::Command::new(std::env::current_exe().unwrap());\n\t\tcommand.args([\n\t\t\t\"mcp::server::server_tests::runtime_conditional_compile_raw_json_over_real_mcp\",\n\t\t\t\"--exact\",\n\t\t\t\"--test-threads=1\",\n\t\t]).env(CHILD, \"1\").kill_on_drop(true);\n\t\tlet output = tokio::time::timeout(Duration::from_secs(30), command.output())\n\t\t\t.await.expect(\"isolated conditional MCP test completes\").unwrap();\n\t\tassert!(output.status.success(), \"{}\\n{}\",\n\t\t\tString::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));\n\t\treturn;\n\t}\n\tlet root = tempfile::Builder::new()\n\t\t.tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tlet state = root.path().join(\"state\");\n\ttokio::fs::create_dir(&state).await.unwrap();\n\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::PermissionsExt;\n\t\ttokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))\n\t\t\t.await.unwrap();\n\t}\n\tlet config_path = root.path().join(\"runtime.json\");\n\tlet config_json = json!({\n\t\t\"state_dir\": state,\n\t\t\"hosts\": {\"fixture\": {\n\t\t\t\"ssh_target\": \"never-connect.invalid\", \"platform\": \"linux\",\n\t\t\t\"remote_state_dir\": \"/never-launch\",\n\t\t\t\"allow_execute\": false, \"allow_pty\": false, \"allow_write\": false\n\t\t}}\n\t});\n\ttokio::fs::write(&config_path, serde_json::to_vec(&config_json).unwrap()).await.unwrap();\n\tlet config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();\n\tcrate::mcp::runtime::init_runtime(config).unwrap();\n\tlet (client, _server_task, _) = connect().await;\n\tlet tools = client.list_tools(None).await.unwrap();\n\tlet tool = tools.tools.iter().find(|tool| tool.name == \"weight_conditional_compile\").unwrap();\n\tassert!(super::RUNTIME_TOOL_NAMES.contains(&\"weight_conditional_compile\"));\n\tlet annotations = tool.annotations.as_ref().unwrap();\n\tassert_eq!(annotations.read_only_hint, Some(true));\n\tassert_eq!(annotations.destructive_hint, Some(false));\n\tassert_eq!(annotations.idempotent_hint, Some(true));\n\tassert_eq!(annotations.open_world_hint, Some(false));\n\tassert_eq!(tool.input_schema[\"additionalProperties\"], false);\n\tlet properties = tool.input_schema[\"properties\"].as_object().unwrap();\n\tassert_eq!(properties.len(), 2);\n\tassert_eq!(properties[\"request_json\"][\"type\"], \"string\");\n\tassert_eq!(properties[\"request_json\"][\"maxLength\"], 65536);\n\n\tlet raw = \" \\n{\\\"schema\\\":\\\"hepta.ndu.conditional_compile_input.v1\\\",\\\"probabilities\\\":[\\\"1/2\\\",\\\"1/2\\\"],\\\"increments\\\":[[-0],[1]],\\\"next_utilities\\\":[[1180591620717411303424],[1180591620717411303425]],\\\"next_observation_cells\\\":[-0,1]}\\n\";\n\tlet arguments = json!({\n\t\t\"request_json\": raw,\n\t\t\"expected_request_sha256\": \"6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a\"\n\t});\n\tlet result = client.call_tool(CallToolRequestParams::new(\"weight_conditional_compile\")\n\t\t.with_arguments(arguments.as_object().unwrap().clone())).await.unwrap();\n\tassert_eq!(result.is_error, Some(false));\n\tlet ContentBlock::Text(text) = &result.content[0] else { panic!(\"text result\"); };\n\tlet value: serde_json::Value = serde_json::from_str(&text.text).unwrap();\n\tassert_eq!(result.structured_content, Some(value.clone()));\n\tassert_eq!(value[\"request_bytes\"], 209);\n\tassert_eq!(value[\"analysis\"][\"input_sha256\"], arguments[\"expected_request_sha256\"]);\n\tassert_eq!(value[\"analysis\"][\"coefficient_driver_by_utility\"], json!([[\"1\"]]));\n\tassert_eq!(value[\"analysis\"][\"conditional_utility_mean\"], json!([\"2361183241434822606849/2\"]));\n\tassert_eq!(value[\"checkpoint_edit_authorized\"], false);\n\tassert_eq!(value[\"stochastic_fbsde_global_qualified\"], false);\n\tassert_eq!(value[\"actual_checkpoint_tensor_binding\"], \"UNAVAILABLE\");\n\tassert_eq!(value[\"model_forward_count\"], 0);\n\n\tlet mut changed = arguments.clone();\n\tchanged[\"expected_request_sha256\"] = json!(\"0\".repeat(64));\n\tlet (failed, text) = call_runtime_tool_text(&client, \"weight_conditional_compile\", changed).await;\n\tassert!(failed && text.contains(\"SHA256 mismatch\"), \"{text}\");\n\tlet mut unknown = arguments;\n\tunknown[\"checkpoint\"] = json!(\"not admitted\");\n\tlet response = client.call_tool(CallToolRequestParams::new(\"weight_conditional_compile\")\n\t\t.with_arguments(unknown.as_object().unwrap().clone())).await;\n\tassert!(response.is_err() || response.unwrap().is_error == Some(true));\n}\n",
+  "source_files": [
+    {
+      "path": "src/mcp/weight_conditional_compile_mcp.rs",
+      "key": "ndu_mcp_adapter_draft_v2",
+      "git_blob": "9ee0705dbe392fc8301e28d470340e4778f4defc",
+      "bytes": 7371,
+      "sha256": "6639c41a27c3a3a411c7f94dd3819844b73aa82d21ff2f23a4012a1e93fe3c20"
+    },
+    {
+      "path": "src/mcp/weight_conditional_compile_mcp_tests.rs",
+      "key": "ndu_mcp_adapter_tests_draft_v2",
+      "git_blob": "762cb8870401137978d56aaaf457c7da08b79faa",
+      "bytes": 5630,
+      "sha256": "3bb1e3b4cdb8cc8916f33be90724093b0b1e00b48f0b6c5d02dd12a640cc71a0"
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "key": "ndu_mcp_server_draft_v2",
+      "git_blob": "ea07b63c37dc1059adb629c49251b9adb4d43be2",
+      "bytes": 203231,
+      "sha256": "ac0e3eaba5baa40318b01659c849837e462cd69a596df10a8256a9721b36eee8"
+    },
+    {
+      "path": "src/mcp/mod.rs",
+      "key": "ndu_mcp_mod_draft_v1",
+      "git_blob": "5adb664368fb5cac88e497808add338b8eaab732",
+      "bytes": 3913,
+      "sha256": "d7c28792348db356dcc209c832ab70786cde31e5781267db9f1e6e2c49bda640"
+    },
+    {
+      "path": "src/mcp/server_tests.rs",
+      "key": "ndu_mcp_server_tests_draft_v1",
+      "git_blob": "df8de005fc54b2c655bc3b6ecec8f5ab9f999461",
+      "bytes": 53846,
+      "sha256": "4d167aed26d6f717e02679d2285c3c26810dcd91349a3d63b629d8d4cec39a62"
+    }
+  ],
+  "unchanged_mathematics": true,
+  "current_source_status": "DRAFT_UNFORMATTED_NOT_COMPILED_NOT_EXECUTED",
+  "mathematical_refusals_are_completed_analyses": true,
+  "initial_draft_delta_git_blob": "e3a41be675ab7d6130e0d9d2828f1453ab5725f3"
+}
