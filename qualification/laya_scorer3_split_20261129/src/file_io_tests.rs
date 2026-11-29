@@ -9,7 +9,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
 fn pinned_input_and_create_only_output() {
-	let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+	let unique = SystemTime::now()
+		.duration_since(UNIX_EPOCH)
+		.unwrap()
+		.as_nanos();
 	let root = std::env::temp_dir().join(format!("laya-s3-{}-{unique}", std::process::id()));
 	fs::create_dir(&root).unwrap();
 	let root = root.canonicalize().unwrap();

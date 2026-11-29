@@ -23,7 +23,10 @@ fn original_section_hash_is_required() {
 fn finite_f32_and_alignment_are_required() {
 	assert!(f32s(&[0, 0, 0]).is_err());
 	assert!(f32s(&f32::NAN.to_le_bytes()).is_err());
-	assert_eq!(f32s(&(-0.0_f32).to_le_bytes()).unwrap()[0].to_bits(), 0x80000000);
+	assert_eq!(
+		f32s(&(-0.0_f32).to_le_bytes()).unwrap()[0].to_bits(),
+		0x80000000
+	);
 }
 
 fn synthetic_edit() -> (Vec<u8>, Vec<u8>) {
@@ -57,6 +60,15 @@ fn chunk_pin_census_and_payload_extents_are_closed() {
 	assert_eq!(CHUNK_ROWS * CHUNKS, ROWS);
 	assert_eq!(CHUNK_HEADER_BYTES + 1_377_632, CHUNK_BYTES);
 	assert_eq!(B_OFFSET + 4, ADAPTER_BYTES);
-	assert_eq!(CHUNK_SHA.iter().collect::<std::collections::BTreeSet<_>>().len(), CHUNKS);
-	assert!(CONTEXT.iter().chain(&CHUNK_SHA).all(|v| crate::file_io::valid_sha(v)));
+	assert_eq!(
+		CHUNK_SHA
+			.iter()
+			.collect::<std::collections::BTreeSet<_>>()
+			.len(),
+		CHUNKS
+	);
+	assert!(CONTEXT
+		.iter()
+		.chain(&CHUNK_SHA)
+		.all(|v| crate::file_io::valid_sha(v)));
 }

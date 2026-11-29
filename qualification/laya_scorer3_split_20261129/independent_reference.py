@@ -103,6 +103,11 @@ def write_new(name, raw):
         stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
+    parent_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(parent_fd)
+    finally:
+        os.close(parent_fd)
 
 
 def unique_object(pairs):

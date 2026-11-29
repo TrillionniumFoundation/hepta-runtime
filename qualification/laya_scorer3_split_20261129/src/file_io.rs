@@ -12,7 +12,9 @@ use std::path::Path;
 
 pub fn valid_sha(value: &str) -> bool {
 	value.len() == 64
-		&& value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+		&& value
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub fn read_pinned(path: &Path, expected: &str, cap: usize) -> Result<Vec<u8>> {
@@ -41,8 +43,14 @@ pub fn read_pinned(path: &Path, expected: &str, cap: usize) -> Result<Vec<u8>> {
 	let path_after = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
 	let key = |m: &fs::Metadata| {
 		(
-			m.dev(), m.ino(), m.nlink(), m.len(), m.mtime(), m.mtime_nsec(),
-			m.ctime(), m.ctime_nsec(),
+			m.dev(),
+			m.ino(),
+			m.nlink(),
+			m.len(),
+			m.mtime(),
+			m.mtime_nsec(),
+			m.ctime(),
+			m.ctime_nsec(),
 		)
 	};
 	if key(&before) != key(&opened)

@@ -21,14 +21,11 @@ pub const A_BYTES: usize = WIDTH * 4;
 pub const B_OFFSET: usize = A_OFFSET + A_BYTES;
 pub const CUSTODY_BYTES: usize = 2467;
 pub const PACKET_CAP: usize = 24_000_000;
-pub const PARENT_SHA: &str =
-	"52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73";
-pub const CANDIDATE_SHA: &str =
-	"ddc4dbbb17d14a33b468bb1282281455941f944d84b868a8bb49f22432e2246f";
+pub const PARENT_SHA: &str = "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73";
+pub const CANDIDATE_SHA: &str = "ddc4dbbb17d14a33b468bb1282281455941f944d84b868a8bb49f22432e2246f";
 pub const BASE_WEIGHT_SHA: &str =
 	"239a0f9e248bae8a226ddacfe50d466fff87c538142f3fafdde0f8b46e3d5476";
-pub const BASE_BIAS_SHA: &str =
-	"913ff7834221bb7056374f12c0971fa66884577980ee4b4aae2215f32e46b354";
+pub const BASE_BIAS_SHA: &str = "913ff7834221bb7056374f12c0971fa66884577980ee4b4aae2215f32e46b354";
 pub const CONTEXT: [&str; 10] = [
 	"9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204",
 	"708a1840a029c7f1009d20297f2d75e4dc0d1b9cf7e4df0410d72fac8cf161d1",
@@ -59,9 +56,13 @@ pub const CHUNK_SHA: [&str; CHUNKS] = [
 	"4bb7fd782f8973dbe3a47848832fcced2263e258dc6bb6d0d5272d72e5612d0d",
 	"2d06cae69e6d324cf3ff2815d7d9743353f5e3abdeca94ac5578ad91564c9570",
 ];
-pub const PACKET_BYTES: usize =
-	8 + 5 * 4 + CONTEXT.len() * 32 + CUSTODY_BYTES + WIDTH * 2 + 2
-		+ 2 * ADAPTER_BYTES + CHUNKS * CHUNK_BYTES;
+pub const PACKET_BYTES: usize = 8
+	+ 5 * 4
+	+ CONTEXT.len() * 32
+	+ CUSTODY_BYTES
+	+ WIDTH * 2
+	+ 2 + 2 * ADAPTER_BYTES
+	+ CHUNKS * CHUNK_BYTES;
 
 pub struct Packet {
 	pub parent: Head,
@@ -78,8 +79,14 @@ struct Cursor<'a> {
 
 impl<'a> Cursor<'a> {
 	fn take(&mut self, count: usize) -> Result<&'a [u8]> {
-		let end = self.position.checked_add(count).ok_or("packet extent overflow")?;
-		let value = self.raw.get(self.position..end).ok_or("truncated fixed packet")?;
+		let end = self
+			.position
+			.checked_add(count)
+			.ok_or("packet extent overflow")?;
+		let value = self
+			.raw
+			.get(self.position..end)
+			.ok_or("truncated fixed packet")?;
 		self.position = end;
 		Ok(value)
 	}
@@ -209,7 +216,13 @@ pub fn decode(raw: &[u8]) -> Result<Packet> {
 	{
 		return Err("fixed complete cohort dimensions".into());
 	}
-	Ok(Packet { parent, candidate, activations, mask, cached_parent_logits })
+	Ok(Packet {
+		parent,
+		candidate,
+		activations,
+		mask,
+		cached_parent_logits,
+	})
 }
 
 #[cfg(test)]

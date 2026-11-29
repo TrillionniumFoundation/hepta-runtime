@@ -65,7 +65,7 @@ The CLI is:
 hepta-laya-scorer3-split-research validate|run PACKET PACKET_SHA SOURCE_SHA EXECUTABLE_SHA NEW_OUTPUT
 ```
 
-`validate` performs only admission and decoding. `run` produces the two phases for external comparison. A successful worker exit means its output was produced; it does not itself mean numerical qualification or task-quality improvement.
+`validate` performs only admission and decoding. `run` produces the two phases for external comparison. The native receipt's `suffix_and_output_wall_seconds` covers suffix arithmetic and output publication; it excludes ELF/input authentication and decoding. The outer driver must separately record the complete child wall, CPU, RSS, exit and reap result. A successful worker exit means its output was produced; it does not itself mean numerical qualification or task-quality improvement.
 
 ## Source-only CI
 

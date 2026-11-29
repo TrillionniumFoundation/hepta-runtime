@@ -17,10 +17,7 @@ pub struct Head {
 
 impl Head {
 	pub fn new(base: [f32; WIDTH], bias: f32, a: [f32; WIDTH], b: f32) -> Result<Self> {
-		if !bias.is_finite()
-			|| !b.is_finite()
-			|| base.iter().chain(&a).any(|v| !v.is_finite())
-		{
+		if !bias.is_finite() || !b.is_finite() || base.iter().chain(&a).any(|v| !v.is_finite()) {
 			return Err("nonfinite stored head".into());
 		}
 		Ok(Self { base, bias, a, b })
@@ -87,10 +84,7 @@ fn dot(x: &[f32], weight: &[f32], counts: &mut Counts) -> Result<f32> {
 
 /// Evaluates all seven options, including masked options, like the source forward.
 pub fn row(head: &Head, x: &[f32], mask: &[bool], counts: &mut Counts) -> Result<Stages> {
-	if x.len() != OPTIONS * WIDTH
-		|| mask.len() != OPTIONS
-		|| x.iter().any(|v| !v.is_finite())
-	{
+	if x.len() != OPTIONS * WIDTH || mask.len() != OPTIONS || x.iter().any(|v| !v.is_finite()) {
 		return Err("closed row dimensions or nonfinite activation".into());
 	}
 	if counts.row_attempts >= 2 * ROWS {

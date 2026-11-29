@@ -32,7 +32,13 @@ fn output_bytes(parent: &CohortOutput, candidate: &CohortOutput) -> Result<Vec<u
 		raw.extend_from_slice(&value.to_le_bytes());
 	}
 	for phase in [parent, candidate] {
-		for values in [&phase.base, &phase.inner, &phase.adapter, &phase.unmasked, &phase.logits] {
+		for values in [
+			&phase.base,
+			&phase.inner,
+			&phase.adapter,
+			&phase.unmasked,
+			&phase.logits,
+		] {
 			if values.len() != profile::ROWS * profile::OPTIONS
 				|| values.iter().any(|v| !v.is_finite())
 			{
@@ -80,7 +86,11 @@ fn execute(
 		Ok((hex(&sha256(&raw)), raw.len()))
 	})();
 	let (status, output_sha, output_size) = match &result {
-		Ok((sha, bytes)) => ("COMPLETED_NATIVE_SPLIT_FOR_EXTERNAL_COMPARISON", sha.as_str(), *bytes),
+		Ok((sha, bytes)) => (
+			"COMPLETED_NATIVE_SPLIT_FOR_EXTERNAL_COMPARISON",
+			sha.as_str(),
+			*bytes,
+		),
 		Err(_) => ("FAILED_NATIVE_SPLIT_NO_RETRY", "", 0),
 	};
 	println!(
@@ -91,11 +101,15 @@ fn execute(
 		\"cohort_completed\":{phases_completed},\"row_attempts\":{},\"row_completed\":{},\
 		\"linear_attempts\":{},\"linear_completed\":{},\"scalar_products\":{},\
 		\"encoder_forwards\":0,\"gradient_steps\":0,\"calibrator_fits\":0,\"label_decodes\":0}},\
-		\"worker_wall_seconds\":{},\"complete_base_read_by_this_worker\":false,\
+		\"suffix_and_output_wall_seconds\":{},\"complete_base_read_by_this_worker\":false,\
 		\"base_derivation_receipt_sha_bound\":true,\"private_sources_modified\":false,\
 		\"independent_numeric_parity_verified\":false,\"production_eligible\":false}}",
-		counts.row_attempts, counts.row_completed, counts.linear_attempts,
-		counts.linear_completed, counts.scalar_products, began.elapsed().as_secs_f64(),
+		counts.row_attempts,
+		counts.row_completed,
+		counts.linear_attempts,
+		counts.linear_completed,
+		counts.scalar_products,
+		began.elapsed().as_secs_f64(),
 	);
 	result.map(|_| ())
 }

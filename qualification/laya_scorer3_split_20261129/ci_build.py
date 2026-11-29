@@ -9,6 +9,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import time
 
@@ -55,6 +56,9 @@ def main():
         stderr.write_bytes(completed.stderr)
         result["steps"].append({"name": name, "argv": command, "returncode": completed.returncode,
                                 "wall_seconds": time.monotonic() - start, "stdout": pin(stdout, destination), "stderr": pin(stderr, destination)})
+        if completed.returncode != 0:
+            print(completed.stdout.decode(errors="replace"), end="")
+            print(completed.stderr.decode(errors="replace"), end="", file=sys.stderr)
         require(completed.returncode == 0, name + " failed")
         return completed.stdout.decode()
 
