@@ -15,6 +15,8 @@ use tokio::sync::oneshot;
 mod contract;
 #[path = "rea_model_session_shared_cosine_compile_fd.rs"]
 mod fd;
+#[path = "rea_model_session_shared_cosine_inspect.rs"]
+mod inspection;
 #[path = "rea_model_session_shared_cosine_compile_process.rs"]
 mod process;
 #[path = "rea_model_session_shared_cosine_source.rs"]
@@ -37,6 +39,8 @@ pub enum Artifact {
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum Operation {
+	#[serde(rename = "shared_cosine_compiler_inspect")]
+	Inspect {},
 	#[serde(rename = "shared_cosine_compiler_prepare")]
 	Prepare {},
 	#[serde(rename = "shared_cosine_compiler_execute")]
@@ -136,6 +140,9 @@ async fn owned(
 	mut cancel: oneshot::Receiver<()>,
 ) -> Result<Value> {
 	let _admission = admission;
+	if matches!(params.operation, Operation::Inspect {}) {
+		return inspection::run(&params, &owner, credential_bound, &mut cancel).await;
+	}
 	let _capacity = process::slot(&mut cancel).await?;
 	not_cancelled(&mut cancel)?;
 	let config = crate::mcp::runtime::runtime_config()?;
@@ -152,7 +159,7 @@ async fn owned(
 	.context("native compiler source admission exceeded sixty seconds")??;
 	let (attempt_id, semantic) = contract::semantic(&source)?;
 	let selected = match &params.operation {
-		Operation::Prepare {} => None,
+		Operation::Inspect {} | Operation::Prepare {} => None,
 		Operation::Execute {
 			expected_attempt_id,
 		} => Some(expected_attempt_id),
@@ -166,6 +173,7 @@ async fn owned(
 	}
 	not_cancelled(&mut cancel)?;
 	match &params.operation {
+		Operation::Inspect {} => anyhow::bail!("inspection cannot enter compiler execution"),
 		Operation::Prepare {} => {
 			let executable =
 				tokio::time::timeout(Duration::from_secs(30), fd::executable(&profile))
