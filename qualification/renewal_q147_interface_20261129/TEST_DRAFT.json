@@ -1,0 +1,202 @@
+{
+  "schema": "hepta.q147-fixed-b.runtime-interface-test-draft.v1",
+  "status": "UNEXECUTED_DESIGN_ONLY",
+  "source_review": [
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+      "path": "src/mcp/weight_semantic.rs",
+      "sha256": "3ec391e681f76b9b7c37fa760e3549a2cd90ad814e9c33a920929ab08ee7783a"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+      "path": "src/mcp/weight_semantic/lib.rs",
+      "sha256": "f193698d0da36f6c3170b9e4bac07dc5eb3bd88ef009a8d55eb7b40650d6e762"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+      "path": "src/mcp/weight_semantic_certificate.rs",
+      "sha256": "caee7a6ff5af8a9cd2512771d84e942b82de30915c49174e2d0c69a6646cd20a"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+      "path": "src/mcp/weight_certificate.rs",
+      "sha256": "c74140f4a64aaa1358c7bdb2f3e3700020e50d9a146ec546ae73a768b770a5b8"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "8d0c11e662c6460aa48d67ce295de36dbf245858",
+      "path": "qualification/renewal_q147_active_20261129/src/lib.rs",
+      "sha256": "a3f4424ace23d0c5e5dffcbc5d98811df815f5491cacc02d8efa91a6cda1f163"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "8d0c11e662c6460aa48d67ce295de36dbf245858",
+      "path": "qualification/renewal_q147_active_20261129/src/solver.rs",
+      "sha256": "07989b6b45a344b920cb237a69139e91f5dddeb9a854864db7e67176daa4db7f"
+    }
+  ],
+  "new_builder_source": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "7c8f252ccd90a8ef1b561cbd27331713eabf1d8c",
+    "files": {
+      "qualification/wsp_renewal_fixed_b_cell_20261129/policy_cell.py": {
+        "sha256": "f071f4817f52e8f9ffb31c4f32874a58fd6610b100fdd53ee41fe6131580ad80",
+        "review": "STATIC_INTERFACE_ONLY"
+      },
+      "qualification/wsp_renewal_fixed_b_cell_20261129/CORE_PROTOCOL.json": {
+        "sha256": "5d9d3ed03eb572559dce927e1a62febedf0572d37f7a5e7000564de298ca2043",
+        "review": "STATIC_INTERFACE_ONLY"
+      },
+      "qualification/wsp_renewal_fixed_b_cell_20261129/THEORY.md": {
+        "sha256": "84fa59a37920479fa6fb409efa92dc9dc28dba3e5ffaf28c3252a717d654284f",
+        "review": "STATIC_INTERFACE_ONLY"
+      }
+    }
+  },
+  "existing_native_qualification": {
+    "source": "594c8f72cbdd1d5d2c93a268af0b443ef98e1c32",
+    "policy_comparison": "five old GEN parents only; does not validate the proposed new builder or fresh quality"
+  },
+  "invariants": {
+    "dtype": "F64",
+    "architecture": [
+      85,
+      48,
+      4
+    ],
+    "mutable_output_rows": [
+      0,
+      1,
+      2
+    ],
+    "continuation_action_ids": [
+      1,
+      2,
+      3
+    ],
+    "protected_output_row": 3,
+    "mutable_coefficients": 147,
+    "protected_belief_coefficients": 49,
+    "original_radius": "exact sum(final_F64_Q - original_F64_Q)^2 <= exact sum(original_F64_Q^2)/4",
+    "new_gradients": 0,
+    "implicit_model_retries": 0,
+    "production_authority": false
+  },
+  "proposed_controls": [
+    {
+      "id": "analytic_teacher_differs_from_fixed_b",
+      "fixture": "two decision states whose analytic posterior and learned Belief imply different terminal winners",
+      "must": "new terminal winner follows frozen original B49 scores; old Engine::q cannot be used as an equivalent fixed-B certificate"
+    },
+    {
+      "id": "q_and_b_row_layout",
+      "fixture": "asymmetric finite rows and biases in 85/48/4 model",
+      "must": "Q147 extracts exactly first three rows with one bias each; fourth row/B49 and encoder remain bit-identical"
+    },
+    {
+      "id": "legal_complete_support",
+      "fixture": "small causal DAG with a branch absent from supplied example traces",
+      "must": "internally generated positive support includes every positive selected-policy successor"
+    },
+    {
+      "id": "state_identity_preserves_encoder_inputs",
+      "fixture": "two paths with equal analytic continuation value but different encoder-visible charges or observation history",
+      "must": "complete network-state identity preserves all hidden-input fields; teacher value-cache deduplication cannot collapse distinct network states"
+    },
+    {
+      "id": "zero_and_tiny_probability",
+      "fixture": "zero-probability edge and positive subnormal/dyadic edge under the declared graph rules",
+      "must": "only exact zero is omitted; no floating threshold may prune a positive branch"
+    },
+    {
+      "id": "terminal_constant_comparison",
+      "fixture": "fixed-fixed terminal comparisons, including an inconsistent claimed winner",
+      "must": "exactly classify tautology/contradiction; never pass a zero-norm row to old native solver and relabel its refusal as impossibility"
+    },
+    {
+      "id": "empty_system",
+      "fixture": "admitted policy support requiring no mutable ordering rows",
+      "must": "propose zero delta with zero solver calls, then run normal serialized-head/argmax/radius/value checks"
+    },
+    {
+      "id": "first_max_ties",
+      "fixture": "lower-index and higher-index winner/rival pairs including signed zero",
+      "must": "strict and weak rules match original exact first-maximum action ordering; inner margin and outer closure scopes remain distinct"
+    },
+    {
+      "id": "outward_rhs",
+      "fixture": "RHS immediately between adjacent F64 words",
+      "must": "inner rounding is toward positive infinity and outer rounding toward negative infinity relative to exact represented expression"
+    },
+    {
+      "id": "inner_failure_is_not_impossibility",
+      "fixture": "policy realizable with margin smaller than fixed inner margin",
+      "must": "inner refusal is UNKNOWN for reachability; no upper-envelope impossibility flag"
+    },
+    {
+      "id": "fixed_policy_not_all_optimal_policies",
+      "fixture": "two equal-value Bellman-optimal policies, only one reachable inside the ball",
+      "must": "certificate excluding the selected policy cannot exclude the value attained by the other"
+    },
+    {
+      "id": "serialized_delta_and_radius",
+      "fixture": "solver point at the original ball boundary whose F64 addition changes exact represented delta",
+      "must": "check exact candidate-minus-parent words; no tolerance-based radius acceptance and no B49 in denominator"
+    },
+    {
+      "id": "numerical_refusal_scope",
+      "fixture": "native rank, zero-row, scan, pivot or wall-budget refusal",
+      "must": "retain all work counters and UNKNOWN status; no automatic retry or mathematical infeasibility claim"
+    },
+    {
+      "id": "exact_outer_witness",
+      "fixture": "separable and nonseparable bounded public systems with finite nonnegative multipliers",
+      "must": "verify necessary-system identity and exact separation independently; reject negative/corrupted multipliers"
+    },
+    {
+      "id": "owned_source_identity",
+      "fixture": "foreign owner, changed source, changed law/cohort or changed method version",
+      "must": "refuse before solver or any model effect; hashes alone are not caller authority"
+    },
+    {
+      "id": "actual_argmax_not_surrogate",
+      "fixture": "candidate satisfying numerical halfspaces but failing represented strict action ordering",
+      "must": "actual serialized candidate fails; no task-value or adoption pass"
+    },
+    {
+      "id": "no_caller_hidden_or_matrix",
+      "fixture": "request injection of A, b, H, scores, masks, executable or source paths",
+      "must": "closed production-facing request refuses; internal typed generation is the only constructor"
+    },
+    {
+      "id": "no_upgraded_provenance",
+      "fixture": "self-consistent supplied checkpoint/public hashes without registered original provenance",
+      "must": "conditional replay only; no external source, calibrated law or live-model authority"
+    },
+    {
+      "id": "failed_candidate_compensation",
+      "fixture": "a future admitted fixed-format artifact trial whose semantic/quality check fails or is unknown",
+      "must": "retain original source/function identity, run mandatory inverse, and verify restored bytes; no active model pointer change"
+    }
+  ],
+  "execution": {
+    "controls_run": 0,
+    "original_checkpoints_loaded": 0,
+    "new_worlds": 0,
+    "hidden_forwards": 0,
+    "head_forwards": 0,
+    "solves": 0,
+    "proofs_checked": 0,
+    "weights_written": 0
+  },
+  "scope": "Draft controls and fixed source review only; no new native integration or execution is asserted",
+  "builder_api": {
+    "name": "build_cell(graph, hidden, terminal_scores, desired, parent_q, work, budget)",
+    "authority": "Conditional low-level arguments only; a future Runtime adapter must generate and bind them internally",
+    "parent_scoped_work_ledger": true
+  }
+}
