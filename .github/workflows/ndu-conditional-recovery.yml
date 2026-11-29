@@ -15,12 +15,13 @@ jobs:
   first-actual-parity:
     if: >-
       github.repository == 'TrillionniumFoundation/hepta-runtime' &&
-      github.event.created == true && github.run_attempt == 1
+      github.event.created == false &&
+      github.event.before == 'e6d35549caa7642e29ff06b61596c9c1ac25370c' &&
+      github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
       EXPECTED_HEAD_SHA: cdd5f18c9f9e9f5d0d4f54aa7380bf0e2cd4f1c7
-      NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd
       NDU_WRAPPER_SOURCE_HEAD: ${{ github.sha }}
     steps:
       - name: Checkout the exact reviewed recovery source and original parent
@@ -28,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
 
       - name: Pin recovery source and create a separate original-source worktree
         run: |
@@ -44,7 +45,7 @@ jobs:
           temporary = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
           root = temporary / "ndu-recovery-launch-v1"
           root.mkdir(mode=0o700, exist_ok=False)
-          pins = [{"path":"qualification/ndu_conditional_recovery_20261129/qualify_ndu_recovery.py","bytes":32343,"sha256":"ff8fc092509b945fa174bd43db0ccd44decf3ad11715ce718ac78644ab8b5b46"},{"path":"qualification/ndu_conditional_recovery_20261129/EXACT_WRAPPER_DELTA_V1.json","bytes":29047,"sha256":"494cebba4621a9dba451f23fcb26923a7a57a2cb2578a04b3f504429f030d58c"},{"path":"qualification/ndu_conditional_recovery_20261129/PROTOCOL_V1.json","bytes":10551,"sha256":"b5c89e054d5d47f9a2745111a9735428844f27284a96cffc45d4aa44fdb22dc3"},{"path":"qualification/ndu_conditional_recovery_20261129/original_native_artifact.zip","bytes":328815,"sha256":"8d8af26c5a97fe2399333c8915350566965ee16db1eebaa57b80ec21bdc9199c"},{"path":"qualification/ndu_conditional_recovery_20261129/original_failed_evidence_artifact.zip","bytes":8841,"sha256":"15554118680369cb96355348d6b0219050f84b1c2cae29ad2e2ed4ba1cae40f4"}]
+          pins = [{"path":"qualification/ndu_conditional_recovery_20261129/qualify_ndu_recovery.py","bytes":32343,"sha256":"ff8fc092509b945fa174bd43db0ccd44decf3ad11715ce718ac78644ab8b5b46"},{"path":"qualification/ndu_conditional_recovery_20261129/EXACT_WRAPPER_DELTA_V1.json","bytes":29047,"sha256":"494cebba4621a9dba451f23fcb26923a7a57a2cb2578a04b3f504429f030d58c"},{"path":"qualification/ndu_conditional_recovery_20261129/PROTOCOL_V2.json","bytes":13008,"sha256":"71432cba97be081aff7d8f2dc6fec6087bbea4b1b18f0164e4c390838ffee3bd"},{"path":"qualification/ndu_conditional_recovery_20261129/original_native_artifact.zip","bytes":328815,"sha256":"8d8af26c5a97fe2399333c8915350566965ee16db1eebaa57b80ec21bdc9199c"},{"path":"qualification/ndu_conditional_recovery_20261129/original_failed_evidence_artifact.zip","bytes":8841,"sha256":"15554118680369cb96355348d6b0219050f84b1c2cae29ad2e2ed4ba1cae40f4"}]
           for pin in pins:
               raw = (repo / pin["path"]).read_bytes()
               if len(raw) != pin["bytes"] or hashlib.sha256(raw).hexdigest() != pin["sha256"]:
@@ -114,6 +115,8 @@ jobs:
           PY
 
       - name: Restore original build bytes without compilation or native execution
+        env:
+          NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd
         run: |
           python3 -I -B qualification/ndu_conditional_recovery_20261129/qualify_ndu_recovery.py stage-reuse \
             --output-root "$RUNNER_TEMP/ndu-native-recovery-v1" \
@@ -122,6 +125,8 @@ jobs:
             --failed-evidence-archive "$GITHUB_WORKSPACE/qualification/ndu_conditional_recovery_20261129/original_failed_evidence_artifact.zip"
 
       - name: Execute the first actual fixed V2 batch with the old source-bound ELF
+        env:
+          NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd
         run: |
           python3 -I -B qualification/ndu_conditional_recovery_20261129/qualify_ndu_recovery.py run \
             --output-root "$RUNNER_TEMP/ndu-native-recovery-v1" \

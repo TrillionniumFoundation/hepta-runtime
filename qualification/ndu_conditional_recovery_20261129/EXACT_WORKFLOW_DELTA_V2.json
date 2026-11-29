@@ -1,0 +1,72 @@
+{
+  "schema": "hepta.ndu.recovery-workflow-context-exact-delta.v2",
+  "original": {
+    "head": "e6d35549caa7642e29ff06b61596c9c1ac25370c",
+    "path": ".github/workflows/ndu-conditional-recovery.yml",
+    "bytes": 8191,
+    "sha256": "8008782180080ae4acde4f0c50bc207c61d3feb6256d48242dd8c5ecddb1df7d"
+  },
+  "corrected": {
+    "path": ".github/workflows/ndu-conditional-recovery.yml",
+    "bytes": 8375,
+    "sha256": "6e49fc1952007a74e106245f267ad524284b915ba87da12664e1ae7a1192c6fe"
+  },
+  "application": "Apply the six unique replacements sequentially, without whitespace normalization.",
+  "replacements": [
+    {
+      "name": "fixed_once_before_sha_activation",
+      "old": "      github.event.created == true && github.run_attempt == 1",
+      "new": "      github.event.created == false &&\n      github.event.before == 'e6d35549caa7642e29ff06b61596c9c1ac25370c' &&\n      github.run_attempt == 1"
+    },
+    {
+      "name": "remove_invalid_job_context",
+      "old": "      NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd\n",
+      "new": ""
+    },
+    {
+      "name": "include_original_cdd_ancestor",
+      "old": "          fetch-depth: 2",
+      "new": "          fetch-depth: 3"
+    },
+    {
+      "name": "stage_step_env",
+      "old": "      - name: Restore original build bytes without compilation or native execution\n",
+      "new": "      - name: Restore original build bytes without compilation or native execution\n        env:\n          NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd\n"
+    },
+    {
+      "name": "run_step_env",
+      "old": "      - name: Execute the first actual fixed V2 batch with the old source-bound ELF\n",
+      "new": "      - name: Execute the first actual fixed V2 batch with the old source-bound ELF\n        env:\n          NDU_COMPILED_SOURCE_ROOT: ${{ runner.temp }}/ndu-original-cdd\n"
+    },
+    {
+      "name": "pin_corrected_protocol_without_changing_python",
+      "old": "{\"path\":\"qualification/ndu_conditional_recovery_20261129/PROTOCOL_V1.json\",\"bytes\":10551,\"sha256\":\"b5c89e054d5d47f9a2745111a9735428844f27284a96cffc45d4aa44fdb22dc3\"}",
+      "new": "{\"path\":\"qualification/ndu_conditional_recovery_20261129/PROTOCOL_V2.json\",\"bytes\":13008,\"sha256\":\"71432cba97be081aff7d8f2dc6fec6087bbea4b1b18f0164e4c390838ffee3bd\"}"
+    }
+  ],
+  "python_wrapper_unchanged": {
+    "bytes": 32343,
+    "sha256": "ff8fc092509b945fa174bd43db0ccd44decf3ad11715ce718ac78644ab8b5b46"
+  },
+  "original_artifacts_unchanged": [
+    {
+      "artifact_id": 15302336341,
+      "git_blob": "1117ee089682f1527582fac8b4b2d97946ba3c3c",
+      "bytes": 328815,
+      "sha256": "8d8af26c5a97fe2399333c8915350566965ee16db1eebaa57b80ec21bdc9199c"
+    },
+    {
+      "artifact_id": 15301993887,
+      "git_blob": "5d96af8a527644baaf5059f658871287fd8cff02",
+      "bytes": 8841,
+      "sha256": "15554118680369cb96355348d6b0219050f84b1c2cae29ad2e2ed4ba1cae40f4"
+    }
+  ],
+  "new_protocol": {
+    "path": "qualification/ndu_conditional_recovery_20261129/PROTOCOL_V2.json",
+    "bytes": 13008,
+    "sha256": "71432cba97be081aff7d8f2dc6fec6087bbea4b1b18f0164e4c390838ffee3bd"
+  },
+  "no_parity_or_models_executed": true,
+  "failed_v1_run_retained": 46244615963
+}
