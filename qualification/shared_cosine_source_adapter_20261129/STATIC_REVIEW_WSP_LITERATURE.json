@@ -1,0 +1,27 @@
+{
+  "schema": "hepta.fixed-source-adapter.independent-static-review.v1",
+  "reviewer": "/root/wsp_literature",
+  "created_unix_ns": 1795955604966870671,
+  "reviewed_sources": {
+    "src/lib.rs": "848fc11ee51e53b61be3b3ec9e6ee2478106e50c70b9f21daef13f956817d5d8",
+    "src/profile.rs": "c54cf8d25d71aad5482053e40d4df4d0ef6c0ca6ac49e40fe9efcf780bf2edad",
+    "src/main.rs": "5b30276a9a08a1b2147544cf5bf9895e7f049dd471e5970cc29d1edb71381141"
+  },
+  "verdict": "No new P0/P1 identified within fixed-three-parent, caller-owned nonadversarial research scope",
+  "dynamic_execution_by_reviewer": false,
+  "new_model_forwards": 0,
+  "reviewed_invariants": [
+    "Complete checkpoint SHA chooses immutable parent profile before storage-offset access.",
+    "Complete held archive and decoded NPY hashes authenticate exact header/ranges; decompression is capped at declared size plus one.",
+    "Transposition reconstructs parent head and matches cached weight bytes before bundle construction.",
+    "Every finite F32 maps exactly to signed integer units 2^-149; radius admission uses BigInt 25*sum(delta^2)<=sum(parent^2).",
+    "Candidate and selection bytes are hashed; selection semantics explicitly remain unauthenticated.",
+    "prepare has no filesystem, model, process or owner side effects."
+  ],
+  "boundaries": [
+    "Ten-second admission applies to checks inside prepare; CLI source capture and output publication are not bounded by that clock.",
+    "The CLI publishes create-new files in a new owned directory; unlike the transaction journal, it is not a crash-atomic directory publication. An I/O failure can leave partial output. Treat only complete successfully checked artifacts as prepared.",
+    "Path metadata/open is not a hostile same-UID TOCTOU boundary. Fixed content hashes bind captured source bytes, but do not turn arbitrary caller paths into a production capability.",
+    "No automatic model adoption, full encoder, fresh statistical efficacy, or production session integration is established."
+  ]
+}
