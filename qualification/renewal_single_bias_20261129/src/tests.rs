@@ -310,7 +310,8 @@ fn exact_world_gate_includes_a_zero_weight_expensive_world() {
 	let mut cheap = fixture();
 	change(&mut cheap, true, |m| {
 		m["network"]["w1"][0][7] = json!(1.);
-		m["network"]["w2"][3][0] = json!(2.);
+		// Protected B saturates terminal scores at exactly +/-1 after one symbol.
+		m["network"]["w2"][3][0] = json!(1000.);
 		m["network"]["w2"][1][1] = json!(2.);
 		m["network"]["b2"] = json!([-0.5, -0.25, -0.5, 0.]);
 	});
@@ -329,14 +330,20 @@ fn exact_world_gate_includes_a_zero_weight_expensive_world() {
 		&mut first_work,
 	)
 	.unwrap();
+	assert!(from_key(one.span.high).unwrap() < 1.);
+	for node in good.nodes() {
+		if node.hidden[0] != 0. {
+			assert!(node.network_scores[node.fixed_terminal_action as usize] == 1.);
+		}
+	}
 	let improvement = sweep(&one, &mut first_work).unwrap();
+	observed("cheap_world_exact_improvement", &improvement);
 	assert_eq!(
 		improvement.selected_bias().to_bits(),
 		f64::from_bits(1).to_bits()
 	);
 	assert_eq!(improvement.optimal_objective.coefficient_hex(), "1");
 	assert_eq!(improvement.optimal_objective.exponent2(), -1);
-	observed("cheap_world_exact_improvement", &improvement);
 	let mut guarded_work = work();
 	let guarded = derive(
 		&[(&good, &good_envelope), (&bad, &bad_envelope)],
