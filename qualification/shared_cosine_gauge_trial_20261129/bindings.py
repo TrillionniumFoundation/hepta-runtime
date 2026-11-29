@@ -34,7 +34,7 @@ def modules(p):
 
 def active(p):
     if (p["status"] != "SEALED_BEFORE_SINGLE_EXECUTION" or not p["worker_source_files"]
-            or p["worker_source_commit"] is None):
+            or p["worker_source_reference"] is None):
         raise ValueError("draft has no authority to run real inputs")
 
 

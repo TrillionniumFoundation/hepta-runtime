@@ -78,7 +78,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual((sha(path.read_bytes()),path.read_bytes()),(digest,original))
 
     def test_spawn_failure_preserves_cost_and_forbids_second_attempt(self):
-        limits=dict(cpu_soft=2,cpu_hard=3,wall=1,address_space_bytes=1<<30)
+        limits=dict(cpu_soft=2,cpu_hard=3,wall=1,address_space_bytes=1<<30,file_size_bytes=32<<20)
         with tempfile.TemporaryDirectory() as d:
             first=execute(["/nonexistent/hepta-owned-control"],d,"owned",limits)
             raw=(Path(d)/"owned_PROCESS.json").read_bytes()
@@ -90,7 +90,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual((Path(d)/"owned_PROCESS.json").read_bytes(),raw)
 
     def test_real_bounded_child_and_timeout_are_accounted(self):
-        limits=dict(cpu_soft=2,cpu_hard=3,wall=1,address_space_bytes=1<<30)
+        limits=dict(cpu_soft=2,cpu_hard=3,wall=1,address_space_bytes=1<<30,file_size_bytes=32<<20)
         with tempfile.TemporaryDirectory() as d:
             ok=execute([sys.executable,"-c","print('public control')"],d,"ok",limits)
             self.assertTrue(ok["completed"])
