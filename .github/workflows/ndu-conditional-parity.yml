@@ -1,0 +1,97 @@
+name: Native finite conditional compiler parity
+
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'src/mcp/weight_conditional_compile*.rs'
+      - 'src/mcp/mod.rs'
+      - 'examples/conditional_compile.rs'
+      - 'qualification/ndu_conditional_native_20261129/**'
+      - 'scripts/qualify_ndu_conditional.py'
+      - '.github/workflows/ndu-conditional-parity.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+# This dedicated qualification runs only on opening the named draft PR.
+# Synchronize/reopen events cannot silently rerun the frozen batch.
+# A running one-shot batch must reach its own terminal receipt.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  finite-native-parity:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'research/wsp-native-conditional-20261129-cd3d' &&
+      github.event.pull_request.base.ref == 'codex/wsp-avtext-derived-runtime-20261128-cd3d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Checkout exact reviewed source HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Install fixed Rust toolchain
+        run: rustup toolchain install 1.95.0 --profile minimal
+
+      - name: Bind source before build
+        run: |
+          python3 -I -B scripts/qualify_ndu_conditional.py prepare \
+            --output-root "$RUNNER_TEMP/ndu-native-parity"
+
+      - name: Compile the locked pure example and retain the direct result
+        run: |
+          set +e
+          cargo +1.95.0 build --locked --release --no-default-features \
+            --example conditional_compile \
+            > "$RUNNER_TEMP/ndu-native-parity/build/BUILD.stdout" \
+            2> "$RUNNER_TEMP/ndu-native-parity/build/BUILD.stderr"
+          cargo_status=$?
+          set -e
+          python3 -I -B scripts/qualify_ndu_conditional.py stage \
+            --output-root "$RUNNER_TEMP/ndu-native-parity" \
+            --build-returncode "$cargo_status"
+          exit "$cargo_status"
+
+      - name: Retain immutable source-bound executable before any fixture
+        id: native-package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ndu-conditional-native-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ndu-native-parity/build/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Run the fixed V2 batch once under external supervision
+        env:
+          NDU_BUILD_ARTIFACT_ID: ${{ steps.native-package.outputs.artifact-id }}
+          NDU_BUILD_ARTIFACT_DIGEST: ${{ steps.native-package.outputs.artifact-digest }}
+        run: |
+          python3 -I -B scripts/qualify_ndu_conditional.py run \
+            --output-root "$RUNNER_TEMP/ndu-native-parity" \
+            --artifact-id "$NDU_BUILD_ARTIFACT_ID" \
+            --artifact-digest "$NDU_BUILD_ARTIFACT_DIGEST"
+
+      - name: Retain complete finite-control and process evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ndu-conditional-parity-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ndu-native-parity/
+            !${{ runner.temp }}/ndu-native-parity/build/conditional_compile
+          if-no-files-found: warn
+          retention-days: 14
