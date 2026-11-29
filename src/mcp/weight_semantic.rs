@@ -32,6 +32,9 @@ use tokio::sync::Semaphore;
 #[path = "weight_semantic/lib.rs"]
 pub(super) mod core;
 
+// Pure source-generating API; no MCP route or model-edit authority is added.
+pub use core::complete_graph;
+
 const MAX_RESULT_BYTES: usize = 1024 * 1024;
 const TARGET_CONTRACT: &[u8] = include_bytes!("weight_semantic/target_contract.json");
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
