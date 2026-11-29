@@ -1,0 +1,19 @@
+--- kernel_v1/metric.rs
++++ src/metric.rs
+@@ -169,6 +169,16 @@
+ 	pub compute_seconds: f64,
+ }
+ 
++/// Forward-only verification avoids all gradient, JVP, VJP and GGN work.
++pub fn scores_only(input: &Input) -> Result<(f64, Matrix)> {
++	let deadline = Instant::now() + Duration::from_secs(30);
++	input.validate()?;
++	let metric = multiply(&input.weights, &input.weights.transpose(), deadline)?;
++	let context = Context::new(input, &metric, deadline)?;
++	check(deadline)?;
++	Ok((context.loss, context.scores))
++}
++
+ struct Context<'a> {
+ 	input: &'a Input,
+ 	scores: Matrix,
