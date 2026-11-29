@@ -114,6 +114,9 @@ fn perpendicular_displacement_cannot_improve_the_minimum_norm_interpolant() {
 	let mut displaced = result.continuous.clone();
 	displaced[1] = 0.02;
 	let new_norm: f64 = displaced.iter().map(|v| v * v).sum();
-	assert_eq!(displaced[0] + displaced[FEATURES], result.continuous_prediction);
+	assert_eq!(
+		displaced[0] + displaced[FEATURES],
+		result.continuous_prediction
+	);
 	assert!((new_norm - base_norm - 0.0004).abs() < 1e-18);
 }
