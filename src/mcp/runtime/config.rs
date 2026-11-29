@@ -125,7 +125,8 @@ pub struct RuntimeConfig {
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
 	/// Fixed local native research compiler. Absent keeps prior policy serialization unchanged.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
-	pub shared_cosine_compiler: Option<crate::mcp::weight_compile_config::SharedCosineCompilerProfile>,
+	pub shared_cosine_compiler:
+		Option<crate::mcp::weight_compile_config::SharedCosineCompilerProfile>,
 }
 
 // The installed value has no mutable accessor or interior-mutable policy fields.
