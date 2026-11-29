@@ -132,8 +132,8 @@ fn fixed_source_gate_rejects_unbound_dump_and_extra_request_fields() {
 fn unique_full_state_binding_preserves_exact_original_words() {
 	let state = initial();
 	let key = sha(&state_bits(&state));
-	let node = json!({"state": state, "state_bits_sha256": key,
-		"hidden": [vec![0.; 48], vec![1.]].concat()});
+	let hidden = [vec![0.; 48], vec![1.]].concat();
+	let node = json!({"state": state, "state_bits_sha256": key, "hidden": hidden});
 	let mut nodes = vec![Value::Null; 437];
 	nodes[7] = node.clone();
 	let old = json!({"graph":{"nodes":nodes}});
