@@ -100,7 +100,7 @@ def units(payload):
 class Observer:
     def __init__(self, client, helper, claim_path):
         self.client=client;self.helper=helper;self.claim_path=claim_path
-        self.stop=threading.Event();self.rows={};self.errors=[]
+        self.stop=threading.Event();self.rows={};self.errors=[];self.joined=False
         self.thread=threading.Thread(target=self._run,daemon=True)
     def _run(self):
         while not self.stop.wait(.005):
@@ -116,6 +116,9 @@ class Observer:
                         continue
                     pin=os.pidfd_open(pid)
                     try:
+                        confirmed=self.helper.identity(pid)
+                        if not self.helper.same_identity(confirmed,identity) or confirmed["ppid"]!=self.client.child.pid:
+                            raise ProcessLookupError("compiler identity changed before descriptor observation")
                         with open(f"/proc/{pid}/exe","rb") as binary:
                             elf=binary.read(64*1024*1024+1)
                             elf_seals=fcntl.fcntl(binary.fileno(),fcntl.F_GET_SEALS)
@@ -125,6 +128,9 @@ class Observer:
                             input_seals=fcntl.fcntl(source.fileno(),fcntl.F_GET_SEALS)
                         claim_bytes=self.claim_path.read_bytes()
                         claim=json.loads(claim_bytes)
+                        confirmed=self.helper.identity(pid)
+                        if not self.helper.same_identity(confirmed,identity) or confirmed["ppid"]!=self.client.child.pid:
+                            raise ProcessLookupError("compiler identity changed during descriptor observation")
                     except BaseException:
                         os.close(pin)
                         raise
@@ -145,6 +151,7 @@ class Observer:
         self.thread.start()
     def finish(self):
         self.stop.set();self.thread.join(timeout=3)
+        self.joined=not self.thread.is_alive()
         rows=[]
         for value in self.rows.values():
             row=dict(value);pin=row.pop("_pidfd")
@@ -281,12 +288,13 @@ def main():
         report["gates"]["actual_selected_matches_frozen_three_parent_reference"]=sha(selected)==SELECTED_SHA
         report["gates"]["independent_integer_radius"]=exact
         report["gates"]["completed_cost_and_choice"]=native["compilation"]["cost"]==COST and native["compilation"]["selection"]["index"]==2
-        report["gates"]["original_parent_unchanged"]=sha(parts["parent.pt"])==PT_SHA
+        report["gates"]["original_parent_unchanged"]=(sha(parts["parent.pt"])==PT_SHA
+            and sha(b.read_bytes())==sha(second))
         report["first_owner_shutdown"]=one.close();clients.remove(one)
         observed=observer.finish();observers.remove(observer)
         report["observed_children"]=observed
         required=fcntl.F_SEAL_SEAL|fcntl.F_SEAL_GROW|fcntl.F_SEAL_SHRINK|fcntl.F_SEAL_WRITE
-        report["gates"]["one_actual_sealed_compiler"]=len(observed)==1 and not observer.errors and all(
+        report["gates"]["one_actual_sealed_compiler"]=len(observed)==1 and observer.joined and not observer.errors and all(
             row["elf_sha256"]==sha(compiler_bytes) and row["elf_seals"]&required==required
             and row["input_seals"]&required==required and row["frame_magic_ok"]
             and row["frame_attempt"]==attempt and row["claim_present_before_observation"]
@@ -305,7 +313,7 @@ def main():
         report["foreign_refusal_sha256"]=sha(denied.encode())
         report["second_owner_shutdown"]=two.close();clients.remove(two)
         foreign_rows=foreign_observer.finish();observers.remove(foreign_observer)
-        report["gates"]["foreign_retry_spawned_no_compiler"]=not foreign_rows and not foreign_observer.errors
+        report["gates"]["foreign_retry_spawned_no_compiler"]=not foreign_rows and foreign_observer.joined and not foreign_observer.errors
         report["all_pass"]=all(report["gates"].values())
     except BaseException as error:
         report["all_pass"]=False
