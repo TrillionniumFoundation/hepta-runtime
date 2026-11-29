@@ -70,3 +70,12 @@ The real-data workflow runs only when this research PR is first opened. Later
 synchronize/reopen events and same-run attempts do not silently repeat the
 cohort. Any necessary new research attempt must have its own explicit source
 and preserved failure history.
+
+## Preserved setup failure
+
+PR195's workflow was rejected before jobs were created (run 46274008727).
+The job-level env used an unsupported `runner` context. No native compiler,
+reference, or held evaluation ran. The repaired workflow reads `$RUNNER_TEMP`
+inside shell steps. The frozen experiment protocol, numerical implementation,
+quality gates and first-opening-only trigger remain unchanged. The original
+failure is retained in `PRE_EXECUTION_FAILURE.json` and the superseded PR.

@@ -32,7 +32,6 @@ jobs:
       EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       COMPILER_CRATE: qualification/shared_cosine_compiler_20261129
       STUDY_DIR: qualification/shared_cosine_real_source_20261129
-      STUDY_PYTHON: ${{ runner.temp }}/wsp-native-real-venv/bin/python
     steps:
       - name: Checkout exact experiment source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -63,10 +62,10 @@ jobs:
           set -euo pipefail
           rustup toolchain install 1.95.0 --profile minimal
           python3 -m venv "$RUNNER_TEMP/wsp-native-real-venv"
-          "$STUDY_PYTHON" -m pip install --disable-pip-version-check numpy==2.3.5
-          "$STUDY_PYTHON" -m py_compile "$STUDY_DIR/common.py" "$STUDY_DIR/reference.py" "$STUDY_DIR/run.py"
+          "$RUNNER_TEMP/wsp-native-real-venv/bin/python" -m pip install --disable-pip-version-check numpy==2.3.5
+          "$RUNNER_TEMP/wsp-native-real-venv/bin/python" -m py_compile "$STUDY_DIR/common.py" "$STUDY_DIR/reference.py" "$STUDY_DIR/run.py"
           rustc +1.95.0 -vV
-          "$STUDY_PYTHON" --version
+          "$RUNNER_TEMP/wsp-native-real-venv/bin/python" --version
 
       - name: Build the unchanged native compiler
         run: cargo +1.95.0 build --locked --release --manifest-path "$COMPILER_CRATE/Cargo.toml"
@@ -74,7 +73,7 @@ jobs:
       - name: Execute the one fixed real-source cohort
         run: |
           set -euo pipefail
-          "$STUDY_PYTHON" -B "$STUDY_DIR/run.py" \
+          "$RUNNER_TEMP/wsp-native-real-venv/bin/python" -B "$STUDY_DIR/run.py" \
             --binary "$COMPILER_CRATE/target/release/hepta-shared-cosine-compiler" \
             --inputs "$RUNNER_TEMP/wsp-native-real-inputs" \
             --output "$RUNNER_TEMP/wsp-native-real-work" \
