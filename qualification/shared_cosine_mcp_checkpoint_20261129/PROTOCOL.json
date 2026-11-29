@@ -65,8 +65,26 @@
   ],
   "cold_inverse_release_probe": false,
   "cold_inverse_scope": "The release probe reconciles an already completed roundtrip. Actual post-publication SIGKILL/source-deleted/128-slot/ack-loss inverse is separately qualified by a private native filesystem fixture; that fixture is not authenticated MCP or compiler-execution evidence.",
-  "source_data_publication": "Only the three named bounded metadata result/build/protocol receipts; no model archives, candidates, NPZ, tensor inventories, logits, raw MCP logs or ELF artifacts.",
+  "source_data_publication": "Only bounded BUILD.json, MCP_RESULT.json and EXECUTION.json metadata receipts; no model archives, candidates, NPZ, tensor inventories, logits, raw MCP logs or ELF artifacts.",
   "live_model_mutated": false,
   "quality_remeasured": false,
-  "production_promotion": false
+  "production_promotion": false,
+  "whole_probe_budget": {
+    "wall_seconds": 600,
+    "termination_cleanup_seconds": 90,
+    "forced_kill_means_unknown": true,
+    "automatic_retry": false
+  },
+  "timing": {
+    "validation_body_cpu": "excludes numpy/torch imports and thread setup",
+    "whole_probe": "outer waited-child rusage and monotonic wall, including process startup and waited descendants; retained on success or failure",
+    "unreaped_descendant_cost": "unknown, never claimed complete"
+  },
+  "helper_path": "tests/rea_javascript_cancellation_external.py",
+  "helper_sha256": "7c7e504f2227846d6434ba1306454455aea1c3178799def379e5c37f1f54735d",
+  "qualification_source_sha256": {
+    "probe.py": "e8f8a433edf972881439a101d270c93cf8c6214a5692c2cfa85594c8a913c351",
+    "loader.py": "67bdc999f7a9cccbfb55660ff55154d5043d557830b939146af474a0b8c7bcfa",
+    "run.py": "cee4f182dd670b21bdb45dd48daccb639bbbd1f1e004a167210271dbab7b01cf"
+  }
 }

@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import select
+import signal
 import shutil
 import stat
 import subprocess
@@ -183,6 +184,9 @@ def main():
             "native_compiler_budget":COST,"partial_compute_counts_unknown":False,
             "initial_execute_submissions":0,"observed_completed_compilers":0}
     clients=[];observers=[]
+    def external_deadline(signum,frame):
+        raise TimeoutError("outer qualification deadline; no automatic retry")
+    signal.signal(signal.SIGTERM,external_deadline)
     try:
         runtime_bytes=Path(args.runtime).read_bytes();compiler_bytes=Path(args.compiler).read_bytes()
         if sha(runtime_bytes)!=args.runtime_sha256 or sha(compiler_bytes)!=args.compiler_sha256:

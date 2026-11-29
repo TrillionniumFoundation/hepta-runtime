@@ -139,6 +139,7 @@ def validate(original_path,candidate_path,restored_path,selected,zip_member):
         "changed_zip_members":changed_members,"all_other_tensor_bytes_identical":True,
         "alias_topology_preserved":True,"metadata_preserved":True,"restored_bytes_identical":True,
         "framework_versions":{"numpy":np.__version__,"torch":torch.__version__},
-        "framework_checkpoint_loads":dict(LOADS),"framework_cpu_seconds":time.process_time()-before,
+        "framework_checkpoint_loads":dict(LOADS),"validation_body_cpu_seconds":time.process_time()-before,
+        "validation_body_timing_excludes_imports_and_thread_setup":True,
         "model_forwards":0,"encoder_forwards":0,"head_score_contexts":0,"autograd_calls":0,
         "quality_remeasured":False,"fresh_holdout_evidence":False,"promotion":False}
