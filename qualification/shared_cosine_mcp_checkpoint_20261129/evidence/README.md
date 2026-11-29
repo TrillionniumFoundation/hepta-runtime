@@ -65,8 +65,14 @@ are deliberately separate.
 
 STATIC_REVIEW.json preserves the two lifecycle findings and their fixes.
 FOUNDATION_FULL_CI.json records full exact-head and prospective-merge CI PASS
-for #199 and #200. Full root CI on the new #206/#207 sources remains a separate
-gate; the owner-inspection branch is another separately qualified change.
+for #199 and #200. FULL_CHECKPOINT_ROOT_CI.json adds the completed #206/#207
+root gates: runs 46288803933 and 46289159756, all four jobs successful. Each
+passed 2,879 all-feature tests (51 skipped), 2,822 no-default-feature tests
+(39 skipped), the 11 native semantic controls and its remaining release/MCP
+gates. Source and prospective-merge identities were verified in the complete
+read-back logs; their UTF-8 digests and exact summary lines are retained. This
+readback did not repeat the positive scientific probe. The owner-inspection
+branch remains a separately qualified change.
 
 No original source or live model was modified. Candidate artifacts were created
 only inside the fresh private qualification store and always paired with the
