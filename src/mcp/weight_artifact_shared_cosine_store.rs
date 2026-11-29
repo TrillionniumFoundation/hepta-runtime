@@ -83,7 +83,7 @@ pub(super) async fn reserve_pair(root: &Path) -> Result<()> {
 }
 
 async fn retained_bytes(root: &Path, directory: &Path, expected: &Manifest) -> Result<Vec<u8>> {
-	verify_private_directory(&directory).await?;
+	verify_private_directory(directory).await?;
 	let raw = crate::mcp::rea_files::read_private_bounded(
 		&directory.join("manifest.json"),
 		&[root.to_owned()],
