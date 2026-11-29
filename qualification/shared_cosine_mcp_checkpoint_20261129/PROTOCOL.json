@@ -1,0 +1,72 @@
+{
+  "schema": "hepta.fixed-complete-checkpoint-release-mcp.v1",
+  "status": "PRE_EXECUTION_DRAFT_PENDING_RUNTIME_FOCUSED_GATES",
+  "runtime_source": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+  "worker_source": "f6e4fb9e9d3d65f9082fc41744d953c752acd2c9",
+  "worker_lock_sha256": "d7e9ac2804815709733ebd945b3b321858775f04fbd123ad5d36968ea3848b20",
+  "source_seed": 137,
+  "original_tar_sha256": "012de46ecaf47d330e32b44ad8792b8189777cf58d2cd93c3156d0f9396ddb35",
+  "original_checkpoint_sha256": "cdf99ad47ae80967a97b861f8d539a073fdeadfb1a9768951e45f5b70f9ef8d4",
+  "original_basis_sha256": "af7f96eaf1e3de6cb997678fea34be8d05e77ac2d0f4fc6074d9daeb6c93cfd2",
+  "expected_candidate_head_sha256": "4eb45c76de364257cebc17f1ef04c8f9614d76d8b45f3e64553548c4c0747a24",
+  "expected_candidate_checkpoint_sha256": "43324dfc8595ab787a3ed09a8b23adba6c8b88243ac7f52b0589fab57208429a",
+  "reference_source": "404a500be758e237387db6816f2a10c0d5eeec2c",
+  "reference_loader_path": "qualification/shared_cosine_full_checkpoint_20261129/validate.py",
+  "reference_loader_sha256": "8cb4c9ec6eefbb6354750122112fdfdfcaba385b60b4e8a7fd0843b9e32cf383",
+  "loader_reuse": "tensor_bytes/flatten/inspect/head_key/zip_check/compare_states; add exact started/completed load counters; no score32/evaluate/helper import",
+  "expected_tensor_count": 126,
+  "expected_changed_tensor_keys": [
+    "root/'out.1.weight'"
+  ],
+  "expected_changed_byte_count": 75939,
+  "additional_model_compute": {
+    "analytic_gradients": 1,
+    "exact_two_sided_jvps": 16,
+    "svd": 1,
+    "symmetric_eigensolves": 1,
+    "train_score_contexts": 1,
+    "dev_score_contexts": 4,
+    "held_score_contexts": 0,
+    "encoder_forwards": 0,
+    "optimizer_updates": 0
+  },
+  "additional_framework_operations": {
+    "weights_only_loads": 3,
+    "head_score_contexts": 0,
+    "encoder_forwards": 0,
+    "autograd_calls": 0
+  },
+  "retries": 0,
+  "independent_seen_holdout_replayed": false,
+  "fresh_holdout_evidence": false,
+  "runtime": {
+    "rust": "1.95.0",
+    "numpy": "2.3.5",
+    "torch": "2.6.0+cpu",
+    "threads": 1,
+    "device": "cpu"
+  },
+  "observation_response_timeout_seconds": 450,
+  "child_wall_seconds": 75,
+  "child_cpu_seconds": 70,
+  "required_gates": [
+    "configured actual child execution and sealed source/ELF",
+    "old completion cannot refresh budget",
+    "uncompleted proposal refuses checkpoint preparation",
+    "frozen selected F32 SHA and independent exact radius",
+    "different complete plan refuses publication",
+    "private complete candidate and exact original inverse through real MCP",
+    "frozen full candidate SHA and only 75939 allowed bytes changed",
+    "all 126 actual state tensors, metadata and aliases verified with torch.weights_only",
+    "source sessions, workspace wrappers, raw compiled candidate/evidence and ELF deleted before same-owner completed-trial reconciliation",
+    "repeated same-owner recovery returns same immutable result",
+    "foreign stdio owner refused without new child or old paths",
+    "all original MCP owners reaped"
+  ],
+  "cold_inverse_release_probe": false,
+  "cold_inverse_scope": "The release probe reconciles an already completed roundtrip. Actual post-publication SIGKILL/source-deleted/128-slot/ack-loss inverse is separately qualified by a private native filesystem fixture; that fixture is not authenticated MCP or compiler-execution evidence.",
+  "source_data_publication": "Only the three named bounded metadata result/build/protocol receipts; no model archives, candidates, NPZ, tensor inventories, logits, raw MCP logs or ELF artifacts.",
+  "live_model_mutated": false,
+  "quality_remeasured": false,
+  "production_promotion": false
+}
