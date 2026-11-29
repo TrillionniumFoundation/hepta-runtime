@@ -31,6 +31,9 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+#[path = "single_state_diagnostic.rs"]
+pub mod single_state_diagnostic;
+
 pub const GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.v1";
 pub const MAX_GRAPH_NODES: usize = 8192;
 const MAX_GRAPH_BYTES: usize = 16 * 1024 * 1024;
