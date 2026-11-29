@@ -202,7 +202,7 @@ async fn shared_cosine_actual_original_inspection_is_owner_bound_and_read_only()
 		"af7f96eaf1e3de6cb997678fea34be8d05e77ac2d0f4fc6074d9daeb6c93cfd2"
 	);
 	let mut header = serde_json::Map::new();
-	let mut body = Vec::new();
+	let mut body: Vec<u8> = Vec::new();
 	for (name, raw) in [
 		("parent_pt", parent.as_slice()),
 		("basis_npz", basis.as_slice()),
