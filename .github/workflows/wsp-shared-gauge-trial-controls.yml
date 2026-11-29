@@ -22,6 +22,6 @@ jobs:
           assert p["status"]=="DRAFT_NO_REAL_EXECUTION"
           print("PINNED_DRIVER_SOURCES",len(p["driver_sources"]))
           PY
-      - name: Mathematical-free process and sealing controls
+      - name: Owned process and sealing controls
         working-directory: qualification/shared_cosine_gauge_trial_20261129
         run: python3 -m unittest discover -s . -p 'test_*.py' -v

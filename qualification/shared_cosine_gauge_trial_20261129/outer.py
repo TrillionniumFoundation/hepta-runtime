@@ -92,7 +92,10 @@ def run(args):
             child_maxrss_kib=after.ru_maxrss, wall_seconds=time.monotonic()-wall,
             wrapper_cpu_seconds=time.process_time()-cpu,
             wrapper_process_cpu_seconds=time.process_time(),
-            all_waited_descendant_costs_qualified=status["completed"],
+            leader_waited_rusage_recorded=status["waited"],
+            all_descendant_cpu_complete="UNVERIFIED",
+            descendant_rusage_scope="Leader and descendants actually waited by it; orphaned grandchildren are not measured.",
+            completed_driver_child_receipts_required=status["completed"],
             timeout_cost_policy="Unwaited descendant consumption is UNKNOWN; retain every started claim and charged bound.",
             production_promotion=False)
         for suffix in ("stdout", "stderr"):

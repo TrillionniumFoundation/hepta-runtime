@@ -48,6 +48,8 @@ class OuterControls(unittest.TestCase):
             state = path.read_text().rsplit(")",1)[1].split()[0]
             self.assertIn(state,("Z","X"))
         self.assertGreater(record["waited_child_cpu_seconds"],0)
+        self.assertTrue(record["leader_waited_rusage_recorded"])
+        self.assertEqual(record["all_descendant_cpu_complete"],"UNVERIFIED")
 
     def test_timeout_stops_owned_group_and_retains_unknown_cost_scope(self):
         _,ok,record = self.execute("import time\ntime.sleep(30)\n",.15)
@@ -56,7 +58,8 @@ class OuterControls(unittest.TestCase):
         self.assertTrue(record["kill_sent"])
         self.assertTrue(record["waited"])
         self.assertEqual(record["returncode"],-9)
-        self.assertFalse(record["all_waited_descendant_costs_qualified"])
+        self.assertTrue(record["leader_waited_rusage_recorded"])
+        self.assertEqual(record["all_descendant_cpu_complete"],"UNVERIFIED")
         self.assertFalse(record["automatic_retry"])
 
 

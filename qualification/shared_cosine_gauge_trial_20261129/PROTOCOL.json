@@ -33,7 +33,7 @@
     "evaluate.py": "5352356f6a4bcc2bd6638ca88a8d7db97da7ce120d4bbadade6aefeb9f5c341b",
     "run.py": "f66ec9ebb19d1e8e666668100200a99ff813d77da7e01fa063d43fc510c0c53b",
     "ledger.py": "91c93a40f8e4c2f7e4f0eeea71567f912eeb5ecf3f4b64a6029b3eded2d74ed8",
-    "outer.py": "3ca067660565b399df58a46b81a63dc02ef31d9a7229a024f6443c6b70e4a8bb"
+    "outer.py": "677f5848e439f0229559f3deabeb9eb513a99e66fa1189f2951ea45f6c03effe"
   },
   "reused_local_sources": {
     "shared_cosine_real_source_20261129/common.py": "91bde244262d12ee24d500143323a5672dfd23beca37566935922f13eff4b2f8",
@@ -150,5 +150,5 @@
     "address_space_bytes": 4294967296,
     "file_size_bytes": 33554432
   },
-  "outer_process_scope": "Linux owned process group; observe leader with WNOWAIT, clear surviving group before reaping the reserved leader PID. Interrupted descendant CPU may be incomplete and is marked UNKNOWN; no retry."
+  "outer_process_scope": "Linux owned process group; observe leader with WNOWAIT, clear surviving group before reaping the reserved leader PID. Outer rusage covers the leader and descendants it actually waited, never proves all descendant CPU complete; orphaned grandchildren remain UNVERIFIED even on leader exit 0. Independently inspect fixed driver child receipts. No retry."
 }
