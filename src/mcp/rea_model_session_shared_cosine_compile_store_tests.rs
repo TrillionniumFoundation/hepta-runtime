@@ -35,6 +35,7 @@ async fn shared_cosine_compiler_unknown_claim_is_durable_and_never_refunded() {
 	assert_eq!(outcome["status"], "incomplete_failed_or_unknown");
 	assert_eq!(outcome["budget_refunded"], false);
 	assert!(read(&reopened, &source, true, 0, 32).await.is_err());
+	assert!(checkpoint_proposal(&reopened, &source).await.is_err());
 	failed(&original, &anyhow::anyhow!("test interruption"))
 		.await
 		.unwrap();

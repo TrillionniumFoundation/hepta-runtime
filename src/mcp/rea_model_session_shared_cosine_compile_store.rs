@@ -318,6 +318,52 @@ pub(super) async fn read(
 	)
 }
 
+
+pub(super) async fn checkpoint_proposal(
+	attempt: &Attempt,
+	source: &Source,
+) -> Result<(Vec<u8>, Value)> {
+	let record = status(attempt, source).await?;
+	ensure!(
+		record["status"] == "completed_proposal",
+		"incomplete compiler attempt cannot authorize a checkpoint trial"
+	);
+	let candidate = private::read_private(
+		&attempt.directory.join("candidate.f32"),
+		&attempt.directory,
+		(96 * 256 * 4) as u64,
+	)
+	.await?;
+	let evidence = private::read_private(
+		&attempt.directory.join("evidence.json"),
+		&attempt.directory,
+		64 * 1024,
+	)
+	.await?;
+	ensure!(
+		record["candidate_sha256"] == hash(&candidate)
+			&& record["evidence_sha256"] == hash(&evidence),
+		"completed proposal changed during checkpoint handoff"
+	);
+	let mut frame = Vec::with_capacity(24 + evidence.len() + candidate.len());
+	frame.extend(b"WSPRES01");
+	frame.extend((evidence.len() as u64).to_le_bytes());
+	frame.extend((candidate.len() as u64).to_le_bytes());
+	frame.extend(&evidence);
+	frame.extend(&candidate);
+	let checked = contract::output(
+		&frame,
+		source,
+		attempt.claim["attempt_id"].as_str().context("original attempt ID")?,
+		attempt.claim["input_frame_sha256"].as_str().context("original frame SHA")?,
+	)?;
+	ensure!(
+		record["summary"] == checked.summary && checked.candidate == candidate,
+		"completed compiler summary differs from actual retained worker bytes"
+	);
+	Ok((candidate, record))
+}
+
 #[cfg(all(test, target_os = "linux"))]
 #[path = "rea_model_session_shared_cosine_compile_store_tests.rs"]
 mod tests;

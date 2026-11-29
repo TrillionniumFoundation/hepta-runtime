@@ -85,27 +85,36 @@ pub(crate) struct AuthenticatedSource {
 	pub head: Vec<u8>,
 }
 
-pub(crate) fn authenticate_original(parent: &[u8], basis: &[u8]) -> Result<AuthenticatedSource> {
+/// Fixed raw bytes only; this does not decode or execute a pickle.
+pub(crate) fn authenticate_checkpoint(parent: &[u8]) -> Result<AuthenticatedSource> {
 	ensure!(
-		parent.len() == 3_286_207 && (1..=4 * 1024 * 1024).contains(&basis.len()),
-		"fixed compiler original source extents differ"
+		parent.len() == 3_286_207,
+		"fixed original checkpoint extent differs"
 	);
 	let checkpoint_sha256 = hash(parent);
 	let original = ORIGINALS
 		.iter()
 		.find(|row| row.checkpoint == checkpoint_sha256)
 		.context("compiler source is not one of the three original checkpoints")?;
-	let basis_sha256 = hash(basis);
-	ensure!(
-		basis_sha256 == original.basis,
-		"complete original basis hash differs"
-	);
 	Ok(AuthenticatedSource {
 		seed: original.seed,
 		checkpoint_sha256,
-		basis_sha256,
+		basis_sha256: original.basis.into(),
 		head: parent_head(parent, original)?,
 	})
+}
+
+pub(crate) fn authenticate_original(parent: &[u8], basis: &[u8]) -> Result<AuthenticatedSource> {
+	ensure!(
+		(1..=4 * 1024 * 1024).contains(&basis.len()),
+		"fixed compiler original basis extent differs"
+	);
+	let original = authenticate_checkpoint(parent)?;
+	ensure!(
+		hash(basis) == original.basis_sha256,
+		"complete original basis hash differs"
+	);
+	Ok(original)
 }
 
 fn selected_binding(

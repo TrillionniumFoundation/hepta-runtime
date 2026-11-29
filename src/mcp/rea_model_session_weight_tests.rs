@@ -846,18 +846,19 @@ fn typed_session_wire_has_no_caller_authority_or_paths() {
 }
 
 #[test]
-fn session_request_schema_preserves_all_six_closed_object_branches() {
+fn session_request_schema_preserves_all_seven_closed_object_branches() {
 	let schema = serde_json::to_value(schemars::schema_for!(SessionWeightRequest)).unwrap();
 	assert_eq!(schema["type"], "object");
 	let branches = schema["anyOf"].as_array().expect("untagged alternatives");
-	assert_eq!(branches.len(), 6);
+	assert_eq!(branches.len(), 7);
 	for (branch, required) in branches.iter().zip([
-		["operation", "parent_sha256", "readout", "session_id"],
-		["operation", "parent_sha256", "profile", "session_id"],
-		["operation", "parent_sha256", "profile", "session_id"],
-		["operation", "parent_sha256", "profile", "session_id"],
-		["capsule_sha256", "operation", "profile", "session_id"],
-		["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "readout", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
 	]) {
 		let reference = branch["$ref"].as_str().expect("typed object reference");
 		let payload = schema
@@ -880,6 +881,7 @@ fn session_request_schema_preserves_all_six_closed_object_branches() {
 		"avtext_lookup_text_flow_fold19008_v1",
 		"shared_cosine_cremad96x256_capsule_v1",
 		"shared_cosine_cremad96x256_source_compiler_v1",
+		"shared_cosine_cremad96x256_checkpoint_roundtrip_v1",
 	]) {
 		let reference = branch["$ref"].as_str().unwrap();
 		let payload = schema
@@ -914,13 +916,16 @@ fn session_request_schema_preserves_all_six_closed_object_branches() {
 		"shared_cosine_compiler_execute",
 		"shared_cosine_compiler_status",
 		"shared_cosine_compiler_read",
+		"shared_cosine_checkpoint_prepare",
+		"shared_cosine_checkpoint_roundtrip",
+		"shared_cosine_checkpoint_recover",
 	] {
 		assert!(encoded.contains(operation), "missing {operation}");
 	}
 }
 
 #[test]
-fn session_request_wire_keeps_f32_and_all_five_fixed_profiles_disjoint() {
+fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
 	let f32 = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"readout":{"weight_tensor":"w","weight_payload_sha256":"0".repeat(64),"bias_tensor":"b","bias_payload_sha256":"1".repeat(64),"outputs":2,"columns":2},
 		"operation":{"kind":"f32_recover","journal_id":"wgj1_test","expected_candidate_sha256":"2".repeat(64),"candidate_artifact_id":null}});
@@ -939,6 +944,10 @@ fn session_request_wire_keeps_f32_and_all_five_fixed_profiles_disjoint() {
 	let compiler = json!({"session_id":"rms1_test","capsule_sha256":"0".repeat(64),
 		"profile":"shared_cosine_cremad96x256_source_compiler_v1",
 		"operation":{"kind":"shared_cosine_compiler_prepare"}});
+	let checkpoint = json!({
+		"profile":"shared_cosine_cremad96x256_checkpoint_roundtrip_v1",
+		"operation":{"kind":"shared_cosine_checkpoint_recover",
+			"journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
 	let wires = [
 		(&f32, "f32"),
 		(&hidden, "smallhcsn"),
@@ -946,6 +955,7 @@ fn session_request_wire_keeps_f32_and_all_five_fixed_profiles_disjoint() {
 		(&avtext, "avtext_derived"),
 		(&shared, "shared_cosine"),
 		(&compiler, "shared_cosine_compiler"),
+		(&checkpoint, "shared_cosine_checkpoint"),
 	];
 	for (wire, expected) in wires {
 		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
@@ -957,6 +967,7 @@ fn session_request_wire_keeps_f32_and_all_five_fixed_profiles_disjoint() {
 				SessionWeightRequest::AvtextDerived(_) => "avtext_derived",
 				SessionWeightRequest::SharedCosine(_) => "shared_cosine",
 				SessionWeightRequest::SharedCosineCompiler(_) => "shared_cosine_compiler",
+				SessionWeightRequest::SharedCosineCheckpoint(_) => "shared_cosine_checkpoint",
 			},
 			expected
 		);

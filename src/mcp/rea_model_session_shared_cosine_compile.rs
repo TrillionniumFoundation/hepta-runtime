@@ -264,6 +264,87 @@ pub(super) async fn run(
 	Ok(encoded)
 }
 
+/// Server-created handoff. A caller cannot deserialize or construct a completed proposal.
+pub(in crate::mcp) struct CompletedProposal {
+	parent: Vec<u8>,
+	parent_head: Vec<u8>,
+	candidate: Vec<u8>,
+	binding: Value,
+}
+
+impl CompletedProposal {
+	pub(in crate::mcp) fn parent(&self) -> &[u8] {
+		&self.parent
+	}
+	pub(in crate::mcp) fn parent_head(&self) -> &[u8] {
+		&self.parent_head
+	}
+	pub(in crate::mcp) fn candidate(&self) -> &[u8] {
+		&self.candidate
+	}
+	pub(in crate::mcp) fn binding(&self) -> &Value {
+		&self.binding
+	}
+}
+
+/// Reads an already completed same-owner attempt. There is no compiler spawn or retry path.
+pub(in crate::mcp) async fn checkpoint_proposal(
+	session_id: String,
+	capsule_sha256: String,
+	attempt_id: &str,
+	owner: &str,
+	credential_bound: bool,
+) -> Result<CompletedProposal> {
+	let params = Params {
+		session_id,
+		capsule_sha256,
+		profile: Profile::SharedCosineCremad96x256SourceCompilerV1,
+		operation: Operation::Status {
+			attempt_id: attempt_id.into(),
+		},
+	};
+	let source = source::admit(&params, owner, credential_bound).await?;
+	let (actual_id, semantic) = contract::semantic(&source)?;
+	ensure!(actual_id == attempt_id, "completed compiler attempt differs");
+	let config = crate::mcp::runtime::runtime_config()?;
+	let executable = config
+		.shared_cosine_compiler
+		.as_ref()
+		.context("native compiler disabled; no new checkpoint trial admitted")?;
+	let original = store::existing(
+		&config.state_dir,
+		&source,
+		attempt_id,
+		&semantic,
+		&executable.executable_sha256,
+	)
+	.await?
+	.context("native compiler attempt unavailable or not authorized")?;
+	let (candidate, record) = store::checkpoint_proposal(&original, &source).await?;
+	source::revalidate(&params, owner, &source).await?;
+	let binding = json!({
+		"schema":"hepta.native-compiler.checkpoint-handoff.v1",
+		"attempt_id":attempt_id,
+		"claim_sha256":hash(&serde_json::to_vec(&original.claim)?),
+		"complete_sha256":hash(&serde_json::to_vec(&record)?),
+		"source":source.identity(),"function":super::shared_cosine::capsule::function(),
+		"owner_sha256":source.owner_sha256,"policy_sha256":source.policy_sha256,
+		"credential_bound":source.credential_bound,"semantic":semantic,
+		"candidate_sha256":hash(&candidate),"evidence_sha256":record["evidence_sha256"],
+		"executed_elf_sha256":record["executable_sha256"],
+		"configured_elf_execution_authenticated":true,
+		"complete_execution_closure_authenticated":false,
+		"dev_selection_recomputed_independently":false,"quality_gate_verified":false,
+		"proposal_grants_write_authority":false,"promotion":false
+	});
+	Ok(CompletedProposal {
+		parent: source.parent,
+		parent_head: source.authenticated.head,
+		candidate,
+		binding,
+	})
+}
+
 pub(in crate::mcp) fn freeze_admission() {
 	process::freeze();
 }

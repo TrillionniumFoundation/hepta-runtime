@@ -25,6 +25,8 @@ pub(in crate::mcp) mod avtext_derived;
 pub(in crate::mcp) mod late_quote;
 #[path = "rea_model_session_shared_cosine.rs"]
 pub(in crate::mcp) mod shared_cosine;
+#[path = "rea_model_session_shared_cosine_checkpoint.rs"]
+pub(in crate::mcp) mod shared_cosine_checkpoint;
 #[path = "rea_model_session_shared_cosine_compile.rs"]
 pub(in crate::mcp) mod shared_cosine_compile;
 #[path = "rea_model_session_smallhcsn.rs"]
@@ -101,6 +103,7 @@ pub enum SessionWeightRequest {
 	AvtextDerived(avtext_derived::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
+	SharedCosineCheckpoint(shared_cosine_checkpoint::Params),
 }
 
 struct Lease {
@@ -291,6 +294,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			avtext_derived::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("AVText derived response deadline exceeded; the original owner retains complete function compensation; recover only the same prepared journal and plan identity")?,
+		SessionWeightRequest::SharedCosineCheckpoint(params) => tokio::time::timeout_at(
+			deadline,
+			shared_cosine_checkpoint::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("complete checkpoint response deadline exceeded; original retained owner still owns the mandatory inverse; recover only the sealed journal and plan")?,
 		SessionWeightRequest::SharedCosineCompiler(params) => tokio::time::timeout_at(
 			deadline,
 			shared_cosine_compile::run(params, owner.owner(), owner.authenticated(), owner_admission),
