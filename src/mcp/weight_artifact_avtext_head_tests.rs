@@ -5,8 +5,12 @@
 use super::*;
 
 fn function() -> model::Function {
-	model::Function::new(model::PARENT_SHA.into(), model::Role::Parent,
-		&"0".repeat(64), &"1".repeat(64))
+	model::Function::new(
+		model::PARENT_SHA.into(),
+		model::Role::Parent,
+		&"0".repeat(64),
+		&"1".repeat(64),
+	)
 }
 
 #[test]
@@ -29,9 +33,13 @@ fn function_scope_rejects_shape_target_route_and_parent_substitution() {
 fn fixed_member_and_whole_container_are_not_generic_edit_lists() {
 	assert!(model::expand(&[], model::MODEL_BYTES as u64, false).is_err());
 	assert!(model::compile(&[], &[], &[]).is_err());
-	let member = model::CompactMember { tensor_name: "other".into(), shape: [256, 96],
-		file_offset: model::HEAD_OFFSET as u64, byte_length: model::HEAD_BYTES as u64,
-		before_after_hex: "0".repeat(model::HEAD_WORDS * 16) };
+	let member = model::CompactMember {
+		tensor_name: "other".into(),
+		shape: [256, 96],
+		file_offset: model::HEAD_OFFSET as u64,
+		byte_length: model::HEAD_BYTES as u64,
+		before_after_hex: "0".repeat(model::HEAD_WORDS * 16),
+	};
 	assert!(model::pair_bytes(&[member]).is_err());
 	assert!(model::bind(&[], &function(), &[]).is_err());
 }
@@ -52,8 +60,13 @@ fn exact_head_norm_keeps_subnormal_updates_and_large_finite_differences() {
 	use crate::mcp::weight_norm::check_avtext_projection_head_pairs;
 	let mut pairs = vec![(0.0, 0.0); 24576];
 	pairs[24575].1 = f32::from_bits(1);
-	assert!(!check_avtext_projection_head_pairs(pairs, 0.0).unwrap().within_budget);
-	let large = check_avtext_projection_head_pairs(vec![(-f32::MAX, f32::MAX); 24576], f64::MAX).unwrap();
+	assert!(
+		!check_avtext_projection_head_pairs(pairs, 0.0)
+			.unwrap()
+			.within_budget
+	);
+	let large =
+		check_avtext_projection_head_pairs(vec![(-f32::MAX, f32::MAX); 24576], f64::MAX).unwrap();
 	assert!(large.within_budget);
 	assert_eq!(large.elements_checked, 24576);
 }
@@ -61,11 +74,17 @@ fn exact_head_norm_keeps_subnormal_updates_and_large_finite_differences() {
 #[test]
 fn original_dispatch_intersection_rejects_queue_expiry_suspend_and_backward_time() {
 	let now = std::time::Instant::now();
-	let window = model::DispatchWindow { instant_deadline: now + Duration::from_secs(2),
-		original_boottime_nanoseconds: 100, boottime_deadline_nanoseconds: 200,
-		created_unix_ms: 1000, expires_unix_ms: 2000 };
+	let window = model::DispatchWindow {
+		instant_deadline: now + Duration::from_secs(2),
+		original_boottime_nanoseconds: 100,
+		boottime_deadline_nanoseconds: 200,
+		created_unix_ms: 1000,
+		expires_unix_ms: 2000,
+	};
 	window.check_at(now, 150, 1500).unwrap();
-	assert!(window.check_at(now + Duration::from_secs(2), 150, 1500).is_err());
+	assert!(window
+		.check_at(now + Duration::from_secs(2), 150, 1500)
+		.is_err());
 	assert!(window.check_at(now, 200, 1500).is_err());
 	assert!(window.check_at(now, 99, 1500).is_err());
 	assert!(window.check_at(now, 150, 999).is_err());
@@ -77,7 +96,10 @@ fn final_envelope_rejects_complete_result_tampering() {
 	let result = json!({"schema":"hepta.avtext-head.roundtrip.v1","attempt_sha256":"a",
 		"plan_sha256":"b","journal_id":"c","recovery":false,"fixed_task_quality_gain_verified":false});
 	let mut envelope = execution::final_envelope(&result, false).unwrap();
-	assert_eq!(execution::checked_final_envelope(&envelope, "a", "b", "c", false).unwrap(), result);
+	assert_eq!(
+		execution::checked_final_envelope(&envelope, "a", "b", "c", false).unwrap(),
+		result
+	);
 	envelope["result"]["fixed_task_quality_gain_verified"] = json!(true);
 	assert!(execution::checked_final_envelope(&envelope, "a", "b", "c", false).is_err());
 }
@@ -104,12 +126,24 @@ fn all_four_original_quality_policies_are_required() {
 	let parent = observation(5.0, 5.0, 3.0, 0.5);
 	let good = observation(4.5, 4.5, 3.01, 0.49);
 	let boundary = observation(4.5, 4.5, 3.1, 0.48);
-	assert_eq!(execution::quality_split(&parent, &boundary, "dev").unwrap()["passed"], true);
-	assert_eq!(execution::quality_split(&parent, &good, "dev").unwrap()["passed"], true);
-	for bad in [observation(4.95, 4.5, 3.01, 0.49),
-		observation(4.5, 4.99, 3.01, 0.49), observation(4.5, 4.5, 3.2, 0.49),
-		observation(4.5, 4.5, 3.01, 0.47)] {
-		assert_eq!(execution::quality_split(&parent, &bad, "dev").unwrap()["passed"], false);
+	assert_eq!(
+		execution::quality_split(&parent, &boundary, "dev").unwrap()["passed"],
+		true
+	);
+	assert_eq!(
+		execution::quality_split(&parent, &good, "dev").unwrap()["passed"],
+		true
+	);
+	for bad in [
+		observation(4.95, 4.5, 3.01, 0.49),
+		observation(4.5, 4.99, 3.01, 0.49),
+		observation(4.5, 4.5, 3.2, 0.49),
+		observation(4.5, 4.5, 3.01, 0.47),
+	] {
+		assert_eq!(
+			execution::quality_split(&parent, &bad, "dev").unwrap()["passed"],
+			false
+		);
 	}
 }
 
@@ -131,8 +165,20 @@ fn wire_profile_is_typed_and_cannot_deserialize_an_authority_or_other_head() {
 
 #[test]
 fn a_missing_publication_receipt_is_never_proof_of_absence() {
-	assert_eq!(execution::terminal_status(false, false, true, false), "RECOVERY_REQUIRED");
-	assert_eq!(execution::terminal_status(true, false, false, false), "RECOVERY_REQUIRED");
-	assert_eq!(execution::terminal_status(false, true, true, false), "RESTORED_WITHOUT_COMPLETE_QUALIFICATION");
-	assert_eq!(execution::terminal_status(false, false, false, false), "ABORTED_BEFORE_PUBLICATION");
+	assert_eq!(
+		execution::terminal_status(false, false, true, false),
+		"RECOVERY_REQUIRED"
+	);
+	assert_eq!(
+		execution::terminal_status(true, false, false, false),
+		"RECOVERY_REQUIRED"
+	);
+	assert_eq!(
+		execution::terminal_status(false, true, true, false),
+		"RESTORED_WITHOUT_COMPLETE_QUALIFICATION"
+	);
+	assert_eq!(
+		execution::terminal_status(false, false, false, false),
+		"ABORTED_BEFORE_PUBLICATION"
+	);
 }

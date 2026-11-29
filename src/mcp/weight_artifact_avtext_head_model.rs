@@ -66,8 +66,11 @@ impl Function {
 			tensor_shape: [256, 96],
 			frozen_prefix_packet_sha256: packet_sha.into(),
 			evaluator_source_sha256: evaluator_source.into(),
-			projection_contract: "f32_split_query_and_text_projection_unit_eps1e-12_similarity_times12_v1".into(),
-			target_contract: "original_beta_s4_rotate_labels_for_tasks_le4_current4_past_lt4_protected_ge6_v1".into(),
+			projection_contract:
+				"f32_split_query_and_text_projection_unit_eps1e-12_similarity_times12_v1".into(),
+			target_contract:
+				"original_beta_s4_rotate_labels_for_tasks_le4_current4_past_lt4_protected_ge6_v1"
+					.into(),
 			route: "fixed_seed137_cached_dev1147_held1311_text72_projection_head_v1".into(),
 		}
 	}
@@ -78,7 +81,10 @@ impl Function {
 			&self.frozen_prefix_packet_sha256,
 			&self.evaluator_source_sha256,
 		] {
-			ensure!(crate::mcp::weight_config::valid_sha256(value), "fixed head function digest");
+			ensure!(
+				crate::mcp::weight_config::valid_sha256(value),
+				"fixed head function digest"
+			);
 		}
 		ensure!(
 			self == &Self::new(
@@ -109,12 +115,18 @@ fn finite_words(raw: &[u8]) -> Result<Vec<f32>> {
 		.chunks_exact(4)
 		.map(|word| f32::from_le_bytes([word[0], word[1], word[2], word[3]]))
 		.collect::<Vec<_>>();
-	ensure!(values.iter().all(|value| value.is_finite()), "nonfinite fixed head word");
+	ensure!(
+		values.iter().all(|value| value.is_finite()),
+		"nonfinite fixed head word"
+	);
 	Ok(values)
 }
 
 fn header(raw: &[u8]) -> Result<()> {
-	ensure!(raw.len() == MODEL_BYTES, "complete fixed AVText container extent");
+	ensure!(
+		raw.len() == MODEL_BYTES,
+		"complete fixed AVText container extent"
+	);
 	let length = u64::from_le_bytes(raw[..8].try_into()?);
 	ensure!(
 		length == HEADER_BYTES as u64 && digest(&raw[8..8 + HEADER_BYTES]) == HEADER_SHA,
@@ -137,7 +149,10 @@ fn parent(raw: &[u8]) -> Result<()> {
 /// The compact representation is internal to this exact tensor and byte range.
 /// It never becomes a generic caller-selected edit list.
 pub(super) fn pair_bytes(members: &[CompactMember]) -> Result<(Vec<u8>, Vec<u8>)> {
-	ensure!(members.len() == 1, "one fixed projection-head member required");
+	ensure!(
+		members.len() == 1,
+		"one fixed projection-head member required"
+	);
 	let member = &members[0];
 	ensure!(
 		member.tensor_name == HEAD_NAME
@@ -145,7 +160,10 @@ pub(super) fn pair_bytes(members: &[CompactMember]) -> Result<(Vec<u8>, Vec<u8>)
 			&& member.file_offset == HEAD_OFFSET as u64
 			&& member.byte_length == HEAD_BYTES as u64
 			&& member.before_after_hex.len() == HEAD_WORDS * 16
-			&& member.before_after_hex.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
+			&& member
+				.before_after_hex
+				.bytes()
+				.all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
 		"fixed head compact scope, layout or canonical encoding differs"
 	);
 	let mut before = Vec::with_capacity(HEAD_BYTES);
@@ -165,7 +183,10 @@ pub(super) fn pair_bytes(members: &[CompactMember]) -> Result<(Vec<u8>, Vec<u8>)
 
 pub(super) fn pairs(members: &[CompactMember]) -> Result<Vec<(f32, f32)>> {
 	let (before, after) = pair_bytes(members)?;
-	Ok(finite_words(&before)?.into_iter().zip(finite_words(&after)?).collect())
+	Ok(finite_words(&before)?
+		.into_iter()
+		.zip(finite_words(&after)?)
+		.collect())
 }
 
 pub(super) fn compile(
@@ -176,7 +197,8 @@ pub(super) fn compile(
 	parent(parent_bytes)?;
 	ensure!(
 		original_w0.len() == HEAD_BYTES
-			&& digest(original_w0) == "ce4f5c1d22af0c249530d38bba2fd6505e0a7f6b45bd415d7a7da8f7df350dc6",
+			&& digest(original_w0)
+				== "ce4f5c1d22af0c249530d38bba2fd6505e0a7f6b45bd415d7a7da8f7df350dc6",
 		"original source W0 identity differs"
 	);
 	for output in 0..256 {
@@ -223,9 +245,16 @@ pub(super) fn expand(
 	source_bytes: u64,
 	inverse: bool,
 ) -> Result<Vec<ByteChange>> {
-	ensure!(source_bytes == MODEL_BYTES as u64, "fixed complete head container extent");
+	ensure!(
+		source_bytes == MODEL_BYTES as u64,
+		"fixed complete head container extent"
+	);
 	let (before, after) = pair_bytes(members)?;
-	let (before, after) = if inverse { (after, before) } else { (before, after) };
+	let (before, after) = if inverse {
+		(after, before)
+	} else {
+		(before, after)
+	};
 	Ok(before
 		.chunks_exact(4)
 		.zip(after.chunks_exact(4))
@@ -241,14 +270,13 @@ pub(super) fn expand(
 
 /// A candidate is authenticated by restoring only its sealed original head in memory
 /// and matching the entire canonical container. The old parent-only decoder is not relaxed.
-pub(super) fn bind(
-	raw: &[u8],
-	function: &Function,
-	members: &[CompactMember],
-) -> Result<Vec<f32>> {
+pub(super) fn bind(raw: &[u8], function: &Function, members: &[CompactMember]) -> Result<Vec<f32>> {
 	function.validate()?;
 	header(raw)?;
-	ensure!(digest(raw) == function.artifact_sha256, "complete head artifact identity differs");
+	ensure!(
+		digest(raw) == function.artifact_sha256,
+		"complete head artifact identity differs"
+	);
 	let (before, after) = pair_bytes(members)?;
 	let actual_head = &raw[HEAD_OFFSET..HEAD_OFFSET + HEAD_BYTES];
 	ensure!(
@@ -258,7 +286,10 @@ pub(super) fn bind(
 	match function.role {
 		Role::Parent => parent(raw)?,
 		Role::Selected => {
-			ensure!(actual_head == after.as_slice(), "actual selected head bytes differ");
+			ensure!(
+				actual_head == after.as_slice(),
+				"actual selected head bytes differ"
+			);
 			let mut restored = raw.to_vec();
 			restored[HEAD_OFFSET..HEAD_OFFSET + HEAD_BYTES].copy_from_slice(&before);
 			parent(&restored)?;
@@ -328,7 +359,6 @@ impl DispatchWindow {
 	}
 }
 
-
 pub(super) struct Measured {
 	pub observation: Value,
 	pub scores: Vec<u8>,
@@ -346,7 +376,10 @@ fn evaluation(value: &kernel::metrics::Evaluation) -> Value {
 }
 
 pub(super) fn forward(
-	raw: &[u8], packet: &[u8], function: &Function, members: &[CompactMember],
+	raw: &[u8],
+	packet: &[u8],
+	function: &Function,
+	members: &[CompactMember],
 	dispatch_window: DispatchWindow,
 ) -> Result<Measured> {
 	function.validate()?;
@@ -356,8 +389,8 @@ pub(super) fn forward(
 		"actual frozen input or compiled evaluator differs from the complete function"
 	);
 	let head = bind(raw, function, members)?;
-	let input = kernel::bind(packet, &head, function.role == Role::Selected)
-		.map_err(anyhow::Error::msg)?;
+	let input =
+		kernel::bind(packet, &head, function.role == Role::Selected).map_err(anyhow::Error::msg)?;
 	// All byte authentication, queue time and numeric input decode are charged.
 	// The only scientific call begins after this last synchronous window check.
 	dispatch_window.check()?;
@@ -380,5 +413,8 @@ pub(super) fn forward(
 			"encoder_forwards":0,"new_torch_projections":0},
 		"precision":"F32 dot and unit reductions; F32 exp/ln and pairwise means; no F64 statistic substitution",
 		"scope":"Fixed previously observed stage4 selected7/32 cached prefix; not a new encoder or blind holdout."});
-	Ok(Measured { observation, scores: output.score_bytes })
+	Ok(Measured {
+		observation,
+		scores: output.score_bytes,
+	})
 }

@@ -161,9 +161,9 @@ pub(super) async fn open(
 		"retained model extent differs"
 	);
 	let raw = capture(&mut file, &before, &manifest.target_sha256).await?;
-	let function: model::Function = serde_json::from_value(
-		manifest.function_capsule["function"].clone()
-	).context("retained head function capsule")?;
+	let function: model::Function =
+		serde_json::from_value(manifest.function_capsule["function"].clone())
+			.context("retained head function capsule")?;
 	let _ = model::bind(&raw, &function, &manifest.members)?;
 	Ok((file, before, raw))
 }

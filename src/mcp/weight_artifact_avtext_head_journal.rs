@@ -195,20 +195,33 @@ pub(super) fn score_name(phase: Phase) -> String {
 fn binary_extent(name: &str) -> Result<usize> {
 	match name {
 		"avhead-packet.bin" => Ok(kernel::profile::PACKET_BYTES),
-		"avhead-parent-scores.bin" | "avhead-candidate-scores.bin" | "avhead-restored-scores.bin" =>
-			Ok(kernel::profile::SCORE_BYTES),
+		"avhead-parent-scores.bin"
+		| "avhead-candidate-scores.bin"
+		| "avhead-restored-scores.bin" => Ok(kernel::profile::SCORE_BYTES),
 		_ => anyhow::bail!("closed head binary journal name required"),
 	}
 }
 
 fn admitted_name(name: &str) -> bool {
 	let name = name.strip_prefix(".pending-").unwrap_or(name);
-	matches!(name,
-		"avhead-intent.json" | "avhead-intent-seal.json" | "avhead-observed-quality.json" |
-		"avhead-result.json" | "avhead-recovery.json" | "avhead-packet.bin" |
-		"avhead-parent-charge.json" | "avhead-candidate-charge.json" | "avhead-restored-charge.json" |
-		"avhead-parent-result.json" | "avhead-candidate-result.json" | "avhead-restored-result.json" |
-		"avhead-parent-scores.bin" | "avhead-candidate-scores.bin" | "avhead-restored-scores.bin")
+	matches!(
+		name,
+		"avhead-intent.json"
+			| "avhead-intent-seal.json"
+			| "avhead-observed-quality.json"
+			| "avhead-result.json"
+			| "avhead-recovery.json"
+			| "avhead-packet.bin"
+			| "avhead-parent-charge.json"
+			| "avhead-candidate-charge.json"
+			| "avhead-restored-charge.json"
+			| "avhead-parent-result.json"
+			| "avhead-candidate-result.json"
+			| "avhead-restored-result.json"
+			| "avhead-parent-scores.bin"
+			| "avhead-candidate-scores.bin"
+			| "avhead-restored-scores.bin"
+	)
 }
 
 async fn binary_quota(directory: &Path, incoming: usize) -> Result<()> {
@@ -220,30 +233,50 @@ async fn binary_quota(directory: &Path, incoming: usize) -> Result<()> {
 		let name = name.to_str().context("head journal UTF-8 name")?;
 		ensure!(admitted_name(name), "foreign entry in fixed head journal");
 		let metadata = tokio::fs::symlink_metadata(entry.path()).await?;
-		ensure!(metadata.is_file() && !metadata.file_type().is_symlink(), "head journal regular files only");
+		ensure!(
+			metadata.is_file() && !metadata.file_type().is_symlink(),
+			"head journal regular files only"
+		);
 		#[cfg(unix)]
 		{
 			use std::os::unix::fs::MetadataExt;
-			ensure!(metadata.nlink() == 1 && metadata.uid() == unsafe { libc::geteuid() }
-				&& metadata.mode() & 0o777 == 0o600, "head journal private single-link entry");
+			ensure!(
+				metadata.nlink() == 1
+					&& metadata.uid() == unsafe { libc::geteuid() }
+					&& metadata.mode() & 0o777 == 0o600,
+				"head journal private single-link entry"
+			);
 		}
-		bytes = bytes.checked_add(metadata.len()).context("head journal quota overflow")?;
+		bytes = bytes
+			.checked_add(metadata.len())
+			.context("head journal quota overflow")?;
 		count += 1;
 	}
-	ensure!(count <= 30 && bytes <= 12 * 1024 * 1024, "fixed head journal count/byte quota exceeded");
+	ensure!(
+		count <= 30 && bytes <= 12 * 1024 * 1024,
+		"fixed head journal count/byte quota exceeded"
+	);
 	Ok(())
 }
 
 /// Large fixed input/score bytes have their own four-name journal scope.
 /// Generic JSON read/write and all two-member artifact quotas remain unchanged.
 pub(super) async fn write_binary(
-	directory: &Path, name: &str, bytes: &[u8], expected_sha: &str,
+	directory: &Path,
+	name: &str,
+	bytes: &[u8],
+	expected_sha: &str,
 ) -> Result<()> {
 	let extent = binary_extent(name)?;
-	ensure!(bytes.len() == extent && digest(bytes) == expected_sha, "head binary write identity");
+	ensure!(
+		bytes.len() == extent && digest(bytes) == expected_sha,
+		"head binary write identity"
+	);
 	let destination = directory.join(name);
 	if exists(directory, name).await? {
-		let old = rea_files::read_private_bounded(&destination, &[directory.to_owned()], extent as u64).await?;
+		let old =
+			rea_files::read_private_bounded(&destination, &[directory.to_owned()], extent as u64)
+				.await?;
 		ensure!(old == bytes, "immutable head binary cannot be replaced");
 		return Ok(());
 	}
@@ -251,16 +284,23 @@ pub(super) async fn write_binary(
 	let temporary = directory.join(format!(".pending-{name}"));
 	match tokio::fs::symlink_metadata(&temporary).await {
 		Ok(metadata) => {
-			ensure!(metadata.is_file() && !metadata.file_type().is_symlink(), "invalid pending head binary");
+			ensure!(
+				metadata.is_file() && !metadata.file_type().is_symlink(),
+				"invalid pending head binary"
+			);
 			#[cfg(unix)]
 			{
 				use std::os::unix::fs::MetadataExt;
-				ensure!(metadata.nlink() == 1 && metadata.uid() == unsafe { libc::geteuid() }
-					&& metadata.mode() & 0o777 == 0o600, "pending head binary must be privately owned");
+				ensure!(
+					metadata.nlink() == 1
+						&& metadata.uid() == unsafe { libc::geteuid() }
+						&& metadata.mode() & 0o777 == 0o600,
+					"pending head binary must be privately owned"
+				);
 			}
 			tokio::fs::remove_file(&temporary).await?;
-		},
-		Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+		}
+		Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
 		Err(error) => return Err(error.into()),
 	}
 	let mut file = create_private(&temporary).await?;
@@ -269,30 +309,50 @@ pub(super) async fn write_binary(
 	drop(file);
 	rename_exclusive(&temporary, &destination).await?;
 	tokio::fs::File::open(directory).await?.sync_all().await?;
-	let readback = rea_files::read_private_bounded(&destination, &[directory.to_owned()], extent as u64).await?;
+	let readback =
+		rea_files::read_private_bounded(&destination, &[directory.to_owned()], extent as u64)
+			.await?;
 	ensure!(readback == bytes, "complete head binary readback differs");
 	Ok(())
 }
 
 pub(super) async fn packet(directory: &Path, saved: &Saved) -> Result<Vec<u8>> {
-	let raw = rea_files::read_private_bounded(&directory.join("avhead-packet.bin"),
-		&[directory.to_owned()], kernel::profile::PACKET_BYTES as u64).await?;
-	ensure!(digest(&raw) == saved.plan.input.packet_sha256, "retained head packet identity differs");
+	let raw = rea_files::read_private_bounded(
+		&directory.join("avhead-packet.bin"),
+		&[directory.to_owned()],
+		kernel::profile::PACKET_BYTES as u64,
+	)
+	.await?;
+	ensure!(
+		digest(&raw) == saved.plan.input.packet_sha256,
+		"retained head packet identity differs"
+	);
 	let _ = kernel::profile::validate(&raw).map_err(anyhow::Error::msg)?;
 	Ok(raw)
 }
 
 pub(super) async fn output_bytes(
-	directory: &Path, phase: Phase, observation: &Value,
+	directory: &Path,
+	phase: Phase,
+	observation: &Value,
 ) -> Result<Vec<u8>> {
-	let raw = rea_files::read_private_bounded(&directory.join(score_name(phase)),
-		&[directory.to_owned()], kernel::profile::SCORE_BYTES as u64).await?;
-	ensure!(raw.len() == kernel::profile::SCORE_BYTES
-		&& observation["score_sha256"] == digest(&raw)
-		&& observation["score_bytes"] == raw.len(), "complete retained head score identity differs");
-	ensure!(raw.chunks_exact(4).all(|word|
-		f32::from_le_bytes([word[0],word[1],word[2],word[3]]).is_finite()),
-		"retained score contains a nonfinite value");
+	let raw = rea_files::read_private_bounded(
+		&directory.join(score_name(phase)),
+		&[directory.to_owned()],
+		kernel::profile::SCORE_BYTES as u64,
+	)
+	.await?;
+	ensure!(
+		raw.len() == kernel::profile::SCORE_BYTES
+			&& observation["score_sha256"] == digest(&raw)
+			&& observation["score_bytes"] == raw.len(),
+		"complete retained head score identity differs"
+	);
+	ensure!(
+		raw.chunks_exact(4)
+			.all(|word| f32::from_le_bytes([word[0], word[1], word[2], word[3]]).is_finite()),
+		"retained score contains a nonfinite value"
+	);
 	Ok(raw)
 }
 
@@ -305,61 +365,103 @@ fn validate_group_metrics(value: &Value, role: model::Role, held: bool) -> Resul
 	};
 	let rows = if held { 1311 } else { 1147 };
 	let excluded = if held { 96 } else { 84 };
-	ensure!(value["rows"] == rows && value["excluded_future_rows"] == excluded
-		&& value["maximum_logit_error"] == kernel::metrics::LOGIT_TOLERANCE
-		&& value["maximum_metric_error"] == kernel::metrics::METRIC_TOLERANCE
-		&& value["groups"].as_object().is_some_and(|v| v.len() == 3),
-		"fixed head metric scope differs");
+	ensure!(
+		value["rows"] == rows
+			&& value["excluded_future_rows"] == excluded
+			&& value["maximum_logit_error"] == kernel::metrics::LOGIT_TOLERANCE
+			&& value["maximum_metric_error"] == kernel::metrics::METRIC_TOLERANCE
+			&& value["groups"].as_object().is_some_and(|v| v.len() == 3),
+		"fixed head metric scope differs"
+	);
 	let mut count_match = true;
 	let mut max_metric = 0.0f64;
 	for (name, reference) in kernel::metrics::GROUP_NAMES.iter().zip(expected) {
 		let group = &value["groups"][*name];
 		let n = group["n"].as_u64().context("metric group extent")?;
-		let correct = group["correct"].as_u64().context("metric integer correct count")?;
+		let correct = group["correct"]
+			.as_u64()
+			.context("metric integer correct count")?;
 		let nll = group["nll"].as_f64().context("metric NLL")?;
 		let top1 = group["top1"].as_f64().context("metric top1")?;
-		ensure!(n == reference.n as u64 && correct <= n && nll.is_finite() && nll >= 0.0 && nll == f64::from(nll as f32)
-			&& top1.is_finite() && (0.0..=1.0).contains(&top1)
-			&& top1 == f64::from(correct as f32 / n as f32),
-			"fixed head F32 metric count or finite value differs");
+		ensure!(
+			n == reference.n as u64
+				&& correct <= n
+				&& nll.is_finite()
+				&& nll >= 0.0
+				&& nll == f64::from(nll as f32)
+				&& top1.is_finite()
+				&& (0.0..=1.0).contains(&top1)
+				&& top1 == f64::from(correct as f32 / n as f32),
+			"fixed head F32 metric count or finite value differs"
+		);
 		count_match &= correct == reference.correct as u64;
 		max_metric = max_metric.max((nll - f64::from(reference.nll)).abs());
 		max_metric = max_metric.max((top1 - f64::from(reference.top1)).abs());
 	}
-	let error = value["max_logit_error"].as_f64().context("full logit maximum error")?;
-	let mismatches = value["argmax_mismatches"].as_u64().context("argmax mismatch count")?;
-	ensure!(error.is_finite() && error >= 0.0 && mismatches <= rows as u64
-		&& value["max_metric_error"] == max_metric && value["expected_count_match"] == count_match,
-		"fixed head parity summary differs");
-	let passed = error <= kernel::metrics::LOGIT_TOLERANCE && mismatches == 0
-		&& max_metric <= kernel::metrics::METRIC_TOLERANCE && count_match;
-	ensure!(value["passed"] == passed, "head parity decision differs from frozen gates");
+	let error = value["max_logit_error"]
+		.as_f64()
+		.context("full logit maximum error")?;
+	let mismatches = value["argmax_mismatches"]
+		.as_u64()
+		.context("argmax mismatch count")?;
+	ensure!(
+		error.is_finite()
+			&& error >= 0.0
+			&& mismatches <= rows as u64
+			&& value["max_metric_error"] == max_metric
+			&& value["expected_count_match"] == count_match,
+		"fixed head parity summary differs"
+	);
+	let passed = error <= kernel::metrics::LOGIT_TOLERANCE
+		&& mismatches == 0
+		&& max_metric <= kernel::metrics::METRIC_TOLERANCE
+		&& count_match;
+	ensure!(
+		value["passed"] == passed,
+		"head parity decision differs from frozen gates"
+	);
 	Ok(())
 }
 
 pub(super) async fn validate_observation(
-	directory: &Path, saved: &Saved, phase: Phase, observed: &Value,
+	directory: &Path,
+	saved: &Saved,
+	phase: Phase,
+	observed: &Value,
 ) -> Result<()> {
 	let _ = output_bytes(directory, phase, observed).await?;
-	ensure!(observed["schema"] == "hepta.avtext-head.fixed-score-observation.v1"
-		&& observed["function"] == serde_json::to_value(phase.function(saved))?
-		&& observed["score_words"] == kernel::profile::SCORE_WORDS
-		&& observed["layout"] == "dev1147x72_then_held1311x72_f32le_v1"
-		&& observed["wall_seconds"].as_f64().is_some_and(|v| v.is_finite() && v >= 0.0)
-		&& observed["counts"] == json!({"forward_attempts":1,"forward_completed":1,
+	ensure!(
+		observed["schema"] == "hepta.avtext-head.fixed-score-observation.v1"
+			&& observed["function"] == serde_json::to_value(phase.function(saved))?
+			&& observed["score_words"] == kernel::profile::SCORE_WORDS
+			&& observed["layout"] == "dev1147x72_then_held1311x72_f32le_v1"
+			&& observed["wall_seconds"]
+				.as_f64()
+				.is_some_and(|v| v.is_finite() && v >= 0.0)
+			&& observed["counts"]
+				== json!({"forward_attempts":1,"forward_completed":1,
 			"query_rows":2458,"text_rows":72,"projection_calls":3,"similarity_calls":2,
 			"linear_scalar_products":107483136,"unit_square_products":647680,
 			"score_scales":176976,"decoded_labels":2458,"quality_loss_rows":2278,
 			"gradient_steps":0,"model_fits":0,"encoder_forwards":0,"new_torch_projections":0}),
-		"saved head observation differs from the original complete function or budget");
+		"saved head observation differs from the original complete function or budget"
+	);
 	validate_group_metrics(&observed["dev"], phase.function(saved).role, false)?;
 	validate_group_metrics(&observed["held"], phase.function(saved).role, true)?;
-	ensure!(observed["parity_passed"] == (observed["dev"]["passed"] == true && observed["held"]["passed"] == true),
-		"head combined parity gate differs");
+	ensure!(
+		observed["parity_passed"]
+			== (observed["dev"]["passed"] == true && observed["held"]["passed"] == true),
+		"head combined parity gate differs"
+	);
 	Ok(())
 }
 
-pub(super) async fn validate_result(directory: &Path, saved: &Saved, phase: Phase, value: &Value) -> Result<()> {
+pub(super) async fn validate_result(
+	directory: &Path,
+	saved: &Saved,
+	phase: Phase,
+	value: &Value,
+) -> Result<()> {
 	ensure!(
 		value["schema"] == "hepta.avtext-head.phase-result.v1"
 			&& value["journal_id"] == saved.journal_id

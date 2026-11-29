@@ -103,11 +103,18 @@ async fn forward(
 		.await
 		.context("charged AVText head suffix worker failed")
 		.and_then(|value| value)?;
-		let output_sha = measured.observation["score_sha256"].as_str()
+		let output_sha = measured.observation["score_sha256"]
+			.as_str()
 			.context("complete measured head score digest")?;
 		// A crash after this immutable binary and before its result leaves the
 		// original charge uncertain. It never authorizes a replacement forward.
-		journal::write_binary(directory, &journal::score_name(phase), &measured.scores, output_sha).await?;
+		journal::write_binary(
+			directory,
+			&journal::score_name(phase),
+			&measured.scores,
+			output_sha,
+		)
+		.await?;
 		Ok::<_, anyhow::Error>(measured.observation)
 	}
 	.await;
@@ -137,8 +144,12 @@ async fn forward(
 pub(super) fn quality_split(parent: &Value, candidate: &Value, split: &str) -> Result<Value> {
 	let number = |value: &Value, group: &str, statistic: &str| -> Result<f64> {
 		let result = value["observation"][split]["groups"][group][statistic]
-			.as_f64().context("fixed quality statistic")?;
-		ensure!(result.is_finite(), "finite original F32-derived quality statistic required");
+			.as_f64()
+			.context("fixed quality statistic")?;
+		ensure!(
+			result.is_finite(),
+			"finite original F32-derived quality statistic required"
+		);
 		Ok(result)
 	};
 	// Original Python compares Python floats returned from the F32 metric
@@ -146,21 +157,33 @@ pub(super) fn quality_split(parent: &Value, candidate: &Value, split: &str) -> R
 	// they do not replace the F32 loss/mean computation in the kernel.
 	let current_gain = number(parent, "current", "nll")? - number(candidate, "current", "nll")?;
 	let past_gain = number(parent, "past", "nll")? - number(candidate, "past", "nll")?;
-	let protected_nll_increase = number(candidate, "protected", "nll")? - number(parent, "protected", "nll")?;
-	let protected_top1_loss = number(parent, "protected", "top1")? - number(candidate, "protected", "top1")?;
+	let protected_nll_increase =
+		number(candidate, "protected", "nll")? - number(parent, "protected", "nll")?;
+	let protected_top1_loss =
+		number(parent, "protected", "top1")? - number(candidate, "protected", "top1")?;
 	// Preserve the original beta.slack expression order, including F64
 	// roundoff at a zero slack; do not reassociate these protected terms.
-	let slacks = [current_gain - 0.10, past_gain - 0.05,
+	let slacks = [
+		current_gain - 0.10,
+		past_gain - 0.05,
 		0.10 + number(parent, "protected", "nll")? - number(candidate, "protected", "nll")?,
-		0.02 + number(candidate, "protected", "top1")? - number(parent, "protected", "top1")?];
-	Ok(json!({"split":split,"current_nll_gain":current_gain,"past_nll_gain":past_gain,
+		0.02 + number(candidate, "protected", "top1")? - number(parent, "protected", "top1")?,
+	];
+	Ok(
+		json!({"split":split,"current_nll_gain":current_gain,"past_nll_gain":past_gain,
 		"protected_nll_increase":protected_nll_increase,"protected_top1_loss":protected_top1_loss,
 		"gates":{"minimum_current_nll_gain":0.10,"minimum_past_nll_gain":0.05,
 			"maximum_protected_nll_increase":0.10,"maximum_protected_top1_loss":0.02},
-		"slacks":slacks,"passed":slacks.iter().all(|value| *value >= 0.0)}))
+		"slacks":slacks,"passed":slacks.iter().all(|value| *value >= 0.0)}),
+	)
 }
 
-async fn compare(directory: &Path, saved: &Saved, parent: &Value, candidate: &Value) -> Result<Value> {
+async fn compare(
+	directory: &Path,
+	saved: &Saved,
+	parent: &Value,
+	candidate: &Value,
+) -> Result<Value> {
 	ensure!(
 		successful(parent) && successful(candidate),
 		"two complete original-window original-reference-qualified observations required"
@@ -170,18 +193,22 @@ async fn compare(directory: &Path, saved: &Saved, parent: &Value, candidate: &Va
 	let dev = quality_split(parent, candidate, "dev")?;
 	let held = quality_split(parent, candidate, "held")?;
 	let before = parent["observation"]["dev"]["groups"]["protected"]["correct"]
-		.as_i64().context("parent protected integer count")?;
+		.as_i64()
+		.context("parent protected integer count")?;
 	let after = candidate["observation"]["dev"]["groups"]["protected"]["correct"]
-		.as_i64().context("selected protected integer count")?;
+		.as_i64()
+		.context("selected protected integer count")?;
 	let loss = before - after;
 	let passed = dev["passed"] == true && held["passed"] == true && loss <= 10;
-	Ok(json!({"schema":"hepta.avtext-head.observed-fixed-quality.v1","attempt_sha256":saved.sha()?,
+	Ok(
+		json!({"schema":"hepta.avtext-head.observed-fixed-quality.v1","attempt_sha256":saved.sha()?,
 		"parent_result_sha256":digest(&serde_json::to_vec(parent)?),
 		"candidate_result_sha256":digest(&serde_json::to_vec(candidate)?),
 		"dev":dev,"held":held,"dev_protected_integer_correct_loss":loss,
 		"maximum_dev_protected_integer_correct_loss":10,"passed":passed,
 		"original_selected_index":5,"original_selected_gain":[7,32],"candidate_reselected":false,
-		"scope":"Previously observed fixed stage4 target and original DEV/held rows; cached prefix only, not a new encoder, blind study or global NDU optimum."}))
+		"scope":"Previously observed fixed stage4 target and original DEV/held rows; cached prefix only, not a new encoder, blind study or global NDU optimum."}),
+	)
 }
 
 async fn decision(directory: &Path, saved: &Saved) -> Result<Value> {
@@ -276,7 +303,10 @@ async fn compensate(
 }
 
 pub(super) fn terminal_status(
-	published: bool, inverse_verified: bool, publication_uncertain: bool, scientific: bool,
+	published: bool,
+	inverse_verified: bool,
+	publication_uncertain: bool,
+	scientific: bool,
 ) -> &'static str {
 	if scientific {
 		"VERIFIED_FIXED_HEAD_QUALITY_AND_RESTORED"
@@ -298,7 +328,10 @@ async fn report(
 	recovery: bool,
 	new_compilations: usize,
 ) -> Result<Value> {
-	let Publication { receipt: candidate, uncertain: publication_uncertain } = publication;
+	let Publication {
+		receipt: candidate,
+		uncertain: publication_uncertain,
+	} = publication;
 	let retention = decision(directory, saved).await?;
 	let parent = journal::recorded(directory, saved, Phase::Parent).await?;
 	let restored = journal::recorded(directory, saved, Phase::Restored).await?;
@@ -321,7 +354,12 @@ async fn report(
 	} else {
 		"ABSENT_VERIFIED"
 	};
-	let status = terminal_status(published, restoration.verified, publication_uncertain, scientific);
+	let status = terminal_status(
+		published,
+		restoration.verified,
+		publication_uncertain,
+		scientific,
+	);
 	Ok(
 		json!({"schema":"hepta.avtext-head.roundtrip.v1","status":status,"journal_id":saved.journal_id,
 		"plan_sha256":saved.plan_sha256,"attempt_sha256":saved.sha()?,"recovery":recovery,
@@ -442,7 +480,19 @@ async fn reconcile(
 		)
 		.await
 	};
-	let value = report(&directory, &saved, Publication { receipt: candidate, uncertain: publication_uncertain }, restoration, errors, true, 0).await?;
+	let value = report(
+		&directory,
+		&saved,
+		Publication {
+			receipt: candidate,
+			uncertain: publication_uncertain,
+		},
+		restoration,
+		errors,
+		true,
+		0,
+	)
+	.await?;
 	if journal::exists(&directory, "avhead-result.json").await? {
 		let original = journal::read(&directory, "avhead-result.json", 40 * 1024).await?;
 		checked_final_envelope(
@@ -456,7 +506,8 @@ async fn reconcile(
 	// A failed inverse may be retried from the same original intent. A completed
 	// recovery is immutable and cannot use a later call to obtain another phase.
 	if value["complete_function_inverse_verified"] == true
-		|| value["candidate_publication_state"] == "ABSENT_VERIFIED" {
+		|| value["candidate_publication_state"] == "ABSENT_VERIFIED"
+	{
 		if journal::exists(&directory, "avhead-recovery.json").await? {
 			let previous = journal::read(&directory, "avhead-recovery.json", 40 * 1024).await?;
 			let previous = checked_final_envelope(
@@ -529,8 +580,13 @@ pub(super) async fn roundtrip(
 	)
 	.await?;
 	journal::write(&directory, "avhead-intent-seal.json", &saved.seal()?, 4096).await?;
-	journal::write_binary(&directory, "avhead-packet.bin", &prepared.packet,
-		&saved.plan.input.packet_sha256).await?;
+	journal::write_binary(
+		&directory,
+		"avhead-packet.bin",
+		&prepared.packet,
+		&saved.plan.input.packet_sha256,
+	)
+	.await?;
 	let mut errors = Vec::new();
 	let mut candidate = Value::Null;
 	let mut publication_uncertain = false;
@@ -569,7 +625,7 @@ pub(super) async fn roundtrip(
 			Ok(value) => {
 				candidate = value;
 				publication_uncertain = false;
-			},
+			}
 			Err(error) => note(&mut errors, "candidate_publication", error),
 		}
 		// Publication may already be durable even if its acknowledgement failed.
@@ -578,7 +634,7 @@ pub(super) async fn roundtrip(
 				Ok(Some(value)) => {
 					candidate = value;
 					publication_uncertain = false;
-				},
+				}
 				Ok(None) => publication_uncertain = false,
 				Err(error) => note(&mut errors, "candidate_publication_reconcile", error),
 			}
@@ -593,13 +649,9 @@ pub(super) async fn roundtrip(
 			match measured {
 				Ok(value) if successful(&value) => match decision(&directory, &saved).await {
 					Ok(value) => {
-						if let Err(error) = journal::write(
-							&directory,
-							"avhead-observed-quality.json",
-							&value,
-							8192,
-						)
-						.await
+						if let Err(error) =
+							journal::write(&directory, "avhead-observed-quality.json", &value, 8192)
+								.await
 						{
 							note(&mut errors, "quality_decision_record", error);
 						}
@@ -617,9 +669,29 @@ pub(super) async fn roundtrip(
 			verified: false,
 		}
 	} else {
-		compensate(&directory, &root, &saved, &authority, !publication_uncertain, &mut errors).await
+		compensate(
+			&directory,
+			&root,
+			&saved,
+			&authority,
+			!publication_uncertain,
+			&mut errors,
+		)
+		.await
 	};
-	let value = report(&directory, &saved, Publication { receipt: candidate, uncertain: publication_uncertain }, restoration, errors, false, 1).await?;
+	let value = report(
+		&directory,
+		&saved,
+		Publication {
+			receipt: candidate,
+			uncertain: publication_uncertain,
+		},
+		restoration,
+		errors,
+		false,
+		1,
+	)
+	.await?;
 	final_record(&directory, &value, false).await?;
 	Ok(value)
 }

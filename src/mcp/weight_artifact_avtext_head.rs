@@ -85,9 +85,15 @@ async fn executable_sha() -> Result<String> {
 
 async fn packet_bytes(input: &Input, roots: &[PathBuf]) -> Result<Vec<u8>> {
 	let raw = rea_files::read_private_bounded(
-		Path::new(&input.packet_path), roots, kernel::profile::PACKET_BYTES as u64,
-	).await?;
-	ensure!(digest(&raw) == input.packet_sha256, "complete fixed head packet SHA differs");
+		Path::new(&input.packet_path),
+		roots,
+		kernel::profile::PACKET_BYTES as u64,
+	)
+	.await?;
+	ensure!(
+		digest(&raw) == input.packet_sha256,
+		"complete fixed head packet SHA differs"
+	);
 	let _ = kernel::profile::validate(&raw).map_err(anyhow::Error::msg)?;
 	Ok(raw)
 }
@@ -142,14 +148,16 @@ impl Plan {
 		)?))
 	}
 	fn capsule(&self, restored: bool) -> Result<Value> {
-		Ok(json!({"schema":"hepta.avtext-head.function-capsule.v1","scope":SCOPE,
+		Ok(
+			json!({"schema":"hepta.avtext-head.function-capsule.v1","scope":SCOPE,
 			"original_journal_id":self.id()?,"original_plan_sha256":self.sha()?,
 			"role":if restored {"restored"} else {"candidate"},
 			"function":if restored {&self.parent} else {&self.candidate},"parent_function":self.parent,
 			"running_executable_sha256":self.running_executable_sha256,
 			"request_route":"fixed_cached_dev_held_and_text_projection_v1","live_state_captured":false,
 			"normal_or_production_route_activated":false,"original_selected_index":5,
-			"original_selected_gain":[7,32],"upstream_model_bytes_unchanged":true}))
+			"original_selected_gain":[7,32],"upstream_model_bytes_unchanged":true}),
+		)
 	}
 
 	fn validate(&self, authority: &Authority, roots: &[PathBuf], state: &Path) -> Result<()> {
@@ -225,8 +233,10 @@ async fn preflight(
 	let parent = capture(&mut source, &before, authority.parent_sha256()).await?;
 	let (members, candidate) = model::compile(&parent, view.selected_head, view.original_w0)?;
 	let pairs = model::pairs(&members)?;
-	let exact =
-		crate::mcp::weight_norm::check_avtext_projection_head_pairs(pairs, input.maximum_update_l2_norm)?;
+	let exact = crate::mcp::weight_norm::check_avtext_projection_head_pairs(
+		pairs,
+		input.maximum_update_l2_norm,
+	)?;
 	let evaluator_source_sha256 = kernel::source_identity();
 	let plan = Plan {
 		schema: "hepta.avtext-head.plan.v1".into(),

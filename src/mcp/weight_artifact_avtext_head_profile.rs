@@ -44,17 +44,61 @@ pub struct Section {
 }
 
 pub const SECTIONS: [Section; 11] = [
-	Section { name: "selected_head_256x96", bytes: 98_304, sha256: SELECTED_HEAD_SHA },
-	Section { name: "original_W0_96x256", bytes: 98_304, sha256: "ce4f5c1d22af0c249530d38bba2fd6505e0a7f6b45bd415d7a7da8f7df350dc6" },
-	Section { name: "text_72x96", bytes: 27_648, sha256: "72d63872a00e4d0eaa16dd2d25660932078972f57f449595c99e4c69d1e4ec7b" },
-	Section { name: "dev_1147x96", bytes: 440_448, sha256: "94d10b3d53f853494c3d5af15361d2b823609005fcf6f6b48325745a8823a568" },
-	Section { name: "dev_labels_i64le", bytes: 9_176, sha256: "3b92c0f686c7f7b0ad2f6cce8ef830f6e01286c44c9ff064cddb84efedac68e0" },
-	Section { name: "held_1311x96", bytes: 503_424, sha256: "9d75ddb24fb956659d4933b32fd842aefeca73fc41fccff4609f504dc0e0ea97" },
-	Section { name: "held_labels_i64le", bytes: 10_488, sha256: "f43912cfc48ea1d98d7c90719f4c5eb2ba780024578e4f90fe1db3b924e1bdcd" },
-	Section { name: "dev_parent_logits_f32le", bytes: 330_336, sha256: "a7b3c5700b227013c6f8a1b690a06c109abbdcd4e1b6cb97e3cfab37d2743e81" },
-	Section { name: "dev_selected_logits_f32le", bytes: 330_336, sha256: "7fc23db5794c6cb22a1bc48529f95664e6102543455bf42e46ae84af75c7316e" },
-	Section { name: "held_parent_logits_f32le", bytes: 377_568, sha256: "bdf063a0145994d06bab602c03c467a8587169170ec202c1b12a1758f920f518" },
-	Section { name: "held_selected_logits_f32le", bytes: 377_568, sha256: "c93831c54711a6e791d6e71a4698029eea3571b6daa27cb948a90a6ab6dc3383" },
+	Section {
+		name: "selected_head_256x96",
+		bytes: 98_304,
+		sha256: SELECTED_HEAD_SHA,
+	},
+	Section {
+		name: "original_W0_96x256",
+		bytes: 98_304,
+		sha256: "ce4f5c1d22af0c249530d38bba2fd6505e0a7f6b45bd415d7a7da8f7df350dc6",
+	},
+	Section {
+		name: "text_72x96",
+		bytes: 27_648,
+		sha256: "72d63872a00e4d0eaa16dd2d25660932078972f57f449595c99e4c69d1e4ec7b",
+	},
+	Section {
+		name: "dev_1147x96",
+		bytes: 440_448,
+		sha256: "94d10b3d53f853494c3d5af15361d2b823609005fcf6f6b48325745a8823a568",
+	},
+	Section {
+		name: "dev_labels_i64le",
+		bytes: 9_176,
+		sha256: "3b92c0f686c7f7b0ad2f6cce8ef830f6e01286c44c9ff064cddb84efedac68e0",
+	},
+	Section {
+		name: "held_1311x96",
+		bytes: 503_424,
+		sha256: "9d75ddb24fb956659d4933b32fd842aefeca73fc41fccff4609f504dc0e0ea97",
+	},
+	Section {
+		name: "held_labels_i64le",
+		bytes: 10_488,
+		sha256: "f43912cfc48ea1d98d7c90719f4c5eb2ba780024578e4f90fe1db3b924e1bdcd",
+	},
+	Section {
+		name: "dev_parent_logits_f32le",
+		bytes: 330_336,
+		sha256: "a7b3c5700b227013c6f8a1b690a06c109abbdcd4e1b6cb97e3cfab37d2743e81",
+	},
+	Section {
+		name: "dev_selected_logits_f32le",
+		bytes: 330_336,
+		sha256: "7fc23db5794c6cb22a1bc48529f95664e6102543455bf42e46ae84af75c7316e",
+	},
+	Section {
+		name: "held_parent_logits_f32le",
+		bytes: 377_568,
+		sha256: "bdf063a0145994d06bab602c03c467a8587169170ec202c1b12a1758f920f518",
+	},
+	Section {
+		name: "held_selected_logits_f32le",
+		bytes: 377_568,
+		sha256: "c93831c54711a6e791d6e71a4698029eea3571b6daa27cb948a90a6ab6dc3383",
+	},
 ];
 
 pub fn header() -> Result<Vec<u8>> {
@@ -67,7 +111,9 @@ pub fn header() -> Result<Vec<u8>> {
 			raw.push(u8::from_str_radix(&sha[i..i + 2], 16).map_err(|_| "source digest")?);
 		}
 	}
-	if raw.len() != HEADER_BYTES { return Err("source packet header extent".into()); }
+	if raw.len() != HEADER_BYTES {
+		return Err("source packet header extent".into());
+	}
 	Ok(raw)
 }
 
@@ -94,17 +140,33 @@ pub fn validate(raw: &[u8]) -> Result<Packet<'_>> {
 	let mut offset = HEADER_BYTES;
 	let mut sections = Vec::with_capacity(SECTIONS.len());
 	for expected in SECTIONS {
-		let end = offset.checked_add(expected.bytes).ok_or("section extent overflow")?;
+		let end = offset
+			.checked_add(expected.bytes)
+			.ok_or("section extent overflow")?;
 		let bytes = raw.get(offset..end).ok_or("missing fixed section")?;
 		if digest(bytes) != expected.sha256 {
-			return Err(format!("fixed head packet section differs: {}", expected.name));
+			return Err(format!(
+				"fixed head packet section differs: {}",
+				expected.name
+			));
 		}
 		sections.push(bytes);
 		offset = end;
 	}
-	if offset != raw.len() { return Err("fixed packet trailing bytes".into()); }
-	Ok(Packet { selected_head: sections[0], original_w0: sections[1], text: sections[2],
-		dev: sections[3], dev_labels: sections[4], held: sections[5], held_labels: sections[6],
-		dev_parent: sections[7], dev_selected: sections[8], held_parent: sections[9],
-		held_selected: sections[10] })
+	if offset != raw.len() {
+		return Err("fixed packet trailing bytes".into());
+	}
+	Ok(Packet {
+		selected_head: sections[0],
+		original_w0: sections[1],
+		text: sections[2],
+		dev: sections[3],
+		dev_labels: sections[4],
+		held: sections[5],
+		held_labels: sections[6],
+		dev_parent: sections[7],
+		dev_selected: sections[8],
+		held_parent: sections[9],
+		held_selected: sections[10],
+	})
 }

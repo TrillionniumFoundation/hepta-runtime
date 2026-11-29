@@ -105,10 +105,12 @@ impl Authority {
 	}
 	pub(in crate::mcp) fn authorize(&self, input: &Input) -> Result<()> {
 		ensure!(
-			!input.packet_path.is_empty() && input.packet_path.len() <= 4096
+			!input.packet_path.is_empty()
+				&& input.packet_path.len() <= 4096
 				&& !input.packet_path.contains('\0')
 				&& std::path::Path::new(&input.packet_path).is_absolute()
-				&& !std::path::Path::new(&input.packet_path).components()
+				&& !std::path::Path::new(&input.packet_path)
+					.components()
 					.any(|part| matches!(part, std::path::Component::ParentDir))
 				&& weight_config::valid_sha256(&input.packet_sha256)
 				&& input.maximum_update_l2_norm.is_finite()
@@ -134,7 +136,8 @@ async fn admit(params: &Params, owner: &str, credential_bound: bool) -> Result<A
 	);
 	let row = super::super::index::tensor(&directory, &saved, "out.1.weight").await?;
 	ensure!(
-		row["name"] == "out.1.weight" && row["dtype"] == "F32"
+		row["name"] == "out.1.weight"
+			&& row["dtype"] == "F32"
 			&& row["shape"] == json!(["256", "96"])
 			&& row["byte_length"].as_u64() == Some(98_304)
 			&& row["storage_length_verified"] == true,
