@@ -43,7 +43,9 @@ fn parse(input: &[u8]) -> Result<Vec<f64>, String> {
 
 fn execute() -> Result<(), Box<dyn std::error::Error>> {
 	let mut input = Vec::new();
-	io::stdin().take((12 + LIMIT * 8 + 1) as u64).read_to_end(&mut input)?;
+	io::stdin()
+		.take((12 + LIMIT * 8 + 1) as u64)
+		.read_to_end(&mut input)?;
 	let values = parse(&input).map_err(io::Error::other)?;
 	let mut output = Vec::with_capacity(12 + values.len() * 16);
 	output.extend_from_slice(OUTPUT_MAGIC);
