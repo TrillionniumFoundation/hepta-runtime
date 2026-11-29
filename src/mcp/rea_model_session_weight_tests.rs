@@ -846,16 +846,17 @@ fn typed_session_wire_has_no_caller_authority_or_paths() {
 }
 
 #[test]
-fn session_request_schema_preserves_all_seven_closed_object_branches() {
+fn session_request_schema_preserves_all_eight_closed_object_branches() {
 	let schema = serde_json::to_value(schemars::schema_for!(SessionWeightRequest)).unwrap();
 	assert_eq!(schema["type"], "object");
 	let branches = schema["anyOf"].as_array().expect("untagged alternatives");
-	assert_eq!(branches.len(), 7);
+	assert_eq!(branches.len(), 8);
 	for (branch, required) in branches.iter().zip([
 		vec!["operation", "parent_sha256", "readout", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
 		vec!["operation", "profile"],
@@ -879,6 +880,7 @@ fn session_request_schema_preserves_all_seven_closed_object_branches() {
 		"smallhcsn_centered_sender_drive_and_bias40_v1",
 		"smallhcsn_late_quote_min_mark4_task_route_v1",
 		"avtext_lookup_text_flow_fold19008_v1",
+		"renewal_fixed_gen_source_v1",
 		"shared_cosine_cremad96x256_capsule_v1",
 		"shared_cosine_cremad96x256_source_compiler_v1",
 		"shared_cosine_cremad96x256_checkpoint_roundtrip_v1",
@@ -911,6 +913,7 @@ fn session_request_schema_preserves_all_seven_closed_object_branches() {
 		"avtext_derived_prepare",
 		"avtext_derived_roundtrip",
 		"avtext_derived_recover",
+		"renewal_source_inspect",
 		"shared_cosine_prepare",
 		"shared_cosine_compiler_prepare",
 		"shared_cosine_compiler_execute",
@@ -925,7 +928,7 @@ fn session_request_schema_preserves_all_seven_closed_object_branches() {
 }
 
 #[test]
-fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
+fn session_request_wire_keeps_f32_and_all_seven_fixed_profiles_disjoint() {
 	let f32 = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"readout":{"weight_tensor":"w","weight_payload_sha256":"0".repeat(64),"bias_tensor":"b","bias_payload_sha256":"1".repeat(64),"outputs":2,"columns":2},
 		"operation":{"kind":"f32_recover","journal_id":"wgj1_test","expected_candidate_sha256":"2".repeat(64),"candidate_artifact_id":null}});
@@ -938,6 +941,9 @@ fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
 	let avtext = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"profile":"avtext_lookup_text_flow_fold19008_v1",
 		"operation":{"kind":"avtext_derived_recover","journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
+	let renewal = json!({"session_id":"rms1_test","capsule_sha256":"0".repeat(64),
+		"profile":"renewal_fixed_gen_source_v1",
+		"operation":{"kind":"renewal_source_inspect"}});
 	let shared = json!({"session_id":"rms1_test","capsule_sha256":"0".repeat(64),
 		"profile":"shared_cosine_cremad96x256_capsule_v1",
 		"operation":{"kind":"shared_cosine_prepare"}});
@@ -953,6 +959,7 @@ fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
 		(&hidden, "smallhcsn"),
 		(&late, "late_quote"),
 		(&avtext, "avtext_derived"),
+		(&renewal, "renewal_source"),
 		(&shared, "shared_cosine"),
 		(&compiler, "shared_cosine_compiler"),
 		(&checkpoint, "shared_cosine_checkpoint"),
@@ -965,6 +972,7 @@ fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
 				SessionWeightRequest::SmallHcsn(_) => "smallhcsn",
 				SessionWeightRequest::LateQuote(_) => "late_quote",
 				SessionWeightRequest::AvtextDerived(_) => "avtext_derived",
+				SessionWeightRequest::RenewalSource(_) => "renewal_source",
 				SessionWeightRequest::SharedCosine(_) => "shared_cosine",
 				SessionWeightRequest::SharedCosineCompiler(_) => "shared_cosine_compiler",
 				SessionWeightRequest::SharedCosineCheckpoint(_) => "shared_cosine_checkpoint",
@@ -1000,7 +1008,7 @@ fn session_request_wire_keeps_f32_and_all_six_fixed_profiles_disjoint() {
 			}
 		}
 	}
-	for profiled in [&hidden, &late, &avtext, &shared] {
+	for profiled in [&hidden, &late, &avtext, &renewal, &shared] {
 		let mut hybrid = f32.clone();
 		hybrid["profile"] = profiled["profile"].clone();
 		assert!(serde_json::from_value::<SessionWeightRequest>(hybrid).is_err());

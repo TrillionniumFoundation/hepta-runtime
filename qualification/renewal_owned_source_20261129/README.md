@@ -1,4 +1,4 @@
-# Owned original Renewal source inspection — unpublished qualification draft
+# Owned original Renewal source inspection — qualification draft
 
 Status: source written, not compiled or executed. No model or graph computation has been performed by this change.
 
@@ -16,4 +16,4 @@ Planned necessary qualification:
 - actual original positive source admission remains separate and has not run;
 - full Runtime compile/tests and later owner-bound graph/plan execution remain pending.
 
-This branch intentionally has no execution workflow yet. It preserves reviewable source while the higher-priority strict numerical discrepancy is diagnosed. The original numeric source files, root Cargo identity, generic request/edit limits, installed Runtime and all existing checkpoints are unchanged.
+A path-filtered source-only CI now compiles the actual Runtime and runs nine source controls plus two required closed-schema compatibility controls in separate processes. One uses the real in-memory MCP transport, retained session, distinct session owners and effect-owner fence. This is not an installed Runtime or release-stdio positive qualification, and no private original is uploaded or called. The original numeric source files, root Cargo identity, generic request/edit limits, installed Runtime and all existing checkpoints are unchanged.
