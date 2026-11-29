@@ -1,0 +1,51 @@
+name: GGN Independent Score Checker Pure Controls
+
+on:
+  push:
+    branches:
+      - research/ggn-independent-score-checker-20261129-cd3d
+    paths:
+      - qualification/ggn_independent_score_checker_20261129/**
+      - .github/workflows/ggn-independent-score-checker.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ggn-independent-score-checker-first-created-push
+  cancel-in-progress: false
+
+jobs:
+  eight-pure-controls:
+    if: >-
+      github.event_name == 'push' &&
+      github.event.created == true &&
+      github.run_attempt == 1 &&
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.ref == 'refs/heads/research/ggn-independent-score-checker-20261129-cd3d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout exact original event head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run the eight frozen pure controls once
+        env:
+          CONTROL_OUTPUT: ${{ runner.temp }}/ggn-score-checker-${{ github.run_id }}-${{ github.run_attempt }}
+        run: >-
+          python3 -I -S -B qualification/ggn_independent_score_checker_20261129/run_controls_ci.py
+          --checkout-root "$GITHUB_WORKSPACE"
+          --output "$CONTROL_OUTPUT"
+          --self-sha256 825caea4f7fe815e5fa06ac80469abd62719e05dd1c4b77e10282af88029f19b
+      - name: Preserve original raw evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ggn-independent-score-checker-eight-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ggn-score-checker-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 30

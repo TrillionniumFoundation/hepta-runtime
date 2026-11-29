@@ -1,0 +1,78 @@
+{
+  "schema": "hepta.avtext-head.independent-score-context-contract.v1",
+  "cli": [
+    "--context",
+    "ABSOLUTE_CONTEXT_JSON",
+    "--context-sha256",
+    "SHA256_OF_EXACT_CONTEXT_BYTES",
+    "--output",
+    "NEW_ABSOLUTE_OUTPUT_JSON"
+  ],
+  "context": {
+    "schema": "hepta.avtext-head.independent-score-context.v1",
+    "key": "UNIQUE_FIXED_DRIVER_KEY",
+    "checker_source_sha256": "FINAL_CHECKER_SOURCE_SHA256",
+    "external_context_origin": "original_prepare_rpc_and_intent_seal_plus_complete_file_census_v1",
+    "source_identity": {
+      "runtime_source_commit": "FINAL40HEX",
+      "frozen_driver_plan_sha256": "EXTERNAL_FROZEN_DRIVER_PLAN_SHA256",
+      "transaction_implementation_sha256": "FULL_COMPILED_TRANSACTION_SOURCE_CONCAT_SHA256",
+      "evaluator_source_sha256": "08d4502f0c9f54506948418922158eb56f5223d7350ad96fdb8d82c0b049b4e0",
+      "running_executable_sha256": "ACTUAL_ORIGINAL_EXECUTABLE_SHA256",
+      "candidate_artifact_sha256": "COMPLETE_SELECTED_MODEL_SHA256_FROM_PREPARE"
+    },
+    "packet": {
+      "path": "ABSOLUTE_ORIGINAL_PACKET",
+      "bytes": 2604032,
+      "sha256": "e3dc9f1e48135e560c1774fcd05c01a81b68cc3b20705867c2605a75fbc47b72"
+    },
+    "expected_unique_phase_count": "INTEGER_1_TO_9",
+    "required_complete_intents": [
+      "NAME_WITH_EXPECTED_PARENT_CANDIDATE_RESTORED"
+    ],
+    "intents": [
+      {
+        "name": "complete",
+        "journal_id": "EXTERNAL_ORIGINAL_JOURNAL",
+        "plan_sha256": "EXTERNAL_ORIGINAL_PREPARE_PLAN",
+        "attempt_sha256": "EXTERNAL_ORIGINAL_SEAL_ATTEMPT",
+        "intent_file": {
+          "path": "JOURNAL_DIRECTORY/avhead-intent.json",
+          "bytes": "EXACT_INTEGER_AT_MOST_524288",
+          "sha256": "FULL_RAW_FILE_SHA256"
+        },
+        "intent_seal_file": {
+          "path": "JOURNAL_DIRECTORY/avhead-intent-seal.json",
+          "bytes": "EXACT_INTEGER_AT_MOST_4096",
+          "sha256": "FULL_RAW_FILE_SHA256"
+        },
+        "phases": [
+          {
+            "phase": "parent",
+            "result_file": {
+              "path": "SAME_JOURNAL_DIRECTORY/avhead-parent-result.json",
+              "bytes": "EXACT_INTEGER_AT_MOST_16384",
+              "sha256": "FULL_RAW_FILE_SHA256"
+            },
+            "score_file": {
+              "path": "SAME_JOURNAL_DIRECTORY/avhead-parent-scores.bin",
+              "bytes": 707904,
+              "sha256": "FULL_RAW_FILE_SHA256"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "Exact object keys; all counts exact int, not bool/float. Max4 distinct intents, max9 distinct phase files; one role per intent in parent/candidate/restored order.",
+    "All descriptors absolute canonical nonsymlink paths, regular same-owner single-link files, stable same-descriptor stats/full raw SHA; phase files in their own original journal directory.",
+    "Driver supplies expected source/exe/candidate/plan/attempt from original prepared source binding and intent seal; phase observations cannot define expected identity.",
+    "Checker verifies original intent plan source/exe/functions against these external pins; seal and phase journal/plan/attempt equal the same external intent values. It does not recompute Rust typed-struct canonical SHA from Python JSON.",
+    "All11 packet section SHA checks precede any numeric decode. Only4 old score arrays + actual retained score files decoded; no weight, feature or label payload decoding.",
+    "All176976 values and2458 first-index argmax per phase; originalF32 scalar constants taken from original SELECTION_SEALED/RESULT, crosschecked againstRuntime source, not recomputed CE.",
+    "Same-intent parent/restored score bytes must be identical when both exist. Original4quality gates plus DEV integer loss<=10 only for complete same-intent triples. Required complete intent names must exist and be complete.",
+    "No model/projection/gradient, no executable launch, no original controls rerun. Runtime transaction custody/owner/clock/crash correctness still independently driver-bound."
+  ],
+  "state": "SOURCE_CONTRACT_ONLY_NOT_EXECUTED"
+}
