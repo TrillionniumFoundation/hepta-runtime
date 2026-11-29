@@ -69,7 +69,7 @@ fn stop(child: &mut Child, pin: Option<&File>) {
 // This is bounded independently of the three-source method. No owner/fence is leaked
 // after terminal proof; a full/poisoned tombstone store instead retains the active owner.
 static TERMINAL_HANDLES: OnceLock<Mutex<Vec<Child>>> = OnceLock::new();
-fn retain_terminal(mut child: Child) -> std::result::Result<(), Child> {
+fn retain_terminal(mut child: Child) -> Option<Child> {
 	drop(child.stdin.take());
 	drop(child.stdout.take());
 	drop(child.stderr.take());
@@ -77,13 +77,13 @@ fn retain_terminal(mut child: Child) -> std::result::Result<(), Child> {
 		.get_or_init(|| Mutex::new(Vec::new()))
 		.lock()
 	else {
-		return Err(child);
+		return Some(child);
 	};
 	if handles.len() >= 64 {
-		return Err(child);
+		return Some(child);
 	}
 	handles.push(child);
-	Ok(())
+	None
 }
 
 pub(super) async fn finish(child: Child, pin: Option<File>) {
@@ -117,8 +117,8 @@ async fn finish_with<W, O, F>(
 				let echild = error.raw_os_error() == Some(libc::ECHILD);
 				if observed.is_some_and(|(ended, reaped)| reaped || (echild && ended)) {
 					match retain_terminal(child) {
-						Ok(()) => return,
-						Err(retained) => child = retained,
+						None => return,
+						Some(retained) => child = retained,
 					}
 				}
 				if error.kind() == std::io::ErrorKind::Interrupted && interruptions < 3 {
