@@ -1,0 +1,305 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Original UniqueJson behavior: duplicate check after the entire value;
+# RawValue magic is an ordinary key. Each object's keys use an AVL index.
+# Existing 96-byte nodes retain all semantic/link/allocation fields.
+# Object +56 is the index root; member +80 packs height and left, +88 right.
+# Decoder-only scratch 4608..6656 does not overlap its 128 JSON stack frames.
+
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 64 or length(o) < 128 or length(w) < ARENA:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 8) < 1 or load(s, 8) > 5 or load(s, 48) != 0 or load(s, 56) != 0:
+        return INVALID
+    op = load(s, 8)
+    sequence = load(s, 16)
+    offset = load(s, 24)
+    count = load(s, 32)
+    argument = load(s, 40)
+    if op == 1:
+        if length(s) != 64 or sequence != 1 or offset != 0 or argument != 0 or count == 0 or count > MAX_REPLY or load(w, 0) != 0:
+            return INVALID
+        clear(w, 0, ARENA)
+        put(w, 0, STATE)
+        put(w, 8, sequence)
+        put(w, 64, 1)
+        put(w, 272, count)
+        put(w, 312, ARENA)
+        put(w, 456, count)
+        return publish(o, w)
+    if load(w, 0) != STATE or sequence != load(w, 8) + 1 or sequence == 0 or offset != load(w, 448):
+        return INVALID
+    if load(w, 312) < ARENA or load(w, 312) > length(w) or load(w, 64) == 0 or load(w, 64) > 128:
+        return INVALID
+    if load(w, 24) > load(w, 32) or load(w, 32) > CHUNK or load(w, 448) > load(w, 456):
+        return INVALID
+    phase = load(w, 40)
+    if phase == 3 or phase == 4:
+        return INVALID
+    reserve = load(w, 32) - load(w, 24)
+    if op == 2:
+        if phase != 0 or load(w, 416) != 0 or reserve != 0 or load(w, 264) != 0:
+            return INVALID
+        if count == 0 or count > CHUNK or argument != 0 or length(s) - 64 != count or count > load(w, 456) - load(w, 448):
+            return INVALID
+        reserve = count
+    else:
+        if op == 4:
+            if phase != 1 or load(w, 240) != 1 or count > 1:
+                return INVALID
+            if count == 0:
+                if length(s) != 64 or argument > 255:
+                    return INVALID
+            else:
+                if argument == 0 or argument > 32 or length(s) - 64 != argument:
+                    return INVALID
+        else:
+            if phase != 0 or length(s) != 64 or count != 0 or argument != 0:
+                return INVALID
+            if op == 3:
+                if load(w, 416) != 0 or reserve != 0 or load(w, 264) != 0:
+                    return INVALID
+            else:
+                if op != 5 or (reserve == 0 and load(w, 416) == 0):
+                    return INVALID
+                if reserve == 0:
+                    if load(w, 408) > load(w, 400) or load(w, 392) > load(w, 312) or load(w, 400) > load(w, 312) - load(w, 392):
+                        return INVALID
+                    reserve = load(w, 400) - load(w, 408)
+                    if reserve > CHUNK:
+                        reserve = CHUNK
+    needed = load(w, 312) + reserve * 104 + ARENA + 256
+    if needed < load(w, 312):
+        return INVALID
+    if needed > length(w):
+        return grow(o, w, needed)
+    put(w, 8, sequence)
+    if op == 4:
+        put(w, 40, 0)
+        put(w, 240, 0)
+        if count == 0:
+            code = 13
+            if argument != 0:
+                code = argument
+            fail(w, code, position(w))
+        else:
+            if raw_value(w) == 1:
+                fail(w, 105, position(w))
+            else:
+                node = load(w, 344)
+                align_used(w)
+                at = load(w, 312)
+                copy_range(w, s, at, 64, argument)
+                put(w, 312, at + argument)
+                put(w, node + 56, at)
+                put(w, node + 64, argument)
+                align_used(w)
+                value_done(w)
+        return drive(o, w)
+    if op == 2:
+        copy_range(w, s, DATA, 64, count)
+        put(w, 16, load(w, 16) + count)
+        put(w, 448, load(w, 448) + count)
+        put(w, 24, 0)
+        put(w, 32, count)
+    else:
+        if op == 3:
+            put(w, 264, 1)
+        else:
+            if load(w, 24) == load(w, 32):
+                left = load(w, 400) - load(w, 408)
+                if left == 0:
+                    put(w, 264, 1)
+                else:
+                    if left > CHUNK:
+                        left = CHUNK
+                    copy_range(w, w, DATA, load(w, 392) + load(w, 408), left)
+                    put(w, 408, load(w, 408) + left)
+                    put(w, 16, load(w, 16) + left)
+                    put(w, 24, 0)
+                    put(w, 32, left)
+    return drive(o, w)
+
+
+def publish(o:mutbuf, w:mutbuf) -> u32:
+    status = 0
+    phase = load(w, 40)
+    if phase == 1:
+        status = 3
+    else:
+        if phase == 3:
+            status = 2
+        else:
+            if phase == 4:
+                status = 1
+            else:
+                if load(w, 24) < load(w, 32) or load(w, 416) != 0:
+                    status = 4
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, load(w, 48))
+    put(o, 24, load(w, 56))
+    put(o, 32, load(w, 16))
+    put(o, 40, load(w, 240))
+    put(o, 48, load(w, 368))
+    put(o, 56, load(w, 376))
+    if phase == 3 and load(w, 48) == 106:
+        put(o, 48, load(w, 464))
+        put(o, 56, load(w, 472))
+    put(o, 64, 0)
+    put(o, 72, load(w, 336))
+    put(o, 80, load(w, 312))
+    put(o, 88, load(w, 416))
+    put(o, 96, load(w, 448))
+    put(o, 104, phase)
+    put(o, 112, load(w, 8))
+    put(o, 120, 1)
+    return 128
+
+def raw_value(w:mutbuf) -> u64:
+    return 0
+
+def key_scalar(w:mutbuf, scalar:u64) -> u64:
+    return 0
+
+def value_done(w:mutbuf) -> u64:
+    frame = top(w)
+    kind = load(w, frame)
+    stage = 1
+    if kind == 2:
+        auxiliary = EXTRA + (load(w, 64) - 1) * 32
+        parent = load(w, auxiliary)
+        if du_node_ok(w, parent) == 0 or load(w, parent) != 6:
+            return fail(w, 107, position(w))
+        node = load(w, parent + 32)
+        if du_insert(w, parent, node) == 0:
+            return 0
+        stage = 3
+    put(w, frame + 8, stage)
+    put(w, 72, 0)
+    return 0
+
+def du_node_ok(w:mutbuf, node:u64) -> u64:
+    used = load(w, 312)
+    return choose(node >= ARENA and node <= used and used - node >= NODE and node < 72057594037927936 and (node & 7) == 0, 1, 0)
+
+def du_left(w:mutbuf, node:u64) -> u64:
+    return load(w, node + 80) & 72057594037927935
+
+def du_height(w:mutbuf, node:u64) -> u64:
+    if node == 0:
+        return 0
+    return load(w, node + 80) >> 56
+
+def du_set_left(w:mutbuf, node:u64, child:u64) -> u64:
+    put(w, node + 80, (load(w, node + 80) & 18374686479671623680) | child)
+    return 0
+
+def du_update(w:mutbuf, node:u64) -> u64:
+    left = du_height(w, du_left(w, node))
+    right = du_height(w, load(w, node + 88))
+    height = choose(left > right, left, right) + 1
+    put(w, node + 80, du_left(w, node) | (height << 56))
+    return 0
+
+def du_rotate_right(w:mutbuf, node:u64) -> u64:
+    left = du_left(w, node)
+    middle = load(w, left + 88)
+    du_set_left(w, node, middle)
+    put(w, left + 88, node)
+    du_update(w, node)
+    du_update(w, left)
+    return left
+
+def du_rotate_left(w:mutbuf, node:u64) -> u64:
+    right = load(w, node + 88)
+    middle = du_left(w, right)
+    put(w, node + 88, middle)
+    du_set_left(w, right, node)
+    du_update(w, node)
+    du_update(w, right)
+    return right
+
+def du_balance(w:mutbuf, node:u64) -> u64:
+    du_update(w, node)
+    left = du_left(w, node)
+    right = load(w, node + 88)
+    lh = du_height(w, left)
+    rh = du_height(w, right)
+    if lh > rh + 1:
+        if du_height(w, du_left(w, left)) < du_height(w, load(w, left + 88)):
+            du_set_left(w, node, du_rotate_left(w, left))
+        return du_rotate_right(w, node)
+    if rh > lh + 1:
+        if du_height(w, load(w, right + 88)) < du_height(w, du_left(w, right)):
+            put(w, node + 88, du_rotate_right(w, right))
+        return du_rotate_left(w, node)
+    return node
+
+def du_compare(w:mutbuf, left:u64, right:u64) -> u64:
+    at = load(w, left + 40)
+    size = load(w, left + 48)
+    bt = load(w, right + 40)
+    bn = load(w, right + 48)
+    used = load(w, 312)
+    if at > used or size > used - at or bt > used or bn > used - bt:
+        fail(w, 107, position(w))
+        return 3
+    pos = 0
+    while pos < size and pos < bn:
+        a = byte(w, at + pos)
+        b = byte(w, bt + pos)
+        if a < b:
+            return 1
+        if a > b:
+            return 2
+        pos = pos + 1
+    if size < bn:
+        return 1
+    if size > bn:
+        return 2
+    return 0
+
+def du_insert(w:mutbuf, parent:u64, node:u64) -> u64:
+    if du_node_ok(w, node) == 0:
+        return fail(w, 107, position(w))
+    root = load(w, parent + 56)
+    if root == 0:
+        put(w, node + 80, 72057594037927936)
+        put(w, node + 88, 0)
+        put(w, parent + 56, node)
+        return 1
+    cursor = root
+    count = 0
+    while cursor != 0:
+        if du_node_ok(w, cursor) == 0 or count >= 128:
+            return fail(w, 107, position(w))
+        order = du_compare(w, node, cursor)
+        if order == 3:
+            return 0
+        if order == 0:
+            put(w, 464, load(w, node + 40))
+            put(w, 472, load(w, node + 48))
+            return fail(w, 106, position(w))
+        put(w, 4608 + count * 16, cursor)
+        put(w, 4616 + count * 16, order)
+        count = count + 1
+        if order == 1:
+            cursor = du_left(w, cursor)
+        else:
+            cursor = load(w, cursor + 88)
+    put(w, node + 80, 72057594037927936)
+    put(w, node + 88, 0)
+    branch = node
+    while count != 0:
+        count = count - 1
+        ancestor = load(w, 4608 + count * 16)
+        order = load(w, 4616 + count * 16)
+        if order == 1:
+            du_set_left(w, ancestor, branch)
+        else:
+            put(w, ancestor + 88, branch)
+        branch = du_balance(w, ancestor)
+    put(w, parent + 56, branch)
+    return 1
