@@ -1,0 +1,37 @@
+name: Fixed GGN canonical mapping preparation
+on:
+  push:
+    branches: ['research/wsp-avtext-head-map-20261129-cd3d']
+    paths:
+      - 'qualification/avtext_head_mapping_prepare_20261129/prepare_mapping.py'
+      - '.github/workflows/avtext-head-mapping-prepare.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ggn-mapping-prepare-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event.created == true && github.run_attempt == 1 && github.ref == 'refs/heads/research/wsp-avtext-head-map-20261129-cd3d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the exact preparation source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          ref: ${{ github.sha }}
+      - name: Assemble the actual source projection and run canonical CLI
+        env:
+          EXPECTED_PREPARATION_COMMIT: ${{ github.sha }}
+          PREPARATION_OUTPUT: ${{ runner.temp }}/ggn-mapping-preparation-v1
+        run: python3 -I -B qualification/avtext_head_mapping_prepare_20261129/prepare_mapping.py --expected-preparation-commit "$EXPECTED_PREPARATION_COMMIT" --output "$PREPARATION_OUTPUT"
+      - name: Retain normal CLI output, complete diff and generated files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ggn-mapping-preparation-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ggn-mapping-preparation-v1/
+          retention-days: 7
+          if-no-files-found: error
