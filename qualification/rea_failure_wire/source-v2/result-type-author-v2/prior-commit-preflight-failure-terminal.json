@@ -1,0 +1,39 @@
+{
+  "commands": [
+    {
+      "args": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "label": "head-before",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "08a9eeec173a470cbc8ac1bd1a62d3a80e8bbc736ea33bd7b19bad2470457292"
+    },
+    {
+      "args": [
+        "diff",
+        "--cached",
+        "--name-only"
+      ],
+      "exit": 0,
+      "label": "index-before",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "diff",
+        "--name-only"
+      ],
+      "exit": 0,
+      "label": "tracked-before",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b0bdc27e6351097c6e81a0eaea990397c450f4b63955824d9ee66133effb0ce9"
+    }
+  ],
+  "elapsed": 0.10980074992403388,
+  "head": null,
+  "state": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/Users/qianqi/work/hia-runtime-durable-requests-20261128-2ac5/commit-rea-failure-wire-result-type-v1.py\", line 30, in <module>\n    raw=source.read_bytes();assert source.lstat()==info\n                                   ^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}
