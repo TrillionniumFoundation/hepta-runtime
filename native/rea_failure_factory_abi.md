@@ -1,7 +1,7 @@
 # Pure Failure factories: HREFCQ01 / HREFCR01
 
-Status: source author candidate only. Native, public, and whole-runtime qualification are false.
-The independent completed Failure::wire formatter is a separate component; its proof does not qualify these constructors.
+Status: the independent pure factories are native-qualified by 443 original requests, 457 observations, 96 controls and the complete mandatory 19,707-frame readback. Public routing, whole Runtime and a complete NativeBuild remain false. Full evidence is in qualification/rea_failure_factory/native-v1.
+The separately qualified Failure::wire formatter was actually exercised with the generated values; its historical proof and failures remain unchanged.
 
 This component implements the complete original rea_contract::Failure::output, Failure::cancelled, their partial method, and rea_elf_notes::parser_failure.
 It produces the original Failure.0 JSON value, not an MCP response. Its bytes must be decoded by the actual owned Value decoder and then passed to the independently bound Failure::wire component.
@@ -79,4 +79,4 @@ The original max_entries u32 domain is preserved even when this helper is exerci
 
 Optional partial observation is attached to the generated details as the original Value, including null, scalar, array, unknown object members, nested RawValue aliases, and exact Number tokens. Existing details are retained.
 Every fixed message and helper source is captured whole under authoring/rea_failure_factory_v1/originals. Seventeen reused pointer/span/JSON-escaping helper function texts are byte-identical to the existing captured formatter source.
-Original Rust expected outputs, full frame/sequence/growth/output/UTF-8/partial lifecycle controls, and native execution remain pending.
+The complete actual original Rust outputs, 457 native observations, 96 frame/sequence/growth/output/UTF-8/partial controls, two independent pinned B3 constructions, and mandatory complete readback have passed. Full original source, registry/cache, target and all failed preparations are retained in qualification/rea_failure_factory/native-v1. Historical source-only composition and intermediate receipts retain their original false or pending flags.
