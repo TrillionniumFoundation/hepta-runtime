@@ -1,0 +1,218 @@
+{
+  "process": {
+    "automatic_retry": false,
+    "child_cpu_seconds": 0.8974350000000002,
+    "completed": true,
+    "returncode": 0,
+    "timeout": false,
+    "wall_seconds": 0.9195822399999969
+  },
+  "result": {
+    "completed_cost": {
+      "analytic_gradients": 2,
+      "dev_score_contexts": 9,
+      "eigh": 1,
+      "encoder_forwards": 0,
+      "exact_jvps": 16,
+      "held_score_contexts": 0,
+      "optimizer_updates": 0,
+      "svd": 2,
+      "train_score_contexts": 3
+    },
+    "errors": {
+      "gradient_relative_l2": 4.288242286219754e-15,
+      "native_basis_max_orthogonality_error": 2.4424906541753444e-15,
+      "native_dev_metric_max_abs": 3.9968028886505635e-15,
+      "native_dev_score_max_abs": 2.1316282072803006e-14,
+      "rank16_projector_frobenius": 0,
+      "raw_delta_relative_l2": 1.3432415639531586e-13,
+      "recomputed_v4_argmax_equal": true,
+      "recomputed_v4_choice_equal": true,
+      "recomputed_v4_f32_bytes_equal": true,
+      "recomputed_v4_selected_dev_score_max_abs": 2.1316282072803006e-14,
+      "represented_norm_abs": 5.684341886080802e-14
+    },
+    "held_loaded": false,
+    "native_selected_sha256": "37d9241390593989649c51b7e2ee69c0ac3e3755fa0fd43d8a33a349b9d9c6fc",
+    "numerical_pass": true,
+    "production_promotion": false,
+    "reference_compile_seconds": 0.5238405139999998,
+    "reference_math": {
+      "analytic_head_gradients": 1,
+      "analytic_jvps": 16,
+      "complementarity": -2.3801054451338114e-17,
+      "extra_hard_kl_constraint": false,
+      "finite_training_probes": 0,
+      "gradient_energy_retained": 0.9998155988551201,
+      "gradient_jvp_relative_error": 7.787771161907396e-15,
+      "local_hessian_eigenvalues": [
+        0.0033701521282735406,
+        0.004563002394331031,
+        0.006609135847323508,
+        0.015151112777953637,
+        0.027991300877037065,
+        0.033983274067790434,
+        0.0362981680183402,
+        0.06364906373019881,
+        0.06760212768076028,
+        0.12746714622145947,
+        0.15052110486833736,
+        0.2971648117614894,
+        0.5717088352026211,
+        0.595513190711935,
+        1.0237645026152071,
+        2.2180984909464385
+      ],
+      "method_class": "one gradient and exact-JVP local objective compilation; derivative-assisted",
+      "norm": 1.8760002498665633,
+      "objective": "target CE + 1.0 old KL + .001 weight delta squared",
+      "optimizer_updates": 0,
+      "predicted_retained_kl": 0.06741551348543762,
+      "predicted_source_objective_delta": -0.20362682230795776,
+      "predicted_target_nll_delta": -0.2745617127308948,
+      "radius": 1.8760002498665647,
+      "radius_multiplier": 0.004872291816275964,
+      "stationarity_max_abs": 8.335346302068558e-16
+    },
+    "reference_rounding": [
+      {
+        "exact_radius_pass": true,
+        "inward_corrections": 0,
+        "represented_scale": 0.25,
+        "requested_scale": 0.25
+      },
+      {
+        "exact_radius_pass": true,
+        "inward_corrections": 0,
+        "represented_scale": 0.5,
+        "requested_scale": 0.5
+      },
+      {
+        "exact_radius_pass": true,
+        "inward_corrections": 0,
+        "represented_scale": 1,
+        "requested_scale": 1
+      }
+    ],
+    "reference_selected_sha256": "37d9241390593989649c51b7e2ee69c0ac3e3755fa0fd43d8a33a349b9d9c6fc",
+    "reference_selection": {
+      "candidates": [
+        {
+          "metrics": {
+            "all": {
+              "n": 1147,
+              "nll": 2.8797268816156127,
+              "top1": 0.22406277244986922
+            },
+            "new": {
+              "n": 643,
+              "nll": 2.907325240631422,
+              "top1": 0.2161741835147745
+            },
+            "old": {
+              "n": 504,
+              "nll": 2.84451707041092,
+              "top1": 0.23412698412698413
+            }
+          },
+          "name": "keep",
+          "norm": 0,
+          "quality_pass": false,
+          "retention_pass": true
+        },
+        {
+          "metrics": {
+            "all": {
+              "n": 1147,
+              "nll": 2.823337473745268,
+              "top1": 0.22842197035745423
+            },
+            "new": {
+              "n": 643,
+              "nll": 2.8110424216835894,
+              "top1": 0.23483670295489892
+            },
+            "old": {
+              "n": 504,
+              "nll": 2.8390234231017337,
+              "top1": 0.22023809523809523
+            }
+          },
+          "name": "scale0.25",
+          "norm": 0.4690000645582885,
+          "quality_pass": false,
+          "retention_pass": true
+        },
+        {
+          "metrics": {
+            "all": {
+              "n": 1147,
+              "nll": 2.7769666820136134,
+              "top1": 0.23801220575414123
+            },
+            "new": {
+              "n": 643,
+              "nll": 2.726870895363004,
+              "top1": 0.25505443234836706
+            },
+            "old": {
+              "n": 504,
+              "nll": 2.840878568553974,
+              "top1": 0.21626984126984128
+            }
+          },
+          "name": "scale0.5",
+          "norm": 0.938000125314904,
+          "quality_pass": true,
+          "retention_pass": true
+        },
+        {
+          "metrics": {
+            "all": {
+              "n": 1147,
+              "nll": 2.7162413392921163,
+              "top1": 0.25021795989537926
+            },
+            "new": {
+              "n": 643,
+              "nll": 2.59928906051635,
+              "top1": 0.27682737169517885
+            },
+            "old": {
+              "n": 504,
+              "nll": 2.8654483140000875,
+              "top1": 0.21626984126984128
+            }
+          },
+          "name": "scale1",
+          "norm": 1.8760002488185126,
+          "quality_pass": true,
+          "retention_pass": true
+        }
+      ],
+      "index": 3,
+      "name": "scale1",
+      "parent": {
+        "all": {
+          "n": 1147,
+          "nll": 2.8797268816156127,
+          "top1": 0.22406277244986922
+        },
+        "new": {
+          "n": 643,
+          "nll": 2.907325240631422,
+          "top1": 0.2161741835147745
+        },
+        "old": {
+          "n": 504,
+          "nll": 2.84451707041092,
+          "top1": 0.23412698412698413
+        }
+      }
+    },
+    "reference_selection_seconds": 0.0696154689999986,
+    "scope": "New frozen-source Python V4 execution, not recovered historical V4 raw evidence",
+    "seed": 311
+  },
+  "seed": 311
+}
