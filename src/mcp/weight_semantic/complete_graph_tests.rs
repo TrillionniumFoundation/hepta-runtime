@@ -292,14 +292,31 @@ fn fixed_pairwise49_has_known_dyadic_word_and_zero_identity() {
 	products[0] = 1.;
 	// Five tiny additions in lane zero round away, the other 43 are combined.
 	assert_eq!(
-		sum49(&products).to_bits(),
+		sum_fixed(&products).to_bits(),
 		(1. + 11. * 2.0_f64.powi(-52)).to_bits()
 	);
 	assert_ne!(
-		sum49(&products).to_bits(),
+		sum_fixed(&products).to_bits(),
 		products.iter().fold(0., |a, b| a + b).to_bits()
 	);
-	assert_eq!(sum49(&[-0.; 49]).to_bits(), 0.0_f64.to_bits());
+	assert_eq!(sum_fixed(&[-0.; 49]).to_bits(), 0.0_f64.to_bits());
+}
+
+#[test]
+fn fixed_pairwise85_has_known_dyadic_word_and_zero_identity() {
+	let mut products = [2.0_f64.powi(-54); 85];
+	products[0] = 1.;
+	// Nine tiny additions in lane zero disappear. The five tail additions
+	// round individually, after the eight-lane tree has produced seventeen ulps.
+	assert_eq!(
+		sum_fixed(&products).to_bits(),
+		(1. + 17. * 2.0_f64.powi(-52)).to_bits()
+	);
+	assert_ne!(
+		sum_fixed(&products).to_bits(),
+		products.iter().fold(0., |a, b| a + b).to_bits()
+	);
+	assert_eq!(sum_fixed(&[-0.; 85]).to_bits(), 0.0_f64.to_bits());
 }
 
 #[test]

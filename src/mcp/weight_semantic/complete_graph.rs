@@ -22,7 +22,7 @@
 //! participates. Hashes bind bytes but do not authenticate an external owner.
 
 use super::{
-	digest_ok, dot, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
+	digest_ok, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
 	Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
 };
 use anyhow::{ensure, Context, Result};
@@ -36,7 +36,8 @@ pub const MAX_GRAPH_NODES: usize = 8192;
 const MAX_GRAPH_BYTES: usize = 16 * 1024 * 1024;
 const SCORE_ARITHMETIC: &str =
 	"separate-f64-products-fixed-numpy-2.3.5-pairwise49-then-clipped-sigmoid";
-const ENCODER_ARITHMETIC: &str = "existing-native-mass-bank-left-fold85-plus-bias-and-host-tanh";
+const ENCODER_ARITHMETIC: &str =
+	"native-mass-bank-separate-products-numpy-2.3.5-pairwise85-plus-bias-host-tanh";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -163,20 +164,25 @@ fn state_bits(state: &State) -> Vec<u8> {
 	bytes
 }
 
-// The <128 contiguous DOUBLE reduction in NumPy v2.3.5 loops_utils.h.src.
-// Forty-nine separate products include the bias word; no BLAS or mul_add.
-fn sum49(products: &[f64; 49]) -> f64 {
+// The <=128 contiguous DOUBLE reduction in NumPy v2.3.5 loops_utils.h.src.
+// Used only for 85 input products and 49 head products; no BLAS or mul_add.
+fn sum_fixed<const N: usize>(products: &[f64; N]) -> f64 {
+	debug_assert!((8..=128).contains(&N));
+	let bulk = N - N % 8;
 	let mut lanes = [0.; 8];
 	lanes.copy_from_slice(&products[..8]);
-	for chunk in products[8..48].chunks_exact(8) {
+	for chunk in products[8..bulk].chunks_exact(8) {
 		for (sum, value) in lanes.iter_mut().zip(chunk) {
 			*sum += value;
 		}
 	}
+	let mut result = ((lanes[0] + lanes[1]) + (lanes[2] + lanes[3]))
+		+ ((lanes[4] + lanes[5]) + (lanes[6] + lanes[7]));
+	for value in &products[bulk..] {
+		result += value;
+	}
 	// np.sum starts its add-reduction at +0, including for all -0 products.
-	0. + ((((lanes[0] + lanes[1]) + (lanes[2] + lanes[3]))
-		+ ((lanes[4] + lanes[5]) + (lanes[6] + lanes[7])))
-		+ products[48])
+	0. + result
 }
 
 fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
@@ -195,7 +201,10 @@ fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
 		.w1
 		.iter()
 		.zip(&network.b1)
-		.map(|(weights, bias)| (dot(weights, &input) + bias).tanh())
+		.map(|(weights, bias)| {
+			let products: [f64; 85] = std::array::from_fn(|i| weights[i] * input[i]);
+			(sum_fixed(&products) + bias).tanh()
+		})
 		.collect();
 	hidden.push(1.);
 	let mut output = [0.; 4];
@@ -209,7 +218,7 @@ fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
 			};
 			*value = weight * hidden[i];
 		}
-		*result = sum49(&products);
+		*result = sum_fixed(&products);
 	}
 	ensure!(
 		hidden.len() == 49 && hidden.iter().chain(&output).all(|x| x.is_finite()),
@@ -351,6 +360,7 @@ fn generate_with_cap(
 		let index = nodes.len();
 		let state = states[index].clone();
 		let mask = legal(&engine.public, &state);
+		ensure!(mask[0] && mask[4] && mask[5], "fixed terminal legality contract");
 		let (hidden, scores) = readout(&mut engine, &state)?;
 		work.hidden_forwards += 1;
 		work.head_forwards += 1;

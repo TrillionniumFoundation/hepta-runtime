@@ -65,7 +65,7 @@ def run():
     controls = [json.loads(line.split("COMPLETE_GRAPH_CONTROL ", 1)[1])
         for line in text.splitlines() if "COMPLETE_GRAPH_CONTROL " in line]
     record = dict(source=build["source"], exit_code=child.returncode,
-        all_pass=not timed_out and child.returncode == 0 and "10 passed; 0 failed" in text,
+        all_pass=not timed_out and child.returncode == 0 and "11 passed; 0 failed" in text,
         synthetic_successful_graphs=controls,
         declared_partial_graph_control="one first-node readout followed by state-cap refusal",
         complete_work_counts_unknown_on_failure=timed_out or child.returncode != 0,

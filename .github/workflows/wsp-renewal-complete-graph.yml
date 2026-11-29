@@ -43,7 +43,7 @@ jobs:
         run: |
           cargo test --locked --release --manifest-path qualification/weight_trace_runtime_20261128/Cargo.toml --test complete_graph --no-run
           cargo clippy --locked --manifest-path qualification/weight_trace_runtime_20261128/Cargo.toml --test complete_graph -- -D warnings
-      - name: Ten public synthetic controls
+      - name: Eleven public synthetic controls
         run: python3 qualification/renewal_complete_graph_20261129/run_controls.py run
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

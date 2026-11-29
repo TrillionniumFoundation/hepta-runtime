@@ -18,7 +18,9 @@ model-write authority and production adoption to false.
 
 ## State and transition contract
 
-The enumeration uses deterministic breadth-first order. A state key includes
+The original Python GEN builder already keys canonical full states. This native
+constructor aligns with that full-state requirement; it is not a newly found
+GEN-state defect. The enumeration uses deterministic breadth-first order. A state key includes
 all original fields: tick, budget, pending source/due ticks, broken flag, last
 symbol and reliability, the full observation history and each reliability
 word, elapsed-time bits, charge bits, terminal and submitted fields. It never
@@ -29,7 +31,9 @@ For each legal continuation, the constructor derives all failure/success
 outcomes from the checkpoint transition/emission law and public schedule.
 Negative/nonfinite probabilities and normalization errors above 2e-11 refuse
 the complete request. It retains every strictly positive represented edge;
-zero represented probabilities are counted and omitted. Each successor is
+zero represented probabilities are counted and omitted. The original Python
+graph may retain zero-edge states and has a different order; future parity must
+map complete state words, never equate row indices. Each successor is
 one boundary later, and each edge records its actual represented charge
 increment. This completeness claim concerns the admitted binary64 program,
 not real-valued transition probabilities that might underflow.
@@ -44,8 +48,10 @@ The existing `teacher_posterior` helper supplies only law integration;
 
 ## Readout arithmetic and evidence boundaries
 
-H49 is generated from the original native mass/bank encoder, 85 separate
-products with a left fold plus bias, host `tanh`, and an appended unit bias.
+H49 is generated from the native mass/bank encoder, 85 separate products with
+the fixed NumPy v2.3.5 eight-lane pairwise sum, then bias, host `tanh`, and an
+appended unit bias. This closes the known left-fold85 difference in the first
+source revision without changing the older trace replay's expression order.
 The four head rows use 49 separate products and the fixed eight-lane contiguous
 pairwise reduction used by NumPy v2.3.5, followed by the existing clipped
 sigmoid. The add-reduction starts at +0, including all-negative-zero products.
@@ -86,7 +92,7 @@ records whole waited-process CPU and wall separately.
 ## Qualification
 
 The dedicated path-filtered workflow uses the existing standalone trace
-crate and lock; neither root Cargo file is modified. Ten controls use only
+crate and lock; neither root Cargo file is modified. Eleven controls use only
 public synthetic matrices:
 
 - A combinatorial complete-support count: 469 states with counts
@@ -95,7 +101,7 @@ public synthetic matrices:
 - The concrete two-charge-word collision that the old teacher quotient merges,
   with an actual public neuron whose hidden outputs differ.
 - Fixed-B terminal choice versus analytic law payoff, delayed deterministic
-  failures/repairs, and the exact dyadic pairwise-sum word and signed-zero rule.
+  failures/repairs, and the exact dyadic 49/85-product pairwise-sum words and signed-zero rule.
 - Deterministic content binding, changed-head binding, malformed/forged source
   refusal, expired deadline and explicit cap failure without partial output.
 
