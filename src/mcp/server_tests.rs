@@ -585,13 +585,17 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.iter()
 		.find(|tool| tool.name == "rea_model_session_weight")
 		.unwrap();
-	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 3);
+	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 4);
 	let schema = serde_json::to_string(weight.input_schema.as_ref()).unwrap();
 	for operation in [
 		"late_quote_compile",
 		"late_quote_prepare",
 		"late_quote_roundtrip",
 		"late_quote_recover",
+		"avtext_derived_compile",
+		"avtext_derived_prepare",
+		"avtext_derived_roundtrip",
+		"avtext_derived_recover",
 	] {
 		assert!(schema.contains(operation));
 	}

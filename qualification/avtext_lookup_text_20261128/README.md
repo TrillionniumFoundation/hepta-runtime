@@ -31,3 +31,21 @@ Restoration here means in-process original tensor/graph re-evaluation with actua
 Use Rust 1.95 on the qualified Linux x86-64 target. This crate has no third-party Cargo dependencies and builds offline. Its binary has `validate`, `math`, `digest`, and fixed five-arm `run` commands. Inputs and outputs are explicit files; `run` and `math` outputs use create-only writes. The model runner is launched by `run_qualification.py`, which verifies source/binary/input/control/golden pins, applies a 512 MiB address-space cap, 110/115 s CPU limits, and external 120 s wall timeout with bounded group termination. The controller preflight and final result write are outside the native process limit and are reported separately.
 
 Private checkpoint packets, original outputs, and receipts stay under the ignored `private/` directory. This source directory is suitable for Git; no private weights or task data should be added to a public source commit.
+
+## Shared library and typed runtime derivation
+
+The new library entry exports the same fixed evaluator and profile to the separately
+admitted Runtime operation `avtext_lookup_text_flow_fold19008_v1`. Its source and
+whole executable identities are new. The earlier PR181 worker artifact and its
+private five-forward qualification do not qualify the integrated Runtime binary.
+`SOURCE_PUBLISH_MANIFEST_PR181.json` preserves the previous source manifest.
+
+`export_fixed_safetensors.py` is a zero-forward, pure-standard-library format
+converter for the exact private `AVTEXTP1` packet. It preserves and reopens every
+F32 payload byte and writes the original fixed tokens separately. The packet is
+not presented as a safetensors file; the result is an explicitly distinct format
+view, with its own complete-file SHA and provenance receipt. The input packet and
+outputs remain private and are not part of this source-only publication.
+
+See `qualification/avtext_derived_runtime_20261128/README.md` for the new transaction
+scope and outstanding execution gates.

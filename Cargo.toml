@@ -42,6 +42,9 @@ overflow-checks = false # Disable overflow checks in release mode
 
 [dependencies]
 
+# Existing separately qualified pure-Rust fixed text kernel; no external package or worker.
+hepta-avtext-lookup-text-research = { path = "qualification/avtext_lookup_text_20261128" }
+
 # Native JS/TS AST + lexical binding analysis; all Oxc crates share one MSRV-compatible revision.
 oxc_allocator = "=0.144.0"
 oxc_ast = "=0.144.0"

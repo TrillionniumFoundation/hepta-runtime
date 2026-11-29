@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Explicit-file, bounded qualification CLI for the isolated AVText profile.
 
-mod digest;
-mod evaluator;
-mod math;
-mod profile;
+use hepta_avtext_lookup_text_research as math;
+use hepta_avtext_lookup_text_research::{digest, evaluator, profile};
 
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
