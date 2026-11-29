@@ -1,0 +1,155 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Original canonical stream plus selected committed profile projection.
+
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 40 or length(o) < 64 or length(w) < ARENA:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 8) < 1 or load(s, 8) > 4 or load(s, 16) == 0:
+        return INVALID
+    if load(w, 0) != STATE or load(w, 40) != 4 or load(w, 416) != 0 or load(w, 312) > length(w):
+        return INVALID
+    if node_ok(w, load(w, 336)) == 0:
+        return INVALID
+    op = load(s, 8)
+    seq = load(s, 16)
+    budget = load(s, 24)
+    mode = load(s, 32)
+    if op == 1:
+        if seq != 1 or budget != 0 or mode > 2:
+            return INVALID
+        if (mode == 2 and length(s) != 48) or (mode != 2 and length(s) != 40):
+            return INVALID
+        if fget(w, 0) == CANSTATE and fget(w, 16) != 3:
+            return INVALID
+        root = unwrap(w, load(w, 336))
+        if mode == 2:
+            root = unwrap(w, load(s, 40))
+            if root == 0 or projection_profile(w, root) == 0:
+                return INVALID
+        subject = 0
+        if root == 0:
+            return INVALID
+        if mode == 1:
+            subject = projection_subject(w, root)
+            if subject == 0:
+                return INVALID
+        clear(w, 1024, 1024)
+        fput(w, 0, CANSTATE)
+        fput(w, 8, seq)
+        fput(w, 16, 1)
+        fput(w, 24, load(w, 320))
+        fput(w, 344, mode)
+        fput(w, 352, root)
+        fput(w, 360, subject)
+        return publish(o, w, 0)
+    if fget(w, 0) != CANSTATE or seq != fget(w, 8) + 1 or mode != 0:
+        return INVALID
+    if op == 4:
+        if length(s) != 168 or budget != 0 or fget(w, 16) != 5:
+            return INVALID
+        if load(s, 40) != NUMBER_REPLY or load(s, 48) != 0 or load(s, 64) == 0 or load(s, 64) > 32:
+            return INVALID
+        absolute = load(s, 72) & 9223372036854775807
+        if (absolute >> 52) == 2047 or load(s, 80) != 0 or load(s, 88) != 0 or load(s, 96) != 0:
+            return INVALID
+        expected = 3
+        if absolute == 0:
+            expected = 2
+        if load(s, 56) != expected or number_text(s, 104, load(s, 64)) == 0:
+            return INVALID
+        at = 104 + load(s, 64)
+        while at < 168:
+            if byte(s, at) != 0:
+                return INVALID
+            at = at + 1
+        copy_range(w, s, 1536, 104, load(s, 64))
+        fput(w, 272, 1536)
+        fput(w, 280, load(s, 64))
+        fput(w, 288, 0)
+        fput(w, 264, 3)
+        fput(w, 16, 2)
+        fput(w, 8, seq)
+        return publish(o, w, 0)
+    if length(s) != 40 or budget == 0 or budget > CHUNK:
+        return INVALID
+    if op == 2:
+        if fget(w, 16) != 1:
+            return INVALID
+        fput(w, 8, seq)
+        while budget != 0 and fget(w, 16) == 1:
+            sort_step(w)
+            budget = budget - 1
+        if fget(w, 16) == 2 and fget(w, 344) == 2:
+            fput(w, 256, fget(w, 352))
+        return publish(o, w, 0)
+    if fget(w, 16) != 2 or budget < 8 or length(o) - 64 < budget:
+        return CAPACITY
+    fput(w, 8, seq)
+    written = render(o, w, budget)
+    return publish(o, w, written)
+
+def after_node(o:mutbuf, w:mutbuf, written:u64) -> u64:
+    node = fget(w, 256)
+    if fget(w, 344) == 2 and node == fget(w, 352):
+        fput(w, 16, 3)
+        return written
+    parent = load(w, node + 8)
+    if parent == 0:
+        fput(w, 16, 3)
+        return written
+    if node_ok(w, parent) == 0:
+        fail(w)
+        return written
+    kind = load(w, parent)
+    if kind == 8:
+        fput(w, 256, parent)
+        return written
+    next = next_visible(w, parent, load(w, node + 16))
+    if next == 0:
+        end = 93
+        if kind == 6:
+            end = 125
+        store(o, 64 + written, end)
+        fput(w, 256, parent)
+        if fget(w, 368) == 0:
+            fail(w)
+            return written + 1
+        fput(w, 368, fget(w, 368) - 1)
+        return written + 1
+    store(o, 64 + written, 44)
+    fput(w, 256, next)
+    fput(w, 264, 0)
+    if kind == 6:
+        string_begin(w, next, 1)
+    return written + 1
+
+def visible(w:mutbuf, parent:u64, node:u64) -> u64:
+    if fget(w, 344) == 0:
+        return 1
+    if fget(w, 344) == 2:
+        if parent == fget(w, 352):
+            return choose((semantic_key(w, node) & 2560) != 0, 1, 0)
+        return 1
+    if parent == fget(w, 352):
+        if semantic_key(w, node) != 0:
+            return 1
+        return 0
+    if parent == fget(w, 360):
+        return subject_key(w, node)
+    return 1
+
+def projection_profile(w:mutbuf, root:u64) -> u64:
+    if load(w, root) != 6:
+        return 0
+    node = load(w, root + 24)
+    fields = 0
+    remaining = load(w, 312) >> 3
+    while node != 0 and remaining != 0:
+        if node_ok(w, node) == 0:
+            return 0
+        fields = fields | (semantic_key(w, node) & 2560)
+        node = load(w, node + 16)
+        remaining = remaining - 1
+    return choose(node == 0 and fields == 2560, 1, 0)
