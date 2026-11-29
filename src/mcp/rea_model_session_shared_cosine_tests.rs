@@ -144,16 +144,19 @@ fn fixed_descriptor_rejects_transpose_dtype_and_unverified_storage() {
 
 #[test]
 fn whole_capsule_extents_reject_overlap_gap_header_alias_and_trailing_bytes() {
-	let mut bytes = vec![0; 40];
-	bytes[..8].copy_from_slice(&16_u64.to_le_bytes());
+	let header = br#"{"parent_pt":null,"basis_npz":null,"candidate":null,"selection_json":null}"#;
+	let start = 8 + header.len();
+	let mut bytes = (header.len() as u64).to_le_bytes().to_vec();
+	bytes.extend(header);
+	bytes.extend([0; 16]);
 	let extents: Vec<_> = (0..4)
 		.map(|i| Extent {
-			offset: 24 + 4 * i,
+			offset: start + 4 * i,
 			length: 4,
 		})
 		.collect();
 	check_extents(&bytes, &extents).unwrap();
-	for offset in [8, 27, 29] {
+	for offset in [8, start + 3, start + 5] {
 		let mut wrong = extents.clone();
 		wrong[1].offset = offset;
 		assert!(check_extents(&bytes, &wrong).is_err());
@@ -161,6 +164,18 @@ fn whole_capsule_extents_reject_overlap_gap_header_alias_and_trailing_bytes() {
 	bytes.push(0);
 	assert!(check_extents(&bytes, &extents).is_err());
 	assert!(check_extents(&bytes, &extents[..3]).is_err());
+	let extra = br#"{"parent_pt":null,"basis_npz":null,"candidate":null,"selection_json":null,"__metadata__":{}}"#;
+	let mut metadata = (extra.len() as u64).to_le_bytes().to_vec();
+	metadata.extend(extra);
+	metadata.extend([0; 16]);
+	let shifted: Vec<_> = extents
+		.iter()
+		.map(|extent| Extent {
+			offset: extent.offset + extra.len() - header.len(),
+			length: extent.length,
+		})
+		.collect();
+	assert!(check_extents(&metadata, &shifted).is_err());
 }
 
 #[test]

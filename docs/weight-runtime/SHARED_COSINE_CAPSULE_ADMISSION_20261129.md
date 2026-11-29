@@ -54,7 +54,9 @@ Then submit the exact retained ID and complete **envelope** SHA-256:
 The request accepts no source path, state directory, owner, executable, custom
 radius, edit list, authority token or alternate operation. It remains inside
 the existing 1 MiB request limit and 420-second RPC cutoff. Its own bounded
-read/admission future has a 60-second timeout and a 60 KiB response cap.
+read/admission future has a cooperative 60-second timeout and a 60 KiB response
+cap. Fixed-size synchronous hashing and verification run between yield points;
+this is not an operating-system hard termination guarantee.
 The server's native effect-owner permit remains held throughout admission.
 
 ## Checks and identity
@@ -106,7 +108,10 @@ can write a consistent JSON claim. The returned flags therefore remain:
 - `promotion: false`
 
 The binding commits to owner, policy, session, envelope, fixed graph, source
-implementation and candidate. Its digest is metadata. It is not a serialized
+implementation and candidate. The implementation digest covers the six listed
+profile/session source fragments only, not the complete dependency closure or
+runtime executable; `implementation_hash_scope` records that boundary. Its digest
+is metadata. It is not a serialized
 `SessionAuthority`, model artifact, journal, mutation grant or executable
 permit. A compatible future route must obtain its own server-created
 authority; it cannot trust this JSON receipt as one.

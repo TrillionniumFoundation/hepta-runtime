@@ -12,7 +12,9 @@ use std::time::Duration;
 use tokio::io::AsyncReadExt;
 
 use super::super::hash;
-use crate::mcp::{rea_files, runtime::effect_owner_fence::AdmissionPermit, weight_config};
+#[cfg(unix)]
+use crate::mcp::rea_files;
+use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_config};
 
 #[path = "rea_model_session_shared_cosine_capsule.rs"]
 mod capsule;
@@ -102,6 +104,16 @@ fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
 		"fixed capsule header exceeds its closed cap"
 	);
 	let start = header.checked_add(8).context("capsule header overflow")?;
+	let directory = crate::mcp::rea_evidence::parse_unique_json(
+		bytes.get(8..start).context("capsule header extent differs")?,
+	)?;
+	let entries = directory
+		.as_object()
+		.context("fixed capsule header must be an object")?;
+	ensure!(
+		entries.len() == 4 && MEMBERS.iter().all(|name| entries.contains_key(*name)),
+		"fixed capsule allows only its four named tensors and no metadata"
+	);
 	let mut ordered = extents.to_vec();
 	ordered.sort_by_key(|extent| extent.offset);
 	let mut expected = start;
@@ -160,6 +172,7 @@ async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result
 		extents.push(member_extent(name, &row, length)?);
 	}
 	let mut snapshot = super::super::snapshot_file(&directory, &saved).await?;
+	#[cfg(unix)]
 	let before = snapshot.metadata().await?;
 	let mut bytes = vec![0; length];
 	snapshot.read_exact(&mut bytes).await?;
@@ -201,6 +214,7 @@ async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result
 		"capsule_sha256":saved.source_sha256,
 		"profile":params.profile,
 		"implementation_sha256":implementation(),
+		"implementation_hash_scope":"six_profile_source_fragments_not_complete_runtime_or_executable",
 		"proposal":proposal
 	});
 	let binding_sha = hash(&serde_json::to_vec(&binding)?);
@@ -209,6 +223,7 @@ async fn prepare(params: &Params, owner: &str, credential_bound: bool) -> Result
 		"admission_binding_sha256":binding_sha,
 		"binding":binding,
 		"admission_only":true,
+		"timeout_semantics":"cooperative_async_deadline_with_fixed_synchronous_input_bounds",
 		"source":"retained_server_owned_snapshot",
 		"original_source_opened":false,
 		"selection_semantics_verified":false,
