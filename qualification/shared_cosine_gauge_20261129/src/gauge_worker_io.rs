@@ -20,17 +20,25 @@ pub fn bounded_read(path: &Path, limit: usize) -> Result<Vec<u8>> {
 		return Err("input changed type before read".into());
 	}
 	let mut bytes = Vec::new();
-	input.take(limit as u64 + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-	if bytes.len() > limit { return Err("bounded input grew beyond its cap".into()); }
+	input
+		.take(limit as u64 + 1)
+		.read_to_end(&mut bytes)
+		.map_err(|e| e.to_string())?;
+	if bytes.len() > limit {
+		return Err("bounded input grew beyond its cap".into());
+	}
 	Ok(bytes)
 }
 pub fn sync_directory(path: &Path) -> Result<()> {
-	File::open(path).and_then(|f| f.sync_all()).map_err(|e| e.to_string())
+	File::open(path)
+		.and_then(|f| f.sync_all())
+		.map_err(|e| e.to_string())
 }
 fn new_file(path: &Path) -> Result<File> {
 	let mut options = OpenOptions::new();
 	options.write(true).create_new(true);
-	#[cfg(unix)] {
+	#[cfg(unix)]
+	{
 		use std::os::unix::fs::OpenOptionsExt;
 		options.mode(0o600);
 	}
@@ -38,7 +46,9 @@ fn new_file(path: &Path) -> Result<File> {
 }
 pub fn publish(directory: &Path, name: &str, bytes: &[u8]) -> Result<String> {
 	let mut file = new_file(&directory.join(name))?;
-	file.write_all(bytes).and_then(|_| file.sync_all()).map_err(|e| e.to_string())?;
+	file.write_all(bytes)
+		.and_then(|_| file.sync_all())
+		.map_err(|e| e.to_string())?;
 	sync_directory(directory)?;
 	Ok(sha256(bytes))
 }
@@ -48,14 +58,19 @@ pub fn pretty(value: &Value) -> Result<Vec<u8>> {
 	Ok(bytes)
 }
 pub fn owned_directory(path: &Path) -> Result<()> {
-	if !cfg!(unix) { return Err("research CLI requires Unix directory semantics".into()); }
+	if !cfg!(unix) {
+		return Err("research CLI requires Unix directory semantics".into());
+	}
 	let mut builder = fs::DirBuilder::new();
-	#[cfg(unix)] {
+	#[cfg(unix)]
+	{
 		use std::os::unix::fs::DirBuilderExt;
 		builder.mode(0o700);
 	}
 	builder.create(path).map_err(|e| e.to_string())?;
-	if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) { sync_directory(parent)?; }
+	if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+		sync_directory(parent)?;
+	}
 	sync_directory(path)
 }
 
@@ -71,44 +86,68 @@ impl Journal {
 		let file = new_file(&directory.join("COST.jsonl"))?;
 		file.sync_all().map_err(|e| e.to_string())?;
 		sync_directory(directory)?;
-		Ok(Self { file, records: Vec::new(), active: BTreeMap::new(),
-			completed: BTreeMap::new(), next_id: 0 })
+		Ok(Self {
+			file,
+			records: Vec::new(),
+			active: BTreeMap::new(),
+			completed: BTreeMap::new(),
+			next_id: 0,
+		})
 	}
 	fn append(&mut self, record: Value) -> Result<()> {
-		if self.records.len() >= 64 { return Err("bounded operation ledger exceeded".into()); }
+		if self.records.len() >= 64 {
+			return Err("bounded operation ledger exceeded".into());
+		}
 		let mut bytes = serde_json::to_vec(&record).map_err(|e| e.to_string())?;
 		bytes.push(b'\n');
-		self.file.write_all(&bytes).and_then(|_| self.file.sync_all()).map_err(|e| e.to_string())?;
+		self.file
+			.write_all(&bytes)
+			.and_then(|_| self.file.sync_all())
+			.map_err(|e| e.to_string())?;
 		self.records.push(record);
 		Ok(())
 	}
 	pub fn begin(&mut self, name: &str, upper: Value) -> Result<usize> {
-		let _: BTreeMap<String,u64> = serde_json::from_value(upper.clone()).map_err(|e| e.to_string())?;
+		let _: BTreeMap<String, u64> =
+			serde_json::from_value(upper.clone()).map_err(|e| e.to_string())?;
 		let id = self.next_id;
 		self.next_id += 1;
-		self.append(json!({"event":"started","id":id,"operation":name,"charged_upper_bounds":upper,
-			"unfinished_exact_consumption":"UNKNOWN"}))?;
+		self.append(
+			json!({"event":"started","id":id,"operation":name,"charged_upper_bounds":upper,
+			"unfinished_exact_consumption":"UNKNOWN"}),
+		)?;
 		self.active.insert(id, upper);
 		Ok(id)
 	}
 	pub fn finish(&mut self, id: usize) -> Result<()> {
-		let upper = self.active.get(&id).ok_or("unknown operation completion")?.clone();
-		let counts: BTreeMap<String,u64> = serde_json::from_value(upper.clone()).map_err(|e| e.to_string())?;
+		let upper = self
+			.active
+			.get(&id)
+			.ok_or("unknown operation completion")?
+			.clone();
+		let counts: BTreeMap<String, u64> =
+			serde_json::from_value(upper.clone()).map_err(|e| e.to_string())?;
 		self.append(json!({"event":"completed","id":id,"exact_cost":upper}))?;
 		self.active.remove(&id);
-		for (key,count) in counts { *self.completed.entry(key).or_default() += count; }
+		for (key, count) in counts {
+			*self.completed.entry(key).or_default() += count;
+		}
 		Ok(())
 	}
 	pub fn fail(&mut self, id: usize, error: &str) -> Result<()> {
-		if !self.active.contains_key(&id) { return Err("unknown failed operation".into()); }
+		if !self.active.contains_key(&id) {
+			return Err("unknown failed operation".into());
+		}
 		self.append(json!({"event":"failed","id":id,"error":error,"exact_consumption":"UNKNOWN"}))
 	}
 	pub fn summary(&self) -> Value {
-		let mut unresolved: BTreeMap<String,u64> = BTreeMap::new();
+		let mut unresolved: BTreeMap<String, u64> = BTreeMap::new();
 		for upper in self.active.values() {
 			if let Some(values) = upper.as_object() {
-				for (key,value) in values {
-					if let Some(count) = value.as_u64() { *unresolved.entry(key.clone()).or_default() += count; }
+				for (key, value) in values {
+					if let Some(count) = value.as_u64() {
+						*unresolved.entry(key.clone()).or_default() += count;
+					}
 				}
 			}
 		}
@@ -117,11 +156,21 @@ impl Journal {
 			"unresolved_upper_is_not_zero_consumption":true})
 	}
 }
-pub fn phase<T>(journal: &mut Journal, name: &str, upper: Value,
-	run: impl FnOnce() -> Result<T>) -> Result<T> {
-	let id = journal.begin(name,upper)?;
+pub fn phase<T>(
+	journal: &mut Journal,
+	name: &str,
+	upper: Value,
+	run: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+	let id = journal.begin(name, upper)?;
 	match run() {
-		Ok(value) => { journal.finish(id)?; Ok(value) }
-		Err(error) => { journal.fail(id,&error)?; Err(error) }
+		Ok(value) => {
+			journal.finish(id)?;
+			Ok(value)
+		}
+		Err(error) => {
+			journal.fail(id, &error)?;
+			Err(error)
+		}
 	}
 }
