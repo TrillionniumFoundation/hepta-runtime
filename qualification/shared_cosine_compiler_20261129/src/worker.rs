@@ -11,6 +11,8 @@ use std::io::Write;
 
 #[path = "worker_limits.rs"]
 mod limits;
+// Preserve the root crate formatter edition for this shared production policy module.
+#[rustfmt::skip]
 #[path = "../../../src/mcp/rea_seccomp.rs"]
 mod sandbox;
 
