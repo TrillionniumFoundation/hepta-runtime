@@ -105,7 +105,9 @@ fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
 	);
 	let start = header.checked_add(8).context("capsule header overflow")?;
 	let directory = crate::mcp::rea_evidence::parse_unique_json(
-		bytes.get(8..start).context("capsule header extent differs")?,
+		bytes
+			.get(8..start)
+			.context("capsule header extent differs")?,
 	)?;
 	let entries = directory
 		.as_object()
