@@ -4814,4 +4814,3 @@ pub struct WorkdirParams {
 }
 
 // ── Server implementation ───────────────────────────────────────────────────────
-

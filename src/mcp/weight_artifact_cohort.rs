@@ -874,4 +874,3 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
-

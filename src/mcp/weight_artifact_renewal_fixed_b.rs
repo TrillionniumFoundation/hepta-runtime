@@ -80,19 +80,19 @@ fn id(semantic: &Value) -> Result<String> {
 }
 
 fn limits() -> Value {
-    json!({
-        "compute_seconds":60,"compute_deadline":"cooperative; no new child or hard interrupt",
-        "graph_nodes":8192,"cell_total_nodes":20000,"cell_rows":16384,
-        "exact_envelope_operations":1000000,"cell_exact_operations":50000000,
-        "exact_integer_bits":8192,"certificate_bytes":65536,"proposal_dense_bytes":25165824,
-        "ordinary_request_bytes":1048576,"generic_tensor_edit_cap":1024,
-        "compensation":"mandatory; independent of compute deadline",
-        "relative_q147_radius":"1/2","protected_belief_words":49,
-        "cohort":"one original GEN list index0","value_units":compiler::VALUE_UNITS,
-        "target":"canonical fixed-learned-B envelope initial value",
-        "full_q147_minimum_edit":false,"new_fresh_quality_gate":false,
-        "semantic_attempt_budget_refunded_or_refreshed":false
-    })
+	json!({
+		"compute_seconds":60,"compute_deadline":"cooperative; no new child or hard interrupt",
+		"graph_nodes":8192,"cell_total_nodes":20000,"cell_rows":16384,
+		"exact_envelope_operations":1000000,"cell_exact_operations":50000000,
+		"exact_integer_bits":8192,"certificate_bytes":65536,"proposal_dense_bytes":25165824,
+		"ordinary_request_bytes":1048576,"generic_tensor_edit_cap":1024,
+		"compensation":"mandatory; independent of compute deadline",
+		"relative_q147_radius":"1/2","protected_belief_words":49,
+		"cohort":"one original GEN list index0","value_units":compiler::VALUE_UNITS,
+		"target":"canonical fixed-learned-B envelope initial value",
+		"full_q147_minimum_edit":false,"new_fresh_quality_gate":false,
+		"semantic_attempt_budget_refunded_or_refreshed":false
+	})
 }
 
 fn response(attempt: &str, status: &str) -> Value {
@@ -202,7 +202,8 @@ pub(super) async fn reconcile(attempt: &str, authority: &Authority, state: &Path
 	out["native_evidence_bytes_reverified"] = json!(proof.is_ok());
 	if let Ok((raw, execution)) = proof {
 		out["certificate_sha256"] = json!(digest(&raw));
-		out["native_execution"] = compiler::summary(&crate::mcp::rea_evidence::parse_unique_json(&execution)?)?;
+		out["native_execution"] =
+			compiler::summary(&crate::mcp::rea_evidence::parse_unique_json(&execution)?)?;
 	}
 	Ok(out)
 }
@@ -295,7 +296,10 @@ async fn execute_admitted(
 	write_record(&directory, CERTIFICATE, candidate.evidence_bytes()).await?;
 	let prepared = renewal_q147::prepare_fixed_b(candidate, authority)?;
 	let commitment = prepared.commitment()?;
-	ensure!(Instant::now() < deadline, "fixed-B byte preparation expired before publication admission");
+	ensure!(
+		Instant::now() < deadline,
+		"fixed-B byte preparation expired before publication admission"
+	);
 	// This durable mapping precedes every candidate publication or reserved inverse.
 	write(&directory, TRIAL, &commitment).await?;
 	let trial = renewal_q147::commit_fixed_b(&root, state, prepared, authority, &input).await?;
@@ -336,4 +340,3 @@ pub(in crate::mcp) async fn run(
 #[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
 #[path = "weight_artifact_renewal_fixed_b_tests.rs"]
 mod tests;
-

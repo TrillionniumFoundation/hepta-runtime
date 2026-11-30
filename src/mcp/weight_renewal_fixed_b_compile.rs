@@ -25,25 +25,32 @@ pub(super) const METHOD: &str = bridge::METHOD;
 pub(super) const VALUE_UNITS: &str = "original Renewal law terminal reward minus stored action charges; exact represented-graph expectation";
 
 fn digest(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 pub(super) fn implementation() -> String {
-    let mut value = Sha256::new();
-    value.update(b"hepta.fixed-b-registered-profile-source-not-elf.v1\0");
-    for bytes in [
-        include_bytes!("weight_renewal_fixed_b_compile.rs").as_slice(),
-        include_bytes!("weight_artifact_renewal_fixed_b.rs").as_slice(),
-        include_bytes!("weight_artifact_renewal_fixed_b_model.rs").as_slice(),
-        include_bytes!("rea_model_session_renewal_fixed_b.rs").as_slice(),
-        include_bytes!("rea_model_session_renewal_source.rs").as_slice(),
-        include_bytes!("../../Cargo.toml").as_slice(),
-        include_bytes!("../../Cargo.lock").as_slice(),
-    ] {
-        value.update((bytes.len() as u64).to_le_bytes());
-        value.update(bytes);
-    }
-    value.finalize().iter().map(|b| format!("{b:02x}")).collect()
+	let mut value = Sha256::new();
+	value.update(b"hepta.fixed-b-registered-profile-source-not-elf.v1\0");
+	for bytes in [
+		include_bytes!("weight_renewal_fixed_b_compile.rs").as_slice(),
+		include_bytes!("weight_artifact_renewal_fixed_b.rs").as_slice(),
+		include_bytes!("weight_artifact_renewal_fixed_b_model.rs").as_slice(),
+		include_bytes!("rea_model_session_renewal_fixed_b.rs").as_slice(),
+		include_bytes!("rea_model_session_renewal_source.rs").as_slice(),
+		include_bytes!("../../Cargo.toml").as_slice(),
+		include_bytes!("../../Cargo.lock").as_slice(),
+	] {
+		value.update((bytes.len() as u64).to_le_bytes());
+		value.update(bytes);
+	}
+	value
+		.finalize()
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 /// Ownership and executable changes cannot create a fresh budget for the same source/method.
@@ -73,10 +80,18 @@ pub(in crate::mcp) struct OwnedCertifiedFixedBCandidate {
 }
 
 impl OwnedCertifiedFixedBCandidate {
-	pub(in crate::mcp) fn source(&self) -> &Source { &self.source }
-	pub(in crate::mcp) fn bytes(&self) -> &bridge::PreparedCertifiedCandidate { &self.bytes }
-	pub(in crate::mcp) fn evidence_bytes(&self) -> &[u8] { &self.evidence }
-	pub(in crate::mcp) fn report(&self) -> &Value { &self.report }
+	pub(in crate::mcp) fn source(&self) -> &Source {
+		&self.source
+	}
+	pub(in crate::mcp) fn bytes(&self) -> &bridge::PreparedCertifiedCandidate {
+		&self.bytes
+	}
+	pub(in crate::mcp) fn evidence_bytes(&self) -> &[u8] {
+		&self.evidence
+	}
+	pub(in crate::mcp) fn report(&self) -> &Value {
+		&self.report
+	}
 }
 
 pub(super) struct Computation {
@@ -86,9 +101,15 @@ pub(super) struct Computation {
 
 #[cfg(target_os = "linux")]
 fn thread_cpu() -> Result<f64> {
-	let mut value = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+	let mut value = libc::timespec {
+		tv_sec: 0,
+		tv_nsec: 0,
+	};
 	let status = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut value) };
-	ensure!(status == 0 && value.tv_sec >= 0 && (0..1_000_000_000).contains(&value.tv_nsec), "thread CPU unavailable");
+	ensure!(
+		status == 0 && value.tv_sec >= 0 && (0..1_000_000_000).contains(&value.tv_nsec),
+		"thread CPU unavailable"
+	);
 	Ok(value.tv_sec as f64 + value.tv_nsec as f64 * 1e-9)
 }
 
@@ -117,21 +138,36 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 	});
 	let computed = (|| -> Result<(bridge::PreparedCertifiedCandidate, Vec<u8>)> {
 		ensure!(Instant::now() < deadline, "charged fixed-B attempt expired");
-		let cpu_before = *cpu_started.as_ref().map_err(|_| anyhow::anyhow!("CPU observation failed"))?;
+		let cpu_before = *cpu_started
+			.as_ref()
+			.map_err(|_| anyhow::anyhow!("CPU observation failed"))?;
 		let (protocol, parent, graph) = source.original_inputs();
 		let authenticated = bridge::authenticate(protocol, parent, graph)?;
-		ensure!(*authenticated.receipt() == source.receipt(), "same retained source receipt");
+		ensure!(
+			*authenticated.receipt() == source.receipt(),
+			"same retained source receipt"
+		);
 		report["original_source_receipt_sha256"] = json!(authenticated.receipt_sha256());
 		report["stage"] = json!("graph_envelope_cell_proposal_stored_attainment");
 		let candidate = bridge::compile(&authenticated, &mut work)?;
-		ensure!(candidate.parent() == source.original_gzip(), "same complete original gzip");
+		ensure!(
+			candidate.parent() == source.original_gzip(),
+			"same complete original gzip"
+		);
 		let evidence = serde_json::to_vec(candidate.evidence())?;
-		ensure!(evidence.len() <= bridge::MAX_RECEIPT_BYTES && digest(&evidence) == candidate.evidence_sha256(), "exact bounded generated certificate bytes");
+		ensure!(
+			evidence.len() <= bridge::MAX_RECEIPT_BYTES
+				&& digest(&evidence) == candidate.evidence_sha256(),
+			"exact bounded generated certificate bytes"
+		);
 		report["certificate_sha256"] = json!(candidate.evidence_sha256());
 		report["attainment"] = candidate.evidence()["attainment"].clone();
 		report["generated"] = candidate.evidence()["generated"].clone();
 		report["byte_relation"] = candidate.byte_relation().clone();
-		ensure!(thread_cpu()? - cpu_before <= 60.0 && Instant::now() < deadline, "complete fixed-B CPU/wall budget");
+		ensure!(
+			thread_cpu()? - cpu_before <= 60.0 && Instant::now() < deadline,
+			"complete fixed-B CPU/wall budget"
+		);
 		report["stage"] = json!("complete");
 		Ok((candidate, evidence))
 	})();
@@ -142,15 +178,26 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		_ => Value::Null,
 	};
 	let computed = computed.and_then(|value| {
-		ensure!(serde_json::to_vec(&report)?.len() <= 480 * 1024, "execution journal bound");
+		ensure!(
+			serde_json::to_vec(&report)?.len() <= 480 * 1024,
+			"execution journal bound"
+		);
 		Ok(value)
 	});
 	match computed {
 		Ok((bytes, evidence)) => {
 			report["complete"] = json!(true);
 			report["failed_phase_internal_work_unknown"] = json!(false);
-			let candidate = OwnedCertifiedFixedBCandidate { source, bytes, evidence, report: report.clone() };
-			Computation { candidate: Some(candidate), report }
+			let candidate = OwnedCertifiedFixedBCandidate {
+				source,
+				bytes,
+				evidence,
+				report: report.clone(),
+			};
+			Computation {
+				candidate: Some(candidate),
+				report,
+			}
 		}
 		Err(error) => {
 			report["complete"] = json!(false);
@@ -169,7 +216,10 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 						"failed_phase_internal_work_unknown":true,"automatic_retry":false});
 				}
 			}
-			Computation { candidate: None, report }
+			Computation {
+				candidate: None,
+				report,
+			}
 		}
 	}
 }
@@ -189,7 +239,10 @@ pub(super) fn summary(report: &Value) -> Result<Value> {
 		out["oversized_prefix_bytes"] = report["oversized_prefix_bytes"].clone();
 		out["work_counts"] = report["work_counts"].clone();
 	}
-	ensure!(serde_json::to_vec(&out)?.len() <= 24 * 1024, "native summary cap");
+	ensure!(
+		serde_json::to_vec(&out)?.len() <= 24 * 1024,
+		"native summary cap"
+	);
 	Ok(out)
 }
 

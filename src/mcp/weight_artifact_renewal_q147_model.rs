@@ -279,4 +279,3 @@ pub(super) fn relation(intent: &TrialIntent, backup: &[u8], candidate: &[u8]) ->
 	let _ = core::verify_inverse(backup, candidate, &intent.byte_transform)?;
 	Ok(())
 }
-

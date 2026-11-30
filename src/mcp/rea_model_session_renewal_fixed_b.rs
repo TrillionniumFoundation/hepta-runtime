@@ -71,4 +71,3 @@ pub(super) async fn run(
 #[cfg(test)]
 #[path = "rea_model_session_renewal_fixed_b_tests.rs"]
 mod tests;
-

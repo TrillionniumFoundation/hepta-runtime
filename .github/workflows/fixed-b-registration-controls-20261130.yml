@@ -1,0 +1,47 @@
+name: Fixed B MCP registration controls
+on:
+  push:
+    branches: ['research/wsp-fixed-b-mcp-registration-controls-20261130-4cbd']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ['root', 'bridge-root-resolution']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pinned compiler formatter and test runner
+        env:
+          CONTROL_MODE: ${{ matrix.mode }}
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+          rustc +1.95.0 --version
+          cargo +1.95.0 --version
+          if [ "$CONTROL_MODE" = root ]; then
+            cargo +1.95.0 install --locked --version '=0.9.137' cargo-nextest
+          fi
+      - name: Only new registered boundaries or new root resolution
+        env:
+          EXPECTED_SOURCE: ${{ github.sha }}
+          CONTROL_MODE: ${{ matrix.mode }}
+        run: |
+          umask 022
+          python3 -B qualification/renewal_fixed_b_registration_20261130/run_controls.py "$CONTROL_MODE" "$RUNNER_TEMP/fixed-b-registration-controls"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-registration-${{ matrix.mode }}
+          path: ${{ runner.temp }}/fixed-b-registration-controls
+          if-no-files-found: error
+          retention-days: 14
