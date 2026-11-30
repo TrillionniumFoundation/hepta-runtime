@@ -119,7 +119,9 @@ try:
         raise FileExistsError("new isolated venv required")
     venv.EnvBuilder(with_pip=True).create(environment)
     python = environment / "bin" / "python"
-    requirements = [name + "==" + version for name, version in PROTOCOL["dependencies"].items() if name != "python"]
+    requirements = [name + "==" + version for name, version in PROTOCOL["dependencies"].items() if name not in {"python", "jinja2"}]
+    jinja = PROTOCOL["explicit_jinja2_wheel"]
+    requirements.append("Jinja2 @ " + jinja["url"] + "#sha256=" + jinja["sha256"])
     report_path = OUT / "PIP_RESOLUTION.json"
     step("dependency-resolution",
          [str(python), "-I", "-B", "-m", "pip", "install", "--dry-run", "--ignore-installed",

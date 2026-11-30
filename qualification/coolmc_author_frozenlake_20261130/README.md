@@ -59,3 +59,16 @@ was exhausted; this replay has explicit acceptance checks.
 Agreement on this published policy does not demonstrate new LLM search ability, zero
 development cost, private-model quality improvement, real-market safety, fresh-population
 statistical validity, or crash-durable parameter transactions.
+
+## Preserved dependency failure and explicit repair
+
+The first run 46417386658 at cd10cf31c832ac6937deb013a64ad9ef61017c37 stopped
+before the scientific child: pip selected Jinja2 3.1.6 from the PyTorch index with
+an empty archive_info record. The required complete-wheel SHA check correctly refused it.
+The failure used 17.8583 seconds wall and 5.0655 seconds child CPU; its complete artifact
+is pinned in PROTOCOL.json. No author query or model forward was launched.
+
+Revision 2 pins the same Jinja2 version to the official PyPI wheel URL and published
+SHA-256. All author source, policy words, scientific budgets and acceptance thresholds
+remain unchanged. The complete-wheel hash requirement remains mandatory. This is a new
+source-qualified execution after a diagnosed preparation failure, not a quality rerun.
