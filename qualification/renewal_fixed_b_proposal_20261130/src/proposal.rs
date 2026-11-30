@@ -15,10 +15,10 @@
 // limitations under the License.
 //! Assemble only internally derived rows, solve once, then verify final words.
 use super::{
-	Caps, GeneratedCandidate, Identity, ProposalWork, cell, sha, solver, source_sha, word_sha,
-	FEASIBILITY_TOL, PROFILE,
+	Caps, FEASIBILITY_TOL, GeneratedCandidate, Identity, PROFILE, ProposalWork, cell, sha, solver,
+	source_sha, word_sha,
 };
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::time::Instant;
 
 pub(crate) fn guarded_rhs(inner: f64) -> Result<f64> {
@@ -35,7 +35,10 @@ pub(crate) fn guarded_rhs(inner: f64) -> Result<f64> {
 }
 
 pub(crate) fn dense_bytes(rows: usize, caps: &Caps) -> Result<usize> {
-	ensure!(rows <= caps.rows, "fixed proposal row cap; no infeasibility claim");
+	ensure!(
+		rows <= caps.rows,
+		"fixed proposal row cap; no infeasibility claim"
+	);
 	let bytes = rows
 		.checked_mul(149)
 		.and_then(|x| x.checked_mul(8))
@@ -44,8 +47,15 @@ pub(crate) fn dense_bytes(rows: usize, caps: &Caps) -> Result<usize> {
 	Ok(bytes)
 }
 
-pub(crate) fn serialize(parent: &[u8], point: &[f64], work: &mut ProposalWork) -> Result<(Vec<u8>, usize)> {
-	ensure!(parent.len() == 196 * 8 && point.len() == 147, "fixed represented-head shape");
+pub(crate) fn serialize(
+	parent: &[u8],
+	point: &[f64],
+	work: &mut ProposalWork,
+) -> Result<(Vec<u8>, usize)> {
+	ensure!(
+		parent.len() == 196 * 8 && point.len() == 147,
+		"fixed represented-head shape"
+	);
 	let mut candidate = parent.to_vec();
 	let mut changed = 0;
 	for (index, delta) in point.iter().enumerate() {
@@ -60,18 +70,27 @@ pub(crate) fn serialize(parent: &[u8], point: &[f64], work: &mut ProposalWork) -
 		let old = f64::from_le_bytes(before);
 		work.charge("candidate_f64_additions_attempted", 1)?;
 		let value = old + delta;
-		ensure!(old.is_finite() && value.is_finite(), "finite serialized candidate");
+		ensure!(
+			old.is_finite() && value.is_finite(),
+			"finite serialized candidate"
+		);
 		let after = value.to_le_bytes();
 		candidate[at..at + 8].copy_from_slice(&after);
 		changed += usize::from(before != after);
 		work.charge("candidate_f64_additions_completed", 1)?;
 	}
-	ensure!(candidate[147 * 8..] == parent[147 * 8..], "B49 byte protection");
+	ensure!(
+		candidate[147 * 8..] == parent[147 * 8..],
+		"B49 byte protection"
+	);
 	work.candidate_prefix = Some(candidate.clone());
 	Ok((candidate, changed))
 }
 
-pub fn generate(cell: &cell::FixedBCell<'_>, work: &mut ProposalWork) -> Result<GeneratedCandidate> {
+pub fn generate(
+	cell: &cell::FixedBCell<'_>,
+	work: &mut ProposalWork,
+) -> Result<GeneratedCandidate> {
 	ensure!(
 		work.counts.is_empty() && work.candidate_prefix.is_none() && work.refusal.is_none(),
 		"fresh single-attempt proposal ledger required"
@@ -94,7 +113,10 @@ fn run(cell: &cell::FixedBCell<'_>, work: &mut ProposalWork) -> Result<Generated
 	for (index, row) in cell.rows().iter().enumerate() {
 		work.charge("opaque_rows_materialized_attempted", 1)?;
 		let coefficients = cell.dense_row(index)?;
-		ensure!(coefficients.iter().all(|x| x.is_finite()), "finite internal H49 row");
+		ensure!(
+			coefficients.iter().all(|x| x.is_finite()),
+			"finite internal H49 row"
+		);
 		let inner = row.inner_upper_f64()?;
 		let numerical = guarded_rhs(inner)?;
 		matrix.extend_from_slice(&coefficients);
@@ -126,7 +148,10 @@ fn run(cell: &cell::FixedBCell<'_>, work: &mut ProposalWork) -> Result<Generated
 		work.charge("numerical_solver_calls_returned", 1)?;
 		ensure!(
 			solution.multipliers.len() == rows
-				&& solution.multipliers.iter().all(|x| x.is_finite() && *x >= 0.),
+				&& solution
+					.multipliers
+					.iter()
+					.all(|x| x.is_finite() && *x >= 0.),
 			"finite nonnegative returned numerical multipliers"
 		);
 		solution.point
@@ -166,7 +191,10 @@ fn run(cell: &cell::FixedBCell<'_>, work: &mut ProposalWork) -> Result<Generated
 		production_adoption_eligible: false,
 	};
 	let encoded = serde_json::to_vec(&identity)?;
-	ensure!(encoded.len() <= work.caps.receipt_bytes, "final proposal receipt byte cap");
+	ensure!(
+		encoded.len() <= work.caps.receipt_bytes,
+		"final proposal receipt byte cap"
+	);
 	let evidence_sha256 = sha(&encoded);
 	work.charge("proposal_final_budget_checks_attempted", 1)?;
 	work.counts.insert("proposal_completed", 1);
@@ -177,4 +205,3 @@ fn run(cell: &cell::FixedBCell<'_>, work: &mut ProposalWork) -> Result<Generated
 		evidence_sha256,
 	})
 }
-

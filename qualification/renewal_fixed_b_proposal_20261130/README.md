@@ -41,7 +41,9 @@ cell infeasible. There is no retry, line search, post-hoc choice or label fit.
 
 ## Reuse and source boundary
 
-The new crate directly includes the existing
+This branch carries forward the three published PR201 source files byte-for-byte
+at their original paths; the earlier Fixed-B branch did not contain that separate
+research branch. The new crate directly includes the unchanged
 `qualification/renewal_q147_active_20261129/src/solver.rs` and `dependency.rs`
 by path. Their whole source hashes are authenticated in the protocol. A small
 compatibility module reproduces the original Work, constants, Limits, dot and

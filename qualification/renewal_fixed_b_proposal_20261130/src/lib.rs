@@ -15,19 +15,19 @@
 // limitations under the License.
 //! One numerical Q147 proposal from an opaque same-source policy cell.
 //! Approximate optimization never grants an exact certificate or write authority.
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 pub use hepta_renewal_fixed_b_cell_research as cell;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 #[path = "../../renewal_q147_active_20261129/src/dependency.rs"]
 mod dependency;
+mod engine_types;
 #[path = "../../renewal_q147_active_20261129/src/solver.rs"]
 mod solver;
-mod engine_types;
 pub(crate) use engine_types::{
 	FEASIBILITY_TOL, GAP_TOL, Limits, MAX_DIMENSION, MAX_ROWS, RANK_RATIO, Work, dot, norm,
 };
@@ -86,7 +86,10 @@ impl ProposalWork {
 				&& caps.receipt_bytes <= self.caps.receipt_bytes,
 			"proposal caps may only decrease"
 		);
-		ensure!(self.counts.is_empty(), "lower caps before proposal admission");
+		ensure!(
+			self.counts.is_empty(),
+			"lower caps before proposal admission"
+		);
 		self.caps = caps;
 		Ok(())
 	}
@@ -106,7 +109,10 @@ impl ProposalWork {
 		self.candidate_prefix.as_deref()
 	}
 	fn charge(&mut self, name: &'static str, amount: u64) -> Result<()> {
-		let next = self.count(name).checked_add(amount).context("work overflow")?;
+		let next = self
+			.count(name)
+			.checked_add(amount)
+			.context("work overflow")?;
 		self.counts.insert(name, next);
 		ensure!(Instant::now() < self.deadline, "shared proposal deadline");
 		Ok(())

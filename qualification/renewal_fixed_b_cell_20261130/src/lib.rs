@@ -172,7 +172,10 @@ impl Row {
 	}
 	/// Read the already derived finite upper bound; no caller RHS is accepted.
 	pub fn inner_upper_f64(&self) -> Result<f64> {
-		ensure!(self.inner_upper_f64_le_hex.len() == 16, "fixed RHS word encoding");
+		ensure!(
+			self.inner_upper_f64_le_hex.len() == 16,
+			"fixed RHS word encoding"
+		);
 		let mut bytes = [0_u8; 8];
 		for (index, byte) in bytes.iter_mut().enumerate() {
 			*byte = u8::from_str_radix(&self.inner_upper_f64_le_hex[index * 2..index * 2 + 2], 16)?;
@@ -257,7 +260,10 @@ impl FixedBCell<'_> {
 		&self.radius_l1_upper
 	}
 	pub fn parent_head_f64_le(&self) -> Vec<u8> {
-		self.parent_head.iter().flat_map(|x| x.to_le_bytes()).collect()
+		self.parent_head
+			.iter()
+			.flat_map(|x| x.to_le_bytes())
+			.collect()
 	}
 	pub fn parent_head_words_le(&self) -> Vec<String> {
 		self.parent_head
