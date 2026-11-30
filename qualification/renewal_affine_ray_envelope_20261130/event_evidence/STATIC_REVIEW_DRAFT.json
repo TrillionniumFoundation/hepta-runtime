@@ -1,0 +1,74 @@
+{
+  "schema": "hepta-common-alpha-event-plan-static-review-v1",
+  "reviewer": "neuron_audit",
+  "reviewed_commit": "b8ff8fb1cb8095ad7a35aa2347cd8c05dce09351",
+  "status": "PARTITION_AND_AUTHORITY_STATIC_PASS_COMPLETION_LEDGER_FIX_RECOMMENDED",
+  "sources": {
+    "joint_events.rs": {
+      "bytes": 8251,
+      "sha256": "f4abcd29e0e1eb4ff501671600d03bdbcab1c5cd95015ff04e4990353aa7fcb5",
+      "git_blob_sha": "c1632f0178b3136cc66ab1772f3894bf6e7e02dd"
+    },
+    "joint_event_tests.rs": {
+      "bytes": 5116,
+      "sha256": "aa2f30e48ddee0f526078ed52b2ea380b4ac637675cae0d5c781b4b06b63cbba",
+      "git_blob_sha": "5d25d40a04b3b21e8b251f467402c29fface4fae"
+    },
+    "joint.rs": {
+      "bytes": 10797,
+      "sha256": "b017c8aadecfa9b72fced3d5ed5f876c70ef347eb0135a0df5f0d805338c37d0",
+      "git_blob_sha": "b055cb8484bd5e945c1eb75f8fdb38eeae4b7750"
+    },
+    "lib.rs": {
+      "bytes": 7534,
+      "sha256": "5431d484896c2363d80e437eed89c514491b612b689a5bdda839b3d5b22c98de",
+      "git_blob_sha": "acde3b13f007ea9038e1c01b34bc6fca1178ffe6"
+    }
+  },
+  "python_reference": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "4e1ed7fdc25bb0df2ac71bab6a600c4b89da4449",
+    "path": "qualification/wsp_affine_ray_bound_20261130/event_sweep_v4/events.py",
+    "bytes": 3145,
+    "sha256": "8194c79b2e56f8e8debcecca336f4b2cdb0081f66e83130f470858889056f394"
+  },
+  "proof_checks": [
+    "For each row, membership is exactly the union of its inclusive typed action windows. Initial masks include precisely windows beginning at the parent left key.",
+    "An action enters at lo and leaves at hi+1. All emitted event keys lie strictly above left and at or below right; right+1 is a safe u64 sentinel because right<=ONE_KEY.",
+    "Sorted distinct boundaries partition every represented key in the inclusive parent domain exactly once, including singleton and terminal-word cells.",
+    "Every change at one key is applied before any touched-row emptiness check. A simultaneous removal and addition may transiently empty a row but the final mask is checked.",
+    "Only touched rows need rechecking because all initial masks are nonempty and unchanged masks preserve that invariant.",
+    "A legal action with a proven empty necessary window remains Some(CandidateWindow{window:None}); an illegal action must be None. Row action, legal mask, original domain, state digest and algorithm digest are checked.",
+    "Opaque CandidateWindow and AlphaDomain have no public field construction or deserializer. Production constructors determine the inherited tie and necessary-window semantics; test-only direct fixtures confer no authority.",
+    "Cross-row common-model endpoints, graph/state authenticity, numerical premises, actual common-head feasibility and source/pruning authority remain explicitly false.",
+    "A gap, malformed binding or budget refusal returns Err without a partial EventPlan. It must not be interpreted as domain infeasibility."
+  ],
+  "finding": {
+    "id": "EVENT_COMPLETED_COUNTER_BEFORE_FAILURE",
+    "severity": "LEDGER_CORRECTNESS_NOT_PARTITION_OR_AUTHORITY",
+    "original_behavior": "The final work.add(event_plans_completed) increments the completed counter and then checks the deadline. A late Err can therefore coexist with completed=1, although no EventPlan is returned.",
+    "recommended_revision": "work.check()?; let completed=work.count(\"event_plans_completed\").checked_add(1).context(\"event completion count overflow\")?; work.counts.insert(\"event_plans_completed\",completed); Ok(plan)",
+    "rationale": "Every fallible check precedes the completion increment; no later Result failure follows it.",
+    "root_accepted_recommendation": true,
+    "corrected_source_reviewed": false,
+    "previous_attempt_counters_unchanged": true
+  },
+  "resource_scope": [
+    "Rows<=65536, total attempted change cap<=786432 and cells<=786433 bound the event construction. State/action casts are safe under these bounds.",
+    "The evidence cap<=8MiB bounds successfully returned serialized evidence. serde_json::to_vec allocates before the byte-cap rejection; it is not a hard bound on all intermediate allocation.",
+    "Deadline checks are cooperative. Changes within one key, sorting and serialization are bounded by independent cardinality limits, not interrupted after each primitive allocation.",
+    "No resource refusal yields a valid EventPlan or grants pruning rights."
+  ],
+  "reference_difference": "Python plan consumes a precomputed possible-action mask with -1 empty sentinels. Rust additionally retains every original legal action as a typed candidate, including empty windows, and verifies row-local provenance. The resulting nonempty membership intervals use the same inclusive-key event construction.",
+  "work": {
+    "source_files_read_in_full": 5,
+    "tests_run": 0,
+    "DP_calls": 0,
+    "models": 0,
+    "weights_read": 0,
+    "original_arrays_read": 0,
+    "parameter_changes": 0,
+    "fresh_quality_reads": 0
+  },
+  "qualifications": "This is static source and mathematical review only. The four new native controls were not run by this reviewer; no original scientific authority or production adoption follows."
+}
