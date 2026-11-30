@@ -26,7 +26,10 @@ mod bounds;
 mod source;
 mod stored;
 pub use source::derive;
-pub use stored::{verify_stored, StoredFeasibleEvidence, StoredIdentity};
+pub use stored::{
+	certify_initial_attainment, verify_stored, InitialAttainmentEvidence,
+	InitialAttainmentIdentity, StoredFeasibleEvidence, StoredIdentity,
+};
 // The unchanged template binds this module's separate, bounded Work ledger.
 #[path = "../../../src/mcp/weight_semantic/fixed_dyadic.rs"]
 mod dyadic;
