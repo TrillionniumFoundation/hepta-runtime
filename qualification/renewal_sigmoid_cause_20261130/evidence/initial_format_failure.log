@@ -1,0 +1,318 @@
+﻿2026-11-30T05:12:43.5807630Z Current runner version: '2.338.2'
+2026-11-30T05:12:43.5827766Z ##[group]Runner Image Provisioner
+2026-11-30T05:12:43.5828488Z Hosted Compute Agent
+2026-11-30T05:12:43.5829050Z Version: 20261111.635
+2026-11-30T05:12:43.5829583Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T05:12:43.5830477Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T05:12:43.5831129Z Worker ID: {6c39fdd8-9908-4f14-89a2-f0e48d9645d7}
+2026-11-30T05:12:43.5831733Z Region: westus2
+2026-11-30T05:12:43.5832230Z Cloud: Azure
+2026-11-30T05:12:43.5832691Z ##[endgroup]
+2026-11-30T05:12:43.5833963Z ##[group]Operating System
+2026-11-30T05:12:43.5834590Z Ubuntu
+2026-11-30T05:12:43.5835051Z 24.04.5
+2026-11-30T05:12:43.5835499Z LTS
+2026-11-30T05:12:43.5836089Z ##[endgroup]
+2026-11-30T05:12:43.5836582Z ##[group]Runner Image
+2026-11-30T05:12:43.5837467Z Image: ubuntu-24.04
+2026-11-30T05:12:43.5837945Z Version: 20261122.23.1
+2026-11-30T05:12:43.5839018Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T05:12:43.5840267Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T05:12:43.5841097Z ##[endgroup]
+2026-11-30T05:12:43.5841985Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T05:12:43.5843796Z Contents: read
+2026-11-30T05:12:43.5844297Z Metadata: read
+2026-11-30T05:12:43.5844836Z ##[endgroup]
+2026-11-30T05:12:43.5846493Z Secret source: Actions
+2026-11-30T05:12:43.5847668Z Cache mode: write
+2026-11-30T05:12:43.5848514Z Prepare workflow directory
+2026-11-30T05:12:43.6250300Z Prepare all required actions
+2026-11-30T05:12:43.6301274Z Getting action download info
+2026-11-30T05:12:43.9699650Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T05:12:44.1001887Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T05:12:44.3401506Z Complete job name: bounded-operator-controls
+2026-11-30T05:12:44.4026649Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T05:12:44.4027736Z with:
+2026-11-30T05:12:44.4028110Z   ref: d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:44.4028590Z   persist-credentials: false
+2026-11-30T05:12:44.4029037Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T05:12:44.4032120Z   token: ***
+2026-11-30T05:12:44.4032457Z   ssh-strict: true
+2026-11-30T05:12:44.4032801Z   ssh-user: git
+2026-11-30T05:12:44.4033130Z   clean: true
+2026-11-30T05:12:44.4033481Z   sparse-checkout-cone-mode: true
+2026-11-30T05:12:44.4033887Z   fetch-depth: 1
+2026-11-30T05:12:44.4034231Z   fetch-tags: false
+2026-11-30T05:12:44.4034575Z   show-progress: true
+2026-11-30T05:12:44.4034918Z   lfs: false
+2026-11-30T05:12:44.4035240Z   submodules: false
+2026-11-30T05:12:44.4035603Z   set-safe-directory: true
+2026-11-30T05:12:44.4036002Z   allow-unsafe-pr-checkout: false
+2026-11-30T05:12:44.4036539Z env:
+2026-11-30T05:12:44.4037025Z   CARGO_BUILD_JOBS: 1
+2026-11-30T05:12:44.4037389Z   CARGO_INCREMENTAL: 0
+2026-11-30T05:12:44.4037832Z   EXPECTED_SOURCE: d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:44.4038340Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T05:12:44.4038714Z   OMP_NUM_THREADS: 1
+2026-11-30T05:12:44.4039058Z   MKL_NUM_THREADS: 1
+2026-11-30T05:12:44.4039410Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T05:12:44.4039776Z ##[endgroup]
+2026-11-30T05:12:44.7408593Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T05:12:44.7410493Z ##[group]Getting Git version info
+2026-11-30T05:12:44.7411257Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T05:12:44.7412412Z [command]/usr/bin/git version
+2026-11-30T05:12:44.7476359Z git version 2.56.1
+2026-11-30T05:12:44.7495194Z ##[endgroup]
+2026-11-30T05:12:44.7505288Z Temporarily overriding HOME='/home/runner/work/_temp/4bb816a9-faaf-4334-8c5d-74d2edcbe4c6' before making global git config changes
+2026-11-30T05:12:44.7507056Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T05:12:44.7511902Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T05:12:44.7552650Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T05:12:44.7558208Z ##[group]Determining repository object format
+2026-11-30T05:12:44.7559034Z ##[endgroup]
+2026-11-30T05:12:44.7559675Z ##[group]Initializing the repository
+2026-11-30T05:12:44.7561228Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T05:12:44.7641658Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T05:12:44.7643599Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T05:12:44.7645552Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T05:12:44.7649993Z hint: call:
+2026-11-30T05:12:44.7650739Z hint:
+2026-11-30T05:12:44.7651583Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T05:12:44.7652385Z hint:
+2026-11-30T05:12:44.7653020Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T05:12:44.7653938Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T05:12:44.7654809Z hint:
+2026-11-30T05:12:44.7655335Z hint: 	git branch -m <name>
+2026-11-30T05:12:44.7656248Z hint:
+2026-11-30T05:12:44.7657167Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T05:12:44.7659226Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T05:12:44.7663855Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T05:12:44.7714334Z ##[endgroup]
+2026-11-30T05:12:44.7715151Z ##[group]Disabling automatic garbage collection
+2026-11-30T05:12:44.7717890Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T05:12:44.7748692Z ##[endgroup]
+2026-11-30T05:12:44.7750667Z ##[group]Setting up auth
+2026-11-30T05:12:44.7751622Z Removing SSH command configuration
+2026-11-30T05:12:44.7762307Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T05:12:44.7793918Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T05:12:44.8100682Z Removing HTTP extra header
+2026-11-30T05:12:44.8105760Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T05:12:44.8144075Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T05:12:44.8358997Z Removing includeIf entries pointing to credentials config files
+2026-11-30T05:12:44.8363864Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T05:12:44.8402723Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T05:12:44.8607026Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T05:12:44.8647779Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:44.8685372Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:44.8725265Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:44.8767321Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:44.8803033Z ##[endgroup]
+2026-11-30T05:12:44.8804281Z ##[group]Fetching the repository
+2026-11-30T05:12:44.8809215Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:47.4822393Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T05:12:47.4824333Z  * branch            d9f9f50631633d902dd7f45f2b0c509856e3ba8d -> FETCH_HEAD
+2026-11-30T05:12:47.4830549Z [command]/usr/bin/git rev-parse --verify --quiet d9f9f50631633d902dd7f45f2b0c509856e3ba8d^{object}
+2026-11-30T05:12:47.4862113Z d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:47.4867082Z ##[endgroup]
+2026-11-30T05:12:47.4868217Z ##[group]Determining the checkout info
+2026-11-30T05:12:47.4869363Z ##[endgroup]
+2026-11-30T05:12:47.4870231Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T05:12:47.4929275Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T05:12:47.4965664Z ##[group]Checking out the ref
+2026-11-30T05:12:47.4969278Z [command]/usr/bin/git checkout --progress --force d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:48.0125044Z Note: switching to 'd9f9f50631633d902dd7f45f2b0c509856e3ba8d'.
+2026-11-30T05:12:48.0125513Z 
+2026-11-30T05:12:48.0125812Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T05:12:48.0126512Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T05:12:48.0127457Z state without impacting any branches by switching back to a branch.
+2026-11-30T05:12:48.0127849Z 
+2026-11-30T05:12:48.0128110Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T05:12:48.0130346Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T05:12:48.0130836Z 
+2026-11-30T05:12:48.0130977Z   git switch -c <new-branch-name>
+2026-11-30T05:12:48.0131283Z 
+2026-11-30T05:12:48.0131428Z Or undo this operation with:
+2026-11-30T05:12:48.0131644Z 
+2026-11-30T05:12:48.0131752Z   git switch -
+2026-11-30T05:12:48.0131922Z 
+2026-11-30T05:12:48.0132199Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T05:12:48.0132593Z 
+2026-11-30T05:12:48.0132987Z HEAD is now at d9f9f50 research: freeze whole-vector sigmoid causal trace draft without model forwards
+2026-11-30T05:12:48.0209914Z ##[endgroup]
+2026-11-30T05:12:48.0212679Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T05:12:48.0246053Z d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:48.0257464Z ##[group]Removing auth
+2026-11-30T05:12:48.0257832Z Removing SSH command configuration
+2026-11-30T05:12:48.0278430Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T05:12:48.0318064Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T05:12:48.0551635Z Removing HTTP extra header
+2026-11-30T05:12:48.0558681Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T05:12:48.0607805Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T05:12:48.0837303Z Removing includeIf entries pointing to credentials config files
+2026-11-30T05:12:48.0840444Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T05:12:48.0873629Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T05:12:48.0874362Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T05:12:48.0875559Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T05:12:48.0877023Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T05:12:48.0884443Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T05:12:48.0921697Z /home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:48.0930615Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ec9a8a56\-4368\-4350\-872f\-6449c65f621a\.config
+2026-11-30T05:12:48.0971884Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T05:12:48.1003390Z /home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:48.1012288Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ec9a8a56\-4368\-4350\-872f\-6449c65f621a\.config
+2026-11-30T05:12:48.1051408Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T05:12:48.1083750Z /github/runner_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:48.1092721Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ec9a8a56\-4368\-4350\-872f\-6449c65f621a\.config
+2026-11-30T05:12:48.1131352Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T05:12:48.1160231Z /github/runner_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config
+2026-11-30T05:12:48.1166333Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ec9a8a56\-4368\-4350\-872f\-6449c65f621a\.config
+2026-11-30T05:12:48.1204047Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T05:12:48.1415859Z Removing credentials config '/home/runner/work/_temp/git-credentials-ec9a8a56-4368-4350-872f-6449c65f621a.config'
+2026-11-30T05:12:48.1425188Z ##[endgroup]
+2026-11-30T05:12:48.1610580Z ##[group]Run python3 - <<'PY'
+2026-11-30T05:12:48.1610910Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T05:12:48.1611183Z [36;1mimport hashlib,json,os,pathlib,subprocess[0m
+2026-11-30T05:12:48.1611542Z [36;1mroot=pathlib.Path("qualification/renewal_sigmoid_cause_20261130")[0m
+2026-11-30T05:12:48.1611910Z [36;1mraw=(root/"PROTOCOL.json").read_bytes(); p=json.loads(raw)[0m
+2026-11-30T05:12:48.1612372Z [36;1mif p["status"]!="DRAFT_NOT_EXECUTABLE":raise RuntimeError("public guards never execute original data")[0m
+2026-11-30T05:12:48.1612857Z [36;1mhead=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()[0m
+2026-11-30T05:12:48.1613293Z [36;1mif head!=os.environ["EXPECTED_SOURCE"]:raise RuntimeError("source HEAD")[0m
+2026-11-30T05:12:48.1613596Z [36;1mpins={}[0m
+2026-11-30T05:12:48.1613804Z [36;1mfor name,expected in p["source_pins"].items():[0m
+2026-11-30T05:12:48.1614054Z [36;1m    b=(root/name).read_bytes()[0m
+2026-11-30T05:12:48.1614383Z [36;1m    actual=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())[0m
+2026-11-30T05:12:48.1614717Z [36;1m    if actual!=expected:raise RuntimeError("source "+name)[0m
+2026-11-30T05:12:48.1614984Z [36;1m    pins[name]=actual[0m
+2026-11-30T05:12:48.1615289Z [36;1mout=pathlib.Path(os.environ["RUNNER_TEMP"])/"renewal-sigmoid-trace";out.mkdir()[0m
+2026-11-30T05:12:48.1615810Z [36;1mrecord=dict(source_commit=head,protocol_sha256=hashlib.sha256(raw).hexdigest(),sources=pins,original_inputs=False)[0m
+2026-11-30T05:12:48.1616303Z [36;1m(out/"SOURCE.json").write_text(json.dumps(record,sort_keys=True)+"\n")[0m
+2026-11-30T05:12:48.1617094Z [36;1mprint("SIGMOID_TRACE_SOURCE "+json.dumps(record,sort_keys=True))[0m
+2026-11-30T05:12:48.1617388Z [36;1mPY[0m
+2026-11-30T05:12:48.1617673Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy[0m
+2026-11-30T05:12:48.1659176Z shell: /usr/bin/bash -e {0}
+2026-11-30T05:12:48.1659398Z env:
+2026-11-30T05:12:48.1659563Z   CARGO_BUILD_JOBS: 1
+2026-11-30T05:12:48.1659771Z   CARGO_INCREMENTAL: 0
+2026-11-30T05:12:48.1660044Z   EXPECTED_SOURCE: d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:48.1660325Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T05:12:48.1660518Z   OMP_NUM_THREADS: 1
+2026-11-30T05:12:48.1660687Z   MKL_NUM_THREADS: 1
+2026-11-30T05:12:48.1660853Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T05:12:48.1661034Z ##[endgroup]
+2026-11-30T05:12:48.2093690Z SIGMOID_TRACE_SOURCE {"original_inputs": false, "protocol_sha256": "f1a61e39c6e61586c41f8956d70f24e232d750538b6d5905abc6bc35e0dab040", "source_commit": "d9f9f50631633d902dd7f45f2b0c509856e3ba8d", "sources": {"Cargo.lock": {"bytes": 171, "sha256": "51af506e8aec38d3e542db900b96c604c70a56c933f461ee586ec1dadaab4f3f"}, "Cargo.toml": {"bytes": 164, "sha256": "ff823a4d8fcdb9567f4d4145e4c125b0852f95f8fa80892771235c9802b70023"}, "operator_trace.py": {"bytes": 9826, "sha256": "785430a27532eb9b5e3dfd3912207a7a6e244482b306c31ccf3614e71cb9f038"}, "src/lib.rs": {"bytes": 4671, "sha256": "bff1999b2a8fb62040a0442e5e28604fe0c5251e4b95f8743e80bbb140169bbe"}, "src/lib_tests.rs": {"bytes": 2432, "sha256": "90120d569eddc90e44dfac098766584c053bde07bfdb37925ca96861b1f9180a"}, "src/main.rs": {"bytes": 511, "sha256": "ae76c79a58bb3069fbdff83f4d3d68cf44d7bf4854750d670b368475d9e93044"}, "test_operator_trace.py": {"bytes": 2139, "sha256": "af83a756ef501d38fd9b45160b43c37b8f6bf595f90a836e367318d44af84245"}}}
+2026-11-30T05:12:48.2592361Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T05:12:48.4197504Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T05:12:48.4198083Z info: downloading 5 components
+2026-11-30T05:12:56.1367065Z 
+2026-11-30T05:12:56.1432967Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T05:12:56.1433364Z 
+2026-11-30T05:12:56.1660653Z ##[group]Run set -euo pipefail
+2026-11-30T05:12:56.1660930Z [36;1mset -euo pipefail[0m
+2026-11-30T05:12:56.1661219Z [36;1mmanifest=qualification/renewal_sigmoid_cause_20261130/Cargo.toml[0m
+2026-11-30T05:12:56.1661532Z [36;1mstatus=0[0m
+2026-11-30T05:12:56.1661798Z [36;1mcargo +1.95.0 fmt --manifest-path "$manifest" -- --check || status=$?[0m
+2026-11-30T05:12:56.1662109Z [36;1mif test "$status" != 0; then[0m
+2026-11-30T05:12:56.1662358Z [36;1m  cargo +1.95.0 fmt --manifest-path "$manifest"[0m
+2026-11-30T05:12:56.1662615Z [36;1m  python3 - <<'PY'[0m
+2026-11-30T05:12:56.1662812Z [36;1mimport json,pathlib[0m
+2026-11-30T05:12:56.1663173Z [36;1mfor path in sorted(pathlib.Path("qualification/renewal_sigmoid_cause_20261130/src").glob("*.rs")):[0m
+2026-11-30T05:12:56.1663697Z [36;1m    print("FORMATTED_SOURCE "+json.dumps(dict(path=str(path),content=path.read_text())))[0m
+2026-11-30T05:12:56.1664032Z [36;1mPY[0m
+2026-11-30T05:12:56.1664183Z [36;1mfi[0m
+2026-11-30T05:12:56.1664359Z [36;1mexit "$status"[0m
+2026-11-30T05:12:56.1703299Z shell: /usr/bin/bash -e {0}
+2026-11-30T05:12:56.1703507Z env:
+2026-11-30T05:12:56.1703673Z   CARGO_BUILD_JOBS: 1
+2026-11-30T05:12:56.1703864Z   CARGO_INCREMENTAL: 0
+2026-11-30T05:12:56.1704095Z   EXPECTED_SOURCE: d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:56.1704358Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T05:12:56.1704548Z   OMP_NUM_THREADS: 1
+2026-11-30T05:12:56.1704723Z   MKL_NUM_THREADS: 1
+2026-11-30T05:12:56.1704893Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T05:12:56.1705076Z ##[endgroup]
+2026-11-30T05:12:56.2100486Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_sigmoid_cause_20261130/src/lib.rs:98:
+2026-11-30T05:12:56.2101319Z  	if input.len() < 12 || input.len() > INPUT_CAP || input[..8] != INPUT_MAGIC {
+2026-11-30T05:12:56.2102070Z  		return Err(rejected("bounded complete input frame"));
+2026-11-30T05:12:56.2102439Z  	}
+2026-11-30T05:12:56.2107137Z -	let count = u32::from_le_bytes(input[8..12].try_into().map_err(|_| rejected("count"))?)
+2026-11-30T05:12:56.2107497Z -		as usize;
+2026-11-30T05:12:56.2107662Z +	let count =
+2026-11-30T05:12:56.2107932Z +		u32::from_le_bytes(input[8..12].try_into().map_err(|_| rejected("count"))?) as usize;
+2026-11-30T05:12:56.2108314Z  	if count == 0 || count > MAX_WORDS || input.len() != 12 + 16 * count {
+2026-11-30T05:12:56.2108638Z  		return Err(rejected("exact nonempty input extent"));
+2026-11-30T05:12:56.2108872Z  	}
+2026-11-30T05:12:56.2109220Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_sigmoid_cause_20261130/src/lib.rs:106:
+2026-11-30T05:12:56.2109650Z  	let mut values = Vec::with_capacity(count);
+2026-11-30T05:12:56.2109894Z  	for bytes in input[12..].chunks_exact(16) {
+2026-11-30T05:12:56.2110205Z  		let raw = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| rejected("word"))?);
+2026-11-30T05:12:56.2110529Z -		let supplied_exp = f64::from_le_bytes(
+2026-11-30T05:12:56.2110795Z -			bytes[8..].try_into().map_err(|_| rejected("exp word"))?,
+2026-11-30T05:12:56.2111037Z -		);
+2026-11-30T05:12:56.2111185Z +		let supplied_exp =
+2026-11-30T05:12:56.2111443Z +			f64::from_le_bytes(bytes[8..].try_into().map_err(|_| rejected("exp word"))?);
+2026-11-30T05:12:56.2111807Z  		if !raw.is_finite() || !supplied_exp.is_finite() || supplied_exp <= 0. {
+2026-11-30T05:12:56.2112179Z  			return Err(rejected("complete finite input required before any exp"));
+2026-11-30T05:12:56.2112457Z  		}
+2026-11-30T05:12:56.2112812Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_sigmoid_cause_20261130/src/lib.rs:124:
+2026-11-30T05:12:56.2113225Z  	}
+2026-11-30T05:12:56.2113377Z  	let after = observe_mode()?;
+2026-11-30T05:12:56.2113579Z  	let maps_after = mappings()?;
+2026-11-30T05:12:56.2113788Z -	let mut output = Vec::with_capacity(
+2026-11-30T05:12:56.2114076Z -		HEADER_BYTES + maps_before.len() + maps_after.len() + payload.len(),
+2026-11-30T05:12:56.2114341Z -	);
+2026-11-30T05:12:56.2114482Z +	let mut output =
+2026-11-30T05:12:56.2115142Z +		Vec::with_capacity(HEADER_BYTES + maps_before.len() + maps_after.len() + payload.len());
+2026-11-30T05:12:56.2115723Z  	output.extend_from_slice(&OUTPUT_MAGIC);
+2026-11-30T05:12:56.2116121Z  	output.extend_from_slice(&(count as u32).to_le_bytes());
+2026-11-30T05:12:56.2116538Z  	output.extend_from_slice(&before.to_le_bytes());
+2026-11-30T05:12:56.2694741Z FORMATTED_SOURCE {"path": "qualification/renewal_sigmoid_cause_20261130/src/lib.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Bounded terminal arithmetic trace. This does not execute a model or grant authority.\n\nuse std::io::{Error, ErrorKind, Read, Result};\n\npub const MAX_WORDS: usize = 4096;\npub const INPUT_CAP: usize = 12 + MAX_WORDS * 16;\npub const MAPS_CAP: usize = 65536;\npub const HEADER_BYTES: usize = 28;\npub const TRACE_WORDS: usize = 17;\npub const INPUT_MAGIC: [u8; 8] = *b\"HEXPSI01\";\npub const OUTPUT_MAGIC: [u8; 8] = *b\"HEXPSO01\";\n\nfn rejected(message: &'static str) -> Error {\n\tError::new(ErrorKind::InvalidData, message)\n}\n\n#[cfg(target_arch = \"x86_64\")]\nfn observe_mode() -> Result<u32> {\n\tlet mut value = 0_u32;\n\t// SAFETY: STMXCSR writes four bytes to this live aligned u32 and changes no mode.\n\tunsafe {\n\t\tstd::arch::asm!(\n\t\t\t\"stmxcsr [{pointer}]\",\n\t\t\tpointer = in(reg) &mut value,\n\t\t\toptions(nostack, preserves_flags)\n\t\t);\n\t}\n\tif value & 0xe040 != 0 {\n\t\treturn Err(rejected(\"RN and gradual underflow required\"));\n\t}\n\tOk(value)\n}\n\n#[cfg(not(target_arch = \"x86_64\"))]\nfn observe_mode() -> Result<u32> {\n\tErr(rejected(\"x86_64 observation required\"))\n}\n\n/// raw, clipped, negated, exp, denominator, belief, call product, call,\n/// put product, put, supplied exp and its six downstream intermediates.\n/// Supplied words are only a diagnostic intervention, never source authority.\npub fn trace(raw: f64, supplied_exp: f64) -> Result<[f64; TRACE_WORDS]> {\n\tif !raw.is_finite() || !supplied_exp.is_finite() || supplied_exp <= 0. {\n\t\treturn Err(rejected(\"finite original logit required\"));\n\t}\n\tlet clipped = raw.clamp(-700., 700.);\n\tlet negative = -clipped;\n\tlet exponential = negative.exp();\n\tlet denominator = 1. + exponential;\n\tlet belief = 1. / denominator;\n\tlet call_product = 2. * belief;\n\tlet call = 1. - call_product;\n\tlet put_product = 2. * belief;\n\tlet put = put_product - 1.;\n\tlet supplied_denominator = 1. + supplied_exp;\n\tlet supplied_belief = 1. / supplied_denominator;\n\tlet supplied_call_product = 2. * supplied_belief;\n\tlet supplied_call = 1. - supplied_call_product;\n\tlet supplied_put_product = 2. * supplied_belief;\n\tlet supplied_put = supplied_put_product - 1.;\n\tOk([\n\t\traw,\n\t\tclipped,\n\t\tnegative,\n\t\texponential,\n\t\tdenominator,\n\t\tbelief,\n\t\tcall_product,\n\t\tcall,\n\t\tput_product,\n\t\tput,\n\t\tsupplied_exp,\n\t\tsupplied_denominator,\n\t\tsupplied_belief,\n\t\tsupplied_call_product,\n\t\tsupplied_call,\n\t\tsupplied_put_product,\n\t\tsupplied_put,\n\t])\n}\n\nfn mappings() -> Result<Vec<u8>> {\n\tlet mut bytes = Vec::new();\n\tstd::fs::File::open(\"/proc/self/maps\")?\n\t\t.take((MAPS_CAP + 1) as u64)\n\t\t.read_to_end(&mut bytes)?;\n\tif bytes.len() > MAPS_CAP {\n\t\treturn Err(rejected(\"loaded mapping inventory cap\"));\n\t}\n\tOk(bytes)\n}\n\n/// Validate the whole request before the first exponential. No paths or model data schema.\npub fn handle(input: &[u8]) -> Result<Vec<u8>> {\n\tif input.len() < 12 || input.len() > INPUT_CAP || input[..8] != INPUT_MAGIC {\n\t\treturn Err(rejected(\"bounded complete input frame\"));\n\t}\n\tlet count =\n\t\tu32::from_le_bytes(input[8..12].try_into().map_err(|_| rejected(\"count\"))?) as usize;\n\tif count == 0 || count > MAX_WORDS || input.len() != 12 + 16 * count {\n\t\treturn Err(rejected(\"exact nonempty input extent\"));\n\t}\n\tlet mut values = Vec::with_capacity(count);\n\tfor bytes in input[12..].chunks_exact(16) {\n\t\tlet raw = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| rejected(\"word\"))?);\n\t\tlet supplied_exp =\n\t\t\tf64::from_le_bytes(bytes[8..].try_into().map_err(|_| rejected(\"exp word\"))?);\n\t\tif !raw.is_finite() || !supplied_exp.is_finite() || supplied_exp <= 0. {\n\t\t\treturn Err(rejected(\"complete finite input required before any exp\"));\n\t\t}\n\t\tvalues.push((raw, supplied_exp));\n\t}\n\tlet maps_before = mappings()?;\n\tlet before = observe_mode()?;\n\tlet mut payload = Vec::with_capacity(count * TRACE_WORDS * 8);\n\tfor (value, supplied_exp) in values {\n\t\tfor word in trace(value, supplied_exp)? {\n\t\t\tpayload.extend_from_slice(&word.to_le_bytes());\n\t\t}\n\t}\n\tlet after = observe_mode()?;\n\tlet maps_after = mappings()?;\n\tlet mut output =\n\t\tVec::with_capacity(HEADER_BYTES + maps_before.len() + maps_after.len() + payload.len());\n\toutput.extend_from_slice(&OUTPUT_MAGIC);\n\toutput.extend_from_slice(&(count as u32).to_le_bytes());\n\toutput.extend_from_slice(&before.to_le_bytes());\n\toutput.extend_from_slice(&after.to_le_bytes());\n\toutput.extend_from_slice(&(maps_before.len() as u32).to_le_bytes());\n\toutput.extend_from_slice(&(maps_after.len() as u32).to_le_bytes());\n\toutput.extend_from_slice(&maps_before);\n\toutput.extend_from_slice(&maps_after);\n\toutput.extend_from_slice(&payload);\n\tOk(output)\n}\n\n#[cfg(test)]\n#[path = \"lib_tests.rs\"]\nmod tests;\n"}
+2026-11-30T05:12:56.2721069Z FORMATTED_SOURCE {"path": "qualification/renewal_sigmoid_cause_20261130/src/lib_tests.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\nuse super::*;\n\nfn frame(values: &[f64]) -> Vec<u8> {\n\tlet mut bytes = INPUT_MAGIC.to_vec();\n\tbytes.extend_from_slice(&(values.len() as u32).to_le_bytes());\n\tfor value in values {\n\t\tbytes.extend_from_slice(&value.to_le_bytes());\n\t\tbytes.extend_from_slice(&1_f64.to_le_bytes());\n\t}\n\tbytes\n}\n\n#[test]\nfn signed_zero_and_clip_words_are_preserved() {\n\tlet negative = trace(-0., 1.).unwrap();\n\tassert_eq!(negative[0].to_bits(), 1_u64 << 63);\n\tassert_eq!(negative[1].to_bits(), 1_u64 << 63);\n\tassert_eq!(negative[2].to_bits(), 0);\n\tassert_eq!(negative[3], 1.);\n\tassert_eq!(negative[4], 2.);\n\tassert_eq!(negative[5], 0.5);\n\tassert_eq!(negative[7].to_bits(), 0);\n\tassert_eq!(negative[9].to_bits(), 0);\n\tassert_eq!(negative[10], 1.);\n\tassert_eq!(negative[14].to_bits(), 0);\n\tassert_eq!(negative[16].to_bits(), 0);\n\tassert_eq!(trace(0., 1.).unwrap()[2].to_bits(), 1_u64 << 63);\n\tassert_eq!(trace(f64::MAX, 1.).unwrap()[1], 700.);\n\tassert_eq!(trace(-f64::MAX, 1.).unwrap()[1], -700.);\n}\n\n#[test]\nfn incomplete_trailing_nonfinite_and_overlimit_frames_are_refused() {\n\tassert!(handle(&frame(&[])).is_err());\n\tlet mut trailing = frame(&[0.]);\n\ttrailing.push(0);\n\tassert!(handle(&trailing).is_err());\n\tassert!(handle(&trailing[..18]).is_err());\n\tassert!(handle(&frame(&[0., f64::NAN])).is_err());\n\tassert!(handle(&frame(&[f64::INFINITY])).is_err());\n\tassert!(handle(&frame(&vec![0.; MAX_WORDS + 1])).is_err());\n}\n\n#[test]\nfn bounded_wire_echo_is_little_endian_and_has_both_csr_observations() {\n\tlet words = [0., -0., f64::from_bits(1)];\n\tlet output = handle(&frame(&words)).unwrap();\n\tlet before_len = u32::from_le_bytes(output[20..24].try_into().unwrap()) as usize;\n\tlet after_len = u32::from_le_bytes(output[24..28].try_into().unwrap()) as usize;\n\tassert!(before_len <= MAPS_CAP && after_len <= MAPS_CAP);\n\tlet payload = HEADER_BYTES + before_len + after_len;\n\tassert_eq!(output.len(), payload + words.len() * TRACE_WORDS * 8);\n\tassert_eq!(output[..8], OUTPUT_MAGIC);\n\tassert_eq!(u32::from_le_bytes(output[8..12].try_into().unwrap()), 3);\n\tfor bytes in [&output[12..16], &output[16..20]] {\n\t\tassert_eq!(u32::from_le_bytes(bytes.try_into().unwrap()) & 0xe040, 0);\n\t}\n\tfor (index, word) in words.iter().enumerate() {\n\t\tlet start = payload + index * TRACE_WORDS * 8;\n\t\tassert_eq!(&output[start..start + 8], &word.to_le_bytes());\n\t}\n}\n"}
+2026-11-30T05:12:56.2728985Z FORMATTED_SOURCE {"path": "qualification/renewal_sigmoid_cause_20261130/src/main.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! One bounded stdin frame; the external owner must account and reap the process.\nuse hepta_renewal_sigmoid_trace::{handle, INPUT_CAP};\nuse std::io::{Read, Result, Write};\n\nfn main() -> Result<()> {\n\tlet mut input = Vec::new();\n\tstd::io::stdin()\n\t\t.lock()\n\t\t.take((INPUT_CAP + 1) as u64)\n\t\t.read_to_end(&mut input)?;\n\tlet output = handle(&input)?;\n\tstd::io::stdout().lock().write_all(&output)\n}\n"}
+2026-11-30T05:12:56.2739522Z ##[error]Process completed with exit code 1.
+2026-11-30T05:12:56.2830859Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T05:12:56.2831205Z with:
+2026-11-30T05:12:56.2831466Z   name: renewal-sigmoid-trace-d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:56.2831799Z   path: /home/runner/work/_temp/renewal-sigmoid-trace
+2026-11-30T05:12:56.2832046Z   if-no-files-found: warn
+2026-11-30T05:12:56.2832234Z   compression-level: 6
+2026-11-30T05:12:56.2832413Z   overwrite: false
+2026-11-30T05:12:56.2832585Z   include-hidden-files: false
+2026-11-30T05:12:56.2832772Z env:
+2026-11-30T05:12:56.2832925Z   CARGO_BUILD_JOBS: 1
+2026-11-30T05:12:56.2833093Z   CARGO_INCREMENTAL: 0
+2026-11-30T05:12:56.2833308Z   EXPECTED_SOURCE: d9f9f50631633d902dd7f45f2b0c509856e3ba8d
+2026-11-30T05:12:56.2833566Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T05:12:56.2833745Z   OMP_NUM_THREADS: 1
+2026-11-30T05:12:56.2833911Z   MKL_NUM_THREADS: 1
+2026-11-30T05:12:56.2834071Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T05:12:56.2834247Z ##[endgroup]
+2026-11-30T05:12:56.4382748Z (node:2282) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T05:12:56.4384038Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T05:12:56.4458320Z With the provided path, there will be 1 file uploaded
+2026-11-30T05:12:56.4458937Z Artifact name is valid!
+2026-11-30T05:12:56.4459220Z Root directory input is valid!
+2026-11-30T05:12:56.8367648Z Beginning upload of artifact content to blob storage
+2026-11-30T05:12:56.8535821Z (node:2282) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T05:12:57.1260064Z Uploaded bytes 649
+2026-11-30T05:12:57.1981721Z Finished uploading artifact content to blob storage!
+2026-11-30T05:12:57.1982488Z SHA256 digest of uploaded artifact zip is 4a9753a706766c8ef29c4ae1031d0d848e5b413b9aa00095d54489aa1eb421ae
+2026-11-30T05:12:57.1995904Z Finalizing artifact upload
+2026-11-30T05:12:57.5888717Z Artifact renewal-sigmoid-trace-d9f9f50631633d902dd7f45f2b0c509856e3ba8d.zip successfully finalized. Artifact ID 15348837848
+2026-11-30T05:12:57.5890088Z Artifact renewal-sigmoid-trace-d9f9f50631633d902dd7f45f2b0c509856e3ba8d has been successfully uploaded! Final size is 649 bytes. Artifact ID is 15348837848
+2026-11-30T05:12:57.5892842Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46357925957/artifacts/15348837848
+2026-11-30T05:12:57.6097522Z Post job cleanup.
+2026-11-30T05:12:57.6803048Z [command]/usr/bin/git version
+2026-11-30T05:12:57.6829699Z git version 2.56.1
+2026-11-30T05:12:57.6863344Z Temporarily overriding HOME='/home/runner/work/_temp/fc07bd5b-8b19-4d19-8a4b-db989a91b432' before making global git config changes
+2026-11-30T05:12:57.6864636Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T05:12:57.6868611Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T05:12:57.6902359Z Removing SSH command configuration
+2026-11-30T05:12:57.6908811Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T05:12:57.6944596Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T05:12:57.7205818Z Removing HTTP extra header
+2026-11-30T05:12:57.7217632Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T05:12:57.7257566Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T05:12:57.7497680Z Removing includeIf entries pointing to credentials config files
+2026-11-30T05:12:57.7498367Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T05:12:57.7551306Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T05:12:57.7922300Z Cleaning up orphan processes
+2026-11-30T05:12:57.8280759Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
