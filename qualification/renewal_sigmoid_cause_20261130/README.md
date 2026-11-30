@@ -58,3 +58,27 @@ actual seal are still required. The proposed actual whole envelope is20CPU and
 60wall seconds, with one native child and no retries. This draft does not yet
 claim those budgets are enforced. The original five-parent strict result stays
 0/5 until a separately frozen full qualification actually passes.
+
+## Observed public qualification
+
+Source5b640ebe3d4d977ba8f28ebbba255923530fda3c passed format, Clippy, release
+build and all five public controls in run46358268758/job141647347373.
+The controls used7Rust,9NumPy and9math exp words; no original inputs or model
+operations. Summed control-child CPU was0.104819seconds, with0.180385327seconds
+in the control wrapper; compilation/package installation are separate.
+The full34717byte log has SHA256
+07a6e479e58303094341a015c371f509c365e353bf1e3e830b507fcbcd35bd98.
+
+The released465232byte worker has SHA256
+6171e2036f7fb9133499e8d2c2ced2e03e5c4fc7aaa9764d5d63234bce4d9193.
+CI checked that its dynamic imports contain exp and its dependencies contain
+libm. The full artifact ZIP has not yet been downloaded/read back here.
+This is not evidence of an actual original-data causal result or runtime libm
+identity. The preceding format-only failure and all raw evidence are retained.
+
+INPUT_COMMITMENTS_DRAFT.json records only already-retained input hashes/scalars;
+it publishes no original numerical words or private host locators. The actual
+owner must authenticate these bytes and require all12 causal gates together
+with source, numerical profile, linkage, complete archive and ownership gates.
+A failed old SHA, first word or mismatch count preserves the diagnostic and
+cannot authorize a retry with changed anchors.
