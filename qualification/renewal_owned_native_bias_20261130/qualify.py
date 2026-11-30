@@ -1,6 +1,6 @@
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Five bounded new controls in separate test processes, with actual work retained."""
+"""Five new and two changed compatibility controls, each in its own root test process."""
 import hashlib,json,os,pathlib,resource,subprocess,time
 root=pathlib.Path.cwd();out=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-bias"
 head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
@@ -11,10 +11,17 @@ targets=[
  "mcp::weight_renewal_bias_compile::tests::expired_attempt_has_no_plan_and_reports_work_without_claiming_zero_unknown_prefixes",
  "mcp::weight_renewal_bias_compile::tests::semantic_identity_excludes_owner_but_binds_full_raw_source_and_fixed_coordinate",
  "mcp::weight_artifact::cohort::renewal_bias::tests::owned_native_plan_survives_response_cancel_and_restores_without_source_or_proof",
- "mcp::rea_model::session::weight::renewal_bias::tests::native_bias_wire_has_one_fixed_coordinate_and_no_caller_plan_or_weight_fields"]
+ "mcp::rea_model::session::weight::renewal_bias::tests::native_bias_wire_has_one_fixed_coordinate_and_no_caller_plan_or_weight_fields",
+ "mcp::rea_model::session::weight::tests::session_request_schema_preserves_all_nine_closed_object_branches",
+ "mcp::rea_model::session::weight::tests::session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint"]
 build=subprocess.run(["cargo","test","--locked","--no-default-features","--lib","--no-run","--message-format=json"],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 (out/"build.stdout").write_bytes(build.stdout);(out/"build.stderr").write_bytes(build.stderr)
-if build.returncode:print(build.stderr.decode(),end="");raise SystemExit(build.returncode)
+if build.returncode:
+ for line in build.stdout.splitlines():
+  row=json.loads(line)
+  if row.get("reason")=="compiler-message" and row["message"]["level"]=="error":
+   print("ORIGINAL_COMPILER_DIAGNOSTIC "+json.dumps(row["message"],ensure_ascii=True))
+ print(build.stderr.decode(),end="");raise SystemExit(build.returncode)
 executables=[]
 for line in build.stdout.splitlines():
  row=json.loads(line)
@@ -41,8 +48,8 @@ for index,target in enumerate(targets):
  if not passed:break
 result=dict(schema="hepta.renewal.owned-native-bias.controls.v1",source_commit=head,
  executable_bytes=exe.stat().st_size,executable_sha256=exe_sha,controls=records,
- all_five_pass=all_pass and len(records)==5,original_checkpoint_calls=0,
+ all_controls_pass=all_pass and len(records)==7,new_controls=5,changed_compatibility_controls=2,original_checkpoint_calls=0,
  manufactured_real_native_work_in_stdout=True,not_zero_model_work=True)
 (out/"TESTS.json").write_text(json.dumps(result,sort_keys=True)+"\n")
 print("OWNED_NATIVE_BIAS_TESTS "+json.dumps(result,sort_keys=True))
-if not result["all_five_pass"]:raise SystemExit(1)
+if not result["all_controls_pass"]:raise SystemExit(1)

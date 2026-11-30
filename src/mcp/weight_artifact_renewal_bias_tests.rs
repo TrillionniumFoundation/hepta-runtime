@@ -39,17 +39,21 @@ async fn retained_fixture(root: &Path, label: &str) -> Input {
 	bytes.push(1);
 	let path = root.join("workspace").join(format!("{label}.safetensors"));
 	tokio::fs::write(&path, &bytes).await.unwrap();
-	let scope = session::Scope::current("native-bias-owner").unwrap();
-	let opened = session::open_with_admission(
-		&scope,
-		&session::OpenModelSessionParams {
+	let permit = runtime::effect_owner_fence::admit_new_effect()
+		.await
+		.unwrap();
+	let admission = std::sync::Arc::new(permit);
+	let encoded = session::open(
+		session::OpenModelSessionParams {
 			path: path.to_string_lossy().into(),
 			expected_sha256: digest(&bytes),
 		},
-		(),
+		"native-bias-owner",
+		admission,
 	)
 	.await
 	.unwrap();
+	let opened: Value = serde_json::from_str(&encoded).unwrap();
 	Input {
 		session_id: opened["session_id"].as_str().unwrap().into(),
 		capsule_sha256: digest(&bytes),
@@ -262,9 +266,7 @@ async fn owned_native_plan_survives_response_cancel_and_restores_without_source_
 	}
 	assert_eq!(artifacts, 2);
 	for item in [&input, &wrapped] {
-		let scope = session::Scope::current("native-bias-owner").unwrap();
-		let (session_dir, _) = session::load(&scope, &item.session_id).await.unwrap();
-		tokio::fs::remove_dir_all(session_dir).await.unwrap();
+		authority.fixture_forget_source(item).await.unwrap();
 	}
 	tokio::fs::remove_dir_all(base.join("workspace"))
 		.await

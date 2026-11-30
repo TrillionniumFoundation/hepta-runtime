@@ -118,6 +118,14 @@ impl Authority {
 	pub(in crate::mcp) fn fixture_identity(owner: &str) -> Result<Self> {
 		Self::current(owner, false)
 	}
+	#[cfg(test)]
+	pub(in crate::mcp) async fn fixture_forget_source(&self, input: &Input) -> Result<()> {
+		self.revalidate_source(input).await?;
+		let scope = super::super::Scope::current(&self.owner)?;
+		let (directory, _) = super::super::load(&scope, &input.session_id).await?;
+		tokio::fs::remove_dir_all(directory).await?;
+		Ok(())
+	}
 	pub(in crate::mcp) fn binding(&self) -> &Value {
 		&self.binding
 	}

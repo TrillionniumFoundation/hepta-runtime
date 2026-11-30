@@ -32,7 +32,7 @@ jobs:
           cargo check --locked --manifest-path qualification/renewal_single_bias_20261129/Cargo.toml
           cargo check --locked --manifest-path qualification/renewal_single_bias_wire_20261129/Cargo.toml
           cargo check --locked --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml
-      - name: Five actual new controls
+      - name: Five new and two compatibility controls
         if: steps.format.outputs.ready == 'true'
         run: python3 -B qualification/renewal_owned_native_bias_20261130/qualify.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
