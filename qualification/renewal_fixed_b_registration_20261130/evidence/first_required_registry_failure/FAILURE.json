@@ -1,0 +1,93 @@
+{
+  "schema": "hepta.renewal.fixed-b.registered-full-first-failure.v1",
+  "source_commit": "b2e269ac9f98a5cd4651e94275ff83b5df206fc5",
+  "prospective_merge_commit": "9f91baafc7a9c01c4dfee7361eb29be8c71218d7",
+  "workflow_run_id": 46466311761,
+  "exact_head_job": {
+    "id": 142015835797,
+    "conclusion": "failure",
+    "whole_log": {
+      "path": "EXACT_HEAD_JOB.log",
+      "bytes": 683721,
+      "sha256": "69efc8fe67eba097feec475fc83f11e6fe8ae000257475d25036aac52edeebb5"
+    },
+    "test_summary": {
+      "run": 2949,
+      "passed": 2948,
+      "failed": 1,
+      "skipped": 53,
+      "seconds": 230.983
+    },
+    "failed_test": "mcp::server::server_tests::registered_tool_schemas_have_object_roots_and_all_model_session_routes",
+    "source_location": "src/mcp/server_tests.rs:588",
+    "assertion": {
+      "actual_request_variants": 11,
+      "old_expected_request_variants": 10
+    },
+    "failure_stage": "Test in isolated processes",
+    "later_required_stages": "Not run; no release artifact qualification from this attempt."
+  },
+  "merge_job": {
+    "id": 142015836803,
+    "conclusion": "failure",
+    "whole_log": {
+      "path": "PROSPECTIVE_MERGE_JOB.log",
+      "bytes": 682867,
+      "sha256": "4b2ff650e28ee9b893d76ad624624462c9dcb56d7e43b3e11895c6c81eab487b"
+    },
+    "test_summary": {
+      "run": 2949,
+      "passed": 2948,
+      "failed": 1,
+      "skipped": 53,
+      "seconds": 248.833
+    },
+    "failed_test": "mcp::server::server_tests::registered_tool_schemas_have_object_roots_and_all_model_session_routes",
+    "source_location": "src/mcp/server_tests.rs:588",
+    "assertion": {
+      "actual_request_variants": 11,
+      "old_expected_request_variants": 10
+    },
+    "failure_stage": "Test in isolated processes",
+    "later_required_stages": "Not run; no release artifact qualification from this attempt."
+  },
+  "diagnosis": {
+    "kind": "stale registry expectation after explicit new closed profile",
+    "eleven_variants": [
+      "F32",
+      "SmallHcsn",
+      "LateQuote",
+      "AvtextDerived",
+      "RenewalSource",
+      "RenewalNativeBias",
+      "RenewalNativeFixedB",
+      "RenewalQ147Research",
+      "SharedCosine",
+      "SharedCosineCompiler",
+      "SharedCosineCheckpoint"
+    ],
+    "correction": "Update the actual registry expectation to eleven and explicitly require renewal_fixed_b_prepare, renewal_fixed_b_roundtrip and renewal_fixed_b_recover. No Runtime/mathematical/authority behavior change.",
+    "test_before": {
+      "bytes": 50024,
+      "sha256": "8cfa50166dc42f85d3a442b9fc8a0186a99d0707a3f9c6ee8816fcd18fcb08ed"
+    },
+    "test_after": {
+      "bytes": 50113,
+      "sha256": "f31e087b08863720de9742de4c3a55bd58260fd52be2ffb5f3ce79e9e2177790"
+    }
+  },
+  "cost": {
+    "whole_cpu_seconds": null,
+    "scope": "The nextest test interval is recorded, but the complete build/setup/test CPU was not measured by this workflow. Null is not zero.",
+    "manufactured_fixture_work": "The full suite executes real public fixture operations; no claim of zero fixture work."
+  },
+  "original_actual_trial_executed": false,
+  "previous_failure_preserved": true,
+  "original_numpy_strict_parity": "0/5_UNCHANGED",
+  "revised_full_gates_required": true,
+  "revised_source_base": {
+    "commit": "421731ab97e0c65122bb3dd4a3d58857b2c794ac",
+    "scope": "Previously qualified separate lifecycle-worker lockfile compatibility repair and its retained evidence; no Runtime body or root Cargo change."
+  },
+  "original_exact_and_merge_terminal_preserved": true
+}
