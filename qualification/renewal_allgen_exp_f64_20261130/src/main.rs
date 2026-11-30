@@ -4,7 +4,9 @@
 //! Bounded supplied-state diagnostic. No filesystem, model writes, or network.
 
 use anyhow::{ensure, Context, Result};
-use hepta_renewal_allgen_exp_f64::batch::{evaluate, BatchParams, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES};
+use hepta_renewal_allgen_exp_f64::batch::{
+	evaluate, BatchParams, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES,
+};
 use std::io::{Read, Write};
 
 #[cfg(target_arch = "x86_64")]
