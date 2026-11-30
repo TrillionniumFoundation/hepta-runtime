@@ -1,0 +1,375 @@
+﻿2026-11-30T03:08:43.4247269Z Current runner version: '2.338.2'
+2026-11-30T03:08:43.4285231Z ##[group]Runner Image Provisioner
+2026-11-30T03:08:43.4286735Z Hosted Compute Agent
+2026-11-30T03:08:43.4288397Z Version: 20261111.635
+2026-11-30T03:08:43.4289683Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T03:08:43.4291063Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T03:08:43.4292708Z Worker ID: {d10d7f8d-9b48-4eb4-8373-eb650a8caddc}
+2026-11-30T03:08:43.4294103Z Region: eastus
+2026-11-30T03:08:43.4295111Z Cloud: Azure
+2026-11-30T03:08:43.4296182Z ##[endgroup]
+2026-11-30T03:08:43.4298622Z ##[group]Operating System
+2026-11-30T03:08:43.4299845Z Ubuntu
+2026-11-30T03:08:43.4300741Z 24.04.5
+2026-11-30T03:08:43.4302008Z LTS
+2026-11-30T03:08:43.4303317Z ##[endgroup]
+2026-11-30T03:08:43.4304335Z ##[group]Runner Image
+2026-11-30T03:08:43.4305530Z Image: ubuntu-24.04
+2026-11-30T03:08:43.4306547Z Version: 20261122.23.1
+2026-11-30T03:08:43.4309101Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T03:08:43.4313134Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T03:08:43.4315116Z ##[endgroup]
+2026-11-30T03:08:43.4317138Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T03:08:43.4320508Z Contents: read
+2026-11-30T03:08:43.4321854Z Metadata: read
+2026-11-30T03:08:43.4323056Z ##[endgroup]
+2026-11-30T03:08:43.4326274Z Secret source: Actions
+2026-11-30T03:08:43.4328004Z Cache mode: write
+2026-11-30T03:08:43.4329264Z Prepare workflow directory
+2026-11-30T03:08:43.4902616Z Prepare all required actions
+2026-11-30T03:08:43.4970249Z Getting action download info
+2026-11-30T03:08:43.7723762Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T03:08:43.9415629Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T03:08:44.2302003Z Complete job name: diagnostic
+2026-11-30T03:08:44.3247548Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T03:08:44.3249000Z with:
+2026-11-30T03:08:44.3249516Z   ref: 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:44.3250122Z   persist-credentials: false
+2026-11-30T03:08:44.3250715Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T03:08:44.3254838Z   token: ***
+2026-11-30T03:08:44.3255309Z   ssh-strict: true
+2026-11-30T03:08:44.3255813Z   ssh-user: git
+2026-11-30T03:08:44.3256258Z   clean: true
+2026-11-30T03:08:44.3256699Z   sparse-checkout-cone-mode: true
+2026-11-30T03:08:44.3257228Z   fetch-depth: 1
+2026-11-30T03:08:44.3257656Z   fetch-tags: false
+2026-11-30T03:08:44.3258107Z   show-progress: true
+2026-11-30T03:08:44.3258554Z   lfs: false
+2026-11-30T03:08:44.3258964Z   submodules: false
+2026-11-30T03:08:44.3259412Z   set-safe-directory: true
+2026-11-30T03:08:44.3259921Z   allow-unsafe-pr-checkout: false
+2026-11-30T03:08:44.3260912Z env:
+2026-11-30T03:08:44.3261624Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:44.3262191Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:44.3262649Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:44.3263090Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:44.3263580Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:44.3264120Z ##[endgroup]
+2026-11-30T03:08:45.0711143Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T03:08:45.0714535Z ##[group]Getting Git version info
+2026-11-30T03:08:45.0715479Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T03:08:45.0716747Z [command]/usr/bin/git version
+2026-11-30T03:08:45.0845328Z git version 2.56.1
+2026-11-30T03:08:45.0876424Z ##[endgroup]
+2026-11-30T03:08:45.0885978Z Temporarily overriding HOME='/home/runner/work/_temp/1b1ff903-867f-49d2-92ee-07c5b96865ea' before making global git config changes
+2026-11-30T03:08:45.0888934Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T03:08:45.0892033Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T03:08:45.1231011Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T03:08:45.1246123Z ##[group]Determining repository object format
+2026-11-30T03:08:45.1250039Z ##[endgroup]
+2026-11-30T03:08:45.1251394Z ##[group]Initializing the repository
+2026-11-30T03:08:45.1260070Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T03:08:45.1397505Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T03:08:45.1399631Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T03:08:45.1400859Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T03:08:45.1402070Z hint: call:
+2026-11-30T03:08:45.1402524Z hint:
+2026-11-30T03:08:45.1403104Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T03:08:45.1403888Z hint:
+2026-11-30T03:08:45.1404603Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T03:08:45.1406046Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T03:08:45.1407713Z hint:
+2026-11-30T03:08:45.1408568Z hint: 	git branch -m <name>
+2026-11-30T03:08:45.1409607Z hint:
+2026-11-30T03:08:45.1410993Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T03:08:45.1413669Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T03:08:45.1423928Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T03:08:45.1495409Z ##[endgroup]
+2026-11-30T03:08:45.1496977Z ##[group]Disabling automatic garbage collection
+2026-11-30T03:08:45.1498385Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T03:08:45.1555501Z ##[endgroup]
+2026-11-30T03:08:45.1557267Z ##[group]Setting up auth
+2026-11-30T03:08:45.1558303Z Removing SSH command configuration
+2026-11-30T03:08:45.1562695Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T03:08:45.1703575Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T03:08:45.2292557Z Removing HTTP extra header
+2026-11-30T03:08:45.2298754Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T03:08:45.2347077Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T03:08:45.2599697Z Removing includeIf entries pointing to credentials config files
+2026-11-30T03:08:45.2604814Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T03:08:45.2656591Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T03:08:45.2915525Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T03:08:45.2971918Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:45.3025488Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:45.3096181Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:45.3144166Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:45.3189331Z ##[endgroup]
+2026-11-30T03:08:45.3190192Z ##[group]Fetching the repository
+2026-11-30T03:08:45.3197328Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:47.3512397Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T03:08:47.3514026Z  * branch            84faff6edde4f986df48893575a3c9197b08bd5a -> FETCH_HEAD
+2026-11-30T03:08:47.3517019Z [command]/usr/bin/git rev-parse --verify --quiet 84faff6edde4f986df48893575a3c9197b08bd5a^{object}
+2026-11-30T03:08:47.3558696Z 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:47.3565440Z ##[endgroup]
+2026-11-30T03:08:47.3566332Z ##[group]Determining the checkout info
+2026-11-30T03:08:47.3567234Z ##[endgroup]
+2026-11-30T03:08:47.3570273Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T03:08:47.3647648Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T03:08:47.3693171Z ##[group]Checking out the ref
+2026-11-30T03:08:47.3697575Z [command]/usr/bin/git checkout --progress --force 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:48.0146879Z Note: switching to '84faff6edde4f986df48893575a3c9197b08bd5a'.
+2026-11-30T03:08:48.0147579Z 
+2026-11-30T03:08:48.0148047Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T03:08:48.0149126Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T03:08:48.0150172Z state without impacting any branches by switching back to a branch.
+2026-11-30T03:08:48.0150785Z 
+2026-11-30T03:08:48.0151179Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T03:08:48.0152253Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T03:08:48.0152649Z 
+2026-11-30T03:08:48.0152809Z   git switch -c <new-branch-name>
+2026-11-30T03:08:48.0153226Z 
+2026-11-30T03:08:48.0153749Z Or undo this operation with:
+2026-11-30T03:08:48.0153983Z 
+2026-11-30T03:08:48.0154089Z   git switch -
+2026-11-30T03:08:48.0154246Z 
+2026-11-30T03:08:48.0154507Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T03:08:48.0154901Z 
+2026-11-30T03:08:48.0155262Z HEAD is now at 84faff6 research: freeze finite-f64 NumPy tanh FMA compatibility and unfused ablation
+2026-11-30T03:08:48.0199273Z ##[endgroup]
+2026-11-30T03:08:48.0261780Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T03:08:48.0300963Z 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:48.0310630Z ##[group]Removing auth
+2026-11-30T03:08:48.0311077Z Removing SSH command configuration
+2026-11-30T03:08:48.0315203Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T03:08:48.0362400Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T03:08:48.0624331Z Removing HTTP extra header
+2026-11-30T03:08:48.0628412Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T03:08:48.0679196Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T03:08:48.0944256Z Removing includeIf entries pointing to credentials config files
+2026-11-30T03:08:48.0950511Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T03:08:48.1004047Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T03:08:48.1005762Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T03:08:48.1007214Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T03:08:48.1008208Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T03:08:48.1021121Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T03:08:48.1068986Z /home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:48.1083019Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2ef92f54\-ab11\-4e91\-a9f8\-b4a86dc7d369\.config
+2026-11-30T03:08:48.1140159Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T03:08:48.1182661Z /home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:48.1194618Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2ef92f54\-ab11\-4e91\-a9f8\-b4a86dc7d369\.config
+2026-11-30T03:08:48.1253503Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T03:08:48.1298000Z /github/runner_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:48.1308074Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2ef92f54\-ab11\-4e91\-a9f8\-b4a86dc7d369\.config
+2026-11-30T03:08:48.1364981Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T03:08:48.1403781Z /github/runner_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config
+2026-11-30T03:08:48.1412505Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2ef92f54\-ab11\-4e91\-a9f8\-b4a86dc7d369\.config
+2026-11-30T03:08:48.1466250Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T03:08:48.1747831Z Removing credentials config '/home/runner/work/_temp/git-credentials-2ef92f54-ab11-4e91-a9f8-b4a86dc7d369.config'
+2026-11-30T03:08:48.1761239Z ##[endgroup]
+2026-11-30T03:08:48.1980147Z ##[group]Run test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+2026-11-30T03:08:48.1980712Z [36;1mtest "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"[0m
+2026-11-30T03:08:48.1981260Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy[0m
+2026-11-30T03:08:48.1982060Z [36;1mrustup default 1.95.0[0m
+2026-11-30T03:08:48.1982398Z [36;1mmkdir -p "$RUNNER_TEMP/renewal-numpy-tanh-compat"[0m
+2026-11-30T03:08:48.2032034Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:08:48.2032333Z env:
+2026-11-30T03:08:48.2032557Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:48.2032791Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:48.2032997Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:48.2033199Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:48.2117937Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:48.2118548Z   EXPECTED_HEAD: 84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:08:48.2118913Z ##[endgroup]
+2026-11-30T03:08:48.2793299Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T03:08:48.4151750Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T03:08:48.4152806Z info: downloading 5 components
+2026-11-30T03:08:56.8800652Z 
+2026-11-30T03:08:56.8876669Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T03:08:56.8877361Z 
+2026-11-30T03:08:56.9076395Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T03:08:56.9084732Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T03:08:56.9085239Z 
+2026-11-30T03:08:56.9159792Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T03:08:56.9160330Z 
+2026-11-30T03:08:56.9235366Z ##[group]Run cargo fmt --manifest-path qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+2026-11-30T03:08:56.9236571Z [36;1mcargo fmt --manifest-path qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml --all -- --config-path rustfmt.toml[0m
+2026-11-30T03:08:56.9237142Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T03:08:56.9237391Z [36;1mimport json, pathlib, subprocess[0m
+2026-11-30T03:08:56.9237840Z [36;1mfor name in subprocess.check_output(["git", "diff", "--name-only"]).decode().splitlines():[0m
+2026-11-30T03:08:56.9238492Z [36;1m    print("FORMATTED_SOURCE " + json.dumps({"path": name, "content": pathlib.Path(name).read_text()}))[0m
+2026-11-30T03:08:56.9238942Z [36;1mPY[0m
+2026-11-30T03:08:56.9239147Z [36;1mgit diff --exit-code[0m
+2026-11-30T03:08:56.9284435Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:08:56.9284681Z env:
+2026-11-30T03:08:56.9284871Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:56.9285124Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:56.9285328Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:56.9285540Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:56.9285769Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:56.9286000Z ##[endgroup]
+2026-11-30T03:08:57.0396420Z ##[group]Run python3 qualification/renewal_numpy_tanh_compat_20261129/qualify.py bind
+2026-11-30T03:08:57.0397061Z [36;1mpython3 qualification/renewal_numpy_tanh_compat_20261129/qualify.py bind[0m
+2026-11-30T03:08:57.0442261Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:08:57.0442512Z env:
+2026-11-30T03:08:57.0442709Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:57.0442946Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:57.0443157Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:57.0443362Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:57.0443604Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:57.0443839Z ##[endgroup]
+2026-11-30T03:08:57.1187816Z NUMPY_TANH_COMPAT_SOURCE {"coefficient_words_verified": 288, "protocol_sha256": "1218461dba044b2d8a155dbe14d60f00f3d67a154ec4f98b64ec5ddea1030c6d", "rustc": "rustc 1.95.0 (59807616e 2026-04-14)", "source": "84faff6edde4f986df48893575a3c9197b08bd5a", "source_sha256": {".github/workflows/wsp-renewal-numpy-tanh-compat.yml": "453bb49d5f396c60343074a84482712532236c915afc1d01846bbd818a003a87", "qualification/renewal_numpy_tanh_compat_20261129/Cargo.lock": "211b41e59dddb7d1861e16924d6198a407db2fb14cd0cb366216784db5b66006", "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml": "b78970ccfe51daa367df04c47c3155a7f127052e57233c00bba04f637a01d1fe", "qualification/renewal_numpy_tanh_compat_20261129/INPUT_WORDS.txt": "c2cb6714d8652449be07e20a8e4be71b73064e2180426f1ca4e54ccd62d02e71", "qualification/renewal_numpy_tanh_compat_20261129/README.md": "5d5e8117ac91735dd61d86f875c3692d2ba1026e95036daf38ecb1d75356d272", "qualification/renewal_numpy_tanh_compat_20261129/mxcsr.c": "5e5ab95ccae6581e4935091ccd7729e28aadd447ceed2936e8f697b8bfe20e89", "qualification/renewal_numpy_tanh_compat_20261129/prefix_io.py": "5c062eea36b9fc022f8b8ea117568402850a5b77d7f8d62fd2e2964b624601bc", "qualification/renewal_numpy_tanh_compat_20261129/qualify.py": "636b6dd18a40dc563a676afd34ba03557868dc86ffedcd84d3e18c6dbe1a1de6", "qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs": "930241538524b1585ee33c9ca25b3ae0463256e6e90cff66ffcd52437484c938", "qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs": "319e3f154259144353f92a7d8e90eeaa3967bb3b9a9092c3b1a0e6fe9f3efdb0", "qualification/renewal_numpy_tanh_compat_20261129/src/lib_tests.rs": "d0c9079fb6c5dae5c0845f0108990aee8ec07c180c9b25b0d19d2fec06e4e73f", "qualification/renewal_numpy_tanh_compat_20261129/src/main.rs": "d39fca7f3b44bef11a4f7b150a3eb7cbb9e83840532f64734f8be8b870bb6928", "qualification/renewal_numpy_tanh_compat_20261129/test_prefix_io.py": "af6aa02a6962dcbdfb0f0f29e3714b591dfc1d9b31ed4c4683cb42bdf2210cbf", "qualification/renewal_numpy_tanh_compat_20261129/vendor/LICENSE.numpy": "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491", "qualification/renewal_numpy_tanh_compat_20261129/vendor/loops_hyperbolic.dispatch.cpp.src": "e0154f5f0a19e0b8630a73b68838f43a29545e879b913c2f4894551bcb131104"}, "two_original_tables_transpose_identical": true}
+2026-11-30T03:08:57.1281976Z ##[group]Run python3 - <<'PY'
+2026-11-30T03:08:57.1282328Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T03:08:57.1282637Z [36;1mimport json, os, pathlib, resource, subprocess, time[0m
+2026-11-30T03:08:57.1283129Z [36;1mout = pathlib.Path(os.environ["RUNNER_TEMP"]) / "renewal-numpy-tanh-compat"[0m
+2026-11-30T03:08:57.1283668Z [36;1mmanifest = "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"[0m
+2026-11-30T03:08:57.1284050Z [36;1mcommands = [[0m
+2026-11-30T03:08:57.1284369Z [36;1m    ["cargo", "build", "--locked", "--release", "--manifest-path", manifest],[0m
+2026-11-30T03:08:57.1284946Z [36;1m    ["cargo", "clippy", "--locked", "--manifest-path", manifest, "--all-targets", "--", "-D", "warnings"],[0m
+2026-11-30T03:08:57.1285630Z [36;1m    ["cargo", "test", "--locked", "--release", "--manifest-path", manifest, "--", "--test-threads=1", "--nocapture"],[0m
+2026-11-30T03:08:57.1286468Z [36;1m    ["python3", "-m", "unittest", "discover", "-s", "qualification/renewal_numpy_tanh_compat_20261129", "-p", "test_prefix_io.py", "-v"],[0m
+2026-11-30T03:08:57.1287017Z [36;1m][0m
+2026-11-30T03:08:57.1287247Z [36;1mfor index, command in enumerate(commands):[0m
+2026-11-30T03:08:57.1287547Z [36;1m    start = time.monotonic()[0m
+2026-11-30T03:08:57.1287877Z [36;1m    before = resource.getrusage(resource.RUSAGE_CHILDREN)[0m
+2026-11-30T03:08:57.1288382Z [36;1m    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)[0m
+2026-11-30T03:08:57.1288885Z [36;1m    after = resource.getrusage(resource.RUSAGE_CHILDREN)[0m
+2026-11-30T03:08:57.1289225Z [36;1m    raw = result.stdout[0m
+2026-11-30T03:08:57.1289529Z [36;1m    (out / ("BUILD_CONTROL_%d.log" % index)).write_bytes(raw)[0m
+2026-11-30T03:08:57.1289901Z [36;1m    print(raw.decode(errors="replace"))[0m
+2026-11-30T03:08:57.1290893Z [36;1m    record = {"command": command, "exit": result.returncode, "waited_cpu_seconds": after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, "wall_seconds": time.monotonic() - start, "includes_compilation_if_any": True, "actual_checkpoint_calls": 0}[0m
+2026-11-30T03:08:57.1292332Z [36;1m    (out / ("BUILD_CONTROL_%d.json" % index)).write_text(json.dumps(record, sort_keys=True) + "\n")[0m
+2026-11-30T03:08:57.1292883Z [36;1m    print("BUILD_CONTROL_COST " + json.dumps(record, sort_keys=True))[0m
+2026-11-30T03:08:57.1293259Z [36;1m    if result.returncode:[0m
+2026-11-30T03:08:57.1293536Z [36;1m        raise SystemExit(result.returncode)[0m
+2026-11-30T03:08:57.1293814Z [36;1mPY[0m
+2026-11-30T03:08:57.1339139Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:08:57.1339398Z env:
+2026-11-30T03:08:57.1339594Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:57.1339821Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:57.1340021Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:57.1340221Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:57.1340452Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:57.1340696Z ##[endgroup]
+2026-11-30T03:08:58.0432763Z    Compiling hepta-numpy-tanh-compat v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_tanh_compat_20261129)
+2026-11-30T03:08:58.0434104Z     Finished `release` profile [optimized] target(s) in 0.28s
+2026-11-30T03:08:58.0434568Z 
+2026-11-30T03:08:58.0436007Z BUILD_CONTROL_COST {"actual_checkpoint_calls": 0, "command": ["cargo", "build", "--locked", "--release", "--manifest-path", "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"], "exit": 0, "includes_compilation_if_any": true, "waited_cpu_seconds": 0.292865, "wall_seconds": 0.2969257089999964}
+2026-11-30T03:08:58.0437476Z     Checking hepta-numpy-tanh-compat v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_tanh_compat_20261129)
+2026-11-30T03:08:58.0438236Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+2026-11-30T03:08:58.0438521Z 
+2026-11-30T03:08:58.0439833Z BUILD_CONTROL_COST {"actual_checkpoint_calls": 0, "command": ["cargo", "clippy", "--locked", "--manifest-path", "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml", "--all-targets", "--", "-D", "warnings"], "exit": 0, "includes_compilation_if_any": true, "waited_cpu_seconds": 0.30919300000000005, "wall_seconds": 0.1685725660000017}
+2026-11-30T03:08:58.0441879Z    Compiling hepta-numpy-tanh-compat v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_tanh_compat_20261129)
+2026-11-30T03:08:58.0442578Z     Finished `release` profile [optimized] target(s) in 0.29s
+2026-11-30T03:08:58.0443253Z      Running unittests src/lib.rs (qualification/renewal_numpy_tanh_compat_20261129/target/release/deps/hepta_numpy_tanh_compat-d96e001531662104)
+2026-11-30T03:08:58.0443780Z 
+2026-11-30T03:08:58.0443862Z running 6 tests
+2026-11-30T03:08:58.0448431Z test lib_tests::all_interval_boundaries_include_the_correct_side ... ok
+2026-11-30T03:08:58.0448995Z test lib_tests::finite_extremes_and_signed_zero_preserve_the_defined_words ... ok
+2026-11-30T03:08:58.0449542Z test lib_tests::maximum_frame_and_response_have_exact_inclusive_bounds ... ok
+2026-11-30T03:08:58.0450062Z test lib_tests::nonfinite_words_are_rejected_before_polynomial_evaluation ... ok
+2026-11-30T03:08:58.0450603Z test lib_tests::parser_rejects_wrong_magic_count_nonfinite_and_trailing_words ... ok
+2026-11-30T03:08:58.0451100Z test lib_tests::unfused_ablation_is_not_contracted_into_fma ... ok
+2026-11-30T03:08:58.0451358Z 
+2026-11-30T03:08:58.0451858Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-11-30T03:08:58.0452208Z 
+2026-11-30T03:08:58.0452659Z      Running unittests src/main.rs (qualification/renewal_numpy_tanh_compat_20261129/target/release/deps/hepta_numpy_tanh_compat-a291e425231fb952)
+2026-11-30T03:08:58.0453194Z 
+2026-11-30T03:08:58.0453269Z running 0 tests
+2026-11-30T03:08:58.0453392Z 
+2026-11-30T03:08:58.0453620Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-11-30T03:08:58.0453964Z 
+2026-11-30T03:08:58.0454065Z    Doc-tests hepta_numpy_tanh_compat
+2026-11-30T03:08:58.0454245Z 
+2026-11-30T03:08:58.0454323Z running 0 tests
+2026-11-30T03:08:58.0454434Z 
+2026-11-30T03:08:58.0454663Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-11-30T03:08:58.0454984Z 
+2026-11-30T03:08:58.0454993Z 
+2026-11-30T03:08:58.0456040Z BUILD_CONTROL_COST {"actual_checkpoint_calls": 0, "command": ["cargo", "test", "--locked", "--release", "--manifest-path", "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml", "--", "--test-threads=1", "--nocapture"], "exit": 0, "includes_compilation_if_any": true, "waited_cpu_seconds": 0.49835799999999986, "wall_seconds": 0.3280633399999999}
+2026-11-30T03:08:58.0457731Z test_each_cumulative_observation_is_retained_without_concatenation (test_prefix_io.TimeoutPrefixControls.test_each_cumulative_observation_is_retained_without_concatenation) ... ok
+2026-11-30T03:08:58.0458923Z test_later_unobserved_output_keeps_the_first_received_prefix (test_prefix_io.TimeoutPrefixControls.test_later_unobserved_output_keeps_the_first_received_prefix) ... ok
+2026-11-30T03:08:58.0459537Z 
+2026-11-30T03:08:58.0459683Z ----------------------------------------------------------------------
+2026-11-30T03:08:58.0460005Z Ran 2 tests in 0.001s
+2026-11-30T03:08:58.0460139Z 
+2026-11-30T03:08:58.0460212Z OK
+2026-11-30T03:08:58.0460310Z 
+2026-11-30T03:08:58.0461239Z BUILD_CONTROL_COST {"actual_checkpoint_calls": 0, "command": ["python3", "-m", "unittest", "discover", "-s", "qualification/renewal_numpy_tanh_compat_20261129", "-p", "test_prefix_io.py", "-v"], "exit": 0, "includes_compilation_if_any": true, "waited_cpu_seconds": 0.06027600000000016, "wall_seconds": 0.08035668000000129}
+2026-11-30T03:08:58.0524627Z ##[group]Run python3 -m venv "$RUNNER_TEMP/numpy-tanh-compat-venv"
+2026-11-30T03:08:58.0525140Z [36;1mpython3 -m venv "$RUNNER_TEMP/numpy-tanh-compat-venv"[0m
+2026-11-30T03:08:58.0525819Z [36;1m"$RUNNER_TEMP/numpy-tanh-compat-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5[0m
+2026-11-30T03:08:58.0526955Z [36;1mcc -shared -fPIC -O2 qualification/renewal_numpy_tanh_compat_20261129/mxcsr.c -o "$RUNNER_TEMP/renewal-numpy-tanh-compat/mxcsr.so"[0m
+2026-11-30T03:08:58.0569357Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:08:58.0569598Z env:
+2026-11-30T03:08:58.0569794Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:08:58.0570015Z   OMP_NUM_THREADS: 1
+2026-11-30T03:08:58.0570221Z   MKL_NUM_THREADS: 1
+2026-11-30T03:08:58.0570417Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:08:58.0570644Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:08:58.0570880Z ##[endgroup]
+2026-11-30T03:09:01.6703293Z Collecting numpy==2.3.5
+2026-11-30T03:09:01.7545063Z   Downloading numpy-2.3.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+2026-11-30T03:09:01.7811144Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.1/62.1 kB 2.2 MB/s eta 0:00:00
+2026-11-30T03:09:01.8138314Z Downloading numpy-2.3.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.6 MB)
+2026-11-30T03:09:01.9870557Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.6/16.6 MB 155.9 MB/s eta 0:00:00
+2026-11-30T03:09:02.0213122Z Installing collected packages: numpy
+2026-11-30T03:09:03.7817290Z Successfully installed numpy-2.3.5
+2026-11-30T03:09:04.0454647Z ##[group]Run "$RUNNER_TEMP/numpy-tanh-compat-venv/bin/python" -B qualification/renewal_numpy_tanh_compat_20261129/qualify.py run
+2026-11-30T03:09:04.0455572Z [36;1m"$RUNNER_TEMP/numpy-tanh-compat-venv/bin/python" -B qualification/renewal_numpy_tanh_compat_20261129/qualify.py run[0m
+2026-11-30T03:09:04.0499159Z shell: /usr/bin/bash -e {0}
+2026-11-30T03:09:04.0499406Z env:
+2026-11-30T03:09:04.0499606Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:09:04.0499833Z   OMP_NUM_THREADS: 1
+2026-11-30T03:09:04.0500043Z   MKL_NUM_THREADS: 1
+2026-11-30T03:09:04.0500241Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:09:04.0500472Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:09:04.0500705Z ##[endgroup]
+2026-11-30T03:09:04.1746771Z NUMPY_TANH_COMPAT_RESULT {"all_finite_f64_equivalence_proven": false, "child_exit_code": null, "child_reaped": false, "compatibility_gate_pass": false, "complete": false, "complete_child_cpu_seconds": null, "cost_limits_pass": true, "cost_scope": "Driver cumulative CPU plus waited child; wall after stdlib imports. Final serialization/exit tail unobserved. Build, setup, six native controls and two timeout-prefix controls are separate.", "driver_and_waited_cpu_seconds_prefinal": 0.112925, "entry_wall_seconds_prefinal": 0.07586157999999443, "error": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_tanh_compat_20261129/qualify.py\", line 128, in run\n    raise ValueError(\"historical tanh dispatch not available\")\nValueError: historical tanh dispatch not available\n", "failed_partial_native_work_unknown": false, "native_timeout_observations": [], "numeric_environment": {"compiler_source_closure_attested": false, "cpu_affinity": [0], "numpy": "2.3.5", "numpy_extension_sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd", "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]", "python_executable_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f", "tanh_dispatch": {"tanh": {"dd": {"available": "AVX512_SKX AVX2 baseline(SSE SSE2 SSE3)", "current": "AVX2"}}}}, "old_checkpoint_mismatch_cause_identified": false, "old_libc_result_recomputed": false, "original_five_parent_gate_changed": false, "production_kernel_changed": false, "protocol_sha256": "1218461dba044b2d8a155dbe14d60f00f3d67a154ec4f98b64ec5ddea1030c6d", "qualification_pass": false, "schema": "hepta.renewal.numpy-tanh-compat.v1", "science_cpu_limit": 10, "science_wall_limit": 20, "waited_child_cpu_seconds_prefix": 0.0, "work": {"checkpoint_calls": 0, "graph_calls": 0, "model_head_forwards": 0, "native_children_attempted": 0, "native_fused_words_completed": null, "native_unfused_words_completed": null, "neural_gradients": 0, "new_hidden_forwards": 0, "numpy_vector_calls_attempted": 0, "numpy_vector_calls_completed": 0, "numpy_words_completed": 0, "optimizer_calls": 0, "original_libc_words_recomputed": 0}}
+2026-11-30T03:09:04.1896856Z ##[error]Process completed with exit code 1.
+2026-11-30T03:09:04.2004140Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T03:09:04.2004572Z with:
+2026-11-30T03:09:04.2004908Z   name: renewal-numpy-tanh-compat-84faff6edde4f986df48893575a3c9197b08bd5a
+2026-11-30T03:09:04.2005379Z   path: /home/runner/work/_temp/renewal-numpy-tanh-compat
+2026-11-30T03:09:04.2005709Z   if-no-files-found: ignore
+2026-11-30T03:09:04.2005941Z   compression-level: 6
+2026-11-30T03:09:04.2006150Z   overwrite: false
+2026-11-30T03:09:04.2006356Z   include-hidden-files: false
+2026-11-30T03:09:04.2006588Z env:
+2026-11-30T03:09:04.2006765Z   OPENBLAS_NUM_THREADS: 1
+2026-11-30T03:09:04.2006978Z   OMP_NUM_THREADS: 1
+2026-11-30T03:09:04.2007172Z   MKL_NUM_THREADS: 1
+2026-11-30T03:09:04.2007362Z   NUMEXPR_NUM_THREADS: 1
+2026-11-30T03:09:04.2007606Z   PYTHONDONTWRITEBYTECODE: 1
+2026-11-30T03:09:04.2007838Z ##[endgroup]
+2026-11-30T03:09:04.3790226Z (node:2821) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T03:09:04.3793404Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T03:09:04.3917588Z With the provided path, there will be 11 files uploaded
+2026-11-30T03:09:04.3932211Z Artifact name is valid!
+2026-11-30T03:09:04.3932791Z Root directory input is valid!
+2026-11-30T03:09:04.6316989Z Beginning upload of artifact content to blob storage
+2026-11-30T03:09:04.6713502Z (node:2821) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T03:09:04.6976184Z Uploaded bytes 7074
+2026-11-30T03:09:04.7136487Z Finished uploading artifact content to blob storage!
+2026-11-30T03:09:04.7137630Z SHA256 digest of uploaded artifact zip is be66d2244376e954a4418c87b2ff2256a7641bcf558bd57c2212aa5fce172e65
+2026-11-30T03:09:04.7139026Z Finalizing artifact upload
+2026-11-30T03:09:05.0550271Z Artifact renewal-numpy-tanh-compat-84faff6edde4f986df48893575a3c9197b08bd5a.zip successfully finalized. Artifact ID 15344110944
+2026-11-30T03:09:05.0553513Z Artifact renewal-numpy-tanh-compat-84faff6edde4f986df48893575a3c9197b08bd5a has been successfully uploaded! Final size is 7074 bytes. Artifact ID is 15344110944
+2026-11-30T03:09:05.0562915Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46345181850/artifacts/15344110944
+2026-11-30T03:09:05.0814273Z Post job cleanup.
+2026-11-30T03:09:05.1755646Z [command]/usr/bin/git version
+2026-11-30T03:09:05.1804307Z git version 2.56.1
+2026-11-30T03:09:05.1848737Z Temporarily overriding HOME='/home/runner/work/_temp/b070b418-734b-4e34-a915-c773796cf7c9' before making global git config changes
+2026-11-30T03:09:05.1850105Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T03:09:05.1855215Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T03:09:05.1897380Z Removing SSH command configuration
+2026-11-30T03:09:05.1905003Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T03:09:05.1946930Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T03:09:05.2248037Z Removing HTTP extra header
+2026-11-30T03:09:05.2250154Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T03:09:05.2308019Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T03:09:05.2620234Z Removing includeIf entries pointing to credentials config files
+2026-11-30T03:09:05.2621153Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T03:09:05.2676036Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T03:09:05.3120757Z Cleaning up orphan processes
+2026-11-30T03:09:05.3537890Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
