@@ -1,7 +1,7 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Typed F32 research operations admitted by an existing REA model session.
+//! Typed closed-profile research operations admitted by an existing REA model session.
 //! Callers select a session and tensor scope, never a path, state directory or executable.
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -25,6 +25,8 @@ pub(in crate::mcp) mod avtext_derived;
 pub(in crate::mcp) mod late_quote;
 #[path = "rea_model_session_renewal_source.rs"]
 pub(in crate::mcp) mod renewal_source;
+#[path = "rea_model_session_renewal_trial.rs"]
+pub(in crate::mcp) mod renewal_trial;
 #[path = "rea_model_session_shared_cosine.rs"]
 pub(in crate::mcp) mod shared_cosine;
 #[path = "rea_model_session_shared_cosine_checkpoint.rs"]
@@ -104,6 +106,7 @@ pub enum SessionWeightRequest {
 	LateQuote(late_quote::Params),
 	AvtextDerived(avtext_derived::Params),
 	RenewalSource(renewal_source::Params),
+	RenewalQ147Research(renewal_trial::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
 	SharedCosineCheckpoint(shared_cosine_checkpoint::Params),
@@ -309,6 +312,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			renewal_source::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("Renewal original-source inspection deadline; no model execution, write or adoption was requested")?,
+		SessionWeightRequest::RenewalQ147Research(params) => tokio::time::timeout_at(
+			deadline,
+			renewal_trial::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("Renewal Q147 research response deadline; the retained owner still owns the reserved original inverse; recover only the same journal and intent")?,
 		SessionWeightRequest::SharedCosine(params) => tokio::time::timeout_at(
 			deadline,
 			shared_cosine::run(params, owner.owner(), owner.authenticated(), owner_admission),
