@@ -1,0 +1,60 @@
+{
+  "cost": {
+    "final_owner_teardown_and_transport_cpu": null,
+    "measured_owner_plus_child_prefix_cpu": 0.049945
+  },
+  "failure_cause": "Agent outer bootstrap prematurely lowered inherited CPU hard ceiling to95; unchanged original supervisor requires485 before exec of scientific entry.",
+  "h_request": {
+    "bytes": 1004,
+    "sha256": "383b6f63e2e69c19eb20738b5ee48a56223603193b45a91aba8504e82413f622"
+  },
+  "original_final": {
+    "artifact_closure": null,
+    "bytes": 1762,
+    "complete_diagnostic_qualified": false,
+    "sha256": "df47ebe4ae6c39f985dc14d7bba709f89734b7e615ac310652167934396138a6",
+    "whole_cost": null
+  },
+  "original_identity_replayed": false,
+  "original_process_result": {
+    "bytes": 920,
+    "child_exit_code": 126,
+    "child_reaped": true,
+    "child_signal": null,
+    "cleanup_certain": true,
+    "outer_self_cpu_cumulative": 0.048466999999999996,
+    "process_group_terminated": true,
+    "scientific_cost_complete": true,
+    "scientific_cpu_seconds": 0.001478,
+    "scientific_wall_seconds": 0.003821998994681053,
+    "sha256": "e536df8f78b17bad95ab2c0056a67bea1171e6318a1ed502aab19308e8dccd9a",
+    "terminal": "FAILED"
+  },
+  "owner_protocol_sha256": "72320f2857df9ab7c4d972a26d36870f65d68dacd96e1ac2a14bbd8904743f5f",
+  "pre_entry_proof": {
+    "basis": "Exact original source control flow plus observed child exception and exit126; not inferred from elapsed time.",
+    "model_calls": 0,
+    "native_calls": 0,
+    "research_entries": 0,
+    "sequence": [
+      "fork",
+      "setsid",
+      "child_limits CPU480/485 raises ValueError",
+      "dup2 NOT_REACHED",
+      "exec entry NOT_REACHED"
+    ],
+    "supervisor_sha256": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+  },
+  "redacted_traceback": "Traceback (most recent call last):\r\n  File \"<owned-root>/source/qualification/renewal_single_state_owner_20261129/reference/owned_process.py\", line 136, in supervise\r\n    child_limits()\r\n    ~~~~~~~~~~~~^^\r\n  File \"<owned-root>/source/qualification/renewal_single_state_owner_20261129/reference/owned_process.py\", line 73, in child_limits\r\n    resource.setrlimit(resource.RLIMIT_CPU, (480, 485))\r\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\nValueError: not allowed to raise maximum limit\r\n{\"artifact_closure\": null, \"causal_chain_confirmed_for_this_state\": false, \"complete_diagnostic_qualified\": false}\r\n",
+  "request": {
+    "bytes": 1043,
+    "sha256": "015fcb0b3688f8461379b1e66ee458b3c9a82a5d997f93519d0fff9ed84f041d"
+  },
+  "schema": "hepta.native221.original-outer-failure.v1",
+  "scientific_protocol_sha256": "b9a5ad9374fc0a349479ad60c0c98eda883426f03a89f8662a5acf1eed7c974a",
+  "scientific_source": "f89ff038b257ad4f9375f9832968bcda24c4a62d",
+  "scientific_source_changed": false,
+  "terminal_exit_code": 1,
+  "terminal_original_bytes": 720,
+  "terminal_original_sha256": "7c21f84a7c11e5367f6cfcd508fad18b02c06d91e3ce26ddbb92490c6d98e174"
+}
