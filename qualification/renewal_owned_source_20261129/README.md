@@ -33,3 +33,7 @@ The complete original job log and log-derived records are retained under `eviden
 ## Remaining boundaries
 
 The complete standard Runtime exact-source and prospective-merge CI remains a separate gate. A positive original checkpoint source inspection, source-owned complete graph construction and native bias plan/verification handoff have not run through this operation. Private input recovery, full numerical parity and later independent quality evaluation remain separate from source admission. Nothing here relaxes the original numerical gate or edits a checkpoint.
+
+## Source mapping repair
+
+The first standard source check on head `35351d67469bdfb5d6aeb21991483d2ac0c4008c` failed because the committed REA mapping ledger still contained the previous server/weight-route source projection. The capability map now explicitly includes the two new source files, two sibling test files and the read-only scope; the ledger updates those four entries and the three changed preexisting entries. The original failure log and exact incremental provenance are retained under `evidence/mapping_refresh_20261130/`. All 229 upstream operation qualifications remain open. The unchanged full repository checker must validate the new projection in CI; this metadata repair neither reruns nor upgrades the eleven focused controls or any checkpoint experiment.
