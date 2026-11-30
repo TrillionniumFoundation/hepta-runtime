@@ -44,8 +44,10 @@ jobs:
                   for i,(x,y) in enumerate(zip(a,b)): diff(x,y,path+"/"+str(i))
               elif a!=b: changes.append(dict(path=path,before=a,after=b))
           diff(old,expected)
-          assert changes and all(x["path"].startswith("/runtime/source_files/") or x["path"]=="/runtime/source_manifest_sha256" for x in changes)
           out=Path(os.environ["RUNNER_TEMP"])/"ledger-projection"; out.mkdir()
+          m.write_json(out/"DIVERGENCE.json",dict(changes=changes,automatic_refresh_authorized=False))
+          print("SOURCE_PROJECTION_DIFFERENCES "+json.dumps(changes,sort_keys=True))
+          assert changes and all(x["path"].startswith("/runtime/source_files/") or x["path"]=="/runtime/source_manifest_sha256" for x in changes)
           m.write_json(out/"REA_6_8_0_LEDGER.json",expected)
           body=(out/"REA_6_8_0_LEDGER.json").read_bytes()
           receipt=dict(schema="hepta.scalenet.literal-layout-ledger-projection.v1",source_commit="5e0c2042bf2ee0d64a278c7bdcb7eeb414609644",
