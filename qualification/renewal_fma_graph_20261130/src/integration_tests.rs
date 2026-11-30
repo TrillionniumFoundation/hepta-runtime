@@ -29,7 +29,7 @@ fn fixture() -> GraphParams {
 	});
 	let public = json!({
 		"schema": super::super::TASK, "id": "complete-public-synthetic",
-		"deadline": 6, "target_tick": 6, "initial_budget": 0,
+		"deadline": 6, "target_tick": 6, "initial_budget": 3,
 		"duration": vec![1.; 6], "drive": vec![0; 6],
 		"reliability": vec![1.; 6], "read_price": vec![0.; 6],
 		"read_delay": vec![1; 6], "latency_price": 0., "repair_price": 0.,
@@ -66,7 +66,7 @@ fn complete_graph_selects_fused_words_and_counts_both_conditions() {
 	params.checkpoint_json = serde_json::to_string(&model).unwrap();
 	params.expected_checkpoint_sha256 = sha(params.checkpoint_json.as_bytes());
 	let graph = generate(&params).unwrap();
-	assert_eq!(graph.nodes().len(), 7);
+	assert_eq!(graph.nodes().len(), 469);
 	for node in graph.nodes() {
 		assert_eq!(node.hidden.len(), 49);
 		assert_eq!(node.hidden[48].to_bits(), 1_f64.to_bits());
@@ -78,10 +78,10 @@ fn complete_graph_selects_fused_words_and_counts_both_conditions() {
 		assert_eq!(node.network_scores, [0.; 6]);
 		assert_eq!(node.policy_action, 0);
 	}
-	assert_eq!(graph.work().hidden_forwards, 7);
-	assert_eq!(graph.work().head_forwards, 7);
-	assert_eq!(graph.work().tanh_fma_words, 336);
-	assert_eq!(graph.work().tanh_unfused_diagnostic_words, 336);
+	assert_eq!(graph.work().hidden_forwards, 469);
+	assert_eq!(graph.work().head_forwards, 469);
+	assert_eq!(graph.work().tanh_fma_words, 22512);
+	assert_eq!(graph.work().tanh_unfused_diagnostic_words, 22512);
 	assert_eq!(graph.work().neural_gradients, 0);
 	assert_eq!(graph.work().numerical_optimizer_calls, 0);
 	assert_eq!(graph.work().weight_writes, 0);
