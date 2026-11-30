@@ -1,0 +1,26 @@
+name: Format isolated renewal alpha event source
+on:
+  push:
+    branches: ['research/wsp-native-alpha-events-20261130-4cbd']
+    paths: ['.github/workflows/wsp-renewal-alpha-events-format.yml']
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Official formatter only, no compilation or controls
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          cargo +1.95.0 fmt --manifest-path qualification/renewal_affine_ray_envelope_20261130/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json,pathlib,subprocess
+          for name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))
+          print("FORMAT_ONLY_NO_CONTROL_OR_MODEL_EXECUTION")
+          PY

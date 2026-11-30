@@ -28,6 +28,7 @@ mod enclosure;
 pub use enclosure::{ConditionalIntersection, IntervalEvidence};
 mod joint;
 pub use joint::{AlphaDomain, CandidateWindow, StateEnvelopes, COMMON_ALPHA_PROFILE};
+pub use joint::{build_event_plan, EventCell, EventChange, EventLimits, EventPlan, EVENT_PROFILE};
 
 pub const PROFILE: &str = "hepta.renewal.affine-ray49-rn-gradual.v1";
 const MAX_BITS: u64 = 8192;
