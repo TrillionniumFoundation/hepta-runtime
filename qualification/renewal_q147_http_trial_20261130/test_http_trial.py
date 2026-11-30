@@ -17,7 +17,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 WORK = dict(original_checkpoints=0, Q147_roundtrips=0, model_forwards=0,
-    native_planner_calls=0, actual_HTTP_controllers=0, real_owned_short_children=0)
+    native_planner_calls=0, actual_HTTP_controllers=0, owned_supervisor_invocations=0)
 
 
 def digest(path):
@@ -126,14 +126,25 @@ class Controls(unittest.TestCase):
             run = subprocess.run([sys.executable, "-B", str(root / "owned_http.py"),
                 str(request), digest(request), digest(owner_protocol)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=25, check=False)
-            WORK["real_owned_short_children"] += 1
+            WORK["owned_supervisor_invocations"] += 1
+            if os.environ.get("Q147_HTTP_CONTROL_EVIDENCE"):
+                destination = Path(os.environ["Q147_HTTP_CONTROL_EVIDENCE"])
+                destination.mkdir(mode=0o700, exist_ok=False)
+                for name in ("PROCESS_RESULT.json", "OWNED_PROCESS.json", "OWNED_LAUNCH.json",
+                        "STDOUT.log", "STDERR.log", "ENTRY.json", "HTTP_OWNER_FINAL.json", "SUMMARY.json"):
+                    path = root / "owner" / name
+                    if path.is_file():
+                        shutil.copyfile(path, destination / name)
             self.assertEqual(run.returncode, 1, run.stderr.decode())
             final = json.loads((root / "owner/HTTP_OWNER_FINAL.json").read_bytes())
+            process = final["original_process_result"]
+            WORK["observed_owned_leader_started"] = process.get("pid") is not None
+            WORK["observed_owned_leader_reaped"] = process.get("child_reaped")
+            WORK["observed_cleanup_certain"] = process.get("cleanup_certain")
             self.assertFalse(final["owned_chain_qualified"])
             self.assertFalse(final["original_checkpoint_trial_qualified"])
             self.assertIsNone(final["error"])
             self.assertTrue(final["archive_crosscheck"]["all_members_verified"])
-            process = final["original_process_result"]
             self.assertEqual(process["child_exit_code"], 0)
             self.assertTrue(process["child_reaped"] and process["cleanup_certain"] and process["process_group_terminated"])
             summary = json.loads((root / "owner/SUMMARY.json").read_bytes())
