@@ -5,13 +5,16 @@
 The fixed coordinate input is an engineering control, not held-out task data.
 No production path is writable and no Runtime source/profile is modified.
 """
-import hashlib,json,math,os,pathlib,resource,selectors,signal,struct,subprocess,sys,time,traceback
+import ctypes,hashlib,json,math,os,pathlib,resource,selectors,signal,struct,subprocess,sys,time,traceback
 
 ROOT=pathlib.Path(__file__).resolve().parent
 SOURCE_SHA="94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
 SOURCE=ROOT/"workspace"/"actual-adapter.safetensors"
 ACTUAL=ROOT/"actual_once"
 LIMIT=60.0
+PRCTL=ctypes.CDLL(None,use_errno=True).prctl
+PRCTL.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+PRCTL.restype=ctypes.c_int
 def sha(data):return hashlib.sha256(data).hexdigest()
 def file_sha(path):
  h=hashlib.sha256()
@@ -33,14 +36,19 @@ class Client:
   self.received=(ACTUAL/"RESPONSES.jsonl").open("xb")
   self.err=(ACTUAL/"CONTROLLER.stderr").open("xb")
   affinity=min(os.sched_getaffinity(0))
+  driver_pid=os.getpid()
   def setup():
    os.umask(0o077)
    os.sched_setaffinity(0,{affinity})
+   if PRCTL(1,signal.SIGKILL,0,0,0)!=0:
+    raise OSError(ctypes.get_errno(),"qualification controller parent-death binding failed")
+   if os.getppid()!=driver_pid:
+    raise RuntimeError("qualification driver vanished before controller exec")
   self.process=subprocess.Popen([str(binary),"mcp","--runtime-config",str(config),"--path",str(SOURCE.parent)],cwd="/",env={},stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.err,start_new_session=True,preexec_fn=setup)
   self.selector=selectors.DefaultSelector();self.selector.register(self.process.stdout,selectors.EVENT_READ)
   self.affinity=[affinity]
   try:
-   self.request("initialize",{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"hepta-actual-adapter-isolated-qualification","version":"20261130.1"}})
+   self.request("initialize",{"protocolVersion":"2026-07-28","capabilities":{},"clientInfo":{"name":"hepta-actual-adapter-isolated-qualification","version":"20261130.2"}})
    self.send({"jsonrpc":"2.0","method":"notifications/initialized","params":{}})
   except BaseException:
    self.close();raise

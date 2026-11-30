@@ -11,6 +11,7 @@
   "failure_rule": "Squared-error targets are the original exact native forward outputs; zero maximum change preservation on changed output; strict gain >0 must reject one-ULP change",
   "gradient_steps": 0,
   "inputs": "One coordinate unit vector matching the selected input column; no task examples, fitting, held-out labels, or candidate search",
+  "native_controller_extra_ownership_guard": "Linux parent-death SIGKILL in the qualification launcher only; no original Runtime source/resource profile changes",
   "native_cpu_affinity_count": 1,
   "native_path": "Unchanged full hepta-runtime executable, real MCP stdio with unchanged rea-model-worker subprocess; no mock/shim and no profile relaxation",
   "operations": {
@@ -18,6 +19,20 @@
     "normal_path_source_derived_model_worker_invocations": 10,
     "normal_path_source_derived_native_forward_calls": 6,
     "source_derived_counts_are_not_syscall_tracing": true
+  },
+  "outer_watchdog": {
+    "action_on_timeout": "SIGKILL to owned driver process group; controller launcher binds Linux PR_SET_PDEATHSIG=SIGKILL and checks the original driver PID; original worker independently retains its original parent-death binding",
+    "cleanup_wait_seconds": 5,
+    "driver_parent_death_binding": "The watchdog also binds its driver child to SIGKILL; parent-PID race check applies before exec.",
+    "external_coreutils_command": [
+      "/usr/bin/timeout",
+      "--signal=KILL",
+      "60s"
+    ],
+    "internal_watchdog_seconds": 55,
+    "scope": "Wall watchdog kill request at the limit; kernel teardown completion is separately observed, not promised under a hung kernel",
+    "timeout_outcome": "FAIL/UNKNOWN partial execution, never success; retain all bytes and partial logs",
+    "wall_seconds": 60
   },
   "production_mutations": 0,
   "remote_model_writes": 0,
@@ -33,7 +48,7 @@
     "Real native restored forward equals original",
     "Original read-only file unchanged"
   ],
-  "schema": "hepta.qualification.actual-adapter-linux.observation.v1",
+  "schema": "hepta.qualification.actual-adapter-linux.observation.v2",
   "scope_boundaries": [
     "Engineering operations on one actual staged adapter and one selected matrix only",
     "Coordinate input is an engineered inspection control, not independent held-out task data",
