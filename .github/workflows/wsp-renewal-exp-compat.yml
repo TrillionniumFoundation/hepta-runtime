@@ -1,0 +1,35 @@
+name: Renewal bounded exp arithmetic qualification
+on:
+  push:
+    branches: ['research/wsp-native-exp-compat-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_numpy_exp_compat_20261130/**'
+      - '.github/workflows/wsp-renewal-exp-compat.yml'
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Official formatter only
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustup default 1.95.0
+          rustc --version
+          cargo fmt --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PYCODE'
+          import json,hashlib,pathlib,subprocess
+          root=pathlib.Path('qualification/renewal_numpy_exp_compat_20261130')
+          records=[]
+          for path in sorted((root/'src').glob('*.rs')):
+              raw=path.read_bytes()
+              record={'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'content':raw.decode()}
+              records.append(record)
+              print('FORMATTED_SOURCE '+json.dumps(record,sort_keys=True))
+          print('FORMAT_ONLY_RESULT '+json.dumps({'source_commit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'files':len(records),'controls_executed':0,'native_builds':0,'original_inputs_read':0,'model_calls':0},sort_keys=True))
+          PYCODE
