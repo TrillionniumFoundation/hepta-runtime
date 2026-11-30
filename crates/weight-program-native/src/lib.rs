@@ -18,6 +18,7 @@
 pub mod admission;
 pub mod exact;
 pub mod forward;
+pub mod full_network;
 pub mod json;
 pub mod request;
 pub mod transaction;
