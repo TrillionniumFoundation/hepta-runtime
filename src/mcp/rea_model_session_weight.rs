@@ -23,6 +23,8 @@ use crate::mcp::{
 pub(in crate::mcp) mod avtext_derived;
 #[path = "rea_model_session_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
+#[path = "rea_model_session_renewal_source.rs"]
+pub(in crate::mcp) mod renewal_source;
 #[path = "rea_model_session_shared_cosine.rs"]
 pub(in crate::mcp) mod shared_cosine;
 #[path = "rea_model_session_shared_cosine_checkpoint.rs"]
@@ -101,6 +103,7 @@ pub enum SessionWeightRequest {
 	SmallHcsn(smallhcsn::Params),
 	LateQuote(late_quote::Params),
 	AvtextDerived(avtext_derived::Params),
+	RenewalSource(renewal_source::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
 	SharedCosineCheckpoint(shared_cosine_checkpoint::Params),
@@ -302,6 +305,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			shared_cosine_compile::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("native compiler response deadline exceeded; reconcile the original semantic attempt; no new budget or automatic retry")?,
+		SessionWeightRequest::RenewalSource(params) => tokio::time::timeout_at(
+			deadline,
+			renewal_source::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("Renewal original-source inspection deadline; no model execution, write or adoption was requested")?,
 		SessionWeightRequest::SharedCosine(params) => tokio::time::timeout_at(
 			deadline,
 			shared_cosine::run(params, owner.owner(), owner.authenticated(), owner_admission),

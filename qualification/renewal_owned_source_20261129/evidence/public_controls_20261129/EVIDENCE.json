@@ -1,0 +1,77 @@
+{
+  "schema": "hepta.renewal-owned-source.control-evidence.v1",
+  "source_commit": "09a32bdc8d4ccac7d9337ad2e78a8abe1adc9560",
+  "run_id": 46318945403,
+  "job_id": 141522314481,
+  "job_conclusion": "success",
+  "full_job_log": {
+    "bytes": 95499,
+    "sha256": "083270d07e9d13889d78ad7fafe67a04f7f479f21559767bf2cd70dcc04fae13"
+  },
+  "records": {
+    "LOG_DERIVED_SOURCE": {
+      "bytes": 1782,
+      "sha256": "3053022cac84c0ef731b327ce456edf554e8f1df2dc5a2b03a2671dd3f1fad7c"
+    },
+    "LOG_DERIVED_RESULT": {
+      "bytes": 5324,
+      "sha256": "6336704acc76b3d6294f556a4b2b4554eacd1e913cd1f5cbbcb69e232a4e5ce5"
+    }
+  },
+  "record_encoding": "Exact JSON text from the original complete job log, not reconstructed downloaded artifact members.",
+  "actual_source_readback": {
+    "files": 9,
+    "all_bytes_and_sha_match": true,
+    "performed_after_environment_recovery": true
+  },
+  "controls": {
+    "count": 11,
+    "all_pass": true,
+    "separate_processes": true,
+    "retries": 0,
+    "child_cpu_seconds_sum": 0.135056,
+    "child_wall_seconds_sum": 0.16630442099949505,
+    "includes_actual_in_memory_mcp": true,
+    "uses_existing_legacy_session_owners": true,
+    "installed_runtime_or_release_stdio_call": false
+  },
+  "builds": {
+    "rust": "1.95.0",
+    "all_targets_all_features_clippy": "PASS",
+    "no_default_features_all_targets_check": "PASS",
+    "all_features_actual_library_test_build": "PASS",
+    "reported_build_wall_seconds": {
+      "clippy": 189,
+      "no_default_check": 86,
+      "test_build": 975
+    },
+    "build_cpu_seconds_not_measured": true,
+    "control_cpu_is_not_total_build_or_job_cpu": true
+  },
+  "source_scope": {
+    "fixed_three_original_members_only": true,
+    "private_original_positive_admission": false,
+    "actual_model_calls": 0,
+    "hidden_forwards": 0,
+    "head_forwards": 0,
+    "optimizer_calls": 0,
+    "weight_writes": 0,
+    "original_strict_native_numerical_gate": "0/5_UNCHANGED",
+    "production_promotion": false
+  },
+  "artifact_api": {
+    "id": 15334275464,
+    "bytes": 29638,
+    "sha256": "f6dcf65f024d28b204f5364ba94f84c6da2365b82e7cba708e906f259673777b",
+    "zip_downloaded_and_verified": false
+  },
+  "preserved_failures": [
+    "../../FAILED_INITIAL_FORMAT.json",
+    "../../FAILED_INITIAL_TEST_COMPILE.json"
+  ],
+  "remaining_required_gates": [
+    "Complete standard Runtime exact-source and prospective-merge CI",
+    "Actual private original positive source inspection",
+    "Source-owned graph/plan execution and independent numerical qualification"
+  ]
+}

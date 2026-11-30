@@ -585,7 +585,7 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.iter()
 		.find(|tool| tool.name == "rea_model_session_weight")
 		.unwrap();
-	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 7);
+	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 8);
 	let schema = serde_json::to_string(weight.input_schema.as_ref()).unwrap();
 	for operation in [
 		"late_quote_compile",
@@ -604,6 +604,7 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		"shared_cosine_checkpoint_prepare",
 		"shared_cosine_checkpoint_roundtrip",
 		"shared_cosine_checkpoint_recover",
+		"renewal_source_inspect",
 	] {
 		assert!(schema.contains(operation));
 	}
