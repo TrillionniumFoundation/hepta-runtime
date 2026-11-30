@@ -67,13 +67,15 @@ def execute(config, protocol_sha):
     if not isinstance(protocol["runtime_release_elf_sha256"], str):
         raise ValueError("original release ELF must be frozen before execution")
     here = Path(__file__).resolve().parent
-    for name in ("run.py", "source_bytes.py"):
+    for name in ("run.py", "source_bytes.py", "controller_sequence.py"):
         read_bound(here / name, protocol["source_sha256"][name], 65536)
     source = load_module(here / "source_bytes.py", "fixed_q147_source_bytes",
                          protocol["source_sha256"]["source_bytes.py"], 65536)
     helper_path = Path(config["mcp_helper"])
     if protocol["helper_sha256"] != HELPER_SHA:
         raise ValueError("fixed original helper API")
+    sequence = load_module(here / "controller_sequence.py", "q147_controller_sequence",
+                           protocol["source_sha256"]["controller_sequence.py"], 65536)
     helper = load_module(helper_path, "fixed_q147_owned_mcp", HELPER_SHA, 30000)
     runtime_raw = read_bound(config["runtime"], protocol["runtime_release_elf_sha256"], 128 << 20)
     root = Path(config["owned_root"]).resolve()
@@ -93,7 +95,7 @@ def execute(config, protocol_sha):
         production_promotion=False, original_five_parent_numeric_gate="0/5_UNCHANGED",
         release_cold_sigkill_exercised=False,
         release_recovery_scope="Only completed-trial reconciliation; actual cold SIGKILL is separately qualified in the18 native controls.")
-    clients = []
+    clients = sequence.ControllerSequence()
     client = prepared = trial = None
     request_id = 10
     work = report["work"]
@@ -260,6 +262,8 @@ def execute(config, protocol_sha):
             and recovered["restoration_verified"] is True
             and restored_path.read_bytes() == parts["parent"] and not snapshots.exists()
             and not wrapper_path.exists())
+        # The controller state lock is exclusive. The new transport has a different owner.
+        report["first_shutdown_before_foreign"] = clients.close_before_next(client)
         foreign = start("client-two")
         denied = call(foreign, "rea_model_session_weight", recovery_request(), refuse=True, recovery=True)
         report["gates"]["foreign_owner_cannot_read_or_restore_trial"] = (
@@ -275,7 +279,8 @@ def execute(config, protocol_sha):
         report["all_pass"] = False
         report["failure_type"] = type(error).__name__
         report["failure_message_sha256"] = sha(str(error).encode())
-        if client is not None and prepared is not None and report["actual_roundtrip_submissions"]:
+        if (client is not None and prepared is not None and report["actual_roundtrip_submissions"]
+                and not clients.was_closed(client)):
             report["failure_cleanup_recover_attempted"] = True
             try:
                 recovered = call(client, "rea_model_session_weight", recovery_request(), recovery=True)
@@ -289,14 +294,21 @@ def execute(config, protocol_sha):
             except BaseException as recovery_error:
                 report["failure_cleanup_unknown"] = True
                 report["failure_cleanup_error_type"] = type(recovery_error).__name__
-    finally:
-        closes = []
-        for current in clients:
+        elif client is not None and clients.was_closed(client) and trial is not None:
+            report["failure_cleanup_recover_attempted"] = False
+            report["failure_recovery_scope"] = "Original stdio owner is closed; no impersonation or new restore."
             try:
-                closes.append(current.close())
-            except BaseException as error:
-                closes.append(dict(owner_reaped=False, cleanup_certain=False,
-                                   error_type=type(error).__name__))
+                if not sequence.clean_shutdown(clients.close(client)):
+                    raise RuntimeError("original controller cleanup remains uncertain")
+                _, inverse = retained(trial["restoration"], "restored")
+                report["failure_cleanup_inverse_verified"] = inverse == parts["parent"]
+                if not report["failure_cleanup_inverse_verified"]:
+                    report["failure_cleanup_unknown"] = True
+            except BaseException as inverse_error:
+                report["failure_cleanup_unknown"] = True
+                report["failure_cleanup_error_type"] = type(inverse_error).__name__
+    finally:
+        closes = clients.close_all()
         report["mcp_shutdowns"] = closes
         report["gates"]["both_mcp_owners_reaped_cleanly"] = len(closes) == 2 and all(
             row.get("owner_reaped") is True and row.get("reader_threads_joined") is True
