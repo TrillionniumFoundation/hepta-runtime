@@ -1,0 +1,117 @@
+{
+  "actual_original_admission": false,
+  "artifacts": {
+    "check.stderr": {
+      "bytes": 1591,
+      "sha256": "8f2d79a97743fa4169a7ad318b794b92640447810f4d0919589571991d6af53b"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy.stderr": {
+      "bytes": 212,
+      "sha256": "a9550298fe0e9537c52ccf34c49c8b2f21df0b0f8e25b3160321def2e85433cf"
+    },
+    "clippy.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "identity-control.stderr": {
+      "bytes": 971,
+      "sha256": "dc4c99ca71cd17fd7a5ca600e0c4b1bb9cdd70d3437ac4c4cfab8d56aaadeefc"
+    },
+    "identity-control.stdout": {
+      "bytes": 182,
+      "sha256": "7f7e0ac867da0e6a8f92653f79a29a426e10607eb2a629fdb7171ed955e4eb56"
+    },
+    "original_layout_inspect": {
+      "bytes": 971912,
+      "sha256": "49c93ad28357f744b923216ea08efc9f507c3872424f55f11081d43ef25d69a0"
+    },
+    "readonly-executable.stderr": {
+      "bytes": 202,
+      "sha256": "c93ab0f7d09c24a5293f581b41311555ba0801308de2170029e2f0396266e5d2"
+    },
+    "readonly-executable.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 8.621513,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 8.984736449000003
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.8047690000000003,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.8017693799999961
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "tests::old_profile_identity_cannot_be_used_without_layout",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "complete_waited_child_cpu_seconds": 16.464252,
+      "exit_code": 0,
+      "name": "identity-control",
+      "wall_seconds": 16.295683076000003
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--release",
+        "--bin",
+        "original_layout_inspect"
+      ],
+      "complete_waited_child_cpu_seconds": 3.8719390000000016,
+      "exit_code": 0,
+      "name": "readonly-executable",
+      "wall_seconds": 3.8358810889999972
+    }
+  ],
+  "complete": true,
+  "model_forwards": 0,
+  "original_checkpoint_reads": 0,
+  "production_eligible": false,
+  "runtime_owner_trial_qualified": false,
+  "schema": "hepta.scalenet.original-layout.public-build.v1",
+  "source": "a9ee625525b11a7d1d11eaad6f89a79db3ee1200",
+  "torch_loads": 0,
+  "worker": {
+    "bytes": 971912,
+    "sha256": "49c93ad28357f744b923216ea08efc9f507c3872424f55f11081d43ef25d69a0"
+  }
+}
