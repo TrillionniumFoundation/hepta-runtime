@@ -34,7 +34,10 @@ pub enum Operation {
 	Prepare { source: Input },
 	/// One durable charge covers source graph, conditional Plan, bytes and mandatory inverse.
 	#[serde(rename = "renewal_bias_roundtrip")]
-	Roundtrip { source: Input, expected_attempt_id: String },
+	Roundtrip {
+		source: Input,
+		expected_attempt_id: String,
+	},
 	/// Reconcile only the original charged attempt; never rebuild or reselect its Plan.
 	#[serde(rename = "renewal_bias_recover")]
 	Recover { attempt_id: String },
@@ -58,7 +61,10 @@ pub(super) async fn run(
 	let result = cohort::renewal_bias::run(params.operation, authority, admission).await?;
 	let text = serde_json::to_string(&result)?;
 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
-	ensure!(serde_json::to_vec(&wire)?.len() <= 60 * 1024, "native bias response cap");
+	ensure!(
+		serde_json::to_vec(&wire)?.len() <= 60 * 1024,
+		"native bias response cap"
+	);
 	Ok(text)
 }
 

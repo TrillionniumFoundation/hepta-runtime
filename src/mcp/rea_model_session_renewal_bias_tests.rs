@@ -26,11 +26,27 @@ fn native_bias_wire_has_one_fixed_coordinate_and_no_caller_plan_or_weight_fields
 			"expected_attempt_id":"b".repeat(64)}
 	});
 	assert!(serde_json::from_value::<Params>(base.clone()).is_ok());
-	for field in ["candidate","action","objective","weights","hidden","scores","upper",
-		"proof","owner","state","path","executable","native_verified_plan"] {
+	for field in [
+		"candidate",
+		"action",
+		"objective",
+		"weights",
+		"hidden",
+		"scores",
+		"upper",
+		"proof",
+		"owner",
+		"state",
+		"path",
+		"executable",
+		"native_verified_plan",
+	] {
 		let mut changed = base.clone();
 		changed["operation"][field] = json!(true);
-		assert!(serde_json::from_value::<Params>(changed).is_err(), "{field}");
+		assert!(
+			serde_json::from_value::<Params>(changed).is_err(),
+			"{field}"
+		);
 	}
 	let mut wrong = base;
 	wrong["profile"] = json!("renewal_q147_unverified_research_trial_v1");

@@ -15,8 +15,8 @@
 // limitations under the License.
 //! Portable, bounded JSON evidence from an opaque internally verified bias plan.
 //! It accepts no caller-supplied JSON certificate and grants no write authority.
-use anyhow::{ensure, Context, Result};
 use super::bias::{VerifiedPlan, PROFILE};
+use anyhow::{ensure, Context, Result};
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

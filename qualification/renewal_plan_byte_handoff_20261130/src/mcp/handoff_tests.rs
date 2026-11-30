@@ -14,13 +14,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Manufactured source-derived replay, exact-byte bindings and refusal controls; no original checkpoints.
-use super::*;
-use flate2::{Compression, GzBuilder};
+use super::super::bias::{derive, sweep, verify, Action, Work as PlanWork};
 use super::super::envelope::{
 	complete_graph::{generate, GraphParams, GRAPH_PROFILE},
 	exact_envelope::evaluate,
 };
-use super::super::bias::{derive, sweep, verify, Action, Work as PlanWork};
+use super::*;
+use flate2::{Compression, GzBuilder};
 use serde_json::json;
 use std::io::Write;
 

@@ -146,7 +146,10 @@ impl Authority {
 	) -> Result<super::renewal_source::Source> {
 		self.revalidate_source(input).await?;
 		let source = super::renewal_source::admit_for_plan(input, &self.owner).await?;
-		ensure!(source.owner_matches(self.binding()), "native source owner differs");
+		ensure!(
+			source.owner_matches(self.binding()),
+			"native source owner differs"
+		);
 		self.revalidate_source(input).await?;
 		Ok(source)
 	}

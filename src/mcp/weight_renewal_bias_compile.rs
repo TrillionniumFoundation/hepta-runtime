@@ -26,7 +26,10 @@ use std::time::{Duration, Instant};
 pub(super) const METHOD: &str = "renewal-gen0-read-bias-conditional-v1";
 
 fn digest(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 pub(super) fn implementation() -> String {
@@ -60,10 +63,18 @@ pub(in crate::mcp) struct OwnedVerifiedBiasCandidate {
 }
 
 impl OwnedVerifiedBiasCandidate {
-	pub(in crate::mcp) fn source(&self) -> &Source { &self.source }
-	pub(in crate::mcp) fn bytes(&self) -> &handoff::UnownedVerifiedCandidate { &self.bytes }
-	pub(in crate::mcp) fn portable_plan(&self) -> &[u8] { &self.portable }
-	pub(in crate::mcp) fn report(&self) -> &Value { &self.report }
+	pub(in crate::mcp) fn source(&self) -> &Source {
+		&self.source
+	}
+	pub(in crate::mcp) fn bytes(&self) -> &handoff::UnownedVerifiedCandidate {
+		&self.bytes
+	}
+	pub(in crate::mcp) fn portable_plan(&self) -> &[u8] {
+		&self.portable
+	}
+	pub(in crate::mcp) fn report(&self) -> &Value {
+		&self.report
+	}
 }
 
 pub(super) struct Computation {
@@ -77,7 +88,10 @@ fn environment() -> Result<u32> {
 	unsafe {
 		std::arch::asm!("stmxcsr [{p}]", p = in(reg) &mut word, options(nostack, preserves_flags));
 	}
-	ensure!(word & ((3 << 13) | (1 << 15) | (1 << 6)) == 0, "RN and gradual required");
+	ensure!(
+		word & ((3 << 13) | (1 << 15) | (1 << 6)) == 0,
+		"RN and gradual required"
+	);
 	Ok(word)
 }
 
@@ -88,9 +102,15 @@ fn environment() -> Result<u32> {
 
 #[cfg(target_os = "linux")]
 fn thread_cpu() -> Result<f64> {
-	let mut value = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+	let mut value = libc::timespec {
+		tv_sec: 0,
+		tv_nsec: 0,
+	};
 	let status = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut value) };
-	ensure!(status == 0 && value.tv_sec >= 0 && value.tv_nsec >= 0, "thread CPU unavailable");
+	ensure!(
+		status == 0 && value.tv_sec >= 0 && value.tv_nsec >= 0,
+		"thread CPU unavailable"
+	);
 	Ok(value.tv_sec as f64 + value.tv_nsec as f64 * 1e-9)
 }
 
@@ -121,7 +141,9 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 	});
 	let computed = (|| -> Result<(handoff::UnownedVerifiedCandidate, Vec<u8>)> {
 		ensure!(Instant::now() < deadline, "original native attempt expired");
-		let cpu_before = *cpu_started.as_ref().map_err(|_| anyhow::anyhow!("CPU observation failed"))?;
+		let cpu_before = *cpu_started
+			.as_ref()
+			.map_err(|_| anyhow::anyhow!("CPU observation failed"))?;
 		let csr_before = environment()?;
 		report["mxcsr_before_hex"] = json!(format!("{csr_before:08x}"));
 		report["stage"] = json!("graph");
@@ -143,8 +165,11 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		report["exact_envelope_identity"] = serde_json::to_value(envelope.identity())?;
 		report["stage"] = json!("derive_sweep_verify");
 		let program = bias::derive(
-			&[(&graph, &envelope)], source.checkpoint_json().as_bytes(),
-			bias::Action::Read, &[1.0], &mut work,
+			&[(&graph, &envelope)],
+			source.checkpoint_json().as_bytes(),
+			bias::Action::Read,
+			&[1.0],
+			&mut work,
 		)?;
 		let plan = bias::sweep(&program, &mut work)?;
 		let verified = bias::verify(&program, &plan, &mut work)?;
@@ -153,16 +178,25 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		report["stage"] = json!("exact_byte_handoff");
 		// The byte phase's ten-second sublimit begins here; the original deadline remains.
 		byte_work = handoff::Work::new(deadline);
-		let candidate = handoff::prepare_verified(source.original_gzip(), &verified, &mut byte_work)?;
+		let candidate =
+			handoff::prepare_verified(source.original_gzip(), &verified, &mut byte_work)?;
 		let restored = candidate.verify_candidate(candidate.candidate_gzip(), &mut byte_work)?;
-		ensure!(restored == source.original_gzip(), "typed candidate inverse differs");
+		ensure!(
+			restored == source.original_gzip(),
+			"typed candidate inverse differs"
+		);
 		report["byte_handoff"] = candidate.receipt().clone();
 		let csr_after = environment()?;
-		ensure!(csr_before & !63 == csr_after & !63, "floating control changed");
+		ensure!(
+			csr_before & !63 == csr_after & !63,
+			"floating control changed"
+		);
 		report["mxcsr_after_hex"] = json!(format!("{csr_after:08x}"));
 		report["native_thread_rn_gradual_verified"] = json!(true);
-		ensure!(thread_cpu()? - cpu_before <= 60.0 && Instant::now() < deadline,
-			"complete native plan budget exceeded");
+		ensure!(
+			thread_cpu()? - cpu_before <= 60.0 && Instant::now() < deadline,
+			"complete native plan budget exceeded"
+		);
 		report["stage"] = json!("complete");
 		Ok((candidate, portable.as_bytes().to_vec()))
 	})();
@@ -177,14 +211,25 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		Ok((bytes, portable)) => {
 			report["complete"] = json!(true);
 			report["failed_phase_internal_work_unknown"] = json!(false);
-			let candidate = OwnedVerifiedBiasCandidate { source, bytes, portable, report: report.clone() };
-			Computation { candidate: Some(candidate), report }
+			let candidate = OwnedVerifiedBiasCandidate {
+				source,
+				bytes,
+				portable,
+				report: report.clone(),
+			};
+			Computation {
+				candidate: Some(candidate),
+				report,
+			}
 		}
 		Err(error) => {
 			report["complete"] = json!(false);
 			report["error_sha256"] = json!(digest(error.to_string().as_bytes()));
 			report["failed_phase_internal_work_unknown"] = json!(true);
-			Computation { candidate: None, report }
+			Computation {
+				candidate: None,
+				report,
+			}
 		}
 	}
 }

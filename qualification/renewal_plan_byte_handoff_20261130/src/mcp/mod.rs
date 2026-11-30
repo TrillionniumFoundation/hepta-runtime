@@ -14,8 +14,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! An isolated typed bridge; the existing Runtime accepts neither this type nor its receipt.
-use anyhow::{ensure, Result};
 use super::bias::VerifiedPlan;
+use anyhow::{ensure, Result};
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

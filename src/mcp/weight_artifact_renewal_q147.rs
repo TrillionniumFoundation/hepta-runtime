@@ -215,7 +215,8 @@ async fn finish(
 	if intent.native_plan_consumed() {
 		outcome["native_plan_binding"] = intent.original_source["native_plan"].clone();
 		outcome["budget"]["native_verified_plan_handoff_implemented"] = json!(true);
-		outcome["budget"]["scope"] = json!("byte compensation only; source planning charged separately");
+		outcome["budget"]["scope"] =
+			json!("byte compensation only; source planning charged separately");
 	}
 	let name = if restored || status == "ABORTED_BEFORE_PUBLICATION" {
 		if recovered {
@@ -388,7 +389,6 @@ pub(super) async fn recover_native(
 ) -> Result<Value> {
 	recover(id, expected, authority, state).await
 }
-
 
 pub(in crate::mcp) async fn run(
 	operation: Operation,

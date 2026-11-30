@@ -14,10 +14,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Source-derived exact optimization of one original Q147 bias; research only.
+use super::envelope::{complete_graph::CompleteGraph, exact_envelope::ExactEnvelope};
 use anyhow::{ensure, Result};
-use super::envelope::{
-	complete_graph::CompleteGraph, exact_envelope::ExactEnvelope,
-};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;

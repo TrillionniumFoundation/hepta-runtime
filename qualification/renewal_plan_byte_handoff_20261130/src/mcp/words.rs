@@ -14,11 +14,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Preserve both compression-layer and raw JSON identities; never reconstruct an authority from JSON.
+use super::super::bias::VerifiedPlan;
+use super::super::wire::encode_verified;
 use super::{byte_core, digest, Work};
 use anyhow::{ensure, Context, Result};
 use flate2::bufread::GzDecoder;
-use super::super::wire::encode_verified;
-use super::super::bias::VerifiedPlan;
 use serde_json::Value;
 use std::io::Read;
 

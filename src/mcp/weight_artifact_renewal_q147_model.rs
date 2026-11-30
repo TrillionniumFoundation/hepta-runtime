@@ -111,9 +111,11 @@ impl TrialIntent {
 					&& plan["candidate_gzip_sha256"] == transform["candidate_gzip_sha256"]
 					&& plan["owner_sha256"] == self.authority["owner_sha256"]
 					&& plan["policy_sha256"] == self.authority["policy_sha256"]
-					&& plan["portable_plan_sha256"].as_str()
+					&& plan["portable_plan_sha256"]
+						.as_str()
 						.is_some_and(crate::mcp::weight_config::valid_sha256)
-					&& plan["original_checkpoint_json_sha256"].as_str()
+					&& plan["original_checkpoint_json_sha256"]
+						.as_str()
 						.is_some_and(crate::mcp::weight_config::valid_sha256),
 				"native source and opaque plan binding differs"
 			);
@@ -204,7 +206,10 @@ pub(super) fn prepare_native(
 	authority: &Authority,
 ) -> Result<Prepared> {
 	let start = std::time::Instant::now();
-	ensure!(candidate.source().owner_matches(authority.binding()), "native source owner differs");
+	ensure!(
+		candidate.source().owner_matches(authority.binding()),
+		"native source owner differs"
+	);
 	let bridge = candidate.bytes();
 	let bytes = core::prepare_research(
 		core::authenticate_original(bridge.original_gzip())?,
@@ -252,7 +257,9 @@ pub(super) fn prepare_native(
 		"native preflight inverse differs"
 	);
 	Ok(Prepared {
-		intent, parent: bytes.parent().to_vec(), candidate: bytes.candidate().to_vec(),
+		intent,
+		parent: bytes.parent().to_vec(),
+		candidate: bytes.candidate().to_vec(),
 		seconds: start.elapsed().as_secs_f64(),
 	})
 }

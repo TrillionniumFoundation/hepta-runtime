@@ -15,8 +15,8 @@
 // limitations under the License.
 //! Standalone export of the same typed Plan-to-byte bridge embedded by Runtime.
 use hepta_renewal_bias_wire_research as wire;
-use hepta_renewal_single_bias_research as bias;
 #[cfg(test)]
 use hepta_renewal_exact_envelope_research as envelope;
+use hepta_renewal_single_bias_research as bias;
 mod mcp;
 pub use mcp::{prepare_verified, UnownedVerifiedCandidate, Work};

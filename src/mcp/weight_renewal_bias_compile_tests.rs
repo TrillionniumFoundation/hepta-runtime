@@ -34,23 +34,39 @@ fn actual_native_source_plan_and_gzip_preserve_all_protected_words() {
 	let candidate = made.candidate.unwrap();
 	assert_ne!(candidate.bytes().candidate_gzip(), original);
 	let wire: Value = serde_json::from_slice(candidate.portable_plan()).unwrap();
-	assert_eq!(wire["certificate"]["selected_bias_f64_le_hex"], "0000000000000080");
+	assert_eq!(
+		wire["certificate"]["selected_bias_f64_le_hex"],
+		"0000000000000080"
+	);
 	assert_eq!(wire["certificate"]["candidate_head_words_changed"], 1);
-	assert_eq!(wire["certificate"]["complete_coordinate_domain_covered"], true);
+	assert_eq!(
+		wire["certificate"]["complete_coordinate_domain_covered"],
+		true
+	);
 	assert_eq!(wire["certificate"]["all_world_non_degradation"], true);
 	let mut work = handoff::Work::new(Instant::now() + Duration::from_secs(10));
 	assert_eq!(
-		candidate.bytes().verify_candidate(candidate.bytes().candidate_gzip(), &mut work).unwrap(),
+		candidate
+			.bytes()
+			.verify_candidate(candidate.bytes().candidate_gzip(), &mut work)
+			.unwrap(),
 		original
 	);
 	assert_eq!(
-		candidate.bytes().verify_reserved_original(&original, &mut work).unwrap(), original
+		candidate
+			.bytes()
+			.verify_reserved_original(&original, &mut work)
+			.unwrap(),
+		original
 	);
-	println!("OWNED_NATIVE_BIAS_COMPUTE_PROOF {}", json!({
-		"manufactured_source":true,"original_checkpoint_calls":0,
-		"same_real_graph_plan_and_byte_functions":true,"native_execution":made.report,
-		"one_exact_negative_zero_edit":true,"original_inverse_byte_exact":true
-	}));
+	println!(
+		"OWNED_NATIVE_BIAS_COMPUTE_PROOF {}",
+		json!({
+			"manufactured_source":true,"original_checkpoint_calls":0,
+			"same_real_graph_plan_and_byte_functions":true,"native_execution":made.report,
+			"one_exact_negative_zero_edit":true,"original_inverse_byte_exact":true
+		})
+	);
 }
 
 #[test]
@@ -66,11 +82,15 @@ fn expired_attempt_has_no_plan_and_reports_work_without_claiming_zero_unknown_pr
 #[test]
 fn semantic_identity_excludes_owner_but_binds_full_raw_source_and_fixed_coordinate() {
 	let first = source();
-	let second = Source::fixture(&json!({"owner_sha256":"c".repeat(64),"policy_sha256":"d".repeat(64)}));
+	let second =
+		Source::fixture(&json!({"owner_sha256":"c".repeat(64),"policy_sha256":"d".repeat(64)}));
 	assert_eq!(semantic(&first).unwrap(), semantic(&second).unwrap());
 	let s = semantic(&first).unwrap();
 	assert_eq!(s["coordinate"], "network.b2[1]");
 	assert_eq!(s["objective_weights"], json!([1.0]));
-	assert_eq!(s["original_checkpoint_json_sha256"], digest(first.checkpoint_json().as_bytes()));
+	assert_eq!(
+		s["original_checkpoint_json_sha256"],
+		digest(first.checkpoint_json().as_bytes())
+	);
 	assert_eq!(s["original_gzip_sha256"], digest(first.original_gzip()));
 }
