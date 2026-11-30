@@ -1,0 +1,22 @@
+# Owned native GEN0 single-bias trial
+
+This draft joins the existing native implementations through actual private types. It has not been compiled or executed at this commit.
+
+The input is the same owned three-tensor original-source capsule used by source inspection. The new profile admits one original GEN-list-index0 law and the original `network.b2[1]` coordinate. It internally generates the complete positive-edge graph, H49 and six scores, computes the exact represented fixed-B envelope, derives and sweeps every finite-F64 event cell inside the original Q147 half-radius, and replays the selected opaque Plan. The existing portable converter keeps every parameter word as exact little-endian hex. The typed byte bridge authenticates both original gzip and decoded JSON and rechecks the complete candidate head. The existing byte transaction then reserves and publishes only private copies and always restores the complete original gzip.
+
+This is a new conditional native numerical profile. Baseline and candidate use the same existing host-tanh/host-exp graph implementation. The old Python/native strict result remains0/5. It is not used as a successful compatibility certificate, and the separate FMA graph cannot be supplied as this graph type. Exact native graph values and a one-coordinate optimum do not establish fresh model quality, full147 optimality, a32-world cohort optimum or adoption eligibility.
+
+## Call flow
+
+1. `renewal_bias_prepare` authenticates source and returns the semantic attempt ID with no model call or journal.
+2. `renewal_bias_roundtrip` requires that ID. It seals a durable once-only claim before the native worker. Rewrapping the capsule, reconnecting, changing owner or rebuilding the executable cannot refund that same source/method budget. Every call still requires its own current owner/policy admission.
+3. The retained task owns its effect fence through caller cancellation and the mandatory inverse. The attempt stores its portable proof, actual work and deterministic trial mapping before candidate publication.
+4. `renewal_bias_recover` authorizes the original attempt, restores the original bytes through the same compensation core, and only then reads optional mathematical evidence. Missing or damaged evidence cannot suppress a valid inverse. Unknown work is never rebuilt or reselected.
+
+Root Cargo and lock files are unchanged. The standalone source bodies are reused through narrow module wrappers; no numerical algorithm is copied into a second implementation. Existing unverified Q147 proposal requests remain unable to construct an internally verified Plan capability.
+
+## Validation scope
+
+The fixed five new controls use a manufactured valid model/law and actual native functions and owned files. One ordinary positive and one cancellation/transaction positive actually generate hidden rows and head scores; their measured work must be retained. The production fixed-original source authenticator rejects the manufactured retained capsule. Expired execution and wire injection controls run no graph. Public fixtures are not an original-model positive qualification.
+
+The old18 byte/SIGKILL controls are separate. This new cancellation control is not an additional cold process-kill experiment. Full original-source execution and quality remain pending until this source has passed its own required engineering gates and a separate fixed study is sealed.

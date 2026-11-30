@@ -71,6 +71,32 @@ pub(super) struct Authenticated {
 }
 
 impl Authenticated {
+	#[cfg(test)]
+	pub(super) fn fixture() -> Self {
+		let checkpoint_gzip = crate::mcp::weight_renewal_q147::tests::fixture_gzip();
+		let checkpoint_json = String::from_utf8(gunzip(&checkpoint_gzip, MAX_MODEL).unwrap()).unwrap();
+		let model: Value = serde_json::from_str(&checkpoint_json).unwrap();
+		let public_json = serde_json::to_string(&json!({
+			"schema":"joint-current-at-due-fixed-deadline-v1","id":"native-owned-public-fixture",
+			"deadline":6,"target_tick":6,"initial_budget":3,
+			"duration":vec![1.0;6],"drive":vec![0;6],"reliability":vec![1.0;6],
+			"read_price":vec![1.0;6],"read_delay":vec![1;6],
+			"latency_price":0.0,"repair_price":0.0,"failure_probability":1.0,
+			"prior_distance":0.375,"packets":vec!["unused";6],"packet_sha256":vec!["0".repeat(64);6]
+		})).unwrap();
+		let binding = json!({
+			"protocol_sha256":hash(b"manufactured protocol only"),
+			"fit":11,"checkpoint_gzip_sha256":hash(&checkpoint_gzip),
+			"checkpoint_gzip_bytes":checkpoint_gzip.len(),
+			"graph_gzip_sha256":hash(public_json.as_bytes()),
+			"gen_list_index":0,"world_index":0,"manufactured_fixture":true
+		});
+		Self {
+			checkpoint_gzip, checkpoint_json, public_json, binding,
+			tensors:tensor_description(&model, 11).unwrap(),
+			semantics:json!({"manufactured_fixture":true})
+		}
+	}
 	pub(super) fn original_gzip(&self) -> &[u8] {
 		&self.checkpoint_gzip
 	}

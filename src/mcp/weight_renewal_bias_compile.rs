@@ -112,6 +112,7 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		"stage":"admitted","graph_calls_attempted":0,"exact_envelopes_attempted":0,
 		"graph_work":null,"exact_envelope_work":null,"bias_work":null,"byte_work":null,
 		"source_authenticated_by_retained_owner":true,
+		"original_five_pin_authentication":source.receipt()["original"]["manufactured_fixture"] != true,
 		"native_generated_h_scores_and_graph_only":true,
 		"caller_h_scores_upper_or_proof_accepted":false,
 		"one_gen_world_only":true,"global_q147_optimum":false,
@@ -187,3 +188,7 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		}
 	}
 }
+
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+#[path = "weight_renewal_bias_compile_tests.rs"]
+mod tests;

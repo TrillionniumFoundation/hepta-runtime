@@ -140,6 +140,14 @@ pub(in crate::mcp) struct Source {
 }
 
 impl Source {
+	#[cfg(test)]
+	pub(in crate::mcp) fn fixture(authority: &Value) -> Self {
+		Self {
+			authenticated:capsule::Authenticated::fixture(),
+			owner_sha256:authority["owner_sha256"].as_str().unwrap().into(),
+			policy_sha256:authority["policy_sha256"].as_str().unwrap().into(),
+		}
+	}
 	pub(in crate::mcp) fn original_gzip(&self) -> &[u8] {
 		self.authenticated.original_gzip()
 	}

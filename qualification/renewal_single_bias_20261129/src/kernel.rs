@@ -23,10 +23,13 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+#[path = "arithmetic.rs"]
 mod arithmetic;
 #[path = "../../../src/mcp/weight_semantic/fixed_dyadic.rs"]
 mod dyadic;
+#[path = "source.rs"]
 mod source;
+#[path = "sweep.rs"]
 mod sweep;
 pub use dyadic::Dyadic;
 pub use source::derive;

@@ -30,6 +30,22 @@ const EXECUTION: &str = "renewal-bias-execution.json";
 const PLAN: &str = "renewal-bias-plan.json";
 const TRIAL: &str = "renewal-bias-trial.json";
 
+#[cfg(test)]
+static PAUSE_AFTER_CLAIM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[cfg(test)]
+static CLAIM_OBSERVED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+#[cfg(test)]
+static RELEASE_CLAIM: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+async fn after_claim() {
+	#[cfg(test)]
+	if PAUSE_AFTER_CLAIM.load(std::sync::atomic::Ordering::SeqCst) {
+		CLAIM_OBSERVED.notify_one();
+		RELEASE_CLAIM.notified().await;
+	}
+}
+
+
 async fn read_raw(directory: &Path, name: &str) -> Result<Vec<u8>> {
 	crate::mcp::rea_files::read_private_bounded(
 		&directory.join(name), &[directory.to_owned()], MAX_MANIFEST_BYTES,
@@ -179,6 +195,16 @@ async fn execute(
 ) -> Result<Value> {
 	ensure!(crate::mcp::weight_config::valid_sha256(&expected_attempt), "prepared semantic attempt ID");
 	let source = authority.native_source(&input).await?;
+	execute_admitted(source, input, expected_attempt, authority, state).await
+}
+
+async fn execute_admitted(
+	source: crate::mcp::rea_model::session::weight::renewal_source::Source,
+	input: Input,
+	expected_attempt: String,
+	authority: &Authority,
+	state: &Path,
+) -> Result<Value> {
 	let semantic = compiler::semantic(&source)?;
 	let attempt = id(&semantic)?;
 	ensure!(attempt == expected_attempt, "prepared native attempt differs");
@@ -202,6 +228,7 @@ async fn execute(
 	write(&directory, CLAIM, &claim).await?;
 	authority.revalidate_source(&input).await?;
 	drop(lock);
+	after_claim().await;
 	let computation = weight_semantic::run_shared_worker(move || {
 		Ok(compiler::compile(source, deadline))
 	}).await;
@@ -258,3 +285,7 @@ pub(in crate::mcp) async fn run(
 		}
 	}).await
 }
+
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+#[path = "weight_artifact_renewal_bias_tests.rs"]
+mod tests;

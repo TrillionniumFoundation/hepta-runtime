@@ -61,3 +61,7 @@ pub(super) async fn run(
 	ensure!(serde_json::to_vec(&wire)?.len() <= 60 * 1024, "native bias response cap");
 	Ok(text)
 }
+
+#[cfg(test)]
+#[path = "rea_model_session_renewal_bias_tests.rs"]
+mod tests;

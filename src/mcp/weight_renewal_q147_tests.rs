@@ -23,17 +23,22 @@ pub(in crate::mcp) fn fixture_gzip() -> Vec<u8> {
 	let model = json!({
 		"schema":"joint-policy-v1","family":"renewal","fit":11,
 		"public_dimensions":43,"head_dimensions":[85,48,4],"n_grid":31,
-		"core":{"kind":"full_distribution_ctmc","guarded_table":[0.1,-0.0,1.0]},
-		"target":"manufactured_only","network":{"w1":vec![vec![0.0;85];48],
-			"b1":vec![0.0;48],"w2":w2,"b2":[0.0,0.0,0.0,-0.0]},
-		"guarded_unknown":{"text":"same opaque model fields","negative_zero":-0.0}
+		"core":{"kind":"full_distribution_ctmc",
+			"tables":[{"dt":1.0,"drive":0,"matrix":(0..33).map(|i| (0..33).map(|j| if i == j {1.0} else {0.0}).collect::<Vec<_>>()).collect::<Vec<_>>() }],
+			"generators":null,"raw":null,"physical":{"guarded_table":[0.1,-0.0,1.0]},"optimizer_constraint":null},
+		"coordinates":(1..32).map(|i| -1.0 + i as f64 / 16.0).chain([-1.0,1.0]).collect::<Vec<_>>(),
+		"confusion":[[0.75,0.25],[0.25,0.75]],"parameter_count":0,
+		"target":"sign(X_deadline6)>0, including early submit; learned belief is not privileged posterior",
+		"bank_semantics":"no-new-observation predictive state probability at next boundary, two boundaries and deadline6; thresholds normalized(-.5,0,.5), strict>; actual scheduled future drives and durations","network":{"w1":vec![vec![0.0;85];48],
+			"b1":vec![0.0;48],"w2":w2,"b2":[-0.25,0.25,-0.5,-0.0]},
+		"nominal_raw":{"text":"same opaque model fields","negative_zero":-0.0}
 	});
 	compress(&serde_json::to_vec(&model).unwrap()).unwrap()
 }
 
 pub(in crate::mcp) fn fixture_proposal() -> ResearchProposal {
 	let original = authenticate_original(&fixture_gzip()).unwrap();
-	let mut q = vec![0.0; 147];
+	let mut q = head(&original.model, original.fit).unwrap()[..147].to_vec();
 	q[0] = 2.25;
 	prepare_research(original, &bytes(&q)).unwrap()
 }
@@ -76,7 +81,7 @@ fn research_q147_rejects_protected_word_and_unknown_field_changes() {
 			// Numerically equal zero must still fail bitwise protected-B validation.
 			corrupted["network"]["b2"][3] = json!(0.0);
 		} else {
-			corrupted["guarded_unknown"]["negative_zero"] = json!(0.0);
+			corrupted["nominal_raw"]["negative_zero"] = json!(0.0);
 		}
 		let gzip = compress(&serde_json::to_vec(&corrupted).unwrap()).unwrap();
 		assert!(verify_inverse(proposal.parent(), &gzip, proposal.binding()).is_err());

@@ -17,9 +17,15 @@
 //! No Cargo manifest/dependency or existing weight-journal identity changes.
 use super::weight_semantic as envelope;
 
+// This shared library also exposes coordinates unused by this fixed route.
+#[allow(dead_code)]
 #[path = "../../qualification/renewal_single_bias_20261129/src/kernel.rs"]
 pub(super) mod bias;
+// This shared library also exposes coordinates unused by this fixed route.
+#[allow(dead_code)]
 #[path = "../../qualification/renewal_single_bias_wire_20261129/src/kernel.rs"]
 pub(super) mod wire;
+// This shared library also exposes coordinates unused by this fixed route.
+#[allow(dead_code)]
 #[path = "../../qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs"]
 pub(super) mod handoff;
