@@ -46,7 +46,8 @@ impl TrialIntent {
 		let transform = &self.byte_transform;
 		let source = &self.original_source;
 		let source_schema = source["schema"] == "hepta.renewal.q147.retained-proposal-source.v1"
-			|| source["schema"] == "hepta.renewal.gen0-native-bias-source.v1";
+			|| source["schema"] == "hepta.renewal.gen0-native-bias-source.v1"
+			|| source["schema"] == super::fixed_b::SOURCE_SCHEMA;
 		#[cfg(test)]
 		let source_schema = source_schema || source["schema"] == "hepta.renewal.manufactured-source.v1";
 		ensure!(
@@ -120,12 +121,18 @@ impl TrialIntent {
 				"native source and opaque plan binding differs"
 			);
 		}
+		if self.certified_fixed_b_consumed() {
+			super::fixed_b::validate_binding(self)?;
+		}
 		let _ = self.bytes(false)?;
 		let _ = self.bytes(true)?;
 		Ok(())
 	}
 	pub fn native_plan_consumed(&self) -> bool {
 		self.original_source["schema"] == "hepta.renewal.gen0-native-bias-source.v1"
+	}
+	pub fn certified_fixed_b_consumed(&self) -> bool {
+		self.original_source["schema"] == super::fixed_b::SOURCE_SCHEMA
 	}
 	pub fn target(&self, inverse: bool) -> Result<&str> {
 		self.byte_transform[if inverse {

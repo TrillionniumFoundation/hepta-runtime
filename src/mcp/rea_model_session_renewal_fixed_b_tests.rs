@@ -1,0 +1,60 @@
+// Copyright 2026 Muvon Un Limited
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//! The registered fixed profile cannot accept caller scientific evidence or authority.
+use super::*;
+use serde_json::json;
+
+#[test]
+fn fixed_b_registration_wire_rejects_caller_proposal_proof_and_old_profile() {
+	let base = json!({"profile":"renewal_gen0_fixed_b147_native_trial_v1",
+        "operation":{"kind":"renewal_fixed_b_roundtrip",
+            "source":{"session_id":"rms1_example","capsule_sha256":"a".repeat(64)},
+            "expected_attempt_id":"b".repeat(64)}});
+	assert!(matches!(
+		serde_json::from_value::<super::super::SessionWeightRequest>(base.clone()).unwrap(),
+		super::super::SessionWeightRequest::RenewalNativeFixedB(_)
+	));
+	for field in [
+		"candidate",
+		"action",
+		"objective",
+		"weights",
+		"hidden",
+		"scores",
+		"upper",
+		"proof",
+		"matrix",
+		"rhs",
+		"owner",
+		"state",
+		"path",
+		"executable",
+		"native_verified_plan",
+	] {
+		let mut changed = base.clone();
+		changed["operation"][field] = json!(true);
+		assert!(
+			serde_json::from_value::<Params>(changed).is_err(),
+			"{field}"
+		);
+	}
+	let mut wrong = base.clone();
+	wrong["profile"] = json!("renewal_gen0_read_bias_native_trial_v1");
+	assert!(serde_json::from_value::<Params>(wrong).is_err());
+	let mut wrong = base;
+	wrong["operation"]["source"]["owner"] = json!("forged");
+	assert!(serde_json::from_value::<Params>(wrong).is_err());
+}

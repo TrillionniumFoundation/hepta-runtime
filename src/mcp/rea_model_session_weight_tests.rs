@@ -846,18 +846,19 @@ fn typed_session_wire_has_no_caller_authority_or_paths() {
 }
 
 #[test]
-// Preserve the historical qualification filter name; the new route makes ten branches.
+// Preserve the historical qualification filter name; the new route makes eleven branches.
 fn session_request_schema_preserves_all_nine_closed_object_branches() {
 	let schema = serde_json::to_value(schemars::schema_for!(SessionWeightRequest)).unwrap();
 	assert_eq!(schema["type"], "object");
 	let branches = schema["anyOf"].as_array().expect("untagged alternatives");
-	assert_eq!(branches.len(), 10);
+	assert_eq!(branches.len(), 11);
 	for (branch, required) in branches.iter().zip([
 		vec!["operation", "parent_sha256", "readout", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
 		vec!["operation", "profile"],
 		vec!["operation", "profile"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
@@ -885,6 +886,7 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		"avtext_lookup_text_flow_fold19008_v1",
 		"renewal_fixed_gen_source_v1",
 		"renewal_gen0_read_bias_native_trial_v1",
+		"renewal_gen0_fixed_b147_native_trial_v1",
 		"renewal_q147_unverified_research_trial_v1",
 		"shared_cosine_cremad96x256_capsule_v1",
 		"shared_cosine_cremad96x256_source_compiler_v1",
@@ -922,6 +924,9 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		"renewal_bias_prepare",
 		"renewal_bias_roundtrip",
 		"renewal_bias_recover",
+		"renewal_fixed_b_prepare",
+		"renewal_fixed_b_roundtrip",
+		"renewal_fixed_b_recover",
 		"renewal_q147_research_prepare",
 		"renewal_q147_research_roundtrip",
 		"renewal_q147_research_recover",
@@ -939,7 +944,7 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 }
 
 #[test]
-// Preserve the historical qualification filter name; all nine fixed profiles are tested.
+// Preserve the historical qualification filter name; all ten fixed profiles are tested.
 fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 	let f32 = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"readout":{"weight_tensor":"w","weight_payload_sha256":"0".repeat(64),"bias_tensor":"b","bias_payload_sha256":"1".repeat(64),"outputs":2,"columns":2},
@@ -958,6 +963,8 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 		"operation":{"kind":"renewal_source_inspect"}});
 	let native_bias = json!({"profile":"renewal_gen0_read_bias_native_trial_v1",
 		"operation":{"kind":"renewal_bias_recover","attempt_id":"5".repeat(64)}});
+	let native_fixed_b = json!({"profile":"renewal_gen0_fixed_b147_native_trial_v1",
+		"operation":{"kind":"renewal_fixed_b_recover","attempt_id":"5".repeat(64)}});
 	let q147 = json!({"profile":"renewal_q147_unverified_research_trial_v1",
 		"operation":{"kind":"renewal_q147_research_recover","journal_id":"3".repeat(64),"expected_intent_sha256":"4".repeat(64)}});
 	let shared = json!({"session_id":"rms1_test","capsule_sha256":"0".repeat(64),
@@ -977,6 +984,7 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 		(&avtext, "avtext_derived"),
 		(&renewal, "renewal_source"),
 		(&native_bias, "renewal_native_bias"),
+		(&native_fixed_b, "renewal_native_fixed_b"),
 		(&q147, "renewal_q147_research"),
 		(&shared, "shared_cosine"),
 		(&compiler, "shared_cosine_compiler"),
@@ -992,6 +1000,7 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 				SessionWeightRequest::AvtextDerived(_) => "avtext_derived",
 				SessionWeightRequest::RenewalSource(_) => "renewal_source",
 				SessionWeightRequest::RenewalNativeBias(_) => "renewal_native_bias",
+				SessionWeightRequest::RenewalNativeFixedB(_) => "renewal_native_fixed_b",
 				SessionWeightRequest::RenewalQ147Research(_) => "renewal_q147_research",
 				SessionWeightRequest::SharedCosine(_) => "shared_cosine",
 				SessionWeightRequest::SharedCosineCompiler(_) => "shared_cosine_compiler",

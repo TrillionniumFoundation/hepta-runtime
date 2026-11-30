@@ -135,6 +135,8 @@ fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
 
 pub(in crate::mcp) struct Source {
 	authenticated: capsule::Authenticated,
+	protocol_json: Vec<u8>,
+	graph_gzip: Vec<u8>,
 	owner_sha256: String,
 	policy_sha256: String,
 }
@@ -144,9 +146,15 @@ impl Source {
 	pub(in crate::mcp) fn fixture(authority: &Value) -> Self {
 		Self {
 			authenticated: capsule::Authenticated::fixture(),
+			protocol_json: Vec::new(),
+			graph_gzip: Vec::new(),
 			owner_sha256: authority["owner_sha256"].as_str().unwrap().into(),
 			policy_sha256: authority["policy_sha256"].as_str().unwrap().into(),
 		}
+	}
+	/// Original members from the same authenticated retained snapshot; no caller constructor.
+	pub(in crate::mcp) fn original_inputs(&self) -> (&[u8], &[u8], &[u8]) {
+		(&self.protocol_json, self.original_gzip(), &self.graph_gzip)
 	}
 	pub(in crate::mcp) fn original_gzip(&self) -> &[u8] {
 		self.authenticated.original_gzip()
@@ -224,6 +232,8 @@ async fn admit(params: &Params, owner: &str) -> Result<Source> {
 	let authenticated = capsule::authenticate(part(0)?, part(1)?, part(2)?)?;
 	let source = Source {
 		authenticated,
+		protocol_json: part(0)?.to_vec(),
+		graph_gzip: part(2)?.to_vec(),
 		owner_sha256: saved.owner_sha256,
 		policy_sha256: saved.policy_sha256,
 	};

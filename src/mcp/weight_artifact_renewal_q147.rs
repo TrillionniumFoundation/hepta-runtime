@@ -23,6 +23,8 @@ use anyhow::ensure;
 
 #[path = "weight_artifact_renewal_q147_store.rs"]
 mod artifact;
+#[path = "weight_artifact_renewal_fixed_b_model.rs"]
+mod fixed_b;
 #[path = "weight_artifact_renewal_q147_model.rs"]
 mod model;
 
@@ -218,6 +220,13 @@ async fn finish(
 		outcome["budget"]["scope"] =
 			json!("byte compensation only; source planning charged separately");
 	}
+	if intent.certified_fixed_b_consumed() {
+		outcome["native_fixed_b_certificate_consumed"] = json!(true);
+		outcome["native_fixed_b_binding"] = fixed_b::binding(intent).clone();
+		outcome["budget"]["scope"] = json!(
+			"byte compensation only; fixed-B proposal and exact certificate charged separately"
+		);
+	}
 	let name = if restored || status == "ABORTED_BEFORE_PUBLICATION" {
 		if recovered {
 			"renewal-q147-recovery.json"
@@ -382,6 +391,47 @@ pub(super) async fn commit_native(
 }
 
 pub(super) async fn recover_native(
+	id: String,
+	expected: String,
+	authority: &Authority,
+	state: &Path,
+) -> Result<Value> {
+	recover(id, expected, authority, state).await
+}
+
+/// Separate capability from a single-bias Plan and from an unverified research proposal.
+pub(super) struct CertifiedFixedBPrepared(model::Prepared);
+
+impl CertifiedFixedBPrepared {
+	pub(super) fn commitment(&self) -> Result<Value> {
+		Ok(
+			json!({"journal_id":self.0.intent.id()?,"intent_sha256":self.0.intent.sha()?,
+            "native_fixed_b":fixed_b::binding(&self.0.intent),
+            "byte_preparation_wall_seconds":self.0.seconds}),
+		)
+	}
+}
+
+pub(super) fn prepare_fixed_b(
+	candidate: crate::mcp::weight_renewal_fixed_b_compile::OwnedCertifiedFixedBCandidate,
+	authority: &Authority,
+) -> Result<CertifiedFixedBPrepared> {
+	Ok(CertifiedFixedBPrepared(fixed_b::prepare(
+		candidate, authority,
+	)?))
+}
+
+pub(super) async fn commit_fixed_b(
+	root: &Path,
+	state: &Path,
+	prepared: CertifiedFixedBPrepared,
+	authority: &Authority,
+	input: &Input,
+) -> Result<Value> {
+	commit_prepared(root, state, prepared.0, authority, Some(input)).await
+}
+
+pub(super) async fn recover_fixed_b(
 	id: String,
 	expected: String,
 	authority: &Authority,

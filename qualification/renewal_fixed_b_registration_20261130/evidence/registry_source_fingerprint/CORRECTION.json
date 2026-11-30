@@ -1,0 +1,38 @@
+{
+  "schema": "hepta.fixed-b.registry-source-fingerprint-correction.v1",
+  "failed_source_commit": "01cdc304ec8377dc2c3df4a0f470af3346a3c3f3",
+  "run_id": 46477383112,
+  "job_id": 142055088297,
+  "full_log": {
+    "path": "SOURCE_MAPPING_JOB.log",
+    "bytes": 22602,
+    "sha256": "d4a7177c53e1fd5250851e72bf7f0203b2b878a031f6ba0f97eb1456d724577b"
+  },
+  "failure": "stored ledger differs from current repository mapping/source projection",
+  "diagnosis": {
+    "mapped_changed_files_independently_read": 20,
+    "source_rows": 592,
+    "mismatched_records": [
+      {
+        "path": "src/mcp/server_tests.rs",
+        "old": {
+          "bytes": 50024,
+          "sha256": "8cfa50166dc42f85d3a442b9fc8a0186a99d0707a3f9c6ee8816fcd18fcb08ed"
+        },
+        "current": {
+          "bytes": 50113,
+          "sha256": "f31e087b08863720de9742de4c3a55bd58260fd52be2ffb5f3ce79e9e2177790"
+        }
+      }
+    ],
+    "old_source_manifest_sha256": "94bb07f8ec04af07649670a9afdb7e0b2918a4b67bf0addcc9ae295ea40fde73",
+    "new_source_manifest_sha256": "e935accd472dfe281a6fdf45eeeba8d54a4d8b2e08a442c13cfaec40f17edcd0"
+  },
+  "repair": "Only the current server_tests source hash/size and its existing aggregate source manifest hash are updated. All historical evidence, capabilities, qualification statuses and other ledger fields are identical.",
+  "raw_upstream_reauthenticated": false,
+  "original_checkpoint_calls": 0,
+  "whole_ci_cpu_seconds": null,
+  "superseded_full_run": 46477383138,
+  "superseded_full_run_scope": "The original required double failure is already retained. This later run is superseded before completion because the independent mapping gate has already failed. Its terminal outcome and measured/unknown cost prefix must be retained separately; no complete-run success is claimed.",
+  "revised_required_gates_pending": true
+}
