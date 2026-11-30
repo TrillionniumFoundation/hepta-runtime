@@ -1,0 +1,41 @@
+name: Isolated Renewal FMA graph intervention controls
+on:
+  push:
+    branches: ['research/wsp-renewal-fma-graph-20261130-71c4']
+    paths:
+      - 'qualification/renewal_fma_graph_20261130/**'
+      - '.github/workflows/wsp-renewal-fma-graph.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: 2
+      RUST_BACKTRACE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: rustfmt, clippy
+      - name: Source closure and formatter
+        run: |
+          python3 qualification/renewal_fma_graph_20261130/qualify.py bind
+          cargo fmt --manifest-path qualification/renewal_fma_graph_20261130/Cargo.toml -- --check
+          git diff --check
+          git diff --exit-code
+      - name: Bounded build lint and seven focused controls
+        run: python3 qualification/renewal_fma_graph_20261130/qualify.py controls
+      - name: Retain complete public source qualification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renewal-fma-graph-public-build
+          path: ${{ runner.temp }}/renewal-fma-graph-public-build
+          if-no-files-found: error
+          retention-days: 30
