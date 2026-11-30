@@ -1,0 +1,67 @@
+{
+  "commands": [
+    [
+      "cargo",
+      "+1.95.0",
+      "fmt",
+      "--all",
+      "--",
+      "--config",
+      "hard_tabs=true,max_width=100",
+      "--check"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "build",
+      "--locked",
+      "--offline",
+      "--release",
+      "--jobs",
+      "1"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "clippy",
+      "--locked",
+      "--offline",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "test",
+      "--locked",
+      "--offline",
+      "--release",
+      "--lib",
+      "--",
+      "--test-threads=1"
+    ]
+  ],
+  "prior_strict_failed_result_sha256": "58474da7519e25986a498ece81738f60921832c083d0c63544ce7bc02949634b",
+  "qualified_svml_source_commit": "3a713b13018325451c1b939d3914ceff5ec68e19",
+  "schema": "hepta.renewal.clipped-exp-native-build-protocol.v1",
+  "source_sha256": {
+    ".github/workflows/renewal-exp-compat.yml": "59dcf80c4a6a2c63ee42e9af2d516a1aa140f37d246aabf24aac9c3e2db9dd52",
+    "qualification/renewal_numpy_exp_compat_20261130/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.lock": "43b6f7b99688067b4009f5b0577a2e2ad4827351b582fa4d0d049ec0d9a0752c",
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.toml": "d4f8d98fdd0a19a42403267b152ea334f63ab5ddd2ceb8f9c366a6abe5d53943",
+    "qualification/renewal_numpy_exp_compat_20261130/README.md": "53a45f12df03345b672cb05c4090625410aefa156c1b369281e53509c6caa22d",
+    "qualification/renewal_numpy_exp_compat_20261130/TABLE_EXTRACTION.json": "690c5fb556996267bb953015cd50cd9a11a069bfd3ae3c867be51a9556372df4",
+    "qualification/renewal_numpy_exp_compat_20261130/build.py": "7849ad2ad85aee0749fb0fadafd70f42ab0156abcee6034bd13a64ff2bf46457",
+    "qualification/renewal_numpy_exp_compat_20261130/rustfmt.toml": "9aaa9837831ff31ac3f07f96d8d7d9a7ca8b38afb8d07713da52b0f8374d80a7",
+    "qualification/renewal_numpy_exp_compat_20261130/src/constants.rs": "c7b68b45f2e472b2135e616982812d2c39a2019cced275c96183f0d320f900fe",
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib.rs": "15882e32545b0b9a8151bb6708c7189ab6da6d1f823a2e53112b56b135782368",
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib_tests.rs": "913032c1c9dc6e106509ae426c766b5ba78bec45e05512c93a3004daee4ba477",
+    "qualification/renewal_numpy_exp_compat_20261130/src/main.rs": "b94599453687e016f672689bc246d676fa439bbfd81a32fb4691fbfe80b3c2c2",
+    "qualification/renewal_numpy_exp_compat_20261130/vendor/LICENSE.SVML": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+    "qualification/renewal_numpy_exp_compat_20261130/vendor/loops_exponent_log.dispatch.c.src": "01320349e7e80c9bfd8e0e4fd0f24599b95da0bcf94f991e9989b97b2e7e7059",
+    "qualification/renewal_numpy_exp_compat_20261130/vendor/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60"
+  },
+  "status": "FROZEN_BEFORE_BUILD"
+}
