@@ -24,9 +24,9 @@ environment = dict(os.environ, FIXEDB_BRIDGE_CONTROL_OUT=str(output / "BRIDGE_CO
 commands = {
     "root": [
         ("format", ["cargo", "+1.95.0", "fmt", "--all", "--", "--check"]),
-        ("five-registration-controls", ["cargo", "+1.95.0", "nextest", "run", "--locked",
+        ("seven-registration-and-compatibility-controls", ["cargo", "+1.95.0", "nextest", "run", "--locked",
             "--lib", "--all-features", "--test-threads", "1", "--retries", "0", "--no-fail-fast",
-            "--no-capture", "-E", "test(fixed_b_registration_)"]),
+            "--no-capture", "-E", "test(fixed_b_registration_) | test(session_request_schema_preserves_all_nine_closed_object_branches) | test(session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint)"]),
     ],
     "bridge-root-resolution": [
         ("three-bridge-controls-root-lock", ["cargo", "+1.95.0", "test", "--locked", "--release",
@@ -58,11 +58,12 @@ try:
         if status:
             raise RuntimeError("required registration command failed: " + name)
     if mode == "root":
-        stdout = (output / "five-registration-controls.stdout").read_text()
-        stderr = (output / "five-registration-controls.stderr").read_text()
+        stdout = (output / "seven-registration-and-compatibility-controls.stdout").read_text()
+        stderr = (output / "seven-registration-and-compatibility-controls.stderr").read_text()
         text = stdout + stderr
-        assert "5 passed" in text and "FIXED_B_REGISTERED_CLAIM_PROOF" in text and "FIXED_B_REGISTERED_INVERSE_PROOF" in text
+        assert "7 passed" in text and "FIXED_B_REGISTERED_CLAIM_PROOF" in text and "FIXED_B_REGISTERED_INVERSE_PROOF" in text
         record["new_registration_controls_passed"] = 5
+        record["updated_closed_profile_compatibility_controls_passed"] = 2
         record["model_calls"] = 0
     else:
         text = (output / "three-bridge-controls-root-lock.stdout").read_text()
