@@ -1,0 +1,108 @@
+{
+  "schema": "hepta.renewal.native245.actual-safe-work.v1",
+  "graph_work": {
+    "decision_nodes": 437,
+    "head_forwards": 437,
+    "hidden_forwards": 437,
+    "law_terminal_evaluations": 437,
+    "mass_cache_states": 133,
+    "neural_gradients": 0,
+    "numerical_optimizer_calls": 0,
+    "positive_edges": 469,
+    "weight_writes": 0,
+    "zero_probability_outcomes_omitted": 0
+  },
+  "exact_envelope_work": {
+    "arithmetic_operations_attempted": 4340,
+    "decision_nodes_completed": 437,
+    "head_forwards": 0,
+    "hidden_forwards": 0,
+    "maximum_integer_bits": 167,
+    "neural_gradients": 0,
+    "numerical_optimizer_calls": 0,
+    "operations_by_kind": {
+      "additions": 726,
+      "comparisons": 786,
+      "conversions": 1375,
+      "multiplications": 726,
+      "subtractions": 727
+    },
+    "positive_outcomes_evaluated": 469,
+    "support_edges_visited": 16
+  },
+  "bias_work": {
+    "caps": {
+      "certificate_bytes": 65536,
+      "dp_nodes": 2000000,
+      "exact_operations": 10000000,
+      "scalar_scores": 1000000
+    },
+    "counts": {
+      "carry_additions": 20539,
+      "carry_products": 20976,
+      "checkpoint_bytes_hashed_and_parsed": 641728,
+      "derive_attempted": 1,
+      "derive_completed": 1,
+      "dp_nodes": 34960,
+      "dp_nodes_completed": 34960,
+      "event_groups_completed": 78,
+      "exact_operations": 256118,
+      "interior_thresholds": 874,
+      "policy_cells_completed": 80,
+      "policy_dps_attempted": 80,
+      "policy_dps_completed": 80,
+      "policy_edges": 22042,
+      "radius_predicates": 128,
+      "scalar_scores": 3933,
+      "source_rows_derived": 437,
+      "state_switches": 120,
+      "sweeps_attempted": 2,
+      "sweeps_completed": 2,
+      "threshold_predicates": 59428,
+      "threshold_rows_attempted": 874,
+      "threshold_rows_completed": 874,
+      "verifications_attempted": 1,
+      "verifications_completed": 1
+    },
+    "maximum_integer_bits": 1134,
+    "operations_by_kind": {
+      "additions": 23145,
+      "comparisons": 59734,
+      "conversions": 126752,
+      "envelope_imports": 4,
+      "multiplications": 23421,
+      "subtractions": 23062
+    }
+  },
+  "byte_work": {
+    "attempted_phases": {
+      "bounded_candidate_json_decode": 1,
+      "bounded_original_json_decode": 1,
+      "candidate_and_original_relation_verification": 1,
+      "complete_original_authentication": 1,
+      "exact_original_head_read": 1,
+      "final_receipt_binding": 1,
+      "one_parameter_exact_byte_materialization": 1,
+      "opaque_plan_portable_encoding": 1,
+      "represented_candidate_transform_and_readback": 1
+    }
+  },
+  "driver_work": {
+    "exact_radius_attempts": 1,
+    "exact_radius_completed": 1,
+    "exact_radius_words": 147,
+    "input_bytes_read": 1118902,
+    "input_file_reads_attempted": 6,
+    "input_file_reads_completed": 6,
+    "mcp_tool_calls_attempted": 8,
+    "mcp_tool_responses_observed": 8,
+    "model_gzip_decodes_attempted": 2,
+    "model_gzip_decodes_completed": 2
+  },
+  "accounting_notes": [
+    "The graph work contains 437 native hidden and 437 native head row evaluations. Component byte-transform forward_calls=0 must not erase those graph costs.",
+    "Reported single verified coordinate plan has 40 cells and 39 event groups; cumulative derivation plus replay counts two sweeps, 80 policy DPs and 78 event groups.",
+    "The exact-envelope DP and coordinate policy DPs are separate work; no independent Python DP was repeated in this readback.",
+    "This first actual scientific attempt stays failed because the second controller could not initialize while the first owned the state lock."
+  ]
+}
