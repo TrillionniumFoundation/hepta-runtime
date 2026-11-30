@@ -1,0 +1,60 @@
+name: Native source-derived fixed-B Q147 cells
+on:
+  push:
+    branches: ['research/wsp-renewal-fixed-b-cell-draft-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  public-original-math:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      CORE: qualification/renewal_fixed_b_cell_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and official Rust 1.95
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 - <<'PY'
+          import ast,hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['CORE']); p=json.loads((root/'PROTOCOL.json').read_bytes())
+          for base,key in [(root,'source'),(Path('.'),'dependency_source')]:
+              for name,pin in p[key].items():
+                  raw=(base/name).read_bytes()
+                  assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256'],name
+                  if name.endswith('.py'):ast.parse(raw,filename=name)
+          print('CELL_SOURCE_PIN_PASS',os.environ['EXPECTED_SOURCE'])
+          PY
+      - name: Exact format gate retaining official repair on failure
+        run: |
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all
+            python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          for path in sorted((Path(os.environ['CORE'])/'src').glob('*.rs')):
+              print('CELL_FORMATTED_SOURCE '+json.dumps({'path':str(path),'content':path.read_text()}))
+          PY
+          fi
+          exit "$status"
+      - name: Locked native and original Fraction qualification
+        run: |
+          python3 -B "$CORE/run_controls.py" "$RUNNER_TEMP/native-fixed-b-cell"
+          git diff --exit-code -- Cargo.toml Cargo.lock "$CORE/Cargo.lock"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-fixed-b-cell-${{ github.sha }}
+          path: ${{ runner.temp }}/native-fixed-b-cell
+          if-no-files-found: warn
+          retention-days: 7
