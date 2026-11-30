@@ -27,7 +27,10 @@ const MAX_JOINT_EVIDENCE_BYTES: usize = 64 * 1024;
 fn encode<T: Serialize>(value: &T, work: &mut Work) -> Result<Vec<u8>> {
 	work.add("joint_evidence_encodings_attempted")?;
 	let bytes = serde_json::to_vec(value)?;
-	ensure!(bytes.len() <= MAX_JOINT_EVIDENCE_BYTES, "joint evidence byte cap");
+	ensure!(
+		bytes.len() <= MAX_JOINT_EVIDENCE_BYTES,
+		"joint evidence byte cap"
+	);
 	work.check()?;
 	Ok(bytes)
 }
@@ -50,9 +53,15 @@ impl AlphaDomain {
 		Self::from_keys(words[0].to_bits(), words[1].to_bits())
 	}
 	fn from_keys(lower: u64, upper: u64) -> Result<Self> {
-		ensure!(lower <= upper && upper <= ONE_KEY, "nonnegative finite alpha word keys");
+		ensure!(
+			lower <= upper && upper <= ONE_KEY,
+			"nonnegative finite alpha word keys"
+		);
 		Ok(Self {
-			f64_le_hex: [word_hex(f64::from_bits(lower)), word_hex(f64::from_bits(upper))],
+			f64_le_hex: [
+				word_hex(f64::from_bits(lower)),
+				word_hex(f64::from_bits(upper)),
+			],
 			keys: [lower, upper],
 		})
 	}
@@ -98,7 +107,10 @@ impl StateEnvelopes {
 	) -> Result<Self> {
 		work.add("joint_states_attempted")?;
 		ensure!(legal.iter().any(|x| *x), "at least one legal action");
-		ensure!(fixed_terminals.iter().all(|x| x.is_finite()), "finite fixed terminal scores");
+		ensure!(
+			fixed_terminals.iter().all(|x| x.is_finite()),
+			"finite fixed terminal scores"
+		);
 		let fixed_terminal_scores = [
 			Dyadic::from_f64(fixed_terminals[0], work)?,
 			Dyadic::from_f64(fixed_terminals[1], work)?,
@@ -111,7 +123,11 @@ impl StateEnvelopes {
 		];
 		let mut digest = Sha256::new();
 		digest.update(COMMON_ALPHA_PROFILE.as_bytes());
-		for value in hidden.iter().chain(parent.iter().flatten()).chain(endpoint.iter().flatten()) {
+		for value in hidden
+			.iter()
+			.chain(parent.iter().flatten())
+			.chain(endpoint.iter().flatten())
+		{
 			digest.update(value.to_le_bytes());
 		}
 		for value in fixed_terminals {
@@ -217,10 +233,18 @@ struct ScoreBand<'a> {
 }
 impl<'a> ScoreBand<'a> {
 	fn envelope(value: &'a Envelope) -> Self {
-		Self { intercept: &value.intercept, slope: &value.slope, error: &value.error }
+		Self {
+			intercept: &value.intercept,
+			slope: &value.slope,
+			error: &value.error,
+		}
 	}
 	fn fixed(value: &'a Dyadic, zero: &'a Dyadic) -> Self {
-		Self { intercept: value, slope: zero, error: zero }
+		Self {
+			intercept: value,
+			slope: zero,
+			error: zero,
+		}
 	}
 }
 
@@ -235,7 +259,10 @@ fn necessary_window(
 	let action = action as usize;
 	ensure!(action < 6 && legal[action], "one legal candidate action");
 	for band in bands {
-		ensure!(!band.error.cmp(&Dyadic::zero(), work)?.is_lt(), "nonnegative error bound");
+		ensure!(
+			!band.error.cmp(&Dyadic::zero(), work)?.is_lt(),
+			"nonnegative error bound"
+		);
 	}
 	let mut keys = domain.keys;
 	let mut checked = [false; 6];
@@ -246,7 +273,11 @@ fn necessary_window(
 		work.add("joint_rival_inequalities_attempted")?;
 		let a = bands[action];
 		let j = bands[rival];
-		let c = a.intercept.sub(j.intercept, work)?.add(a.error, work)?.add(j.error, work)?;
+		let c = a
+			.intercept
+			.sub(j.intercept, work)?
+			.add(a.error, work)?
+			.add(j.error, work)?;
 		let d = a.slope.sub(j.slope, work)?;
 		checked[rival] = true;
 		match half_window(keys, &c, &d, rival < action, work)? {
@@ -262,7 +293,11 @@ fn accepts(key: u64, c: &Dyadic, d: &Dyadic, strict: bool, work: &mut Work) -> R
 	let alpha = Dyadic::from_f64(f64::from_bits(key), work)?;
 	let value = c.add(&d.mul(&alpha, work)?, work)?;
 	let order = value.cmp(&Dyadic::zero(), work)?;
-	Ok(if strict { order.is_gt() } else { !order.is_lt() })
+	Ok(if strict {
+		order.is_gt()
+	} else {
+		!order.is_lt()
+	})
 }
 
 /// Only this necessary affine expression is monotone, not the actual score.
@@ -276,7 +311,11 @@ fn half_window(
 	let slope = d.cmp(&Dyadic::zero(), work)?;
 	if slope.is_eq() {
 		let order = c.cmp(&Dyadic::zero(), work)?;
-		let valid = if strict { order.is_gt() } else { !order.is_lt() };
+		let valid = if strict {
+			order.is_gt()
+		} else {
+			!order.is_lt()
+		};
 		return Ok(if valid { Some(keys) } else { None });
 	}
 	let increasing = slope.is_gt();
@@ -301,12 +340,20 @@ fn half_window(
 			low = middle;
 		}
 	}
-	let (boundary, adjacent) = if increasing { (high, high - 1) } else { (low, low + 1) };
+	let (boundary, adjacent) = if increasing {
+		(high, high - 1)
+	} else {
+		(low, low + 1)
+	};
 	ensure!(
 		accepts(boundary, c, d, strict, work)? && !accepts(adjacent, c, d, strict, work)?,
 		"necessary half-window exact adjacent-word readback"
 	);
-	Ok(Some(if increasing { [high, keys[1]] } else { [keys[0], low] }))
+	Ok(Some(if increasing {
+		[high, keys[1]]
+	} else {
+		[keys[0], low]
+	}))
 }
 
 #[cfg(test)]
