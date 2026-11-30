@@ -1,0 +1,212 @@
+﻿2026-11-30T22:21:22.0769990Z Current runner version: '2.338.2'
+2026-11-30T22:21:22.0795273Z ##[group]Runner Image Provisioner
+2026-11-30T22:21:22.0796159Z Hosted Compute Agent
+2026-11-30T22:21:22.0796759Z Version: 20261111.635
+2026-11-30T22:21:22.0797636Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T22:21:22.0798400Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T22:21:22.0799076Z Worker ID: {b0755d68-e255-40b7-b3d7-bf32d55c08e9}
+2026-11-30T22:21:22.0799784Z Region: westus3
+2026-11-30T22:21:22.0800325Z Cloud: Azure
+2026-11-30T22:21:22.0800869Z ##[endgroup]
+2026-11-30T22:21:22.0802650Z ##[group]Operating System
+2026-11-30T22:21:22.0803252Z Ubuntu
+2026-11-30T22:21:22.0803816Z 24.04.5
+2026-11-30T22:21:22.0804354Z LTS
+2026-11-30T22:21:22.0804875Z ##[endgroup]
+2026-11-30T22:21:22.0805429Z ##[group]Runner Image
+2026-11-30T22:21:22.0805981Z Image: ubuntu-24.04
+2026-11-30T22:21:22.0806549Z Version: 20261122.23.1
+2026-11-30T22:21:22.0808110Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T22:21:22.0810087Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T22:21:22.0810976Z ##[endgroup]
+2026-11-30T22:21:22.0812069Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T22:21:22.0814557Z Contents: read
+2026-11-30T22:21:22.0815192Z Metadata: read
+2026-11-30T22:21:22.0815771Z ##[endgroup]
+2026-11-30T22:21:22.0818497Z Secret source: Actions
+2026-11-30T22:21:22.0819380Z Cache mode: write
+2026-11-30T22:21:22.0820035Z Prepare workflow directory
+2026-11-30T22:21:22.1169219Z Prepare all required actions
+2026-11-30T22:21:22.1270694Z Getting action download info
+2026-11-30T22:21:22.4665197Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T22:21:22.6902339Z Complete job name: format
+2026-11-30T22:21:22.7672127Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T22:21:22.7673137Z with:
+2026-11-30T22:21:22.7673693Z   ref: 5bc3412e4a264caa639d8068dc2cfae97125e9c1
+2026-11-30T22:21:22.7674377Z   persist-credentials: false
+2026-11-30T22:21:22.7675031Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T22:21:22.7678966Z   token: ***
+2026-11-30T22:21:22.7679491Z   ssh-strict: true
+2026-11-30T22:21:22.7679976Z   ssh-user: git
+2026-11-30T22:21:22.7680470Z   clean: true
+2026-11-30T22:21:22.7680966Z   sparse-checkout-cone-mode: true
+2026-11-30T22:21:22.7681574Z   fetch-depth: 1
+2026-11-30T22:21:22.7682088Z   fetch-tags: false
+2026-11-30T22:21:22.7682587Z   show-progress: true
+2026-11-30T22:21:22.7683090Z   lfs: false
+2026-11-30T22:21:22.7683552Z   submodules: false
+2026-11-30T22:21:22.7684036Z   set-safe-directory: true
+2026-11-30T22:21:22.7684647Z   allow-unsafe-pr-checkout: false
+2026-11-30T22:21:22.7685372Z ##[endgroup]
+2026-11-30T22:21:23.0690172Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T22:21:23.0692184Z ##[group]Getting Git version info
+2026-11-30T22:21:23.0693177Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T22:21:23.0694975Z [command]/usr/bin/git version
+2026-11-30T22:21:23.0806805Z git version 2.56.1
+2026-11-30T22:21:23.0831943Z ##[endgroup]
+2026-11-30T22:21:23.0849145Z Temporarily overriding HOME='/home/runner/work/_temp/3f876cc3-8549-4963-a748-39a2c60eb513' before making global git config changes
+2026-11-30T22:21:23.0850563Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T22:21:23.0854359Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:21:23.0906623Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T22:21:23.0912681Z ##[group]Determining repository object format
+2026-11-30T22:21:23.0914220Z ##[endgroup]
+2026-11-30T22:21:23.0915551Z ##[group]Initializing the repository
+2026-11-30T22:21:23.0917873Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:21:23.1052248Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T22:21:23.1053457Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T22:21:23.1054490Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T22:21:23.1055367Z hint: call:
+2026-11-30T22:21:23.1055888Z hint:
+2026-11-30T22:21:23.1056533Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T22:21:23.1057475Z hint:
+2026-11-30T22:21:23.1058239Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T22:21:23.1059296Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T22:21:23.1060106Z hint:
+2026-11-30T22:21:23.1060608Z hint: 	git branch -m <name>
+2026-11-30T22:21:23.1061164Z hint:
+2026-11-30T22:21:23.1061937Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T22:21:23.1081890Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T22:21:23.1100785Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T22:21:23.1188111Z ##[endgroup]
+2026-11-30T22:21:23.1189430Z ##[group]Disabling automatic garbage collection
+2026-11-30T22:21:23.1190681Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T22:21:23.1252372Z ##[endgroup]
+2026-11-30T22:21:23.1253888Z ##[group]Setting up auth
+2026-11-30T22:21:23.1254855Z Removing SSH command configuration
+2026-11-30T22:21:23.1256411Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:21:23.1324682Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:21:23.1825582Z Removing HTTP extra header
+2026-11-30T22:21:23.1827523Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:21:23.1867550Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:21:23.2060826Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:21:23.2065621Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:21:23.2104596Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:21:23.2295465Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T22:21:23.2335829Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:23.2368765Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:23.2402284Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:23.2436989Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:23.2467751Z ##[endgroup]
+2026-11-30T22:21:23.2469111Z ##[group]Fetching the repository
+2026-11-30T22:21:23.2474949Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 5bc3412e4a264caa639d8068dc2cfae97125e9c1
+2026-11-30T22:21:26.5216000Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T22:21:26.5219639Z  * branch            5bc3412e4a264caa639d8068dc2cfae97125e9c1 -> FETCH_HEAD
+2026-11-30T22:21:26.5225484Z [command]/usr/bin/git rev-parse --verify --quiet 5bc3412e4a264caa639d8068dc2cfae97125e9c1^{object}
+2026-11-30T22:21:26.5254020Z 5bc3412e4a264caa639d8068dc2cfae97125e9c1
+2026-11-30T22:21:26.5259062Z ##[endgroup]
+2026-11-30T22:21:26.5261262Z ##[group]Determining the checkout info
+2026-11-30T22:21:26.5263945Z ##[endgroup]
+2026-11-30T22:21:26.5265583Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T22:21:26.5332564Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T22:21:26.5367833Z ##[group]Checking out the ref
+2026-11-30T22:21:26.5370657Z [command]/usr/bin/git checkout --progress --force 5bc3412e4a264caa639d8068dc2cfae97125e9c1
+2026-11-30T22:21:27.1789390Z Note: switching to '5bc3412e4a264caa639d8068dc2cfae97125e9c1'.
+2026-11-30T22:21:27.1789899Z 
+2026-11-30T22:21:27.1790233Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T22:21:27.1790848Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T22:21:27.1791529Z state without impacting any branches by switching back to a branch.
+2026-11-30T22:21:27.1791891Z 
+2026-11-30T22:21:27.1792136Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T22:21:27.1792719Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T22:21:27.1793047Z 
+2026-11-30T22:21:27.1793255Z   git switch -c <new-branch-name>
+2026-11-30T22:21:27.1793496Z 
+2026-11-30T22:21:27.1795093Z Or undo this operation with:
+2026-11-30T22:21:27.1795385Z 
+2026-11-30T22:21:27.1795545Z   git switch -
+2026-11-30T22:21:27.1795792Z 
+2026-11-30T22:21:27.1796112Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T22:21:27.1796445Z 
+2026-11-30T22:21:27.1797040Z HEAD is now at 5bc3412 Draft bounded NumPy exp arithmetic and exact public reference; format only
+2026-11-30T22:21:27.1818353Z ##[endgroup]
+2026-11-30T22:21:27.1866060Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T22:21:27.1893770Z 5bc3412e4a264caa639d8068dc2cfae97125e9c1
+2026-11-30T22:21:27.1906121Z ##[group]Removing auth
+2026-11-30T22:21:27.1906699Z Removing SSH command configuration
+2026-11-30T22:21:27.1907560Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:21:27.1940223Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:21:27.2142657Z Removing HTTP extra header
+2026-11-30T22:21:27.2145406Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:21:27.2178643Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:21:27.2381089Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:21:27.2382893Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:21:27.2412527Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T22:21:27.2413796Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T22:21:27.2414528Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T22:21:27.2415141Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T22:21:27.2421924Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T22:21:27.2450112Z /home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:27.2458986Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2724725f\-c808\-4797\-9f87\-622146cba700\.config
+2026-11-30T22:21:27.2500495Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T22:21:27.2522495Z /home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:27.2530041Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2724725f\-c808\-4797\-9f87\-622146cba700\.config
+2026-11-30T22:21:27.2565670Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T22:21:27.2592750Z /github/runner_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:27.2599081Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2724725f\-c808\-4797\-9f87\-622146cba700\.config
+2026-11-30T22:21:27.2644439Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T22:21:27.2668035Z /github/runner_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config
+2026-11-30T22:21:27.2675341Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2724725f\-c808\-4797\-9f87\-622146cba700\.config
+2026-11-30T22:21:27.2710747Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:21:27.2909482Z Removing credentials config '/home/runner/work/_temp/git-credentials-2724725f-c808-4797-9f87-622146cba700.config'
+2026-11-30T22:21:27.2920720Z ##[endgroup]
+2026-11-30T22:21:27.3122573Z ##[group]Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+2026-11-30T22:21:27.3123421Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt[0m
+2026-11-30T22:21:27.3124036Z [36;1mrustup default 1.95.0[0m
+2026-11-30T22:21:27.3124468Z [36;1mrustc --version[0m
+2026-11-30T22:21:27.3125114Z [36;1mcargo fmt --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --all -- --config-path rustfmt.toml[0m
+2026-11-30T22:21:27.3125785Z [36;1mpython3 - <<'PYCODE'[0m
+2026-11-30T22:21:27.3126223Z [36;1mimport json,hashlib,pathlib,subprocess[0m
+2026-11-30T22:21:27.3126786Z [36;1mroot=pathlib.Path('qualification/renewal_numpy_exp_compat_20261130')[0m
+2026-11-30T22:21:27.3127466Z [36;1mrecords=[][0m
+2026-11-30T22:21:27.3128237Z [36;1mfor path in sorted((root/'src').glob('*.rs')):[0m
+2026-11-30T22:21:27.3129050Z [36;1m    raw=path.read_bytes()[0m
+2026-11-30T22:21:27.3129857Z [36;1m    record={'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'content':raw.decode()}[0m
+2026-11-30T22:21:27.3130458Z [36;1m    records.append(record)[0m
+2026-11-30T22:21:27.3130948Z [36;1m    print('FORMATTED_SOURCE '+json.dumps(record,sort_keys=True))[0m
+2026-11-30T22:21:27.3132009Z [36;1mprint('FORMAT_ONLY_RESULT '+json.dumps({'source_commit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'files':len(records),'controls_executed':0,'native_builds':0,'original_inputs_read':0,'model_calls':0},sort_keys=True))[0m
+2026-11-30T22:21:27.3132965Z [36;1mPYCODE[0m
+2026-11-30T22:21:27.3165269Z shell: /usr/bin/bash -e {0}
+2026-11-30T22:21:27.3165732Z ##[endgroup]
+2026-11-30T22:21:27.3746084Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:21:27.5718301Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:21:27.5719332Z info: downloading 4 components
+2026-11-30T22:21:36.7842647Z 
+2026-11-30T22:21:36.7914115Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:21:36.7914918Z 
+2026-11-30T22:21:36.8013406Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:21:36.8021534Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:21:36.8021874Z 
+2026-11-30T22:21:36.8087547Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:21:36.8088082Z 
+2026-11-30T22:21:36.8193416Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:21:36.8894471Z FORMATTED_SOURCE {"bytes": 2239, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Exact numerical words and attribution for the pinned fast path.\n// Numerical binary64 constants from the pinned NumPy/SVML exp fast path.\n// Attribution, exact source identity and license observations: ../UPSTREAM.md.\npub const TABLE_HIGH: [u64; 16] = [\n\t0x3ff0000000000000,\n\t0x3ff0b5586cf9890f,\n\t0x3ff172b83c7d517b,\n\t0x3ff2387a6e756238,\n\t0x3ff306fe0a31b715,\n\t0x3ff3dea64c123422,\n\t0x3ff4bfdad5362a27,\n\t0x3ff5ab07dd485429,\n\t0x3ff6a09e667f3bcd,\n\t0x3ff7a11473eb0187,\n\t0x3ff8ace5422aa0db,\n\t0x3ff9c49182a3f090,\n\t0x3ffae89f995ad3ad,\n\t0x3ffc199bdd85529c,\n\t0x3ffd5818dcfba487,\n\t0x3ffea4afa2a490da,\n];\npub const TABLE_TAIL: [u64; 16] = [\n\t0x0000000000000000,\n\t0x3c979aa65d837b6d,\n\t0xbc801b15eaa59348,\n\t0x3c968efde3a8a894,\n\t0x3c834d754db0abb6,\n\t0x3c859f48a72a4c6d,\n\t0x3c7690cebb7aafb0,\n\t0x3c9063e1e21c5409,\n\t0xbc93b3efbf5e2228,\n\t0xbc7b32dcb94da51d,\n\t0x3c8db72fc1f0eab4,\n\t0x3c71affc2b91ce27,\n\t0x3c8c1a7792cb3387,\n\t0x3c736eae30af0cb3,\n\t0x3c74a385a63d07a7,\n\t0xbc8ff7128fd391f0,\n];\npub const LOG2E: u64 = 0x3ff71547652b82fe;\npub const SHIFTER: u64 = 0x42f8000000003ff0;\npub const LN2_HIGH: u64 = 0x3fe62e42fefa39ef;\npub const LN2_LOW: u64 = 0x3c7abc9e3b39803f;\npub const R_MASK: u64 = 0xbfffffffffffffff;\npub const C6: u64 = 0x3f57411836940c04;\npub const C5: u64 = 0x3f81101cbbc265c0;\npub const C4: u64 = 0x3fa55557242d68fe;\npub const C3: u64 = 0x3fc5555553939732;\npub const C2: u64 = 0x3fe000000000d008;\npub const C1: u64 = 0x3fefffffffffff70;\npub const RARE_THRESHOLD: u64 = 0x40861da04cbafe44;\npub const LOG2E_MANTISSA: u64 = (LOG2E & ((1_u64 << 52) - 1)) | (1_u64 << 52);\n", "path": "qualification/renewal_numpy_exp_compat_20261130/src/constants.rs", "sha256": "338d790816e6d35e18df8f65abf0fcc3e35e11f9e2a98a36ae6c809c0c126cef"}
+2026-11-30T22:21:36.8930020Z FORMATTED_SOURCE {"bytes": 7866, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Bounded numerical reproduction of the pinned NumPy/SVML exp fast path.\n//!\n//! Inputs are finite binary64 words in [-700,700]. This is a research primitive,\n//! not a NumPy dispatch detector, source admission, model plan or authority.\n//! See THEORY.md and UPSTREAM.md for the exact conditional comparison contract.\n\nmod constants;\n\nuse constants::*;\n\npub const MAX_WORDS: usize = 4096;\npub const REQUEST_MAGIC: &[u8; 8] = b\"NPX235I1\";\npub const RESPONSE_MAGIC: &[u8; 8] = b\"NPX235O1\";\npub const REQUEST_MAX_BYTES: usize = 12 + 8 * MAX_WORDS;\npub const RESPONSE_MAX_BYTES: usize = 20 + 24 * MAX_WORDS;\nconst CONTROL_MASK: u32 = (3 << 13) | (1 << 15) | (1 << 6);\nconst EXCEPTION_MASKS: u32 = 0x1f80;\nconst BOUND_WORD: u64 = 700_f64.to_bits();\nconst _: () = assert!(BOUND_WORD < RARE_THRESHOLD && SHIFTER & 15 == 0);\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum Error {\n\tUnsupportedHost,\n\tNumericalMode,\n\tInputDomain,\n\tArithmeticInvariant,\n\tFrame,\n}\n\nimpl std::fmt::Display for Error {\n\tfn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n\t\twrite!(f, \"bounded exp refused: {self:?}\")\n\t}\n}\n\nimpl std::error::Error for Error {}\n\n/// Representation validation uses integer words, even if the caller's DAZ is on.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct BoundedInput(u64);\n\nimpl BoundedInput {\n\tpub fn from_word(word: u64) -> Result<Self, Error> {\n\t\tif word & 0x7fff_ffff_ffff_ffff > BOUND_WORD {\n\t\t\treturn Err(Error::InputDomain);\n\t\t}\n\t\tOk(Self(word))\n\t}\n\n\tpub fn word(self) -> u64 {\n\t\tself.0\n\t}\n}\n\n/// These are observed arithmetic words. The type confers no source authority.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Evaluation {\n\tinput: u64,\n\toutput: u64,\n\tsixteenth: i32,\n}\n\nimpl Evaluation {\n\tpub fn input_word(self) -> u64 {\n\t\tself.input\n\t}\n\n\tpub fn output_word(self) -> u64 {\n\t\tself.output\n\t}\n\n\tpub fn reduction_sixteenth(self) -> i32 {\n\t\tself.sixteenth\n\t}\n}\n\n#[cfg(all(target_arch = \"x86_64\", target_endian = \"little\"))]\npub fn observed_mxcsr() -> Result<u32, Error> {\n\tlet mut csr = 0_u32;\n\t// Read the current thread's numerical control; never change it.\n\tunsafe {\n\t\tstd::arch::asm!(\"stmxcsr [{p}]\", p = in(reg) &mut csr,\n                        options(nostack, preserves_flags));\n\t}\n\tOk(csr)\n}\n\n#[cfg(not(all(target_arch = \"x86_64\", target_endian = \"little\")))]\npub fn observed_mxcsr() -> Result<u32, Error> {\n\tErr(Error::UnsupportedHost)\n}\n\nfn admitted_mode() -> Result<u32, Error> {\n\tlet csr = observed_mxcsr()?;\n\tif csr & CONTROL_MASK != 0 || csr & EXCEPTION_MASKS != EXCEPTION_MASKS {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tOk(csr)\n}\n\n/// floor_exact(16*x*L). Both mantissas are <=53 bits, product <=106 bits.\n/// Every permitted input has a negative binary exponent after multiplication.\nfn reduction(input: BoundedInput) -> Result<i32, Error> {\n\tlet word = input.0;\n\tlet magnitude = word & 0x7fff_ffff_ffff_ffff;\n\tif magnitude == 0 {\n\t\treturn Ok(0);\n\t}\n\tlet biased = ((word >> 52) & 0x7ff) as i32;\n\tlet fraction = word & ((1_u64 << 52) - 1);\n\tlet (mantissa, exponent) = if biased == 0 {\n\t\t(fraction, -1074)\n\t} else {\n\t\t(fraction | (1_u64 << 52), biased - 1075)\n\t};\n\t// L = 0x171547652b82fe * 2^-52; the factor16 adds four exponent bits.\n\tlet product = u128::from(mantissa) * u128::from(LOG2E_MANTISSA);\n\tlet shift = 48 - exponent;\n\tif shift <= 0 {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\tlet (quotient, remainder) = if shift >= 128 {\n\t\t(0, product != 0)\n\t} else {\n\t\tlet s = shift as u32;\n\t\t(product >> s, product & ((1_u128 << s) - 1) != 0)\n\t};\n\tlet absolute = i32::try_from(quotient).map_err(|_| Error::ArithmeticInvariant)?;\n\tlet answer = if word >> 63 == 0 {\n\t\tabsolute\n\t} else {\n\t\t-absolute - i32::from(remainder)\n\t};\n\tif !(-16_241..=16_240).contains(&answer) {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\tOk(answer)\n}\n\nfn arithmetic(input: BoundedInput) -> Result<Evaluation, Error> {\n\tlet q = reduction(input)?;\n\tlet n = f64::from(q) * 0.0625;\n\tlet index = q.rem_euclid(16) as usize;\n\tlet scale = q.div_euclid(16);\n\tlet x = f64::from_bits(input.0);\n\tlet high_remainder = (-n).mul_add(f64::from_bits(LN2_HIGH), x);\n\tlet full_remainder = (-n).mul_add(f64::from_bits(LN2_LOW), high_remainder);\n\tlet r = f64::from_bits(full_remainder.to_bits() & R_MASK);\n\tif !r.is_finite() || r.abs() > 0.05 {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\tlet r2 = r * r;\n\tlet p56 = f64::from_bits(C6).mul_add(r, f64::from_bits(C5));\n\tlet p34 = f64::from_bits(C4).mul_add(r, f64::from_bits(C3));\n\tlet p12 = f64::from_bits(C2).mul_add(r, f64::from_bits(C1));\n\tlet p36 = p56.mul_add(r2, p34);\n\tlet p16 = p36.mul_add(r2, p12);\n\tlet p = p16.mul_add(r, f64::from_bits(TABLE_TAIL[index]));\n\tlet table = f64::from_bits(TABLE_HIGH[index]);\n\tlet unscaled = p.mul_add(table, table);\n\tif !(0.5..=4.0).contains(&unscaled) {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\t// In this bounded domain, vscalef's power-of-two scaling stays normal.\n\t// Adjusting the exponent is exact and does not introduce another rounding.\n\tlet word = unscaled.to_bits();\n\tlet exponent = ((word >> 52) & 0x7ff) as i32 + scale;\n\tif !(1..=2046).contains(&exponent) || word >> 63 != 0 {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\tlet output = (word & ((1_u64 << 52) - 1)) | ((exponent as u64) << 52);\n\tOk(Evaluation {\n\t\tinput: input.0,\n\t\toutput,\n\t\tsixteenth: q,\n\t})\n}\n\npub fn evaluate(input: BoundedInput) -> Result<Evaluation, Error> {\n\tlet before = admitted_mode()?;\n\tlet value = arithmetic(input)?;\n\tlet after = admitted_mode()?;\n\tif before & CONTROL_MASK != after & CONTROL_MASK {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tOk(value)\n}\n\n/// One complete bounded frame. All input words are admitted before arithmetic.\n/// Raw binary avoids loss of u64 precision through JSON/V8 intermediaries.\npub fn run_frame(frame: &[u8]) -> Result<Vec<u8>, Error> {\n\tif frame.len() < 12 || frame.len() > REQUEST_MAX_BYTES || &frame[..8] != REQUEST_MAGIC {\n\t\treturn Err(Error::Frame);\n\t}\n\tlet count = u32::from_le_bytes(frame[8..12].try_into().map_err(|_| Error::Frame)?) as usize;\n\tif !(1..=MAX_WORDS).contains(&count) || frame.len() != 12 + count * 8 {\n\t\treturn Err(Error::Frame);\n\t}\n\tlet inputs: Vec<_> = frame[12..]\n\t\t.chunks_exact(8)\n\t\t.map(|word| {\n\t\t\tlet bytes = word.try_into().map_err(|_| Error::Frame)?;\n\t\t\tBoundedInput::from_word(u64::from_le_bytes(bytes))\n\t\t})\n\t\t.collect::<Result<_, _>>()?;\n\tlet before = admitted_mode()?;\n\tlet mut results = Vec::with_capacity(count);\n\tfor input in inputs {\n\t\tresults.push(arithmetic(input)?);\n\t}\n\tlet after = admitted_mode()?;\n\tif before & CONTROL_MASK != after & CONTROL_MASK {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tlet mut output = Vec::with_capacity(20 + 24 * count);\n\toutput.extend_from_slice(RESPONSE_MAGIC);\n\toutput.extend_from_slice(&(count as u32).to_le_bytes());\n\toutput.extend_from_slice(&before.to_le_bytes());\n\toutput.extend_from_slice(&after.to_le_bytes());\n\tfor value in results {\n\t\toutput.extend_from_slice(&value.input.to_le_bytes());\n\t\toutput.extend_from_slice(&value.output.to_le_bytes());\n\t\toutput.extend_from_slice(&i64::from(value.sixteenth).to_le_bytes());\n\t}\n\tif output.len() > RESPONSE_MAX_BYTES {\n\t\treturn Err(Error::Frame);\n\t}\n\tOk(output)\n}\n\n#[cfg(test)]\n#[path = \"lib_tests.rs\"]\nmod lib_tests;\n", "path": "qualification/renewal_numpy_exp_compat_20261130/src/lib.rs", "sha256": "50994322cab032d16f82f4dff65f76e0abb4d19987a028e6f54f762d1bbf545f"}
+2026-11-30T22:21:36.8968415Z FORMATTED_SOURCE {"bytes": 4869, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Public numerical and representation controls; no original inputs.\nuse super::*;\n\nfn le_word(text: &str) -> u64 {\n\tassert_eq!(text.len(), 16);\n\tlet mut bytes = [0_u8; 8];\n\tfor (i, byte) in bytes.iter_mut().enumerate() {\n\t\t*byte = u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap();\n\t}\n\tu64::from_le_bytes(bytes)\n}\n\nfn corpus() -> Vec<(u64, u64, i32)> {\n\tinclude_str!(\"../reference/PUBLIC_REFERENCE.tsv\")\n\t\t.lines()\n\t\t.map(|line| {\n\t\t\tlet row: Vec<_> = line.split_whitespace().collect();\n\t\t\tassert_eq!(row.len(), 3);\n\t\t\t(le_word(row[0]), le_word(row[1]), row[2].parse().unwrap())\n\t\t})\n\t\t.collect()\n}\n\n#[test]\nfn exact_reduction_public_oracle() {\n\tlet points = corpus();\n\tfor (index, (word, _, q)) in points.iter().enumerate() {\n\t\tassert_eq!(\n\t\t\treduction(BoundedInput::from_word(*word).unwrap()),\n\t\t\tOk(*q),\n\t\t\t\"point {index}\"\n\t\t);\n\t}\n\tassert_eq!(reduction(BoundedInput::from_word(1).unwrap()), Ok(0));\n\tassert_eq!(\n\t\treduction(BoundedInput::from_word((1 << 63) | 1).unwrap()),\n\t\tOk(-1)\n\t);\n\tfor word in [0, 1 << 63] {\n\t\tassert_eq!(reduction(BoundedInput::from_word(word).unwrap()), Ok(0));\n\t}\n\tprintln!(\"REDUCTION_PUBLIC_WORDS {}\", points.len() + 4);\n}\n\n#[test]\nfn bounded_fma_public_oracle() {\n\tlet points = corpus();\n\tfor (index, (word, expected, q)) in points.iter().enumerate() {\n\t\tlet got = evaluate(BoundedInput::from_word(*word).unwrap()).unwrap();\n\t\tassert_eq!(got.input_word(), *word, \"input {index}\");\n\t\tassert_eq!(got.output_word(), *expected, \"output {index}\");\n\t\tassert_eq!(got.reduction_sixteenth(), *q, \"reduction {index}\");\n\t}\n\tprintln!(\"EXP_PUBLIC_WORDS {}\", points.len());\n}\n\n#[test]\nfn word_domain_and_mode_refusals() {\n\tfor word in [\n\t\tBOUND_WORD + 1,\n\t\t(1 << 63) | (BOUND_WORD + 1),\n\t\tf64::INFINITY.to_bits(),\n\t\tf64::NEG_INFINITY.to_bits(),\n\t\tf64::NAN.to_bits(),\n\t\t0x7ff0_0000_0000_0001,\n\t] {\n\t\tassert_eq!(BoundedInput::from_word(word), Err(Error::InputDomain));\n\t}\n\tlet original = observed_mxcsr().unwrap();\n\tassert_eq!(original & CONTROL_MASK, 0);\n\tstruct Restore(u32);\n\timpl Drop for Restore {\n\t\tfn drop(&mut self) {\n\t\t\tunsafe {\n\t\t\t\tstd::arch::asm!(\"ldmxcsr [{p}]\", p = in(reg) &self.0,\n                                options(nostack, preserves_flags));\n\t\t\t}\n\t\t}\n\t}\n\tlet restore = Restore(original);\n\tfor changed in [\n\t\toriginal | (1 << 6),\n\t\toriginal | (1 << 15),\n\t\toriginal | (1 << 13),\n\t\toriginal | (2 << 13),\n\t\toriginal | (3 << 13),\n\t\toriginal & !(1 << 7),\n\t] {\n\t\tunsafe {\n\t\t\tstd::arch::asm!(\"ldmxcsr [{p}]\", p = in(reg) &changed,\n                            options(nostack, preserves_flags));\n\t\t}\n\t\tassert_eq!(\n\t\t\tevaluate(BoundedInput::from_word(1).unwrap()),\n\t\t\tErr(Error::NumericalMode)\n\t\t);\n\t}\n\tdrop(restore);\n\tassert_eq!(observed_mxcsr().unwrap(), original);\n\tprintln!(\"REFUSED_MODES 6 EXP_PUBLIC_WORDS 0\");\n}\n\n#[test]\nfn complete_binary_frame_and_tail() {\n\tlet points = corpus();\n\tlet chosen = &points[..9];\n\tlet mut frame = REQUEST_MAGIC.to_vec();\n\tframe.extend_from_slice(&9_u32.to_le_bytes());\n\tfor (input, _, _) in chosen {\n\t\tframe.extend_from_slice(&input.to_le_bytes());\n\t}\n\tlet output = run_frame(&frame).unwrap();\n\tassert_eq!(output.len(), 20 + 24 * 9);\n\tassert_eq!(&output[..8], RESPONSE_MAGIC);\n\tassert_eq!(u32::from_le_bytes(output[8..12].try_into().unwrap()), 9);\n\tfor field in [&output[12..16], &output[16..20]] {\n\t\tassert_eq!(\n\t\t\tu32::from_le_bytes(field.try_into().unwrap()) & CONTROL_MASK,\n\t\t\t0\n\t\t);\n\t}\n\tfor (row, &(input, expected, q)) in output[20..].chunks_exact(24).zip(chosen) {\n\t\tassert_eq!(u64::from_le_bytes(row[..8].try_into().unwrap()), input);\n\t\tassert_eq!(u64::from_le_bytes(row[8..16].try_into().unwrap()), expected);\n\t\tassert_eq!(\n\t\t\ti64::from_le_bytes(row[16..24].try_into().unwrap()),\n\t\t\ti64::from(q)\n\t\t);\n\t}\n\tlet mut invalid = frame.clone();\n\tlet n = invalid.len();\n\tinvalid[n - 8..].copy_from_slice(&f64::NAN.to_bits().to_le_bytes());\n\tassert_eq!(run_frame(&invalid), Err(Error::InputDomain));\n\tinvalid = frame.clone();\n\tinvalid.push(0);\n\tassert_eq!(run_frame(&invalid), Err(Error::Frame));\n\tinvalid[8..12].copy_from_slice(&((MAX_WORDS + 1) as u32).to_le_bytes());\n\tassert_eq!(run_frame(&invalid), Err(Error::Frame));\n\tassert_eq!(run_frame(&[]), Err(Error::Frame));\n\tprintln!(\"FRAME_PUBLIC_WORDS 9 BAD_FRAMES 4\");\n}\n", "path": "qualification/renewal_numpy_exp_compat_20261130/src/lib_tests.rs", "sha256": "328c985a15ab2cef266d8385a65d2f21c42342dda1fca5fe648b30dd08fb16e3"}
+2026-11-30T22:21:36.8986275Z FORMATTED_SOURCE {"bytes": 1118, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! One bounded binary frame, with no model or source authority.\nuse hepta_renewal_numpy_exp_compat::{run_frame, REQUEST_MAX_BYTES};\nuse std::io::{Read, Write};\n\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n\tlet mut input = Vec::new();\n\tstd::io::stdin()\n\t\t.take((REQUEST_MAX_BYTES + 1) as u64)\n\t\t.read_to_end(&mut input)?;\n\tlet result = run_frame(&input)?;\n\tstd::io::stdout().write_all(&result)?;\n\tstd::io::stdout().flush()?;\n\tOk(())\n}\n", "path": "qualification/renewal_numpy_exp_compat_20261130/src/main.rs", "sha256": "14d223f5c96544f5c8d69652765aa23cb946a26c2850d7493a3f58d92ae24b84"}
+2026-11-30T22:21:36.8990865Z FORMAT_ONLY_RESULT {"controls_executed": 0, "files": 4, "model_calls": 0, "native_builds": 0, "original_inputs_read": 0, "source_commit": "5bc3412e4a264caa639d8068dc2cfae97125e9c1"}
+2026-11-30T22:21:36.9135489Z Post job cleanup.
+2026-11-30T22:21:36.9960208Z [command]/usr/bin/git version
+2026-11-30T22:21:37.0013661Z git version 2.56.1
+2026-11-30T22:21:37.0049359Z Temporarily overriding HOME='/home/runner/work/_temp/e5f4fe67-2f93-43c1-8052-f4a0e0e888a3' before making global git config changes
+2026-11-30T22:21:37.0050834Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T22:21:37.0053110Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:21:37.0088244Z Removing SSH command configuration
+2026-11-30T22:21:37.0097743Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:21:37.0126973Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:21:37.0349288Z Removing HTTP extra header
+2026-11-30T22:21:37.0354291Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:21:37.0402746Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:21:37.0638646Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:21:37.0653261Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:21:37.0688651Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:21:37.1101195Z Cleaning up orphan processes
