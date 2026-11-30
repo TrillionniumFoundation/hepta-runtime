@@ -111,3 +111,20 @@ They also reject a mismatched program pin and an inherited95second hard CPU
 ceiling before the original supervisor can create its owned directory. No model,
 original data or MCP process is used by these controls. They remain unexecuted
 until their separate focused CI reaches a real terminal result.
+
+## Observed original-owner API controls
+
+Source9344908e641efa8c9a37888c6c7f617db0fee135 passed all three new controls in
+run46359414497/job141650956594. They included one real original8757 supervised
+child through the two-argument entry, complete fixture archive and parent readback,
+plus both pre-fork refusals. Original inputs, MCP processes and model calls were0;
+the fixture's original_checkpoint_trial_qualified flag remainedfalse.
+The control wrapper observed0.356856seconds waited-child CPU and0.464684742seconds
+wall; the complete27226byte log and exact source/artifact pins are retained.
+
+The70/110second checks guard tool admission. Initialization retains the pinned
+helper's original30second response timeout, so it can cross an inner phase
+boundary; it remains subject to the independent supervisor and final whole
+limits. This is not claimed to be a hard per-call70/110second interrupt.
+Actual original qualification remains pending; these controls do not execute
+an original checkpoint or add a native model-derived Plan.
