@@ -1,0 +1,260 @@
+// Copyright 2026 Muvon Un Limited
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//! Durable once-only source planning joined to the existing mandatory Q147 inverse.
+use super::*;
+use crate::mcp::{
+	rea_model::session::weight::{
+		renewal_bias::Operation,
+		renewal_trial::{Authority, Input},
+	},
+	runtime, weight_renewal_bias_compile as compiler, weight_semantic,
+};
+use anyhow::ensure;
+use std::time::Instant;
+
+const CLAIM: &str = "renewal-bias-claim.json";
+const EXECUTION: &str = "renewal-bias-execution.json";
+const PLAN: &str = "renewal-bias-plan.json";
+const TRIAL: &str = "renewal-bias-trial.json";
+
+async fn read_raw(directory: &Path, name: &str) -> Result<Vec<u8>> {
+	crate::mcp::rea_files::read_private_bounded(
+		&directory.join(name), &[directory.to_owned()], MAX_MANIFEST_BYTES,
+	).await
+}
+
+async fn read(directory: &Path, name: &str) -> Result<Value> {
+	crate::mcp::rea_evidence::parse_unique_json(&read_raw(directory, name).await?)
+}
+
+async fn write(directory: &Path, name: &str, value: &Value) -> Result<()> {
+	let raw = serde_json::to_vec(value)?;
+	ensure!(raw.len() as u64 <= MAX_MANIFEST_BYTES, "bounded native planning record");
+	write_record(directory, name, &raw).await
+}
+
+async fn exists(path: &Path) -> Result<bool> {
+	match tokio::fs::symlink_metadata(path).await {
+		Ok(_) => Ok(true),
+		Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+		Err(error) => Err(error.into()),
+	}
+}
+
+fn id(semantic: &Value) -> Result<String> {
+	Ok(digest(&serde_json::to_vec(semantic)?))
+}
+
+fn limits() -> Value {
+	json!({
+		"compute_seconds":60,"compute_deadline":"cooperative; no new child or hard interrupt",
+		"graph_nodes":8192,"bias_total_nodes":20000,
+		"exact_envelope_operations":1000000,"bias_exact_operations":10000000,
+		"bias_dp_nodes":2000000,"scalar_scores":1000000,
+		"exact_integer_bits":8192,"plan_certificate_bytes":65536,
+		"byte_handoff_seconds":10,"ordinary_request_bytes":1048576,
+		"generic_tensor_edit_cap":1024,"compensation":"mandatory; independent of compute deadline",
+		"relative_q147_radius":"1/2","protected_belief_words":49,
+		"cohort":"one original GEN list index0","coordinate":"network.b2[1]",
+		"full_q147_optimality":false,"new_fresh_quality_gate":false,
+		"semantic_attempt_budget_refunded_or_refreshed":false
+	})
+}
+
+fn response(attempt: &str, status: &str) -> Value {
+	json!({
+		"schema":"hepta.renewal.gen0-native-bias-trial.v1",
+		"attempt_id":attempt,"status":status,"method":compiler::METHOD,"limits":limits(),
+		"native_numeric_profile":"existing source-generated legacy host-tanh/host-exp profile",
+		"original_numpy_strict_gate":"0/5_UNCHANGED",
+		"original_numpy_parity_verified":false,"independent_quality_verified":false,
+		"full_q147_global_optimum":false,"source_mutated":false,
+		"live_pointer_modified":false,"production_adoption":false,"automatic_retry":false
+	})
+}
+
+async fn prepare(input: &Input, authority: &Authority) -> Result<Value> {
+	let source = authority.native_source(input).await?;
+	let semantic = compiler::semantic(&source)?;
+	let attempt = id(&semantic)?;
+	authority.revalidate_source(input).await?;
+	let mut output = response(&attempt, "SOURCE_PREPARED_NO_COMPUTE");
+	output["semantic_binding"] = semantic;
+	output["attempt_claimed"] = json!(false);
+	output["graph_calls"] = json!(0);
+	output["plan_sweeps"] = json!(0);
+	output["artifact_publications"] = json!(0);
+	Ok(output)
+}
+
+async fn load_claim(state: &Path, attempt: &str, authority: &Authority) -> Result<(PathBuf, Value)> {
+	ensure!(crate::mcp::weight_config::valid_sha256(attempt), "complete semantic attempt ID");
+	authority.revalidate()?;
+	let directory = state.join("weight-cohort-journal-v1").join(attempt);
+	verify_private_directory(&directory).await?;
+	let saved = read(&directory, CLAIM).await?;
+	ensure!(
+		saved["authority"] == *authority.binding(),
+		"Renewal native attempt unavailable or not authorized"
+	);
+	ensure!(
+		saved["schema"] == "hepta.renewal.gen0-native-bias-claim.v1"
+			&& saved["semantic"]["method"] == compiler::METHOD
+			&& id(&saved["semantic"])? == attempt && saved["attempt_id"] == attempt,
+		"original native attempt binding differs"
+	);
+	Ok((directory, saved))
+}
+
+async fn reconcile(attempt: &str, authority: &Authority, state: &Path) -> Result<Value> {
+	let root = store_root(state).await?;
+	let lock = lock_store(&root).await?;
+	let (directory, _) = load_claim(state, attempt, authority).await?;
+	if !exists(&directory.join(TRIAL)).await? {
+		let mut out = response(attempt, "UNKNOWN_NATIVE_PREFIX_NO_RETRY");
+		if exists(&directory.join(EXECUTION)).await? {
+			let execution = read(&directory, EXECUTION).await?;
+			out["status"] = json!(if execution["complete"] == false {
+				"NATIVE_COMPUTE_FAILED_NO_PUBLICATION"
+			} else {
+				"COMPILED_NO_PUBLICATION"
+			});
+			out["native_execution"] = execution;
+		}
+		return Ok(out);
+	}
+	let trial = read(&directory, TRIAL).await?;
+	let journal = trial["journal_id"].as_str().context("original trial journal")?.to_owned();
+	let expected = trial["intent_sha256"].as_str().context("original trial intent")?.to_owned();
+	ensure!(
+		crate::mcp::weight_config::valid_sha256(&journal)
+			&& crate::mcp::weight_config::valid_sha256(&expected),
+		"complete original trial commitments"
+	);
+	let published_journal = exists(&state.join("weight-cohort-journal-v1").join(&journal)).await?;
+	drop(lock);
+	if !published_journal {
+		return Ok(response(attempt, "COMPILED_NO_PUBLICATION"));
+	}
+	// Restore first. A damaged optional proof file must never suppress a valid inverse.
+	let restored = renewal_q147::recover_native(journal, expected, authority, state).await?;
+	let mut out = response(attempt, "ORIGINAL_TRIAL_RECONCILED");
+	out["trial"] = restored;
+	let proof = async {
+		let raw = read_raw(&directory, PLAN).await?;
+		let execution = read_raw(&directory, EXECUTION).await?;
+		ensure!(
+			digest(&raw) == trial["native_plan"]["portable_plan_sha256"]
+				&& digest(&execution) == trial["native_plan"]["native_execution_record_sha256"],
+			"original native evidence bytes differ"
+		);
+		Ok::<_, anyhow::Error>((raw, execution))
+	}.await;
+	out["native_evidence_bytes_reverified"] = json!(proof.is_ok());
+	if let Ok((raw, execution)) = proof {
+		out["portable_plan_sha256"] = json!(digest(&raw));
+		out["native_execution"] = crate::mcp::rea_evidence::parse_unique_json(&execution)?;
+	}
+	Ok(out)
+}
+
+async fn execute(
+	input: Input,
+	expected_attempt: String,
+	authority: &Authority,
+	state: &Path,
+) -> Result<Value> {
+	ensure!(crate::mcp::weight_config::valid_sha256(&expected_attempt), "prepared semantic attempt ID");
+	let source = authority.native_source(&input).await?;
+	let semantic = compiler::semantic(&source)?;
+	let attempt = id(&semantic)?;
+	ensure!(attempt == expected_attempt, "prepared native attempt differs");
+	let root = store_root(state).await?;
+	let lock = lock_store(&root).await?;
+	let location = state.join("weight-cohort-journal-v1").join(&attempt);
+	if exists(&location).await? {
+		let _ = load_claim(state, &attempt, authority).await?;
+		drop(lock);
+		return reconcile(&attempt, authority, state).await;
+	}
+	let deadline = Instant::now() + Duration::from_secs(60);
+	let directory = journal_directory(state, &attempt).await?;
+	let claim = json!({
+		"schema":"hepta.renewal.gen0-native-bias-claim.v1","attempt_id":attempt,
+		"authority":authority.binding(),"semantic":semantic,"limits":limits(),
+		"compiler_adapter_sha256":compiler::implementation(),
+		"source_session":input.session_id,"source_capsule_sha256":input.capsule_sha256,
+		"budget_charged_before_native_worker":true,"automatic_retry":false
+	});
+	write(&directory, CLAIM, &claim).await?;
+	authority.revalidate_source(&input).await?;
+	drop(lock);
+	let computation = weight_semantic::run_shared_worker(move || {
+		Ok(compiler::compile(source, deadline))
+	}).await;
+	let lock = lock_store(&root).await?;
+	let computation = match computation {
+		Ok(value) => value,
+		Err(error) => {
+			write(&directory, EXECUTION, &json!({
+				"complete":false,"stage":"native_worker_admission_or_join",
+				"error_sha256":digest(error.to_string().as_bytes()),
+				"internal_work_unknown":true,"automatic_retry":false
+			})).await?;
+			drop(lock);
+			return reconcile(&attempt, authority, state).await;
+		}
+	};
+	write(&directory, EXECUTION, &computation.report).await?;
+	let Some(candidate) = computation.candidate else {
+		drop(lock);
+		return reconcile(&attempt, authority, state).await;
+	};
+	ensure!(Instant::now() < deadline, "native deadline expired before byte publication");
+	authority.revalidate_source(&input).await?;
+	ensure!(candidate.portable_plan().len() <= 65536, "complete portable plan cap");
+	write_record(&directory, PLAN, candidate.portable_plan()).await?;
+	let prepared = renewal_q147::prepare_native(candidate, authority)?;
+	let commitment = prepared.commitment()?;
+	// This durable mapping precedes every candidate publication or reserved inverse.
+	write(&directory, TRIAL, &commitment).await?;
+	let trial = renewal_q147::commit_native(&root, state, prepared, authority, &input).await?;
+	let mut out = response(&attempt, "NATIVE_PLAN_TRIAL_COMPLETED");
+	out["trial"] = trial;
+	out["native_execution"] = computation.report;
+	out["portable_plan_sha256"] = commitment["native_plan"]["portable_plan_sha256"].clone();
+	out["post_compile_byte_preparation_wall_seconds"] = commitment["byte_preparation_wall_seconds"].clone();
+	out["native_evidence_bytes_reverified"] = json!(true);
+	Ok(out)
+}
+
+pub(in crate::mcp) async fn run(
+	operation: Operation,
+	authority: Authority,
+	admission: runtime::effect_owner_fence::AdmissionPermit,
+) -> Result<Value> {
+	ensure!(cfg!(all(target_os = "linux", target_arch = "x86_64")), "fixed native owner platform");
+	let state = runtime::runtime_config()?.state_dir.clone();
+	let guards = owner_guards_from_admission(admission).await?;
+	retained_transaction(guards, async move {
+		match operation {
+			Operation::Prepare { source } => prepare(&source, &authority).await,
+			Operation::Roundtrip { source, expected_attempt_id } =>
+				execute(source, expected_attempt_id, &authority, &state).await,
+			Operation::Recover { attempt_id } => reconcile(&attempt_id, &authority, &state).await,
+		}
+	}).await
+}

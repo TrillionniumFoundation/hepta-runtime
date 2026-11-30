@@ -14,10 +14,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Bind one original head to opaque source graphs and derive all scalar carries.
-use crate::arithmetic::{carry48, from_key, radius, scalar};
-use crate::{sha, Action, Dyadic, Program, Work, World, PROFILE};
+use super::arithmetic::{carry48, from_key, radius, scalar};
+use super::{sha, Action, Dyadic, Program, Work, World, PROFILE};
 use anyhow::{ensure, Context, Result};
-use hepta_renewal_exact_envelope_research::{
+use super::super::envelope::{
 	complete_graph::{CompleteGraph, GRAPH_PROFILE},
 	exact_envelope::ExactEnvelope,
 };

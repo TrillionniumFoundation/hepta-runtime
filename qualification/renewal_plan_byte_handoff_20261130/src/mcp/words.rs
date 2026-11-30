@@ -17,8 +17,8 @@
 use super::{byte_core, digest, Work};
 use anyhow::{ensure, Context, Result};
 use flate2::bufread::GzDecoder;
-use hepta_renewal_bias_wire_research::encode_verified;
-use hepta_renewal_single_bias_research::VerifiedPlan;
+use super::super::wire::encode_verified;
+use super::super::bias::VerifiedPlan;
 use serde_json::Value;
 use std::io::Read;
 

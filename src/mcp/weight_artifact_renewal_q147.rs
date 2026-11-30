@@ -210,8 +210,13 @@ async fn finish(
 		"original_checkpoint_gzip_sha256":intent.target(true)?,"proposed_checkpoint_gzip_sha256":intent.target(false)?,
 		"errors":errors,"budget":budget(),"source_modified":false,"live_pointer_modified":false,
 		"source_or_session_required_for_inverse":false,"compiler_execution_authenticated":false,
-		"native_verified_plan_consumed":false,"quality_verified":false,"numeric_parity_verified":false,
+		"native_verified_plan_consumed":intent.native_plan_consumed(),"quality_verified":false,"numeric_parity_verified":false,
 		"production_eligible":false,"promotion":false,"automatic_retry":false});
+	if intent.native_plan_consumed() {
+		outcome["native_plan_binding"] = intent.original_source["native_plan"].clone();
+		outcome["budget"]["native_verified_plan_handoff_implemented"] = json!(true);
+		outcome["budget"]["scope"] = json!("byte compensation only; source planning charged separately");
+	}
 	let name = if restored || status == "ABORTED_BEFORE_PUBLICATION" {
 		if recovered {
 			"renewal-q147-recovery.json"
@@ -343,6 +348,47 @@ async fn recover(
 	let (journal, intent) = load(state, &id, &expected, authority).await?;
 	finish(&root, &journal, &intent, Vec::new(), true).await
 }
+
+/// The source compiler alone constructs this handle; no request JSON can do so.
+pub(super) struct NativePrepared(model::Prepared);
+
+impl NativePrepared {
+	pub(super) fn commitment(&self) -> Result<Value> {
+		Ok(json!({
+			"journal_id":self.0.intent.id()?,"intent_sha256":self.0.intent.sha()?,
+			"native_plan":self.0.intent.original_source["native_plan"],
+			"byte_preparation_wall_seconds":self.0.seconds
+		}))
+	}
+}
+
+pub(super) fn prepare_native(
+	candidate: crate::mcp::weight_renewal_bias_compile::OwnedVerifiedBiasCandidate,
+	authority: &Authority,
+) -> Result<NativePrepared> {
+	Ok(NativePrepared(model::prepare_native(candidate, authority)?))
+}
+
+/// Called with the existing store lock and retained owner; publication always compensates.
+pub(super) async fn commit_native(
+	root: &Path,
+	state: &Path,
+	prepared: NativePrepared,
+	authority: &Authority,
+	input: &Input,
+) -> Result<Value> {
+	commit_prepared(root, state, prepared.0, authority, Some(input)).await
+}
+
+pub(super) async fn recover_native(
+	id: String,
+	expected: String,
+	authority: &Authority,
+	state: &Path,
+) -> Result<Value> {
+	recover(id, expected, authority, state).await
+}
+
 
 pub(in crate::mcp) async fn run(
 	operation: Operation,

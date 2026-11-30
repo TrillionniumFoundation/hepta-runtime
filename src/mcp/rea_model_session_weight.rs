@@ -23,6 +23,8 @@ use crate::mcp::{
 pub(in crate::mcp) mod avtext_derived;
 #[path = "rea_model_session_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
+#[path = "rea_model_session_renewal_bias.rs"]
+pub(in crate::mcp) mod renewal_bias;
 #[path = "rea_model_session_renewal_source.rs"]
 pub(in crate::mcp) mod renewal_source;
 #[path = "rea_model_session_renewal_trial.rs"]
@@ -106,6 +108,7 @@ pub enum SessionWeightRequest {
 	LateQuote(late_quote::Params),
 	AvtextDerived(avtext_derived::Params),
 	RenewalSource(renewal_source::Params),
+	RenewalNativeBias(renewal_bias::Params),
 	RenewalQ147Research(renewal_trial::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
@@ -312,6 +315,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			renewal_source::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("Renewal original-source inspection deadline; no model execution, write or adoption was requested")?,
+		SessionWeightRequest::RenewalNativeBias(params) => tokio::time::timeout_at(
+			deadline,
+			renewal_bias::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("Renewal native bias response deadline; original owner retains charged work and compensation; recover only the same attempt")?,
 		SessionWeightRequest::RenewalQ147Research(params) => tokio::time::timeout_at(
 			deadline,
 			renewal_trial::run(params, owner.owner(), owner.authenticated(), owner_admission),

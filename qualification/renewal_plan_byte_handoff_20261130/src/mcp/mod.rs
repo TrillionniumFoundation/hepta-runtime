@@ -15,7 +15,7 @@
 // limitations under the License.
 //! An isolated typed bridge; the existing Runtime accepts neither this type nor its receipt.
 use anyhow::{ensure, Result};
-use hepta_renewal_single_bias_research::VerifiedPlan;
+use super::bias::VerifiedPlan;
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

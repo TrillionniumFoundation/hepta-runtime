@@ -103,7 +103,7 @@ impl OwnedResearchProposal {
 }
 
 impl Authority {
-	fn current(owner: &str, credential_bound: bool) -> Result<Self> {
+	pub(in crate::mcp) fn current(owner: &str, credential_bound: bool) -> Result<Self> {
 		let scope = super::super::Scope::current(owner)?;
 		Ok(Self {
 			owner: owner.into(),
@@ -140,6 +140,17 @@ impl Authority {
 		);
 		Ok(())
 	}
+	pub(in crate::mcp) async fn native_source(
+		&self,
+		input: &Input,
+	) -> Result<super::renewal_source::Source> {
+		self.revalidate_source(input).await?;
+		let source = super::renewal_source::admit_for_plan(input, &self.owner).await?;
+		ensure!(source.owner_matches(self.binding()), "native source owner differs");
+		self.revalidate_source(input).await?;
+		Ok(source)
+	}
+
 	pub(in crate::mcp) async fn proposal(&self, input: &Input) -> Result<OwnedResearchProposal> {
 		ensure!(
 			crate::mcp::weight_config::valid_sha256(&input.capsule_sha256),

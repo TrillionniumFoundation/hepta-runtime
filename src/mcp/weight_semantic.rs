@@ -188,9 +188,10 @@ fn execute(params: &SemanticReplayParams) -> Result<String> {
 	})
 }
 
-async fn run_worker<F>(workers: Arc<Semaphore>, work: F) -> Result<String>
+async fn run_worker<F, T>(workers: Arc<Semaphore>, work: F) -> Result<T>
 where
-	F: FnOnce() -> Result<String> + Send + 'static,
+	F: FnOnce() -> Result<T> + Send + 'static,
+	T: Send + 'static,
 {
 	let permit = workers
 		.try_acquire_owned()
@@ -205,9 +206,10 @@ where
 	.context("native semantic replay worker failed")?
 }
 
-pub(super) async fn run_shared_worker<F>(work: F) -> Result<String>
+pub(super) async fn run_shared_worker<F, T>(work: F) -> Result<T>
 where
-	F: FnOnce() -> Result<String> + Send + 'static,
+	F: FnOnce() -> Result<T> + Send + 'static,
+	T: Send + 'static,
 {
 	let workers = WORKERS.get_or_init(|| Arc::new(Semaphore::new(1))).clone();
 	run_worker(workers, work).await

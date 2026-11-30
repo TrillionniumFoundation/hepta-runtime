@@ -16,11 +16,11 @@
 //! Manufactured source-derived replay, exact-byte bindings and refusal controls; no original checkpoints.
 use super::*;
 use flate2::{Compression, GzBuilder};
-use hepta_renewal_exact_envelope_research::{
+use super::super::envelope::{
 	complete_graph::{generate, GraphParams, GRAPH_PROFILE},
 	exact_envelope::evaluate,
 };
-use hepta_renewal_single_bias_research::{derive, sweep, verify, Action, Work as PlanWork};
+use super::super::bias::{derive, sweep, verify, Action, Work as PlanWork};
 use serde_json::json;
 use std::io::Write;
 

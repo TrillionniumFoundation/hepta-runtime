@@ -45,7 +45,8 @@ impl TrialIntent {
 		);
 		let transform = &self.byte_transform;
 		let source = &self.original_source;
-		let source_schema = source["schema"] == "hepta.renewal.q147.retained-proposal-source.v1";
+		let source_schema = source["schema"] == "hepta.renewal.q147.retained-proposal-source.v1"
+			|| source["schema"] == "hepta.renewal.gen0-native-bias-source.v1";
 		#[cfg(test)]
 		let source_schema = source_schema || source["schema"] == "hepta.renewal.manufactured-source.v1";
 		ensure!(
@@ -93,9 +94,36 @@ impl TrialIntent {
 				"complete transform identity required"
 			);
 		}
+		if self.native_plan_consumed() {
+			let plan = &source["native_plan"];
+			ensure!(
+				plan["method"] == crate::mcp::weight_renewal_bias_compile::METHOD
+					&& plan["coordinate"] == "network.b2[1]"
+					&& plan["cohort_worlds"] == 1
+					&& plan["gen_list_index"] == 0
+					&& plan["native_owned_execution"] == true
+					&& plan["opaque_verified_plan_consumed"] == true
+					&& plan["caller_certificate_accepted"] == false
+					&& plan["original_numpy_parity_verified"] == false
+					&& plan["independent_quality_verified"] == false
+					&& plan["candidate_head196_f64_le_sha256"]
+						== transform["candidate_head196_f64_le_sha256"]
+					&& plan["candidate_gzip_sha256"] == transform["candidate_gzip_sha256"]
+					&& plan["owner_sha256"] == self.authority["owner_sha256"]
+					&& plan["policy_sha256"] == self.authority["policy_sha256"]
+					&& plan["portable_plan_sha256"].as_str()
+						.is_some_and(crate::mcp::weight_config::valid_sha256)
+					&& plan["original_checkpoint_json_sha256"].as_str()
+						.is_some_and(crate::mcp::weight_config::valid_sha256),
+				"native source and opaque plan binding differs"
+			);
+		}
 		let _ = self.bytes(false)?;
 		let _ = self.bytes(true)?;
 		Ok(())
+	}
+	pub fn native_plan_consumed(&self) -> bool {
+		self.original_source["schema"] == "hepta.renewal.gen0-native-bias-source.v1"
 	}
 	pub fn target(&self, inverse: bool) -> Result<&str> {
 		self.byte_transform[if inverse {
@@ -167,6 +195,64 @@ pub(super) fn prepare(proposal: OwnedResearchProposal, authority: &Authority) ->
 		intent,
 		parent: bytes.parent().to_vec(),
 		candidate: bytes.candidate().to_vec(),
+		seconds: start.elapsed().as_secs_f64(),
+	})
+}
+
+pub(super) fn prepare_native(
+	candidate: crate::mcp::weight_renewal_bias_compile::OwnedVerifiedBiasCandidate,
+	authority: &Authority,
+) -> Result<Prepared> {
+	let start = std::time::Instant::now();
+	ensure!(candidate.source().owner_matches(authority.binding()), "native source owner differs");
+	let bridge = candidate.bytes();
+	let bytes = core::prepare_research(
+		core::authenticate_original(bridge.original_gzip())?,
+		bridge.candidate_q147_f64_le(),
+	)?;
+	ensure!(
+		bytes.candidate() == bridge.candidate_gzip()
+			&& bytes.binding()["candidate_q147_f64_le_sha256"]
+				== bridge.receipt()["candidate_q147_f64_le_sha256"],
+		"native Plan bridge and compensation byte core disagree"
+	);
+	let source = json!({
+		"schema":"hepta.renewal.gen0-native-bias-source.v1",
+		"original":candidate.source().receipt()["original"],
+		"checkpoint_gzip_sha256":bytes.binding()["parent_gzip_sha256"],
+		"candidate_q147_f64_le_sha256":bytes.binding()["candidate_q147_f64_le_sha256"],
+		"native_plan":{
+			"method":crate::mcp::weight_renewal_bias_compile::METHOD,
+			"coordinate":"network.b2[1]","cohort_worlds":1,"gen_list_index":0,
+			"owner_sha256":authority.binding()["owner_sha256"],
+			"policy_sha256":authority.binding()["policy_sha256"],
+			"native_owned_execution":true,"opaque_verified_plan_consumed":true,
+			"portable_plan_sha256":digest(candidate.portable_plan()),
+			"program_sha256":bridge.receipt()["program_sha256"],
+			"method_sha256":bridge.receipt()["method_sha256"],
+			"original_checkpoint_json_sha256":bridge.receipt()["original_checkpoint_json_sha256"],
+			"candidate_gzip_sha256":bytes.binding()["candidate_gzip_sha256"],
+			"candidate_head196_f64_le_sha256":bytes.binding()["candidate_head196_f64_le_sha256"],
+			"selected_bias_f64_le_hex":bridge.receipt()["selected_bias_f64_le_hex"],
+			"caller_certificate_accepted":false,"original_numpy_parity_verified":false,
+			"independent_quality_verified":false,"global_q147_optimum":false,
+			"native_execution_record_sha256":digest(&serde_json::to_vec(candidate.report())?)
+		}
+	});
+	let intent = TrialIntent {
+		schema: "hepta.renewal.q147.research-trial-intent.v1".into(),
+		authority: authority.binding().clone(),
+		original_source: source,
+		byte_transform: bytes.binding().clone(),
+	};
+	intent.validate(authority)?;
+	ensure!(
+		core::verify_inverse(bytes.parent(), bytes.candidate(), &intent.byte_transform)?
+			== bytes.parent(),
+		"native preflight inverse differs"
+	);
+	Ok(Prepared {
+		intent, parent: bytes.parent().to_vec(), candidate: bytes.candidate().to_vec(),
 		seconds: start.elapsed().as_secs_f64(),
 	})
 }

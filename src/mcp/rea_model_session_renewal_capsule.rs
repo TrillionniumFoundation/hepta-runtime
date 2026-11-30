@@ -62,6 +62,7 @@ fn hash(bytes: &[u8]) -> String {
 
 /// No Deserialize or public constructor. Source hashes are fixed by this implementation.
 pub(super) struct Authenticated {
+	checkpoint_gzip: Vec<u8>,
 	checkpoint_json: String,
 	public_json: String,
 	binding: Value,
@@ -70,6 +71,15 @@ pub(super) struct Authenticated {
 }
 
 impl Authenticated {
+	pub(super) fn original_gzip(&self) -> &[u8] {
+		&self.checkpoint_gzip
+	}
+	pub(super) fn checkpoint_json(&self) -> &str {
+		&self.checkpoint_json
+	}
+	pub(super) fn public_json(&self) -> &str {
+		&self.public_json
+	}
 	pub(super) fn receipt(&self) -> Value {
 		json!({
 			"schema":"hepta.renewal.fixed-original-source.v1",
@@ -260,6 +270,7 @@ pub(super) fn authenticate(
 		"graph_cached_states_hidden_or_scores_used_for_native_authority":false
 	});
 	Ok(Authenticated {
+		checkpoint_gzip: checkpoint_gz.to_vec(),
 		checkpoint_json: String::from_utf8(model_raw)?,
 		public_json,
 		binding,
