@@ -1,0 +1,122 @@
+{
+  "schema": "hepta-isolated-lifecycle-compatibility-qualification-v1",
+  "source_commit": "9f389251ae7251cedb52443b556e95c9b4e7e538",
+  "source_parent": "b2e269ac9f98a5cd4651e94275ff83b5df206fc5",
+  "run_id": 46469489020,
+  "result": "PASS_BOTH_ORIGINAL_FEATURE_MODES",
+  "change_scope": "Only the independent lifecycle Cargo.lock adds the existing root Fixed-B dependency closure; Runtime root Cargo/lock and Rust scientific source do not change.",
+  "locked_resolution": "PASS",
+  "old_registry_identities_preserved": 354,
+  "additional_registry_packages": 27,
+  "additional_internal_path_packages": 4,
+  "lock_sha256": "da41b3b1da795996ef4017e23a594d3360e0016d0e856bf4f2ec20e651434850",
+  "jobs": [
+    {
+      "id": 142027164180,
+      "name": "worker (all-features)",
+      "conclusion": "success",
+      "started_at": "2026-11-30T17:06:20Z",
+      "completed_at": "2026-11-30T17:13:30Z",
+      "steps": [
+        {
+          "name": "Check exact locked resolution",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:06:34Z",
+          "completed_at": "2026-11-30T17:06:36Z"
+        },
+        {
+          "name": "Format, check, lint and unit boundaries",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:06:36Z",
+          "completed_at": "2026-11-30T17:13:19Z"
+        },
+        {
+          "name": "Build source-bound worker for private checkpoint execution",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:13:19Z",
+          "completed_at": "2026-11-30T17:13:20Z"
+        }
+      ],
+      "full_log": {
+        "bytes": 104184,
+        "sha256": "308b863ee9ac8a31e7c4a6caf32ecf8d6799fb5adcdfc8181bfa29be388eafad"
+      },
+      "tests": {
+        "library": 6,
+        "binary": 1,
+        "total": 7,
+        "failed": 0
+      },
+      "cost": {
+        "process_cpu_seconds": null,
+        "reason": "Original /usr/bin/time reports are in the retained artifact and have not yet been read; no zero-cost claim. Complete job timestamps and logs retained."
+      }
+    },
+    {
+      "id": 142027164884,
+      "name": "worker (no-default-features)",
+      "conclusion": "success",
+      "started_at": "2026-11-30T17:06:20Z",
+      "completed_at": "2026-11-30T17:12:34Z",
+      "steps": [
+        {
+          "name": "Check exact locked resolution",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:06:40Z",
+          "completed_at": "2026-11-30T17:06:42Z"
+        },
+        {
+          "name": "Format, check, lint and unit boundaries",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:06:42Z",
+          "completed_at": "2026-11-30T17:12:12Z"
+        },
+        {
+          "name": "Build source-bound worker for private checkpoint execution",
+          "conclusion": "success",
+          "started_at": "2026-11-30T17:12:12Z",
+          "completed_at": "2026-11-30T17:12:12Z"
+        }
+      ],
+      "full_log": {
+        "bytes": 87497,
+        "sha256": "e6e963dfc4ad26f0b105b156eabe887e9d72a15f73b357e51170185d9180cf01"
+      },
+      "tests": {
+        "library": 6,
+        "binary": 1,
+        "total": 7,
+        "failed": 0
+      },
+      "cost": {
+        "process_cpu_seconds": null,
+        "reason": "Original /usr/bin/time reports are in the retained artifact and have not yet been read; no zero-cost claim. Complete job timestamps and logs retained."
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15403256236,
+      "name": "fixed-b-lifecycle-compatibility-no-default-features",
+      "bytes": 4445194,
+      "api_sha256": "2698fba1b3bfefbfc33ef71f1e074f52b9f69e7b21b7c396ebcb102b2171a483",
+      "independently_downloaded_and_verified": false
+    },
+    {
+      "id": 15402923837,
+      "name": "fixed-b-lifecycle-compatibility-all-features",
+      "bytes": 4625127,
+      "api_sha256": "455438e44e3260405214d40b22174f36bc10191639f17c9150e598d9ced20ce0",
+      "independently_downloaded_and_verified": false
+    }
+  ],
+  "original_failed_source": "b2e269ac9f98a5cd4651e94275ff83b5df206fc5",
+  "original_failed_run": 46466311974,
+  "original_failure_relabelled": false,
+  "original_models": 0,
+  "parameter_edits": 0,
+  "original_scientific_reruns": 0,
+  "root_required_exact_merge_result": "SEPARATE_PENDING_ORIGINAL_RUN46466311761",
+  "deployment": false,
+  "original_registered_trial_executed": false
+}
