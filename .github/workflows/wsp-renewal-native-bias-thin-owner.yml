@@ -1,0 +1,55 @@
+name: Original-source native bias thin owner guards
+
+on:
+  push:
+    branches: ["research/wsp-renewal-original-native-bias-trial-draft-20261130-4cbd"]
+
+permissions:
+  contents: read
+
+jobs:
+  owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exact original supervisor, syntax and original API controls
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib,resource,subprocess,time,urllib.request
+          root=pathlib.Path("qualification/renewal_owned_native_bias_actual_20261130")
+          vendor=root/"vendor";vendor.mkdir()
+          url="https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b245928863e5b544a120c6d2a1a46ef03900c241/qualification/wsp_renewal_owned_cpu_20261129/owned_process.py"
+          with urllib.request.urlopen(url,timeout=30) as response: raw=response.read(11897)
+          expected="8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+          assert len(raw)==11896 and hashlib.sha256(raw).hexdigest()==expected
+          (vendor/"owned_process.py").write_bytes(raw)
+          sources={}
+          for path in sorted(root.glob("*.py")):
+           body=path.read_bytes();ast.parse(body,filename=str(path))
+           sources[path.name]=dict(bytes=len(body),sha256=hashlib.sha256(body).hexdigest())
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-bias-owner";out.mkdir()
+          env=dict(os.environ,WSP_OWNER_CONTROL_OUTPUT=str(out))
+          before=resource.getrusage(resource.RUSAGE_CHILDREN);start=time.monotonic()
+          result=subprocess.run(["python3","-B","-m","unittest","-v","test_owned_trial.py"],cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+          after=resource.getrusage(resource.RUSAGE_CHILDREN)
+          (out/"stdout.log").write_bytes(result.stdout);(out/"stderr.log").write_bytes(result.stderr)
+          print(result.stdout.decode(),end="");print(result.stderr.decode(),end="")
+          receipt=dict(source_commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+           source_pins=sources,original_supervisor_sha256=expected,exit_code=result.returncode,
+           waited_children_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+           wall_seconds=time.monotonic()-start,original_model_calls=0,native_plan_calls=0,
+           actual_mcp_processes=0,scope="Only actual unchanged supervisor/two-argument entry/private archive/outer budget API with explicitly manufactured science claims.")
+          (out/"TESTS.json").write_text(json.dumps(receipt,sort_keys=True)+"\n")
+          print("NATIVE_BIAS_THIN_OWNER_TESTS "+json.dumps(receipt,sort_keys=True))
+          raise SystemExit(result.returncode)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-bias-thin-owner-${{ github.sha }}
+          path: ${{ runner.temp }}/native-bias-owner/
