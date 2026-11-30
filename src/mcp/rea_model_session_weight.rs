@@ -25,6 +25,8 @@ pub(in crate::mcp) mod avtext_derived;
 pub(in crate::mcp) mod late_quote;
 #[path = "rea_model_session_renewal_bias.rs"]
 pub(in crate::mcp) mod renewal_bias;
+#[path = "rea_model_session_renewal_fixed_b.rs"]
+pub(in crate::mcp) mod renewal_fixed_b;
 #[path = "rea_model_session_renewal_source.rs"]
 pub(in crate::mcp) mod renewal_source;
 #[path = "rea_model_session_renewal_trial.rs"]
@@ -109,6 +111,7 @@ pub enum SessionWeightRequest {
 	AvtextDerived(avtext_derived::Params),
 	RenewalSource(renewal_source::Params),
 	RenewalNativeBias(renewal_bias::Params),
+	RenewalNativeFixedB(renewal_fixed_b::Params),
 	RenewalQ147Research(renewal_trial::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
@@ -319,6 +322,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			renewal_bias::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("Renewal native bias response deadline; original owner retains charged work and compensation; recover only the same attempt")?,
+		SessionWeightRequest::RenewalNativeFixedB(params) => tokio::time::timeout_at(
+			deadline,
+			renewal_fixed_b::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("Renewal fixed-B response deadline; original owner retains charged work and mandatory compensation; recover only that attempt")?,
 		SessionWeightRequest::RenewalQ147Research(params) => tokio::time::timeout_at(
 			deadline,
 			renewal_trial::run(params, owner.owner(), owner.authenticated(), owner_admission),
@@ -429,3 +436,4 @@ async fn execute_for_owner(
 #[cfg(all(test, target_os = "linux"))]
 #[path = "rea_model_session_weight_tests.rs"]
 mod tests;
+

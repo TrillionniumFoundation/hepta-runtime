@@ -87,6 +87,7 @@ pub mod weight_hidden_scope;
 pub mod weight_native;
 pub mod weight_norm;
 mod weight_renewal_bias_compile;
+mod weight_renewal_fixed_b_compile;
 mod weight_renewal_bias_kernel;
 mod weight_renewal_q147;
 pub mod weight_ridge;
@@ -139,3 +140,4 @@ impl McpToolCall {
 		}
 	}
 }
+

@@ -21,6 +21,8 @@ pub(in crate::mcp) mod late_quote;
 mod model_clock;
 #[path = "weight_artifact_renewal_bias.rs"]
 pub(in crate::mcp) mod renewal_bias;
+#[path = "weight_artifact_renewal_fixed_b.rs"]
+pub(in crate::mcp) mod renewal_fixed_b;
 #[path = "weight_artifact_renewal_q147.rs"]
 pub(in crate::mcp) mod renewal_q147;
 #[path = "weight_artifact_shared_cosine_checkpoint.rs"]
@@ -872,3 +874,4 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
+
