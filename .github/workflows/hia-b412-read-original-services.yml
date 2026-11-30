@@ -1,0 +1,161 @@
+name: Recover original directory service failure evidence
+
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-b412-read-original-services.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact retained failed service artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '15370381128'
+          run-id: '46386936401'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original-services
+          merge-multiple: true
+      - name: Verify complete original tar bytes and select only directory kernel receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PYREAD'
+          """Read one immutable original failure archive; never run or rewrite its files."""
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import tarfile
+          
+          ARTIFACT_ID = 15370381128
+          RUN_ID = 46386936401
+          SUBJECT = '0bf0c48a19ddbf53f5784da008ef475d4c82b4bb'
+          ZIP_PIN = dict(bytes=771208464, sha256='cd3b2a81712383fb7d9d02fe8cdbb7d5543385dfd613a5fccb54066e7ff8aab7')
+          root = Path(os.environ['RUNNER_TEMP']) / 'original-services'
+          out = Path(os.environ['RUNNER_TEMP']) / 'directory-services-selected'
+          out.mkdir(mode=0o700)
+          
+          def pin(data):
+              return dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+          
+          def save(name, value):
+              with (out / name).open('x') as stream:
+                  json.dump(value, stream, indent=2, sort_keys=True)
+                  stream.write('\n')
+          
+          def require(ok, why):
+              if not ok:
+                  raise ValueError(why)
+          
+          def ordinary(path):
+              require(not any(p.is_symlink() for p in (path, *path.parents)), 'symbolic archive input')
+              st = path.lstat()
+              require(stat.S_ISREG(st.st_mode), 'nonregular archive input')
+              return st
+          
+          def file_pin(path):
+              before = ordinary(path)
+              h = hashlib.sha256()
+              count = 0
+              with path.open('rb') as stream:
+                  for data in iter(lambda: stream.read(1 << 20), b''):
+                      h.update(data)
+                      count += len(data)
+              after = ordinary(path)
+              require((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) ==
+                      (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns),
+                      'archive input changed while hashing')
+              require(count == before.st_size, 'archive full read count differs')
+              return dict(bytes=count, sha256=h.hexdigest())
+          
+          manifest_path = root / 'manifest.json'
+          manifest_raw = manifest_path.read_bytes()
+          manifest = json.loads(manifest_raw)
+          require(manifest['schema'] == 'hepta.runtime.native-failure-evidence.v1', 'original failure schema differs')
+          require(manifest['original_failure_reclassified_as_pass'] is False, 'original failure scope differs')
+          archive_info = manifest['archive']['archive']
+          require(archive_info['path'] == 'failure-evidence.tar', 'unexpected original archive name')
+          archive_path = root / archive_info['path']
+          actual_archive = file_pin(archive_path)
+          require(actual_archive == {k: archive_info[k] for k in ('bytes', 'sha256')},
+                  'complete original archive does not match its own retained receipt')
+          report = dict(schema='hepta.runtime.original-directory-failure-selection.v1',
+                        artifact_id=ARTIFACT_ID, original_run_id=RUN_ID, original_subject=SUBJECT,
+                        upstream_zip_identity=ZIP_PIN, upstream_zip_rehashed_by_this_reader=False,
+                        original_manifest=pin(manifest_raw), original_archive=actual_archive,
+                        original_archive_complete=manifest['archive']['complete'],
+                        original_failure_reclassified_as_pass=False, test_executed=False,
+                        fixtures_restored_or_modified=False, selected=[], candidates=[], errors=[])
+          (out / 'original-failure-manifest.json').write_bytes(manifest_raw)
+          for name in ('tar.process.json', 'diagnostics.json'):
+              path = root / name
+              ordinary(path)
+              raw = path.read_bytes()
+              require(len(raw) <= 8 << 20, 'original metadata unexpectedly large')
+              (out / name).write_bytes(raw)
+          count = 0
+          total = 0
+          try:
+              with tarfile.open(archive_path, mode='r|') as archive:
+                  for member in archive:
+                      count += 1
+                      require(count <= 200000, 'unexpected archive member population')
+                      normalized = member.name[2:] if member.name.startswith('./') else member.name
+                      require(not Path(normalized).is_absolute() and '..' not in Path(normalized).parts,
+                              'noncanonical original archive member')
+                      lower = normalized.lower()
+                      selected = ('directory' in lower and
+                                  ('/kernel/' in lower or Path(lower).name in
+                                   ('kernel.process.json', 'kernel.stdout', 'kernel.stderr')))
+                      if not selected:
+                          continue
+                      row = dict(archive_path=member.name, type=member.type.decode('ascii', 'backslashreplace'),
+                                 size=member.size, mode=member.mode, regular=member.isfile())
+                      report['candidates'].append(row)
+                      if not member.isfile():
+                          continue
+                      if not normalized.endswith(('.json', '.stdout', '.stderr', '.log', '.txt')):
+                          continue
+                      require(member.size <= 8 << 20 and total + member.size <= 64 << 20,
+                              'selected original diagnostic exceeds the declared inspection extent')
+                      raw = archive.extractfile(member).read()
+                      require(len(raw) == member.size, 'selected original archive member is truncated')
+                      filename = f'{len(report["selected"]):04d}-' + Path(normalized).name
+                      with (out / filename).open('xb') as stream:
+                          stream.write(raw)
+                      row = dict(row, local_name=filename, **pin(raw))
+                      report['selected'].append(row)
+                      total += len(raw)
+              require(any(x['archive_path'].endswith('/kernel.process.json') for x in report['selected']),
+                      'original directory kernel process receipt was not found')
+              require(any(x['archive_path'].endswith('/kernel.stderr') for x in report['selected']),
+                      'original directory kernel stderr was not found')
+              require(file_pin(archive_path) == actual_archive and manifest_path.read_bytes() == manifest_raw,
+                      'original archive changed during member inspection')
+              report.update(status='READ_COMPLETE', members_inspected=count, selected_bytes=total)
+          except BaseException as error:
+              report['status'] = 'READ_FAILED'
+              report['errors'].append(repr(error))
+              raise
+          finally:
+              save('SELECTION.json', report)
+              print(json.dumps({'status': report['status'], 'selected': report['selected'],
+                                'original_failure_reclassified_as_pass': False}, sort_keys=True))
+          PYREAD
+      - name: Preserve the selected original evidence without rerunning tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-b412-original-services-kernel-${{ github.run_id }}
+          path: ${{ runner.temp }}/directory-services-selected/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
