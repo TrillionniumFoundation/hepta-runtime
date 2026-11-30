@@ -255,4 +255,3 @@ impl FixedBCell<'_> {
 #[cfg(test)]
 #[path = "cell_tests.rs"]
 mod cell_tests;
-

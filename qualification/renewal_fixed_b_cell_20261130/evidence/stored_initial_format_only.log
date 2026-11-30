@@ -1,0 +1,626 @@
+﻿2026-11-30T11:03:36.2580987Z Current runner version: '2.338.2'
+2026-11-30T11:03:36.2603626Z ##[group]Runner Image Provisioner
+2026-11-30T11:03:36.2604434Z Hosted Compute Agent
+2026-11-30T11:03:36.2604928Z Version: 20261111.635
+2026-11-30T11:03:36.2605518Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T11:03:36.2606221Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T11:03:36.2606772Z Worker ID: {fd4a52b1-15ee-47ea-9b8b-1518375079cf}
+2026-11-30T11:03:36.2607788Z Region: eastus2
+2026-11-30T11:03:36.2608464Z Cloud: Azure
+2026-11-30T11:03:36.2609532Z ##[endgroup]
+2026-11-30T11:03:36.2611531Z ##[group]Operating System
+2026-11-30T11:03:36.2612085Z Ubuntu
+2026-11-30T11:03:36.2612623Z 24.04.5
+2026-11-30T11:03:36.2613071Z LTS
+2026-11-30T11:03:36.2613492Z ##[endgroup]
+2026-11-30T11:03:36.2614100Z ##[group]Runner Image
+2026-11-30T11:03:36.2614616Z Image: ubuntu-24.04
+2026-11-30T11:03:36.2615145Z Version: 20261122.23.1
+2026-11-30T11:03:36.2616235Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T11:03:36.2617635Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T11:03:36.2618440Z ##[endgroup]
+2026-11-30T11:03:36.2619410Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T11:03:36.2621471Z Contents: read
+2026-11-30T11:03:36.2622097Z Metadata: read
+2026-11-30T11:03:36.2622586Z ##[endgroup]
+2026-11-30T11:03:36.2624270Z Secret source: Actions
+2026-11-30T11:03:36.2625232Z Cache mode: write
+2026-11-30T11:03:36.2625840Z Prepare workflow directory
+2026-11-30T11:03:36.3032121Z Prepare all required actions
+2026-11-30T11:03:36.3070256Z Getting action download info
+2026-11-30T11:03:36.4940032Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T11:03:36.7408688Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T11:03:36.9495933Z Complete job name: stored-candidate
+2026-11-30T11:03:37.0136999Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T11:03:37.0138283Z with:
+2026-11-30T11:03:37.0138892Z   ref: 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:37.0139661Z   persist-credentials: false
+2026-11-30T11:03:37.0140560Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T11:03:37.0146510Z   token: ***
+2026-11-30T11:03:37.0147080Z   ssh-strict: true
+2026-11-30T11:03:37.0147618Z   ssh-user: git
+2026-11-30T11:03:37.0148155Z   clean: true
+2026-11-30T11:03:37.0148693Z   sparse-checkout-cone-mode: true
+2026-11-30T11:03:37.0149338Z   fetch-depth: 1
+2026-11-30T11:03:37.0149883Z   fetch-tags: false
+2026-11-30T11:03:37.0150627Z   show-progress: true
+2026-11-30T11:03:37.0151204Z   lfs: false
+2026-11-30T11:03:37.0151690Z   submodules: false
+2026-11-30T11:03:37.0152214Z   set-safe-directory: true
+2026-11-30T11:03:37.0152850Z   allow-unsafe-pr-checkout: false
+2026-11-30T11:03:37.0153743Z env:
+2026-11-30T11:03:37.0154417Z   CORE: qualification/renewal_fixed_b_cell_20261130
+2026-11-30T11:03:37.0155154Z   CARGO_INCREMENTAL: 0
+2026-11-30T11:03:37.0155711Z   CARGO_BUILD_JOBS: 1
+2026-11-30T11:03:37.0156382Z   EXPECTED_SOURCE: 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:37.0157169Z ##[endgroup]
+2026-11-30T11:03:37.3625786Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T11:03:37.3628321Z ##[group]Getting Git version info
+2026-11-30T11:03:37.3629426Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T11:03:37.3631169Z [command]/usr/bin/git version
+2026-11-30T11:03:37.3731826Z git version 2.56.1
+2026-11-30T11:03:37.3747168Z ##[endgroup]
+2026-11-30T11:03:37.3766348Z Temporarily overriding HOME='/home/runner/work/_temp/22efa553-3e2d-43bd-b5f1-decce3abc041' before making global git config changes
+2026-11-30T11:03:37.3768323Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T11:03:37.3773179Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T11:03:37.3817670Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T11:03:37.3821038Z ##[group]Determining repository object format
+2026-11-30T11:03:37.3822536Z ##[endgroup]
+2026-11-30T11:03:37.3823620Z ##[group]Initializing the repository
+2026-11-30T11:03:37.3827200Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T11:03:37.3963524Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T11:03:37.3964801Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T11:03:37.3965689Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T11:03:37.3966850Z hint: call:
+2026-11-30T11:03:37.3967597Z hint:
+2026-11-30T11:03:37.3968348Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T11:03:37.3969209Z hint:
+2026-11-30T11:03:37.3970134Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T11:03:37.3971633Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T11:03:37.3972706Z hint:
+2026-11-30T11:03:37.3973295Z hint: 	git branch -m <name>
+2026-11-30T11:03:37.3974089Z hint:
+2026-11-30T11:03:37.3974965Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T11:03:37.3976448Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T11:03:37.3988815Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T11:03:37.4128722Z ##[endgroup]
+2026-11-30T11:03:37.4129452Z ##[group]Disabling automatic garbage collection
+2026-11-30T11:03:37.4133082Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T11:03:37.4170949Z ##[endgroup]
+2026-11-30T11:03:37.4172300Z ##[group]Setting up auth
+2026-11-30T11:03:37.4173035Z Removing SSH command configuration
+2026-11-30T11:03:37.4176470Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T11:03:37.4385389Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T11:03:37.4874777Z Removing HTTP extra header
+2026-11-30T11:03:37.4879635Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T11:03:37.4918826Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T11:03:37.5120648Z Removing includeIf entries pointing to credentials config files
+2026-11-30T11:03:37.5124690Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T11:03:37.5161454Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T11:03:37.5363012Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T11:03:37.5403544Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:37.5438985Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:37.5475517Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:37.5511975Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:37.5546930Z ##[endgroup]
+2026-11-30T11:03:37.5547579Z ##[group]Fetching the repository
+2026-11-30T11:03:37.5551604Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:39.9883303Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T11:03:39.9884934Z  * branch            61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48 -> FETCH_HEAD
+2026-11-30T11:03:39.9890677Z [command]/usr/bin/git rev-parse --verify --quiet 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48^{object}
+2026-11-30T11:03:39.9924871Z 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:39.9929412Z ##[endgroup]
+2026-11-30T11:03:39.9930049Z ##[group]Determining the checkout info
+2026-11-30T11:03:39.9930852Z ##[endgroup]
+2026-11-30T11:03:39.9933869Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T11:03:39.9997960Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T11:03:40.0033968Z ##[group]Checking out the ref
+2026-11-30T11:03:40.0037244Z [command]/usr/bin/git checkout --progress --force 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:40.5239047Z Note: switching to '61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48'.
+2026-11-30T11:03:40.5239507Z 
+2026-11-30T11:03:40.5239795Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T11:03:40.5240369Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T11:03:40.5241169Z state without impacting any branches by switching back to a branch.
+2026-11-30T11:03:40.5241535Z 
+2026-11-30T11:03:40.5241755Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T11:03:40.5242828Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T11:03:40.5243186Z 
+2026-11-30T11:03:40.5243327Z   git switch -c <new-branch-name>
+2026-11-30T11:03:40.5244156Z 
+2026-11-30T11:03:40.5244295Z Or undo this operation with:
+2026-11-30T11:03:40.5244498Z 
+2026-11-30T11:03:40.5244609Z   git switch -
+2026-11-30T11:03:40.5244763Z 
+2026-11-30T11:03:40.5245036Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T11:03:40.5245431Z 
+2026-11-30T11:03:40.5245770Z HEAD is now at 61020d9 research: verify final F64 Q147 cell candidates and observed support actions
+2026-11-30T11:03:40.5276500Z ##[endgroup]
+2026-11-30T11:03:40.5326474Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T11:03:40.5357877Z 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:40.5365588Z ##[group]Removing auth
+2026-11-30T11:03:40.5365959Z Removing SSH command configuration
+2026-11-30T11:03:40.5368620Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T11:03:40.5405692Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T11:03:40.5618170Z Removing HTTP extra header
+2026-11-30T11:03:40.5621542Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T11:03:40.5658835Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T11:03:40.5866995Z Removing includeIf entries pointing to credentials config files
+2026-11-30T11:03:40.5869476Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T11:03:40.5902023Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T11:03:40.5902706Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T11:03:40.5903086Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T11:03:40.5903416Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T11:03:40.5912048Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T11:03:40.5941199Z /home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:40.5949182Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-5c259d01\-c912\-4c5c\-bf4b\-aa24b990b0e4\.config
+2026-11-30T11:03:40.5988790Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T11:03:40.6017457Z /home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:40.6024895Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-5c259d01\-c912\-4c5c\-bf4b\-aa24b990b0e4\.config
+2026-11-30T11:03:40.6064169Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T11:03:40.6093834Z /github/runner_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:40.6099595Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-5c259d01\-c912\-4c5c\-bf4b\-aa24b990b0e4\.config
+2026-11-30T11:03:40.6138711Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T11:03:40.6167671Z /github/runner_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config
+2026-11-30T11:03:40.6173593Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-5c259d01\-c912\-4c5c\-bf4b\-aa24b990b0e4\.config
+2026-11-30T11:03:40.6212862Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T11:03:40.6421003Z Removing credentials config '/home/runner/work/_temp/git-credentials-5c259d01-c912-4c5c-bf4b-aa24b990b0e4.config'
+2026-11-30T11:03:40.6428854Z ##[endgroup]
+2026-11-30T11:03:40.6608936Z ##[group]Run test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+2026-11-30T11:03:40.6609360Z [36;1mtest "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"[0m
+2026-11-30T11:03:40.6609651Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T11:03:40.6609877Z [36;1mimport ast,hashlib,json,os[0m
+2026-11-30T11:03:40.6610105Z [36;1mfrom pathlib import Path[0m
+2026-11-30T11:03:40.6610756Z [36;1mroot=Path(os.environ["CORE"]);protocol=json.loads((root/"STORED_PROTOCOL.json").read_bytes())[0m
+2026-11-30T11:03:40.6611430Z [36;1mfor base,pins in [(root,protocol["source"]),(Path("."),protocol["dependency_source"])]:[0m
+2026-11-30T11:03:40.6611786Z [36;1m    for name,pin in pins.items():[0m
+2026-11-30T11:03:40.6612027Z [36;1m        raw=(base/name).read_bytes()[0m
+2026-11-30T11:03:40.6612410Z [36;1m        assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],name[0m
+2026-11-30T11:03:40.6612797Z [36;1mast.parse((root/"run_stored_controls.py").read_text())[0m
+2026-11-30T11:03:40.6613112Z [36;1mprint("STORED_SOURCE_PINS_PASS")[0m
+2026-11-30T11:03:40.6613326Z [36;1mPY[0m
+2026-11-30T11:03:40.6613603Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy[0m
+2026-11-30T11:03:40.6655394Z shell: /usr/bin/bash -e {0}
+2026-11-30T11:03:40.6655621Z env:
+2026-11-30T11:03:40.6655831Z   CORE: qualification/renewal_fixed_b_cell_20261130
+2026-11-30T11:03:40.6656077Z   CARGO_INCREMENTAL: 0
+2026-11-30T11:03:40.6656257Z   CARGO_BUILD_JOBS: 1
+2026-11-30T11:03:40.6656487Z   EXPECTED_SOURCE: 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:40.6656755Z ##[endgroup]
+2026-11-30T11:03:40.6982139Z STORED_SOURCE_PINS_PASS
+2026-11-30T11:03:40.7467665Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T11:03:40.9255569Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T11:03:40.9256231Z info: downloading 5 components
+2026-11-30T11:03:48.2836581Z 
+2026-11-30T11:03:48.2900243Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T11:03:48.2900881Z 
+2026-11-30T11:03:48.3081601Z ##[group]Run status=0
+2026-11-30T11:03:48.3081840Z [36;1mstatus=0[0m
+2026-11-30T11:03:48.3082139Z [36;1mcargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?[0m
+2026-11-30T11:03:48.3082488Z [36;1mif test "$status" != 0; then[0m
+2026-11-30T11:03:48.3082762Z [36;1m  cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all[0m
+2026-11-30T11:03:48.3083049Z [36;1m  python3 - <<'PY'[0m
+2026-11-30T11:03:48.3083249Z [36;1mimport json,os[0m
+2026-11-30T11:03:48.3083444Z [36;1mfrom pathlib import Path[0m
+2026-11-30T11:03:48.3083660Z [36;1mroot=Path(os.environ["CORE"])[0m
+2026-11-30T11:03:48.3084002Z [36;1mfor name in ["src/lib.rs","src/cell_tests.rs","src/stored.rs","src/stored_tests.rs"]:[0m
+2026-11-30T11:03:48.3084487Z [36;1m    print("STORED_FORMATTED_SOURCE "+json.dumps({"path":str(root/name),"content":(root/name).read_text()}))[0m
+2026-11-30T11:03:48.3084857Z [36;1mPY[0m
+2026-11-30T11:03:48.3085024Z [36;1mfi[0m
+2026-11-30T11:03:48.3085222Z [36;1mexit "$status"[0m
+2026-11-30T11:03:48.3123759Z shell: /usr/bin/bash -e {0}
+2026-11-30T11:03:48.3123966Z env:
+2026-11-30T11:03:48.3124167Z   CORE: qualification/renewal_fixed_b_cell_20261130
+2026-11-30T11:03:48.3124412Z   CARGO_INCREMENTAL: 0
+2026-11-30T11:03:48.3124588Z   CARGO_BUILD_JOBS: 1
+2026-11-30T11:03:48.3124819Z   EXPECTED_SOURCE: 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:48.3125076Z ##[endgroup]
+2026-11-30T11:03:48.3898031Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/lib.rs:255:
+2026-11-30T11:03:48.3898650Z  #[cfg(test)]
+2026-11-30T11:03:48.3898858Z  #[path = "cell_tests.rs"]
+2026-11-30T11:03:48.3899048Z  mod cell_tests;
+2026-11-30T11:03:48.3899208Z -
+2026-11-30T11:03:48.3899369Z  
+2026-11-30T11:03:48.3935883Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:83:
+2026-11-30T11:03:48.3941220Z  
+2026-11-30T11:03:48.3941709Z  fn decode(raw: &[u8], parent: &[f64], work: &mut Work) -> Result<[f64; 196]> {
+2026-11-30T11:03:48.3942235Z  	work.add("stored_decode_attempted", 1)?;
+2026-11-30T11:03:48.3942742Z -	ensure!(raw.len() == 196 * 8 && parent.len() == 196, "exact196 LE F64 words");
+2026-11-30T11:03:48.3943218Z +	ensure!(
+2026-11-30T11:03:48.3943505Z +		raw.len() == 196 * 8 && parent.len() == 196,
+2026-11-30T11:03:48.3943881Z +		"exact196 LE F64 words"
+2026-11-30T11:03:48.3944155Z +	);
+2026-11-30T11:03:48.3944386Z  	let mut head = [0.; 196];
+2026-11-30T11:03:48.3944850Z  	for (index, (word, bytes)) in head.iter_mut().zip(raw.chunks_exact(8)).enumerate() {
+2026-11-30T11:03:48.3945382Z  		work.add("stored_words_checked", 1)?;
+2026-11-30T11:03:48.3946089Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:90:
+2026-11-30T11:03:48.3951885Z  		*word = f64::from_le_bytes(bytes.try_into()?);
+2026-11-30T11:03:48.3952394Z  		ensure!(word.is_finite(), "all final196 words must be finite");
+2026-11-30T11:03:48.3953070Z -		ensure!(index < 147 || word.to_bits() == parent[index].to_bits(), "original B49 word protection");
+2026-11-30T11:03:48.3953651Z +		ensure!(
+2026-11-30T11:03:48.3953977Z +			index < 147 || word.to_bits() == parent[index].to_bits(),
+2026-11-30T11:03:48.3954403Z +			"original B49 word protection"
+2026-11-30T11:03:48.3954733Z +		);
+2026-11-30T11:03:48.3954973Z  	}
+2026-11-30T11:03:48.3955189Z  	Ok(head)
+2026-11-30T11:03:48.3955416Z  }
+2026-11-30T11:03:48.3955998Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:96:
+2026-11-30T11:03:48.3956650Z  
+2026-11-30T11:03:48.3957192Z -fn difference_and_ball(parent: &[f64], head: &[f64], radius: &Dyadic, work: &mut Work) -> Result<(Vec<Dyadic>, Dyadic)> {
+2026-11-30T11:03:48.3958227Z +fn difference_and_ball(
+2026-11-30T11:03:48.3958494Z +	parent: &[f64],
+2026-11-30T11:03:48.3958743Z +	head: &[f64],
+2026-11-30T11:03:48.3958988Z +	radius: &Dyadic,
+2026-11-30T11:03:48.3959240Z +	work: &mut Work,
+2026-11-30T11:03:48.3959771Z +) -> Result<(Vec<Dyadic>, Dyadic)> {
+2026-11-30T11:03:48.3960218Z  	ensure!(parent.len() == 196 && head.len() == 196, "bound head shape");
+2026-11-30T11:03:48.3960901Z  	let mut delta = Vec::with_capacity(147);
+2026-11-30T11:03:48.3961253Z  	let mut squared = Dyadic::zero();
+2026-11-30T11:03:48.3961900Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:104:
+2026-11-30T11:03:48.3962649Z  		squared = squared.add(&value.mul(&value, work)?, work)?;
+2026-11-30T11:03:48.3963067Z  		delta.push(value);
+2026-11-30T11:03:48.3963378Z  	}
+2026-11-30T11:03:48.3963822Z -	ensure!(squared.cmp(radius, work)? != Ordering::Greater, "exact final Q147 ball exceeded");
+2026-11-30T11:03:48.3964352Z +	ensure!(
+2026-11-30T11:03:48.3964642Z +		squared.cmp(radius, work)? != Ordering::Greater,
+2026-11-30T11:03:48.3965026Z +		"exact final Q147 ball exceeded"
+2026-11-30T11:03:48.3965309Z +	);
+2026-11-30T11:03:48.3965541Z  	work.add("stored_radius_verified", 1)?;
+2026-11-30T11:03:48.3965848Z  	Ok((delta, squared))
+2026-11-30T11:03:48.3966073Z  }
+2026-11-30T11:03:48.3966601Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:113:
+2026-11-30T11:03:48.3967294Z  	if !(1..=3).contains(&action) {
+2026-11-30T11:03:48.3967608Z  		return Ok(Dyadic::zero());
+2026-11-30T11:03:48.3967883Z  	}
+2026-11-30T11:03:48.3968238Z -	ensure!(hidden.len() == 49 && delta.len() == 147, "opaque hidden and delta shape");
+2026-11-30T11:03:48.3968702Z +	ensure!(
+2026-11-30T11:03:48.3968943Z +		hidden.len() == 49 && delta.len() == 147,
+2026-11-30T11:03:48.3969293Z +		"opaque hidden and delta shape"
+2026-11-30T11:03:48.3969607Z +	);
+2026-11-30T11:03:48.3969845Z  	let offset = (action as usize - 1) * 49;
+2026-11-30T11:03:48.3970188Z  	let mut value = Dyadic::zero();
+2026-11-30T11:03:48.3970712Z  	for (h, d) in hidden.iter().zip(&delta[offset..offset + 49]) {
+2026-11-30T11:03:48.3971460Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:130:
+2026-11-30T11:03:48.3972087Z  	digest.update(domain);
+2026-11-30T11:03:48.3972372Z  	for row in &cell.rows {
+2026-11-30T11:03:48.3972694Z  		work.add("stored_inner_rows_attempted", 1)?;
+2026-11-30T11:03:48.3973266Z -		ensure!(row.inner.denominator == DENOMINATOR, "exact non-dyadic inner denominator");
+2026-11-30T11:03:48.3973784Z +		ensure!(
+2026-11-30T11:03:48.3974039Z +			row.inner.denominator == DENOMINATOR,
+2026-11-30T11:03:48.3974397Z +			"exact non-dyadic inner denominator"
+2026-11-30T11:03:48.3974717Z +		);
+2026-11-30T11:03:48.3975037Z  		let h = &cell.worlds[row.world].graph.nodes()[row.node].hidden;
+2026-11-30T11:03:48.3975504Z  		let left = delta_dot(row.winner, h, delta, work)?
+2026-11-30T11:03:48.3975884Z  			.sub(&delta_dot(row.rival, h, delta, work)?, work)?
+2026-11-30T11:03:48.3976439Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:137:
+2026-11-30T11:03:48.3976846Z  			.mul(&denominator, work)?;
+2026-11-30T11:03:48.3977072Z  		let slack = left.sub(&row.inner.numerator, work)?;
+2026-11-30T11:03:48.3977442Z -		ensure!(slack.cmp(&Dyadic::zero(), work)? != Ordering::Less, "stored candidate fails exact inner row");
+2026-11-30T11:03:48.3977862Z +		ensure!(
+2026-11-30T11:03:48.3978130Z +			slack.cmp(&Dyadic::zero(), work)? != Ordering::Less,
+2026-11-30T11:03:48.3978472Z +			"stored candidate fails exact inner row"
+2026-11-30T11:03:48.3978749Z +		);
+2026-11-30T11:03:48.3979133Z  		let encoded = serde_json::to_vec(&(row.world, row.node, row.winner, row.rival, &slack))?;
+2026-11-30T11:03:48.3979737Z  		work.add("canonical_stream_bytes_attempted", 8 + encoded.len() as u64)?;
+2026-11-30T11:03:48.3980414Z  		digest.update((encoded.len() as u64).to_le_bytes());
+2026-11-30T11:03:48.3981143Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:184:
+2026-11-30T11:03:48.3981528Z  }
+2026-11-30T11:03:48.3981668Z  
+2026-11-30T11:03:48.3982003Z  fn argmax(scores: &[f64; 6], legal: &[bool; 6]) -> Result<u8> {
+2026-11-30T11:03:48.3982355Z -	ensure!(scores.iter().all(|x| x.is_finite()), "finite observed six scores");
+2026-11-30T11:03:48.3982637Z +	ensure!(
+2026-11-30T11:03:48.3982800Z +		scores.iter().all(|x| x.is_finite()),
+2026-11-30T11:03:48.3983016Z +		"finite observed six scores"
+2026-11-30T11:03:48.3983201Z +	);
+2026-11-30T11:03:48.3983365Z  	let mut winner: Option<usize> = None;
+2026-11-30T11:03:48.3983610Z  	for (index, value) in scores.iter().enumerate() {
+2026-11-30T11:03:48.3983914Z  		if legal[index] && winner.is_none_or(|old| *value > scores[old]) {
+2026-11-30T11:03:48.3984395Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:194:
+2026-11-30T11:03:48.3984827Z  	Ok(winner.context("nonempty legal actions")? as u8)
+2026-11-30T11:03:48.3985054Z  }
+2026-11-30T11:03:48.3985191Z  
+2026-11-30T11:03:48.3985528Z -fn observed_support(cell: &FixedBCell<'_>, head: &[f64; 196], work: &mut Work) -> Result<(String, usize)> {
+2026-11-30T11:03:48.3985899Z +fn observed_support(
+2026-11-30T11:03:48.3986085Z +	cell: &FixedBCell<'_>,
+2026-11-30T11:03:48.3986264Z +	head: &[f64; 196],
+2026-11-30T11:03:48.3986436Z +	work: &mut Work,
+2026-11-30T11:03:48.3986606Z +) -> Result<(String, usize)> {
+2026-11-30T11:03:48.3986813Z  	let mut digest = Sha256::new();
+2026-11-30T11:03:48.3987078Z  	let domain = b"hepta.stored-fixed-b-observed-support.v1\0";
+2026-11-30T11:03:48.3987462Z  	work.add("canonical_stream_bytes_attempted", domain.len() as u64)?;
+2026-11-30T11:03:48.3987936Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:210:
+2026-11-30T11:03:48.3988325Z  			}
+2026-11-30T11:03:48.3988526Z  			work.add("candidate_q_readout_contexts_completed", 1)?;
+2026-11-30T11:03:48.3988790Z  			let winner = argmax(&scores, &node.legal)?;
+2026-11-30T11:03:48.3989316Z -			ensure!(winner == cell.worlds[world].envelope.nodes()[*index].canonical_optimal_action, "stored candidate observed action differs from canonical UB support");
+2026-11-30T11:03:48.3989796Z +			ensure!(
+2026-11-30T11:03:48.3990049Z +				winner == cell.worlds[world].envelope.nodes()[*index].canonical_optimal_action,
+2026-11-30T11:03:48.3990585Z +				"stored candidate observed action differs from canonical UB support"
+2026-11-30T11:03:48.3990866Z +			);
+2026-11-30T11:03:48.3991083Z  			work.add("canonical_stream_bytes_attempted", 8 + 8 + 48 + 6 + 1)?;
+2026-11-30T11:03:48.3991368Z  			digest.update((world as u64).to_le_bytes());
+2026-11-30T11:03:48.3991615Z  			digest.update((*index as u64).to_le_bytes());
+2026-11-30T11:03:48.3992041Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:217:
+2026-11-30T11:03:48.3992495Z -			for score in scores { digest.update(score.to_le_bytes()); }
+2026-11-30T11:03:48.3992809Z -			for legal in node.legal { digest.update([u8::from(legal)]); }
+2026-11-30T11:03:48.3993072Z +			for score in scores {
+2026-11-30T11:03:48.3993269Z +				digest.update(score.to_le_bytes());
+2026-11-30T11:03:48.3993472Z +			}
+2026-11-30T11:03:48.3993630Z +			for legal in node.legal {
+2026-11-30T11:03:48.3993836Z +				digest.update([u8::from(legal)]);
+2026-11-30T11:03:48.3994027Z +			}
+2026-11-30T11:03:48.3994179Z  			digest.update([winner]);
+2026-11-30T11:03:48.3994360Z  			count += 1;
+2026-11-30T11:03:48.3994567Z  			work.add("stored_observed_support_nodes_verified", 1)?;
+2026-11-30T11:03:48.3995014Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:224:
+2026-11-30T11:03:48.3995413Z  	Ok((hex(&digest.finalize()), count))
+2026-11-30T11:03:48.3995732Z  }
+2026-11-30T11:03:48.3995871Z  
+2026-11-30T11:03:48.3996195Z -pub fn verify_stored(cell: &FixedBCell<'_>, head196_f64_le: &[u8], work: &mut Work) -> Result<StoredFeasibleEvidence> {
+2026-11-30T11:03:48.3996597Z +pub fn verify_stored(
+2026-11-30T11:03:48.3996778Z +	cell: &FixedBCell<'_>,
+2026-11-30T11:03:48.3997051Z +	head196_f64_le: &[u8],
+2026-11-30T11:03:48.3997221Z +	work: &mut Work,
+2026-11-30T11:03:48.3997402Z +) -> Result<StoredFeasibleEvidence> {
+2026-11-30T11:03:48.3997638Z  	work.add("stored_verification_attempted", 1)?;
+2026-11-30T11:03:48.3997912Z  	let head = decode(head196_f64_le, &cell.parent_head, work)?;
+2026-11-30T11:03:48.3998300Z -	let (delta, squared) = difference_and_ball(&cell.parent_head, &head, &cell.radius_squared, work)?;
+2026-11-30T11:03:48.3998647Z +	let (delta, squared) =
+2026-11-30T11:03:48.3998920Z +		difference_and_ball(&cell.parent_head, &head, &cell.radius_squared, work)?;
+2026-11-30T11:03:48.3999239Z  	let inner_sha = exact_inner(cell, &delta, work)?;
+2026-11-30T11:03:48.3999554Z  	let (observed_sha, support_nodes) = observed_support(cell, &head, work)?;
+2026-11-30T11:03:48.3999844Z  	let identity = StoredIdentity {
+2026-11-30T11:03:48.4000243Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored.rs:262:
+2026-11-30T11:03:48.4000868Z  	ensure!(encoded.len() <= 64 * 1024, "stored evidence byte cap");
+2026-11-30T11:03:48.4001200Z  	work.add("canonical_stream_bytes_attempted", encoded.len() as u64)?;
+2026-11-30T11:03:48.4001497Z  	work.add("stored_verification_completed", 1)?;
+2026-11-30T11:03:48.4001811Z -	Ok(StoredFeasibleEvidence { identity, evidence_sha256: sha(&encoded) })
+2026-11-30T11:03:48.4002112Z +	Ok(StoredFeasibleEvidence {
+2026-11-30T11:03:48.4002297Z +		identity,
+2026-11-30T11:03:48.4002466Z +		evidence_sha256: sha(&encoded),
+2026-11-30T11:03:48.4002654Z +	})
+2026-11-30T11:03:48.4002799Z  }
+2026-11-30T11:03:48.4002934Z  
+2026-11-30T11:03:48.4003074Z  #[cfg(test)]
+2026-11-30T11:03:48.4003656Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:15:
+2026-11-30T11:03:48.4004213Z  // limitations under the License.
+2026-11-30T11:03:48.4004565Z  //! Represented-word and real public source-graph feasibility controls.
+2026-11-30T11:03:48.4004857Z  use super::*;
+2026-11-30T11:03:48.4005056Z -use crate::{bounds, derive, Caps};
+2026-11-30T11:03:48.4005379Z  use crate::envelope::{complete_graph::generate_until, exact_envelope::evaluate_until};
+2026-11-30T11:03:48.4005700Z +use crate::{bounds, derive, Caps};
+2026-11-30T11:03:48.4005896Z  use serde_json::json;
+2026-11-30T11:03:48.4006075Z  use std::fs::OpenOptions;
+2026-11-30T11:03:48.4006256Z  use std::io::Write;
+2026-11-30T11:03:48.4006626Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:23:
+2026-11-30T11:03:48.4007044Z  use std::time::{Duration, Instant};
+2026-11-30T11:03:48.4007234Z  
+2026-11-30T11:03:48.4007453Z -fn work() -> Work { Work::new(Instant::now() + Duration::from_secs(60)) }
+2026-11-30T11:03:48.4007827Z -fn bytes(head: &[f64]) -> Vec<u8> { head.iter().flat_map(|x| x.to_le_bytes()).collect() }
+2026-11-30T11:03:48.4008119Z +fn work() -> Work {
+2026-11-30T11:03:48.4008313Z +	Work::new(Instant::now() + Duration::from_secs(60))
+2026-11-30T11:03:48.4008537Z +}
+2026-11-30T11:03:48.4008687Z +fn bytes(head: &[f64]) -> Vec<u8> {
+2026-11-30T11:03:48.4008908Z +	head.iter().flat_map(|x| x.to_le_bytes()).collect()
+2026-11-30T11:03:48.4009117Z +}
+2026-11-30T11:03:48.4009251Z  
+2026-11-30T11:03:48.4009392Z  #[test]
+2026-11-30T11:03:48.4009598Z  fn stored_delta_keeps_difference_lost_by_f64_subtraction() {
+2026-11-30T11:03:48.4010044Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:48:
+2026-11-30T11:03:48.4010564Z  	}
+2026-11-30T11:03:48.4010727Z  	for index in [0, 146, 147, 195] {
+2026-11-30T11:03:48.4010967Z  		for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+2026-11-30T11:03:48.4011383Z -			candidate = parent; candidate[index] = value;
+2026-11-30T11:03:48.4011617Z +			candidate = parent;
+2026-11-30T11:03:48.4011801Z +			candidate[index] = value;
+2026-11-30T11:03:48.4012051Z  			assert!(decode(&bytes(&candidate), &parent, &mut work).is_err());
+2026-11-30T11:03:48.4012316Z  		}
+2026-11-30T11:03:48.4012542Z  	}
+2026-11-30T11:03:48.4012887Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:55:
+2026-11-30T11:03:48.4013303Z -	candidate = parent; candidate[148] = -0.;
+2026-11-30T11:03:48.4013524Z +	candidate = parent;
+2026-11-30T11:03:48.4013696Z +	candidate[148] = -0.;
+2026-11-30T11:03:48.4013928Z  	assert!(decode(&bytes(&candidate), &parent, &mut work).is_err());
+2026-11-30T11:03:48.4014199Z -	candidate = parent; candidate[0] = -0.;
+2026-11-30T11:03:48.4014406Z +	candidate = parent;
+2026-11-30T11:03:48.4014586Z +	candidate[0] = -0.;
+2026-11-30T11:03:48.4014807Z  	assert!(decode(&bytes(&candidate), &parent, &mut work).is_ok());
+2026-11-30T11:03:48.4015119Z  	assert_ne!(sha(&bytes(&candidate)), sha(&bytes(&parent)));
+2026-11-30T11:03:48.4015354Z  }
+2026-11-30T11:03:48.4015695Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:62:
+2026-11-30T11:03:48.4016086Z  #[test]
+2026-11-30T11:03:48.4016294Z  fn represented_ball_accepts_exact_boundary_rejects_next_word() {
+2026-11-30T11:03:48.4016561Z  	let mut work = work();
+2026-11-30T11:03:48.4016754Z -	let mut parent = [0.; 196]; parent[0] = 2.;
+2026-11-30T11:03:48.4016974Z +	let mut parent = [0.; 196];
+2026-11-30T11:03:48.4017175Z +	parent[0] = 2.;
+2026-11-30T11:03:48.4017396Z  	let radius = bounds::radii(&parent[..147], &mut work).unwrap().0;
+2026-11-30T11:03:48.4017702Z  	assert_eq!(radius, Dyadic::from_f64(1., &mut work).unwrap());
+2026-11-30T11:03:48.4017976Z -	let mut candidate = parent; candidate[0] = 3.;
+2026-11-30T11:03:48.4018202Z +	let mut candidate = parent;
+2026-11-30T11:03:48.4018387Z +	candidate[0] = 3.;
+2026-11-30T11:03:48.4018664Z  	let (_, squared) = difference_and_ball(&parent, &candidate, &radius, &mut work).unwrap();
+2026-11-30T11:03:48.4018980Z  	assert_eq!(squared, radius);
+2026-11-30T11:03:48.4019198Z  	candidate[0] = f64::from_bits(3_f64.to_bits() + 1);
+2026-11-30T11:03:48.4019632Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:75:
+2026-11-30T11:03:48.4020020Z  #[test]
+2026-11-30T11:03:48.4020272Z  fn pairwise49_has_original_tree_separate_products_and_positive_zero_reduction() {
+2026-11-30T11:03:48.4020796Z  	let mut work = work();
+2026-11-30T11:03:48.4021040Z -	let mut row = [2_f64.powi(-54); 49]; row[0] = 1.;
+2026-11-30T11:03:48.4021350Z +	let mut row = [2_f64.powi(-54); 49];
+2026-11-30T11:03:48.4021546Z +	row[0] = 1.;
+2026-11-30T11:03:48.4021753Z  	let actual = pairwise_q49(&row, &[1.; 49], &mut work).unwrap();
+2026-11-30T11:03:48.4022027Z  	assert_eq!(actual.to_bits(), 1_f64.to_bits() + 11);
+2026-11-30T11:03:48.4022323Z  	assert_eq!(row.iter().fold(0., |sum, value| sum + value), 1.);
+2026-11-30T11:03:48.4022769Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:82:
+2026-11-30T11:03:48.4023219Z  	assert_eq!(work.count("candidate_f64_products_completed"), 49);
+2026-11-30T11:03:48.4023537Z  	assert_eq!(work.count("candidate_f64_additions_completed"), 49);
+2026-11-30T11:03:48.4023875Z -	assert_eq!(pairwise_q49(&[-0.; 49], &[1.; 49], &mut work).unwrap().to_bits(), 0);
+2026-11-30T11:03:48.4024213Z -	let mut row = [0.; 49]; row[0] = 1. + 2_f64.powi(-27); row[1] = -1.;
+2026-11-30T11:03:48.4024506Z -	let mut hidden = [1.; 49]; hidden[0] = 1. - 2_f64.powi(-27);
+2026-11-30T11:03:48.4024747Z +	assert_eq!(
+2026-11-30T11:03:48.4024930Z +		pairwise_q49(&[-0.; 49], &[1.; 49], &mut work)
+2026-11-30T11:03:48.4025147Z +			.unwrap()
+2026-11-30T11:03:48.4025292Z +			.to_bits(),
+2026-11-30T11:03:48.4025441Z +		0
+2026-11-30T11:03:48.4025706Z +	);
+2026-11-30T11:03:48.4025853Z +	let mut row = [0.; 49];
+2026-11-30T11:03:48.4026037Z +	row[0] = 1. + 2_f64.powi(-27);
+2026-11-30T11:03:48.4026220Z +	row[1] = -1.;
+2026-11-30T11:03:48.4026379Z +	let mut hidden = [1.; 49];
+2026-11-30T11:03:48.4026569Z +	hidden[0] = 1. - 2_f64.powi(-27);
+2026-11-30T11:03:48.4026917Z  	assert_eq!(pairwise_q49(&row, &hidden, &mut work).unwrap(), 0.);
+2026-11-30T11:03:48.4027202Z  	assert_ne!(row[0].mul_add(hidden[0], -1.), 0.);
+2026-11-30T11:03:48.4027423Z  }
+2026-11-30T11:03:48.4027767Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:90:
+2026-11-30T11:03:48.4028149Z  
+2026-11-30T11:03:48.4028283Z  #[test]
+2026-11-30T11:03:48.4028519Z  fn observed_argmax_uses_legal_mask_first_index_and_fixed_terminal_scores() {
+2026-11-30T11:03:48.4028876Z -	assert_eq!(argmax(&[0., 1., 1., -1., -0.5, 0.5], &[true; 6]).unwrap(), 1);
+2026-11-30T11:03:48.4029254Z -	assert_eq!(argmax(&[0., 1., 1., -1., -0.5, 0.5], &[true, false, true, true, true, true]).unwrap(), 2);
+2026-11-30T11:03:48.4029561Z +	assert_eq!(
+2026-11-30T11:03:48.4029755Z +		argmax(&[0., 1., 1., -1., -0.5, 0.5], &[true; 6]).unwrap(),
+2026-11-30T11:03:48.4029989Z +		1
+2026-11-30T11:03:48.4030123Z +	);
+2026-11-30T11:03:48.4030260Z +	assert_eq!(
+2026-11-30T11:03:48.4030403Z +		argmax(
+2026-11-30T11:03:48.4030694Z +			&[0., 1., 1., -1., -0.5, 0.5],
+2026-11-30T11:03:48.4030898Z +			&[true, false, true, true, true, true]
+2026-11-30T11:03:48.4031096Z +		)
+2026-11-30T11:03:48.4031232Z +		.unwrap(),
+2026-11-30T11:03:48.4031375Z +		2
+2026-11-30T11:03:48.4031504Z +	);
+2026-11-30T11:03:48.4031704Z  	assert_eq!(argmax(&[-0., 0., 0., 0., -0., 0.], &[true; 6]).unwrap(), 0);
+2026-11-30T11:03:48.4031990Z  	assert!(argmax(&[0.; 6], &[false; 6]).is_err());
+2026-11-30T11:03:48.4032275Z  	assert!(argmax(&[0., 0., 0., 0., f64::NAN, 0.], &[true; 6]).is_err());
+2026-11-30T11:03:48.4032732Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:104:
+2026-11-30T11:03:48.4033179Z  	let graph = generate_until(&params, deadline).unwrap();
+2026-11-30T11:03:48.4033459Z  	let exact = evaluate_until(&graph, deadline).unwrap();
+2026-11-30T11:03:48.4033751Z  	let mut derive_work = Work::new(deadline);
+2026-11-30T11:03:48.4034105Z -	let cell = derive(&[(&graph, &exact)], params.checkpoint_json.as_bytes(), &mut derive_work).unwrap();
+2026-11-30T11:03:48.4034439Z +	let cell = derive(
+2026-11-30T11:03:48.4034606Z +		&[(&graph, &exact)],
+2026-11-30T11:03:48.4034802Z +		params.checkpoint_json.as_bytes(),
+2026-11-30T11:03:48.4035002Z +		&mut derive_work,
+2026-11-30T11:03:48.4035159Z +	)
+2026-11-30T11:03:48.4035297Z +	.unwrap();
+2026-11-30T11:03:48.4035471Z  	assert_eq!(cell.supports, vec![vec![0]]);
+2026-11-30T11:03:48.4035735Z  	assert_eq!(exact.nodes()[0].canonical_optimal_action, 5);
+2026-11-30T11:03:48.4036043Z  	let mut head: [f64; 196] = cell.parent_head.clone().try_into().unwrap();
+2026-11-30T11:03:48.4036503Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:121:
+2026-11-30T11:03:48.4036969Z  	assert_eq!(identity["external_source_owner_authenticated"], false);
+2026-11-30T11:03:48.4037300Z  	assert_eq!(identity["original_numpy_parity_authenticated"], false);
+2026-11-30T11:03:48.4037644Z  	assert_eq!(accepted_work.count("stored_verification_completed"), 1);
+2026-11-30T11:03:48.4038015Z -	assert_eq!(accepted_work.count("candidate_q_readout_contexts_completed"), 1);
+2026-11-30T11:03:48.4038325Z +	assert_eq!(
+2026-11-30T11:03:48.4038547Z +		accepted_work.count("candidate_q_readout_contexts_completed"),
+2026-11-30T11:03:48.4038800Z +		1
+2026-11-30T11:03:48.4038935Z +	);
+2026-11-30T11:03:48.4039153Z  	assert_eq!(accepted_work.count("candidate_f64_products_completed"), 147);
+2026-11-30T11:03:48.4039514Z -	assert_eq!(accepted_work.count("candidate_f64_additions_completed"), 147);
+2026-11-30T11:03:48.4039792Z +	assert_eq!(
+2026-11-30T11:03:48.4040000Z +		accepted_work.count("candidate_f64_additions_completed"),
+2026-11-30T11:03:48.4040552Z +		147
+2026-11-30T11:03:48.4040701Z +	);
+2026-11-30T11:03:48.4040887Z  	let mut failures = Vec::new();
+2026-11-30T11:03:48.4041092Z  	let mut failed = Work::new(deadline);
+2026-11-30T11:03:48.4041397Z  	assert!(verify_stored(&cell, &bytes(&cell.parent_head), &mut failed).is_err());
+2026-11-30T11:03:48.4042004Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:136:
+2026-11-30T11:03:48.4042502Z  	assert_eq!(failed.count("candidate_q_readout_contexts_completed"), 1);
+2026-11-30T11:03:48.4042937Z  	failures.push(json!({"case":"parent-action-mismatch-independent-component", "work":failed}));
+2026-11-30T11:03:48.4043307Z  	let mut failed = Work::new(deadline);
+2026-11-30T11:03:48.4043609Z -	failed.lower_caps(Caps { exact_operations: 0, ..Caps::default() }).unwrap();
+2026-11-30T11:03:48.4043894Z +	failed
+2026-11-30T11:03:48.4044041Z +		.lower_caps(Caps {
+2026-11-30T11:03:48.4044218Z +			exact_operations: 0,
+2026-11-30T11:03:48.4044404Z +			..Caps::default()
+2026-11-30T11:03:48.4044557Z +		})
+2026-11-30T11:03:48.4044699Z +		.unwrap();
+2026-11-30T11:03:48.4044899Z  	assert!(verify_stored(&cell, &raw, &mut failed).is_err());
+2026-11-30T11:03:48.4045183Z  	assert_eq!(failed.count("exact_operations_attempted"), 1);
+2026-11-30T11:03:48.4045483Z  	assert_eq!(failed.count("stored_verification_completed"), 0);
+2026-11-30T11:03:48.4045949Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:148:
+2026-11-30T11:03:48.4046428Z  	failures.push(json!({"case":"expired-before-decode", "work":failed}));
+2026-11-30T11:03:48.4046720Z  	let mut failed = Work::new(deadline);
+2026-11-30T11:03:48.4047021Z  	let consumed = accepted_work.count("canonical_stream_bytes_attempted") as usize;
+2026-11-30T11:03:48.4047444Z -	failed.lower_caps(Caps { canonical_stream_bytes: consumed - 1, ..Caps::default() }).unwrap();
+2026-11-30T11:03:48.4047766Z +	failed
+2026-11-30T11:03:48.4047916Z +		.lower_caps(Caps {
+2026-11-30T11:03:48.4048099Z +			canonical_stream_bytes: consumed - 1,
+2026-11-30T11:03:48.4048311Z +			..Caps::default()
+2026-11-30T11:03:48.4048479Z +		})
+2026-11-30T11:03:48.4048618Z +		.unwrap();
+2026-11-30T11:03:48.4048809Z  	assert!(verify_stored(&cell, &raw, &mut failed).is_err());
+2026-11-30T11:03:48.4049130Z  	assert_eq!(failed.count("candidate_q_readout_contexts_completed"), 1);
+2026-11-30T11:03:48.4049453Z  	assert_eq!(failed.count("stored_verification_completed"), 0);
+2026-11-30T11:03:48.4049897Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs:167:
+2026-11-30T11:03:48.4050338Z  	let encoded = serde_json::to_vec_pretty(&record).unwrap();
+2026-11-30T11:03:48.4050807Z  	assert!(encoded.len() <= 64 * 1024);
+2026-11-30T11:03:48.4051053Z  	if let Ok(path) = std::env::var("STORED_CONTROL_OUT") {
+2026-11-30T11:03:48.4051400Z -		let mut file = OpenOptions::new().write(true).create_new(true).open(path).unwrap();
+2026-11-30T11:03:48.4051765Z -		file.write_all(&encoded).unwrap();file.sync_all().unwrap();
+2026-11-30T11:03:48.4052030Z +		let mut file = OpenOptions::new()
+2026-11-30T11:03:48.4052224Z +			.write(true)
+2026-11-30T11:03:48.4052386Z +			.create_new(true)
+2026-11-30T11:03:48.4052548Z +			.open(path)
+2026-11-30T11:03:48.4052703Z +			.unwrap();
+2026-11-30T11:03:48.4052871Z +		file.write_all(&encoded).unwrap();
+2026-11-30T11:03:48.4053078Z +		file.sync_all().unwrap();
+2026-11-30T11:03:48.4053249Z  	}
+2026-11-30T11:03:48.4053468Z -	println!("STORED_PUBLIC_CONTROL {}", serde_json::to_string(&json!({
+2026-11-30T11:03:48.4053819Z -		"bytes":encoded.len(),"sha256":sha(&encoded),"nodes":graph.nodes().len(),
+2026-11-30T11:03:48.4054227Z -		"rows":cell.rows.len(),"original_checkpoints":0,"hidden_forwards":graph.work().hidden_forwards,
+2026-11-30T11:03:48.4054688Z -		"original_head_forwards":graph.work().head_forwards,"candidate_three_q_readout_contexts":3,
+2026-11-30T11:03:48.4055280Z -		"all_feasibility_controls_passed":true,"quality_or_owner_adoption":false,
+2026-11-30T11:03:48.4055687Z -	})).unwrap());
+2026-11-30T11:03:48.4055845Z +	println!(
+2026-11-30T11:03:48.4056003Z +		"STORED_PUBLIC_CONTROL {}",
+2026-11-30T11:03:48.4056198Z +		serde_json::to_string(&json!({
+2026-11-30T11:03:48.4056554Z +			"bytes":encoded.len(),"sha256":sha(&encoded),"nodes":graph.nodes().len(),
+2026-11-30T11:03:48.4056970Z +			"rows":cell.rows.len(),"original_checkpoints":0,"hidden_forwards":graph.work().hidden_forwards,
+2026-11-30T11:03:48.4057424Z +			"original_head_forwards":graph.work().head_forwards,"candidate_three_q_readout_contexts":3,
+2026-11-30T11:03:48.4057826Z +			"all_feasibility_controls_passed":true,"quality_or_owner_adoption":false,
+2026-11-30T11:03:48.4058099Z +		}))
+2026-11-30T11:03:48.4058241Z +		.unwrap()
+2026-11-30T11:03:48.4058387Z +	);
+2026-11-30T11:03:48.4058521Z  }
+2026-11-30T11:03:48.4058657Z  
+2026-11-30T11:03:48.4977695Z STORED_FORMATTED_SOURCE {"path": "qualification/renewal_fixed_b_cell_20261130/src/lib.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Same-source fixed-B Q147 policy cells. No caller matrix, solver or edit authority.\nuse anyhow::{ensure, Context, Result};\nuse envelope::{complete_graph::CompleteGraph, exact_envelope::ExactEnvelope};\npub use hepta_renewal_exact_envelope_research as envelope;\nuse serde::Serialize;\nuse sha2::{Digest, Sha256};\nuse std::collections::BTreeMap;\nuse std::time::{Duration, Instant};\n\nmod bounds;\nmod source;\nmod stored;\npub use source::derive;\npub use stored::{verify_stored, StoredFeasibleEvidence, StoredIdentity};\n// The unchanged template binds this module's separate, bounded Work ledger.\n#[path = \"../../../src/mcp/weight_semantic/fixed_dyadic.rs\"]\nmod dyadic;\npub use dyadic::Dyadic;\n\npub const PROFILE: &str = \"hepta.renewal.source-fixed-b-cell.v1\";\npub const DENOMINATOR: u64 = (1_u64 << 53) - 98;\nconst MAX_BITS: u64 = 8192;\n\n#[derive(Clone, Debug, Serialize)]\npub struct Caps {\n\tpub exact_operations: u64,\n\tpub rows: usize,\n\tpub retained_numerator_bytes: usize,\n\tpub canonical_stream_bytes: usize,\n}\nimpl Default for Caps {\n\tfn default() -> Self {\n\t\tSelf {\n\t\t\texact_operations: 50_000_000,\n\t\t\trows: 100_000,\n\t\t\tretained_numerator_bytes: 16 * 1024 * 1024,\n\t\t\tcanonical_stream_bytes: 32 * 1024 * 1024,\n\t\t}\n\t}\n}\n\n#[derive(Clone, Debug, Serialize)]\npub struct Work {\n\tcounts: BTreeMap<&'static str, u64>,\n\toperations_by_kind: BTreeMap<&'static str, u64>,\n\tmaximum_integer_bits: u64,\n\tcaps: Caps,\n\t#[serde(skip)]\n\tdeadline: Instant,\n}\nimpl Work {\n\tpub fn new(deadline: Instant) -> Self {\n\t\tSelf {\n\t\t\tcounts: BTreeMap::new(),\n\t\t\toperations_by_kind: BTreeMap::new(),\n\t\t\tmaximum_integer_bits: 0,\n\t\t\tcaps: Caps::default(),\n\t\t\tdeadline: deadline.min(Instant::now() + Duration::from_secs(60)),\n\t\t}\n\t}\n\tpub fn lower_caps(&mut self, caps: Caps) -> Result<()> {\n\t\tensure!(\n\t\t\tcaps.exact_operations <= self.caps.exact_operations\n\t\t\t\t&& caps.rows <= self.caps.rows\n\t\t\t\t&& caps.retained_numerator_bytes <= self.caps.retained_numerator_bytes\n\t\t\t\t&& caps.canonical_stream_bytes <= self.caps.canonical_stream_bytes,\n\t\t\t\"caps may only decrease\"\n\t\t);\n\t\tself.caps = caps;\n\t\tOk(())\n\t}\n\tpub fn count(&self, name: &str) -> u64 {\n\t\tself.counts.get(name).copied().unwrap_or(0)\n\t}\n\tfn check(&self) -> Result<()> {\n\t\tensure!(\n\t\t\tInstant::now() < self.deadline,\n\t\t\t\"shared policy-cell deadline\"\n\t\t);\n\t\tOk(())\n\t}\n\tfn add(&mut self, name: &'static str, amount: u64) -> Result<()> {\n\t\tlet next = self\n\t\t\t.count(name)\n\t\t\t.checked_add(amount)\n\t\t\t.context(\"work overflow\")?;\n\t\tself.counts.insert(name, next);\n\t\tlet limit = match name {\n\t\t\t\"exact_operations_attempted\" => self.caps.exact_operations,\n\t\t\t\"rows_attempted\" => self.caps.rows as u64,\n\t\t\t\"retained_numerator_bytes_upper\" => self.caps.retained_numerator_bytes as u64,\n\t\t\t\"canonical_stream_bytes_attempted\" => self.caps.canonical_stream_bytes as u64,\n\t\t\t_ => u64::MAX,\n\t\t};\n\t\tensure!(\n\t\t\tnext <= limit,\n\t\t\t\"policy-cell {name} cap; no infeasibility claim\"\n\t\t);\n\t\tself.check()\n\t}\n\tfn operation(&mut self, kind: &'static str) -> Result<()> {\n\t\t*self.operations_by_kind.entry(kind).or_default() += 1;\n\t\tself.add(\"exact_operations_attempted\", 1)\n\t}\n}\n\nfn hex(bytes: &[u8]) -> String {\n\tbytes.iter().map(|b| format!(\"{b:02x}\")).collect()\n}\nfn sha(bytes: &[u8]) -> String {\n\thex(&Sha256::digest(bytes))\n}\nfn method_sha() -> String {\n\tlet mut digest = Sha256::new();\n\tfor raw in [\n\t\tinclude_bytes!(\"lib.rs\").as_slice(),\n\t\tinclude_bytes!(\"bounds.rs\").as_slice(),\n\t\tinclude_bytes!(\"source.rs\").as_slice(),\n\t\tinclude_bytes!(\"../../../src/mcp/weight_semantic/fixed_dyadic.rs\").as_slice(),\n\t] {\n\t\tdigest.update((raw.len() as u64).to_le_bytes());\n\t\tdigest.update(raw);\n\t}\n\thex(&digest.finalize())\n}\n\n/// This quotient is generally not dyadic: D contains the odd factor 4503599627370447.\n#[derive(Clone, Debug, Serialize)]\npub struct RationalBound {\n\tnumerator: Dyadic,\n\tdenominator: u64,\n}\nimpl RationalBound {\n\tpub fn numerator(&self) -> &Dyadic {\n\t\t&self.numerator\n\t}\n\tpub fn denominator(&self) -> u64 {\n\t\tself.denominator\n\t}\n}\n\n#[derive(Clone, Debug, Serialize)]\npub struct Row {\n\tworld: usize,\n\tnode: usize,\n\twinner: u8,\n\trival: u8,\n\tstrict_tie_margin_required: bool,\n\tinner: RationalBound,\n\touter: RationalBound,\n\tinner_upper_f64_le_hex: String,\n\touter_lower_f64_le_hex: String,\n}\nimpl Row {\n\tpub fn location(&self) -> (usize, usize, u8, u8) {\n\t\t(self.world, self.node, self.winner, self.rival)\n\t}\n\tpub fn inner(&self) -> &RationalBound {\n\t\t&self.inner\n\t}\n\tpub fn outer(&self) -> &RationalBound {\n\t\t&self.outer\n\t}\n}\n\n#[derive(Clone, Debug, Serialize)]\npub struct Identity {\n\tprofile: &'static str,\n\tcheckpoint_json_sha256: String,\n\thead196_f64_le_sha256: String,\n\tmethod_source_sha256: String,\n\tprogram_sha256: String,\n\tcanonical_stream_bytes: usize,\n\tworlds: usize,\n\trows: usize,\n\tconditional_rn_gradual_error_enclosures: bool,\n\tgraph_and_envelope_bindings_verified: bool,\n\tcaller_h_scores_policy_matrix_or_proof_accepted: bool,\n\texternal_source_owner_authenticated: bool,\n\toriginal_numpy_parity_authenticated: bool,\n\tfloating_environment_attested: bool,\n\tsolver_executed: bool,\n\tfinal_stored_candidate_or_argmax_checked: bool,\n\tfull_checkpoint_materialized: bool,\n\tglobal_q147_optimum_proved: bool,\n\tmodel_write_authority_granted: bool,\n\tproduction_adoption_eligible: bool,\n}\n\nstruct World<'a> {\n\tgraph: &'a CompleteGraph,\n\tenvelope: &'a ExactEnvelope,\n}\n\n/// Only derive can construct a cell, from opaque source graph/envelope pairs.\npub struct FixedBCell<'a> {\n\tworlds: Vec<World<'a>>,\n\trows: Vec<Row>,\n\tsupports: Vec<Vec<usize>>,\n\tparent_head: Vec<f64>,\n\tradius_squared: Dyadic,\n\tradius_l1_upper: Dyadic,\n\tidentity: Identity,\n}\nimpl FixedBCell<'_> {\n\tpub fn identity(&self) -> &Identity {\n\t\t&self.identity\n\t}\n\tpub fn rows(&self) -> &[Row] {\n\t\t&self.rows\n\t}\n\tpub fn supports(&self) -> &[Vec<usize>] {\n\t\t&self.supports\n\t}\n\tpub fn radius_squared(&self) -> &Dyadic {\n\t\t&self.radius_squared\n\t}\n\tpub fn radius_l1_upper(&self) -> &Dyadic {\n\t\t&self.radius_l1_upper\n\t}\n\tpub fn parent_head_words_le(&self) -> Vec<String> {\n\t\tself.parent_head\n\t\t\t.iter()\n\t\t\t.map(|x| hex(&x.to_le_bytes()))\n\t\t\t.collect()\n\t}\n\tpub fn dense_row(&self, index: usize) -> Result<[f64; 147]> {\n\t\tlet row = self.rows.get(index).context(\"policy-cell row index\")?;\n\t\tlet node = &self.worlds[row.world].graph.nodes()[row.node];\n\t\tOk(bounds::coefficients(&node.hidden, row.winner, row.rival))\n\t}\n\tpub fn unique_optimum_on_each_canonical_support(&self) -> Vec<bool> {\n\t\tself.worlds\n\t\t\t.iter()\n\t\t\t.map(|w| w.envelope.unique_optimum_on_canonical_support())\n\t\t\t.collect()\n\t}\n}\n\n#[cfg(test)]\n#[path = \"cell_tests.rs\"]\nmod cell_tests;\n"}
+2026-11-30T11:03:48.5031607Z STORED_FORMATTED_SOURCE {"path": "qualification/renewal_fixed_b_cell_20261130/src/cell_tests.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Public source graphs and independent arithmetic boundary controls.\nuse super::*;\nuse envelope::{\n\tcomplete_graph::{generate_until, GraphParams, GRAPH_PROFILE},\n\texact_envelope::evaluate_until,\n};\nuse num_bigint::BigInt;\nuse serde_json::{json, Value};\nuse std::cmp::Ordering;\nuse std::fs::OpenOptions;\nuse std::io::Write;\n\nfn work() -> Work {\n\tWork::new(Instant::now() + Duration::from_secs(60))\n}\nfn bound(coefficient: i64, exponent: i32, work: &mut Work) -> RationalBound {\n\tRationalBound {\n\t\tnumerator: Dyadic::normalized(BigInt::from(coefficient), exponent, work).unwrap(),\n\t\tdenominator: DENOMINATOR,\n\t}\n}\n\n#[test]\nfn non_dyadic_denominator_and_directed_neighbor_bracket() {\n\tlet mut work = work();\n\tlet value = bound(1, 0, &mut work);\n\tlet lower = bounds::directed(&value, false, &mut work).unwrap();\n\tlet upper = bounds::directed(&value, true, &mut work).unwrap();\n\tassert_eq!(upper.to_bits(), lower.to_bits() + 1);\n\tlet d = Dyadic::from_f64(DENOMINATOR as f64, &mut work).unwrap();\n\tassert_eq!(\n\t\tDyadic::from_f64(lower, &mut work)\n\t\t\t.unwrap()\n\t\t\t.mul(&d, &mut work)\n\t\t\t.unwrap()\n\t\t\t.cmp(value.numerator(), &mut work)\n\t\t\t.unwrap(),\n\t\tOrdering::Less\n\t);\n\tassert_eq!(\n\t\tDyadic::from_f64(upper, &mut work)\n\t\t\t.unwrap()\n\t\t\t.mul(&d, &mut work)\n\t\t\t.unwrap()\n\t\t\t.cmp(value.numerator(), &mut work)\n\t\t\t.unwrap(),\n\t\tOrdering::Greater\n\t);\n\tassert_eq!(value.denominator(), 9_007_199_254_740_894);\n\tassert_eq!(value.numerator().coefficient_hex(), \"1\");\n}\n\n#[test]\nfn directed_subnormal_zero_sign_and_exact_zero_match_fraction_contract() {\n\tlet mut work = work();\n\tfor sign in [-1, 1] {\n\t\tlet value = bound(sign, -1074, &mut work);\n\t\tlet lower = bounds::directed(&value, false, &mut work).unwrap();\n\t\tlet upper = bounds::directed(&value, true, &mut work).unwrap();\n\t\tif sign < 0 {\n\t\t\tassert_eq!(lower.to_bits(), (-f64::from_bits(1)).to_bits());\n\t\t\tassert_eq!(upper.to_bits(), (-0_f64).to_bits());\n\t\t} else {\n\t\t\tassert_eq!(lower.to_bits(), 0);\n\t\t\tassert_eq!(upper.to_bits(), 1);\n\t\t}\n\t}\n\tfor upper in [false, true] {\n\t\tassert_eq!(\n\t\t\tbounds::directed(&bound(0, 0, &mut work), upper, &mut work)\n\t\t\t\t.unwrap()\n\t\t\t\t.to_bits(),\n\t\t\t0\n\t\t);\n\t}\n}\n\n#[test]\nfn nearest_conversion_overflow_and_one_sided_finite_extreme() {\n\tlet mut work = work();\n\tlet maximum = Dyadic::from_f64(f64::MAX, &mut work).unwrap();\n\tlet d = Dyadic::from_f64(DENOMINATOR as f64, &mut work).unwrap();\n\tlet quarter_ulp = Dyadic::normalized(BigInt::from(1), 969, &mut work).unwrap();\n\tlet numerator = maximum\n\t\t.add(&quarter_ulp, &mut work)\n\t\t.unwrap()\n\t\t.mul(&d, &mut work)\n\t\t.unwrap();\n\tlet positive = RationalBound {\n\t\tnumerator,\n\t\tdenominator: DENOMINATOR,\n\t};\n\tassert_eq!(\n\t\tbounds::directed(&positive, false, &mut work).unwrap(),\n\t\tf64::MAX\n\t);\n\tassert!(bounds::directed(&positive, true, &mut work).is_err());\n\tlet negative = RationalBound {\n\t\tnumerator: Dyadic::zero().sub(positive.numerator(), &mut work).unwrap(),\n\t\tdenominator: DENOMINATOR,\n\t};\n\tassert_eq!(\n\t\tbounds::directed(&negative, true, &mut work).unwrap(),\n\t\t-f64::MAX\n\t);\n\tassert!(bounds::directed(&negative, false, &mut work).is_err());\n\tlet half_ulp = Dyadic::normalized(BigInt::from(1), 970, &mut work).unwrap();\n\tlet threshold = RationalBound {\n\t\tnumerator: maximum\n\t\t\t.add(&half_ulp, &mut work)\n\t\t\t.unwrap()\n\t\t\t.mul(&d, &mut work)\n\t\t\t.unwrap(),\n\t\tdenominator: DENOMINATOR,\n\t};\n\tassert!(bounds::directed(&threshold, false, &mut work).is_err());\n}\n\n#[test]\nfn original_radius_is_exact_and_belief_words_are_excluded() {\n\tlet mut work = work();\n\tlet mut q = [0.; 147];\n\tq[0] = 3.;\n\tq[146] = -4.;\n\tlet (squared, l1) = bounds::radii(&q, &mut work).unwrap();\n\tassert_eq!(squared.coefficient_hex(), \"19\");\n\tassert_eq!(squared.exponent2(), -2);\n\tassert_eq!(l1.coefficient_hex(), \"7\");\n\tassert_eq!(l1.exponent2(), -1);\n\tassert!(bounds::radii(&[0.; 196], &mut work).is_err());\n}\n\n#[test]\nfn two_mutable_rows_and_higher_index_tie_margin_are_separate() {\n\tlet mut work = work();\n\tlet mut h = vec![0.; 49];\n\th[0] = -0.5;\n\th[48] = 1.;\n\tlet row = bounds::coefficients(&h, 3, 2);\n\tassert_eq!(&row[98..147], h.as_slice());\n\tassert_eq!(row[49], 0.5);\n\tassert_eq!(row[97], -1.);\n\tassert!(row[..49].iter().all(|x| *x == 0.));\n\tlet enclosure = bounds::enclosures(\n\t\t&[0.; 147],\n\t\t&h,\n\t\t[0., -0.25, 0.25],\n\t\t&Dyadic::zero(),\n\t\t&mut work,\n\t)\n\t.unwrap();\n\tlet (strict, outer) = bounds::row_bounds(&enclosure, 3, 2, &mut work).unwrap();\n\tlet (weak, _) = bounds::row_bounds(&enclosure, 2, 3, &mut work).unwrap();\n\tlet expected = Dyadic::from_f64(1e-8, &mut work)\n\t\t.unwrap()\n\t\t.mul(\n\t\t\t&Dyadic::from_f64(DENOMINATOR as f64, &mut work).unwrap(),\n\t\t\t&mut work,\n\t\t)\n\t\t.unwrap();\n\tassert_eq!(\n\t\tstrict.numerator().sub(weak.numerator(), &mut work).unwrap(),\n\t\texpected\n\t);\n\tassert_eq!(\n\t\touter.numerator().cmp(&Dyadic::zero(), &mut work).unwrap(),\n\t\tOrdering::Less\n\t);\n}\n\n#[test]\nfn uniform_error_denominator_and_finite_range_are_not_float_approximations() {\n\tlet mut work = work();\n\tlet mut h = vec![0.; 49];\n\th[48] = 1.;\n\tlet enclosure =\n\t\tbounds::enclosures(&[0.; 147], &h, [0., 0., 0.], &Dyadic::zero(), &mut work).unwrap();\n\tlet (inner, outer) = bounds::row_bounds(&enclosure, 1, 5, &mut work).unwrap();\n\tassert_eq!(inner.numerator().coefficient_hex(), \"31\");\n\tassert_eq!(inner.numerator().exponent2(), -1020);\n\tassert_eq!(outer.numerator().coefficient_hex(), \"-31\");\n\tlet mut huge = [0.; 147];\n\thuge[48] = f64::MAX;\n\tassert!(bounds::enclosures(&huge, &h, [0., 0., 0.], &Dyadic::zero(), &mut work).is_err());\n\th[0] = f64::NAN;\n\tassert!(bounds::enclosures(&[0.; 147], &h, [0., 0., 0.], &Dyadic::zero(), &mut work).is_err());\n}\n\n#[test]\nfn arithmetic_and_work_cap_refusals_retain_attempt_without_a_certificate() {\n\tlet mut tiny = work();\n\ttiny.lower_caps(Caps {\n\t\texact_operations: 0,\n\t\t..Caps::default()\n\t})\n\t.unwrap();\n\tassert!(Dyadic::from_f64(1., &mut tiny).is_err());\n\tassert_eq!(tiny.count(\"exact_operations_attempted\"), 1);\n\tassert_eq!(tiny.count(\"derive_completed\"), 0);\n\tlet mut expired = Work::new(Instant::now());\n\tassert!(Dyadic::from_f64(1., &mut expired).is_err());\n\tassert_eq!(expired.count(\"exact_operations_attempted\"), 1);\n\tlet mut normal = work();\n\tassert!(Dyadic::normalized(BigInt::from(1) << 8192_usize, 0, &mut normal).is_err());\n}\n\npub(super) fn fixture(latency: f64) -> GraphParams {\n\tlet coordinates: Vec<f64> = (1..32)\n\t\t.map(|i| -1. + i as f64 / 16.)\n\t\t.chain([-1., 1.])\n\t\t.collect();\n\tlet matrix: Vec<Vec<f64>> = (0..33)\n\t\t.map(|i| (0..33).map(|j| if i == j { 1. } else { 0. }).collect())\n\t\t.collect();\n\tlet mut hidden_bias = vec![0.; 48];\n\thidden_bias[0] = 0.5;\n\tlet weights: Vec<Vec<f64>> = [0.02, 0.03, 0.04, 0.01]\n\t\t.into_iter()\n\t\t.map(|x| {\n\t\t\tlet mut row = vec![0.; 48];\n\t\t\trow[0] = x;\n\t\t\trow\n\t\t})\n\t\t.collect();\n\tlet model = json!({\n\t\t\"schema\":\"joint-policy-v1\", \"family\":\"renewal\", \"fit\":11,\n\t\t\"public_dimensions\":43, \"head_dimensions\":[85,48,4], \"n_grid\":31,\n\t\t\"coordinates\":coordinates, \"confusion\":[[0.75,0.25],[0.25,0.75]],\n\t\t\"network\":{\"w1\":vec![vec![0.;85];48],\"b1\":hidden_bias,\"w2\":weights,\"b2\":[0.25,-0.1,0.05,0.4]},\n\t\t\"core\":{\"kind\":\"full_distribution_ctmc\",\"tables\":[{\"dt\":1.,\"drive\":0,\"matrix\":matrix}],\n\t\t\t\"generators\":null,\"raw\":null,\"physical\":null,\"optimizer_constraint\":null},\n\t\t\"nominal_raw\":null,\"parameter_count\":0,\n\t\t\"target\":\"sign(X_deadline6)>0, including early submit; learned belief is not privileged posterior\",\n\t\t\"bank_semantics\":\"no-new-observation predictive state probability at next boundary, two boundaries and deadline6; thresholds normalized(-.5,0,.5), strict>; actual scheduled future drives and durations\"\n\t});\n\tlet public = json!({\n\t\t\"schema\":\"joint-current-at-due-fixed-deadline-v1\",\"id\":format!(\"public-cell-{latency}\"),\n\t\t\"deadline\":6,\"target_tick\":6,\"initial_budget\":3,\n\t\t\"duration\":vec![1.;6],\"drive\":vec![0;6],\"reliability\":vec![0.5;6],\n\t\t\"read_price\":vec![0.;6],\"read_delay\":vec![2;6],\"latency_price\":latency,\n\t\t\"repair_price\":0.,\"failure_probability\":1.,\"prior_distance\":0.375,\n\t\t\"packets\":vec![\"unused\";6],\"packet_sha256\":vec![\"0\".repeat(64);6]\n\t});\n\tlet checkpoint_json = serde_json::to_string(&model).unwrap();\n\tlet public_json = serde_json::to_string(&public).unwrap();\n\tGraphParams {\n\t\tprofile: GRAPH_PROFILE.into(),\n\t\texpected_checkpoint_sha256: sha(checkpoint_json.as_bytes()),\n\t\texpected_public_sha256: sha(public_json.as_bytes()),\n\t\tcheckpoint_json,\n\t\tpublic_json,\n\t}\n}\n\nfn reference_case(graph: &CompleteGraph, exact: &ExactEnvelope) -> Value {\n\tlet nodes = graph.nodes();\n\tlet edges: Vec<_> = nodes\n\t\t.iter()\n\t\t.map(|node| {\n\t\t\tlet mut row = vec![Vec::<Value>::new(); 3];\n\t\t\tfor action in &node.continuations {\n\t\t\t\trow[action.action as usize - 1] = action\n\t\t\t\t\t.outcomes\n\t\t\t\t\t.iter()\n\t\t\t\t\t.map(|e| json!([e.probability, e.target, e.fee]))\n\t\t\t\t\t.collect();\n\t\t\t}\n\t\t\trow\n\t\t})\n\t\t.collect();\n\tjson!({\n\t\t\"graph\":{\"schema\":\"hepta-own-law-full-task-v1\",\"public\":{\"deadline\":6},\n\t\t\t\"states\":nodes.iter().map(|n| json!({\"tick\":n.state.tick})).collect::<Vec<_>>(),\n\t\t\t\"order\":(0..nodes.len()).collect::<Vec<_>>(),\"initial\":0,\n\t\t\t\"masks\":nodes.iter().map(|n| n.legal).collect::<Vec<_>>(),\n\t\t\t\"terminal\":nodes.iter().map(|n| [n.terminal_payoffs[0],0.,0.,0.,n.terminal_payoffs[1],n.terminal_payoffs[2]]).collect::<Vec<_>>(),\n\t\t\t\"edges\":edges},\n\t\t\"hidden\":nodes.iter().map(|n| &n.hidden).collect::<Vec<_>>(),\n\t\t\"terminal_scores\":nodes.iter().map(|n| [n.network_scores[0],n.network_scores[4],n.network_scores[5]]).collect::<Vec<_>>(),\n\t\t\"desired\":exact.nodes().iter().map(|n| n.canonical_optimal_action).collect::<Vec<_>>(),\n\t\t\"graph_identity\":graph.identity(),\"envelope_identity\":exact.identity(),\n\t\t\"graph_work\":graph.work(),\"envelope_work\":exact.work(),\n\t})\n}\n\n#[test]\nfn opaque_two_world_source_to_cell_and_original_python_reference_fixture() {\n\tlet started = Instant::now();\n\tlet deadline = started + Duration::from_secs(60);\n\tlet params = [fixture(0.125), fixture(0.)];\n\tlet graphs: Vec<_> = params\n\t\t.iter()\n\t\t.map(|p| generate_until(p, deadline).unwrap())\n\t\t.collect();\n\tlet exact: Vec<_> = graphs\n\t\t.iter()\n\t\t.map(|g| evaluate_until(g, deadline).unwrap())\n\t\t.collect();\n\tlet pairs: Vec<_> = graphs.iter().zip(&exact).collect();\n\tlet mut work = Work::new(deadline);\n\tlet cell = derive(&pairs, params[0].checkpoint_json.as_bytes(), &mut work).unwrap();\n\tassert!(!cell.rows().is_empty());\n\tassert!(cell\n\t\t.rows()\n\t\t.iter()\n\t\t.any(|r| r.winner == 5 && r.strict_tie_margin_required));\n\tassert!(cell.rows().iter().any(|r| r.winner == 1));\n\tassert!(cell.supports()[0].len() < cell.supports()[1].len());\n\tassert_eq!(cell.parent_head_words_le().len(), 196);\n\tassert!(\n\t\t!cell.identity().solver_executed && !cell.identity().external_source_owner_authenticated\n\t);\n\tassert!(\n\t\t!cell.identity().production_adoption_eligible\n\t\t\t&& !cell.identity().final_stored_candidate_or_argmax_checked\n\t);\n\tlet mut failure_work = Vec::new();\n\tfor (name, bad_pairs, raw, caps) in [\n\t\t(\n\t\t\t\"wrong-parent\",\n\t\t\tpairs.clone(),\n\t\t\tb\"{}\".as_slice(),\n\t\t\tCaps::default(),\n\t\t),\n\t\t(\n\t\t\t\"mismatched-envelope\",\n\t\t\tvec![(&graphs[0], &exact[1])],\n\t\t\tparams[0].checkpoint_json.as_bytes(),\n\t\t\tCaps::default(),\n\t\t),\n\t\t(\n\t\t\t\"duplicate-world\",\n\t\t\tvec![pairs[0], pairs[0]],\n\t\t\tparams[0].checkpoint_json.as_bytes(),\n\t\t\tCaps::default(),\n\t\t),\n\t\t(\n\t\t\t\"row-cap\",\n\t\t\tpairs.clone(),\n\t\t\tparams[0].checkpoint_json.as_bytes(),\n\t\t\tCaps {\n\t\t\t\trows: 0,\n\t\t\t\t..Caps::default()\n\t\t\t},\n\t\t),\n\t\t(\n\t\t\t\"stream-cap\",\n\t\t\tpairs.clone(),\n\t\t\tparams[0].checkpoint_json.as_bytes(),\n\t\t\tCaps {\n\t\t\t\tcanonical_stream_bytes: 1,\n\t\t\t\t..Caps::default()\n\t\t\t},\n\t\t),\n\t] {\n\t\tlet mut failed = Work::new(deadline);\n\t\tfailed.lower_caps(caps).unwrap();\n\t\tassert!(derive(&bad_pairs, raw, &mut failed).is_err(), \"{name}\");\n\t\tassert_eq!(failed.count(\"derive_completed\"), 0);\n\t\tfailure_work.push(json!({\"case\":name,\"work\":failed}));\n\t}\n\tlet reference = json!({\n\t\t\"schema\":\"hepta-public-source-fixed-b-cell-reference-v1\", \"original_checkpoints\":0,\n\t\t\"model\":serde_json::from_str::<Value>(&params[0].checkpoint_json).unwrap(),\n\t\t\"worlds\":graphs.iter().zip(&exact).map(|(g,e)| reference_case(g,e)).collect::<Vec<_>>(),\n\t\t\"rows\":cell.rows(),\"matrix\":(0..cell.rows().len()).map(|i| cell.dense_row(i).unwrap().to_vec()).collect::<Vec<_>>(),\n\t\t\"supports\":cell.supports(),\"radius_squared\":cell.radius_squared(),\"radius_l1_upper\":cell.radius_l1_upper(),\n\t\t\"identity\":cell.identity(),\"work\":work,\"refusal_work\":failure_work,\n\t\t\"hidden_forwards\":graphs.iter().map(|g| g.work().hidden_forwards).sum::<usize>(),\n\t\t\"head_forwards\":graphs.iter().map(|g| g.work().head_forwards).sum::<usize>(),\n\t\t\"graph_contexts\":graphs.len(),\"exact_envelope_contexts\":exact.len(),\n\t\t\"cell_constructor_hidden_or_head_forwards\":0,\"neural_derivatives\":0,\"optimizer_calls\":0,\n\t\t\"wall_seconds_before_fixture_encoding\":started.elapsed().as_secs_f64(),\n\t});\n\tlet encoded = serde_json::to_vec_pretty(&reference).unwrap();\n\tassert!(encoded.len() <= 4 * 1024 * 1024);\n\tif let Ok(path) = std::env::var(\"CELL_REFERENCE_OUT\") {\n\t\tlet mut file = OpenOptions::new()\n\t\t\t.write(true)\n\t\t\t.create_new(true)\n\t\t\t.open(path)\n\t\t\t.unwrap();\n\t\tfile.write_all(&encoded).unwrap();\n\t\tfile.sync_all().unwrap();\n\t}\n\tprintln!(\"CELL_PUBLIC_WORK {}\", serde_json::to_string(&json!({\n\t\t\"fixture_bytes\":encoded.len(),\"fixture_sha256\":sha(&encoded),\n\t\t\"nodes\":graphs.iter().map(|g| g.nodes().len()).collect::<Vec<_>>(),\n\t\t\"rows\":cell.rows().len(),\"support_counts\":cell.supports().iter().map(Vec::len).collect::<Vec<_>>(),\n\t\t\"work\":work,\"hidden_forwards\":reference[\"hidden_forwards\"],\"head_forwards\":reference[\"head_forwards\"],\n\t\t\"original_checkpoints\":0,\"neural_derivatives\":0,\"optimizer_calls\":0\n\t})).unwrap());\n}\n"}
+2026-11-30T11:03:48.5092497Z STORED_FORMATTED_SOURCE {"path": "qualification/renewal_fixed_b_cell_20261130/src/stored.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Verify represented final words, exact inner rows and observed canonical actions.\nuse super::{hex, sha, Dyadic, FixedBCell, Work, DENOMINATOR};\nuse anyhow::{ensure, Context, Result};\nuse num_bigint::BigInt;\nuse serde::Serialize;\nuse sha2::{Digest, Sha256};\nuse std::cmp::Ordering;\n\npub const STORED_PROFILE: &str = \"hepta.renewal.stored-fixed-b-cell-feasible.v1\";\n\n#[derive(Clone, Debug, Serialize)]\npub struct StoredIdentity {\n\tprofile: &'static str,\n\tcell_program_sha256: String,\n\tcheckpoint_json_sha256: String,\n\tparent_head196_f64_le_sha256: String,\n\tcandidate_head196_f64_le_sha256: String,\n\tchecker_source_sha256: String,\n\tobserved_support_transcript_sha256: String,\n\texact_inner_transcript_sha256: String,\n\texact_delta_squared: Dyadic,\n\texact_radius_squared: Dyadic,\n\tinner_rows_verified: usize,\n\tcanonical_support_nodes_verified: usize,\n\tfinite196_words_verified: bool,\n\tbelief49_preserved_bitwise: bool,\n\texact_represented_q147_radius_verified: bool,\n\texact_inner_cell_verified: bool,\n\tobserved_canonical_support_actions_verified: bool,\n\tconditional_rn_gradual_inner_guarantee: bool,\n\tfloating_environment_attested: bool,\n\toriginal_numpy_parity_authenticated: bool,\n\texternal_source_owner_authenticated: bool,\n\tsolver_executed: bool,\n\tfull_checkpoint_materialized: bool,\n\tglobal_q147_optimum_proved: bool,\n\tmodel_write_authority_granted: bool,\n\tproduction_adoption_eligible: bool,\n}\n\n/// No caller-deserializable proof, plan or mutation capability.\npub struct StoredFeasibleEvidence {\n\tidentity: StoredIdentity,\n\tevidence_sha256: String,\n}\nimpl StoredFeasibleEvidence {\n\tpub fn identity(&self) -> &StoredIdentity {\n\t\t&self.identity\n\t}\n\tpub fn evidence_sha256(&self) -> &str {\n\t\t&self.evidence_sha256\n\t}\n}\n\nfn checker_sha() -> String {\n\tlet mut digest = Sha256::new();\n\tdigest.update(b\"hepta.stored-fixed-b-checker.source.v1\\0\");\n\tfor raw in [\n\t\tinclude_bytes!(\"stored.rs\").as_slice(),\n\t\tinclude_bytes!(\"lib.rs\").as_slice(),\n\t\tinclude_bytes!(\"../../../src/mcp/weight_semantic/fixed_dyadic.rs\").as_slice(),\n\t] {\n\t\tdigest.update((raw.len() as u64).to_le_bytes());\n\t\tdigest.update(raw);\n\t}\n\thex(&digest.finalize())\n}\n\nfn decode(raw: &[u8], parent: &[f64], work: &mut Work) -> Result<[f64; 196]> {\n\twork.add(\"stored_decode_attempted\", 1)?;\n\tensure!(\n\t\traw.len() == 196 * 8 && parent.len() == 196,\n\t\t\"exact196 LE F64 words\"\n\t);\n\tlet mut head = [0.; 196];\n\tfor (index, (word, bytes)) in head.iter_mut().zip(raw.chunks_exact(8)).enumerate() {\n\t\twork.add(\"stored_words_checked\", 1)?;\n\t\t*word = f64::from_le_bytes(bytes.try_into()?);\n\t\tensure!(word.is_finite(), \"all final196 words must be finite\");\n\t\tensure!(\n\t\t\tindex < 147 || word.to_bits() == parent[index].to_bits(),\n\t\t\t\"original B49 word protection\"\n\t\t);\n\t}\n\tOk(head)\n}\n\nfn difference_and_ball(\n\tparent: &[f64],\n\thead: &[f64],\n\tradius: &Dyadic,\n\twork: &mut Work,\n) -> Result<(Vec<Dyadic>, Dyadic)> {\n\tensure!(parent.len() == 196 && head.len() == 196, \"bound head shape\");\n\tlet mut delta = Vec::with_capacity(147);\n\tlet mut squared = Dyadic::zero();\n\tfor (old, new) in parent[..147].iter().zip(&head[..147]) {\n\t\t// Do not round new-old in F64 before constructing the exact represented delta.\n\t\tlet value = Dyadic::from_f64(*new, work)?.sub(&Dyadic::from_f64(*old, work)?, work)?;\n\t\tsquared = squared.add(&value.mul(&value, work)?, work)?;\n\t\tdelta.push(value);\n\t}\n\tensure!(\n\t\tsquared.cmp(radius, work)? != Ordering::Greater,\n\t\t\"exact final Q147 ball exceeded\"\n\t);\n\twork.add(\"stored_radius_verified\", 1)?;\n\tOk((delta, squared))\n}\n\nfn delta_dot(action: u8, hidden: &[f64], delta: &[Dyadic], work: &mut Work) -> Result<Dyadic> {\n\tif !(1..=3).contains(&action) {\n\t\treturn Ok(Dyadic::zero());\n\t}\n\tensure!(\n\t\thidden.len() == 49 && delta.len() == 147,\n\t\t\"opaque hidden and delta shape\"\n\t);\n\tlet offset = (action as usize - 1) * 49;\n\tlet mut value = Dyadic::zero();\n\tfor (h, d) in hidden.iter().zip(&delta[offset..offset + 49]) {\n\t\tvalue = value.add(&Dyadic::from_f64(*h, work)?.mul(d, work)?, work)?;\n\t}\n\tOk(value)\n}\n\nfn exact_inner(cell: &FixedBCell<'_>, delta: &[Dyadic], work: &mut Work) -> Result<String> {\n\tlet denominator = Dyadic::normalized(BigInt::from(DENOMINATOR), 0, work)?;\n\tlet mut digest = Sha256::new();\n\tlet domain = b\"hepta.stored-fixed-b-inner.v1\\0\";\n\twork.add(\"canonical_stream_bytes_attempted\", domain.len() as u64)?;\n\tdigest.update(domain);\n\tfor row in &cell.rows {\n\t\twork.add(\"stored_inner_rows_attempted\", 1)?;\n\t\tensure!(\n\t\t\trow.inner.denominator == DENOMINATOR,\n\t\t\t\"exact non-dyadic inner denominator\"\n\t\t);\n\t\tlet h = &cell.worlds[row.world].graph.nodes()[row.node].hidden;\n\t\tlet left = delta_dot(row.winner, h, delta, work)?\n\t\t\t.sub(&delta_dot(row.rival, h, delta, work)?, work)?\n\t\t\t.mul(&denominator, work)?;\n\t\tlet slack = left.sub(&row.inner.numerator, work)?;\n\t\tensure!(\n\t\t\tslack.cmp(&Dyadic::zero(), work)? != Ordering::Less,\n\t\t\t\"stored candidate fails exact inner row\"\n\t\t);\n\t\tlet encoded = serde_json::to_vec(&(row.world, row.node, row.winner, row.rival, &slack))?;\n\t\twork.add(\"canonical_stream_bytes_attempted\", 8 + encoded.len() as u64)?;\n\t\tdigest.update((encoded.len() as u64).to_le_bytes());\n\t\tdigest.update(&encoded);\n\t\twork.add(\"stored_inner_rows_verified\", 1)?;\n\t}\n\tOk(hex(&digest.finalize()))\n}\n\nfn add_f64(left: f64, right: f64, work: &mut Work) -> Result<f64> {\n\twork.add(\"candidate_f64_additions_attempted\", 1)?;\n\tlet value = left + right;\n\tensure!(value.is_finite(), \"finite candidate pairwise addition\");\n\twork.add(\"candidate_f64_additions_completed\", 1)?;\n\tOk(value)\n}\n\n// Same fixed49 NumPy tree used by the bound native graph: 48 bulk terms, bias tail,\n// then the reduction's +0. Multiplications are separate, never mul_add.\nfn pairwise_q49(row: &[f64], hidden: &[f64], work: &mut Work) -> Result<f64> {\n\tensure!(row.len() == 49 && hidden.len() == 49, \"known49 readout\");\n\tlet mut products = [0.; 49];\n\tfor ((product, weight), h) in products.iter_mut().zip(row).zip(hidden) {\n\t\twork.add(\"candidate_f64_products_attempted\", 1)?;\n\t\t*product = std::hint::black_box(*weight * *h);\n\t\tensure!(product.is_finite(), \"finite candidate product\");\n\t\twork.add(\"candidate_f64_products_completed\", 1)?;\n\t}\n\tlet mut lanes = [0.; 8];\n\tlanes.copy_from_slice(&products[..8]);\n\tfor chunk in products[8..48].chunks_exact(8) {\n\t\tfor (lane, value) in lanes.iter_mut().zip(chunk) {\n\t\t\t*lane = add_f64(*lane, *value, work)?;\n\t\t}\n\t}\n\tlet a = add_f64(lanes[0], lanes[1], work)?;\n\tlet b = add_f64(lanes[2], lanes[3], work)?;\n\tlet c = add_f64(lanes[4], lanes[5], work)?;\n\tlet d = add_f64(lanes[6], lanes[7], work)?;\n\tlet left = add_f64(a, b, work)?;\n\tlet right = add_f64(c, d, work)?;\n\tlet sum = add_f64(left, right, work)?;\n\tlet tail = add_f64(sum, products[48], work)?;\n\tadd_f64(tail, 0., work)\n}\n\nfn argmax(scores: &[f64; 6], legal: &[bool; 6]) -> Result<u8> {\n\tensure!(\n\t\tscores.iter().all(|x| x.is_finite()),\n\t\t\"finite observed six scores\"\n\t);\n\tlet mut winner: Option<usize> = None;\n\tfor (index, value) in scores.iter().enumerate() {\n\t\tif legal[index] && winner.is_none_or(|old| *value > scores[old]) {\n\t\t\twinner = Some(index);\n\t\t}\n\t}\n\tOk(winner.context(\"nonempty legal actions\")? as u8)\n}\n\nfn observed_support(\n\tcell: &FixedBCell<'_>,\n\thead: &[f64; 196],\n\twork: &mut Work,\n) -> Result<(String, usize)> {\n\tlet mut digest = Sha256::new();\n\tlet domain = b\"hepta.stored-fixed-b-observed-support.v1\\0\";\n\twork.add(\"canonical_stream_bytes_attempted\", domain.len() as u64)?;\n\tdigest.update(domain);\n\tlet mut count = 0;\n\tfor (world, support) in cell.supports.iter().enumerate() {\n\t\tfor index in support {\n\t\t\twork.add(\"candidate_q_readout_contexts_attempted\", 1)?;\n\t\t\tlet node = &cell.worlds[world].graph.nodes()[*index];\n\t\t\tlet mut scores = node.network_scores;\n\t\t\tfor (row, score) in head[..147].chunks_exact(49).zip(&mut scores[1..4]) {\n\t\t\t\t*score = pairwise_q49(row, &node.hidden, work)?;\n\t\t\t}\n\t\t\twork.add(\"candidate_q_readout_contexts_completed\", 1)?;\n\t\t\tlet winner = argmax(&scores, &node.legal)?;\n\t\t\tensure!(\n\t\t\t\twinner == cell.worlds[world].envelope.nodes()[*index].canonical_optimal_action,\n\t\t\t\t\"stored candidate observed action differs from canonical UB support\"\n\t\t\t);\n\t\t\twork.add(\"canonical_stream_bytes_attempted\", 8 + 8 + 48 + 6 + 1)?;\n\t\t\tdigest.update((world as u64).to_le_bytes());\n\t\t\tdigest.update((*index as u64).to_le_bytes());\n\t\t\tfor score in scores {\n\t\t\t\tdigest.update(score.to_le_bytes());\n\t\t\t}\n\t\t\tfor legal in node.legal {\n\t\t\t\tdigest.update([u8::from(legal)]);\n\t\t\t}\n\t\t\tdigest.update([winner]);\n\t\t\tcount += 1;\n\t\t\twork.add(\"stored_observed_support_nodes_verified\", 1)?;\n\t\t}\n\t}\n\tOk((hex(&digest.finalize()), count))\n}\n\npub fn verify_stored(\n\tcell: &FixedBCell<'_>,\n\thead196_f64_le: &[u8],\n\twork: &mut Work,\n) -> Result<StoredFeasibleEvidence> {\n\twork.add(\"stored_verification_attempted\", 1)?;\n\tlet head = decode(head196_f64_le, &cell.parent_head, work)?;\n\tlet (delta, squared) =\n\t\tdifference_and_ball(&cell.parent_head, &head, &cell.radius_squared, work)?;\n\tlet inner_sha = exact_inner(cell, &delta, work)?;\n\tlet (observed_sha, support_nodes) = observed_support(cell, &head, work)?;\n\tlet identity = StoredIdentity {\n\t\tprofile: STORED_PROFILE,\n\t\tcell_program_sha256: cell.identity.program_sha256.clone(),\n\t\tcheckpoint_json_sha256: cell.identity.checkpoint_json_sha256.clone(),\n\t\tparent_head196_f64_le_sha256: cell.identity.head196_f64_le_sha256.clone(),\n\t\tcandidate_head196_f64_le_sha256: sha(head196_f64_le),\n\t\tchecker_source_sha256: checker_sha(),\n\t\tobserved_support_transcript_sha256: observed_sha,\n\t\texact_inner_transcript_sha256: inner_sha,\n\t\texact_delta_squared: squared,\n\t\texact_radius_squared: cell.radius_squared.clone(),\n\t\tinner_rows_verified: cell.rows.len(),\n\t\tcanonical_support_nodes_verified: support_nodes,\n\t\tfinite196_words_verified: true,\n\t\tbelief49_preserved_bitwise: true,\n\t\texact_represented_q147_radius_verified: true,\n\t\texact_inner_cell_verified: true,\n\t\tobserved_canonical_support_actions_verified: true,\n\t\tconditional_rn_gradual_inner_guarantee: true,\n\t\tfloating_environment_attested: false,\n\t\toriginal_numpy_parity_authenticated: false,\n\t\texternal_source_owner_authenticated: false,\n\t\tsolver_executed: false,\n\t\tfull_checkpoint_materialized: false,\n\t\tglobal_q147_optimum_proved: false,\n\t\tmodel_write_authority_granted: false,\n\t\tproduction_adoption_eligible: false,\n\t};\n\tlet encoded = serde_json::to_vec(&identity)?;\n\tensure!(encoded.len() <= 64 * 1024, \"stored evidence byte cap\");\n\twork.add(\"canonical_stream_bytes_attempted\", encoded.len() as u64)?;\n\twork.add(\"stored_verification_completed\", 1)?;\n\tOk(StoredFeasibleEvidence {\n\t\tidentity,\n\t\tevidence_sha256: sha(&encoded),\n\t})\n}\n\n#[cfg(test)]\n#[path = \"stored_tests.rs\"]\nmod tests;\n"}
+2026-11-30T11:03:48.5142333Z STORED_FORMATTED_SOURCE {"path": "qualification/renewal_fixed_b_cell_20261130/src/stored_tests.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Represented-word and real public source-graph feasibility controls.\nuse super::*;\nuse crate::envelope::{complete_graph::generate_until, exact_envelope::evaluate_until};\nuse crate::{bounds, derive, Caps};\nuse serde_json::json;\nuse std::fs::OpenOptions;\nuse std::io::Write;\nuse std::time::{Duration, Instant};\n\nfn work() -> Work {\n\tWork::new(Instant::now() + Duration::from_secs(60))\n}\nfn bytes(head: &[f64]) -> Vec<u8> {\n\thead.iter().flat_map(|x| x.to_le_bytes()).collect()\n}\n\n#[test]\nfn stored_delta_keeps_difference_lost_by_f64_subtraction() {\n\tlet mut work = work();\n\tlet old = Dyadic::from_f64(1., &mut work).unwrap();\n\tlet new = Dyadic::from_f64(2_f64.powi(-54), &mut work).unwrap();\n\tlet exact = new.sub(&old, &mut work).unwrap();\n\tlet rounded = Dyadic::from_f64(2_f64.powi(-54) - 1., &mut work).unwrap();\n\tassert_ne!(exact, rounded);\n\tassert_eq!(exact.sub(&rounded, &mut work).unwrap(), new);\n\tassert_eq!(rounded, Dyadic::from_f64(-1., &mut work).unwrap());\n}\n\n#[test]\nfn complete196_finiteness_shape_and_belief_zero_words_are_hard_gates() {\n\tlet mut work = work();\n\tlet parent = [0.; 196];\n\tlet mut candidate = parent;\n\tassert!(decode(&bytes(&candidate), &parent, &mut work).is_ok());\n\tfor raw in [bytes(&parent[..147]), [bytes(&parent), vec![0]].concat()] {\n\t\tassert!(decode(&raw, &parent, &mut work).is_err());\n\t}\n\tfor index in [0, 146, 147, 195] {\n\t\tfor value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {\n\t\t\tcandidate = parent;\n\t\t\tcandidate[index] = value;\n\t\t\tassert!(decode(&bytes(&candidate), &parent, &mut work).is_err());\n\t\t}\n\t}\n\tcandidate = parent;\n\tcandidate[148] = -0.;\n\tassert!(decode(&bytes(&candidate), &parent, &mut work).is_err());\n\tcandidate = parent;\n\tcandidate[0] = -0.;\n\tassert!(decode(&bytes(&candidate), &parent, &mut work).is_ok());\n\tassert_ne!(sha(&bytes(&candidate)), sha(&bytes(&parent)));\n}\n\n#[test]\nfn represented_ball_accepts_exact_boundary_rejects_next_word() {\n\tlet mut work = work();\n\tlet mut parent = [0.; 196];\n\tparent[0] = 2.;\n\tlet radius = bounds::radii(&parent[..147], &mut work).unwrap().0;\n\tassert_eq!(radius, Dyadic::from_f64(1., &mut work).unwrap());\n\tlet mut candidate = parent;\n\tcandidate[0] = 3.;\n\tlet (_, squared) = difference_and_ball(&parent, &candidate, &radius, &mut work).unwrap();\n\tassert_eq!(squared, radius);\n\tcandidate[0] = f64::from_bits(3_f64.to_bits() + 1);\n\tassert!(difference_and_ball(&parent, &candidate, &radius, &mut work).is_err());\n}\n\n#[test]\nfn pairwise49_has_original_tree_separate_products_and_positive_zero_reduction() {\n\tlet mut work = work();\n\tlet mut row = [2_f64.powi(-54); 49];\n\trow[0] = 1.;\n\tlet actual = pairwise_q49(&row, &[1.; 49], &mut work).unwrap();\n\tassert_eq!(actual.to_bits(), 1_f64.to_bits() + 11);\n\tassert_eq!(row.iter().fold(0., |sum, value| sum + value), 1.);\n\tassert_eq!(work.count(\"candidate_f64_products_completed\"), 49);\n\tassert_eq!(work.count(\"candidate_f64_additions_completed\"), 49);\n\tassert_eq!(\n\t\tpairwise_q49(&[-0.; 49], &[1.; 49], &mut work)\n\t\t\t.unwrap()\n\t\t\t.to_bits(),\n\t\t0\n\t);\n\tlet mut row = [0.; 49];\n\trow[0] = 1. + 2_f64.powi(-27);\n\trow[1] = -1.;\n\tlet mut hidden = [1.; 49];\n\thidden[0] = 1. - 2_f64.powi(-27);\n\tassert_eq!(pairwise_q49(&row, &hidden, &mut work).unwrap(), 0.);\n\tassert_ne!(row[0].mul_add(hidden[0], -1.), 0.);\n}\n\n#[test]\nfn observed_argmax_uses_legal_mask_first_index_and_fixed_terminal_scores() {\n\tassert_eq!(\n\t\targmax(&[0., 1., 1., -1., -0.5, 0.5], &[true; 6]).unwrap(),\n\t\t1\n\t);\n\tassert_eq!(\n\t\targmax(\n\t\t\t&[0., 1., 1., -1., -0.5, 0.5],\n\t\t\t&[true, false, true, true, true, true]\n\t\t)\n\t\t.unwrap(),\n\t\t2\n\t);\n\tassert_eq!(argmax(&[-0., 0., 0., 0., -0., 0.], &[true; 6]).unwrap(), 0);\n\tassert!(argmax(&[0.; 6], &[false; 6]).is_err());\n\tassert!(argmax(&[0., 0., 0., 0., f64::NAN, 0.], &[true; 6]).is_err());\n}\n\n#[test]\nfn opaque_source_to_stored_candidate_checks_exact_rows_actual_actions_and_failure_prefix() {\n\tlet deadline = Instant::now() + Duration::from_secs(60);\n\tlet params = crate::cell_tests::fixture(0.125);\n\tlet graph = generate_until(&params, deadline).unwrap();\n\tlet exact = evaluate_until(&graph, deadline).unwrap();\n\tlet mut derive_work = Work::new(deadline);\n\tlet cell = derive(\n\t\t&[(&graph, &exact)],\n\t\tparams.checkpoint_json.as_bytes(),\n\t\t&mut derive_work,\n\t)\n\t.unwrap();\n\tassert_eq!(cell.supports, vec![vec![0]]);\n\tassert_eq!(exact.nodes()[0].canonical_optimal_action, 5);\n\tlet mut head: [f64; 196] = cell.parent_head.clone().try_into().unwrap();\n\thead[48] = 0.125;\n\tlet raw = bytes(&head);\n\tlet mut accepted_work = Work::new(deadline);\n\tlet accepted = verify_stored(&cell, &raw, &mut accepted_work).unwrap();\n\tlet identity = serde_json::to_value(accepted.identity()).unwrap();\n\tassert_eq!(identity[\"candidate_head196_f64_le_sha256\"], sha(&raw));\n\tassert_eq!(identity[\"inner_rows_verified\"], cell.rows.len());\n\tassert_eq!(identity[\"canonical_support_nodes_verified\"], 1);\n\tassert_eq!(identity[\"model_write_authority_granted\"], false);\n\tassert_eq!(identity[\"global_q147_optimum_proved\"], false);\n\tassert_eq!(identity[\"external_source_owner_authenticated\"], false);\n\tassert_eq!(identity[\"original_numpy_parity_authenticated\"], false);\n\tassert_eq!(accepted_work.count(\"stored_verification_completed\"), 1);\n\tassert_eq!(\n\t\taccepted_work.count(\"candidate_q_readout_contexts_completed\"),\n\t\t1\n\t);\n\tassert_eq!(accepted_work.count(\"candidate_f64_products_completed\"), 147);\n\tassert_eq!(\n\t\taccepted_work.count(\"candidate_f64_additions_completed\"),\n\t\t147\n\t);\n\tlet mut failures = Vec::new();\n\tlet mut failed = Work::new(deadline);\n\tassert!(verify_stored(&cell, &bytes(&cell.parent_head), &mut failed).is_err());\n\tassert_eq!(failed.count(\"stored_verification_completed\"), 0);\n\tassert_eq!(failed.count(\"candidate_q_readout_contexts_attempted\"), 0);\n\tfailures.push(json!({\"case\":\"parent-fails-inner\", \"work\":failed}));\n\tlet mut failed = Work::new(deadline);\n\tlet parent: [f64; 196] = cell.parent_head.clone().try_into().unwrap();\n\tassert!(observed_support(&cell, &parent, &mut failed).is_err());\n\tassert_eq!(failed.count(\"candidate_q_readout_contexts_completed\"), 1);\n\tfailures.push(json!({\"case\":\"parent-action-mismatch-independent-component\", \"work\":failed}));\n\tlet mut failed = Work::new(deadline);\n\tfailed\n\t\t.lower_caps(Caps {\n\t\t\texact_operations: 0,\n\t\t\t..Caps::default()\n\t\t})\n\t\t.unwrap();\n\tassert!(verify_stored(&cell, &raw, &mut failed).is_err());\n\tassert_eq!(failed.count(\"exact_operations_attempted\"), 1);\n\tassert_eq!(failed.count(\"stored_verification_completed\"), 0);\n\tfailures.push(json!({\"case\":\"exact-work-cap\", \"work\":failed}));\n\tlet mut failed = Work::new(Instant::now());\n\tassert!(verify_stored(&cell, &raw, &mut failed).is_err());\n\tassert_eq!(failed.count(\"stored_verification_attempted\"), 1);\n\tassert_eq!(failed.count(\"stored_verification_completed\"), 0);\n\tfailures.push(json!({\"case\":\"expired-before-decode\", \"work\":failed}));\n\tlet mut failed = Work::new(deadline);\n\tlet consumed = accepted_work.count(\"canonical_stream_bytes_attempted\") as usize;\n\tfailed\n\t\t.lower_caps(Caps {\n\t\t\tcanonical_stream_bytes: consumed - 1,\n\t\t\t..Caps::default()\n\t\t})\n\t\t.unwrap();\n\tassert!(verify_stored(&cell, &raw, &mut failed).is_err());\n\tassert_eq!(failed.count(\"candidate_q_readout_contexts_completed\"), 1);\n\tassert_eq!(failed.count(\"stored_verification_completed\"), 0);\n\tfailures.push(json!({\"case\":\"final-evidence-cap-retains-completed-forward\", \"work\":failed}));\n\tlet record = json!({\n\t\t\"schema\":\"hepta.public-stored-fixed-b-control.v1\", \"identity\":identity,\n\t\t\"evidence_sha256\":accepted.evidence_sha256(), \"cell_identity\":cell.identity(),\n\t\t\"graph_identity\":graph.identity(), \"envelope_identity\":exact.identity(),\n\t\t\"graph_work\":graph.work(), \"envelope_work\":exact.work(),\n\t\t\"derive_work\":derive_work, \"accepted_work\":accepted_work, \"failed_work\":failures,\n\t\t\"hidden_forwards\":graph.work().hidden_forwards,\"original_head_forwards\":graph.work().head_forwards,\n\t\t\"candidate_three_q_readout_contexts\":3, \"candidate_belief_forwards\":0,\n\t\t\"graph_contexts\":1,\"exact_envelope_contexts\":1,\"original_checkpoints\":0,\n\t\t\"neural_derivatives\":0,\"optimizer_calls\":0,\"model_file_writes\":0,\n\t});\n\tlet encoded = serde_json::to_vec_pretty(&record).unwrap();\n\tassert!(encoded.len() <= 64 * 1024);\n\tif let Ok(path) = std::env::var(\"STORED_CONTROL_OUT\") {\n\t\tlet mut file = OpenOptions::new()\n\t\t\t.write(true)\n\t\t\t.create_new(true)\n\t\t\t.open(path)\n\t\t\t.unwrap();\n\t\tfile.write_all(&encoded).unwrap();\n\t\tfile.sync_all().unwrap();\n\t}\n\tprintln!(\n\t\t\"STORED_PUBLIC_CONTROL {}\",\n\t\tserde_json::to_string(&json!({\n\t\t\t\"bytes\":encoded.len(),\"sha256\":sha(&encoded),\"nodes\":graph.nodes().len(),\n\t\t\t\"rows\":cell.rows.len(),\"original_checkpoints\":0,\"hidden_forwards\":graph.work().hidden_forwards,\n\t\t\t\"original_head_forwards\":graph.work().head_forwards,\"candidate_three_q_readout_contexts\":3,\n\t\t\t\"all_feasibility_controls_passed\":true,\"quality_or_owner_adoption\":false,\n\t\t}))\n\t\t.unwrap()\n\t);\n}\n"}
+2026-11-30T11:03:48.5174049Z ##[error]Process completed with exit code 1.
+2026-11-30T11:03:48.5261805Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T11:03:48.5262132Z with:
+2026-11-30T11:03:48.5262368Z   name: stored-fixed-b-61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:48.5262681Z   path: /home/runner/work/_temp/stored-fixed-b
+2026-11-30T11:03:48.5262930Z   if-no-files-found: warn
+2026-11-30T11:03:48.5263121Z   retention-days: 7
+2026-11-30T11:03:48.5263289Z   compression-level: 6
+2026-11-30T11:03:48.5263459Z   overwrite: false
+2026-11-30T11:03:48.5263627Z   include-hidden-files: false
+2026-11-30T11:03:48.5263814Z env:
+2026-11-30T11:03:48.5263999Z   CORE: qualification/renewal_fixed_b_cell_20261130
+2026-11-30T11:03:48.5264237Z   CARGO_INCREMENTAL: 0
+2026-11-30T11:03:48.5264404Z   CARGO_BUILD_JOBS: 1
+2026-11-30T11:03:48.5264621Z   EXPECTED_SOURCE: 61020d9f7d89b41ca19ab3ed2a571ed7e25a0e48
+2026-11-30T11:03:48.5264865Z ##[endgroup]
+2026-11-30T11:03:48.6639338Z (node:2318) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T11:03:48.6640223Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T11:03:48.6665080Z ##[warning]No files were found with the provided path: /home/runner/work/_temp/stored-fixed-b. No artifacts will be uploaded.
+2026-11-30T11:03:48.6853963Z Post job cleanup.
+2026-11-30T11:03:48.7657966Z [command]/usr/bin/git version
+2026-11-30T11:03:48.7696469Z git version 2.56.1
+2026-11-30T11:03:48.7727674Z Temporarily overriding HOME='/home/runner/work/_temp/7f106909-fe83-4efe-9f63-43862d60895e' before making global git config changes
+2026-11-30T11:03:48.7728745Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T11:03:48.7732352Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T11:03:48.7762194Z Removing SSH command configuration
+2026-11-30T11:03:48.7767478Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T11:03:48.7799213Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T11:03:48.8042769Z Removing HTTP extra header
+2026-11-30T11:03:48.8047864Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T11:03:48.8111794Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T11:03:48.8374648Z Removing includeIf entries pointing to credentials config files
+2026-11-30T11:03:48.8381715Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T11:03:48.8449722Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T11:03:48.8856504Z Cleaning up orphan processes
+2026-11-30T11:03:48.9162452Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

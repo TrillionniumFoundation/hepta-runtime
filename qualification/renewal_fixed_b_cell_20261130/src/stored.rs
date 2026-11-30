@@ -83,18 +83,29 @@ fn checker_sha() -> String {
 
 fn decode(raw: &[u8], parent: &[f64], work: &mut Work) -> Result<[f64; 196]> {
 	work.add("stored_decode_attempted", 1)?;
-	ensure!(raw.len() == 196 * 8 && parent.len() == 196, "exact196 LE F64 words");
+	ensure!(
+		raw.len() == 196 * 8 && parent.len() == 196,
+		"exact196 LE F64 words"
+	);
 	let mut head = [0.; 196];
 	for (index, (word, bytes)) in head.iter_mut().zip(raw.chunks_exact(8)).enumerate() {
 		work.add("stored_words_checked", 1)?;
 		*word = f64::from_le_bytes(bytes.try_into()?);
 		ensure!(word.is_finite(), "all final196 words must be finite");
-		ensure!(index < 147 || word.to_bits() == parent[index].to_bits(), "original B49 word protection");
+		ensure!(
+			index < 147 || word.to_bits() == parent[index].to_bits(),
+			"original B49 word protection"
+		);
 	}
 	Ok(head)
 }
 
-fn difference_and_ball(parent: &[f64], head: &[f64], radius: &Dyadic, work: &mut Work) -> Result<(Vec<Dyadic>, Dyadic)> {
+fn difference_and_ball(
+	parent: &[f64],
+	head: &[f64],
+	radius: &Dyadic,
+	work: &mut Work,
+) -> Result<(Vec<Dyadic>, Dyadic)> {
 	ensure!(parent.len() == 196 && head.len() == 196, "bound head shape");
 	let mut delta = Vec::with_capacity(147);
 	let mut squared = Dyadic::zero();
@@ -104,7 +115,10 @@ fn difference_and_ball(parent: &[f64], head: &[f64], radius: &Dyadic, work: &mut
 		squared = squared.add(&value.mul(&value, work)?, work)?;
 		delta.push(value);
 	}
-	ensure!(squared.cmp(radius, work)? != Ordering::Greater, "exact final Q147 ball exceeded");
+	ensure!(
+		squared.cmp(radius, work)? != Ordering::Greater,
+		"exact final Q147 ball exceeded"
+	);
 	work.add("stored_radius_verified", 1)?;
 	Ok((delta, squared))
 }
@@ -113,7 +127,10 @@ fn delta_dot(action: u8, hidden: &[f64], delta: &[Dyadic], work: &mut Work) -> R
 	if !(1..=3).contains(&action) {
 		return Ok(Dyadic::zero());
 	}
-	ensure!(hidden.len() == 49 && delta.len() == 147, "opaque hidden and delta shape");
+	ensure!(
+		hidden.len() == 49 && delta.len() == 147,
+		"opaque hidden and delta shape"
+	);
 	let offset = (action as usize - 1) * 49;
 	let mut value = Dyadic::zero();
 	for (h, d) in hidden.iter().zip(&delta[offset..offset + 49]) {
@@ -130,13 +147,19 @@ fn exact_inner(cell: &FixedBCell<'_>, delta: &[Dyadic], work: &mut Work) -> Resu
 	digest.update(domain);
 	for row in &cell.rows {
 		work.add("stored_inner_rows_attempted", 1)?;
-		ensure!(row.inner.denominator == DENOMINATOR, "exact non-dyadic inner denominator");
+		ensure!(
+			row.inner.denominator == DENOMINATOR,
+			"exact non-dyadic inner denominator"
+		);
 		let h = &cell.worlds[row.world].graph.nodes()[row.node].hidden;
 		let left = delta_dot(row.winner, h, delta, work)?
 			.sub(&delta_dot(row.rival, h, delta, work)?, work)?
 			.mul(&denominator, work)?;
 		let slack = left.sub(&row.inner.numerator, work)?;
-		ensure!(slack.cmp(&Dyadic::zero(), work)? != Ordering::Less, "stored candidate fails exact inner row");
+		ensure!(
+			slack.cmp(&Dyadic::zero(), work)? != Ordering::Less,
+			"stored candidate fails exact inner row"
+		);
 		let encoded = serde_json::to_vec(&(row.world, row.node, row.winner, row.rival, &slack))?;
 		work.add("canonical_stream_bytes_attempted", 8 + encoded.len() as u64)?;
 		digest.update((encoded.len() as u64).to_le_bytes());
@@ -184,7 +207,10 @@ fn pairwise_q49(row: &[f64], hidden: &[f64], work: &mut Work) -> Result<f64> {
 }
 
 fn argmax(scores: &[f64; 6], legal: &[bool; 6]) -> Result<u8> {
-	ensure!(scores.iter().all(|x| x.is_finite()), "finite observed six scores");
+	ensure!(
+		scores.iter().all(|x| x.is_finite()),
+		"finite observed six scores"
+	);
 	let mut winner: Option<usize> = None;
 	for (index, value) in scores.iter().enumerate() {
 		if legal[index] && winner.is_none_or(|old| *value > scores[old]) {
@@ -194,7 +220,11 @@ fn argmax(scores: &[f64; 6], legal: &[bool; 6]) -> Result<u8> {
 	Ok(winner.context("nonempty legal actions")? as u8)
 }
 
-fn observed_support(cell: &FixedBCell<'_>, head: &[f64; 196], work: &mut Work) -> Result<(String, usize)> {
+fn observed_support(
+	cell: &FixedBCell<'_>,
+	head: &[f64; 196],
+	work: &mut Work,
+) -> Result<(String, usize)> {
 	let mut digest = Sha256::new();
 	let domain = b"hepta.stored-fixed-b-observed-support.v1\0";
 	work.add("canonical_stream_bytes_attempted", domain.len() as u64)?;
@@ -210,12 +240,19 @@ fn observed_support(cell: &FixedBCell<'_>, head: &[f64; 196], work: &mut Work) -
 			}
 			work.add("candidate_q_readout_contexts_completed", 1)?;
 			let winner = argmax(&scores, &node.legal)?;
-			ensure!(winner == cell.worlds[world].envelope.nodes()[*index].canonical_optimal_action, "stored candidate observed action differs from canonical UB support");
+			ensure!(
+				winner == cell.worlds[world].envelope.nodes()[*index].canonical_optimal_action,
+				"stored candidate observed action differs from canonical UB support"
+			);
 			work.add("canonical_stream_bytes_attempted", 8 + 8 + 48 + 6 + 1)?;
 			digest.update((world as u64).to_le_bytes());
 			digest.update((*index as u64).to_le_bytes());
-			for score in scores { digest.update(score.to_le_bytes()); }
-			for legal in node.legal { digest.update([u8::from(legal)]); }
+			for score in scores {
+				digest.update(score.to_le_bytes());
+			}
+			for legal in node.legal {
+				digest.update([u8::from(legal)]);
+			}
 			digest.update([winner]);
 			count += 1;
 			work.add("stored_observed_support_nodes_verified", 1)?;
@@ -224,10 +261,15 @@ fn observed_support(cell: &FixedBCell<'_>, head: &[f64; 196], work: &mut Work) -
 	Ok((hex(&digest.finalize()), count))
 }
 
-pub fn verify_stored(cell: &FixedBCell<'_>, head196_f64_le: &[u8], work: &mut Work) -> Result<StoredFeasibleEvidence> {
+pub fn verify_stored(
+	cell: &FixedBCell<'_>,
+	head196_f64_le: &[u8],
+	work: &mut Work,
+) -> Result<StoredFeasibleEvidence> {
 	work.add("stored_verification_attempted", 1)?;
 	let head = decode(head196_f64_le, &cell.parent_head, work)?;
-	let (delta, squared) = difference_and_ball(&cell.parent_head, &head, &cell.radius_squared, work)?;
+	let (delta, squared) =
+		difference_and_ball(&cell.parent_head, &head, &cell.radius_squared, work)?;
 	let inner_sha = exact_inner(cell, &delta, work)?;
 	let (observed_sha, support_nodes) = observed_support(cell, &head, work)?;
 	let identity = StoredIdentity {
@@ -262,7 +304,10 @@ pub fn verify_stored(cell: &FixedBCell<'_>, head196_f64_le: &[u8], work: &mut Wo
 	ensure!(encoded.len() <= 64 * 1024, "stored evidence byte cap");
 	work.add("canonical_stream_bytes_attempted", encoded.len() as u64)?;
 	work.add("stored_verification_completed", 1)?;
-	Ok(StoredFeasibleEvidence { identity, evidence_sha256: sha(&encoded) })
+	Ok(StoredFeasibleEvidence {
+		identity,
+		evidence_sha256: sha(&encoded),
+	})
 }
 
 #[cfg(test)]
