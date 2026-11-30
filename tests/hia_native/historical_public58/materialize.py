@@ -424,4 +424,118 @@ def materializer_with_original_recipes():
 verify_materialized=verify_materialized_with_batches
 main=materializer_with_original_recipes
 
+
+# CI routing has a separate, exact inverse. Preserve every earlier reader and
+# source profile; only an owned copy receives the three historical workflows.
+original_workflow_materializer=main
+WORKFLOW_ROUTING_SHA256="d8a854003dbb2b2a8909907c00304d5ac1eb71cc2cc2955286230a592b8b51b1"
+
+def load_workflow_routing(root):
+    import types
+    path=PREFIX/"workflow_routing.py"
+    raw=read(root,path)
+    if SHA(raw)!=WORKFLOW_ROUTING_SHA256:
+        raise ValueError("workflow routing implementation changed")
+    module=types.ModuleType("historical_workflow_routing")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module
+
+def materializer_with_workflow_routing():
+    import subprocess,tempfile
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--check-only",action="store_true")
+    args=parser.parse_args()
+    source=args.source.resolve(strict=True)
+    if SHA(read(source,"native/runtime_mcp_sources.json"))!="92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f":
+        return original_workflow_materializer()
+    routing=load_workflow_routing(source)
+    if not routing.needs_projection(source):
+        return original_workflow_materializer()
+
+    def run(staged):
+        routing.project(source,staged)
+        command=[sys.executable,"-I","-B",str(staged/PREFIX/"materialize.py"),"--source",str(staged)]
+        command += ["--check-only"] if args.check_only else ["--output",str(args.output.absolute())]
+        completed=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        (staged/"materializer.stdout").write_bytes(completed.stdout)
+        (staged/"materializer.stderr").write_bytes(completed.stderr)
+        if completed.returncode:
+            raise ValueError("original source materializer failed (exit "+str(completed.returncode)+"): "+completed.stderr.decode(errors="replace"))
+        proof=routing.verify(source,staged)
+        result=json.loads(completed.stdout)
+        result["workflow_source_projection"]=proof
+        print(json.dumps(result,sort_keys=True))
+
+    if args.check_only:
+        with tempfile.TemporaryDirectory(prefix="hia-workflow-source-") as temporary:
+            run(Path(temporary)/"source")
+    else:
+        if args.output is None:
+            raise ValueError("workflow materializer output is required")
+        output=args.output.absolute()
+        run(output.with_name(output.name+".workflow-source"))
+
+main=materializer_with_workflow_routing
+
+
+
+# The Session layer verifies its complete physical inverse before accepting the
+# original protected domains. Every earlier function remains unchanged.
+verify_materialized_before_session=verify_materialized
+SESSION_ROUTING_READER_SHA256="f60a02dbcbcea383b193ecad53883ec5937428e50d8d2d859d7ac65866c3173f"
+
+def verify_materialized_with_session(root):
+    if not (root/"HISTORICAL_SESSION_ROUTING_SOURCE.json").exists():
+        return verify_materialized_before_session(root)
+    import types
+    path=PREFIX/"session_routing_projection.py"
+    raw=read(root,path)
+    if SHA(raw)!=SESSION_ROUTING_READER_SHA256:
+        raise ValueError("Session routing reader implementation changed")
+    module=types.ModuleType("historical_session_routing")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module.verify_historical(root)
+
+verify_materialized=verify_materialized_with_session
+
+materializer_before_session=main
+SESSION_CURRENT_SOURCE_PINS={'scripts/compare_hia_runtime_rust.py': 'abf56550669ad3477d991515c5c05e7b3047c7e3198bac35f5953cd2032ea73c', 'scripts/qualify_hia_runtime_native.py': 'afa1e0fbcf116f40f0e8de23ba61e06a07ecae7c2d2495cb8c6c39f141ba4a9c', '.github/workflows/hia-historical-source-custody.yml': 'f66b858ee0bc2bc97a5b863e499e1e40e7be440b35404d6851b2332ce1ca0edb', '.github/workflows/hia-public-current.yml': '4259462a25a2a2f9f380725a4d9a1d073ad391ebb10d78bf383e3753f7a8fb45', '.github/workflows/hia-runtime-native.yml': '2af181934603f92c070c69efe8f8ce2ac1890930f980513db7cb5e5b11316bc1'}
+
+def materializer_with_session_routing():
+    import subprocess,tempfile
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--check-only",action="store_true")
+    args=parser.parse_args()
+    source=args.source.resolve(strict=True)
+    if not all((source/name).is_file() and SHA(read(source,name))==digest
+               for name,digest in SESSION_CURRENT_SOURCE_PINS.items()):
+        return materializer_before_session()
+    path=PREFIX/"session_routing_projection.py"
+    raw=read(source,path)
+    if SHA(raw)!=SESSION_ROUTING_READER_SHA256:
+        raise ValueError("Session routing reader implementation changed")
+    def run(output):
+        command=[sys.executable,"-I","-B",str(source/path),"--source",str(source),
+                 "--output",str(output),"--target","historical"]
+        if args.check_only:command.append("--check-only")
+        completed=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        if completed.returncode:
+            raise ValueError("Session source routing failed: "+completed.stderr.decode(errors="replace"))
+        print(completed.stdout.decode(),end="")
+    if args.check_only:
+        with tempfile.TemporaryDirectory(prefix="hia-session-source-") as temporary:
+            run(Path(temporary)/"source")
+    else:
+        if args.output is None:
+            raise ValueError("Session materializer output is required")
+        run(args.output.absolute())
+
+main=materializer_with_session_routing
+
 if __name__=="__main__":main()
