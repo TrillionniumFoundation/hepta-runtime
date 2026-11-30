@@ -16,7 +16,13 @@ const SELECTED: [&str; 4] = ["center", "head.0.weight", "head.1.weight", "head.2
 const COUNTS: [usize; 4] = [192, 1024, 1024, 1024];
 
 pub fn sha(bytes: &[u8]) -> String {
-	format!("{:x}", Sha256::digest(bytes))
+	const HEX: &[u8; 16] = b"0123456789abcdef";
+	let mut result = String::with_capacity(64);
+	for byte in Sha256::digest(bytes).iter().copied() {
+		result.push(char::from(HEX[usize::from(byte >> 4)]));
+		result.push(char::from(HEX[usize::from(byte & 15)]));
+	}
+	result
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
