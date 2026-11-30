@@ -1,0 +1,85 @@
+{
+  "schema": "hepta.scalenet.retained-pt.qualification.v1",
+  "status": "PASS_MANUFACTURED_OWNERSHIP_AND_CRASH_SCOPE_ONLY",
+  "source_commit": "d8a083433d19da5a2838bd9444c47ee44659b938",
+  "source_protocol": {
+    "bytes": 7713,
+    "sha256": "4bb3101d636725f2f9a1113222b3583743af1c6e2007669a1b85849919f328e3"
+  },
+  "workflow_run": 46384669659,
+  "workflow_job": 141731885434,
+  "workflow_conclusion": "success",
+  "full_log": {
+    "path": "qualification/scalenet_pt_transaction_20261130/evidence/retained_controls.log",
+    "bytes": 62430,
+    "sha256": "92d3f32369f5a7c0e178ffa31cc1539bb32e0810fbcdf5338bb5ab775bb70ce0"
+  },
+  "control_result": {
+    "path": "qualification/scalenet_pt_transaction_20261130/evidence/CONTROL_RESULT.json",
+    "bytes": 6157,
+    "sha256": "8389c52f69fb2e504de2feefed708e40a2586b3f4439571239bf4df034539bb5"
+  },
+  "controls": 11,
+  "new_controls": 9,
+  "compatibility_controls": 2,
+  "all_controls_pass": true,
+  "measured_control_waited_cpu_seconds": 0.41925799999972924,
+  "measured_control_wall_sum_seconds": 0.6570948569999473,
+  "measured_build": {
+    "exit_code": 0,
+    "waited_cpu_seconds": 1171.5678289999998,
+    "wall_seconds": 1163.319938819
+  },
+  "build_excludes_prior_format_source_and_clippy_cpu": true,
+  "executable": {
+    "bytes": 884687848,
+    "sha256": "41f6873ba51d2606875342ac20aad8bb06395203ca4069f3f5cfaa629a2af012"
+  },
+  "meaningful_effect_controls": [
+    "same-owner full original reservation before candidate publication",
+    "actual SIGKILL after candidate rename",
+    "cold recovery after source deletion with all 128 artifact slots occupied",
+    "foreign owner and changed intent refusal",
+    "inverse rename acknowledgement error retained and idempotent",
+    "candidate corruption still restores authenticated original",
+    "missing inverse remains UNKNOWN without candidate replay",
+    "response cancellation retains effect fence until original inverse",
+    "actual retained-session and MCP owner/fence/complete-source checks"
+  ],
+  "artifact": {
+    "id": 15361188033,
+    "bytes": 26495,
+    "api_digest": "sha256:6fcf57a5708b77b26c736eb5222b74161f3f19e5930b65359411ac6321860334",
+    "whole_zip_independently_read": false
+  },
+  "prior_actual_torch_format_interop": {
+    "source": "c698e09a49a39df01283b963bf27f39be54e04bb",
+    "run": 46382878623,
+    "job": 141725950608,
+    "manufactured_pt_bytes": 4182829,
+    "rust_controls": 9,
+    "actual_torch_loads": 3,
+    "full_byte_gates": 11,
+    "actual_original_checkpoints": 0
+  },
+  "original_positive_admission_qualified": false,
+  "original_layout_pins_complete": false,
+  "original_checkpoint_calls": 0,
+  "head_forwards": 0,
+  "hidden_forwards": 0,
+  "gradient_calls": 0,
+  "native_optimizer_implemented": false,
+  "scientific_quality_qualified": false,
+  "production_eligible": false,
+  "source_or_test_logic_changed_after_this_run": false,
+  "source_map_only_changes_require_existing_official_mapping_gate": true,
+  "retained_prior_failure": {
+    "source": "2a16058bb7ac485d008a04ed946998d60615ce28",
+    "run": 46384386176,
+    "job": 141730953387,
+    "path": "qualification/scalenet_pt_transaction_20261130/evidence/initial_format_only.log",
+    "sha256": "56140bf343c99d98e3f7338917b9e6f3444dc79b18ae4992df609657d5d8c5da",
+    "bytes": 101060,
+    "status": "FORMAT_REFUSED_BEFORE_COMPILATION"
+  }
+}

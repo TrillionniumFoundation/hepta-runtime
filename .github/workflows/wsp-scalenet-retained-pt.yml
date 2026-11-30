@@ -1,0 +1,38 @@
+name: Fixed ScaleNet retained PT research guards
+on:
+  push:
+    branches: ['research/wsp-scalenet-retained-pt-draft-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  retained-pt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pinned official formatter and compiler
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+      - name: Authenticate bounded public source closure
+        run: python3 -B qualification/scalenet_pt_transaction_20261130/check_source.py
+      - name: Exact official format gate
+        run: python3 -B qualification/scalenet_pt_transaction_20261130/format_source.py
+      - name: Native root source check
+        run: cargo clippy --locked --no-default-features --lib -- -D warnings
+      - name: Eleven actual retained ownership and compatibility controls
+        run: python3 -B qualification/scalenet_pt_transaction_20261130/qualify.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scalenet-retained-pt-${{ github.sha }}
+          path: ${{ runner.temp }}/scalenet-transaction
+          if-no-files-found: warn

@@ -1,0 +1,1128 @@
+﻿2026-11-30T08:27:00.7425426Z Current runner version: '2.338.2'
+2026-11-30T08:27:00.7444931Z ##[group]Runner Image Provisioner
+2026-11-30T08:27:00.7445546Z Hosted Compute Agent
+2026-11-30T08:27:00.7445898Z Version: 20261111.635
+2026-11-30T08:27:00.7446343Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T08:27:00.7446828Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T08:27:00.7447634Z Worker ID: {bf901743-b116-477a-9adb-3c7be9b5deee}
+2026-11-30T08:27:00.7448391Z Region: southcentralus
+2026-11-30T08:27:00.7448750Z Cloud: Azure
+2026-11-30T08:27:00.7449129Z ##[endgroup]
+2026-11-30T08:27:00.7450266Z ##[group]Operating System
+2026-11-30T08:27:00.7450642Z Ubuntu
+2026-11-30T08:27:00.7451126Z 24.04.5
+2026-11-30T08:27:00.7451451Z LTS
+2026-11-30T08:27:00.7451845Z ##[endgroup]
+2026-11-30T08:27:00.7452195Z ##[group]Runner Image
+2026-11-30T08:27:00.7452562Z Image: ubuntu-24.04
+2026-11-30T08:27:00.7452967Z Version: 20261122.23.1
+2026-11-30T08:27:00.7453753Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T08:27:00.7454715Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T08:27:00.7455277Z ##[endgroup]
+2026-11-30T08:27:00.7456026Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T08:27:00.7457438Z Contents: read
+2026-11-30T08:27:00.7458155Z Metadata: read
+2026-11-30T08:27:00.7458504Z ##[endgroup]
+2026-11-30T08:27:00.7460060Z Secret source: Actions
+2026-11-30T08:27:00.7460669Z Cache mode: write
+2026-11-30T08:27:00.7461175Z Prepare workflow directory
+2026-11-30T08:27:00.7833464Z Prepare all required actions
+2026-11-30T08:27:00.7866850Z Getting action download info
+2026-11-30T08:27:01.0483864Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T08:27:01.1631968Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T08:27:01.3572420Z Complete job name: public-byte-core
+2026-11-30T08:27:01.4141628Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T08:27:01.4142168Z with:
+2026-11-30T08:27:01.4142431Z   ref: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:01.4142772Z   persist-credentials: false
+2026-11-30T08:27:01.4143091Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:27:01.4145196Z   token: ***
+2026-11-30T08:27:01.4145431Z   ssh-strict: true
+2026-11-30T08:27:01.4145672Z   ssh-user: git
+2026-11-30T08:27:01.4145908Z   clean: true
+2026-11-30T08:27:01.4146160Z   sparse-checkout-cone-mode: true
+2026-11-30T08:27:01.4146452Z   fetch-depth: 1
+2026-11-30T08:27:01.4146693Z   fetch-tags: false
+2026-11-30T08:27:01.4146940Z   show-progress: true
+2026-11-30T08:27:01.4147186Z   lfs: false
+2026-11-30T08:27:01.4147416Z   submodules: false
+2026-11-30T08:27:01.4147791Z   set-safe-directory: true
+2026-11-30T08:27:01.4148076Z   allow-unsafe-pr-checkout: false
+2026-11-30T08:27:01.4148439Z env:
+2026-11-30T08:27:01.4148710Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:27:01.4148964Z   CARGO_BUILD_JOBS: 1
+2026-11-30T08:27:01.4149246Z   CORE: qualification/scalenet_pt_core_20261130
+2026-11-30T08:27:01.4149702Z   EXPECTED_SOURCE: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:01.4150223Z ##[endgroup]
+2026-11-30T08:27:01.6075614Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:27:01.6077433Z ##[group]Getting Git version info
+2026-11-30T08:27:01.6078304Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:27:01.6079253Z [command]/usr/bin/git version
+2026-11-30T08:27:01.6139562Z git version 2.56.1
+2026-11-30T08:27:01.6154669Z ##[endgroup]
+2026-11-30T08:27:01.6164308Z Temporarily overriding HOME='/home/runner/work/_temp/9f3703b1-34eb-4ec3-90bf-d33169f9c2ec' before making global git config changes
+2026-11-30T08:27:01.6165649Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:27:01.6169728Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:27:01.6220725Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:27:01.6229581Z ##[group]Determining repository object format
+2026-11-30T08:27:01.6230397Z ##[endgroup]
+2026-11-30T08:27:01.6231006Z ##[group]Initializing the repository
+2026-11-30T08:27:01.6231673Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:27:01.6330476Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T08:27:01.6333150Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T08:27:01.6334316Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T08:27:01.6335301Z hint: call:
+2026-11-30T08:27:01.6336078Z hint:
+2026-11-30T08:27:01.6336892Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T08:27:01.6337926Z hint:
+2026-11-30T08:27:01.6338797Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T08:27:01.6339890Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T08:27:01.6340859Z hint:
+2026-11-30T08:27:01.6341362Z hint: 	git branch -m <name>
+2026-11-30T08:27:01.6341906Z hint:
+2026-11-30T08:27:01.6342693Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T08:27:01.6343970Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T08:27:01.6346581Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:27:01.6406413Z ##[endgroup]
+2026-11-30T08:27:01.6407139Z ##[group]Disabling automatic garbage collection
+2026-11-30T08:27:01.6410718Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T08:27:01.6445265Z ##[endgroup]
+2026-11-30T08:27:01.6446257Z ##[group]Setting up auth
+2026-11-30T08:27:01.6446698Z Removing SSH command configuration
+2026-11-30T08:27:01.6451742Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:27:01.6490207Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:27:01.6810692Z Removing HTTP extra header
+2026-11-30T08:27:01.6815747Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:27:01.6856132Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:27:01.7064423Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:27:01.7065051Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:27:01.7105460Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:27:01.7321476Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T08:27:01.7368319Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:01.7408600Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:01.7448436Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:01.7487167Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:01.7526252Z ##[endgroup]
+2026-11-30T08:27:01.7526921Z ##[group]Fetching the repository
+2026-11-30T08:27:01.7532576Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:04.1679520Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:27:04.1680752Z  * branch            9f05f060c85b359a1d05d9a7dd3ed865022f83e2 -> FETCH_HEAD
+2026-11-30T08:27:04.1689126Z [command]/usr/bin/git rev-parse --verify --quiet 9f05f060c85b359a1d05d9a7dd3ed865022f83e2^{object}
+2026-11-30T08:27:04.1723899Z 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:04.1729285Z ##[endgroup]
+2026-11-30T08:27:04.1730028Z ##[group]Determining the checkout info
+2026-11-30T08:27:04.1730782Z ##[endgroup]
+2026-11-30T08:27:04.1733171Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T08:27:04.1794304Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T08:27:04.1836430Z ##[group]Checking out the ref
+2026-11-30T08:27:04.1837975Z [command]/usr/bin/git checkout --progress --force 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:04.6511638Z Note: switching to '9f05f060c85b359a1d05d9a7dd3ed865022f83e2'.
+2026-11-30T08:27:04.6512310Z 
+2026-11-30T08:27:04.6512702Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T08:27:04.6513476Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T08:27:04.6514233Z state without impacting any branches by switching back to a branch.
+2026-11-30T08:27:04.6514623Z 
+2026-11-30T08:27:04.6514942Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T08:27:04.6515660Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T08:27:04.6516087Z 
+2026-11-30T08:27:04.6516329Z   git switch -c <new-branch-name>
+2026-11-30T08:27:04.6516723Z 
+2026-11-30T08:27:04.6517262Z Or undo this operation with:
+2026-11-30T08:27:04.6517541Z 
+2026-11-30T08:27:04.6517914Z   git switch -
+2026-11-30T08:27:04.6518174Z 
+2026-11-30T08:27:04.6518530Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T08:27:04.6518959Z 
+2026-11-30T08:27:04.6519421Z HEAD is now at 9f05f06 research(wsp): bound four-storage ScaleNet PT transforms without widening generic edits
+2026-11-30T08:27:04.6554735Z ##[endgroup]
+2026-11-30T08:27:04.6607101Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T08:27:04.6644117Z 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:04.6652587Z ##[group]Removing auth
+2026-11-30T08:27:04.6653258Z Removing SSH command configuration
+2026-11-30T08:27:04.6655524Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:27:04.6695580Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:27:04.6904978Z Removing HTTP extra header
+2026-11-30T08:27:04.6905999Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:27:04.6946843Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:27:04.7154258Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:27:04.7155442Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:27:04.7193693Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T08:27:04.7194719Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T08:27:04.7195354Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T08:27:04.7196525Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T08:27:04.7202314Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T08:27:04.7238167Z /home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:04.7247462Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-448acb9a\-ecbc\-4ef8\-ac78\-41e3f3914f7a\.config
+2026-11-30T08:27:04.7518724Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T08:27:04.7554669Z /home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:04.7563029Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-448acb9a\-ecbc\-4ef8\-ac78\-41e3f3914f7a\.config
+2026-11-30T08:27:04.8009102Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T08:27:04.8046836Z /github/runner_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:04.8052792Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-448acb9a\-ecbc\-4ef8\-ac78\-41e3f3914f7a\.config
+2026-11-30T08:27:04.8507377Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T08:27:04.8544505Z /github/runner_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config
+2026-11-30T08:27:04.8551445Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-448acb9a\-ecbc\-4ef8\-ac78\-41e3f3914f7a\.config
+2026-11-30T08:27:04.8597339Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:27:04.8822159Z Removing credentials config '/home/runner/work/_temp/git-credentials-448acb9a-ecbc-4ef8-ac78-41e3f3914f7a.config'
+2026-11-30T08:27:04.8829878Z ##[endgroup]
+2026-11-30T08:27:04.8994392Z ##[group]Run test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+2026-11-30T08:27:04.8994722Z [36;1mtest "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"[0m
+2026-11-30T08:27:04.8995019Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy[0m
+2026-11-30T08:27:04.8995261Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T08:27:04.8995404Z [36;1mimport ast, hashlib, json, os[0m
+2026-11-30T08:27:04.8995566Z [36;1mfrom pathlib import Path[0m
+2026-11-30T08:27:04.8995719Z [36;1mroot=Path(os.environ["CORE"])[0m
+2026-11-30T08:27:04.8995904Z [36;1mp=json.loads((root/"PROTOCOL.json").read_bytes())[0m
+2026-11-30T08:27:04.8996100Z [36;1mfor path,pin in p["source"].items():[0m
+2026-11-30T08:27:04.8996297Z [36;1m    raw=(root/path).read_bytes()[0m
+2026-11-30T08:27:04.9060285Z [36;1m    assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],path[0m
+2026-11-30T08:27:04.9060633Z [36;1mast.parse((root/"qualify.py").read_text())[0m
+2026-11-30T08:27:04.9060936Z [36;1mprint("SCALENET_SOURCE_PIN_PASS",os.environ["EXPECTED_SOURCE"])[0m
+2026-11-30T08:27:04.9061205Z [36;1mPY[0m
+2026-11-30T08:27:04.9101126Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:27:04.9101300Z env:
+2026-11-30T08:27:04.9101422Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:27:04.9101549Z   CARGO_BUILD_JOBS: 1
+2026-11-30T08:27:04.9101696Z   CORE: qualification/scalenet_pt_core_20261130
+2026-11-30T08:27:04.9101901Z   EXPECTED_SOURCE: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:04.9102083Z ##[endgroup]
+2026-11-30T08:27:04.9522983Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:27:05.1537864Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:27:05.1538757Z info: downloading 5 components
+2026-11-30T08:27:12.4280098Z 
+2026-11-30T08:27:12.4346837Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:27:12.4347200Z 
+2026-11-30T08:27:12.4766049Z SCALENET_SOURCE_PIN_PASS 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:12.4859763Z ##[group]Run status=0
+2026-11-30T08:27:12.4859959Z [36;1mstatus=0[0m
+2026-11-30T08:27:12.4860173Z [36;1mcargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?[0m
+2026-11-30T08:27:12.4860437Z [36;1mif test "$status" != 0; then[0m
+2026-11-30T08:27:12.4860637Z [36;1m  cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all[0m
+2026-11-30T08:27:12.4860839Z [36;1m  python3 - <<'PY'[0m
+2026-11-30T08:27:12.4860979Z [36;1mimport json,os[0m
+2026-11-30T08:27:12.4861118Z [36;1mfrom pathlib import Path[0m
+2026-11-30T08:27:12.4861321Z [36;1mfor path in sorted((Path(os.environ["CORE"])/"src").glob("*.rs")):[0m
+2026-11-30T08:27:12.4861651Z [36;1m    print("SCALENET_FORMATTED_SOURCE "+json.dumps({"path":str(path),"content":path.read_text()}))[0m
+2026-11-30T08:27:12.4861903Z [36;1mPY[0m
+2026-11-30T08:27:12.4862010Z [36;1mfi[0m
+2026-11-30T08:27:12.4862122Z [36;1mexit "$status"[0m
+2026-11-30T08:27:12.4899720Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:27:12.4899931Z env:
+2026-11-30T08:27:12.4900057Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:27:12.4900194Z   CARGO_BUILD_JOBS: 1
+2026-11-30T08:27:12.4900362Z   CORE: qualification/scalenet_pt_core_20261130
+2026-11-30T08:27:12.4900595Z   EXPECTED_SOURCE: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:12.4900810Z ##[endgroup]
+2026-11-30T08:27:12.5308792Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:100:
+2026-11-30T08:27:12.5309365Z  	Ok(pins)
+2026-11-30T08:27:12.5309497Z  }
+2026-11-30T08:27:12.5309706Z  fn valid_sha(word: &str) -> bool {
+2026-11-30T08:27:12.5310111Z -	word.len() == 64 && word.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+2026-11-30T08:27:12.5310535Z +	word.len() == 64
+2026-11-30T08:27:12.5310847Z +		&& word
+2026-11-30T08:27:12.5311000Z +			.bytes()
+2026-11-30T08:27:12.5311256Z +			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+2026-11-30T08:27:12.5311524Z  }
+2026-11-30T08:27:12.5311872Z  fn admit(parent: &[u8], pin: ProfilePin, original_authorized_profile: bool) -> Result<Source> {
+2026-11-30T08:27:12.5312275Z  	ensure!(
+2026-11-30T08:27:12.5312665Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:107:
+2026-11-30T08:27:12.5318809Z -		(1..=zip::MAX_BYTES).contains(&parent.len()) && parent.len() == pin.checkpoint_bytes
+2026-11-30T08:27:12.5319209Z -			&& valid_sha(&pin.checkpoint_sha256) && sha(parent) == pin.checkpoint_sha256,
+2026-11-30T08:27:12.5319557Z +		(1..=zip::MAX_BYTES).contains(&parent.len())
+2026-11-30T08:27:12.5319757Z +			&& parent.len() == pin.checkpoint_bytes
+2026-11-30T08:27:12.5319931Z +			&& valid_sha(&pin.checkpoint_sha256)
+2026-11-30T08:27:12.5320136Z +			&& sha(parent) == pin.checkpoint_sha256,
+2026-11-30T08:27:12.5320311Z  		"complete original file identity differs"
+2026-11-30T08:27:12.5320467Z  	);
+2026-11-30T08:27:12.5320715Z -	let layout = pin.layout.as_ref().context("complete independently bound storage layout is pending")?;
+2026-11-30T08:27:12.5321009Z +	let layout = pin
+2026-11-30T08:27:12.5321165Z +		.layout
+2026-11-30T08:27:12.5321277Z +		.as_ref()
+2026-11-30T08:27:12.5321461Z +		.context("complete independently bound storage layout is pending")?;
+2026-11-30T08:27:12.5321693Z  	ensure!(
+2026-11-30T08:27:12.5321892Z  		layout.members.len() == zip::MEMBERS && layout.tensors.len() == 30,
+2026-11-30T08:27:12.5322141Z  		"exact 36-member and 30-tensor mapping required"
+2026-11-30T08:27:12.5322490Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:115:
+2026-11-30T08:27:12.5322787Z  	);
+2026-11-30T08:27:12.5322890Z  	ensure!(
+2026-11-30T08:27:12.5323405Z -		!layout.archive_prefix.is_empty() && layout.archive_prefix.len() <= 128
+2026-11-30T08:27:12.5323758Z -			&& layout.archive_prefix.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)),
+2026-11-30T08:27:12.5324032Z +		!layout.archive_prefix.is_empty()
+2026-11-30T08:27:12.5324426Z +			&& layout.archive_prefix.len() <= 128
+2026-11-30T08:27:12.5324599Z +			&& layout
+2026-11-30T08:27:12.5324727Z +				.archive_prefix
+2026-11-30T08:27:12.5324860Z +				.bytes()
+2026-11-30T08:27:12.5325032Z +				.all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)),
+2026-11-30T08:27:12.5325257Z  		"fixed archive prefix"
+2026-11-30T08:27:12.5325406Z  	);
+2026-11-30T08:27:12.5325542Z  	let members = zip::parse(parent)?;
+2026-11-30T08:27:12.5325852Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:122:
+2026-11-30T08:27:12.5326280Z -	let by_name: BTreeMap<_, _> = members.iter().map(|member| (member.name.as_str(), member)).collect();
+2026-11-30T08:27:12.5326595Z +	let by_name: BTreeMap<_, _> = members
+2026-11-30T08:27:12.5326862Z +		.iter()
+2026-11-30T08:27:12.5327011Z +		.map(|member| (member.name.as_str(), member))
+2026-11-30T08:27:12.5327193Z +		.collect();
+2026-11-30T08:27:12.5327333Z  	let mut mapped = BTreeSet::new();
+2026-11-30T08:27:12.5327514Z  	for p in &layout.members {
+2026-11-30T08:27:12.5327917Z -		let member = by_name.get(p.name.as_str()).context("pinned member absent")?;
+2026-11-30T08:27:12.5328160Z +		let member = by_name
+2026-11-30T08:27:12.5328294Z +			.get(p.name.as_str())
+2026-11-30T08:27:12.5328450Z +			.context("pinned member absent")?;
+2026-11-30T08:27:12.5328679Z  		ensure!(mapped.insert(p.name.as_str()), "duplicate pinned member");
+2026-11-30T08:27:12.5328894Z  		ensure!(
+2026-11-30T08:27:12.5329079Z -			p.bytes == member.payload.len() && p.payload_offset == member.payload.start
+2026-11-30T08:27:12.5329359Z -				&& p.local_header_offset == member.local && p.flags == member.flags
+2026-11-30T08:27:12.5329609Z -				&& p.crc32 == member.crc && valid_sha(&p.sha256)
+2026-11-30T08:27:12.5329807Z +			p.bytes == member.payload.len()
+2026-11-30T08:27:12.5329982Z +				&& p.payload_offset == member.payload.start
+2026-11-30T08:27:12.5330263Z +				&& p.local_header_offset == member.local
+2026-11-30T08:27:12.5330509Z +				&& p.flags == member.flags
+2026-11-30T08:27:12.5330697Z +				&& p.crc32 == member.crc
+2026-11-30T08:27:12.5330837Z +				&& valid_sha(&p.sha256)
+2026-11-30T08:27:12.5331012Z  				&& sha(&parent[member.payload.clone()]) == p.sha256,
+2026-11-30T08:27:12.5331205Z  			"complete member pin differs"
+2026-11-30T08:27:12.5331355Z  		);
+2026-11-30T08:27:12.5331636Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:134:
+2026-11-30T08:27:12.5331929Z  	}
+2026-11-30T08:27:12.5332060Z  	let prefix = &layout.archive_prefix;
+2026-11-30T08:27:12.5332323Z -	let pickle = by_name.get(format!("{prefix}/data.pkl").as_str()).context("fixed pickle absent")?;
+2026-11-30T08:27:12.5332703Z -	ensure!(sha(&parent[pickle.payload.clone()]) == pin.pickle_sha256, "fixed pickle digest differs");
+2026-11-30T08:27:12.5333096Z -	let order = by_name.get(format!("{prefix}/byteorder").as_str()).context("byteorder absent")?;
+2026-11-30T08:27:12.5333471Z -	ensure!(&parent[order.payload.clone()] == b"little", "only little-endian PT storage");
+2026-11-30T08:27:12.5333750Z -	let storage_members: Vec<_> = members.iter()
+2026-11-30T08:27:12.5334013Z -		.filter(|member| member.name.starts_with(&format!("{prefix}/data/"))).collect();
+2026-11-30T08:27:12.5334310Z -	ensure!(storage_members.len() == 30, "exactly thirty storage members");
+2026-11-30T08:27:12.5334537Z +	let pickle = by_name
+2026-11-30T08:27:12.5334694Z +		.get(format!("{prefix}/data.pkl").as_str())
+2026-11-30T08:27:12.5334881Z +		.context("fixed pickle absent")?;
+2026-11-30T08:27:12.5335044Z +	ensure!(
+2026-11-30T08:27:12.5335214Z +		sha(&parent[pickle.payload.clone()]) == pin.pickle_sha256,
+2026-11-30T08:27:12.5335445Z +		"fixed pickle digest differs"
+2026-11-30T08:27:12.5335861Z +	);
+2026-11-30T08:27:12.5335974Z +	let order = by_name
+2026-11-30T08:27:12.5336132Z +		.get(format!("{prefix}/byteorder").as_str())
+2026-11-30T08:27:12.5336325Z +		.context("byteorder absent")?;
+2026-11-30T08:27:12.5336481Z +	ensure!(
+2026-11-30T08:27:12.5336625Z +		&parent[order.payload.clone()] == b"little",
+2026-11-30T08:27:12.5336946Z +		"only little-endian PT storage"
+2026-11-30T08:27:12.5337106Z +	);
+2026-11-30T08:27:12.5337232Z +	let storage_members: Vec<_> = members
+2026-11-30T08:27:12.5337388Z +		.iter()
+2026-11-30T08:27:12.5337564Z +		.filter(|member| member.name.starts_with(&format!("{prefix}/data/")))
+2026-11-30T08:27:12.5338125Z +		.collect();
+2026-11-30T08:27:12.5338294Z +	ensure!(
+2026-11-30T08:27:12.5338500Z +		storage_members.len() == 30,
+2026-11-30T08:27:12.5338790Z +		"exactly thirty storage members"
+2026-11-30T08:27:12.5339085Z +	);
+2026-11-30T08:27:12.5339303Z  	let mut tensor_names = BTreeSet::new();
+2026-11-30T08:27:12.5339586Z  	for tensor in &layout.tensors {
+2026-11-30T08:27:12.5339966Z -		ensure!(tensor_names.insert(tensor.name.as_str()), "duplicate tensor mapping");
+2026-11-30T08:27:12.5340259Z  		ensure!(
+2026-11-30T08:27:12.5340440Z -			!tensor.storage_key.is_empty() && tensor.storage_key.len() <= 10
+2026-11-30T08:27:12.5340681Z +			tensor_names.insert(tensor.name.as_str()),
+2026-11-30T08:27:12.5340885Z +			"duplicate tensor mapping"
+2026-11-30T08:27:12.5341033Z +		);
+2026-11-30T08:27:12.5341157Z +		ensure!(
+2026-11-30T08:27:12.5341291Z +			!tensor.storage_key.is_empty()
+2026-11-30T08:27:12.5341464Z +				&& tensor.storage_key.len() <= 10
+2026-11-30T08:27:12.5341701Z  				&& tensor.storage_key.bytes().all(|b| b.is_ascii_digit()),
+2026-11-30T08:27:12.5341922Z  			"bounded decimal storage key"
+2026-11-30T08:27:12.5342078Z  		);
+2026-11-30T08:27:12.5342346Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:156:
+2026-11-30T08:27:12.5342687Z  	let mut selected = Vec::new();
+2026-11-30T08:27:12.5342862Z  	let mut selected_keys = BTreeSet::new();
+2026-11-30T08:27:12.5343070Z  	for (index, name) in SELECTED.iter().enumerate() {
+2026-11-30T08:27:12.5343372Z -		let tensor = layout.tensors.iter().find(|t| t.name == *name).context("selected tensor absent")?;
+2026-11-30T08:27:12.5343693Z -		let shape = if index == 0 { vec![3, 64] } else { vec![16, 64] };
+2026-11-30T08:27:12.5343902Z +		let tensor = layout
+2026-11-30T08:27:12.5344039Z +			.tensors
+2026-11-30T08:27:12.5344159Z +			.iter()
+2026-11-30T08:27:12.5344298Z +			.find(|t| t.name == *name)
+2026-11-30T08:27:12.5344460Z +			.context("selected tensor absent")?;
+2026-11-30T08:27:12.5344634Z +		let shape = if index == 0 {
+2026-11-30T08:27:12.5344782Z +			vec![3, 64]
+2026-11-30T08:27:12.5344901Z +		} else {
+2026-11-30T08:27:12.5345021Z +			vec![16, 64]
+2026-11-30T08:27:12.5345144Z +		};
+2026-11-30T08:27:12.5345253Z  		ensure!(
+2026-11-30T08:27:12.5345442Z -			tensor.dtype == "F32" && tensor.shape == shape && tensor.stride == [64, 1]
+2026-11-30T08:27:12.5345749Z -				&& tensor.storage_offset_words == 0 && tensor.storage_words == COUNTS[index]
+2026-11-30T08:27:12.5346000Z +			tensor.dtype == "F32"
+2026-11-30T08:27:12.5346147Z +				&& tensor.shape == shape
+2026-11-30T08:27:12.5346293Z +				&& tensor.stride == [64, 1]
+2026-11-30T08:27:12.5346443Z +				&& tensor.storage_offset_words == 0
+2026-11-30T08:27:12.5346609Z +				&& tensor.storage_words == COUNTS[index]
+2026-11-30T08:27:12.5346800Z  				&& selected_keys.insert(tensor.storage_key.as_str()),
+2026-11-30T08:27:12.5347067Z  			"selected tensor dtype, shape, contiguous complete storage or alias differs"
+2026-11-30T08:27:12.5347300Z  		);
+2026-11-30T08:27:12.5347556Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:167:
+2026-11-30T08:27:12.5348056Z  		ensure!(
+2026-11-30T08:27:12.5348293Z -			layout.tensors.iter().filter(|t| t.storage_key == tensor.storage_key).count() == 1,
+2026-11-30T08:27:12.5348719Z +			layout
+2026-11-30T08:27:12.5348916Z +				.tensors
+2026-11-30T08:27:12.5349432Z +				.iter()
+2026-11-30T08:27:12.5349636Z +				.filter(|t| t.storage_key == tensor.storage_key)
+2026-11-30T08:27:12.5349886Z +				.count() == 1,
+2026-11-30T08:27:12.5350130Z  			"selected storage aliases another mapped tensor"
+2026-11-30T08:27:12.5350392Z  		);
+2026-11-30T08:27:12.5350885Z -		let member = (**by_name.get(format!("{prefix}/data/{}", tensor.storage_key).as_str())
+2026-11-30T08:27:12.5351299Z -			.context("selected storage missing")?).clone();
+2026-11-30T08:27:12.5351742Z -		ensure!(member.payload.len() == COUNTS[index] * 4, "selected storage byte length differs");
+2026-11-30T08:27:12.5352154Z +		let member = (**by_name
+2026-11-30T08:27:12.5352428Z +			.get(format!("{prefix}/data/{}", tensor.storage_key).as_str())
+2026-11-30T08:27:12.5352653Z +			.context("selected storage missing")?)
+2026-11-30T08:27:12.5352817Z +		.clone();
+2026-11-30T08:27:12.5352933Z +		ensure!(
+2026-11-30T08:27:12.5353069Z +			member.payload.len() == COUNTS[index] * 4,
+2026-11-30T08:27:12.5353253Z +			"selected storage byte length differs"
+2026-11-30T08:27:12.5353420Z +		);
+2026-11-30T08:27:12.5353561Z  		finite_words(&parent[member.payload.clone()])?;
+2026-11-30T08:27:12.5353760Z  		selected.push(member);
+2026-11-30T08:27:12.5353907Z  	}
+2026-11-30T08:27:12.5354175Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:177:
+2026-11-30T08:27:12.5354584Z -	Ok(Source { original: parent.to_vec(), pin, selected, original_authorized_profile })
+2026-11-30T08:27:12.5354843Z +	Ok(Source {
+2026-11-30T08:27:12.5354984Z +		original: parent.to_vec(),
+2026-11-30T08:27:12.5355142Z +		pin,
+2026-11-30T08:27:12.5355265Z +		selected,
+2026-11-30T08:27:12.5355399Z +		original_authorized_profile,
+2026-11-30T08:27:12.5355577Z +	})
+2026-11-30T08:27:12.5355701Z  }
+2026-11-30T08:27:12.5355813Z  
+2026-11-30T08:27:12.5355986Z  pub fn admit_original(parent: &[u8]) -> Result<OriginalSource> {
+2026-11-30T08:27:12.5356355Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:181:
+2026-11-30T08:27:12.5356746Z -	ensure!(parent.len() == 4_200_045, "fixed original PT byte length differs");
+2026-11-30T08:27:12.5356988Z +	ensure!(
+2026-11-30T08:27:12.5357117Z +		parent.len() == 4_200_045,
+2026-11-30T08:27:12.5357270Z +		"fixed original PT byte length differs"
+2026-11-30T08:27:12.5357430Z +	);
+2026-11-30T08:27:12.5357544Z  	let digest = sha(parent);
+2026-11-30T08:27:12.5357921Z  	let pins = original_profiles()?;
+2026-11-30T08:27:12.5358180Z -	let pin = pins.profiles.into_iter().find(|p| p.checkpoint_sha256 == digest)
+2026-11-30T08:27:12.5358418Z +	let pin = pins
+2026-11-30T08:27:12.5358547Z +		.profiles
+2026-11-30T08:27:12.5358684Z +		.into_iter()
+2026-11-30T08:27:12.5358838Z +		.find(|p| p.checkpoint_sha256 == digest)
+2026-11-30T08:27:12.5359102Z  		.context("not one of the two fixed original ScaleNet parents")?;
+2026-11-30T08:27:12.5359349Z  	Ok(OriginalSource(admit(parent, pin, true)?))
+2026-11-30T08:27:12.5359540Z  }
+2026-11-30T08:27:12.5359779Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:189:
+2026-11-30T08:27:12.5360358Z  pub fn admit_public_fixture(parent: &[u8], descriptor: &[u8]) -> Result<PublicFixtureSource> {
+2026-11-30T08:27:12.5360651Z  	ensure!(descriptor.len() <= 64 * 1024, "fixture descriptor cap");
+2026-11-30T08:27:12.5360902Z  	let pin: ProfilePin = serde_json::from_slice(descriptor)?;
+2026-11-30T08:27:12.5361181Z -	ensure!(pin.name == "PUBLIC_MANUFACTURED_ONLY", "only explicit public fixture scope");
+2026-11-30T08:27:12.5361424Z +	ensure!(
+2026-11-30T08:27:12.5361556Z +		pin.name == "PUBLIC_MANUFACTURED_ONLY",
+2026-11-30T08:27:12.5361733Z +		"only explicit public fixture scope"
+2026-11-30T08:27:12.5361884Z +	);
+2026-11-30T08:27:12.5361999Z  	let digest = sha(parent);
+2026-11-30T08:27:12.5362144Z  	ensure!(
+2026-11-30T08:27:12.5362332Z -		!original_profiles()?.profiles.iter().any(|p| p.checkpoint_sha256 == digest),
+2026-11-30T08:27:12.5362576Z +		!original_profiles()?
+2026-11-30T08:27:12.5362888Z +			.profiles
+2026-11-30T08:27:12.5363010Z +			.iter()
+2026-11-30T08:27:12.5363132Z +			.any(|p| p.checkpoint_sha256 == digest),
+2026-11-30T08:27:12.5363339Z  		"original private model cannot enter the public fixture path"
+2026-11-30T08:27:12.5363537Z  	);
+2026-11-30T08:27:12.5363764Z  	Ok(PublicFixtureSource(admit(parent, pin, false)?))
+2026-11-30T08:27:12.5364086Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:200:
+2026-11-30T08:27:12.5364396Z  fn finite_words(bytes: &[u8]) -> Result<()> {
+2026-11-30T08:27:12.5364625Z  	ensure!(bytes.len().is_multiple_of(4), "complete F32 words required");
+2026-11-30T08:27:12.5364854Z  	for word in bytes.chunks_exact(4) {
+2026-11-30T08:27:12.5365110Z -		ensure!(f32::from_le_bytes(word.try_into()?).is_finite(), "non-finite F32 proposal or original");
+2026-11-30T08:27:12.5365369Z +		ensure!(
+2026-11-30T08:27:12.5365505Z +			f32::from_le_bytes(word.try_into()?).is_finite(),
+2026-11-30T08:27:12.5365686Z +			"non-finite F32 proposal or original"
+2026-11-30T08:27:12.5365840Z +		);
+2026-11-30T08:27:12.5365940Z  	}
+2026-11-30T08:27:12.5366043Z  	Ok(())
+2026-11-30T08:27:12.5366147Z  }
+2026-11-30T08:27:12.5366373Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:207:
+2026-11-30T08:27:12.5366701Z  fn prepare(source: &Source, proposal: &[u8]) -> Result<Prepared> {
+2026-11-30T08:27:12.5367003Z -	ensure!(proposal.len() == PROPOSAL_BYTES, "exactly 3264 F32 words in fixed four-tensor order");
+2026-11-30T08:27:12.5367259Z +	ensure!(
+2026-11-30T08:27:12.5367380Z +		proposal.len() == PROPOSAL_BYTES,
+2026-11-30T08:27:12.5367554Z +		"exactly 3264 F32 words in fixed four-tensor order"
+2026-11-30T08:27:12.5368254Z +	);
+2026-11-30T08:27:12.5368376Z  	finite_words(proposal)?;
+2026-11-30T08:27:12.5368537Z  	let mut candidate = source.original.clone();
+2026-11-30T08:27:12.5368711Z  	let mut allowed = Vec::new();
+2026-11-30T08:27:12.5368972Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:232:
+2026-11-30T08:27:12.5369255Z  	allowed.sort_unstable();
+2026-11-30T08:27:12.5369385Z  	let mut at = 0;
+2026-11-30T08:27:12.5369510Z  	for &(start, length) in &allowed {
+2026-11-30T08:27:12.5369787Z -		ensure!(start >= at && candidate[at..start] == source.original[at..start], "overlap or protected byte changed");
+2026-11-30T08:27:12.5370101Z -		at = start.checked_add(length).context("allowed extent overflow")?;
+2026-11-30T08:27:12.5370293Z +		ensure!(
+2026-11-30T08:27:12.5370442Z +			start >= at && candidate[at..start] == source.original[at..start],
+2026-11-30T08:27:12.5370644Z +			"overlap or protected byte changed"
+2026-11-30T08:27:12.5370785Z +		);
+2026-11-30T08:27:12.5370888Z +		at = start
+2026-11-30T08:27:12.5371026Z +			.checked_add(length)
+2026-11-30T08:27:12.5371187Z +			.context("allowed extent overflow")?;
+2026-11-30T08:27:12.5371332Z  	}
+2026-11-30T08:27:12.5371593Z -	ensure!(candidate[at..] == source.original[at..], "protected trailing bytes changed");
+2026-11-30T08:27:12.5371923Z +	ensure!(
+2026-11-30T08:27:12.5372095Z +		candidate[at..] == source.original[at..],
+2026-11-30T08:27:12.5372332Z +		"protected trailing bytes changed"
+2026-11-30T08:27:12.5372533Z +	);
+2026-11-30T08:27:12.5372715Z  	let observed = zip::parse(&candidate)?;
+2026-11-30T08:27:12.5373016Z  	ensure!(observed.len() == zip::MEMBERS, "candidate ZIP reread");
+2026-11-30T08:27:12.5373503Z -	let original_map: BTreeMap<_, _> = zip::parse(&source.original)?.into_iter().map(|m| (m.name.clone(), m)).collect();
+2026-11-30T08:27:12.5374001Z +	let original_map: BTreeMap<_, _> = zip::parse(&source.original)?
+2026-11-30T08:27:12.5374296Z +		.into_iter()
+2026-11-30T08:27:12.5374489Z +		.map(|m| (m.name.clone(), m))
+2026-11-30T08:27:12.5374716Z +		.collect();
+2026-11-30T08:27:12.5374912Z  	for member in &observed {
+2026-11-30T08:27:12.5375275Z -		let old = original_map.get(&member.name).context("candidate member identity changed")?;
+2026-11-30T08:27:12.5375558Z +		let old = original_map
+2026-11-30T08:27:12.5375927Z +			.get(&member.name)
+2026-11-30T08:27:12.5376084Z +			.context("candidate member identity changed")?;
+2026-11-30T08:27:12.5376250Z  		ensure!(
+2026-11-30T08:27:12.5376446Z -			member.local == old.local && member.payload == old.payload && member.flags == old.flags
+2026-11-30T08:27:12.5376783Z +			member.local == old.local
+2026-11-30T08:27:12.5376940Z +				&& member.payload == old.payload
+2026-11-30T08:27:12.5377092Z +				&& member.flags == old.flags
+2026-11-30T08:27:12.5377245Z  				&& member.central == old.central,
+2026-11-30T08:27:12.5377410Z  			"candidate ZIP layout changed"
+2026-11-30T08:27:12.5377562Z  		);
+2026-11-30T08:27:12.5378095Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:249:
+2026-11-30T08:27:12.5378540Z  	}
+2026-11-30T08:27:12.5378837Z -	let changed = source.original.iter().zip(&candidate).filter(|(a, b)| a != b).count();
+2026-11-30T08:27:12.5379140Z +	let changed = source
+2026-11-30T08:27:12.5379269Z +		.original
+2026-11-30T08:27:12.5379395Z +		.iter()
+2026-11-30T08:27:12.5379511Z +		.zip(&candidate)
+2026-11-30T08:27:12.5379637Z +		.filter(|(a, b)| a != b)
+2026-11-30T08:27:12.5379763Z +		.count();
+2026-11-30T08:27:12.5379888Z  	let receipt = json!({
+2026-11-30T08:27:12.5380116Z  		"schema":"hepta.scalenet.fixed-pt-byte-preparation.v1","profile":PROFILE,
+2026-11-30T08:27:12.5380521Z  		"source_profile":source.pin.name,"original_source_hash_and_fixed_layout_authenticated":source.original_authorized_profile,
+2026-11-30T08:27:12.5380993Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:271:
+2026-11-30T08:27:12.5381439Z  		"implementation_sha256":sha([include_bytes!("lib.rs").as_slice(),include_bytes!("zip.rs").as_slice(),
+2026-11-30T08:27:12.5381812Z  			include_bytes!("original_profiles.json").as_slice()].concat().as_slice()),
+2026-11-30T08:27:12.5382038Z  	});
+2026-11-30T08:27:12.5382210Z -	Ok(Prepared { original: source.original.clone(), candidate, receipt })
+2026-11-30T08:27:12.5382433Z +	Ok(Prepared {
+2026-11-30T08:27:12.5382598Z +		original: source.original.clone(),
+2026-11-30T08:27:12.5382790Z +		candidate,
+2026-11-30T08:27:12.5382911Z +		receipt,
+2026-11-30T08:27:12.5383033Z +	})
+2026-11-30T08:27:12.5383142Z  }
+2026-11-30T08:27:12.5383386Z  pub fn prepare_original(source: &OriginalSource, proposal: &[u8]) -> Result<PreparedOriginal> {
+2026-11-30T08:27:12.5383705Z  	Ok(PreparedOriginal(prepare(&source.0, proposal)?))
+2026-11-30T08:27:12.5384039Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:278:
+2026-11-30T08:27:12.5384333Z  }
+2026-11-30T08:27:12.5384592Z -pub fn prepare_public_fixture(source: &PublicFixtureSource, proposal: &[u8]) -> Result<PreparedPublicFixture> {
+2026-11-30T08:27:12.5384931Z +pub fn prepare_public_fixture(
+2026-11-30T08:27:12.5385096Z +	source: &PublicFixtureSource,
+2026-11-30T08:27:12.5385249Z +	proposal: &[u8],
+2026-11-30T08:27:12.5385405Z +) -> Result<PreparedPublicFixture> {
+2026-11-30T08:27:12.5385625Z  	Ok(PreparedPublicFixture(prepare(&source.0, proposal)?))
+2026-11-30T08:27:12.5385830Z  }
+2026-11-30T08:27:12.5385951Z  macro_rules! output_accessors {
+2026-11-30T08:27:12.5386244Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/lib.rs:283:
+2026-11-30T08:27:12.5386533Z  	($ty:ty) => {
+2026-11-30T08:27:12.5386650Z  		impl $ty {
+2026-11-30T08:27:12.5386807Z -			pub fn original_bytes(&self) -> &[u8] { &self.0.original }
+2026-11-30T08:27:12.5387049Z -			pub fn candidate_bytes(&self) -> &[u8] { &self.0.candidate }
+2026-11-30T08:27:12.5387286Z -			pub fn receipt(&self) -> &Value { &self.0.receipt }
+2026-11-30T08:27:12.5387495Z +			pub fn original_bytes(&self) -> &[u8] {
+2026-11-30T08:27:12.5387803Z +				&self.0.original
+2026-11-30T08:27:12.5387966Z +			}
+2026-11-30T08:27:12.5388104Z +			pub fn candidate_bytes(&self) -> &[u8] {
+2026-11-30T08:27:12.5388274Z +				&self.0.candidate
+2026-11-30T08:27:12.5388402Z +			}
+2026-11-30T08:27:12.5388673Z +			pub fn receipt(&self) -> &Value {
+2026-11-30T08:27:12.5388831Z +				&self.0.receipt
+2026-11-30T08:27:12.5388956Z +			}
+2026-11-30T08:27:12.5389064Z  		}
+2026-11-30T08:27:12.5389177Z  	};
+2026-11-30T08:27:12.5389284Z  }
+2026-11-30T08:27:12.5389934Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:10:
+2026-11-30T08:27:12.5390235Z  }
+2026-11-30T08:27:12.5390422Z  fn make_fixture(descriptor: bool, wide: bool) -> (Vec<u8>, ProfilePin, Vec<u8>) {
+2026-11-30T08:27:12.5390674Z  	let mut payloads = vec![
+2026-11-30T08:27:12.5390910Z -		("fixture/data.pkl".to_owned(), b"public unit fixture; never unpickled".to_vec()),
+2026-11-30T08:27:12.5391158Z +		(
+2026-11-30T08:27:12.5391280Z +			"fixture/data.pkl".to_owned(),
+2026-11-30T08:27:12.5391474Z +			b"public unit fixture; never unpickled".to_vec(),
+2026-11-30T08:27:12.5391653Z +		),
+2026-11-30T08:27:12.5391805Z  		("fixture/byteorder".to_owned(), b"little".to_vec()),
+2026-11-30T08:27:12.5392005Z  		("fixture/version".to_owned(), b"3\n".to_vec()),
+2026-11-30T08:27:12.5392259Z -		("fixture/.data/serialization_id".to_owned(), b"public-fixture".to_vec()),
+2026-11-30T08:27:12.5392481Z +		(
+2026-11-30T08:27:12.5392612Z +			"fixture/.data/serialization_id".to_owned(),
+2026-11-30T08:27:12.5392801Z +			b"public-fixture".to_vec(),
+2026-11-30T08:27:12.5392949Z +		),
+2026-11-30T08:27:12.5393093Z  		("fixture/.format_version".to_owned(), b"1".to_vec()),
+2026-11-30T08:27:12.5393318Z  		("fixture/.storage_alignment".to_owned(), b"64".to_vec()),
+2026-11-30T08:27:12.5393511Z  	];
+2026-11-30T08:27:12.5393773Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:26:
+2026-11-30T08:27:12.5394173Z  		let raw: Vec<u8> = (0..count).flat_map(|_| value.to_le_bytes()).collect();
+2026-11-30T08:27:12.5394473Z  		payloads.push((format!("fixture/data/{index}"), raw));
+2026-11-30T08:27:12.5394686Z  		tensors.push(TensorPin {
+2026-11-30T08:27:12.5394909Z -			name: if selected { SELECTED[index].into() } else { format!("guard_{index}") },
+2026-11-30T08:27:12.5395163Z +			name: if selected {
+2026-11-30T08:27:12.5395311Z +				SELECTED[index].into()
+2026-11-30T08:27:12.5395455Z +			} else {
+2026-11-30T08:27:12.5395582Z +				format!("guard_{index}")
+2026-11-30T08:27:12.5395723Z +			},
+2026-11-30T08:27:12.5395848Z  			dtype: "F32".into(),
+2026-11-30T08:27:12.5396064Z -			shape: if selected { vec![if index == 0 { 3 } else { 16 }, 64] } else { vec![8] },
+2026-11-30T08:27:12.5396292Z +			shape: if selected {
+2026-11-30T08:27:12.5396439Z +				vec![if index == 0 { 3 } else { 16 }, 64]
+2026-11-30T08:27:12.5396600Z +			} else {
+2026-11-30T08:27:12.5396717Z +				vec![8]
+2026-11-30T08:27:12.5396834Z +			},
+2026-11-30T08:27:12.5396982Z  			stride: if selected { vec![64, 1] } else { vec![1] },
+2026-11-30T08:27:12.5397180Z  			storage_key: index.to_string(),
+2026-11-30T08:27:12.5397368Z -			storage_offset_words: 0, storage_words: count,
+2026-11-30T08:27:12.5397553Z +			storage_offset_words: 0,
+2026-11-30T08:27:12.5397839Z +			storage_words: count,
+2026-11-30T08:27:12.5398039Z  		});
+2026-11-30T08:27:12.5398149Z  		if selected {
+2026-11-30T08:27:12.5398321Z  			proposal.extend((0..count).flat_map(|_| (value + 0.5).to_le_bytes()));
+2026-11-30T08:27:12.5398682Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:89:
+2026-11-30T08:27:12.5399072Z  	u32_put(&mut end, 12, central.len() as u32);
+2026-11-30T08:27:12.5399341Z  	u32_put(&mut end, 16, start as u32);
+2026-11-30T08:27:12.5399580Z  	bytes.extend(end);
+2026-11-30T08:27:12.5399891Z -	let members = zip::parse(&bytes).unwrap().into_iter().map(|m| MemberPin {
+2026-11-30T08:27:12.5400254Z -		name:m.name, bytes:m.payload.len(), sha256:sha(&bytes[m.payload.clone()]),
+2026-11-30T08:27:12.5400571Z -		local_header_offset:m.local,payload_offset:m.payload.start,flags:m.flags,crc32:m.crc,
+2026-11-30T08:27:12.5400806Z -	}).collect();
+2026-11-30T08:27:12.5400970Z -	let pin = ProfilePin { name:"PUBLIC_MANUFACTURED_ONLY".into(),
+2026-11-30T08:27:12.5401334Z -		checkpoint_bytes:bytes.len(),checkpoint_sha256:sha(&bytes),
+2026-11-30T08:27:12.5401535Z -		pickle_sha256:sha(&payloads[0].1),
+2026-11-30T08:27:12.5401767Z -		layout:Some(LayoutPin { archive_prefix:"fixture".into(),members,tensors }) };
+2026-11-30T08:27:12.5402019Z -	(bytes,pin,proposal)
+2026-11-30T08:27:12.5402253Z +	let members = zip::parse(&bytes)
+2026-11-30T08:27:12.5402395Z +		.unwrap()
+2026-11-30T08:27:12.5402508Z +		.into_iter()
+2026-11-30T08:27:12.5402630Z +		.map(|m| MemberPin {
+2026-11-30T08:27:12.5402767Z +			name: m.name,
+2026-11-30T08:27:12.5402900Z +			bytes: m.payload.len(),
+2026-11-30T08:27:12.5403053Z +			sha256: sha(&bytes[m.payload.clone()]),
+2026-11-30T08:27:12.5403226Z +			local_header_offset: m.local,
+2026-11-30T08:27:12.5403386Z +			payload_offset: m.payload.start,
+2026-11-30T08:27:12.5403539Z +			flags: m.flags,
+2026-11-30T08:27:12.5403658Z +			crc32: m.crc,
+2026-11-30T08:27:12.5403779Z +		})
+2026-11-30T08:27:12.5403890Z +		.collect();
+2026-11-30T08:27:12.5404022Z +	let pin = ProfilePin {
+2026-11-30T08:27:12.5404175Z +		name: "PUBLIC_MANUFACTURED_ONLY".into(),
+2026-11-30T08:27:12.5404358Z +		checkpoint_bytes: bytes.len(),
+2026-11-30T08:27:12.5404528Z +		checkpoint_sha256: sha(&bytes),
+2026-11-30T08:27:12.5404694Z +		pickle_sha256: sha(&payloads[0].1),
+2026-11-30T08:27:12.5404869Z +		layout: Some(LayoutPin {
+2026-11-30T08:27:12.5405015Z +			archive_prefix: "fixture".into(),
+2026-11-30T08:27:12.5405163Z +			members,
+2026-11-30T08:27:12.5405283Z +			tensors,
+2026-11-30T08:27:12.5405391Z +		}),
+2026-11-30T08:27:12.5405497Z +	};
+2026-11-30T08:27:12.5405604Z +	(bytes, pin, proposal)
+2026-11-30T08:27:12.5405738Z  }
+2026-11-30T08:27:12.5405842Z  
+2026-11-30T08:27:12.5405943Z  #[test]
+2026-11-30T08:27:12.5406202Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:104:
+2026-11-30T08:27:12.5406563Z  fn exact_four_storage_edit_and_whole_original_copy() {
+2026-11-30T08:27:12.5406825Z -	for (descriptor,wide) in [(false,false),(true,false),(true,true)] {
+2026-11-30T08:27:12.5407105Z -		let (parent,pin,proposal) = make_fixture(descriptor,wide);
+2026-11-30T08:27:12.5407435Z -		let source = admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5407949Z -		let prepared = prepare_public_fixture(&source,&proposal).unwrap();
+2026-11-30T08:27:12.5408203Z -		assert_eq!(prepared.original_bytes(),parent);
+2026-11-30T08:27:12.5408413Z -		assert_ne!(prepared.candidate_bytes(),parent);
+2026-11-30T08:27:12.5408673Z -		assert_eq!(zip::parse(prepared.candidate_bytes()).unwrap().len(),36);
+2026-11-30T08:27:12.5408967Z -		assert_eq!(prepared.receipt()["all_other_bytes_identical"],true);
+2026-11-30T08:27:12.5409307Z -		assert_eq!(prepared.receipt()["original_source_hash_and_fixed_layout_authenticated"],false);
+2026-11-30T08:27:12.5409629Z -		assert_eq!(prepared.receipt()["mutation_authority_granted"],false);
+2026-11-30T08:27:12.5409899Z +	for (descriptor, wide) in [(false, false), (true, false), (true, true)] {
+2026-11-30T08:27:12.5410159Z +		let (parent, pin, proposal) = make_fixture(descriptor, wide);
+2026-11-30T08:27:12.5410457Z +		let source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5410771Z +		let prepared = prepare_public_fixture(&source, &proposal).unwrap();
+2026-11-30T08:27:12.5411023Z +		assert_eq!(prepared.original_bytes(), parent);
+2026-11-30T08:27:12.5411231Z +		assert_ne!(prepared.candidate_bytes(), parent);
+2026-11-30T08:27:12.5411525Z +		assert_eq!(zip::parse(prepared.candidate_bytes()).unwrap().len(), 36);
+2026-11-30T08:27:12.5411809Z +		assert_eq!(prepared.receipt()["all_other_bytes_identical"], true);
+2026-11-30T08:27:12.5412021Z +		assert_eq!(
+2026-11-30T08:27:12.5412218Z +			prepared.receipt()["original_source_hash_and_fixed_layout_authenticated"],
+2026-11-30T08:27:12.5412460Z +			false
+2026-11-30T08:27:12.5412574Z +		);
+2026-11-30T08:27:12.5412754Z +		assert_eq!(prepared.receipt()["mutation_authority_granted"], false);
+2026-11-30T08:27:12.5413130Z  	}
+2026-11-30T08:27:12.5413238Z  }
+2026-11-30T08:27:12.5413344Z  #[test]
+2026-11-30T08:27:12.5413602Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:118:
+2026-11-30T08:27:12.5413936Z  fn keep_is_complete_file_byte_identical() {
+2026-11-30T08:27:12.5414229Z -	let (parent,pin,_) = make_fixture(true,false);
+2026-11-30T08:27:12.5414478Z -	let source = admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5414857Z -	let proposal:Vec<u8> = source.0.selected.iter().flat_map(|m| parent[m.payload.clone()].iter().copied()).collect();
+2026-11-30T08:27:12.5415207Z -	let prepared = prepare_public_fixture(&source,&proposal).unwrap();
+2026-11-30T08:27:12.5415431Z -	assert_eq!(prepared.candidate_bytes(),parent);
+2026-11-30T08:27:12.5415627Z -	assert_eq!(prepared.receipt()["exact_no_op"],true);
+2026-11-30T08:27:12.5415824Z +	let (parent, pin, _) = make_fixture(true, false);
+2026-11-30T08:27:12.5416082Z +	let source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5416329Z +	let proposal: Vec<u8> = source
+2026-11-30T08:27:12.5416466Z +		.0
+2026-11-30T08:27:12.5416572Z +		.selected
+2026-11-30T08:27:12.5416690Z +		.iter()
+2026-11-30T08:27:12.5416935Z +		.flat_map(|m| parent[m.payload.clone()].iter().copied())
+2026-11-30T08:27:12.5417210Z +		.collect();
+2026-11-30T08:27:12.5417387Z +	let prepared = prepare_public_fixture(&source, &proposal).unwrap();
+2026-11-30T08:27:12.5417616Z +	assert_eq!(prepared.candidate_bytes(), parent);
+2026-11-30T08:27:12.5418006Z +	assert_eq!(prepared.receipt()["exact_no_op"], true);
+2026-11-30T08:27:12.5418181Z  }
+2026-11-30T08:27:12.5418281Z  #[test]
+2026-11-30T08:27:12.5418424Z  fn nonfinite_and_wrong_extent_proposals_refused() {
+2026-11-30T08:27:12.5418743Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:128:
+2026-11-30T08:27:12.5419069Z -	let (parent,pin,mut proposal) = make_fixture(true,false);
+2026-11-30T08:27:12.5419348Z -	let source = admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5419665Z -	assert!(prepare_public_fixture(&source,&proposal[..proposal.len()-4]).is_err());
+2026-11-30T08:27:12.5419958Z +	let (parent, pin, mut proposal) = make_fixture(true, false);
+2026-11-30T08:27:12.5420257Z +	let source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();
+2026-11-30T08:27:12.5420576Z +	assert!(prepare_public_fixture(&source, &proposal[..proposal.len() - 4]).is_err());
+2026-11-30T08:27:12.5420883Z  	proposal[..4].copy_from_slice(&f32::INFINITY.to_le_bytes());
+2026-11-30T08:27:12.5421119Z -	assert!(prepare_public_fixture(&source,&proposal).is_err());
+2026-11-30T08:27:12.5421355Z +	assert!(prepare_public_fixture(&source, &proposal).is_err());
+2026-11-30T08:27:12.5421590Z  	proposal[..4].copy_from_slice(&f32::NAN.to_le_bytes());
+2026-11-30T08:27:12.5421818Z -	assert!(prepare_public_fixture(&source,&proposal).is_err());
+2026-11-30T08:27:12.5422063Z +	assert!(prepare_public_fixture(&source, &proposal).is_err());
+2026-11-30T08:27:12.5422261Z  }
+2026-11-30T08:27:12.5422365Z  #[test]
+2026-11-30T08:27:12.5422499Z  fn whole_file_and_storage_pins_both_required() {
+2026-11-30T08:27:12.5422812Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:138:
+2026-11-30T08:27:12.5423135Z -	let (mut parent,pin,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5423353Z +	let (mut parent, pin, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5423539Z  	parent[50] ^= 1;
+2026-11-30T08:27:12.5423777Z -	assert!(admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5424057Z -	let (parent,mut pin,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5424368Z +	assert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5424647Z +	let (parent, mut pin, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5424993Z  	pin.layout.as_mut().unwrap().members[5].sha256 = "0".repeat(64);
+2026-11-30T08:27:12.5425273Z -	assert!(admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5425603Z +	assert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5425925Z  }
+2026-11-30T08:27:12.5426038Z  #[test]
+2026-11-30T08:27:12.5426192Z  fn selected_alias_and_noncontiguous_mapping_refused() {
+2026-11-30T08:27:12.5426530Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:147:
+2026-11-30T08:27:12.5426851Z -	let (parent,mut pin,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5427050Z +	let (parent, mut pin, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5427301Z  	pin.layout.as_mut().unwrap().tensors[29].storage_key = "0".into();
+2026-11-30T08:27:12.5427609Z -	assert!(admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5428071Z -	let (parent,mut pin,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5428283Z -	pin.layout.as_mut().unwrap().tensors[0].stride = vec![1,3];
+2026-11-30T08:27:12.5428569Z -	assert!(admit_public_fixture(&parent,&serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5428901Z +	assert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5429179Z +	let (parent, mut pin, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5429404Z +	pin.layout.as_mut().unwrap().tensors[0].stride = vec![1, 3];
+2026-11-30T08:27:12.5429690Z +	assert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());
+2026-11-30T08:27:12.5429936Z  }
+2026-11-30T08:27:12.5430048Z  #[test]
+2026-11-30T08:27:12.5430193Z  fn directory_overlap_and_encryption_refused() {
+2026-11-30T08:27:12.5430530Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:156:
+2026-11-30T08:27:12.5430872Z -	let (mut parent,_,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5431105Z +	let (mut parent, _, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5431322Z  	let members = zip::parse(&parent).unwrap();
+2026-11-30T08:27:12.5431526Z  	let offset = members[1].central + 42;
+2026-11-30T08:27:12.5449755Z -	u32_put(&mut parent,offset,members[0].local as u32);
+2026-11-30T08:27:12.5450055Z +	u32_put(&mut parent, offset, members[0].local as u32);
+2026-11-30T08:27:12.5450268Z  	assert!(zip::parse(&parent).is_err());
+2026-11-30T08:27:12.5450467Z -	let (mut parent,_,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5450686Z +	let (mut parent, _, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5450899Z  	let members = zip::parse(&parent).unwrap();
+2026-11-30T08:27:12.5451105Z -	u16_put(&mut parent,members[0].central+8,1);
+2026-11-30T08:27:12.5451337Z +	u16_put(&mut parent, members[0].central + 8, 1);
+2026-11-30T08:27:12.5451553Z  	assert!(zip::parse(&parent).is_err());
+2026-11-30T08:27:12.5451728Z  }
+2026-11-30T08:27:12.5451850Z  #[test]
+2026-11-30T08:27:12.5452128Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:167:
+2026-11-30T08:27:12.5452456Z  fn descriptor_crc_and_complete_member_crc_refused() {
+2026-11-30T08:27:12.5452659Z -	let (mut parent,_,_) = make_fixture(true,true);
+2026-11-30T08:27:12.5452871Z +	let (mut parent, _, _) = make_fixture(true, true);
+2026-11-30T08:27:12.5453077Z  	let members = zip::parse(&parent).unwrap();
+2026-11-30T08:27:12.5453283Z -	parent[members[0].payload.end+4] ^= 1;
+2026-11-30T08:27:12.5453465Z +	parent[members[0].payload.end + 4] ^= 1;
+2026-11-30T08:27:12.5453649Z  	assert!(zip::parse(&parent).is_err());
+2026-11-30T08:27:12.5453839Z -	let (mut parent,_,_) = make_fixture(true,false);
+2026-11-30T08:27:12.5454059Z +	let (mut parent, _, _) = make_fixture(true, false);
+2026-11-30T08:27:12.5454277Z  	let members = zip::parse(&parent).unwrap();
+2026-11-30T08:27:12.5454474Z  	parent[members[35].payload.start] ^= 1;
+2026-11-30T08:27:12.5454657Z  	assert!(zip::parse(&parent).is_err());
+2026-11-30T08:27:12.5455131Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:177:
+2026-11-30T08:27:12.5455444Z  #[test]
+2026-11-30T08:27:12.5455603Z  fn old_profile_identity_cannot_be_used_without_layout() {
+2026-11-30T08:27:12.5455903Z  	let pins = original_profiles().unwrap();
+2026-11-30T08:27:12.5456112Z -	assert_eq!(pins.profiles.len(),2);
+2026-11-30T08:27:12.5456379Z -	assert!(pins.profiles.iter().all(|pin| pin.checkpoint_bytes == 4_200_045));
+2026-11-30T08:27:12.5456652Z -	let (parent,_,_) = make_fixture(false,false);
+2026-11-30T08:27:12.5456831Z +	assert_eq!(pins.profiles.len(), 2);
+2026-11-30T08:27:12.5456985Z +	assert!(pins
+2026-11-30T08:27:12.5457104Z +		.profiles
+2026-11-30T08:27:12.5457224Z +		.iter()
+2026-11-30T08:27:12.5457367Z +		.all(|pin| pin.checkpoint_bytes == 4_200_045));
+2026-11-30T08:27:12.5457577Z +	let (parent, _, _) = make_fixture(false, false);
+2026-11-30T08:27:12.5457938Z  	assert!(admit_original(&parent).is_err());
+2026-11-30T08:27:12.5458103Z  }
+2026-11-30T08:27:12.5458208Z  
+2026-11-30T08:27:12.5458452Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:186:
+2026-11-30T08:27:12.5458754Z  #[test]
+2026-11-30T08:27:12.5458925Z  fn bounded_zip64_footer_must_agree_with_all_classic_fields() {
+2026-11-30T08:27:12.5459139Z -	let (mut parent,_,_) = make_fixture(true,true);
+2026-11-30T08:27:12.5459336Z -	let eocd = parent.split_off(parent.len()-22);
+2026-11-30T08:27:12.5459540Z +	let (mut parent, _, _) = make_fixture(true, true);
+2026-11-30T08:27:12.5459742Z +	let eocd = parent.split_off(parent.len() - 22);
+2026-11-30T08:27:12.5459982Z  	let central_length = u32::from_le_bytes(eocd[12..16].try_into().unwrap()) as u64;
+2026-11-30T08:27:12.5460280Z  	let central_start = u32::from_le_bytes(eocd[16..20].try_into().unwrap()) as u64;
+2026-11-30T08:27:12.5460527Z  	let record_offset = parent.len() as u64;
+2026-11-30T08:27:12.5460832Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:193:
+2026-11-30T08:27:12.5461135Z -	let mut record = vec![0_u8;76];
+2026-11-30T08:27:12.5461298Z -	u32_put(&mut record,0,0x0606_4b50);
+2026-11-30T08:27:12.5461468Z +	let mut record = vec![0_u8; 76];
+2026-11-30T08:27:12.5461634Z +	u32_put(&mut record, 0, 0x0606_4b50);
+2026-11-30T08:27:12.5461819Z  	record[4..12].copy_from_slice(&44_u64.to_le_bytes());
+2026-11-30T08:27:12.5462025Z  	record[24..32].copy_from_slice(&36_u64.to_le_bytes());
+2026-11-30T08:27:12.5462226Z  	record[32..40].copy_from_slice(&36_u64.to_le_bytes());
+2026-11-30T08:27:12.5462539Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:198:
+2026-11-30T08:27:12.5462885Z  	record[40..48].copy_from_slice(&central_length.to_le_bytes());
+2026-11-30T08:27:12.5463130Z  	record[48..56].copy_from_slice(&central_start.to_le_bytes());
+2026-11-30T08:27:12.5463348Z -	u32_put(&mut record,56,0x0706_4b50);
+2026-11-30T08:27:12.5463523Z +	u32_put(&mut record, 56, 0x0706_4b50);
+2026-11-30T08:27:12.5463723Z  	record[64..72].copy_from_slice(&record_offset.to_le_bytes());
+2026-11-30T08:27:12.5463930Z -	u32_put(&mut record,72,1);
+2026-11-30T08:27:12.5464086Z +	u32_put(&mut record, 72, 1);
+2026-11-30T08:27:12.5464243Z  	parent.extend(record);
+2026-11-30T08:27:12.5464400Z  	parent.extend(eocd);
+2026-11-30T08:27:12.5464552Z  	assert!(zip::parse(&parent).is_ok());
+2026-11-30T08:27:12.5464849Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/tests.rs:206:
+2026-11-30T08:27:12.5465145Z -	parent[record_offset as usize+32] ^= 1;
+2026-11-30T08:27:12.5465327Z +	parent[record_offset as usize + 32] ^= 1;
+2026-11-30T08:27:12.5465514Z  	assert!(zip::parse(&parent).is_err());
+2026-11-30T08:27:12.5465677Z  }
+2026-11-30T08:27:12.5465786Z  
+2026-11-30T08:27:12.5466035Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:21:
+2026-11-30T08:27:12.5466334Z  
+2026-11-30T08:27:12.5466616Z  pub(super) fn region(bytes: &[u8], at: usize, length: usize) -> Result<&[u8]> {
+2026-11-30T08:27:12.5466892Z  	let end = at.checked_add(length).context("ZIP extent overflow")?;
+2026-11-30T08:27:12.5467157Z -	bytes.get(at..end).context("ZIP extent outside complete file")
+2026-11-30T08:27:12.5467369Z +	bytes
+2026-11-30T08:27:12.5467570Z +		.get(at..end)
+2026-11-30T08:27:12.5467869Z +		.context("ZIP extent outside complete file")
+2026-11-30T08:27:12.5468111Z  }
+2026-11-30T08:27:12.5468241Z  fn u16_at(bytes: &[u8], at: usize) -> Result<u16> {
+2026-11-30T08:27:12.5468444Z  	Ok(u16::from_le_bytes(region(bytes, at, 2)?.try_into()?))
+2026-11-30T08:27:12.5468742Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:34:
+2026-11-30T08:27:12.5469008Z  }
+2026-11-30T08:27:12.5469147Z  fn size_at(bytes: &[u8], at: usize) -> Result<usize> {
+2026-11-30T08:27:12.5469340Z  	let size = u32_at(bytes, at)? as usize;
+2026-11-30T08:27:12.5469556Z -	ensure!(size <= MAX_BYTES, "ZIP size or offset exceeds fixed file bound");
+2026-11-30T08:27:12.5469779Z +	ensure!(
+2026-11-30T08:27:12.5469892Z +		size <= MAX_BYTES,
+2026-11-30T08:27:12.5470046Z +		"ZIP size or offset exceeds fixed file bound"
+2026-11-30T08:27:12.5470215Z +	);
+2026-11-30T08:27:12.5470326Z  	Ok(size)
+2026-11-30T08:27:12.5470443Z  }
+2026-11-30T08:27:12.5470591Z  fn footer(bytes: &[u8]) -> Result<(usize, usize)> {
+2026-11-30T08:27:12.5470921Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:41:
+2026-11-30T08:27:12.5471297Z -	ensure!((22..=MAX_BYTES).contains(&bytes.len()), "bounded complete ZIP required");
+2026-11-30T08:27:12.5471537Z +	ensure!(
+2026-11-30T08:27:12.5471671Z +		(22..=MAX_BYTES).contains(&bytes.len()),
+2026-11-30T08:27:12.5471861Z +		"bounded complete ZIP required"
+2026-11-30T08:27:12.5472023Z +	);
+2026-11-30T08:27:12.5472154Z  	let eocd = bytes.len() - 22;
+2026-11-30T08:27:12.5472391Z -	ensure!(u32_at(bytes, eocd)? == 0x0605_4b50, "comment-free ZIP end record required");
+2026-11-30T08:27:12.5472640Z  	ensure!(
+2026-11-30T08:27:12.5472802Z -		u16_at(bytes, eocd + 4)? == 0 && u16_at(bytes, eocd + 6)? == 0
+2026-11-30T08:27:12.5473023Z +		u32_at(bytes, eocd)? == 0x0605_4b50,
+2026-11-30T08:27:12.5473186Z +		"comment-free ZIP end record required"
+2026-11-30T08:27:12.5473340Z +	);
+2026-11-30T08:27:12.5473445Z +	ensure!(
+2026-11-30T08:27:12.5473564Z +		u16_at(bytes, eocd + 4)? == 0
+2026-11-30T08:27:12.5473717Z +			&& u16_at(bytes, eocd + 6)? == 0
+2026-11-30T08:27:12.5473899Z  			&& usize::from(u16_at(bytes, eocd + 8)?) == MEMBERS
+2026-11-30T08:27:12.5474090Z  			&& usize::from(u16_at(bytes, eocd + 10)?) == MEMBERS
+2026-11-30T08:27:12.5474268Z  			&& u16_at(bytes, eocd + 20)? == 0,
+2026-11-30T08:27:12.5474543Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:50:
+2026-11-30T08:27:12.5474817Z  	);
+2026-11-30T08:27:12.5474932Z  	let length = size_at(bytes, eocd + 12)?;
+2026-11-30T08:27:12.5475103Z  	let start = size_at(bytes, eocd + 16)?;
+2026-11-30T08:27:12.5475310Z -	let end = start.checked_add(length).context("central extent overflow")?;
+2026-11-30T08:27:12.5475516Z +	let end = start
+2026-11-30T08:27:12.5475639Z +		.checked_add(length)
+2026-11-30T08:27:12.5475779Z +		.context("central extent overflow")?;
+2026-11-30T08:27:12.5475974Z  	ensure!(end <= eocd, "central directory overlaps end record");
+2026-11-30T08:27:12.5476167Z  	if end != eocd {
+2026-11-30T08:27:12.5476324Z  		ensure!(end + 76 == eocd, "unrecognized ZIP footer gap");
+2026-11-30T08:27:12.5476636Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:57:
+2026-11-30T08:27:12.5476907Z  		ensure!(
+2026-11-30T08:27:12.5477066Z -			u32_at(bytes, end)? == 0x0606_4b50 && u64_at(bytes, end + 4)? == 44
+2026-11-30T08:27:12.5477303Z -				&& u32_at(bytes, end + 16)? == 0 && u32_at(bytes, end + 20)? == 0
+2026-11-30T08:27:12.5477493Z +			u32_at(bytes, end)? == 0x0606_4b50
+2026-11-30T08:27:12.5477887Z +				&& u64_at(bytes, end + 4)? == 44
+2026-11-30T08:27:12.5478036Z +				&& u32_at(bytes, end + 16)? == 0
+2026-11-30T08:27:12.5478181Z +				&& u32_at(bytes, end + 20)? == 0
+2026-11-30T08:27:12.5478334Z  				&& u64_at(bytes, end + 24)? == MEMBERS as u64
+2026-11-30T08:27:12.5478509Z  				&& u64_at(bytes, end + 32)? == MEMBERS as u64
+2026-11-30T08:27:12.5478832Z  				&& u64_at(bytes, end + 40)? == length as u64
+2026-11-30T08:27:12.5479136Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:82:
+2026-11-30T08:27:12.5479424Z  		let flags = u16_at(bytes, cursor + 8)?;
+2026-11-30T08:27:12.5479588Z  		let size = size_at(bytes, cursor + 20)?;
+2026-11-30T08:27:12.5479745Z  		ensure!(
+2026-11-30T08:27:12.5479889Z -			flags & !0x0808 == 0 && u16_at(bytes, cursor + 10)? == 0
+2026-11-30T08:27:12.5480069Z +			flags & !0x0808 == 0
+2026-11-30T08:27:12.5480200Z +				&& u16_at(bytes, cursor + 10)? == 0
+2026-11-30T08:27:12.5480360Z  				&& size_at(bytes, cursor + 24)? == size
+2026-11-30T08:27:12.5480526Z  				&& u16_at(bytes, cursor + 34)? == 0,
+2026-11-30T08:27:12.5480700Z  			"only unencrypted stored members on one disk"
+2026-11-30T08:27:12.5480995Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:90:
+2026-11-30T08:27:12.5481321Z  		let name_length = usize::from(u16_at(bytes, cursor + 28)?);
+2026-11-30T08:27:12.5481565Z  		let extra_length = usize::from(u16_at(bytes, cursor + 30)?);
+2026-11-30T08:27:12.5481807Z  		let comment_length = usize::from(u16_at(bytes, cursor + 32)?);
+2026-11-30T08:27:12.5482140Z -		ensure!((1..=256).contains(&name_length) && comment_length == 0, "bounded uncommented member");
+2026-11-30T08:27:12.5482396Z +		ensure!(
+2026-11-30T08:27:12.5482544Z +			(1..=256).contains(&name_length) && comment_length == 0,
+2026-11-30T08:27:12.5482734Z +			"bounded uncommented member"
+2026-11-30T08:27:12.5482880Z +		);
+2026-11-30T08:27:12.5483028Z  		let raw_name = region(bytes, cursor + 46, name_length)?;
+2026-11-30T08:27:12.5483274Z  		ensure!(raw_name.is_ascii(), "fixed member name must be ASCII");
+2026-11-30T08:27:12.5483506Z  		let name = std::str::from_utf8(raw_name)?.to_owned();
+2026-11-30T08:27:12.5483816Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:97:
+2026-11-30T08:27:12.5484095Z  		ensure!(
+2026-11-30T08:27:12.5484218Z  			!name.contains(['\\', ':', '\0'])
+2026-11-30T08:27:12.5484424Z -				&& name.split('/').all(|p| !p.is_empty() && p != "." && p != "..")
+2026-11-30T08:27:12.5484617Z +				&& name
+2026-11-30T08:27:12.5484733Z +					.split('/')
+2026-11-30T08:27:12.5484871Z +					.all(|p| !p.is_empty() && p != "." && p != "..")
+2026-11-30T08:27:12.5485049Z  				&& names.insert(name.clone()),
+2026-11-30T08:27:12.5485209Z  			"unsafe or duplicate ZIP member name"
+2026-11-30T08:27:12.5485362Z  		);
+2026-11-30T08:27:12.5485605Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:103:
+2026-11-30T08:27:12.5485907Z  		let local = size_at(bytes, cursor + 42)?;
+2026-11-30T08:27:12.5486082Z  		region(bytes, local, 30)?;
+2026-11-30T08:27:12.5486328Z -		ensure!(local < central_start && u32_at(bytes, local)? == 0x0403_4b50, "local header extent");
+2026-11-30T08:27:12.5486598Z  		ensure!(
+2026-11-30T08:27:12.5486760Z +			local < central_start && u32_at(bytes, local)? == 0x0403_4b50,
+2026-11-30T08:27:12.5486968Z +			"local header extent"
+2026-11-30T08:27:12.5487097Z +		);
+2026-11-30T08:27:12.5487198Z +		ensure!(
+2026-11-30T08:27:12.5487356Z  			u16_at(bytes, local + 6)? == flags && u16_at(bytes, local + 8)? == 0,
+2026-11-30T08:27:12.5487577Z  			"local flags or compression differs"
+2026-11-30T08:27:12.5487863Z  		);
+2026-11-30T08:27:12.5488106Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:110:
+2026-11-30T08:27:12.5488421Z  		let local_name = usize::from(u16_at(bytes, local + 26)?);
+2026-11-30T08:27:12.5488643Z  		let local_extra = usize::from(u16_at(bytes, local + 28)?);
+2026-11-30T08:27:12.5489026Z -		ensure!(region(bytes, local + 30, local_name)? == raw_name, "local name differs");
+2026-11-30T08:27:12.5489379Z -		let payload = local.checked_add(30 + local_name + local_extra).context("payload overflow")?;
+2026-11-30T08:27:12.5489643Z +		ensure!(
+2026-11-30T08:27:12.5489873Z +			region(bytes, local + 30, local_name)? == raw_name,
+2026-11-30T08:27:12.5490064Z +			"local name differs"
+2026-11-30T08:27:12.5490198Z +		);
+2026-11-30T08:27:12.5490309Z +		let payload = local
+2026-11-30T08:27:12.5490457Z +			.checked_add(30 + local_name + local_extra)
+2026-11-30T08:27:12.5490634Z +			.context("payload overflow")?;
+2026-11-30T08:27:12.5490842Z  		let end = payload.checked_add(size).context("payload size overflow")?;
+2026-11-30T08:27:12.5491104Z  		ensure!(end <= central_start, "payload overlaps central directory");
+2026-11-30T08:27:12.5491310Z  		let crc = u32_at(bytes, cursor + 16)?;
+2026-11-30T08:27:12.5491596Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:117:
+2026-11-30T08:27:12.5491990Z -		ensure!(crc32fast::hash(region(bytes, payload, size)?) == crc, "member CRC differs");
+2026-11-30T08:27:12.5492228Z +		ensure!(
+2026-11-30T08:27:12.5492383Z +			crc32fast::hash(region(bytes, payload, size)?) == crc,
+2026-11-30T08:27:12.5492571Z +			"member CRC differs"
+2026-11-30T08:27:12.5492696Z +		);
+2026-11-30T08:27:12.5492818Z  		let local_crc = u32_at(bytes, local + 14)?;
+2026-11-30T08:27:12.5493003Z  		let local_compressed = u32_at(bytes, local + 18)?;
+2026-11-30T08:27:12.5493187Z  		let local_decoded = u32_at(bytes, local + 22)?;
+2026-11-30T08:27:12.5493468Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:121:
+2026-11-30T08:27:12.5493750Z  		let mut crc_fields = vec![cursor + 16];
+2026-11-30T08:27:12.5493901Z  		if flags & 8 == 0 {
+2026-11-30T08:27:12.5494023Z  			ensure!(
+2026-11-30T08:27:12.5494219Z -				local_crc == crc && local_compressed as usize == size && local_decoded as usize == size,
+2026-11-30T08:27:12.5494455Z +				local_crc == crc
+2026-11-30T08:27:12.5494587Z +					&& local_compressed as usize == size
+2026-11-30T08:27:12.5494748Z +					&& local_decoded as usize == size,
+2026-11-30T08:27:12.5494910Z  				"non-descriptor local metadata differs"
+2026-11-30T08:27:12.5495066Z  			);
+2026-11-30T08:27:12.5495184Z  			crc_fields.push(local + 14);
+2026-11-30T08:27:12.5495446Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:137:
+2026-11-30T08:27:12.5495710Z  			}
+2026-11-30T08:27:12.5495810Z  		}
+2026-11-30T08:27:12.5495917Z  		result.push(Member {
+2026-11-30T08:27:12.5496111Z -			name, local, payload: payload..end, flags, crc, crc_fields, central: cursor,
+2026-11-30T08:27:12.5496318Z +			name,
+2026-11-30T08:27:12.5496419Z +			local,
+2026-11-30T08:27:12.5496533Z +			payload: payload..end,
+2026-11-30T08:27:12.5496662Z +			flags,
+2026-11-30T08:27:12.5496764Z +			crc,
+2026-11-30T08:27:12.5496867Z +			crc_fields,
+2026-11-30T08:27:12.5496986Z +			central: cursor,
+2026-11-30T08:27:12.5497103Z  		});
+2026-11-30T08:27:12.5497277Z -		cursor = cursor.checked_add(46 + name_length + extra_length + comment_length)
+2026-11-30T08:27:12.5497491Z +		cursor = cursor
+2026-11-30T08:27:12.5497657Z +			.checked_add(46 + name_length + extra_length + comment_length)
+2026-11-30T08:27:12.5498011Z  			.context("central member overflow")?;
+2026-11-30T08:27:12.5498209Z  		ensure!(cursor <= central_end, "central member exceeds directory");
+2026-11-30T08:27:12.5498399Z  	}
+2026-11-30T08:27:12.5498631Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:146:
+2026-11-30T08:27:12.5498963Z  	ensure!(cursor == central_end, "central directory length differs");
+2026-11-30T08:27:12.5499186Z  	result.sort_by_key(|member| member.local);
+2026-11-30T08:27:12.5499403Z -	ensure!(result.first().is_some_and(|m| m.local == 0), "no ZIP preamble");
+2026-11-30T08:27:12.5499601Z +	ensure!(
+2026-11-30T08:27:12.5499832Z +		result.first().is_some_and(|m| m.local == 0),
+2026-11-30T08:27:12.5499993Z +		"no ZIP preamble"
+2026-11-30T08:27:12.5500110Z +	);
+2026-11-30T08:27:12.5500226Z  	for i in 0..result.len() {
+2026-11-30T08:27:12.5500422Z -		let next = result.get(i + 1).map_or(central_start, |member| member.local);
+2026-11-30T08:27:12.5500707Z +		let next = result
+2026-11-30T08:27:12.5500825Z +			.get(i + 1)
+2026-11-30T08:27:12.5500960Z +			.map_or(central_start, |member| member.local);
+2026-11-30T08:27:12.5501130Z  		let member = &mut result[i];
+2026-11-30T08:27:12.5501331Z  		ensure!(member.payload.end <= next, "overlapping ZIP member extents");
+2026-11-30T08:27:12.5501542Z  		if member.flags & 8 == 0 {
+2026-11-30T08:27:12.5501797Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/zip.rs:154:
+2026-11-30T08:27:12.5502141Z -			ensure!(member.payload.end == next, "unexpected non-descriptor member gap");
+2026-11-30T08:27:12.5502360Z +			ensure!(
+2026-11-30T08:27:12.5502481Z +				member.payload.end == next,
+2026-11-30T08:27:12.5502641Z +				"unexpected non-descriptor member gap"
+2026-11-30T08:27:12.5502791Z +			);
+2026-11-30T08:27:12.5502892Z  		} else {
+2026-11-30T08:27:12.5503015Z  			let start = member.payload.end;
+2026-11-30T08:27:12.5503224Z -			ensure!(u32_at(bytes, start)? == 0x0807_4b50, "signed descriptor required");
+2026-11-30T08:27:12.5503490Z -			ensure!(u32_at(bytes, start + 4)? == member.crc, "descriptor CRC differs");
+2026-11-30T08:27:12.5503694Z +			ensure!(
+2026-11-30T08:27:12.5503814Z +				u32_at(bytes, start)? == 0x0807_4b50,
+2026-11-30T08:27:12.5503970Z +				"signed descriptor required"
+2026-11-30T08:27:12.5504111Z +			);
+2026-11-30T08:27:12.5504214Z +			ensure!(
+2026-11-30T08:27:12.5504336Z +				u32_at(bytes, start + 4)? == member.crc,
+2026-11-30T08:27:12.5504494Z +				"descriptor CRC differs"
+2026-11-30T08:27:12.5504623Z +			);
+2026-11-30T08:27:12.5504738Z  			let length = member.payload.len();
+2026-11-30T08:27:12.5504890Z  			match next - start {
+2026-11-30T08:27:12.5505018Z  				16 => ensure!(
+2026-11-30T08:27:12.5505259Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/main.rs:26:
+2026-11-30T08:27:12.5505547Z  	let mut file = options.open(path)?;
+2026-11-30T08:27:12.5505703Z  	file.write_all(bytes)?;
+2026-11-30T08:27:12.5505839Z  	file.sync_all()?;
+2026-11-30T08:27:12.5506027Z -	ensure!(read(path, bytes.len())? == bytes, "fixture output exact reread");
+2026-11-30T08:27:12.5506235Z +	ensure!(
+2026-11-30T08:27:12.5506353Z +		read(path, bytes.len())? == bytes,
+2026-11-30T08:27:12.5506509Z +		"fixture output exact reread"
+2026-11-30T08:27:12.5506644Z +	);
+2026-11-30T08:27:12.5506747Z  	Ok(())
+2026-11-30T08:27:12.5506849Z  }
+2026-11-30T08:27:12.5506960Z  fn main() -> Result<()> {
+2026-11-30T08:27:12.5507219Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/main.rs:33:
+2026-11-30T08:27:12.5507521Z  	let args: Vec<_> = std::env::args_os().collect();
+2026-11-30T08:27:12.5507979Z -	ensure!(args.len() == 6 && args[1] == "public-fixture", "public-fixture parent.pt layout.json proposal.f32 new-directory");
+2026-11-30T08:27:12.5508258Z +	ensure!(
+2026-11-30T08:27:12.5508387Z +		args.len() == 6 && args[1] == "public-fixture",
+2026-11-30T08:27:12.5508607Z +		"public-fixture parent.pt layout.json proposal.f32 new-directory"
+2026-11-30T08:27:12.5508800Z +	);
+2026-11-30T08:27:12.5508941Z  	let parent = read(Path::new(&args[2]), 8 * 1024 * 1024)?;
+2026-11-30T08:27:12.5509156Z  	let descriptor = read(Path::new(&args[3]), 64 * 1024)?;
+2026-11-30T08:27:12.5509358Z  	let proposal = read(Path::new(&args[4]), 3264 * 4)?;
+2026-11-30T08:27:12.5509652Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/main.rs:49:
+2026-11-30T08:27:12.5510047Z  	put(&directory.join("ORIGINAL.pt"), prepared.original_bytes())?;
+2026-11-30T08:27:12.5510299Z  	put(&directory.join("CANDIDATE.pt"), prepared.candidate_bytes())?;
+2026-11-30T08:27:12.5510547Z  	let original = read(&directory.join("ORIGINAL.pt"), 8 * 1024 * 1024)?;
+2026-11-30T08:27:12.5510917Z -	ensure!(sha(&original) == sha(&parent), "complete fixture original differs");
+2026-11-30T08:27:12.5511132Z +	ensure!(
+2026-11-30T08:27:12.5511250Z +		sha(&original) == sha(&parent),
+2026-11-30T08:27:12.5511410Z +		"complete fixture original differs"
+2026-11-30T08:27:12.5511631Z +	);
+2026-11-30T08:27:12.5511757Z  	put(&directory.join("RESTORED.pt"), &original)?;
+2026-11-30T08:27:12.5511923Z  	let record = json!({
+2026-11-30T08:27:12.5512113Z  		"preparation":prepared.receipt(),"full_original_fixture_file_reread":true,
+2026-11-30T08:27:12.5512447Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/scalenet_pt_core_20261130/src/main.rs:58:
+2026-11-30T08:27:12.5512754Z  		"fixture_io_is_cancellation_or_crash_qualification":false,
+2026-11-30T08:27:12.5513003Z  		"model_forward_calls":0,"quality_measured":false,"production_adoption":false,
+2026-11-30T08:27:12.5513211Z  	});
+2026-11-30T08:27:12.5513380Z -	put(&directory.join("RESULT.json"), &(serde_json::to_vec_pretty(&record)?
+2026-11-30T08:27:12.5513619Z -		.into_iter().chain([b'\n']).collect::<Vec<_>>()))?;
+2026-11-30T08:27:12.5513850Z -	println!("SCALENET_PUBLIC_BYTE_CORE {}", serde_json::to_string(&record)?);
+2026-11-30T08:27:12.5514055Z +	put(
+2026-11-30T08:27:12.5514174Z +		&directory.join("RESULT.json"),
+2026-11-30T08:27:12.5514335Z +		&(serde_json::to_vec_pretty(&record)?
+2026-11-30T08:27:12.5514482Z +			.into_iter()
+2026-11-30T08:27:12.5514597Z +			.chain([b'\n'])
+2026-11-30T08:27:12.5514720Z +			.collect::<Vec<_>>()),
+2026-11-30T08:27:12.5514847Z +	)?;
+2026-11-30T08:27:12.5514949Z +	println!(
+2026-11-30T08:27:12.5515066Z +		"SCALENET_PUBLIC_BYTE_CORE {}",
+2026-11-30T08:27:12.5515222Z +		serde_json::to_string(&record)?
+2026-11-30T08:27:12.5515363Z +	);
+2026-11-30T08:27:12.5515464Z  	Ok(())
+2026-11-30T08:27:12.5515573Z  }
+2026-11-30T08:27:12.5515673Z  
+2026-11-30T08:27:12.5973512Z SCALENET_FORMATTED_SOURCE {"path": "qualification/scalenet_pt_core_20261130/src/lib.rs", "content": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Fixed ScaleNet PT byte core. No pickle execution, model computation or write authority.\nuse anyhow::{ensure, Context, Result};\nuse serde::{Deserialize, Serialize};\nuse serde_json::{json, Value};\nuse sha2::{Digest, Sha256};\nuse std::collections::{BTreeMap, BTreeSet};\n\nmod zip;\n\npub const PROFILE: &str = \"hepta.scalenet.four-storage.research.v1\";\npub const PROPOSAL_WORDS: usize = 3264;\npub const PROPOSAL_BYTES: usize = PROPOSAL_WORDS * 4;\nconst SELECTED: [&str; 4] = [\"center\", \"head.0.weight\", \"head.1.weight\", \"head.2.weight\"];\nconst COUNTS: [usize; 4] = [192, 1024, 1024, 1024];\n\npub fn sha(bytes: &[u8]) -> String {\n\tformat!(\"{:x}\", Sha256::digest(bytes))\n}\n\n#[derive(Clone, Debug, Deserialize, Serialize)]\n#[serde(deny_unknown_fields)]\nstruct MemberPin {\n\tname: String,\n\tbytes: usize,\n\tsha256: String,\n\tlocal_header_offset: usize,\n\tpayload_offset: usize,\n\tflags: u16,\n\tcrc32: u32,\n}\n#[derive(Clone, Debug, Deserialize, Serialize)]\n#[serde(deny_unknown_fields)]\nstruct TensorPin {\n\tname: String,\n\tdtype: String,\n\tshape: Vec<usize>,\n\tstride: Vec<usize>,\n\tstorage_key: String,\n\tstorage_offset_words: usize,\n\tstorage_words: usize,\n}\n#[derive(Clone, Debug, Deserialize, Serialize)]\n#[serde(deny_unknown_fields)]\nstruct LayoutPin {\n\tarchive_prefix: String,\n\tmembers: Vec<MemberPin>,\n\ttensors: Vec<TensorPin>,\n}\n#[derive(Clone, Debug, Deserialize, Serialize)]\n#[serde(deny_unknown_fields)]\nstruct ProfilePin {\n\tname: String,\n\tcheckpoint_bytes: usize,\n\tcheckpoint_sha256: String,\n\tpickle_sha256: String,\n\tlayout: Option<LayoutPin>,\n}\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\nstruct OriginalProfiles {\n\tschema: String,\n\tstatus: String,\n\tprofiles: Vec<ProfilePin>,\n}\n\n#[derive(Clone)]\nstruct Source {\n\toriginal: Vec<u8>,\n\tpin: ProfilePin,\n\tselected: Vec<zip::Member>,\n\toriginal_authorized_profile: bool,\n}\n/// Only the fixed original whole-file and complete compiled layout can construct this type.\npub struct OriginalSource(Source);\n/// Separate type: a caller-supplied public fixture description never constructs OriginalSource.\npub struct PublicFixtureSource(Source);\nstruct Prepared {\n\toriginal: Vec<u8>,\n\tcandidate: Vec<u8>,\n\treceipt: Value,\n}\n/// Does not grant publication or model adoption. The existing Runtime owner must still admit it.\npub struct PreparedOriginal(Prepared);\n/// Deliberately incompatible with PreparedOriginal and any future original-source trial API.\npub struct PreparedPublicFixture(Prepared);\n\nfn original_profiles() -> Result<OriginalProfiles> {\n\tlet pins: OriginalProfiles = serde_json::from_str(include_str!(\"original_profiles.json\"))?;\n\tensure!(\n\t\tpins.schema == \"hepta.scalenet.original-pt-layout.v1\" && pins.profiles.len() == 2,\n\t\t\"fixed original profile inventory\"\n\t);\n\tensure!(\n\t\tpins.status == \"AWAITING_INDEPENDENT_COMPLETE_LAYOUT\"\n\t\t\t|| pins.status == \"FROZEN_COMPLETE_LAYOUT\",\n\t\t\"unknown original layout qualification state\"\n\t);\n\tOk(pins)\n}\nfn valid_sha(word: &str) -> bool {\n\tword.len() == 64\n\t\t&& word\n\t\t\t.bytes()\n\t\t\t.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))\n}\nfn admit(parent: &[u8], pin: ProfilePin, original_authorized_profile: bool) -> Result<Source> {\n\tensure!(\n\t\t(1..=zip::MAX_BYTES).contains(&parent.len())\n\t\t\t&& parent.len() == pin.checkpoint_bytes\n\t\t\t&& valid_sha(&pin.checkpoint_sha256)\n\t\t\t&& sha(parent) == pin.checkpoint_sha256,\n\t\t\"complete original file identity differs\"\n\t);\n\tlet layout = pin\n\t\t.layout\n\t\t.as_ref()\n\t\t.context(\"complete independently bound storage layout is pending\")?;\n\tensure!(\n\t\tlayout.members.len() == zip::MEMBERS && layout.tensors.len() == 30,\n\t\t\"exact 36-member and 30-tensor mapping required\"\n\t);\n\tensure!(\n\t\t!layout.archive_prefix.is_empty()\n\t\t\t&& layout.archive_prefix.len() <= 128\n\t\t\t&& layout\n\t\t\t\t.archive_prefix\n\t\t\t\t.bytes()\n\t\t\t\t.all(|b| b.is_ascii_alphanumeric() || b\"_-.\".contains(&b)),\n\t\t\"fixed archive prefix\"\n\t);\n\tlet members = zip::parse(parent)?;\n\tlet by_name: BTreeMap<_, _> = members\n\t\t.iter()\n\t\t.map(|member| (member.name.as_str(), member))\n\t\t.collect();\n\tlet mut mapped = BTreeSet::new();\n\tfor p in &layout.members {\n\t\tlet member = by_name\n\t\t\t.get(p.name.as_str())\n\t\t\t.context(\"pinned member absent\")?;\n\t\tensure!(mapped.insert(p.name.as_str()), \"duplicate pinned member\");\n\t\tensure!(\n\t\t\tp.bytes == member.payload.len()\n\t\t\t\t&& p.payload_offset == member.payload.start\n\t\t\t\t&& p.local_header_offset == member.local\n\t\t\t\t&& p.flags == member.flags\n\t\t\t\t&& p.crc32 == member.crc\n\t\t\t\t&& valid_sha(&p.sha256)\n\t\t\t\t&& sha(&parent[member.payload.clone()]) == p.sha256,\n\t\t\t\"complete member pin differs\"\n\t\t);\n\t}\n\tlet prefix = &layout.archive_prefix;\n\tlet pickle = by_name\n\t\t.get(format!(\"{prefix}/data.pkl\").as_str())\n\t\t.context(\"fixed pickle absent\")?;\n\tensure!(\n\t\tsha(&parent[pickle.payload.clone()]) == pin.pickle_sha256,\n\t\t\"fixed pickle digest differs\"\n\t);\n\tlet order = by_name\n\t\t.get(format!(\"{prefix}/byteorder\").as_str())\n\t\t.context(\"byteorder absent\")?;\n\tensure!(\n\t\t&parent[order.payload.clone()] == b\"little\",\n\t\t\"only little-endian PT storage\"\n\t);\n\tlet storage_members: Vec<_> = members\n\t\t.iter()\n\t\t.filter(|member| member.name.starts_with(&format!(\"{prefix}/data/\")))\n\t\t.collect();\n\tensure!(\n\t\tstorage_members.len() == 30,\n\t\t\"exactly thirty storage members\"\n\t);\n\tlet mut tensor_names = BTreeSet::new();\n\tfor tensor in &layout.tensors {\n\t\tensure!(\n\t\t\ttensor_names.insert(tensor.name.as_str()),\n\t\t\t\"duplicate tensor mapping\"\n\t\t);\n\t\tensure!(\n\t\t\t!tensor.storage_key.is_empty()\n\t\t\t\t&& tensor.storage_key.len() <= 10\n\t\t\t\t&& tensor.storage_key.bytes().all(|b| b.is_ascii_digit()),\n\t\t\t\"bounded decimal storage key\"\n\t\t);\n\t\tensure!(\n\t\t\tby_name.contains_key(format!(\"{prefix}/data/{}\", tensor.storage_key).as_str()),\n\t\t\t\"mapped storage absent\"\n\t\t);\n\t}\n\tlet mut selected = Vec::new();\n\tlet mut selected_keys = BTreeSet::new();\n\tfor (index, name) in SELECTED.iter().enumerate() {\n\t\tlet tensor = layout\n\t\t\t.tensors\n\t\t\t.iter()\n\t\t\t.find(|t| t.name == *name)\n\t\t\t.context(\"selected tensor absent\")?;\n\t\tlet shape = if index == 0 {\n\t\t\tvec![3, 64]\n\t\t} else {\n\t\t\tvec![16, 64]\n\t\t};\n\t\tensure!(\n\t\t\ttensor.dtype == \"F32\"\n\t\t\t\t&& tensor.shape == shape\n\t\t\t\t&& tensor.stride == [64, 1]\n\t\t\t\t&& tensor.storage_offset_words == 0\n\t\t\t\t&& tensor.storage_words == COUNTS[index]\n\t\t\t\t&& selected_keys.insert(tensor.storage_key.as_str()),\n\t\t\t\"selected tensor dtype, shape, contiguous complete storage or alias differs\"\n\t\t);\n\t\tensure!(\n\t\t\tlayout\n\t\t\t\t.tensors\n\t\t\t\t.iter()\n\t\t\t\t.filter(|t| t.storage_key == tensor.storage_key)\n\t\t\t\t.count() == 1,\n\t\t\t\"selected storage aliases another mapped tensor\"\n\t\t);\n\t\tlet member = (**by_name\n\t\t\t.get(format!(\"{prefix}/data/{}\", tensor.storage_key).as_str())\n\t\t\t.context(\"selected storage missing\")?)\n\t\t.clone();\n\t\tensure!(\n\t\t\tmember.payload.len() == COUNTS[index] * 4,\n\t\t\t\"selected storage byte length differs\"\n\t\t);\n\t\tfinite_words(&parent[member.payload.clone()])?;\n\t\tselected.push(member);\n\t}\n\tOk(Source {\n\t\toriginal: parent.to_vec(),\n\t\tpin,\n\t\tselected,\n\t\toriginal_authorized_profile,\n\t})\n}\n\npub fn admit_original(parent: &[u8]) -> Result<OriginalSource> {\n\tensure!(\n\t\tparent.len() == 4_200_045,\n\t\t\"fixed original PT byte length differs\"\n\t);\n\tlet digest = sha(parent);\n\tlet pins = original_profiles()?;\n\tlet pin = pins\n\t\t.profiles\n\t\t.into_iter()\n\t\t.find(|p| p.checkpoint_sha256 == digest)\n\t\t.context(\"not one of the two fixed original ScaleNet parents\")?;\n\tOk(OriginalSource(admit(parent, pin, true)?))\n}\n/// Public, manufactured test inputs only. This cannot yield original-source authority.\npub fn admit_public_fixture(parent: &[u8], descriptor: &[u8]) -> Result<PublicFixtureSource> {\n\tensure!(descriptor.len() <= 64 * 1024, \"fixture descriptor cap\");\n\tlet pin: ProfilePin = serde_json::from_slice(descriptor)?;\n\tensure!(\n\t\tpin.name == \"PUBLIC_MANUFACTURED_ONLY\",\n\t\t\"only explicit public fixture scope\"\n\t);\n\tlet digest = sha(parent);\n\tensure!(\n\t\t!original_profiles()?\n\t\t\t.profiles\n\t\t\t.iter()\n\t\t\t.any(|p| p.checkpoint_sha256 == digest),\n\t\t\"original private model cannot enter the public fixture path\"\n\t);\n\tOk(PublicFixtureSource(admit(parent, pin, false)?))\n}\nfn finite_words(bytes: &[u8]) -> Result<()> {\n\tensure!(bytes.len().is_multiple_of(4), \"complete F32 words required\");\n\tfor word in bytes.chunks_exact(4) {\n\t\tensure!(\n\t\t\tf32::from_le_bytes(word.try_into()?).is_finite(),\n\t\t\t\"non-finite F32 proposal or original\"\n\t\t);\n\t}\n\tOk(())\n}\nfn prepare(source: &Source, proposal: &[u8]) -> Result<Prepared> {\n\tensure!(\n\t\tproposal.len() == PROPOSAL_BYTES,\n\t\t\"exactly 3264 F32 words in fixed four-tensor order\"\n\t);\n\tfinite_words(proposal)?;\n\tlet mut candidate = source.original.clone();\n\tlet mut allowed = Vec::new();\n\tlet mut storage_receipts = Vec::new();\n\tlet mut cursor = 0;\n\tfor (index, member) in source.selected.iter().enumerate() {\n\t\tlet length = COUNTS[index] * 4;\n\t\tlet replacement = &proposal[cursor..cursor + length];\n\t\tlet crc = crc32fast::hash(replacement);\n\t\tcandidate[member.payload.clone()].copy_from_slice(replacement);\n\t\tallowed.push((member.payload.start, length));\n\t\tfor &at in &member.crc_fields {\n\t\t\tcandidate[at..at + 4].copy_from_slice(&crc.to_le_bytes());\n\t\t\tallowed.push((at, 4));\n\t\t}\n\t\tstorage_receipts.push(json!({\n\t\t\t\"tensor\":SELECTED[index],\"words\":COUNTS[index],\"member\":member.name,\n\t\t\t\"original_sha256\":sha(&source.original[member.payload.clone()]),\n\t\t\t\"proposal_sha256\":sha(replacement),\"payload_offset\":member.payload.start,\n\t\t\t\"crc_fields\":member.crc_fields,\"original_crc32\":member.crc,\"candidate_crc32\":crc,\n\t\t}));\n\t\tcursor += length;\n\t}\n\tallowed.sort_unstable();\n\tlet mut at = 0;\n\tfor &(start, length) in &allowed {\n\t\tensure!(\n\t\t\tstart >= at && candidate[at..start] == source.original[at..start],\n\t\t\t\"overlap or protected byte changed\"\n\t\t);\n\t\tat = start\n\t\t\t.checked_add(length)\n\t\t\t.context(\"allowed extent overflow\")?;\n\t}\n\tensure!(\n\t\tcandidate[at..] == source.original[at..],\n\t\t\"protected trailing bytes changed\"\n\t);\n\tlet observed = zip::parse(&candidate)?;\n\tensure!(observed.len() == zip::MEMBERS, \"candidate ZIP reread\");\n\tlet original_map: BTreeMap<_, _> = zip::parse(&source.original)?\n\t\t.into_iter()\n\t\t.map(|m| (m.name.clone(), m))\n\t\t.collect();\n\tfor member in &observed {\n\t\tlet old = original_map\n\t\t\t.get(&member.name)\n\t\t\t.context(\"candidate member identity changed\")?;\n\t\tensure!(\n\t\t\tmember.local == old.local\n\t\t\t\t&& member.payload == old.payload\n\t\t\t\t&& member.flags == old.flags\n\t\t\t\t&& member.central == old.central,\n\t\t\t\"candidate ZIP layout changed\"\n\t\t);\n\t}\n\tlet changed = source\n\t\t.original\n\t\t.iter()\n\t\t.zip(&candidate)\n\t\t.filter(|(a, b)| a != b)\n\t\t.count();\n\tlet receipt = json!({\n\t\t\"schema\":\"hepta.scalenet.fixed-pt-byte-preparation.v1\",\"profile\":PROFILE,\n\t\t\"source_profile\":source.pin.name,\"original_source_hash_and_fixed_layout_authenticated\":source.original_authorized_profile,\n\t\t\"public_fixture_only\":!source.original_authorized_profile,\n\t\t\"parent_sha256\":source.pin.checkpoint_sha256,\"parent_bytes\":source.original.len(),\n\t\t\"candidate_sha256\":sha(&candidate),\"proposal_sha256\":sha(proposal),\n\t\t\"pickle_sha256\":source.pin.pickle_sha256,\"zip_members\":zip::MEMBERS,\n\t\t\"mapped_tensors\":30,\"edited_tensor_count\":4,\"proposal_f32_words\":PROPOSAL_WORDS,\n\t\t\"changed_byte_count\":changed,\"exact_no_op\":changed==0,\n\t\t\"storage_receipts\":storage_receipts,\"allowed_changed_ranges\":allowed,\n\t\t\"all_other_bytes_identical\":true,\"all_member_crc_reread\":true,\n\t\t\"pickle_and_metadata_bytes_unchanged\":true,\n\t\t\"proposal_provenance\":\"external_closed_form_research_claim_not_authenticated\",\n\t\t\"native_cca_or_ndu_optimizer_executed\":false,\"pickle_executed\":false,\n\t\t\"complete_torch_state_load_performed_by_core\":false,\n\t\t\"root_owner_or_effect_fence_admitted\":false,\"candidate_published\":false,\n\t\t\"mandatory_inverse_executed_by_core\":false,\"mutation_authority_granted\":false,\n\t\t\"model_forwards\":0,\"gradient_calls\":0,\"quality_measured\":false,\"promotion\":false,\n\t\t\"root_generic_1024_limit_changed\":false,\n\t\t\"implementation_hash_scope\":\"these byte-core source files and fixed profile document only\",\n\t\t\"implementation_sha256\":sha([include_bytes!(\"lib.rs\").as_slice(),include_bytes!(\"zip.rs\").as_slice(),\n\t\t\tinclude_bytes!(\"original_profiles.json\").as_slice()].concat().as_slice()),\n\t});\n\tOk(Prepared {\n\t\toriginal: source.original.clone(),\n\t\tcandidate,\n\t\treceipt,\n\t})\n}\npub fn prepare_original(source: &OriginalSource, proposal: &[u8]) -> Result<PreparedOriginal> {\n\tOk(PreparedOriginal(prepare(&source.0, proposal)?))\n}\npub fn prepare_public_fixture(\n\tsource: &PublicFixtureSource,\n\tproposal: &[u8],\n) -> Result<PreparedPublicFixture> {\n\tOk(PreparedPublicFixture(prepare(&source.0, proposal)?))\n}\nmacro_rules! output_accessors {\n\t($ty:ty) => {\n\t\timpl $ty {\n\t\t\tpub fn original_bytes(&self) -> &[u8] {\n\t\t\t\t&self.0.original\n\t\t\t}\n\t\t\tpub fn candidate_bytes(&self) -> &[u8] {\n\t\t\t\t&self.0.candidate\n\t\t\t}\n\t\t\tpub fn receipt(&self) -> &Value {\n\t\t\t\t&self.0.receipt\n\t\t\t}\n\t\t}\n\t};\n}\noutput_accessors!(PreparedOriginal);\noutput_accessors!(PreparedPublicFixture);\n\n#[cfg(test)]\nmod tests;\n"}
+2026-11-30T08:27:12.6004767Z SCALENET_FORMATTED_SOURCE {"path": "qualification/scalenet_pt_core_20261130/src/main.rs", "content": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Public-fixture byte qualification only; this is not a Runtime owner or mutation route.\nuse anyhow::{ensure, Context, Result};\nuse hepta_scalenet_pt_core_research::{admit_public_fixture, prepare_public_fixture, sha};\nuse serde_json::json;\nuse std::fs::{self, OpenOptions};\nuse std::io::{Read, Write};\nuse std::path::Path;\n\nfn read(path: &Path, cap: usize) -> Result<Vec<u8>> {\n\tlet file = fs::File::open(path)?;\n\tlet mut bytes = Vec::new();\n\tfile.take(cap as u64 + 1).read_to_end(&mut bytes)?;\n\tensure!(bytes.len() <= cap, \"fixture input byte cap\");\n\tOk(bytes)\n}\nfn put(path: &Path, bytes: &[u8]) -> Result<()> {\n\tlet mut options = OpenOptions::new();\n\toptions.write(true).create_new(true);\n\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions.mode(0o600);\n\t}\n\tlet mut file = options.open(path)?;\n\tfile.write_all(bytes)?;\n\tfile.sync_all()?;\n\tensure!(\n\t\tread(path, bytes.len())? == bytes,\n\t\t\"fixture output exact reread\"\n\t);\n\tOk(())\n}\nfn main() -> Result<()> {\n\tlet args: Vec<_> = std::env::args_os().collect();\n\tensure!(\n\t\targs.len() == 6 && args[1] == \"public-fixture\",\n\t\t\"public-fixture parent.pt layout.json proposal.f32 new-directory\"\n\t);\n\tlet parent = read(Path::new(&args[2]), 8 * 1024 * 1024)?;\n\tlet descriptor = read(Path::new(&args[3]), 64 * 1024)?;\n\tlet proposal = read(Path::new(&args[4]), 3264 * 4)?;\n\tlet source = admit_public_fixture(&parent, &descriptor)?;\n\tlet prepared = prepare_public_fixture(&source, &proposal)?;\n\tlet directory = Path::new(&args[5]);\n\tfs::create_dir(directory).context(\"create-only public fixture output\")?;\n\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::PermissionsExt;\n\t\tfs::set_permissions(directory, fs::Permissions::from_mode(0o700))?;\n\t}\n\t// Explicit complete original before fixture candidate output. The real owner/quota\n\t// journal and cancellation recovery are a separate Runtime integration stage.\n\tput(&directory.join(\"ORIGINAL.pt\"), prepared.original_bytes())?;\n\tput(&directory.join(\"CANDIDATE.pt\"), prepared.candidate_bytes())?;\n\tlet original = read(&directory.join(\"ORIGINAL.pt\"), 8 * 1024 * 1024)?;\n\tensure!(\n\t\tsha(&original) == sha(&parent),\n\t\t\"complete fixture original differs\"\n\t);\n\tput(&directory.join(\"RESTORED.pt\"), &original)?;\n\tlet record = json!({\n\t\t\"preparation\":prepared.receipt(),\"full_original_fixture_file_reread\":true,\n\t\t\"fixture_restored_sha256\":sha(&original),\n\t\t\"original_checkpoint_used\":false,\"runtime_owner_route_exercised\":false,\n\t\t\"fixture_io_is_cancellation_or_crash_qualification\":false,\n\t\t\"model_forward_calls\":0,\"quality_measured\":false,\"production_adoption\":false,\n\t});\n\tput(\n\t\t&directory.join(\"RESULT.json\"),\n\t\t&(serde_json::to_vec_pretty(&record)?\n\t\t\t.into_iter()\n\t\t\t.chain([b'\\n'])\n\t\t\t.collect::<Vec<_>>()),\n\t)?;\n\tprintln!(\n\t\t\"SCALENET_PUBLIC_BYTE_CORE {}\",\n\t\tserde_json::to_string(&record)?\n\t);\n\tOk(())\n}\n"}
+2026-11-30T08:27:12.6025538Z SCALENET_FORMATTED_SOURCE {"path": "qualification/scalenet_pt_core_20261130/src/tests.rs", "content": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\nuse super::*;\n\nfn u16_put(raw: &mut [u8], at: usize, value: u16) {\n\traw[at..at + 2].copy_from_slice(&value.to_le_bytes());\n}\nfn u32_put(raw: &mut [u8], at: usize, value: u32) {\n\traw[at..at + 4].copy_from_slice(&value.to_le_bytes());\n}\nfn make_fixture(descriptor: bool, wide: bool) -> (Vec<u8>, ProfilePin, Vec<u8>) {\n\tlet mut payloads = vec![\n\t\t(\n\t\t\t\"fixture/data.pkl\".to_owned(),\n\t\t\tb\"public unit fixture; never unpickled\".to_vec(),\n\t\t),\n\t\t(\"fixture/byteorder\".to_owned(), b\"little\".to_vec()),\n\t\t(\"fixture/version\".to_owned(), b\"3\\n\".to_vec()),\n\t\t(\n\t\t\t\"fixture/.data/serialization_id\".to_owned(),\n\t\t\tb\"public-fixture\".to_vec(),\n\t\t),\n\t\t(\"fixture/.format_version\".to_owned(), b\"1\".to_vec()),\n\t\t(\"fixture/.storage_alignment\".to_owned(), b\"64\".to_vec()),\n\t];\n\tlet mut tensors = Vec::new();\n\tlet mut proposal = Vec::new();\n\tfor index in 0..30 {\n\t\tlet selected = index < 4;\n\t\tlet count = if selected { COUNTS[index] } else { 8 };\n\t\tlet value = index as f32 + 0.25;\n\t\tlet raw: Vec<u8> = (0..count).flat_map(|_| value.to_le_bytes()).collect();\n\t\tpayloads.push((format!(\"fixture/data/{index}\"), raw));\n\t\ttensors.push(TensorPin {\n\t\t\tname: if selected {\n\t\t\t\tSELECTED[index].into()\n\t\t\t} else {\n\t\t\t\tformat!(\"guard_{index}\")\n\t\t\t},\n\t\t\tdtype: \"F32\".into(),\n\t\t\tshape: if selected {\n\t\t\t\tvec![if index == 0 { 3 } else { 16 }, 64]\n\t\t\t} else {\n\t\t\t\tvec![8]\n\t\t\t},\n\t\t\tstride: if selected { vec![64, 1] } else { vec![1] },\n\t\t\tstorage_key: index.to_string(),\n\t\t\tstorage_offset_words: 0,\n\t\t\tstorage_words: count,\n\t\t});\n\t\tif selected {\n\t\t\tproposal.extend((0..count).flat_map(|_| (value + 0.5).to_le_bytes()));\n\t\t}\n\t}\n\tlet mut bytes = Vec::new();\n\tlet mut central = Vec::new();\n\tfor (name, payload) in &payloads {\n\t\tlet local = bytes.len();\n\t\tlet crc = crc32fast::hash(payload);\n\t\tlet flags = if descriptor { 8 } else { 0 };\n\t\tlet mut header = vec![0; 30];\n\t\tu32_put(&mut header, 0, 0x0403_4b50);\n\t\tu16_put(&mut header, 4, 20);\n\t\tu16_put(&mut header, 6, flags);\n\t\tif !descriptor {\n\t\t\tu32_put(&mut header, 14, crc);\n\t\t\tu32_put(&mut header, 18, payload.len() as u32);\n\t\t\tu32_put(&mut header, 22, payload.len() as u32);\n\t\t}\n\t\tu16_put(&mut header, 26, name.len() as u16);\n\t\tbytes.extend(header);\n\t\tbytes.extend(name.as_bytes());\n\t\tbytes.extend(payload);\n\t\tif descriptor {\n\t\t\tbytes.extend(0x0807_4b50_u32.to_le_bytes());\n\t\t\tbytes.extend(crc.to_le_bytes());\n\t\t\tif wide {\n\t\t\t\tbytes.extend((payload.len() as u64).to_le_bytes());\n\t\t\t\tbytes.extend((payload.len() as u64).to_le_bytes());\n\t\t\t} else {\n\t\t\t\tbytes.extend((payload.len() as u32).to_le_bytes());\n\t\t\t\tbytes.extend((payload.len() as u32).to_le_bytes());\n\t\t\t}\n\t\t}\n\t\tlet mut cd = vec![0; 46];\n\t\tu32_put(&mut cd, 0, 0x0201_4b50);\n\t\tu16_put(&mut cd, 4, 20);\n\t\tu16_put(&mut cd, 6, 20);\n\t\tu16_put(&mut cd, 8, flags);\n\t\tu32_put(&mut cd, 16, crc);\n\t\tu32_put(&mut cd, 20, payload.len() as u32);\n\t\tu32_put(&mut cd, 24, payload.len() as u32);\n\t\tu16_put(&mut cd, 28, name.len() as u16);\n\t\tu32_put(&mut cd, 42, local as u32);\n\t\tcentral.extend(cd);\n\t\tcentral.extend(name.as_bytes());\n\t}\n\tlet start = bytes.len();\n\tbytes.extend(&central);\n\tlet mut end = vec![0; 22];\n\tu32_put(&mut end, 0, 0x0605_4b50);\n\tu16_put(&mut end, 8, 36);\n\tu16_put(&mut end, 10, 36);\n\tu32_put(&mut end, 12, central.len() as u32);\n\tu32_put(&mut end, 16, start as u32);\n\tbytes.extend(end);\n\tlet members = zip::parse(&bytes)\n\t\t.unwrap()\n\t\t.into_iter()\n\t\t.map(|m| MemberPin {\n\t\t\tname: m.name,\n\t\t\tbytes: m.payload.len(),\n\t\t\tsha256: sha(&bytes[m.payload.clone()]),\n\t\t\tlocal_header_offset: m.local,\n\t\t\tpayload_offset: m.payload.start,\n\t\t\tflags: m.flags,\n\t\t\tcrc32: m.crc,\n\t\t})\n\t\t.collect();\n\tlet pin = ProfilePin {\n\t\tname: \"PUBLIC_MANUFACTURED_ONLY\".into(),\n\t\tcheckpoint_bytes: bytes.len(),\n\t\tcheckpoint_sha256: sha(&bytes),\n\t\tpickle_sha256: sha(&payloads[0].1),\n\t\tlayout: Some(LayoutPin {\n\t\t\tarchive_prefix: \"fixture\".into(),\n\t\t\tmembers,\n\t\t\ttensors,\n\t\t}),\n\t};\n\t(bytes, pin, proposal)\n}\n\n#[test]\nfn exact_four_storage_edit_and_whole_original_copy() {\n\tfor (descriptor, wide) in [(false, false), (true, false), (true, true)] {\n\t\tlet (parent, pin, proposal) = make_fixture(descriptor, wide);\n\t\tlet source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();\n\t\tlet prepared = prepare_public_fixture(&source, &proposal).unwrap();\n\t\tassert_eq!(prepared.original_bytes(), parent);\n\t\tassert_ne!(prepared.candidate_bytes(), parent);\n\t\tassert_eq!(zip::parse(prepared.candidate_bytes()).unwrap().len(), 36);\n\t\tassert_eq!(prepared.receipt()[\"all_other_bytes_identical\"], true);\n\t\tassert_eq!(\n\t\t\tprepared.receipt()[\"original_source_hash_and_fixed_layout_authenticated\"],\n\t\t\tfalse\n\t\t);\n\t\tassert_eq!(prepared.receipt()[\"mutation_authority_granted\"], false);\n\t}\n}\n#[test]\nfn keep_is_complete_file_byte_identical() {\n\tlet (parent, pin, _) = make_fixture(true, false);\n\tlet source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();\n\tlet proposal: Vec<u8> = source\n\t\t.0\n\t\t.selected\n\t\t.iter()\n\t\t.flat_map(|m| parent[m.payload.clone()].iter().copied())\n\t\t.collect();\n\tlet prepared = prepare_public_fixture(&source, &proposal).unwrap();\n\tassert_eq!(prepared.candidate_bytes(), parent);\n\tassert_eq!(prepared.receipt()[\"exact_no_op\"], true);\n}\n#[test]\nfn nonfinite_and_wrong_extent_proposals_refused() {\n\tlet (parent, pin, mut proposal) = make_fixture(true, false);\n\tlet source = admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).unwrap();\n\tassert!(prepare_public_fixture(&source, &proposal[..proposal.len() - 4]).is_err());\n\tproposal[..4].copy_from_slice(&f32::INFINITY.to_le_bytes());\n\tassert!(prepare_public_fixture(&source, &proposal).is_err());\n\tproposal[..4].copy_from_slice(&f32::NAN.to_le_bytes());\n\tassert!(prepare_public_fixture(&source, &proposal).is_err());\n}\n#[test]\nfn whole_file_and_storage_pins_both_required() {\n\tlet (mut parent, pin, _) = make_fixture(false, false);\n\tparent[50] ^= 1;\n\tassert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());\n\tlet (parent, mut pin, _) = make_fixture(false, false);\n\tpin.layout.as_mut().unwrap().members[5].sha256 = \"0\".repeat(64);\n\tassert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());\n}\n#[test]\nfn selected_alias_and_noncontiguous_mapping_refused() {\n\tlet (parent, mut pin, _) = make_fixture(false, false);\n\tpin.layout.as_mut().unwrap().tensors[29].storage_key = \"0\".into();\n\tassert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());\n\tlet (parent, mut pin, _) = make_fixture(false, false);\n\tpin.layout.as_mut().unwrap().tensors[0].stride = vec![1, 3];\n\tassert!(admit_public_fixture(&parent, &serde_json::to_vec(&pin).unwrap()).is_err());\n}\n#[test]\nfn directory_overlap_and_encryption_refused() {\n\tlet (mut parent, _, _) = make_fixture(false, false);\n\tlet members = zip::parse(&parent).unwrap();\n\tlet offset = members[1].central + 42;\n\tu32_put(&mut parent, offset, members[0].local as u32);\n\tassert!(zip::parse(&parent).is_err());\n\tlet (mut parent, _, _) = make_fixture(false, false);\n\tlet members = zip::parse(&parent).unwrap();\n\tu16_put(&mut parent, members[0].central + 8, 1);\n\tassert!(zip::parse(&parent).is_err());\n}\n#[test]\nfn descriptor_crc_and_complete_member_crc_refused() {\n\tlet (mut parent, _, _) = make_fixture(true, true);\n\tlet members = zip::parse(&parent).unwrap();\n\tparent[members[0].payload.end + 4] ^= 1;\n\tassert!(zip::parse(&parent).is_err());\n\tlet (mut parent, _, _) = make_fixture(true, false);\n\tlet members = zip::parse(&parent).unwrap();\n\tparent[members[35].payload.start] ^= 1;\n\tassert!(zip::parse(&parent).is_err());\n}\n#[test]\nfn old_profile_identity_cannot_be_used_without_layout() {\n\tlet pins = original_profiles().unwrap();\n\tassert_eq!(pins.profiles.len(), 2);\n\tassert!(pins\n\t\t.profiles\n\t\t.iter()\n\t\t.all(|pin| pin.checkpoint_bytes == 4_200_045));\n\tlet (parent, _, _) = make_fixture(false, false);\n\tassert!(admit_original(&parent).is_err());\n}\n\n#[test]\nfn bounded_zip64_footer_must_agree_with_all_classic_fields() {\n\tlet (mut parent, _, _) = make_fixture(true, true);\n\tlet eocd = parent.split_off(parent.len() - 22);\n\tlet central_length = u32::from_le_bytes(eocd[12..16].try_into().unwrap()) as u64;\n\tlet central_start = u32::from_le_bytes(eocd[16..20].try_into().unwrap()) as u64;\n\tlet record_offset = parent.len() as u64;\n\tlet mut record = vec![0_u8; 76];\n\tu32_put(&mut record, 0, 0x0606_4b50);\n\trecord[4..12].copy_from_slice(&44_u64.to_le_bytes());\n\trecord[24..32].copy_from_slice(&36_u64.to_le_bytes());\n\trecord[32..40].copy_from_slice(&36_u64.to_le_bytes());\n\trecord[40..48].copy_from_slice(&central_length.to_le_bytes());\n\trecord[48..56].copy_from_slice(&central_start.to_le_bytes());\n\tu32_put(&mut record, 56, 0x0706_4b50);\n\trecord[64..72].copy_from_slice(&record_offset.to_le_bytes());\n\tu32_put(&mut record, 72, 1);\n\tparent.extend(record);\n\tparent.extend(eocd);\n\tassert!(zip::parse(&parent).is_ok());\n\tparent[record_offset as usize + 32] ^= 1;\n\tassert!(zip::parse(&parent).is_err());\n}\n"}
+2026-11-30T08:27:12.6053416Z SCALENET_FORMATTED_SOURCE {"path": "qualification/scalenet_pt_core_20261130/src/zip.rs", "content": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Bounded stored-ZIP metadata, CRC and non-overlap validation. No pickle decoder.\nuse anyhow::{ensure, Context, Result};\nuse std::collections::BTreeSet;\nuse std::ops::Range;\n\npub(super) const MEMBERS: usize = 36;\npub(super) const MAX_BYTES: usize = 8 * 1024 * 1024;\n\n#[derive(Clone, Debug)]\npub(super) struct Member {\n\tpub name: String,\n\tpub local: usize,\n\tpub payload: Range<usize>,\n\tpub flags: u16,\n\tpub crc: u32,\n\tpub crc_fields: Vec<usize>,\n\tpub central: usize,\n}\n\npub(super) fn region(bytes: &[u8], at: usize, length: usize) -> Result<&[u8]> {\n\tlet end = at.checked_add(length).context(\"ZIP extent overflow\")?;\n\tbytes\n\t\t.get(at..end)\n\t\t.context(\"ZIP extent outside complete file\")\n}\nfn u16_at(bytes: &[u8], at: usize) -> Result<u16> {\n\tOk(u16::from_le_bytes(region(bytes, at, 2)?.try_into()?))\n}\nfn u32_at(bytes: &[u8], at: usize) -> Result<u32> {\n\tOk(u32::from_le_bytes(region(bytes, at, 4)?.try_into()?))\n}\nfn u64_at(bytes: &[u8], at: usize) -> Result<u64> {\n\tOk(u64::from_le_bytes(region(bytes, at, 8)?.try_into()?))\n}\nfn size_at(bytes: &[u8], at: usize) -> Result<usize> {\n\tlet size = u32_at(bytes, at)? as usize;\n\tensure!(\n\t\tsize <= MAX_BYTES,\n\t\t\"ZIP size or offset exceeds fixed file bound\"\n\t);\n\tOk(size)\n}\nfn footer(bytes: &[u8]) -> Result<(usize, usize)> {\n\tensure!(\n\t\t(22..=MAX_BYTES).contains(&bytes.len()),\n\t\t\"bounded complete ZIP required\"\n\t);\n\tlet eocd = bytes.len() - 22;\n\tensure!(\n\t\tu32_at(bytes, eocd)? == 0x0605_4b50,\n\t\t\"comment-free ZIP end record required\"\n\t);\n\tensure!(\n\t\tu16_at(bytes, eocd + 4)? == 0\n\t\t\t&& u16_at(bytes, eocd + 6)? == 0\n\t\t\t&& usize::from(u16_at(bytes, eocd + 8)?) == MEMBERS\n\t\t\t&& usize::from(u16_at(bytes, eocd + 10)?) == MEMBERS\n\t\t\t&& u16_at(bytes, eocd + 20)? == 0,\n\t\t\"single-disk fixed 36-member ZIP required\"\n\t);\n\tlet length = size_at(bytes, eocd + 12)?;\n\tlet start = size_at(bytes, eocd + 16)?;\n\tlet end = start\n\t\t.checked_add(length)\n\t\t.context(\"central extent overflow\")?;\n\tensure!(end <= eocd, \"central directory overlaps end record\");\n\tif end != eocd {\n\t\tensure!(end + 76 == eocd, \"unrecognized ZIP footer gap\");\n\t\tensure!(\n\t\t\tu32_at(bytes, end)? == 0x0606_4b50\n\t\t\t\t&& u64_at(bytes, end + 4)? == 44\n\t\t\t\t&& u32_at(bytes, end + 16)? == 0\n\t\t\t\t&& u32_at(bytes, end + 20)? == 0\n\t\t\t\t&& u64_at(bytes, end + 24)? == MEMBERS as u64\n\t\t\t\t&& u64_at(bytes, end + 32)? == MEMBERS as u64\n\t\t\t\t&& u64_at(bytes, end + 40)? == length as u64\n\t\t\t\t&& u64_at(bytes, end + 48)? == start as u64\n\t\t\t\t&& u32_at(bytes, end + 56)? == 0x0706_4b50\n\t\t\t\t&& u32_at(bytes, end + 60)? == 0\n\t\t\t\t&& u64_at(bytes, end + 64)? == end as u64\n\t\t\t\t&& u32_at(bytes, end + 72)? == 1,\n\t\t\t\"ZIP64 footer differs from bounded central directory\"\n\t\t);\n\t}\n\tOk((start, end))\n}\n\npub(super) fn parse(bytes: &[u8]) -> Result<Vec<Member>> {\n\tlet (central_start, central_end) = footer(bytes)?;\n\tlet mut cursor = central_start;\n\tlet mut names = BTreeSet::new();\n\tlet mut result = Vec::with_capacity(MEMBERS);\n\tfor _ in 0..MEMBERS {\n\t\tregion(bytes, cursor, 46)?;\n\t\tensure!(u32_at(bytes, cursor)? == 0x0201_4b50, \"central signature\");\n\t\tlet flags = u16_at(bytes, cursor + 8)?;\n\t\tlet size = size_at(bytes, cursor + 20)?;\n\t\tensure!(\n\t\t\tflags & !0x0808 == 0\n\t\t\t\t&& u16_at(bytes, cursor + 10)? == 0\n\t\t\t\t&& size_at(bytes, cursor + 24)? == size\n\t\t\t\t&& u16_at(bytes, cursor + 34)? == 0,\n\t\t\t\"only unencrypted stored members on one disk\"\n\t\t);\n\t\tlet name_length = usize::from(u16_at(bytes, cursor + 28)?);\n\t\tlet extra_length = usize::from(u16_at(bytes, cursor + 30)?);\n\t\tlet comment_length = usize::from(u16_at(bytes, cursor + 32)?);\n\t\tensure!(\n\t\t\t(1..=256).contains(&name_length) && comment_length == 0,\n\t\t\t\"bounded uncommented member\"\n\t\t);\n\t\tlet raw_name = region(bytes, cursor + 46, name_length)?;\n\t\tensure!(raw_name.is_ascii(), \"fixed member name must be ASCII\");\n\t\tlet name = std::str::from_utf8(raw_name)?.to_owned();\n\t\tensure!(\n\t\t\t!name.contains(['\\\\', ':', '\\0'])\n\t\t\t\t&& name\n\t\t\t\t\t.split('/')\n\t\t\t\t\t.all(|p| !p.is_empty() && p != \".\" && p != \"..\")\n\t\t\t\t&& names.insert(name.clone()),\n\t\t\t\"unsafe or duplicate ZIP member name\"\n\t\t);\n\t\tlet local = size_at(bytes, cursor + 42)?;\n\t\tregion(bytes, local, 30)?;\n\t\tensure!(\n\t\t\tlocal < central_start && u32_at(bytes, local)? == 0x0403_4b50,\n\t\t\t\"local header extent\"\n\t\t);\n\t\tensure!(\n\t\t\tu16_at(bytes, local + 6)? == flags && u16_at(bytes, local + 8)? == 0,\n\t\t\t\"local flags or compression differs\"\n\t\t);\n\t\tlet local_name = usize::from(u16_at(bytes, local + 26)?);\n\t\tlet local_extra = usize::from(u16_at(bytes, local + 28)?);\n\t\tensure!(\n\t\t\tregion(bytes, local + 30, local_name)? == raw_name,\n\t\t\t\"local name differs\"\n\t\t);\n\t\tlet payload = local\n\t\t\t.checked_add(30 + local_name + local_extra)\n\t\t\t.context(\"payload overflow\")?;\n\t\tlet end = payload.checked_add(size).context(\"payload size overflow\")?;\n\t\tensure!(end <= central_start, \"payload overlaps central directory\");\n\t\tlet crc = u32_at(bytes, cursor + 16)?;\n\t\tensure!(\n\t\t\tcrc32fast::hash(region(bytes, payload, size)?) == crc,\n\t\t\t\"member CRC differs\"\n\t\t);\n\t\tlet local_crc = u32_at(bytes, local + 14)?;\n\t\tlet local_compressed = u32_at(bytes, local + 18)?;\n\t\tlet local_decoded = u32_at(bytes, local + 22)?;\n\t\tlet mut crc_fields = vec![cursor + 16];\n\t\tif flags & 8 == 0 {\n\t\t\tensure!(\n\t\t\t\tlocal_crc == crc\n\t\t\t\t\t&& local_compressed as usize == size\n\t\t\t\t\t&& local_decoded as usize == size,\n\t\t\t\t\"non-descriptor local metadata differs\"\n\t\t\t);\n\t\t\tcrc_fields.push(local + 14);\n\t\t} else {\n\t\t\tensure!(\n\t\t\t\t(local_crc == 0 || local_crc == crc)\n\t\t\t\t\t&& (local_compressed == 0 || local_compressed as usize == size)\n\t\t\t\t\t&& (local_decoded == 0 || local_decoded as usize == size),\n\t\t\t\t\"descriptor local metadata differs\"\n\t\t\t);\n\t\t\tif local_crc != 0 {\n\t\t\t\tcrc_fields.push(local + 14);\n\t\t\t}\n\t\t}\n\t\tresult.push(Member {\n\t\t\tname,\n\t\t\tlocal,\n\t\t\tpayload: payload..end,\n\t\t\tflags,\n\t\t\tcrc,\n\t\t\tcrc_fields,\n\t\t\tcentral: cursor,\n\t\t});\n\t\tcursor = cursor\n\t\t\t.checked_add(46 + name_length + extra_length + comment_length)\n\t\t\t.context(\"central member overflow\")?;\n\t\tensure!(cursor <= central_end, \"central member exceeds directory\");\n\t}\n\tensure!(cursor == central_end, \"central directory length differs\");\n\tresult.sort_by_key(|member| member.local);\n\tensure!(\n\t\tresult.first().is_some_and(|m| m.local == 0),\n\t\t\"no ZIP preamble\"\n\t);\n\tfor i in 0..result.len() {\n\t\tlet next = result\n\t\t\t.get(i + 1)\n\t\t\t.map_or(central_start, |member| member.local);\n\t\tlet member = &mut result[i];\n\t\tensure!(member.payload.end <= next, \"overlapping ZIP member extents\");\n\t\tif member.flags & 8 == 0 {\n\t\t\tensure!(\n\t\t\t\tmember.payload.end == next,\n\t\t\t\t\"unexpected non-descriptor member gap\"\n\t\t\t);\n\t\t} else {\n\t\t\tlet start = member.payload.end;\n\t\t\tensure!(\n\t\t\t\tu32_at(bytes, start)? == 0x0807_4b50,\n\t\t\t\t\"signed descriptor required\"\n\t\t\t);\n\t\t\tensure!(\n\t\t\t\tu32_at(bytes, start + 4)? == member.crc,\n\t\t\t\t\"descriptor CRC differs\"\n\t\t\t);\n\t\t\tlet length = member.payload.len();\n\t\t\tmatch next - start {\n\t\t\t\t16 => ensure!(\n\t\t\t\t\tu32_at(bytes, start + 8)? as usize == length\n\t\t\t\t\t\t&& u32_at(bytes, start + 12)? as usize == length,\n\t\t\t\t\t\"short descriptor size differs\"\n\t\t\t\t),\n\t\t\t\t24 => ensure!(\n\t\t\t\t\tu64_at(bytes, start + 8)? == length as u64\n\t\t\t\t\t\t&& u64_at(bytes, start + 16)? == length as u64,\n\t\t\t\t\t\"wide descriptor size differs\"\n\t\t\t\t),\n\t\t\t\t_ => anyhow::bail!(\"descriptor extent must exactly meet next local header\"),\n\t\t\t}\n\t\t\tmember.crc_fields.push(start + 4);\n\t\t}\n\t}\n\tOk(result)\n}\n"}
+2026-11-30T08:27:12.6075482Z ##[error]Process completed with exit code 1.
+2026-11-30T08:27:12.6125401Z ##[group]Run python3 - <<'PY'
+2026-11-30T08:27:12.6125613Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T08:27:12.6125757Z [36;1mimport hashlib,json,os[0m
+2026-11-30T08:27:12.6125911Z [36;1mfrom pathlib import Path[0m
+2026-11-30T08:27:12.6126174Z [36;1mroot=Path(os.environ["CORE"]); out=Path(os.environ["RUNNER_TEMP"])/"scalenet-public-pt"[0m
+2026-11-30T08:27:12.6126440Z [36;1mout.mkdir(mode=0o700,exist_ok=True)[0m
+2026-11-30T08:27:12.6126601Z [36;1mfiles={}[0m
+2026-11-30T08:27:12.6126880Z [36;1mfor path in [root/"Cargo.toml",root/"Cargo.lock",root/"PROTOCOL.json",root/"target/release/hepta-scalenet-pt-core-research"]:[0m
+2026-11-30T08:27:12.6127207Z [36;1m    if path.is_file():[0m
+2026-11-30T08:27:12.6127472Z [36;1m        raw=path.read_bytes(); files[str(path)]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}[0m
+2026-11-30T08:27:12.6128166Z [36;1mrecord={"source":os.environ["EXPECTED_SOURCE"],"files":files,"original_checkpoint_calls":0,"model_forwards":0,"runtime_owner_qualified":False}[0m
+2026-11-30T08:27:12.6128586Z [36;1m(out/"BUILD.json").write_text(json.dumps(record,sort_keys=True)+"\n")[0m
+2026-11-30T08:27:12.6128859Z [36;1mprint("SCALENET_BUILD "+json.dumps(record,sort_keys=True))[0m
+2026-11-30T08:27:12.6129063Z [36;1mPY[0m
+2026-11-30T08:27:12.6165038Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:27:12.6165190Z env:
+2026-11-30T08:27:12.6165310Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:27:12.6165438Z   CARGO_BUILD_JOBS: 1
+2026-11-30T08:27:12.6165592Z   CORE: qualification/scalenet_pt_core_20261130
+2026-11-30T08:27:12.6165808Z   EXPECTED_SOURCE: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:12.6166008Z ##[endgroup]
+2026-11-30T08:27:12.6412377Z SCALENET_BUILD {"files": {"qualification/scalenet_pt_core_20261130/Cargo.lock": {"bytes": 5383, "sha256": "0ba130bb522b75300c5471e206b83993d8adc1daf06c7efc8a0922b5b6ae9af6"}, "qualification/scalenet_pt_core_20261130/Cargo.toml": {"bytes": 383, "sha256": "99357fd98effd62818e8f792c8fea7715ba30fb5f96e074e58716d0d62061b3a"}, "qualification/scalenet_pt_core_20261130/PROTOCOL.json": {"bytes": 2499, "sha256": "445ca7753fb7bbec76ef4ed387f5e3b0f9af62ea11dbe8a962fb6c202346415f"}}, "model_forwards": 0, "original_checkpoint_calls": 0, "runtime_owner_qualified": false, "source": "9f05f060c85b359a1d05d9a7dd3ed865022f83e2"}
+2026-11-30T08:27:12.6516008Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T08:27:12.6516265Z with:
+2026-11-30T08:27:12.6516461Z   name: scalenet-public-byte-core-9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:12.6516715Z   path: /home/runner/work/_temp/scalenet-public-pt
+2026-11-30T08:27:12.6516891Z   if-no-files-found: warn
+2026-11-30T08:27:12.6517021Z   retention-days: 7
+2026-11-30T08:27:12.6517140Z   compression-level: 6
+2026-11-30T08:27:12.6517263Z   overwrite: false
+2026-11-30T08:27:12.6517387Z   include-hidden-files: false
+2026-11-30T08:27:12.6517521Z env:
+2026-11-30T08:27:12.6517631Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:27:12.6517950Z   CARGO_BUILD_JOBS: 1
+2026-11-30T08:27:12.6518093Z   CORE: qualification/scalenet_pt_core_20261130
+2026-11-30T08:27:12.6518294Z   EXPECTED_SOURCE: 9f05f060c85b359a1d05d9a7dd3ed865022f83e2
+2026-11-30T08:27:12.6518474Z ##[endgroup]
+2026-11-30T08:27:12.7763501Z (node:2289) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T08:27:12.7764370Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T08:27:12.7831819Z With the provided path, there will be 1 file uploaded
+2026-11-30T08:27:12.7832859Z Artifact name is valid!
+2026-11-30T08:27:12.7833073Z Root directory input is valid!
+2026-11-30T08:27:13.1114535Z Beginning upload of artifact content to blob storage
+2026-11-30T08:27:13.1236156Z (node:2289) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T08:27:13.2855638Z Uploaded bytes 477
+2026-11-30T08:27:13.3318216Z Finished uploading artifact content to blob storage!
+2026-11-30T08:27:13.3318791Z SHA256 digest of uploaded artifact zip is ea58c6dc657776d8def1c84b9678e7dd8284eed9242b6ff6140ba8eb02cc7420
+2026-11-30T08:27:13.3319371Z Finalizing artifact upload
+2026-11-30T08:27:13.6931277Z Artifact scalenet-public-byte-core-9f05f060c85b359a1d05d9a7dd3ed865022f83e2.zip successfully finalized. Artifact ID 15357849457
+2026-11-30T08:27:13.6932281Z Artifact scalenet-public-byte-core-9f05f060c85b359a1d05d9a7dd3ed865022f83e2 has been successfully uploaded! Final size is 477 bytes. Artifact ID is 15357849457
+2026-11-30T08:27:13.6936529Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46381764010/artifacts/15357849457
+2026-11-30T08:27:13.7131837Z Post job cleanup.
+2026-11-30T08:27:13.7745517Z [command]/usr/bin/git version
+2026-11-30T08:27:13.7815171Z git version 2.56.1
+2026-11-30T08:27:13.7842195Z Temporarily overriding HOME='/home/runner/work/_temp/bb0ad075-aef1-4afa-8b48-4c7399837423' before making global git config changes
+2026-11-30T08:27:13.7842891Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:27:13.7847114Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:27:13.7894889Z Removing SSH command configuration
+2026-11-30T08:27:13.7895339Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:27:13.7932983Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:27:13.8181900Z Removing HTTP extra header
+2026-11-30T08:27:13.8182497Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:27:13.8224147Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:27:13.8468447Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:27:13.8474214Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:27:13.8522917Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:27:13.8867346Z Cleaning up orphan processes
+2026-11-30T08:27:13.9148826Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
