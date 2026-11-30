@@ -1,0 +1,109 @@
+name: Renewal terminal operator public guards
+on:
+  push:
+    branches: ['research/wsp-renewal-sigmoid-cause-draft-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_sigmoid_cause_20261130/**'
+      - '.github/workflows/wsp-renewal-sigmoid-cause.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-operator-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+      EXPECTED_SOURCE: ${{ github.sha }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind draft and public source
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path("qualification/renewal_sigmoid_cause_20261130")
+          raw=(root/"PROTOCOL.json").read_bytes(); p=json.loads(raw)
+          if p["status"]!="DRAFT_NOT_EXECUTABLE":raise RuntimeError("public guards never execute original data")
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          if head!=os.environ["EXPECTED_SOURCE"]:raise RuntimeError("source HEAD")
+          pins={}
+          for name,expected in p["source_pins"].items():
+              b=(root/name).read_bytes()
+              actual=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+              if actual!=expected:raise RuntimeError("source "+name)
+              pins[name]=actual
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"renewal-sigmoid-trace";out.mkdir()
+          record=dict(source_commit=head,protocol_sha256=hashlib.sha256(raw).hexdigest(),sources=pins,original_inputs=False)
+          (out/"SOURCE.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          print("SIGMOID_TRACE_SOURCE "+json.dumps(record,sort_keys=True))
+          PY
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Exact formatting
+        run: |
+          set -euo pipefail
+          manifest=qualification/renewal_sigmoid_cause_20261130/Cargo.toml
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$manifest" -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$manifest"
+            python3 - <<'PY'
+          import json,pathlib
+          for path in sorted(pathlib.Path("qualification/renewal_sigmoid_cause_20261130/src").glob("*.rs")):
+              print("FORMATTED_SOURCE "+json.dumps(dict(path=str(path),content=path.read_text())))
+          PY
+          fi
+          exit "$status"
+      - name: Clippy and native release
+        run: |
+          cargo +1.95.0 clippy --locked --all-targets --manifest-path qualification/renewal_sigmoid_cause_20261130/Cargo.toml -- -D warnings
+          cargo +1.95.0 build --locked --release --manifest-path qualification/renewal_sigmoid_cause_20261130/Cargo.toml
+          cargo +1.95.0 test --locked --no-run --lib --message-format=json --manifest-path qualification/renewal_sigmoid_cause_20261130/Cargo.toml > "$RUNNER_TEMP/renewal-sigmoid-trace/build.jsonl"
+          python3 -m pip install --only-binary=:all: --disable-pip-version-check numpy==2.3.5
+      - name: Five public operator and byte controls
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,resource,subprocess,sys,time
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"renewal-sigmoid-trace"
+          package=pathlib.Path("qualification/renewal_sigmoid_cause_20261130").resolve()
+          rows=[json.loads(x) for x in (out/"build.jsonl").read_text().splitlines() if x.startswith("{")]
+          executables=[r["executable"] for r in rows if r.get("reason")=="compiler-artifact" and r.get("profile",{}).get("test") and r.get("executable")]
+          if len(executables)!=1:raise RuntimeError("one exact library test executable")
+          started=time.monotonic(); results=[]
+          for name,argv,success in [
+              ("rust",[executables[0],"--nocapture"],b"3 passed; 0 failed"),
+              ("python",[sys.executable,"-B","-m","unittest","discover","-s",str(package),"-p","test_operator_trace.py","-v"],b"Ran 2 tests")]:
+              before=resource.getrusage(resource.RUSAGE_CHILDREN)
+              p=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40)
+              after=resource.getrusage(resource.RUSAGE_CHILDREN)
+              (out/(name+".stdout")).write_bytes(p.stdout);(out/(name+".stderr")).write_bytes(p.stderr)
+              print(p.stdout.decode(),end="");print(p.stderr.decode(),end="",file=sys.stderr)
+              record=dict(name=name,exit_code=p.returncode,cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+                  stdout_sha256=hashlib.sha256(p.stdout).hexdigest(),stderr_sha256=hashlib.sha256(p.stderr).hexdigest())
+              results.append(record)
+              if p.returncode or success not in p.stdout+p.stderr:raise RuntimeError("public control failure "+name)
+          native=package/"target/release/hepta-renewal-sigmoid-trace"
+          raw=native.read_bytes();(out/native.name).write_bytes(raw)
+          dyn=subprocess.check_output(["readelf","--dyn-syms","--wide",str(native)])
+          deps=subprocess.check_output(["readelf","--dynamic","--wide",str(native)])
+          (out/"NATIVE_DYNSYM.txt").write_bytes(dyn);(out/"NATIVE_DYNAMIC.txt").write_bytes(deps)
+          if b" exp@" not in dyn or b"libm.so" not in deps:raise RuntimeError("native scalar exp dynamic import missing")
+          result=dict(schema="hepta.renewal.sigmoid.public-controls.v1",passed=5,controls=results,
+              native_elf=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),
+              wall_seconds=time.monotonic()-started,original_inputs=False,numpy_exp_words=9,math_exp_words=9,
+              rust_public_exp_words=7,hidden_forwards=0,head_forwards=0,graph_constructions=0,dp_calls=0)
+          (out/"TESTS.json").write_text(json.dumps(result,sort_keys=True)+"\n")
+          print("SIGMOID_TRACE_TESTS "+json.dumps(result,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-sigmoid-trace-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-sigmoid-trace
+          if-no-files-found: warn
