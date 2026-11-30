@@ -27,6 +27,11 @@ use crate::mcp::{runtime::effect_owner_fence::AdmissionPermit, weight_config};
 #[path = "rea_model_session_renewal_capsule.rs"]
 mod capsule;
 
+/// Reuses the exact original source authenticator; this receipt is not a Plan or write grant.
+pub(super) fn authenticate_trial_source(protocol: &[u8], model: &[u8], graph: &[u8]) -> Result<Value> {
+	Ok(capsule::authenticate(protocol, model, graph)?.receipt())
+}
+
 const MAX_CAPSULE_BYTES: u64 = 1024 * 1024;
 const MEMBERS: [&str; 3] = [
 	"original_protocol_json",

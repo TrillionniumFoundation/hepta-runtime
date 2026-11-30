@@ -1,0 +1,68 @@
+name: Fixed Renewal Q147 owned research trial
+on:
+  push:
+    branches: ['research/wsp-renewal-q147-trial-draft-20261130-4cbd']
+    paths:
+      - 'src/mcp/mod.rs'
+      - 'src/mcp/server.rs'
+      - 'src/mcp/weight_artifact_cohort.rs'
+      - 'src/mcp/weight*renewal*.rs'
+      - 'src/mcp/rea_model_session_renewal*.rs'
+      - 'src/mcp/rea_model_session_weight*.rs'
+      - 'qualification/renewal_q147_trial_20261130/**'
+      - '.github/workflows/wsp-renewal-q147-trial.yml'
+permissions:
+  contents: read
+jobs:
+  native-q147-trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind actual Runtime source and Rust1.95
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 qualification/renewal_q147_trial_20261130/qualify.py bind
+      - name: Exact formatting with bounded diagnostic source
+        run: |
+          set -euo pipefail
+          status=0
+          cargo +1.95.0 fmt --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --all
+            python3 - <<'PY'
+          import json,pathlib,subprocess
+          budget=400000
+          for name in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():
+              if name.endswith(".rs"):
+                  source=pathlib.Path(name).read_text()
+                  if len(source.encode())>budget:raise RuntimeError("format diagnostic cap")
+                  print("FORMATTED_SOURCE "+json.dumps(dict(path=name,content=source)))
+                  budget-=len(source.encode())
+          PY
+          fi
+          exit "$status"
+      - name: Lint actual library and tests in all-feature build
+        run: cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings
+      - name: Check no-default-feature compatibility
+        run: cargo +1.95.0 check --locked --all-targets --no-default-features
+      - name: Build actual Runtime library tests
+        run: cargo +1.95.0 test --locked --all-features --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/renewal-q147-trial/build.jsonl"
+      - name: Seventeen isolated byte, ownership and actual process controls
+        run: python3 qualification/renewal_q147_trial_20261130/qualify.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-q147-trial-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-q147-trial
+          if-no-files-found: warn
+

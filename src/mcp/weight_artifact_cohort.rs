@@ -17,6 +17,8 @@ pub mod f16_research;
 pub mod f32_recovery;
 #[path = "weight_artifact_late_quote.rs"]
 pub(in crate::mcp) mod late_quote;
+#[path = "weight_artifact_renewal_q147.rs"]
+pub(in crate::mcp) mod renewal_q147;
 #[path = "weight_artifact_smallhcsn_clock.rs"]
 mod model_clock;
 #[path = "weight_artifact_shared_cosine_checkpoint.rs"]
