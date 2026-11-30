@@ -97,7 +97,7 @@ fn store_original(mut intent: ResultIntent) -> Vec<u8> {
 	};
 	let (record, bytes) = original_record(&identity);
 	intent.record = record;
-	// Match the production STORE_LOCK rule even when other fixture threads admit.
+	// Match the production per-record lock even when other fixture threads admit.
 	let _guard = record_lock(&intent.record.request_id).unwrap();
 	save(&intent.directory, &intent.record, true).unwrap();
 	bytes
@@ -350,6 +350,98 @@ fn replacing_the_admitted_archive_shard_refuses_completion_without_replaying() {
 	assert_eq!(pin(&moved.join(path.file_name().unwrap())), original_pin);
 	assert!(!path.exists());
 	assert!(lookup_at(root.path(), &identity, &binding()).is_err());
+}
+
+fn assert_publication_reader_waits<T: Send + 'static>(
+	read: impl FnOnce() -> Result<T> + Send + 'static,
+	finish_publication: impl FnOnce(),
+) -> T {
+	use std::sync::mpsc::{self, RecvTimeoutError};
+	use std::time::Duration;
+	let (ready_tx, ready_rx) = mpsc::channel();
+	let (done_tx, done_rx) = mpsc::channel();
+	let reader = std::thread::spawn(move || {
+		ready_tx.send(()).unwrap();
+		done_tx.send(read()).unwrap();
+	});
+	ready_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+	let early = done_rx.recv_timeout(Duration::from_millis(200));
+	// Always finish publication and release its writer lock before asserting.
+	// An unprotected reader returns the deliberately exposed invalid metadata.
+	finish_publication();
+	let waited = matches!(&early, Err(RecvTimeoutError::Timeout));
+	let result = match early {
+		Ok(result) => result,
+		Err(RecvTimeoutError::Timeout) => done_rx.recv_timeout(Duration::from_secs(10)).unwrap(),
+		Err(error) => panic!("publication reader disconnected: {error}"),
+	};
+	reader.join().unwrap();
+	assert!(waited, "reader observed an unfinished metadata publication");
+	result.unwrap()
+}
+
+#[test]
+fn concurrent_marker_reader_waits_for_complete_private_publication() {
+	let root = private_root();
+	let legacy = open_store(root.path()).unwrap();
+	let writer = store_lock().unwrap();
+	let mut file = open_at(
+		&legacy,
+		ARCHIVE_MARKER,
+		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+		0o600,
+	)
+	.unwrap();
+	// An empty marker outside a live publication remains invalid.
+	assert!(read_archive_marker(&legacy).is_err());
+	let expected = binding();
+	let reader_legacy = legacy.try_clone().unwrap();
+	let reader_expected = expected.clone();
+	assert_publication_reader_waits(
+		move || ensure_archive_marker(&reader_legacy, &reader_expected),
+		|| {
+			file.write_all(
+				&serde_json::to_vec(&ArchiveMarker {
+					schema: 2,
+					anchor_sha256: expected,
+				})
+				.unwrap(),
+			)
+			.unwrap();
+			file.sync_all().unwrap();
+			legacy.sync_all().unwrap();
+			drop(writer);
+		},
+	);
+}
+
+#[test]
+fn concurrent_anchor_reader_waits_until_publication_has_one_link() {
+	let root = private_root();
+	let legacy = open_store(root.path()).unwrap();
+	assert!(open_archive_store(root.path(), &legacy, true)
+		.unwrap()
+		.is_some());
+	let writer = store_lock().unwrap();
+	let anchor = root.path().join(ARCHIVE_ANCHOR);
+	let staging = root.path().join(".result-anchor-test-publication.tmp");
+	fs::hard_link(&anchor, &staging).unwrap();
+	let base = open_root(root.path()).unwrap();
+	assert_eq!(fs::metadata(&anchor).unwrap().nlink(), 2);
+	assert!(read_anchor(&base).is_err());
+	let reader_root = root.path().to_path_buf();
+	let reader_legacy = legacy.try_clone().unwrap();
+	assert!(assert_publication_reader_waits(
+		move || {
+			open_archive_store(&reader_root, &reader_legacy, false).map(|store| store.is_some())
+		},
+		|| {
+			fs::remove_file(&staging).unwrap();
+			base.sync_all().unwrap();
+			drop(writer);
+		},
+	));
+	assert_eq!(fs::metadata(&anchor).unwrap().nlink(), 1);
 }
 
 #[test]

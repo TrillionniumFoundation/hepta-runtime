@@ -80,6 +80,8 @@ pub mod weight_guard;
 pub mod weight_guard_journal;
 pub mod weight_native;
 pub mod weight_norm;
+pub mod weight_program;
+pub mod weight_program_worker;
 pub mod weight_ridge;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
