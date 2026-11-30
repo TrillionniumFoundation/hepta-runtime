@@ -90,7 +90,10 @@ fn run() -> Result<(), String> {
 		);
 	}
 	let certificate = read_input(Path::new(&args[2]))?;
-	println!("{}", output(&certificate, args[1] == "norm-locked-retention-gate"));
+	println!(
+		"{}",
+		output(&certificate, args[1] == "norm-locked-retention-gate")
+	);
 	Ok(())
 }
 

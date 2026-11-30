@@ -23,15 +23,24 @@ fn family() -> EditFamily {
 fn exact_dyadic_endpoints_and_full_rank_certificate() {
 	let power = powers_of_two();
 	assert_eq!(dyadic_to_field(1.0f32.to_bits(), &power).unwrap(), 1);
-	assert_eq!(dyadic_to_field((-1.0f32).to_bits(), &power).unwrap(), PRIME - 1);
+	assert_eq!(
+		dyadic_to_field((-1.0f32).to_bits(), &power).unwrap(),
+		PRIME - 1
+	);
 	assert_eq!(dyadic_to_field((-0.0f32).to_bits(), &power).unwrap(), 0);
-	assert_eq!(dyadic_to_field(1, &power).unwrap(), modular_power(PRIME.div_ceil(2), 149));
+	assert_eq!(
+		dyadic_to_field(1, &power).unwrap(),
+		modular_power(PRIME.div_ceil(2), 149)
+	);
 	let c = rank_f32_le(3, 2, &bytes(&[0.0, 1.0, 0.5, 0.0, 1.0, 2.0])).unwrap();
 	assert_eq!(c.field_rank, 2);
 	assert_eq!(c.minor_rows_in_order, vec![1, 0]);
 	assert_eq!(c.minor_columns, vec![0, 1]);
 	assert_eq!(c.minor_determinant_mod_prime, PRIME.div_ceil(2));
-	assert_eq!(assess_family(&c, family()), FamilyDecision::BlockedByRetentionSpan);
+	assert_eq!(
+		assess_family(&c, family()),
+		FamilyDecision::BlockedByRetentionSpan
+	);
 	let mut relaxed = family();
 	relaxed.exact_retention_distribution = false;
 	assert_eq!(assess_family(&c, relaxed), FamilyDecision::Unresolved);

@@ -6,11 +6,14 @@ deterministic nonzero-minor certificates. Its conditional gate can reject one
 specific proposed edit family before searching weights. It performs no model
 forward, derivative, optimizer update, checkpoint write, or production action.
 
-The native source has **not yet been compiled or executed locally**: this host
-has no installed Rust toolchain, and none was installed. The Python arithmetic
-and actual-source experiment have run. The intended next step is the parent's
-isolated CI qualification, followed by the actual three-matrix comparison below.
-This note must be updated only after observing that result.
+The native kernel was compiled and executed on authenticated original inputs
+in GitHub Actions run [46348306073](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46348306073),
+source `c3eb3ea56073a325720e47e89b3c084a213a6b94`. All three actual-source rank
+comparisons, four arithmetic controls, check, clippy, and release build passed.
+The first CI run failed only the formatting gate; the accompanying formatting
+change is being qualified separately. Total native CPU for the three real
+matrices was 0.021660 seconds, with no model forwards or parameter edits.
+No Rust toolchain was installed on the shared local host.
 
 ## Actual source and orientation
 
