@@ -1,4 +1,4 @@
-# Frozen finite-f64 NumPy tanh compatibility diagnostic
+# Frozen finite-f64 NumPy tanh cross-dispatch diagnostic
 
 This standalone crate transcribes the finite-input table and Horner evaluation
 from NumPy 2.3.5, commit `c3d60fc8393f3ca3306b8ce8b6453d43737e3d90`,
@@ -33,8 +33,9 @@ unfused path: `(1 + 2^-27) * (1 - 2^-27) - 1` returns zero, while FMA returns
 
 The frozen 3,164 input words are copied byte-for-byte from the original public
 diagnostic. A single NumPy vector call must reproduce the original NumPy output
-SHA-256 before the native child executes. The NumPy version, extension bytes and
-AVX512_SKX dispatch must also match. A single native child then emits both fused
+SHA-256 before the native child executes. The NumPy version and extension bytes
+must also match; the current dispatch must be in the predeclared AVX2/AVX512_SKX
+family. A single native child then emits both fused
 and unfused outputs for those same 3,164 words. The strict fused gate requires
 zero unequal output words. The unfused comparison is reported without imposing
 a result or selecting another algorithm after inspecting it.
@@ -63,11 +64,36 @@ Two Python controls verify timeout-prefix retention without spawning a process o
 evaluating a unary primitive; they do not rerun the numerical experiment.
 The final serialization and process-exit tail remain unobserved by that driver.
 
+## Preserved first attempt and separate cross-dispatch protocol
+
+The first frozen protocol required AVX512_SKX. Its CI runner selected AVX2 while
+the full NumPy extension and Python executable hashes matched the historical
+reference. It rejected that environment before any NumPy vector or native child
+call. Six Rust controls and two prefix controls passed. The whole original log,
+unchanged original protocol, log-derived result and evidence are retained under
+`evidence/first_dispatch_rejection_20261129`; the first qualification remains failed.
+
+Before any new numerical observation, this separate protocol permits only AVX2
+or AVX512_SKX. In the pinned upstream source, both use the same `simd_tanh_f64`
+body under native FMA. Their four- and eight-lane vectors both select `lut16x18`;
+the four-lane two-table lookups and eight-lane lookups implement the same index
+0 through 15. All subsequent operations are lane-local with the same 16 FMAs
+and no reduction. This is a source-level reason to test portability, not an
+attestation of the compiled NumPy dispatch's instruction closure.
+
+The full historical reference-output hash and strict zero unequal fused-word
+gate are unchanged. No input, coefficient, candidate or result threshold is
+selected from a numerical outcome. A same-dispatch match is reported separately;
+a cross-dispatch pass cannot upgrade the failed original environment requirement.
+
 ## Reproducible invocation
 
 The dedicated push-only workflow pins Rust 1.95.0, freezes the source before the
-diagnostic, checks formatting and Clippy, runs the six controls once, and installs
-the fixed NumPy wheel in a clean venv. The standalone crate has no dependencies
+diagnostic, checks formatting, rebuilds the unchanged native source, reruns only
+the compiled noncontraction control on the new runner, and installs the fixed
+NumPy wheel in a clean venv. The other original controls and original Clippy
+result retain their exact original source identity and are not rerun. The
+standalone crate has no dependencies
 and does not compile or alter the production Runtime crate. The new public CI
 experiment is independent of the blocked private h controller. No private model,
 host inventory, cloud allocation or authorization material is used here.

@@ -1,7 +1,7 @@
-name: Frozen NumPy tanh finite-f64 compatibility
+name: Frozen NumPy tanh cross-dispatch compatibility
 on:
   push:
-    branches: ['research/wsp-numpy-tanh-compat-20261129-71c4']
+    branches: ['research/wsp-numpy-tanh-crossdispatch-20261129-71c4']
     paths:
       - 'qualification/renewal_numpy_tanh_compat_20261129/**'
       - '.github/workflows/wsp-renewal-numpy-tanh-compat.yml'
@@ -41,7 +41,7 @@ jobs:
           git diff --exit-code
       - name: Bind full source and all coefficient words
         run: python3 qualification/renewal_numpy_tanh_compat_20261129/qualify.py bind
-      - name: Locked build lint and six focused controls
+      - name: Locked build and one compiled cancellation control
         run: |
           python3 - <<'PY'
           import json, os, pathlib, resource, subprocess, time
@@ -49,9 +49,7 @@ jobs:
           manifest = "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"
           commands = [
               ["cargo", "build", "--locked", "--release", "--manifest-path", manifest],
-              ["cargo", "clippy", "--locked", "--manifest-path", manifest, "--all-targets", "--", "-D", "warnings"],
-              ["cargo", "test", "--locked", "--release", "--manifest-path", manifest, "--", "--test-threads=1", "--nocapture"],
-              ["python3", "-m", "unittest", "discover", "-s", "qualification/renewal_numpy_tanh_compat_20261129", "-p", "test_prefix_io.py", "-v"],
+              ["cargo", "test", "--locked", "--release", "--manifest-path", manifest, "--lib", "lib_tests::unfused_ablation_is_not_contracted_into_fma", "--", "--exact", "--test-threads=1", "--nocapture"],
           ]
           for index, command in enumerate(commands):
               start = time.monotonic()

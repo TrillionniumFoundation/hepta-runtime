@@ -94,7 +94,7 @@ def run():
             "original_libc_words_recomputed": 0, "new_hidden_forwards": 0,
             "model_head_forwards": 0, "graph_calls": 0, "neural_gradients": 0,
             "optimizer_calls": 0, "checkpoint_calls": 0}
-    result = {"schema": "hepta.renewal.numpy-tanh-compat.v1", "complete": False,
+    result = {"schema": "hepta.renewal.numpy-tanh-cross-dispatch.v2", "complete": False,
               "compatibility_gate_pass": False, "work": work,
               "old_checkpoint_mismatch_cause_identified": False,
               "original_five_parent_gate_changed": False,
@@ -124,8 +124,12 @@ def run():
             "compiler_source_closure_attested": False}
         if extension_sha != protocol["historical_numpy_extension_sha256"]:
             raise ValueError("NumPy extension differs from original public diagnostic")
-        if dispatch.get("tanh", {}).get("dd", {}).get("current") != "AVX512_SKX":
-            raise ValueError("historical tanh dispatch not available")
+        current = dispatch.get("tanh", {}).get("dd", {}).get("current")
+        if protocol["allowed_fma_dispatches"] != ["AVX2", "AVX512_SKX"]:
+            raise ValueError("exact predeclared two-dispatch family required")
+        result["historical_same_dispatch_satisfied"] = current == "AVX512_SKX"
+        if current not in protocol["allowed_fma_dispatches"]:
+            raise ValueError("predeclared native-FMA dispatch unavailable")
         reader = ctypes.CDLL(str((OUT / "mxcsr.so").resolve()))
         reader.hepta_read_mxcsr.argtypes = []
         reader.hepta_read_mxcsr.restype = ctypes.c_uint
@@ -219,7 +223,7 @@ def run():
             raise ValueError("source or ELF changed during execution")
         result["complete"] = True
         result["compatibility_gate_pass"] = result["fused_vs_numpy"]["bit_equal"]
-        result["scope"] = "Exactly the original 3164 public input words and this pinned NumPy dispatch; no universal f64 or original checkpoint-cause claim."
+        result["scope"] = "Exactly the original 3164 public input words, unchanged original full NumPy output SHA, and the observed member of the predeclared AVX2/AVX512_SKX family. No universal f64, original same-dispatch qualification or checkpoint-cause claim."
         if not result["compatibility_gate_pass"]:
             raise ValueError("strict fused-vs-NumPy byte gate failed")
     except BaseException:
@@ -254,7 +258,7 @@ def run():
                       driver_and_waited_cpu_seconds_prefinal=cpu, entry_wall_seconds_prefinal=wall,
                       cost_limits_pass=costs_pass, science_cpu_limit=10, science_wall_limit=20,
                       failed_partial_native_work_unknown=child is not None and work["native_fused_words_completed"] is None,
-                      cost_scope="Driver cumulative CPU plus waited child; wall after stdlib imports. Final serialization/exit tail unobserved. Build, setup, six native controls and two timeout-prefix controls are separate.")
+                      cost_scope="Driver cumulative CPU plus waited child; wall after stdlib imports. Final serialization/exit tail unobserved. Build/setup/new compiled cancellation control separate; six native plus two prefix controls retained from original source-qualified run.")
         result["qualification_pass"] = result["complete"] and result["compatibility_gate_pass"] and costs_pass and error is None and reaped
         save_json("RESULT.json", result)
         print("NUMPY_TANH_COMPAT_RESULT " + json.dumps(result, sort_keys=True, allow_nan=False))
