@@ -203,9 +203,23 @@ def parse(raw):
             if position + 1 != len(raw) or len(stack) != 1 or type(stack[0]) is not dict:
                 raise ValueError("complete root state dictionary")
             mapped = stack[0]
+            container = dict(kind="raw_state_dictionary", state_dict_path=[])
+            if set(mapped) == {"binding", "selected_step", "model"}:
+                binding, step = mapped["binding"], mapped["selected_step"]
+                if (type(binding) is not str or len(binding) != 194
+                        or any(len(part) != 64 or any(c not in "0123456789abcdef" for c in part)
+                               for part in binding.split("-"))
+                        or len(binding.split("-")) != 3):
+                    raise ValueError("exact selected checkpoint binding grammar")
+                integer(step)
+                container = dict(kind="hepta_scalenet_selected_checkpoint_v1",
+                    state_dict_path=["model"], binding=binding, selected_step=step)
+                mapped = mapped["model"]
+            if type(mapped) is not dict:
+                raise ValueError("exact model state dictionary")
             if len(mapped) != 30 or not all(isinstance(value, Tensor) for value in mapped.values()):
                 raise ValueError("exact thirty tensor descriptors")
-            return mapped, count
+            return mapped, count, container
         else:
             raise ValueError("opcode outside metadata-only grammar: " + name)
     raise ValueError("complete pickle STOP missing")

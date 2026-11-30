@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import struct
 import time
 import unittest
 from unittest import mock
@@ -67,10 +68,10 @@ class MetadataControls(unittest.TestCase):
             read_layout.scan_layout(bytes(raw), "PUBLIC_MANUFACTURED_ONLY", pin)
 
     def test_selected_alias_is_refused_and_cannot_supply_original_authority(self):
-        mapped, count = pickle_metadata.parse(self.pickle_raw)
+        mapped, count, container = pickle_metadata.parse(self.pickle_raw)
         mapped["head.1.weight"] = dataclasses.replace(mapped["head.1.weight"],
             storage=mapped["head.0.weight"].storage)
-        with mock.patch.object(pickle_metadata, "parse", return_value=(mapped, count)):
+        with mock.patch.object(pickle_metadata, "parse", return_value=(mapped, count, container)):
             with self.assertRaisesRegex(ValueError, "unaliased"):
                 read_layout.scan_layout(self.parent, "PUBLIC_MANUFACTURED_ONLY", self.pin)
         self.assertNotIn(FIXTURE_SHA, {x["sha256"] for x in read_layout.PINS.values()})
@@ -81,6 +82,60 @@ class MetadataControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "global"):
                 pickle_metadata.parse(raw)
         forbidden.assert_not_called()
+
+    def wrapped(self, *, extra=False, boolean_step=False, empty_model=False):
+        # Add the exact training-source outer container around the preexisting
+        # public pickle program. Its memo indices remain unchanged; no unpickle,
+        # Torch import, save, tensor construction or parameter evaluation occurs.
+        self.assertEqual(self.pickle_raw[:2], b"\x80\x02")
+        self.assertEqual(self.pickle_raw[-1:], b".")
+        text = lambda s: b"X" + struct.pack("<I", len(s)) + s.encode("ascii")
+        raw = (b"\x80\x02}" + text("binding") + text(read_layout.SELECTED_BINDING) + b"s"
+            + text("selected_step") + (b"\x88" if boolean_step else b"M\x4e\x0a") + b"s"
+            + text("model") + (b"}" if empty_model else self.pickle_raw[2:-1]) + b"s")
+        if extra:
+            raw += text("unexpected") + b"Ns"
+        raw += b"."
+        output = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(self.parent)) as source, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as target:
+            for item in source.infolist():
+                target.writestr(item.filename, raw if item.filename.endswith("/data.pkl") else source.read(item.filename))
+        parent = output.getvalue()
+        pin = dict(bytes=len(parent), sha256=read_layout.sha(parent), pickle_sha256=read_layout.sha(raw),
+            binding=read_layout.SELECTED_BINDING, selected_step=2638)
+        return parent, pin
+
+    def test_exact_three_key_training_wrapper_preserves_all_thirty_descriptors(self):
+        parent, pin = self.wrapped()
+        answer = read_layout.scan_layout(parent, "PUBLIC_WRAPPED_MANUFACTURED_ONLY", pin)
+        self.assertEqual(answer["profile_proposal"]["layout"]["tensors"], self.profile["layout"]["tensors"])
+        self.assertEqual(answer["unmapped_storage_members"], [])
+        self.assertEqual(answer["checkpoint_container"], dict(kind="hepta_scalenet_selected_checkpoint_v1",
+            state_dict_path=["model"], binding=read_layout.SELECTED_BINDING, selected_step=2638))
+        original = {x["name"]: x["sha256"] for x in self.profile["layout"]["members"] if "/data/" in x["name"]}
+        current = {x["name"]: x["sha256"] for x in answer["profile_proposal"]["layout"]["members"] if "/data/" in x["name"]}
+        self.assertEqual(original, current)
+        self.assertFalse(answer["mutation_authority"])
+
+    def test_wrapper_binding_and_selected_step_require_exact_independent_pins(self):
+        parent, pin = self.wrapped()
+        for changed in (dict(pin, selected_step=2666), dict(pin, binding="0" * 194)):
+            with self.assertRaisesRegex(ValueError, "wrapper binding and step"):
+                read_layout.scan_layout(parent, "PUBLIC_WRAPPED_MANUFACTURED_ONLY", changed)
+        with self.assertRaisesRegex(ValueError, "requires exact selected"):
+            read_layout.scan_layout(self.parent, "PUBLIC_MANUFACTURED_ONLY",
+                dict(self.pin, binding=read_layout.SELECTED_BINDING, selected_step=2638))
+
+    def test_wrapper_extra_key_and_nested_nonmodel_do_not_bypass_exact_thirty(self):
+        for flags in (dict(extra=True), dict(empty_model=True)):
+            parent, pin = self.wrapped(**flags)
+            with self.assertRaisesRegex(ValueError, "exact thirty"):
+                read_layout.scan_layout(parent, "PUBLIC_WRAPPED_MANUFACTURED_ONLY", pin)
+
+    def test_selected_step_boolean_is_not_an_integer_training_step(self):
+        parent, pin = self.wrapped(boolean_step=True)
+        with self.assertRaisesRegex(ValueError, "bounded metadata integer"):
+            read_layout.scan_layout(parent, "PUBLIC_WRAPPED_MANUFACTURED_ONLY", pin)
 
 
 if __name__ == "__main__":

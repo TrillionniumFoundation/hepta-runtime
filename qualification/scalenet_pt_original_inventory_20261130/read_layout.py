@@ -15,11 +15,17 @@ import zipfile
 
 import pickle_metadata
 
+SELECTED_BINDING = (
+    "7e0fba7ae409cdf42092755c0b31e9b81ed8243eb3fc8d34afea51644e27d60e-"
+    "46e822214f4e8b8cdf10f82d434e349b120d8ecebb4dbc159e0c440bb5bcc442-"
+    "434c0cab40491d6049b44ee74d3b7ab57b07bd2676d2a6e365a7f2caf96ae3bb")
 PINS = {
     "full": {"bytes": 4200045, "sha256": "79afa01977a492080f97022849071cdb5af9e29abea5445a7a51301a3de1fdd3",
-        "pickle_sha256": "f17431e92ccdc68a73e8d0f632b38016250734c8613983ade736c0b6fa2d8511"},
+        "pickle_sha256": "f17431e92ccdc68a73e8d0f632b38016250734c8613983ade736c0b6fa2d8511",
+        "binding": SELECTED_BINDING, "selected_step": 2638},
     "noprice": {"bytes": 4200045, "sha256": "b454fc2115e0be1b5df7e2ac0d7a2ad2e638a178fcad989e7b7601261e267a19",
-        "pickle_sha256": "d7a6ad908678c117921d52365747eef3f9d50d32bb85d47b9a1907d21cd2e772"},
+        "pickle_sha256": "d7a6ad908678c117921d52365747eef3f9d50d32bb85d47b9a1907d21cd2e772",
+        "binding": SELECTED_BINDING, "selected_step": 2666},
 }
 SELECTED = ["center", "head.0.weight", "head.1.weight", "head.2.weight"]
 COUNTS = [192, 1024, 1024, 1024]
@@ -75,7 +81,13 @@ def scan_layout(raw, name, pin):
             raise ValueError("complete pinned pickle before metadata interpretation")
         if archive.read(prefix + "/byteorder") != b"little":
             raise ValueError("original little-endian storage")
-        mapped, opcode_count = pickle_metadata.parse(pickle_raw)
+        mapped, opcode_count, container = pickle_metadata.parse(pickle_raw)
+        if container["kind"] == "hepta_scalenet_selected_checkpoint_v1":
+            if (container["binding"] != pin.get("binding")
+                    or container["selected_step"] != pin.get("selected_step")):
+                raise ValueError("complete selected wrapper binding and step pins")
+        elif "binding" in pin or "selected_step" in pin:
+            raise ValueError("pinned original requires exact selected checkpoint wrapper")
         members, physical = [], []
         for item in records:
             at = item.header_offset
@@ -126,6 +138,7 @@ def scan_layout(raw, name, pin):
         pickle_sha256=pin["pickle_sha256"],
         layout=dict(archive_prefix=prefix, members=members, tensors=tensors))
     return dict(profile_proposal=profile, aliases=aliases,
+        checkpoint_container=container,
         unmapped_storage_members=sorted(storage_names - {prefix + "/data/" + key for key in aliases}),
         selected_tensor_order=SELECTED, proposal_f32_words=3264,
         metadata_opcode_count=opcode_count, pickle_global_functions_executed=0,
