@@ -170,6 +170,17 @@ impl Row {
 	pub fn location(&self) -> (usize, usize, u8, u8) {
 		(self.world, self.node, self.winner, self.rival)
 	}
+	/// Read the already derived finite upper bound; no caller RHS is accepted.
+	pub fn inner_upper_f64(&self) -> Result<f64> {
+		ensure!(self.inner_upper_f64_le_hex.len() == 16, "fixed RHS word encoding");
+		let mut bytes = [0_u8; 8];
+		for (index, byte) in bytes.iter_mut().enumerate() {
+			*byte = u8::from_str_radix(&self.inner_upper_f64_le_hex[index * 2..index * 2 + 2], 16)?;
+		}
+		let value = f64::from_le_bytes(bytes);
+		ensure!(value.is_finite(), "finite internally derived RHS");
+		Ok(value)
+	}
 	pub fn inner(&self) -> &RationalBound {
 		&self.inner
 	}
@@ -202,6 +213,18 @@ pub struct Identity {
 	production_adoption_eligible: bool,
 }
 
+impl Identity {
+	pub fn program_sha256(&self) -> &str {
+		&self.program_sha256
+	}
+	pub fn checkpoint_json_sha256(&self) -> &str {
+		&self.checkpoint_json_sha256
+	}
+	pub fn head196_f64_le_sha256(&self) -> &str {
+		&self.head196_f64_le_sha256
+	}
+}
+
 struct World<'a> {
 	graph: &'a CompleteGraph,
 	envelope: &'a ExactEnvelope,
@@ -232,6 +255,9 @@ impl FixedBCell<'_> {
 	}
 	pub fn radius_l1_upper(&self) -> &Dyadic {
 		&self.radius_l1_upper
+	}
+	pub fn parent_head_f64_le(&self) -> Vec<u8> {
+		self.parent_head.iter().flat_map(|x| x.to_le_bytes()).collect()
 	}
 	pub fn parent_head_words_le(&self) -> Vec<String> {
 		self.parent_head
