@@ -37,17 +37,12 @@ jobs:
             src
             vendor
             .github
-      - name: Restore exact public207, public190 and writer175 source boundaries
-        run: |
-          python3 -I -B candidate/tests/hia_native/historical_public58/workflow_source_projection.py \
-            --source "$GITHUB_WORKSPACE/candidate" \
-            --output "$RUNNER_TEMP/publication-retained-writer"
       - name: Restore the complete retained public126 source without changing current inputs
         run: |
-          python3 -I -B "$RUNNER_TEMP/publication-retained-writer/tests/hia_native/historical_public58/writer_projection.py" \
-            --source "$RUNNER_TEMP/publication-retained-writer" \
+          python3 -I -B candidate/tests/hia_native/historical_public58/joined_source_projection.py \
+            --source "$GITHUB_WORKSPACE/candidate" \
             --output "$RUNNER_TEMP/publication-retained126" \
-            --project-profile
+            --target profile
           printf 'HIA_RETAINED_SOURCE=%s\n' "$RUNNER_TEMP/publication-retained126" >> "$GITHUB_ENV"
       - name: Checkout exact Hepta compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -79,8 +74,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: public175-retained126-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          name: public190-retained126-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/publication-retained126.joined-source-chain.json
+            ${{ runner.temp }}/publication-retained126.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/publication-retained126.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/publication-retained126.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/publication-retained126.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/publication-retained126.joined-workflow207.source-files.json
+            ${{ runner.temp }}/publication-retained126.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/publication-retained126.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/publication-retained126.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/publication-retained126.workflow-source/WORKFLOW_ROUTING_SOURCE.json
+            ${{ runner.temp }}/publication-retained126.public-writer/PUBLIC_ROUTES_SOURCE_PROJECTION.json
             ${{ runner.temp }}/publication-retained126.writer-read/WRITER_SOURCE_PROJECTION.json
             ${{ runner.temp }}/publication-retained126/CURRENT_SOURCE_PROJECTION.json
             ${{ runner.temp }}/publication-retained126.writer-read/retained.stdout
