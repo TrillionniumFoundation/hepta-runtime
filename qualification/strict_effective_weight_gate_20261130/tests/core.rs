@@ -231,22 +231,8 @@ fn repeated_anchor_cannot_dilute_the_global_norm() {
 		cols: 1,
 		mask: Mask::FirstRows(1),
 	};
-	let edited = || {
-		inspect_pair(
-			edited_spec,
-			&[1.0f32.to_bits()],
-			&[1.004f32.to_bits()],
-		)
-		.unwrap()
-	};
-	let anchor = || {
-		inspect_pair(
-			anchor_spec,
-			&[1.0f32.to_bits()],
-			&[1.0f32.to_bits()],
-		)
-		.unwrap()
-	};
+	let edited = || inspect_pair(edited_spec, &[1.0f32.to_bits()], &[1.004f32.to_bits()]).unwrap();
+	let anchor = || inspect_pair(anchor_spec, &[1.0f32.to_bits()], &[1.0f32.to_bits()]).unwrap();
 	let legitimate = aggregate(&[edited_spec, anchor_spec], &[edited(), anchor()]).unwrap();
 	assert_eq!(legitimate.overall, Verdict::Reject);
 	// Counting a second identical zero-edit anchor would dilute the denominator
