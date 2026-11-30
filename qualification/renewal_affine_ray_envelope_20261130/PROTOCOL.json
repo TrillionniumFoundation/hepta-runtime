@@ -1,0 +1,66 @@
+{
+  "arithmetic_premises": [
+    "one RN-even exact affine coefficient rounding",
+    "separate products; fixed eight-lane49 tree and outer+0",
+    "gradual underflow",
+    "bounded H49 with bias1"
+  ],
+  "base_runtime_commit": "57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c",
+  "caps": {
+    "absolute_exponent2": 16384,
+    "cooperative_seconds": 30,
+    "exact_operation_attempts": 1000000,
+    "retained_integer_bits": 8192,
+    "single_evidence_bytes": 16384
+  },
+  "controls": [
+    "python_fraction_golden_fields_and_intervals",
+    "cancellation_is_not_monotone",
+    "directed_zero_subnormal_midpoint_and_extremes",
+    "finite_domain_hidden_and_overflow_refusals",
+    "conditional_box_cannot_become_unconditional_evidence",
+    "caps_and_deadline_cannot_return_partial_certificate",
+    "identity_binds_signed_zero_and_all_input_streams"
+  ],
+  "prohibited_work": [
+    "original checkpoint or cached H reads",
+    "new graph/head/DP calls",
+    "new candidate selection",
+    "training",
+    "production edits"
+  ],
+  "qualifications": {
+    "model_quality": false,
+    "native_controls_executed": false,
+    "numeric_profile_authenticated": false,
+    "original_source_authenticated": false,
+    "production_registered": false
+  },
+  "reference_generation": {
+    "body_cpu_seconds": 0.0036897919999999973,
+    "body_wall_seconds": 0.003689785997266881,
+    "new_model_calls": 0,
+    "public_build_calls": 4,
+    "public_directed_words": 32,
+    "public_interval_exact_calls": 32,
+    "reference_bytes": 33350,
+    "reference_sha256": "aae3843fb57ef67ee69dde58be25e8390d67ac8b20dc8432e2e67d7b736de792"
+  },
+  "reference_python_source_sha256": "e4040999743dd7aa5d30438c2c7f09e921651c75fd7e2d0dc618f29744669ad1",
+  "rust_toolchain": "1.95.0",
+  "schema": "hepta.renewal-affine-ray49.public-controls.v1",
+  "scope": "standalone conditional numerical kernel; no production or source admission",
+  "source_sha256": {
+    ".github/workflows/wsp-renewal-affine-ray-envelope.yml": "4cf898243cc0f4ec6a0ac4e1fc6737992eefbd07fbaa85d0655d3f0d64ea2190",
+    "qualification/renewal_affine_ray_envelope_20261130/Cargo.lock": "b4c717793d9ae0ecfa21ba528c7cd6ca6f35d3698cc704f6792c24d9166202a5",
+    "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml": "5ad7a1776935a856923d08909779331244da0cc4185fc5958d38d9a5fd962f0c",
+    "qualification/renewal_affine_ray_envelope_20261130/PUBLIC_REFERENCE.json": "aae3843fb57ef67ee69dde58be25e8390d67ac8b20dc8432e2e67d7b736de792",
+    "qualification/renewal_affine_ray_envelope_20261130/run_controls.py": "f1604e6584219bc2dc52bc0633cc84c14871c5e5593d6b5bc1757cf2803bb5aa",
+    "qualification/renewal_affine_ray_envelope_20261130/src/enclosure.rs": "72097a5de661cd212af657623878e44f60adce8df2062a3d93b6eb2371be0b06",
+    "qualification/renewal_affine_ray_envelope_20261130/src/lib.rs": "6cd2ecff14e2c77623af89eae2c02962702839403c2a7e37f90bf79a1269fda0",
+    "qualification/renewal_affine_ray_envelope_20261130/src/lib_tests.rs": "152019683d34804950b126d6a3ee4589575edf86e6c75a8f2687d1c122920253",
+    "rustfmt.toml": "bce79651b2e2ff42e1c54b9a26c5e17af5222f9f65ab51d9563a48fd159dae84",
+    "src/mcp/weight_semantic/fixed_dyadic.rs": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"
+  },
+  "status": "FROZEN_FOR_PUBLIC_KERNEL_CONTROLS"
+}
