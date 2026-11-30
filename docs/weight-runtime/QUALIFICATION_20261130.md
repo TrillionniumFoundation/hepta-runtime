@@ -78,3 +78,11 @@ registry, trading service or deployment was changed.
 
 The public documentation adds this report and labels the historical worker-only
 note. Compiled implementation files retain the exact qualified bytes.
+
+## Repository source-ledger reconciliation
+
+The initial public commit `2b71c055cf3c45b8f5897c93c91ee22563ec1090` failed the separate Repository Hygiene mapping gate: the retained REA ledger still bound the previous contents of seven repository files. The original failure is retained in run `46422860755`. The ledger was regenerated in a separate checkout with the unchanged repository consumer, then checked with `check-mapping` and all 362 `rea_*tests.py` tests. Both checks passed; no native model was invoked.
+
+This follow-up changes only the seven mapped source byte/hash records and their aggregate source-manifest commitment. All immutable catalog snapshots, tool rows, environment observations, behavior requirements and qualification states remain unchanged: the retained REA comparison still has 229 open tools and zero qualified tools. The raw historical package/catalog was not re-authenticated by this source-projection refresh. The consumer and its checks were not relaxed.
+
+The regenerated ledger SHA256 is `60834367bc795fa277c52f5229eefe381f95d7988357536677f896869fc16329`; the source-manifest commitment is `bedfc6b71ba0c972f420f7ee2d79387bb3f632a5ceb9c06c5916787497588354`. The complete refresh receipt is `a4eb11f261d7a741c6caf4d9c3ba91b43586291425071db72080ebc380f285fc`. Runtime Rust sources, the qualified ELF and the earlier real-worker/HTTP evidence remain unchanged. This metadata correction is not an additional claim of REA behavioral parity.
