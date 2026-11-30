@@ -1,0 +1,62 @@
+{
+  "schema": "hepta.scalenet.registry-compatibility-repair.v1",
+  "failed_source": "d787e7bd565c645a5d13bcca06336e588d1e210b",
+  "observations": [
+    {
+      "job_id": 141745281725,
+      "run_id": 46388655113,
+      "full_log": {
+        "bytes": 680945,
+        "sha256": "bd0e5ac52f8e4ce6f1dbf2678cc127ecd5066510023b1e05f8fde59662424b34"
+      },
+      "head_words": [
+        "2026-11-30T09:14:52.4789915Z d787e7bd565c645a5d13bcca06336e588d1e210b",
+        "2026-11-30T09:14:53.1617514Z d787e7bd565c645a5d13bcca06336e588d1e210b"
+      ],
+      "tests_run": 2962,
+      "tests_passed": 2961,
+      "tests_failed": 1,
+      "failed_test": "mcp::server::server_tests::registered_tool_schemas_have_object_roots_and_all_model_session_routes",
+      "actual_schema_variants": 11,
+      "old_expected_schema_variants": 10,
+      "release_gates_skipped": true
+    },
+    {
+      "job_id": 141745282278,
+      "run_id": 46388655113,
+      "full_log": {
+        "bytes": 680092,
+        "sha256": "1f2b1f7e6e9679f4db5a8e81dd4244449044ee59162a5d0ab67b2e62c291d5bd"
+      },
+      "head_words": [
+        "2026-11-30T09:15:13.0075178Z 4334996b1ae2313aa8781cb5895a8e9197f18d70",
+        "2026-11-30T09:15:13.6533804Z 4334996b1ae2313aa8781cb5895a8e9197f18d70"
+      ],
+      "tests_run": 2962,
+      "tests_passed": 2961,
+      "tests_failed": 1,
+      "failed_test": "mcp::server::server_tests::registered_tool_schemas_have_object_roots_and_all_model_session_routes",
+      "actual_schema_variants": 11,
+      "old_expected_schema_variants": 10,
+      "release_gates_skipped": true
+    }
+  ],
+  "repair": "Synchronize only the existing macro-generated registry guard with the already-implemented eleventh fixed ScaleNet research variant and its three operation tags.",
+  "production_rust_sources_changed": false,
+  "original_fixed_input_layout_changed": false,
+  "generic_caps_changed": false,
+  "previous_test_source": {
+    "path": "src/mcp/server_tests.rs",
+    "sha256": "8cfa50166dc42f85d3a442b9fc8a0186a99d0707a3f9c6ee8816fcd18fcb08ed",
+    "bytes": 50024
+  },
+  "repaired_test_source": {
+    "path": "src/mcp/server_tests.rs",
+    "bytes": 50128,
+    "sha256": "f8c36656875a91da56882a950d028fc51dd51287191e935f50d84a4538c4639c"
+  },
+  "old_focused_eleven_controls_repeated": false,
+  "new_required_root_qualification": "PENDING",
+  "original_checkpoint_calls": 0,
+  "model_forwards": 0
+}
