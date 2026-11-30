@@ -45,7 +45,7 @@
     },
     "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json": {
       "bytes": 834241,
-      "sha256": "77393ae10a62234abf66159a902ef93e0c3a7b66f4df7181ed79de1de26fb48f"
+      "sha256": "449e6aaf3008a6384c312a5cd62a57a0f615474210e22268858cc8ea2dbe1deb"
     },
     "docs/weight-runtime/RENEWAL_FIXED_B_NATIVE_TRIAL_20261130.md": {
       "bytes": 6575,
@@ -208,8 +208,8 @@
       "sha256": "0a8018fe784926849049b798038f0698ee63e3891f758fe30321aa69e0f9ed85"
     },
     "src/mcp/rea_model_session_weight_tests.rs": {
-      "bytes": 39380,
-      "sha256": "1d6b5edb2ac05ff859ce0ab824fc2e27329ee4b7923525de3345c9cca27a3c3e"
+      "bytes": 39379,
+      "sha256": "fcc7030e29c801824776ad7290d998aceace01a3e761cd2e5dd7c97244eb75f4"
     }
   },
   "root_resolved_lock_sha256": "ed55d70527947494b724fe33a241d06d2df62bbf086c4a27e7830ae7d6ee9696",
@@ -235,5 +235,22 @@
     "original_model_calls": 0,
     "qualification": false
   },
-  "narrow_compatibility_revision": "Existing closed schema11 alternatives and disjoint wire cross-swap now include new fixed-B variant; only these2 compatibility tests join5 new route controls. Runtime statements/path lock/native bridge unchanged; only one mapped test source record is refreshed with all prior qualification fields preserved."
+  "narrow_compatibility_revision": "Existing closed schema11 alternatives and disjoint wire cross-swap now include new fixed-B variant; only these2 compatibility tests join5 new route controls. Runtime statements/path lock/native bridge unchanged; only one mapped test source record is refreshed with all prior qualification fields preserved.",
+  "trailing_format_failure": {
+    "run": 46455168302,
+    "job": 141976054265,
+    "source_commit": "5cef20ad7b21e560c6d27ab08a102fdbffae7027",
+    "full_log": {
+      "bytes": 65297,
+      "sha256": "c7bb71e02cd96601f4c31d4108ad800b955e6c011995de2c3af67b68fa6bebaa"
+    },
+    "cause": "Official rustfmt rejects one extra trailing LF in the previously modified registry test.",
+    "format_child_cpu_seconds": 2.08355,
+    "format_wall_seconds": 2.08326337699998,
+    "root_compile_calls": 0,
+    "controls_executed": 0,
+    "original_model_calls": 0,
+    "qualification": false
+  },
+  "narrow_format_revision": "Remove precisely the trailing LF identified by the official formatter; update only that mapped source hash and source_manifest, retaining all prior behavioral qualification fields. Runtime, native algorithm, dependency lock, controls and test assertions are unchanged."
 }
