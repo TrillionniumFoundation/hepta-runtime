@@ -75,3 +75,11 @@ or public CI.
 The old five-parent strict numerical result remains 0/5. This byte trial neither
 repairs that numerical profile nor recomputes the old candidate's scientific
 quality, and it does not activate a live model.
+
+## Observed public controls
+
+Source 5d2694c7eac0c64089ade52c8c97d268bfc4a982 passed all five public controls
+in run46356073521/job141640345531 (unittest reports 0.010 seconds).
+The full 20199-byte log and source-bound receipt are in evidence/. This does
+not execute original data or MCP, and does not make the DRAFT executable.
+The outer owner, complete release gate and original member readback remain pending.
