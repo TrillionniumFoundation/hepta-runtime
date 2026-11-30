@@ -286,7 +286,8 @@ jobs:
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_migration_target.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_evidence_snapshot.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_native_pipeline.py
-          python3 -I -B runtime/tests/hia_native/test_public_routes_projection.py
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.workflow-source/tests/hia_native/test_public_routes_projection.py"
+          python3 -I -B runtime/tests/hia_native/test_workflow_routing.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_batch_recipe_routing.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_shell_process_spawn_capture.py
 
