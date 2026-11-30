@@ -301,6 +301,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"rea_read_preview",
 	"weight_profiles",
 	"weight_program_execute",
+	"weight_program_plan",
 	"weight_program_query",
 	"weight_program_read",
 	"weight_artifact_patch",
@@ -2798,6 +2799,38 @@ impl OctofsServer {
 				.map_err(|error| error.to_string())?,
 		);
 		weight_program::execute(params, scope.owner(), context.ct.clone(), admission)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan Native Weight Program",
+		description = "With verified operator credentials, capture a source-bound conditional Q147 planning bundle and run one bounded native Rust QR proposal. The original complete HeptaNeuron anchor, fixed B49 condition and zero-charge structural family are bound to at most 2048 affine rows. Returns a durable proposal report and typed 244-word program through bounded artifact reads; no checkpoint is published by planning. Actual stored-word head and structural costs are exact, while numerical KKT status is not exact feasibility, model quality, physical-source authenticity or nonconvex global optimality. A separate full-network native transaction must recompute X85 to hidden states, actions and exact NDU before acceptance. Stable planner request IDs reconcile and never redispatch an unknown original.",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		)
+	)]
+	async fn weight_program_plan(
+		&self,
+		Parameters(params): Parameters<weight_program::ExecuteParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<String, String> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|error| error.to_string())?;
+		if !scope.authenticated() {
+			return Err("Durable native weight programs require verified runtime operator credentials; stdio session identity is not persistent authority.".into());
+		}
+		let admission = std::sync::Arc::new(
+			runtime::effect_owner_fence::admit_new_effect()
+				.await
+				.map_err(|error| error.to_string())?,
+		);
+		weight_program::plan(params, scope.owner(), context.ct.clone(), admission)
 			.await
 			.map_err(|error| error.to_string())
 	}

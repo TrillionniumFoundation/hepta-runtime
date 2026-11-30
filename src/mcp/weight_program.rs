@@ -144,6 +144,11 @@ struct Intent {
 	source_path: String,
 	request: Pin,
 	implementation: Value,
+	#[serde(default, skip_serializing_if = "is_false")]
+	planner_only: bool,
+}
+fn is_false(value: &bool) -> bool {
+	!*value
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -194,6 +199,18 @@ fn receipt_id(scope: &Scope, key: &str) -> Result<String> {
 		"{ID_PREFIX}{}",
 		core_json::sha(&serde_json::to_vec(&json!({
 		 "schema":INTENT_SCHEMA,"owner":scope.owner,"policy":scope.policy,"request_id":key
+		}))?)
+	))
+}
+fn receipt_id_mode(scope: &Scope, key: &str, planner_only: bool) -> Result<String> {
+	if !planner_only {
+		return receipt_id(scope, key);
+	}
+	Ok(format!(
+		"{ID_PREFIX}{}",
+		core_json::sha(&serde_json::to_vec(&json!({
+			"schema":INTENT_SCHEMA,"owner":scope.owner,"policy":scope.policy,
+			"request_id":key,"invocation":"conditional-q147-plan"
 		}))?)
 	))
 }
@@ -257,7 +274,7 @@ fn validate_intent(scope: &Scope, intent: &Intent, id: &str) -> Result<()> {
 	);
 	key(&intent.request_id)?;
 	ensure!(
-		receipt_id(scope, &intent.request_id)? == id,
+		receipt_id_mode(scope, &intent.request_id, intent.planner_only)? == id,
 		"native program receipt identity mismatch"
 	);
 	scope.allow_source(Path::new(&intent.source_path))?;
@@ -308,6 +325,9 @@ async fn terminal(
 				| "REJECTED_AND_RESTORED"
 				| "COMPLETED_INSPECTION"
 				| "COMPLETED_CERTIFICATE"
+				| "PLANNED_NUMERICAL_PROPOSAL"
+				| "PLANNING_ABSTAINED"
+				| "PLANNING_INPUT_REJECTED"
 				| "KERNEL_REJECTED"
 				| "WORKER_UNAVAILABLE"
 				| "EXECUTION_UNCONFIRMED"
@@ -333,6 +353,7 @@ fn response(
 ) -> Value {
 	let mut value = json!({
 	 "schema":SCHEMA,"receipt_id":intent.receipt_id,"request_id":intent.request_id,"reused":reused,
+	 "planner_only":intent.planner_only,
 	 "intent_sha256":intent_sha,"request_sha256":intent.request.sha256,
 	 "authorization":"authenticated runtime owner and exact current policy",
 	 "input_provenance":"complete caller-supplied bundle captured from currently allowed roots",
@@ -372,13 +393,13 @@ fn header(intent: &Intent) -> Result<Vec<u8>> {
 }
 fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Option<Vec<u8>>)> {
 	let mut unsigned = reply.clone();
-	let digest = unsigned
+	let reply_digest = unsigned
 		.as_object_mut()
 		.context("worker reply is not an object")?
 		.remove("complete_reply_payload_sha256")
 		.context("worker omitted complete reply commitment")?;
 	ensure!(
-		digest.as_str() == Some(core_json::sha(&serde_json::to_vec(&unsigned)?).as_str()),
+		reply_digest.as_str() == Some(core_json::sha(&serde_json::to_vec(&unsigned)?).as_str()),
 		"worker complete reply digest mismatch"
 	);
 	ensure!(
@@ -456,6 +477,97 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 		r["source_modified"] == false && r["production_eligible"] == false,
 		"kernel escaped private source contract"
 	);
+	ensure!(
+		!intent.planner_only || schema == "hepta.weight.native-plan.v1",
+		"planner-only invocation returned a non-planning operation"
+	);
+	if schema == "hepta.weight.native-plan.v1" {
+		ensure!(
+			r["family"] == "hepta_neuron_f64_charge_column_and_head"
+				&& r["program_accepted"] == false
+				&& r["candidate_published"] == false
+				&& r["policy_quality_verified"] == false
+				&& r["physical_source_or_summary_derivation_verified"] == false
+				&& r["exact_nonconvex_global_optimality_verified"] == false
+				&& r["requires_full_network_transaction"] == true
+				&& r["private_parameters_restored"] == true
+				&& r["neural_forwards"] == 0
+				&& r["gradient_steps"] == 0
+				&& r["optimizer_invocations"] == 1,
+			"planning report exceeds its conditional private proposal contract"
+		);
+		let ready = r["proposal_ready"]
+			.as_bool()
+			.context("planning readiness missing")?;
+		digest(
+			r["anchor_checkpoint_sha256"]
+				.as_str()
+				.context("planning anchor missing")?,
+		)?;
+		ensure!(
+			r["requires_session_parent_sha256"] == r["anchor_checkpoint_sha256"],
+			"planning parent is not the original anchor"
+		);
+		digest(
+			r["summary_binding_sha256"]
+				.as_str()
+				.context("planning summary binding missing")?,
+		)?;
+		if ready {
+			ensure!(
+				r["status"] == "NUMERICAL_PROPOSAL"
+					&& r["candidate_budget"]["head_budget_pass"] == true
+					&& r["candidate_budget"]["structure_budget_pass"] == true
+					&& r["solver"]["numerical_kkt_met"] == true
+					&& r["program"].as_array().is_some_and(|v| v.len() == 5),
+				"ready planning report lacks bounded materialization or exact budgets"
+			);
+			digest(
+				r["planned_candidate_sha256"]
+					.as_str()
+					.context("planned candidate missing")?,
+			)?;
+			ensure!(
+				r["program_sha256"].as_str()
+					== Some(core_json::sha(&serde_json::to_vec(&r["program"])?).as_str()),
+				"complete planned program digest mismatch"
+			);
+		} else {
+			ensure!(
+				r["status"] == "ABSTAINED"
+					&& r["program"].is_null()
+					&& r["program_sha256"].is_null()
+					&& r["planned_candidate_sha256"].is_null(),
+				"abstained planner exposed an executable program"
+			);
+		}
+		return Ok((
+			if ready {
+				"PLANNED_NUMERICAL_PROPOSAL"
+			} else {
+				"PLANNING_ABSTAINED"
+			}
+			.into(),
+			json!({
+				"worker_report_validated":true,"program_accepted":false,
+				"planning_status":r["status"],"proposal_ready":ready,"family":r["family"],
+				"requires_session_parent_sha256":r["requires_session_parent_sha256"],
+				"anchor_checkpoint_sha256":r["anchor_checkpoint_sha256"],
+				"planned_candidate_sha256":r["planned_candidate_sha256"],
+				"program_sha256":r["program_sha256"],
+				"summary_binding_sha256":r["summary_binding_sha256"],
+				"named_sources_sha256":r["named_sources_sha256"],
+				"problem_sha256":r["problem_sha256"],"rows":r["rows"],"dimensions":r["dimensions"],
+				"candidate_budget":r["candidate_budget"],
+				"negative_constraint_count":r["stored_candidate_halfspaces"]["negative_row_count"],
+				"exact_stored_candidate_satisfies_supplied_halfspaces":
+					r["stored_candidate_halfspaces"]["exact_stored_candidate_satisfies_supplied_halfspaces"],
+				"requires_full_network_transaction":true,"policy_quality_verified":false,
+				"candidate_published":false,"post_read_guard_applied":true,"reported_limits":limits
+			}),
+			None,
+		));
+	}
 	if schema == "hepta.weight.native-inspection.v1" {
 		return Ok((
 			"COMPLETED_INSPECTION".into(),
@@ -611,6 +723,20 @@ where
 	F: FnOnce(Vec<u8>, Arc<Vec<u8>>) -> Fut,
 	Fut: std::future::Future<Output = std::result::Result<Value, Failure>>,
 {
+	execute_at_mode(scope, params, owner, worker, false).await
+}
+async fn execute_at_mode<G, F, Fut>(
+	scope: Scope,
+	params: ExecuteParams,
+	owner: G,
+	worker: F,
+	planner_only: bool,
+) -> Result<Value>
+where
+	G: Send + Sync + 'static,
+	F: FnOnce(Vec<u8>, Arc<Vec<u8>>) -> Fut,
+	Fut: std::future::Future<Output = std::result::Result<Value, Failure>>,
+{
 	ensure!(
 		cfg!(target_os = "linux"),
 		"native program private publication is qualified on Linux only"
@@ -618,7 +744,7 @@ where
 	key(&params.request_id)?;
 	digest(&params.expected_sha256)?;
 	scope.allow_source(Path::new(&params.path))?;
-	let id = receipt_id(&scope, &params.request_id)?;
+	let id = receipt_id_mode(&scope, &params.request_id, planner_only)?;
 	let root = store::root(&scope.state, true).await?;
 	let lease = store::lock(&root, owner).await?;
 	let dest = root.join(&id);
@@ -627,7 +753,8 @@ where
 		ensure!(
 			intent.source_path == params.path
 				&& intent.request.sha256 == params.expected_sha256
-				&& intent.implementation == implementation(),
+				&& intent.implementation == implementation()
+				&& intent.planner_only == planner_only,
 			"stable request_id conflicts with original arguments or compiled implementation"
 		);
 		read_pinned(&dir.join("request.json"), &dir, &intent.request, MAX_INPUT).await?;
@@ -663,6 +790,7 @@ where
 		source_path: params.path,
 		request: pin(&bytes),
 		implementation: implementation(),
+		planner_only,
 	};
 	let raw_intent = serde_json::to_vec(&intent)?;
 	ensure!(raw_intent.len() <= MAX_MANIFEST, "native intent bound");
@@ -672,28 +800,56 @@ where
 	store::write_private(&stage.join("intent.json"), &raw_intent).await?;
 	store::publish(&stage, &dest, lease.clone()).await?;
 	// After this durable barrier the identity must never be dispatched a second time.
-	let reply = worker(header(&intent)?, Arc::new(bytes)).await;
-	let (report, status, summary, final_bytes) = match reply {
-		Ok(report) => match checked_reply(&report, &intent) {
-			Ok((status, summary, final_bytes)) => (report, status, summary, final_bytes),
-			Err(e) => (
-				report,
-				"EXECUTION_UNCONFIRMED".into(),
-				json!({"worker_report_validated":false,
+	let admitted = if planner_only {
+		(|| -> Result<()> {
+			let input = core_json::parse(&bytes)?;
+			ensure!(
+				input["operation"].as_str()
+					== Some(hepta_weight_program_native::full_network::planner::OPERATION),
+				"planner-only invocation requires plan_neuron_charge244_q147"
+			);
+			Ok(())
+		})()
+	} else {
+		Ok(())
+	};
+	let (report, status, summary, final_bytes) = if let Err(error) = admitted {
+		let message = error.to_string().chars().take(512).collect::<String>();
+		(
+			json!({"schema":"hepta.weight.native-planning-input-rejection.v1",
+                "request_sha256":intent.request.sha256,"message":message,
+                "worker_dispatched":false,"model_calls":0,"source_modified":false,
+                "program_accepted":false,"production_eligible":false}),
+			"PLANNING_INPUT_REJECTED".into(),
+			json!({"worker_dispatched":false,"program_accepted":false,
+                "planner_only":true,"message":message}),
+			None,
+		)
+	} else {
+		let reply = worker(header(&intent)?, Arc::new(bytes)).await;
+		match reply {
+			Ok(report) => match checked_reply(&report, &intent) {
+				Ok((status, summary, final_bytes)) => (report, status, summary, final_bytes),
+				Err(e) => (
+					report,
+					"EXECUTION_UNCONFIRMED".into(),
+					json!({"worker_report_validated":false,
     "program_accepted":false,"validation_error":e.to_string().chars().take(512).collect::<String>()}),
+					None,
+				),
+			},
+			Err(e) => (
+				json!({"schema":"hepta.weight.native-program-transport-failure.v1","original_receipt_id":id,
+   "request_sha256":intent.request.sha256,"failure":e.0}),
+				"EXECUTION_UNCONFIRMED".into(),
+				json!({"worker_report_validated":false,"program_accepted":false,
+    "transport_completed_without_accepted_kernel_report":true}),
 				None,
 			),
-		},
-		Err(e) => (
-			json!({"schema":"hepta.weight.native-program-transport-failure.v1","original_receipt_id":id,
-   "request_sha256":intent.request.sha256,"failure":e.0}),
-			"EXECUTION_UNCONFIRMED".into(),
-			json!({"worker_report_validated":false,"program_accepted":false,
-    "transport_completed_without_accepted_kernel_report":true}),
-			None,
-		),
+		}
 	};
-	// This is the complete canonical report returned by the internal transport.
+	// Worker success is the complete canonical report returned by the transport.
+	// A planner-only input rejection is an explicitly tagged owner report.
 	// It is not mislabeled as a separately captured raw stdout byte stream.
 	let raw_report = serde_json::to_vec(&report)?;
 	ensure!(
@@ -754,6 +910,40 @@ pub async fn execute(
 		execute_at(scope, params, guards, move |header, bytes| {
 			invoke(header, bytes, cancel, worker_admission)
 		})
+		.await
+	});
+	let result=tokio::time::timeout(std::time::Duration::from_secs(180),task).await
+  .with_context(||format!("native program response deadline; original receipt {original_id} may still complete; query it or repeat only identical arguments to reconcile"))?
+  .context("native program owner failed; original outcome unconfirmed")??;
+	encode(&result)
+}
+pub async fn plan(
+	params: ExecuteParams,
+	owner: &str,
+	cancel: CancellationToken,
+	admission: Arc<runtime::effect_owner_fence::AdmissionPermit>,
+) -> Result<String> {
+	let scope = Scope::current(owner)?;
+	key(&params.request_id)?;
+	let original_id = receipt_id_mode(&scope, &params.request_id, true)?;
+	let slot = slot().await?;
+	ensure!(
+		!cancel.is_cancelled(),
+		"native program request cancelled before admission"
+	);
+	let guards = RuntimeGuards {
+		_slot: slot,
+		admission: admission.clone(),
+	};
+	let task = tokio::spawn(async move {
+		let worker_admission = guards.admission.clone();
+		execute_at_mode(
+			scope,
+			params,
+			guards,
+			move |header, bytes| invoke(header, bytes, cancel, worker_admission),
+			true,
+		)
 		.await
 	});
 	let result=tokio::time::timeout(std::time::Duration::from_secs(180),task).await
