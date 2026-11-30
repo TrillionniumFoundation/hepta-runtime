@@ -1,0 +1,19 @@
+{
+  "checked": [
+    "A=1.5*2^48+1023, 16*A integer and positive-binade spacing1/16",
+    "53x53 significand product <2^106; shift >=91",
+    "shift>=128 correctly handles nonzero product<1",
+    "negative floor and signed zero",
+    "exact q/16; rem_euclid/div_euclid for negative q",
+    "actual LOG2_E, SHIFT_A, LN2_HI/LO, R_MASK constants"
+  ],
+  "files": [
+    "../hepta_exp_compat_20261130/delivery/qualification/renewal_numpy_exp_compat_20261130/README.md",
+    "../hepta_exp_compat_20261130/delivery/qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
+    "../hepta_exp_compat_20261130/delivery/qualification/renewal_numpy_exp_compat_20261130/src/constants.rs"
+  ],
+  "finding": "No issue found for bounded exact-floor replacement with actual pinned constants and RN/gradual environment.",
+  "limits": "Specific SVML per-lane operation sequence, not arbitrary dispatch/alias/tail or all-finite exp claims",
+  "reviewer": "independent sibling agent pocket_checkpoint",
+  "scope": "Read-only mathematical and numerical implementation review; no extra model/unary/synthetic execution"
+}
