@@ -85,7 +85,8 @@ jobs:
   shell-process:
     name: Native process and output owners against unchanged original Rust
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Complete joined source restoration runs before the unchanged focused native/Rust gate.
+    timeout-minutes: 30
     steps:
       - name: Checkout exact runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

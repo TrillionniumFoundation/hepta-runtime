@@ -220,7 +220,7 @@ concurrency:
   cancel-in-progress: true
 
 # The same fresh cold/build bytes feed all eleven complete native partitions.
-# Prepare and native partitions retain 15 minutes; original groups run independently.
+# Native partitions retain 15 minutes; original groups run independently.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
@@ -230,7 +230,8 @@ jobs:
   prepare:
     name: Fresh full compiler cold gate and all native images
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Source projections and refusal controls run before the unchanged cold and build gates.
+    timeout-minutes: 30
     outputs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -256,9 +257,10 @@ jobs:
             tests
             qualification
             asm
+            docs/qualification
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -281,12 +283,21 @@ jobs:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
 
+      - name: Verify complete lossless evidence transport controls
+        run: python3 -I -B runtime/tests/hia_native/test_evidence_transport.py
+
       - name: Verify source coverage and evidence snapshot controls
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_migration_target.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_evidence_snapshot.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_native_pipeline.py
-          python3 -I -B runtime/tests/hia_native/test_public_routes_projection.py
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.workflow-source/tests/hia_native/test_public_routes_projection.py"
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.session-source/tests/hia_native/test_workflow_routing.py"
+          python3 -I -B runtime/tests/hia_native/test_joined_source_projection.py
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-session190/tests/hia_native/test_session_recipe_routing.py"
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-session190/tests/hia_native/test_session_routing_projection.py"
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-product249/tests/hia_native/test_public_routes_projection.py"
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-product249/tests/hia_native/historical_public58/inode_projection_controls.py" --source "$RUNNER_TEMP/hia-historical-public58.joined-product249" --helper-sha256 ab9bcb80d18a9d6a9eba4da46ca26ecdd130ef451dfef2fbfd4a8d68de6c0bfc --output "$RUNNER_TEMP/hia-joined-inode-controls"
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_batch_recipe_routing.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_shell_process_spawn_capture.py
 
@@ -298,6 +309,32 @@ jobs:
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain complete historical source custody, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-source-custody-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-joined-inode-controls/EVIDENCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Retain fresh cold and native build, including failures
         if: always()
@@ -313,7 +350,8 @@ jobs:
     name: Complete native partition (${{ matrix.group }})
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Leave room for full source restoration before the unchanged shell suite.
+    timeout-minutes: ${{ matrix.group == 'shell' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -345,9 +383,10 @@ jobs:
             tests
             qualification
             asm
+            docs/qualification
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -400,7 +439,7 @@ jobs:
       - name: Stage failure diagnostics and archive untouched fixtures
         if: ${{ always() && steps.shard.outcome != 'success' }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
 
@@ -409,7 +448,23 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-${{ matrix.group }}
-          path: ${{ runner.temp }}/hia-native-failure-evidence/
+          path: |
+            ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -418,10 +473,12 @@ jobs:
     name: Admit every native partition and seal original inputs
     needs: [prepare, native]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full source restoration and downloads precede unchanged collection checks.
+    timeout-minutes: 30
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
+      native_archive_sha256: ${{ steps.transport.outputs.sha256 }}
     steps:
       - name: Install filesystem syscall trace observer
         run: |
@@ -448,9 +505,10 @@ jobs:
             tests
             qualification
             asm
+            docs/qualification
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -505,29 +563,57 @@ jobs:
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Pack every admitted evidence member without repeated transport bytes
+        id: transport
+        run: |
+          python3 -I -B runtime/scripts/hia_native_evidence_transport.py pack \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-transport" \
+            --runtime-sha "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --native-sha256 "${{ steps.original_inputs.outputs.native_sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Retain admitted complete native evidence
-        if: success()
+        if: ${{ always() && steps.transport.outcome != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-transport/
+          compression-level: 0
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
       - name: Capture native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.transport.outcome != 'success') }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-diagnostics"
 
       - name: Retain native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.transport.outcome != 'success') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-native-collect
-          path: ${{ runner.temp }}/hia-native-diagnostics/
+          path: |
+            ${{ runner.temp }}/hia-native-diagnostics/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -541,6 +627,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_state:
     name: Complete original state recipes
@@ -551,6 +638,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_services:
     name: Complete original services recipes
@@ -561,6 +649,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_json:
     name: Complete original json recipes
@@ -571,6 +660,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_config:
     name: Complete original config recipes
@@ -581,6 +671,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_system:
     name: Complete original system recipes
@@ -591,6 +682,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_batch:
     name: Complete original batch recipes
@@ -601,6 +693,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   original_storage:
     name: Complete original storage recipes
@@ -611,6 +704,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-archive-sha256: ${{ needs.native_collect.outputs.native_archive_sha256 }}
 
   qualify:
     name: All native evidence and complete original Rust comparisons
@@ -640,9 +734,10 @@ jobs:
             tests
             qualification
             asm
+            docs/qualification
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -670,7 +765,18 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-transport/
+
+      - name: Restore every admitted evidence member and verify its original identity
+        run: |
+          python3 -I -B runtime/scripts/hia_native_evidence_transport.py unpack \
+            --source "$RUNNER_TEMP/hia-native-transport/evidence.tar.gz" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --runtime-sha "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --archive-sha256 "${{ needs.native_collect.outputs.native_archive_sha256 }}" \
+            --report "$RUNNER_TEMP/hia-native-transport/restored.json"
 
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -741,7 +847,7 @@ jobs:
       - name: Stage failure diagnostics and archive untouched fixtures
         if: failure()
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
 
@@ -750,6 +856,22 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-aggregate
-          path: ${{ runner.temp }}/hia-native-failure-evidence/
+          path: |
+            ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           if-no-files-found: error
           retention-days: 14
