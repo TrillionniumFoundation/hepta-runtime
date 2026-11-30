@@ -100,51 +100,90 @@ fn original_profiles() -> Result<OriginalProfiles> {
 	Ok(pins)
 }
 fn valid_sha(word: &str) -> bool {
-	word.len() == 64 && word.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+	word.len() == 64
+		&& word
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 fn admit(parent: &[u8], pin: ProfilePin, original_authorized_profile: bool) -> Result<Source> {
 	ensure!(
-		(1..=zip::MAX_BYTES).contains(&parent.len()) && parent.len() == pin.checkpoint_bytes
-			&& valid_sha(&pin.checkpoint_sha256) && sha(parent) == pin.checkpoint_sha256,
+		(1..=zip::MAX_BYTES).contains(&parent.len())
+			&& parent.len() == pin.checkpoint_bytes
+			&& valid_sha(&pin.checkpoint_sha256)
+			&& sha(parent) == pin.checkpoint_sha256,
 		"complete original file identity differs"
 	);
-	let layout = pin.layout.as_ref().context("complete independently bound storage layout is pending")?;
+	let layout = pin
+		.layout
+		.as_ref()
+		.context("complete independently bound storage layout is pending")?;
 	ensure!(
 		layout.members.len() == zip::MEMBERS && layout.tensors.len() == 30,
 		"exact 36-member and 30-tensor mapping required"
 	);
 	ensure!(
-		!layout.archive_prefix.is_empty() && layout.archive_prefix.len() <= 128
-			&& layout.archive_prefix.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)),
+		!layout.archive_prefix.is_empty()
+			&& layout.archive_prefix.len() <= 128
+			&& layout
+				.archive_prefix
+				.bytes()
+				.all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)),
 		"fixed archive prefix"
 	);
 	let members = zip::parse(parent)?;
-	let by_name: BTreeMap<_, _> = members.iter().map(|member| (member.name.as_str(), member)).collect();
+	let by_name: BTreeMap<_, _> = members
+		.iter()
+		.map(|member| (member.name.as_str(), member))
+		.collect();
 	let mut mapped = BTreeSet::new();
 	for p in &layout.members {
-		let member = by_name.get(p.name.as_str()).context("pinned member absent")?;
+		let member = by_name
+			.get(p.name.as_str())
+			.context("pinned member absent")?;
 		ensure!(mapped.insert(p.name.as_str()), "duplicate pinned member");
 		ensure!(
-			p.bytes == member.payload.len() && p.payload_offset == member.payload.start
-				&& p.local_header_offset == member.local && p.flags == member.flags
-				&& p.crc32 == member.crc && valid_sha(&p.sha256)
+			p.bytes == member.payload.len()
+				&& p.payload_offset == member.payload.start
+				&& p.local_header_offset == member.local
+				&& p.flags == member.flags
+				&& p.crc32 == member.crc
+				&& valid_sha(&p.sha256)
 				&& sha(&parent[member.payload.clone()]) == p.sha256,
 			"complete member pin differs"
 		);
 	}
 	let prefix = &layout.archive_prefix;
-	let pickle = by_name.get(format!("{prefix}/data.pkl").as_str()).context("fixed pickle absent")?;
-	ensure!(sha(&parent[pickle.payload.clone()]) == pin.pickle_sha256, "fixed pickle digest differs");
-	let order = by_name.get(format!("{prefix}/byteorder").as_str()).context("byteorder absent")?;
-	ensure!(&parent[order.payload.clone()] == b"little", "only little-endian PT storage");
-	let storage_members: Vec<_> = members.iter()
-		.filter(|member| member.name.starts_with(&format!("{prefix}/data/"))).collect();
-	ensure!(storage_members.len() == 30, "exactly thirty storage members");
+	let pickle = by_name
+		.get(format!("{prefix}/data.pkl").as_str())
+		.context("fixed pickle absent")?;
+	ensure!(
+		sha(&parent[pickle.payload.clone()]) == pin.pickle_sha256,
+		"fixed pickle digest differs"
+	);
+	let order = by_name
+		.get(format!("{prefix}/byteorder").as_str())
+		.context("byteorder absent")?;
+	ensure!(
+		&parent[order.payload.clone()] == b"little",
+		"only little-endian PT storage"
+	);
+	let storage_members: Vec<_> = members
+		.iter()
+		.filter(|member| member.name.starts_with(&format!("{prefix}/data/")))
+		.collect();
+	ensure!(
+		storage_members.len() == 30,
+		"exactly thirty storage members"
+	);
 	let mut tensor_names = BTreeSet::new();
 	for tensor in &layout.tensors {
-		ensure!(tensor_names.insert(tensor.name.as_str()), "duplicate tensor mapping");
 		ensure!(
-			!tensor.storage_key.is_empty() && tensor.storage_key.len() <= 10
+			tensor_names.insert(tensor.name.as_str()),
+			"duplicate tensor mapping"
+		);
+		ensure!(
+			!tensor.storage_key.is_empty()
+				&& tensor.storage_key.len() <= 10
 				&& tensor.storage_key.bytes().all(|b| b.is_ascii_digit()),
 			"bounded decimal storage key"
 		);
@@ -156,32 +195,63 @@ fn admit(parent: &[u8], pin: ProfilePin, original_authorized_profile: bool) -> R
 	let mut selected = Vec::new();
 	let mut selected_keys = BTreeSet::new();
 	for (index, name) in SELECTED.iter().enumerate() {
-		let tensor = layout.tensors.iter().find(|t| t.name == *name).context("selected tensor absent")?;
-		let shape = if index == 0 { vec![3, 64] } else { vec![16, 64] };
+		let tensor = layout
+			.tensors
+			.iter()
+			.find(|t| t.name == *name)
+			.context("selected tensor absent")?;
+		let shape = if index == 0 {
+			vec![3, 64]
+		} else {
+			vec![16, 64]
+		};
 		ensure!(
-			tensor.dtype == "F32" && tensor.shape == shape && tensor.stride == [64, 1]
-				&& tensor.storage_offset_words == 0 && tensor.storage_words == COUNTS[index]
+			tensor.dtype == "F32"
+				&& tensor.shape == shape
+				&& tensor.stride == [64, 1]
+				&& tensor.storage_offset_words == 0
+				&& tensor.storage_words == COUNTS[index]
 				&& selected_keys.insert(tensor.storage_key.as_str()),
 			"selected tensor dtype, shape, contiguous complete storage or alias differs"
 		);
 		ensure!(
-			layout.tensors.iter().filter(|t| t.storage_key == tensor.storage_key).count() == 1,
+			layout
+				.tensors
+				.iter()
+				.filter(|t| t.storage_key == tensor.storage_key)
+				.count() == 1,
 			"selected storage aliases another mapped tensor"
 		);
-		let member = (**by_name.get(format!("{prefix}/data/{}", tensor.storage_key).as_str())
-			.context("selected storage missing")?).clone();
-		ensure!(member.payload.len() == COUNTS[index] * 4, "selected storage byte length differs");
+		let member = (**by_name
+			.get(format!("{prefix}/data/{}", tensor.storage_key).as_str())
+			.context("selected storage missing")?)
+		.clone();
+		ensure!(
+			member.payload.len() == COUNTS[index] * 4,
+			"selected storage byte length differs"
+		);
 		finite_words(&parent[member.payload.clone()])?;
 		selected.push(member);
 	}
-	Ok(Source { original: parent.to_vec(), pin, selected, original_authorized_profile })
+	Ok(Source {
+		original: parent.to_vec(),
+		pin,
+		selected,
+		original_authorized_profile,
+	})
 }
 
 pub fn admit_original(parent: &[u8]) -> Result<OriginalSource> {
-	ensure!(parent.len() == 4_200_045, "fixed original PT byte length differs");
+	ensure!(
+		parent.len() == 4_200_045,
+		"fixed original PT byte length differs"
+	);
 	let digest = sha(parent);
 	let pins = original_profiles()?;
-	let pin = pins.profiles.into_iter().find(|p| p.checkpoint_sha256 == digest)
+	let pin = pins
+		.profiles
+		.into_iter()
+		.find(|p| p.checkpoint_sha256 == digest)
 		.context("not one of the two fixed original ScaleNet parents")?;
 	Ok(OriginalSource(admit(parent, pin, true)?))
 }
@@ -189,10 +259,16 @@ pub fn admit_original(parent: &[u8]) -> Result<OriginalSource> {
 pub fn admit_public_fixture(parent: &[u8], descriptor: &[u8]) -> Result<PublicFixtureSource> {
 	ensure!(descriptor.len() <= 64 * 1024, "fixture descriptor cap");
 	let pin: ProfilePin = serde_json::from_slice(descriptor)?;
-	ensure!(pin.name == "PUBLIC_MANUFACTURED_ONLY", "only explicit public fixture scope");
+	ensure!(
+		pin.name == "PUBLIC_MANUFACTURED_ONLY",
+		"only explicit public fixture scope"
+	);
 	let digest = sha(parent);
 	ensure!(
-		!original_profiles()?.profiles.iter().any(|p| p.checkpoint_sha256 == digest),
+		!original_profiles()?
+			.profiles
+			.iter()
+			.any(|p| p.checkpoint_sha256 == digest),
 		"original private model cannot enter the public fixture path"
 	);
 	Ok(PublicFixtureSource(admit(parent, pin, false)?))
@@ -200,12 +276,18 @@ pub fn admit_public_fixture(parent: &[u8], descriptor: &[u8]) -> Result<PublicFi
 fn finite_words(bytes: &[u8]) -> Result<()> {
 	ensure!(bytes.len().is_multiple_of(4), "complete F32 words required");
 	for word in bytes.chunks_exact(4) {
-		ensure!(f32::from_le_bytes(word.try_into()?).is_finite(), "non-finite F32 proposal or original");
+		ensure!(
+			f32::from_le_bytes(word.try_into()?).is_finite(),
+			"non-finite F32 proposal or original"
+		);
 	}
 	Ok(())
 }
 fn prepare(source: &Source, proposal: &[u8]) -> Result<Prepared> {
-	ensure!(proposal.len() == PROPOSAL_BYTES, "exactly 3264 F32 words in fixed four-tensor order");
+	ensure!(
+		proposal.len() == PROPOSAL_BYTES,
+		"exactly 3264 F32 words in fixed four-tensor order"
+	);
 	finite_words(proposal)?;
 	let mut candidate = source.original.clone();
 	let mut allowed = Vec::new();
@@ -232,22 +314,42 @@ fn prepare(source: &Source, proposal: &[u8]) -> Result<Prepared> {
 	allowed.sort_unstable();
 	let mut at = 0;
 	for &(start, length) in &allowed {
-		ensure!(start >= at && candidate[at..start] == source.original[at..start], "overlap or protected byte changed");
-		at = start.checked_add(length).context("allowed extent overflow")?;
+		ensure!(
+			start >= at && candidate[at..start] == source.original[at..start],
+			"overlap or protected byte changed"
+		);
+		at = start
+			.checked_add(length)
+			.context("allowed extent overflow")?;
 	}
-	ensure!(candidate[at..] == source.original[at..], "protected trailing bytes changed");
+	ensure!(
+		candidate[at..] == source.original[at..],
+		"protected trailing bytes changed"
+	);
 	let observed = zip::parse(&candidate)?;
 	ensure!(observed.len() == zip::MEMBERS, "candidate ZIP reread");
-	let original_map: BTreeMap<_, _> = zip::parse(&source.original)?.into_iter().map(|m| (m.name.clone(), m)).collect();
+	let original_map: BTreeMap<_, _> = zip::parse(&source.original)?
+		.into_iter()
+		.map(|m| (m.name.clone(), m))
+		.collect();
 	for member in &observed {
-		let old = original_map.get(&member.name).context("candidate member identity changed")?;
+		let old = original_map
+			.get(&member.name)
+			.context("candidate member identity changed")?;
 		ensure!(
-			member.local == old.local && member.payload == old.payload && member.flags == old.flags
+			member.local == old.local
+				&& member.payload == old.payload
+				&& member.flags == old.flags
 				&& member.central == old.central,
 			"candidate ZIP layout changed"
 		);
 	}
-	let changed = source.original.iter().zip(&candidate).filter(|(a, b)| a != b).count();
+	let changed = source
+		.original
+		.iter()
+		.zip(&candidate)
+		.filter(|(a, b)| a != b)
+		.count();
 	let receipt = json!({
 		"schema":"hepta.scalenet.fixed-pt-byte-preparation.v1","profile":PROFILE,
 		"source_profile":source.pin.name,"original_source_hash_and_fixed_layout_authenticated":source.original_authorized_profile,
@@ -271,20 +373,33 @@ fn prepare(source: &Source, proposal: &[u8]) -> Result<Prepared> {
 		"implementation_sha256":sha([include_bytes!("lib.rs").as_slice(),include_bytes!("zip.rs").as_slice(),
 			include_bytes!("original_profiles.json").as_slice()].concat().as_slice()),
 	});
-	Ok(Prepared { original: source.original.clone(), candidate, receipt })
+	Ok(Prepared {
+		original: source.original.clone(),
+		candidate,
+		receipt,
+	})
 }
 pub fn prepare_original(source: &OriginalSource, proposal: &[u8]) -> Result<PreparedOriginal> {
 	Ok(PreparedOriginal(prepare(&source.0, proposal)?))
 }
-pub fn prepare_public_fixture(source: &PublicFixtureSource, proposal: &[u8]) -> Result<PreparedPublicFixture> {
+pub fn prepare_public_fixture(
+	source: &PublicFixtureSource,
+	proposal: &[u8],
+) -> Result<PreparedPublicFixture> {
 	Ok(PreparedPublicFixture(prepare(&source.0, proposal)?))
 }
 macro_rules! output_accessors {
 	($ty:ty) => {
 		impl $ty {
-			pub fn original_bytes(&self) -> &[u8] { &self.0.original }
-			pub fn candidate_bytes(&self) -> &[u8] { &self.0.candidate }
-			pub fn receipt(&self) -> &Value { &self.0.receipt }
+			pub fn original_bytes(&self) -> &[u8] {
+				&self.0.original
+			}
+			pub fn candidate_bytes(&self) -> &[u8] {
+				&self.0.candidate
+			}
+			pub fn receipt(&self) -> &Value {
+				&self.0.receipt
+			}
 		}
 	};
 }

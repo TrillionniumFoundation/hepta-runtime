@@ -26,12 +26,18 @@ fn put(path: &Path, bytes: &[u8]) -> Result<()> {
 	let mut file = options.open(path)?;
 	file.write_all(bytes)?;
 	file.sync_all()?;
-	ensure!(read(path, bytes.len())? == bytes, "fixture output exact reread");
+	ensure!(
+		read(path, bytes.len())? == bytes,
+		"fixture output exact reread"
+	);
 	Ok(())
 }
 fn main() -> Result<()> {
 	let args: Vec<_> = std::env::args_os().collect();
-	ensure!(args.len() == 6 && args[1] == "public-fixture", "public-fixture parent.pt layout.json proposal.f32 new-directory");
+	ensure!(
+		args.len() == 6 && args[1] == "public-fixture",
+		"public-fixture parent.pt layout.json proposal.f32 new-directory"
+	);
 	let parent = read(Path::new(&args[2]), 8 * 1024 * 1024)?;
 	let descriptor = read(Path::new(&args[3]), 64 * 1024)?;
 	let proposal = read(Path::new(&args[4]), 3264 * 4)?;
@@ -49,7 +55,10 @@ fn main() -> Result<()> {
 	put(&directory.join("ORIGINAL.pt"), prepared.original_bytes())?;
 	put(&directory.join("CANDIDATE.pt"), prepared.candidate_bytes())?;
 	let original = read(&directory.join("ORIGINAL.pt"), 8 * 1024 * 1024)?;
-	ensure!(sha(&original) == sha(&parent), "complete fixture original differs");
+	ensure!(
+		sha(&original) == sha(&parent),
+		"complete fixture original differs"
+	);
 	put(&directory.join("RESTORED.pt"), &original)?;
 	let record = json!({
 		"preparation":prepared.receipt(),"full_original_fixture_file_reread":true,
@@ -58,8 +67,16 @@ fn main() -> Result<()> {
 		"fixture_io_is_cancellation_or_crash_qualification":false,
 		"model_forward_calls":0,"quality_measured":false,"production_adoption":false,
 	});
-	put(&directory.join("RESULT.json"), &(serde_json::to_vec_pretty(&record)?
-		.into_iter().chain([b'\n']).collect::<Vec<_>>()))?;
-	println!("SCALENET_PUBLIC_BYTE_CORE {}", serde_json::to_string(&record)?);
+	put(
+		&directory.join("RESULT.json"),
+		&(serde_json::to_vec_pretty(&record)?
+			.into_iter()
+			.chain([b'\n'])
+			.collect::<Vec<_>>()),
+	)?;
+	println!(
+		"SCALENET_PUBLIC_BYTE_CORE {}",
+		serde_json::to_string(&record)?
+	);
 	Ok(())
 }
