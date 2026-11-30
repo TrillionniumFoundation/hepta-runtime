@@ -1,0 +1,80 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: Read original native bias compiler failure
+on:
+  push:
+    branches: ['research/wsp-native-bias-build-log-readback-20261130-4cbd']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  original-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read original complete artifact without compiling or executing a model
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,io,json,os,urllib.error,urllib.parse,urllib.request,zipfile
+          REPO="TrillionniumFoundation/hepta-runtime"
+          RUN=46371056297
+          ARTIFACT=15354962198
+          SHA="d03706c7f6e76aa85a5f4ad72abe39fc7ba42458"
+          EXPECTED="c7141d444a7b9b95220c5bed603757fc7a4f8fc59e08e28619968bc8198d8b78"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def api(path):
+              request=urllib.request.Request("https://api.github.com/repos/"+REPO+path,
+                  headers={"Authorization":"Bearer "+os.environ["GH_READ_TOKEN"],
+                           "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
+              with opener.open(request,timeout=20) as response:
+                  data=response.read(2*1024*1024+1)
+              if len(data)>2*1024*1024:raise RuntimeError("metadata cap")
+              return json.loads(data)
+          run=api("/actions/runs/"+str(RUN))
+          if run["head_sha"]!=SHA or run["status"]!="completed" or run["conclusion"]!="failure":
+              raise RuntimeError("original failed run binding")
+          artifact=api("/actions/artifacts/"+str(ARTIFACT))
+          if (artifact["workflow_run"]["id"]!=RUN or artifact["workflow_run"]["head_sha"]!=SHA
+              or artifact["size_in_bytes"]!=23673 or artifact["digest"]!="sha256:"+EXPECTED
+              or artifact["expired"]):raise RuntimeError("original artifact binding")
+          request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/actions/artifacts/"+str(ARTIFACT)+"/zip",
+              headers={"Authorization":"Bearer "+os.environ["GH_READ_TOKEN"],"X-GitHub-Api-Version":"2022-11-28"})
+          try:
+              response=opener.open(request,timeout=20)
+          except urllib.error.HTTPError as error:
+              if error.code!=302:raise
+              location=error.headers["Location"]
+              parsed=urllib.parse.urlsplit(location)
+              if (parsed.scheme!="https" or parsed.username or parsed.password or parsed.port not in (None,443)
+                  or not parsed.hostname or not parsed.hostname.endswith(".blob.core.windows.net")):
+                  raise RuntimeError("bounded official artifact storage host")
+              # The redirected request contains no GitHub authorization header.
+              response=opener.open(urllib.request.Request(location),timeout=20)
+          with response:
+              raw=response.read(23674)
+          if len(raw)!=23673 or hashlib.sha256(raw).hexdigest()!=EXPECTED:
+              raise RuntimeError("complete original ZIP SHA")
+          z=zipfile.ZipFile(io.BytesIO(raw))
+          if z.namelist()!=["FORMAT.json","build.stderr","build.stdout"] and set(z.namelist())!={"FORMAT.json","build.stderr","build.stdout"}:
+              raise RuntimeError("original three-member archive")
+          if len(z.infolist())!=3 or any(x.file_size>2*1024*1024 for x in z.infolist()) or z.testzip() is not None:
+              raise RuntimeError("original member bounds and CRC")
+          streams={name:z.read(name) for name in z.namelist()}
+          errors=[]
+          for line in streams["build.stdout"].splitlines():
+              row=json.loads(line)
+              if row.get("reason")=="compiler-message" and row["message"]["level"]=="error":
+                  errors.append(row["message"])
+          if len(errors)!=7:raise RuntimeError("original seven diagnostics")
+          for row in errors:print("ORIGINAL_COMPILER_DIAGNOSTIC "+json.dumps(row,ensure_ascii=True))
+          print("ORIGINAL_ARCHIVE_BASE64 "+base64.b64encode(raw).decode())
+          print("ORIGINAL_ARTIFACT_READBACK "+json.dumps({
+              "source":SHA,"run":RUN,"artifact":ARTIFACT,"zip_bytes":len(raw),"zip_sha256":EXPECTED,
+              "members":[{"path":n,"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()} for n,b in streams.items()],
+              "actual_compiler_errors":len(errors),"new_builds":0,"new_tests":0,"new_model_calls":0},sort_keys=True))
+          PY
