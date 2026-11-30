@@ -485,7 +485,8 @@ fn generate_with_cap(
 		include_bytes!("lib.rs").as_slice(),
 		include_bytes!("complete_graph.rs").as_slice(),
 		include_bytes!("../../../renewal_numpy_tanh_compat_20261129/src/lib.rs").as_slice(),
-		include_bytes!("../../../renewal_numpy_tanh_compat_20261129/src/coefficients.rs").as_slice(),
+		include_bytes!("../../../renewal_numpy_tanh_compat_20261129/src/coefficients.rs")
+			.as_slice(),
 	] {
 		source_hash.update((bytes.len() as u64).to_le_bytes());
 		source_hash.update(bytes);
@@ -543,4 +544,3 @@ fn generate_with_cap(
 	engine.check_deadline()?;
 	Ok(result)
 }
-

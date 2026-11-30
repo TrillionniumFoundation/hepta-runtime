@@ -47,7 +47,6 @@ fn fixture() -> GraphParams {
 	}
 }
 
-
 #[test]
 fn complete_graph_selects_fused_words_and_counts_both_conditions() {
 	let mut params = fixture();
@@ -59,8 +58,10 @@ fn complete_graph_selects_fused_words_and_counts_both_conditions() {
 	};
 	let mut model: serde_json::Value = serde_json::from_str(&params.checkpoint_json).unwrap();
 	for column in 0..H {
-		model["network"]["b1"][column] =
-			json!(f64::from_bits(parse(&rows[column % rows.len()], "input_hex")));
+		model["network"]["b1"][column] = json!(f64::from_bits(parse(
+			&rows[column % rows.len()],
+			"input_hex"
+		)));
 	}
 	params.checkpoint_json = serde_json::to_string(&model).unwrap();
 	params.expected_checkpoint_sha256 = sha(params.checkpoint_json.as_bytes());
@@ -85,7 +86,11 @@ fn complete_graph_selects_fused_words_and_counts_both_conditions() {
 	assert_eq!(graph.work().numerical_optimizer_calls, 0);
 	assert_eq!(graph.work().weight_writes, 0);
 	assert!(!graph.identity().production_adoption_eligible);
-	assert!(!graph.identity().original_numpy_encoder_and_score_parity_verified);
+	assert!(
+		!graph
+			.identity()
+			.original_numpy_encoder_and_score_parity_verified
+	);
 	println!(
 		"FMA_GRAPH_CONTROL {}",
 		serde_json::to_string(graph.work()).unwrap()
