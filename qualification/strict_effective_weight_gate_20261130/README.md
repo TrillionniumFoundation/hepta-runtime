@@ -57,7 +57,7 @@ old false rejection.
 
 Inputs must be finite F32 values with absolute value at most `8192`. All target
 tensors together have at most `2^20` coordinates, and the complete allowed edit
-mask has at most `4096` coordinates. The library rejects wrong lengths, invalid
+mask has at most `4096` coordinates in at most `64` named targets. The library rejects wrong lengths, invalid
 masks, zero parent norms, and every changed bit outside the mask.
 
 Within this domain, Q48 endpoints have magnitude at most `2^61`, and difference
@@ -67,6 +67,19 @@ square is at most `2^92`. At most `4096` edits sum to at most `2^104`; multiplic
 by a gate smaller than `2^18` stays below `2^122`. Parent sums are at most `2^110`.
 All additions, subtractions, products, and left-shift factors are checked. An
 overflow or domain violation returns an error and grants no admission.
+
+## Complete target identity
+
+`LayerResult` has private fields and can only be obtained from `inspect_pair`.
+The aggregate function requires both those reports and the complete preregistered
+`Spec` set. It checks every identity exactly once, rejects missing or additional
+reports, requires the original shape and exact mask, and recomputes each layer's
+verdict. Registered target identities must also be unique. Thus adding repeated
+zero-edit parent tensors cannot dilute the global denominator. The CLI always
+supplies its fixed complete set of three targets.
+
+The caller must authenticate the target contract and file identities externally;
+choosing a new target set is a new contract, not a numerical edit operation.
 
 ## Build and public qualification
 
@@ -82,6 +95,8 @@ The crate declares its own workspace and has no dependencies. Integration tests
 are in `tests/core.rs`; they cover the two boundary defects, unresolved subnormal
 inputs, sign symmetry, the numeric domain, checked arithmetic, masks, dimensions,
 and the tighter global cap.
+They also cover duplicate zero-edit anchors and complete target identity/mask
+binding; the public report type cannot be fabricated through field construction.
 
 ## Private local oracle
 
