@@ -49,9 +49,21 @@ def main(binary, full, noprice, output):
                 child = subprocess.run([str(binary), str(path)], check=False,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=min(5, remaining - 1),
                     env={}, cwd=root)
-            except BaseException:
+            except BaseException as error:
                 # No subsequent original is inspected when terminal ownership was not returned.
                 record["cleanup_certain"] = False
+                row = dict(exit_code=None, complete_waited_child_cpu_seconds=None,
+                    wall_seconds=time.monotonic()-call_wall, failure_type=type(error).__name__)
+                record["results"][name] = row
+                for field, stream in [("output", "stdout"), ("stderr", "stderr")]:
+                    prefix = getattr(error, field, None)
+                    row[stream + "_returned_prefix_observed"] = prefix is not None
+                    if prefix is not None:
+                        if isinstance(prefix, str):
+                            prefix = prefix.encode()
+                        if not isinstance(prefix, bytes):
+                            raise TypeError("returned native prefix bytes required") from error
+                        (root/(name+"."+stream)).write_bytes(prefix)
                 raise
             after = resource.getrusage(resource.RUSAGE_CHILDREN)
             record["native_processes_completed"] += 1
