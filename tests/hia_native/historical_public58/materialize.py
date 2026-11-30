@@ -424,4 +424,60 @@ def materializer_with_original_recipes():
 verify_materialized=verify_materialized_with_batches
 main=materializer_with_original_recipes
 
+
+# CI routing has a separate, exact inverse. Preserve every earlier reader and
+# source profile; only an owned copy receives the three historical workflows.
+original_workflow_materializer=main
+WORKFLOW_ROUTING_SHA256="d8a854003dbb2b2a8909907c00304d5ac1eb71cc2cc2955286230a592b8b51b1"
+
+def load_workflow_routing(root):
+    import types
+    path=PREFIX/"workflow_routing.py"
+    raw=read(root,path)
+    if SHA(raw)!=WORKFLOW_ROUTING_SHA256:
+        raise ValueError("workflow routing implementation changed")
+    module=types.ModuleType("historical_workflow_routing")
+    module.__file__=str(root/path)
+    exec(compile(raw,module.__file__,"exec"),module.__dict__)
+    return module
+
+def materializer_with_workflow_routing():
+    import subprocess,tempfile
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--check-only",action="store_true")
+    args=parser.parse_args()
+    source=args.source.resolve(strict=True)
+    if SHA(read(source,"native/runtime_mcp_sources.json"))!="92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f":
+        return original_workflow_materializer()
+    routing=load_workflow_routing(source)
+    if not routing.needs_projection(source):
+        return original_workflow_materializer()
+
+    def run(staged):
+        routing.project(source,staged)
+        command=[sys.executable,"-I","-B",str(staged/PREFIX/"materialize.py"),"--source",str(staged)]
+        command += ["--check-only"] if args.check_only else ["--output",str(args.output.absolute())]
+        completed=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        (staged/"materializer.stdout").write_bytes(completed.stdout)
+        (staged/"materializer.stderr").write_bytes(completed.stderr)
+        if completed.returncode:
+            raise ValueError("original source materializer failed (exit "+str(completed.returncode)+"): "+completed.stderr.decode(errors="replace"))
+        proof=routing.verify(source,staged)
+        result=json.loads(completed.stdout)
+        result["workflow_source_projection"]=proof
+        print(json.dumps(result,sort_keys=True))
+
+    if args.check_only:
+        with tempfile.TemporaryDirectory(prefix="hia-workflow-source-") as temporary:
+            run(Path(temporary)/"source")
+    else:
+        if args.output is None:
+            raise ValueError("workflow materializer output is required")
+        output=args.output.absolute()
+        run(output.with_name(output.name+".workflow-source"))
+
+main=materializer_with_workflow_routing
+
 if __name__=="__main__":main()
