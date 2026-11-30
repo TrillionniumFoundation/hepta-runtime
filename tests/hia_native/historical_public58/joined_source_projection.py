@@ -31,7 +31,7 @@ SESSION_COMMIT = "1f067edf636061b5c54bebc5cde8be3d0342b1ab"
 PUBLIC190 = "aa989b36d8b4fd9bc738de95dbfb72edc8520021"
 PRODUCT_BINDING = "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b"
 PUBLIC190_BINDING = "92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f"
-PROFILE_PIN = {'bytes': 38498, 'sha256': 'dda9cdc209f430833580efe21a2f17a014942d486b8dff43326fab5800b3fb26', 'git_blob': '0dab2468231451d533bc4e3ef9e03dc48de2c69f'}
+PROFILE_PIN = {'bytes': 39469, 'sha256': 'b92f6507ee08b4b3fa78ad37408c5b2510aa8c32733a5744397886b5eba3b1ff', 'git_blob': '3ec53730435b0b6670625bf52c38f24274b5a84d'}
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 FILES = {
@@ -62,6 +62,21 @@ CURRENT_ONLY = {
     "native/namespace_metadata_composition.json",
     "qualification/namespace_metadata/v1/verification.json",
     "scripts/hia_native_namespace_metadata.py",
+}
+EXTERNAL_INPUTS = {
+    "docs/qualification/NATIVE_EVIDENCE_TRANSPORT.md",
+}
+CONTRIBUTION_RELOCATIONS = {
+    "archives/repository-history/runtime-c2daa-generation-bound-sources.json":
+        "runtime_support/c2daa_generation_sources.json",
+}
+CONTRIBUTION_FIXTURES = PREFIX / "joined_contribution_source"
+CONTRIBUTION_WORKFLOW_ORIGINALS = {
+    ".github/workflows/hia-native-namespace-metadata.yml": {
+        "bytes": 2684,
+        "sha256": "7b37d5da86551d183d03d0b8553ba01ae9cecfd6e72c55ad8fd9de2275c9d857",
+        "git_blob": "829c34e12e9f89976cf3a7fad131c22b4662547d",
+    },
 }
 
 
@@ -150,7 +165,11 @@ def authority(root):
     require(value["contribution_commit"] == CONTRIBUTION
             and value["contribution_payload_sha256"] == CONTRIBUTION_PAYLOAD
             and set(value["current_only"]) == CURRENT_ONLY
-            and len(value["carried_inputs"]) == 24,
+            and len(value["carried_inputs"]) == 24
+            and set(value["preserved_external_paths"]) == EXTERNAL_INPUTS
+            and EXTERNAL_INPUTS <= set(value["carried_inputs"])
+            and value["contribution_path_relocations"] == CONTRIBUTION_RELOCATIONS
+            and set(value["contribution_workflow_overrides"]) == set(CONTRIBUTION_WORKFLOW_ORIGINALS),
             "current-only contribution source domain changed")
     require(all(value[name] is False for name in FALSE_FLAGS), "source mapping cannot qualify execution")
     require(value["product_binding"]["sha256"] == PRODUCT_BINDING
@@ -175,6 +194,24 @@ def authority(root):
         data = regular(root, name)
         require(pin(data[0]) == expected and data[1] == 0o644, "fixed original source changed: " + name)
         captured[name] = data
+    contribution_fixtures = set()
+    for name, expected in CONTRIBUTION_WORKFLOW_ORIGINALS.items():
+        row = value["contribution_workflow_overrides"][name]
+        fixture = (CONTRIBUTION_FIXTURES / name).as_posix()
+        require(row["original_commit"] == CONTRIBUTION and row["fixture"] == fixture
+                and row["original"] == expected and row["current"] == value["current_only"][name],
+                "contribution workflow override identity changed")
+        data = regular(root, fixture)
+        require(pin(data[0]) == expected and data[1] == 0o644,
+                "original contribution workflow preimage changed")
+        captured[fixture] = data
+        contribution_fixtures.add(fixture)
+    require(inventory(root, CONTRIBUTION_FIXTURES) == contribution_fixtures,
+            "complete contribution workflow preimages changed")
+    for old_name, current_name in CONTRIBUTION_RELOCATIONS.items():
+        require(current_name in value["carried_inputs"]
+                and not (root / old_name).exists() and not (root / old_name).is_symlink(),
+                "contribution explanation returned to a reserved history schema directory")
     current_inputs = {**value["current_only"], **value["carried_inputs"]}
     require(len(current_inputs) == 40 and not set(current_inputs) & (
         FILES | set(value["original_inputs"]) | set(value["controls"]) | {str(PROFILE), str(SELF)}),
@@ -203,7 +240,9 @@ def current_rows(root, value):
         require(before is not None, "missing joined current source identity")
         result[name] = dict(before=before, after=row["product249"]["identity"],
                             fixture=row["product249"]["fixture"], mode=row["mode"])
-    for name, row in value["current_only"].items():
+    removed = {**value["current_only"],
+               **{name: value["carried_inputs"][name] for name in EXTERNAL_INPUTS}}
+    for name, row in removed.items():
         result[name] = dict(before={key: row[key] for key in ("bytes", "sha256", "git_blob")},
                             after=None, fixture=None, mode=row["mode"])
     return result
@@ -243,6 +282,16 @@ def independent_output(source, output):
             and not source.is_relative_to(output), "fresh independent output required")
 
 
+def projection_source_snapshot(source, role, reader):
+    """Extend only the outer current input universe; never change an old reader."""
+    result = reader.snapshot(source)
+    if role == "product249":
+        for name in EXTERNAL_INPUTS:
+            require(name not in result, "external contribution entered the retained snapshot domain")
+            result[name] = identity(source, name)
+    return result
+
+
 def copy_projection(authority_root, source, output, role, value, rows, reader):
     """Copy a complete declared source universe and preserve each changed preimage."""
     source, output = source.absolute(), output.absolute()
@@ -250,13 +299,14 @@ def copy_projection(authority_root, source, output, role, value, rows, reader):
     receipt_path, preimages = paths(output, role)
     require(not receipt_path.exists() and not receipt_path.is_symlink(), "joined receipt already exists")
     require(not (source / preimages).exists(), "joined preimage namespace already populated")
-    before = reader.snapshot(source)
+    before = projection_source_snapshot(source, role, reader)
     expected = dict(before)
     for name, row in rows.items():
         require(before.get(name) == {**row["before"], "mode": row["mode"]},
                 "complete joined projection preimage changed: " + name)
         if row["after"] is None:
-            require(role == "product249" and name in CURRENT_ONLY and row["fixture"] is None,
+            require(role == "product249" and name in CURRENT_ONLY | EXTERNAL_INPUTS
+                    and row["fixture"] is None,
                     "undeclared current-only source removal")
             del expected[name]
         else:
@@ -282,14 +332,19 @@ def copy_projection(authority_root, source, output, role, value, rows, reader):
         with target.open("xb") as stream:
             stream.write(raw)
         target.chmod(mode)
-    require(reader.snapshot(source) == before and reader.snapshot(output) == expected,
+    require(projection_source_snapshot(source, role, reader) == before
+            and reader.snapshot(output) == expected,
             "complete joined source bytes or modes changed")
     restored = sorted(name for name, row in rows.items() if row["after"] is not None)
-    removed = sorted(name for name, row in rows.items() if row["after"] is None)
+    removed = sorted(name for name, row in rows.items()
+                     if row["after"] is None and name in CURRENT_ONLY)
+    external = sorted(name for name, row in rows.items()
+                      if row["after"] is None and name in EXTERNAL_INPUTS)
     receipt = dict(schema="hepta.runtime.joined-source-physical-inverse.v2", role=role,
         status="COMPLETE_SOURCE_PROJECTED", authority=PROFILE_PIN,
         source=str(source), output=str(output), restored_paths=restored,
         removed_current_only_paths=removed,
+        preserved_external_paths=external,
         input_files=before, projected_files=expected, preimages=preimages.as_posix(),
         **{name: False for name in FALSE_FLAGS})
     with receipt_path.open("x") as stream:
@@ -299,6 +354,7 @@ def copy_projection(authority_root, source, output, role, value, rows, reader):
     return dict(status=receipt["status"], role=role, source=str(source), output=str(output),
                 source_files=len(before), projected_files=len(expected), restored_paths=restored,
                 removed_current_only_paths=removed,
+                preserved_external_paths=external,
                 receipt={"path": str(receipt_path), **pin(receipt_path.read_bytes())},
                 **{name: False for name in FALSE_FLAGS})
 
@@ -314,17 +370,22 @@ def verify_projection(authority_root, source, output, role, value, rows, reader)
             and receipt["authority"] == PROFILE_PIN and receipt["source"] == str(source)
             and receipt["output"] == str(output)
             and receipt["restored_paths"] == sorted(name for name, row in rows.items() if row["after"] is not None)
-            and receipt["removed_current_only_paths"] == sorted(name for name, row in rows.items() if row["after"] is None)
+            and receipt["removed_current_only_paths"] == sorted(name for name, row in rows.items()
+                if row["after"] is None and name in CURRENT_ONLY)
+            and receipt["preserved_external_paths"] == sorted(name for name, row in rows.items()
+                if row["after"] is None and name in EXTERNAL_INPUTS)
             and receipt["preimages"] == preimages.as_posix(), "joined source receipt domain changed")
     require(all(receipt[name] is False for name in FALSE_FLAGS), "joined source receipt falsely claims execution")
-    original, actual = reader.snapshot(source), reader.snapshot(output)
+    original = projection_source_snapshot(source, role, reader)
+    actual = reader.snapshot(output)
     inverse = dict(actual)
     require(inventory(output, preimages) == {(preimages / name).as_posix() for name in rows},
             "complete joined physical preimages changed")
     for name, row in rows.items():
         saved = (preimages / name).as_posix()
         if row["after"] is None:
-            require(role == "product249" and name in CURRENT_ONLY and name not in actual
+            require(role == "product249" and name in CURRENT_ONLY | EXTERNAL_INPUTS
+                    and name not in actual
                     and not (output / name).exists() and not (output / name).is_symlink(),
                     "current-only source returned to retained native inventory")
         else:
@@ -336,7 +397,8 @@ def verify_projection(authority_root, source, output, role, value, rows, reader)
     require(inverse == original == receipt["input_files"] and actual == receipt["projected_files"],
             "complete joined source snapshot or mode changed")
     require(authority(authority_root) == value, "joined authority changed at terminal readback")
-    require(receipt_path.read_bytes() == receipt_raw and reader.snapshot(source) == original
+    require(receipt_path.read_bytes() == receipt_raw
+            and projection_source_snapshot(source, role, reader) == original
             and reader.snapshot(output) == actual, "joined source changed during terminal readback")
     return dict(status="COMPLETE_SOURCE_INVERSE_VERIFIED", role=role, source_files=len(original),
                 authority=PROFILE_PIN, **{name: False for name in FALSE_FLAGS})

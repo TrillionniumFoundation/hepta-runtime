@@ -60,12 +60,22 @@ jobs:
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --rustc "$HIA_METADATA_RUSTC" \
             --output "$RUNNER_TEMP/hia-native-namespace-metadata"
+      - name: Archive complete build, original and native evidence
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          test -d hia-native-namespace-metadata
+          tar --format=pax --atime-preserve=system -cf hia-native-namespace-metadata.tar hia-native-namespace-metadata
+          sha256sum hia-native-namespace-metadata.tar > hia-native-namespace-metadata.tar.sha256
+          sha256sum --check hia-native-namespace-metadata.tar.sha256
       - name: Retain complete build, original and native evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-namespace-metadata-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/hia-native-namespace-metadata/
+          path: |
+            ${{ runner.temp }}/hia-native-namespace-metadata.tar
+            ${{ runner.temp }}/hia-native-namespace-metadata.tar.sha256
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

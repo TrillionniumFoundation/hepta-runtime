@@ -33,6 +33,7 @@ class JoinedSourceControls(unittest.TestCase):
         names.update(value["files"])
         names.update(value["current_only"])
         names.update(value["carried_inputs"])
+        names.update(row["fixture"] for row in value["contribution_workflow_overrides"].values())
         for row in value["files"].values():
             names.update(row[g]["fixture"] for g in ("product249", "public190", "session190"))
         for name in names:
@@ -250,6 +251,80 @@ class JoinedSourceControls(unittest.TestCase):
         fixture = self.value["files"][name]["product249"]["fixture"]
         (self.root / name).write_bytes((self.root / fixture).read_bytes())
         self.refused(self.reader.admit_joined, self.root)
+
+
+    def test_external_inputs_extend_the_original_snapshot_with_physical_preimages(self):
+        before = self.inode.snapshot(self.root)
+        for name in self.reader.EXTERNAL_INPUTS:
+            self.assertNotIn(name, before)
+        output, rows, proof = self.product_inverse()
+        self.assertEqual(proof["preserved_external_paths"], sorted(self.reader.EXTERNAL_INPUTS))
+        receipt, _ = self.reader.paths(output, "product249")
+        saved_receipt = json.loads(receipt.read_bytes())
+        for name in self.reader.EXTERNAL_INPUTS:
+            saved = self.reader.PREIMAGES / "product249" / name
+            self.assertFalse((output / name).exists())
+            self.assertEqual(self.reader.regular(output, saved), self.reader.regular(self.root, name))
+            self.assertEqual(saved_receipt["input_files"][name], self.reader.identity(self.root, name))
+            self.assertIn(saved.as_posix(), self.inode.snapshot(output))
+        self.assertEqual(self.inode.snapshot(self.root), before)
+        self.assertEqual(self.verify_product(output, rows)["status"], "COMPLETE_SOURCE_INVERSE_VERIFIED")
+
+    def test_external_preimage_or_receipt_scope_cannot_be_omitted(self):
+        output, rows, _ = self.product_inverse()
+        name = sorted(self.reader.EXTERNAL_INPUTS)[0]
+        saved = output / self.reader.PREIMAGES / "product249" / name
+        original = saved.read_bytes()
+        saved.write_bytes(original + b"changed")
+        self.refused(self.verify_product, output, rows)
+        saved.write_bytes(original)
+        receipt, _ = self.reader.paths(output, "product249")
+        value = json.loads(receipt.read_bytes())
+        value["preserved_external_paths"].pop()
+        receipt.write_text(json.dumps(value))
+        self.refused(self.verify_product, output, rows)
+
+    def test_current_sparse_checkouts_cover_every_bound_authority_input(self):
+        required = {str(PROFILE), str(READER), self.reader.BINDING}
+        for section in ("original_inputs", "controls", "files", "current_only", "carried_inputs"):
+            required.update(self.value[section])
+        checked = 0
+        for workflow in sorted(name for name in self.reader.FILES if name.endswith(".yml")):
+            lines = (self.root / workflow).read_text().splitlines()
+            for index, line in enumerate(lines):
+                if line.strip() != "sparse-checkout: |":
+                    continue
+                indent = len(line) - len(line.lstrip())
+                roots = []
+                for row in lines[index + 1:]:
+                    if row.strip() and len(row) - len(row.lstrip()) <= indent:
+                        break
+                    if row.strip():
+                        roots.append(Path(row.strip()))
+                if not {Path("native"), Path("scripts"), Path("tests")} <= set(roots):
+                    continue
+                checked += 1
+                with self.subTest(workflow=workflow, checkout=index):
+                    self.assertEqual([], sorted(name for name in required
+                        if not any(Path(name).is_relative_to(folder) for folder in roots)))
+        self.assertEqual(checked, 7)
+
+
+    def test_custom_history_explanation_cannot_reenter_reserved_schema_directory(self):
+        for old_name, current_name in self.reader.CONTRIBUTION_RELOCATIONS.items():
+            self.assertFalse((self.root / old_name).exists())
+            target = self.root / old_name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((self.root / current_name).read_bytes())
+            self.refused(self.reader.authority, self.root)
+
+    def test_original_namespace_workflow_preimage_is_independently_bound(self):
+        name = ".github/workflows/hia-native-namespace-metadata.yml"
+        row = self.value["contribution_workflow_overrides"][name]
+        path = self.root / row["fixture"]
+        self.assertEqual(self.reader.pin(path.read_bytes()), self.reader.CONTRIBUTION_WORKFLOW_ORIGINALS[name])
+        path.write_bytes(path.read_bytes() + b"changed")
+        self.refused(self.reader.authority, self.root)
 
 
 if __name__ == "__main__":

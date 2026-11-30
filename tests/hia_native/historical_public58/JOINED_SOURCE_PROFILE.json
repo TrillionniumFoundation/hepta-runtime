@@ -1,11 +1,5 @@
 {
   "carried_inputs": {
-    "archives/repository-history/runtime-c2daa-generation-bound-sources.json": {
-      "bytes": 7337,
-      "git_blob": "9759d4b547b5575acba59ff7df0992cc22e18f75",
-      "mode": 420,
-      "sha256": "5a1826f7c56450e60466534d187fb0e70a5ff49a9c697570649bc8c01f2be858"
-    },
     "docs/qualification/NATIVE_EVIDENCE_TRANSPORT.md": {
       "bytes": 4224,
       "git_blob": "a10fb78a32695b92a8804bda1533b4f47a4497d1",
@@ -17,6 +11,12 @@
       "git_blob": "a267f303c9012b64da87fb5cb027466cf2187b0e",
       "mode": 420,
       "sha256": "3e4ca7fbaf57c3bb409ff431dea9390facf086871b2701be098cdf140781f0e0"
+    },
+    "runtime_support/c2daa_generation_sources.json": {
+      "bytes": 7337,
+      "git_blob": "9759d4b547b5575acba59ff7df0992cc22e18f75",
+      "mode": 420,
+      "sha256": "5a1826f7c56450e60466534d187fb0e70a5ff49a9c697570649bc8c01f2be858"
     },
     "runtime_support/public_binary_write_c2daa/PROFILE.json": {
       "bytes": 42531,
@@ -146,20 +146,40 @@
     }
   },
   "contribution_commit": "c2daa6c57dcc3aef99ea478efcef82db3bdde3d5",
+  "contribution_path_relocations": {
+    "archives/repository-history/runtime-c2daa-generation-bound-sources.json": "runtime_support/c2daa_generation_sources.json"
+  },
   "contribution_payload_sha256": "ed39e18b5bb9371bfb55642ec91dbe14dfb62cd95db6482cdef908db21db412d",
+  "contribution_workflow_overrides": {
+    ".github/workflows/hia-native-namespace-metadata.yml": {
+      "current": {
+        "bytes": 3237,
+        "git_blob": "4d22974ad9acfe2d91190afbab71f85ba5769f93",
+        "mode": 420,
+        "sha256": "bf3562e247a7a9d18439f24a3173cff44ffd9c2ee1a3aee9024191e4317b9b47"
+      },
+      "fixture": "tests/hia_native/historical_public58/joined_contribution_source/.github/workflows/hia-native-namespace-metadata.yml",
+      "original": {
+        "bytes": 2684,
+        "git_blob": "829c34e12e9f89976cf3a7fad131c22b4662547d",
+        "sha256": "7b37d5da86551d183d03d0b8553ba01ae9cecfd6e72c55ad8fd9de2275c9d857"
+      },
+      "original_commit": "c2daa6c57dcc3aef99ea478efcef82db3bdde3d5"
+    }
+  },
   "controls": {
     "tests/hia_native/test_joined_source_projection.py": {
-      "bytes": 12307,
-      "git_blob": "f6937055c5d9ea88d6890cc01a3caf7777c05f35",
-      "sha256": "cedc2ba9bbc5d76a62c8e432d71c7f40e8a198eccc88abb22038a2604f4be6d0"
+      "bytes": 16520,
+      "git_blob": "2dc54c6a44c505f29917908b42a86c4c7a9b8087",
+      "sha256": "fddf747fdfdcb9ebe2410d3d7e979c7a777b9e156adbd5f5893579a71fc05ee6"
     }
   },
   "current_only": {
     ".github/workflows/hia-native-namespace-metadata.yml": {
-      "bytes": 2684,
-      "git_blob": "829c34e12e9f89976cf3a7fad131c22b4662547d",
+      "bytes": 3237,
+      "git_blob": "4d22974ad9acfe2d91190afbab71f85ba5769f93",
       "mode": 420,
-      "sha256": "7b37d5da86551d183d03d0b8553ba01ae9cecfd6e72c55ad8fd9de2275c9d857"
+      "sha256": "bf3562e247a7a9d18439f24a3173cff44ffd9c2ee1a3aee9024191e4317b9b47"
     },
     "asm/namespace_metadata.S": {
       "bytes": 6585,
@@ -255,9 +275,9 @@
   "files": {
     ".github/workflows/hia-historical-source-custody.yml": {
       "joined": {
-        "bytes": 3867,
-        "git_blob": "d74e45c8bcf518047c9a83908315769a4c291356",
-        "sha256": "2a73ef49efc4c742fc3677c04eff497c803fab4ff6070082ab57abe6f47ed9a3"
+        "bytes": 3898,
+        "git_blob": "d692b1deebe0208d55148de121bd4afbf92ced4b",
+        "sha256": "ec279f658e17c79825e59c01bb9766d93b7af1eb69e03d6d37adab69998ddfd9"
       },
       "mode": 420,
       "product249": {
@@ -287,9 +307,9 @@
     },
     ".github/workflows/hia-public-current.yml": {
       "joined": {
-        "bytes": 8684,
-        "git_blob": "ff05fd2368a1467693337c8b490c6cfd45bb2b5c",
-        "sha256": "60611cb4329c33f5aadb38e2c2b3f82755a206baae8b42ed5771b774569225c8"
+        "bytes": 8715,
+        "git_blob": "f4109488cf527f973b3d383ca7c2bc4a7143d259",
+        "sha256": "0478018ed8c52eb861fa253cc7c7b024069f74516ad83e6e6b43974aa096373c"
       },
       "mode": 420,
       "product249": {
@@ -319,9 +339,9 @@
     },
     ".github/workflows/hia-runtime-native.yml": {
       "joined": {
-        "bytes": 38883,
-        "git_blob": "9bfb661bc3b7aa7b2fcfcde9201891986b7c90ba",
-        "sha256": "a8d160469cf3de1603e1529a35eb922d8fda31d743f91575193f42bacce916ac"
+        "bytes": 39007,
+        "git_blob": "91f51a8fb45ac27f63fd461f5b6fa89fdf26a727",
+        "sha256": "f9856ad80422e70127587c3ff7f1857c8251c430b2ba82a51235083918998f9a"
       },
       "mode": 420,
       "product249": {
@@ -351,9 +371,9 @@
     },
     ".github/workflows/hia-runtime-original-shard.yml": {
       "joined": {
-        "bytes": 6016,
-        "git_blob": "801463f6bbceed638300b4fe5c8c0f7d0c895899",
-        "sha256": "2ad15b5a811066d0ce48a6d1961e34d0c1411b46ebe9961bf0697766791d460b"
+        "bytes": 6047,
+        "git_blob": "403df7c32b931db3c636d1e853ef0e1720e69f9c",
+        "sha256": "4f85d26ea7d87ad9901284a0e82850007265cf96c060322d8e891a83375087b6"
       },
       "mode": 420,
       "product249": {
@@ -788,6 +808,9 @@
       "sha256": "2ad60204302758c6b60b5b12a0b4988f334a5c3738961e41ab136b29be362e78"
     }
   },
+  "preserved_external_paths": [
+    "docs/qualification/NATIVE_EVIDENCE_TRANSPORT.md"
+  ],
   "product_binding": {
     "bytes": 324359,
     "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95",
