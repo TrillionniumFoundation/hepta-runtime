@@ -1,0 +1,120 @@
+name: Renewal sigmoid original APIs and owned diagnostics
+on:
+  push:
+    branches: ['research/wsp-renewal-sigmoid-original-owner-draft-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_sigmoid_cause_20261130/**'
+      - '.github/workflows/wsp-renewal-sigmoid-owner.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-api-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      EXPECTED_SOURCE: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Authenticate new source and both unchanged original APIs
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path("qualification/renewal_sigmoid_cause_20261130")
+          owner=json.loads((root/"OPERATOR_OWNER_PROTOCOL.json").read_bytes())
+          science=json.loads((root/"STUDY_PROTOCOL.json").read_bytes())
+          if owner["status"]!="DRAFT_NOT_EXECUTABLE" or science["status"]!="DRAFT_NOT_EXECUTABLE":
+              raise RuntimeError("original execution prohibited")
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          if head!=os.environ["EXPECTED_SOURCE"]:raise RuntimeError("source HEAD")
+          sources={}
+          for name,pin in owner["source_test_pins"].items():
+              raw=(root/name).read_bytes()
+              actual=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              if actual!=pin:raise RuntimeError("source "+name)
+              sources[name]=actual
+          if sources["vendor/owned_process.py"]["sha256"]!="8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a":
+              raise RuntimeError("original process API")
+          if sources["vendor/numeric.py"]["sha256"]!="96520388e7712c8a8e52626e4493147f24f0f6e3f0bbc8c930728ba56151c759":
+              raise RuntimeError("original numerical API")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"sigmoid-original-api";out.mkdir()
+          record=dict(source_commit=head,sources=sources,original_inputs=False,old_core_guards_rerun=False)
+          (out/"SOURCE.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          print("SIGMOID_OWNER_SOURCE "+json.dumps(record,sort_keys=True))
+          PY
+          python3 -m py_compile qualification/renewal_sigmoid_cause_20261130/*.py qualification/renewal_sigmoid_cause_20261130/vendor/*.py
+          python3 -m venv "$RUNNER_TEMP/sigmoid-control-venv"
+          "$RUNNER_TEMP/sigmoid-control-venv/bin/python" -m pip install --only-binary=:all: --disable-pip-version-check numpy==2.3.5
+      - name: Authenticate the existing public worker artifact without rebuilding
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 qualification/renewal_sigmoid_cause_20261130/read_retained_worker.py "$RUNNER_TEMP/sigmoid-original-api/retained-worker"
+      - name: Original tuple and two-argument APIs with actual short children
+        run: |
+          cc -O2 -shared -fPIC qualification/renewal_sigmoid_cause_20261130/control_mxcsr.c -o "$RUNNER_TEMP/sigmoid-original-api/readonly-mxcsr.so"
+          "$RUNNER_TEMP/sigmoid-control-venv/bin/python" - <<'PY'
+          import hashlib,json,os,pathlib,resource,subprocess,sys,time,zipfile
+          root=pathlib.Path("qualification/renewal_sigmoid_cause_20261130").resolve()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"sigmoid-original-api"
+          env=dict(os.environ,WSP_OPERATOR_WORKER_INPUT=str(out/"retained-worker"),
+              WSP_OPERATOR_CONTROL_READER=str(out/"readonly-mxcsr.so"),WSP_OPERATOR_CONTROL_OUTPUT=str(out))
+          for key in list(env):
+              if key.startswith("LD_") or key in ("NPY_DISABLE_CPU_FEATURES","NPY_ENABLE_CPU_FEATURES","NPY_CPU_DISPATCH"):
+                  env.pop(key,None)
+          before=resource.getrusage(resource.RUSAGE_CHILDREN);start=time.monotonic()
+          completed=None;error=None
+          try:
+              completed=subprocess.run([sys.executable,"-B","-m","unittest","discover","-s",str(root),
+                  "-p","test_operator_owner.py","-v","-f"],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=90)
+              stdout,stderr=completed.stdout,completed.stderr
+          except subprocess.TimeoutExpired as exc:
+              stdout,stderr=exc.stdout or b"",exc.stderr or b""
+              error=dict(type="TimeoutExpired",group_cleanup="UNKNOWN",no_further_controls=True)
+          after=resource.getrusage(resource.RUSAGE_CHILDREN)
+          (out/"tests.stdout").write_bytes(stdout);(out/"tests.stderr").write_bytes(stderr)
+          print(stdout.decode(),end="");print(stderr.decode(),end="",file=sys.stderr)
+          passed=(completed is not None and completed.returncode==0 and b"Ran 3 tests" in stderr
+              and b"SIGMOID_ORIGINAL_APIS_FULL_CHAIN_PASS" in stdout
+              and b"SIGMOID_OLD_ANCHOR_PREFIX_RETAINED" in stdout)
+          observed=None
+          if passed:
+              observed=dict(numpy_exp_words=0,math_exp_words=0,native_exp_words=0,native_children=0)
+              for label in ("complete_negative","bad_reference"):
+                  with zipfile.ZipFile(out/label/"OPERATOR_RESULTS.zip") as archive:
+                      result=json.loads(archive.read("attempt/RESULT.json"))
+                  work=result["work"]
+                  observed["numpy_exp_words"]+=work.get("numpy_exp_completed_words",0)
+                  observed["math_exp_words"]+=work.get("math_exp_completed_words",0)
+                  observed["native_exp_words"]+=work.get("native_exp_completed_words",0)
+                  observed["native_children"]+=result["native_child_launch_attempts"]
+              if observed!=dict(numpy_exp_words=874,math_exp_words=437,native_exp_words=437,native_children=1):
+                  raise RuntimeError("actual primitive accounting")
+          record=dict(schema="hepta.sigmoid.original-api-controls.v1",source_commit=os.environ["EXPECTED_SOURCE"],
+              passed=passed,controls=3,exit_code=None if completed is None else completed.returncode,error=error,
+              wall_seconds=time.monotonic()-start,
+              waited_cpu_prefix_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+              complete_control_cost=passed,observed_primitive_work=observed,
+              stdout_sha256=hashlib.sha256(stdout).hexdigest(),stderr_sha256=hashlib.sha256(stderr).hexdigest(),
+              readonly_reader=dict(bytes=(out/"readonly-mxcsr.so").stat().st_size,
+                  sha256=hashlib.sha256((out/"readonly-mxcsr.so").read_bytes()).hexdigest()),
+              original_inputs=False,model_forwards=0,graph_constructions=0,dp_calls=0,
+              actual_original_cause_qualified=False,old_five_parent_strict_gate="0/5_UNCHANGED")
+          (out/"TESTS.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          print("SIGMOID_OWNER_TESTS "+json.dumps(record,sort_keys=True))
+          if not passed:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sigmoid-original-api-${{ github.sha }}
+          path: ${{ runner.temp }}/sigmoid-original-api
+          if-no-files-found: warn

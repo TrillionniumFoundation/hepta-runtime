@@ -74,11 +74,11 @@ def execute(config, protocol_sha):
     root.mkdir(mode=0o700, exist_ok=False)
     files.save(root / "CLAIM_BEFORE_OPERATORS.json", dict(
         protocol_sha256=protocol_sha, semantic_identity=protocol["semantic_identity"],
-        fixed_fit=11, gen_list_index=0, planned_rows=437, no_automatic_retry=True,
+        fixed_fit=11, gen_list_index=0, planned_rows=437, data_scope=protocol["scope"], no_automatic_retry=True,
         original_model_forwards=0, planned_numpy_exp_calls=1, planned_native_children=1))
     work = {}
     result = dict(schema="hepta.renewal.original-sigmoid-operator.v1", protocol_sha256=protocol_sha,
-        semantic_identity=protocol["semantic_identity"], complete_diagnostic=False,
+        semantic_identity=protocol["semantic_identity"], scope=protocol["scope"], complete_diagnostic=False,
         causal_arithmetic_gates_passed=False, source_and_numeric_gates={}, causal_gates={},
         phase="READ_ONLY_SOURCE_ADMISSION", work=work, native_child_launch_attempts=0,
         hidden_forwards=0, head_forwards=0, graph_constructions=0, dp_calls=0,
