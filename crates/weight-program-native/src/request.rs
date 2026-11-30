@@ -158,6 +158,11 @@ pub enum Request {
 		program: Vec<Instruction>,
 		gate: Box<crate::full_network::FullGate>,
 	},
+	#[serde(rename = "plan_neuron_charge244_q147")]
+	PlanNeuronCharge244Q147 {
+		anchor: crate::full_network::FullCheckpoint,
+		summary: Box<crate::full_network::planner::ConditionalQ147>,
+	},
 	Transact {
 		parent: Checkpoint,
 		anchor: Checkpoint,

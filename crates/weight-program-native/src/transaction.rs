@@ -112,6 +112,9 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::PlanNeuronCharge244Q147 { anchor, summary } => {
+			crate::full_network::planner::plan(anchor, *summary)
+		}
 		Request::InspectNeuronCharge244 { checkpoint } => crate::full_network::inspect(checkpoint),
 		Request::TransactNeuronCharge244 {
 			parent,

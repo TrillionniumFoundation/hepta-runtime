@@ -249,3 +249,6 @@ async fn input_hash_and_symlink_fail_before_any_intent_or_dispatch() {
 	.await
 	.is_err());
 }
+
+#[path = "weight_program_planner_tests.rs"]
+mod planner_tests;

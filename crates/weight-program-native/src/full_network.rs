@@ -34,6 +34,8 @@ use serde_json::{json, Value};
 mod gate;
 #[path = "full_network_hidden.rs"]
 mod hidden;
+#[path = "full_network_planner.rs"]
+pub mod planner;
 #[path = "full_network_views.rs"]
 mod views;
 

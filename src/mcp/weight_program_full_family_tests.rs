@@ -27,6 +27,7 @@ fn fixture_intent() -> Intent {
 		source_path: "/explicit-test-fixture-not-read".into(),
 		request: pin(b"explicit controller test request"),
 		implementation: implementation(),
+		planner_only: false,
 	}
 }
 
