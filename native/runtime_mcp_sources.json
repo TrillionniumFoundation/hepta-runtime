@@ -196,9 +196,9 @@
     "schema": "hepta.runtime.configured-filebytes-source-composition.v1",
     "selection_before_async_effect": true,
     "source_catalog": {
-      "bytes": 113467,
+      "bytes": 116601,
       "path": "authoring/public_filebytes_combined_v1/SOURCE_PATHS.json",
-      "sha256": "13311e87a027d423bfb59e2c36c81a52968d0fea53c0c23fb9d68dcf742bffca"
+      "sha256": "9300ecee443581a0d1bf95305b198fc8cad819290cbd10473817f29d825039ad"
     },
     "source_modes": {
       ".github/workflows/hia-runtime-combined259.yml": "100644",
@@ -644,6 +644,25 @@
       "authoring/runtime_combined259_checkout_v1/author.py": "100644",
       "authoring/runtime_combined259_checkout_v1/original_workflow.yml": "100644",
       "authoring/runtime_combined259_qualification_v1/GRAPH.json": "100644",
+      "authoring/runtime_combined259_qualification_v2/RECIPE.json": "100644",
+      "authoring/runtime_combined259_qualification_v2/author.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/health.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/lifecycle.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/run.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/body_pump_loader.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/graph_pump_loader.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/metadata_pump_loader.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/parent_pump_loader.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_business.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_lifecycle.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_session.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/qualify_body.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_component.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_wire.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/common.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/lifecycle.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/network.py": "100644",
+      "authoring/runtime_combined259_qualification_v2/originals/public_read_default/run.py": "100644",
       "authoring/runtime_filebytes_mechanical_v1/author.py": "100644",
       "authoring/runtime_filebytes_mechanical_v1/delta.json": "100644",
       "authoring/sdk_accessor/author_accessors.py": "100644",
@@ -1717,6 +1736,7 @@
       "scripts/build_constructor.py": "100644",
       "scripts/config_mcp_grow_adapter.S": "100644",
       "scripts/hia_combined259_admission.py": "100644",
+      "scripts/hia_combined259_python_install_v2.py": "100644",
       "scripts/hia_native_build.py": "100644",
       "scripts/hia_native_full_catalog.py": "100644",
       "scripts/hia_native_loader.py": "100644",
@@ -1754,6 +1774,7 @@
       "scripts/publication_worker.S": "100644",
       "scripts/qualify_constructor_native.py": "100644",
       "scripts/qualify_hia_combined259_build.py": "100644",
+      "scripts/qualify_hia_combined259_business_v2.py": "100644",
       "scripts/runtime_batch_body_bridge.S": "100644",
       "scripts/runtime_batch_cache_bridge.S": "100644",
       "scripts/runtime_batch_install.S": "100644",
@@ -1849,6 +1870,23 @@
       "tests/hia_native/catalog_policy_ci/source/runtime_support/scripts/hia_native_loader.py": "100644",
       "tests/hia_native/catalog_policy_ci/source/source-profile.json": "100644",
       "tests/hia_native/catalog_policy_ci/source/workflow.yml": "100644",
+      "tests/hia_native/combined259_public_read/catalog_component.py": "100644",
+      "tests/hia_native/combined259_public_read/catalog_wire.py": "100644",
+      "tests/hia_native/combined259_public_read/common.py": "100644",
+      "tests/hia_native/combined259_public_read/lifecycle.py": "100644",
+      "tests/hia_native/combined259_public_read/network.py": "100644",
+      "tests/hia_native/combined259_public_read/run.py": "100644",
+      "tests/hia_native/combined259_public_upload/body_pump_loader.py": "100644",
+      "tests/hia_native/combined259_public_upload/graph_pump_loader.py": "100644",
+      "tests/hia_native/combined259_public_upload/metadata_pump_loader.py": "100644",
+      "tests/hia_native/combined259_public_upload/parent_pump_loader.py": "100644",
+      "tests/hia_native/combined259_public_upload/public_business.py": "100644",
+      "tests/hia_native/combined259_public_upload/public_lifecycle.py": "100644",
+      "tests/hia_native/combined259_public_upload/public_session.py": "100644",
+      "tests/hia_native/combined259_public_upload/qualify_body.py": "100644",
+      "tests/hia_native/combined259_retained_routes/health.py": "100644",
+      "tests/hia_native/combined259_retained_routes/lifecycle.py": "100644",
+      "tests/hia_native/combined259_retained_routes/run.py": "100644",
       "tests/hia_native/combined_file_gateway_vm_observer.py": "100644",
       "tests/hia_native/full_catalog_loader.py": "100644",
       "tests/hia_native/public_binary_upload/PUBLIC_LIFECYCLE_DERIVATION.json": "100644",
@@ -1874,6 +1912,7 @@
       "tests/hia_native/runtime_mcp_public_capture.py": "100644",
       "tests/hia_native/runtime_mcp_span_controls.py": "100644",
       "tests/hia_native/runtime_mcp_span_inputs.py": "100644",
+      "tests/hia_native/test_combined259_observer_sources_v2.py": "100644",
       "tests/hia_native/test_combined_config_source.py": "100644",
       "tests/hia_native/test_combined_file_frontend.py": "100644",
       "tests/hia_native/test_combined_file_gateway.py": "100644",
@@ -2979,8 +3018,8 @@
   },
   "sources": {
     ".github/workflows/hia-runtime-combined259.yml": {
-      "bytes": 129221,
-      "sha256": "4719beeebe74c41dd2a08664129a03d7cba7279f563eb840dab262baab8e76b3"
+      "bytes": 138512,
+      "sha256": "e4fbae5609744e19be553d4fb59d4cd6095a829f3767b340276c6b56233ae5c7"
     },
     "asm/binary_read_body_callable.S": {
       "bytes": 20530,
@@ -3979,8 +4018,8 @@
       "sha256": "d72f137ff02d61dabc712d686cb45e6a7ab88595af43e46fdf6d8d21e5b31e2a"
     },
     "authoring/public_filebytes_combined_v1/SOURCE_PATHS.json": {
-      "bytes": 113467,
-      "sha256": "13311e87a027d423bfb59e2c36c81a52968d0fea53c0c23fb9d68dcf742bffca"
+      "bytes": 116601,
+      "sha256": "9300ecee443581a0d1bf95305b198fc8cad819290cbd10473817f29d825039ad"
     },
     "authoring/public_filebytes_combined_v1/author.py": {
       "bytes": 7293,
@@ -4739,16 +4778,92 @@
       "sha256": "2829e3ca486effce07cc75b8f4a4f3eee771d52c92e9f8903e84f4d9f5094eb0"
     },
     "authoring/runtime_combined259_checkout_v1/author.py": {
-      "bytes": 9297,
-      "sha256": "95ced0a0b7bdcfc20f7438cea4d69bf97e98dc16953bb211bcffa2206a22b1fd"
+      "bytes": 9564,
+      "sha256": "f414297cd5fa9443ae3bc0d111b71ba163a8a198137f2351327449d679c36e9b"
     },
     "authoring/runtime_combined259_checkout_v1/original_workflow.yml": {
-      "bytes": 4841,
-      "sha256": "7664eecb99097be67cd40b393a5b85b2ffab7c4d1e0d77b6736617132d62e904"
+      "bytes": 10764,
+      "sha256": "f4cfc4c9a27b139adad7527d2df50520bffc5c2121fe7de0427260fe28402e04"
     },
     "authoring/runtime_combined259_qualification_v1/GRAPH.json": {
       "bytes": 69973,
       "sha256": "9510d1a7f0cea5fd765352f0005bef1f31668e8e3390b0857edfe0139ca37ae7"
+    },
+    "authoring/runtime_combined259_qualification_v2/RECIPE.json": {
+      "bytes": 20581,
+      "sha256": "57ef62f7ea53cf1ea23dd3d181d20329c392e416f2cad85cf8c64a54b66da373"
+    },
+    "authoring/runtime_combined259_qualification_v2/author.py": {
+      "bytes": 6503,
+      "sha256": "3fd6fa602a3d32db9c3462b35b9c12470c008bb413717579d77d6301f27fc5b6"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/health.py": {
+      "bytes": 17176,
+      "sha256": "e2dc92c31e13024d64178f65763f291afa33e49df6007701861c0a81a9d65a1f"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/lifecycle.py": {
+      "bytes": 15094,
+      "sha256": "7e31c81a46c89c4be8f143362e381b5d9c26b833a734996fb3995d3eaa2faa2c"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/run.py": {
+      "bytes": 19800,
+      "sha256": "907974dd9ad11804711981d465476263fe5cff6a701ada218f1ee327be9bc9d6"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/body_pump_loader.py": {
+      "bytes": 3095,
+      "sha256": "29ba2612716d2f965efddd5bce713f7a49587c7079a7d9361bf9192b2bc1dd85"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/graph_pump_loader.py": {
+      "bytes": 4485,
+      "sha256": "44a252c08cbf3a777585c589bd42539a8692eb83e425e47c6a0aab4b7e2a532f"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/metadata_pump_loader.py": {
+      "bytes": 3919,
+      "sha256": "8d2cfb3ea7efbeb0935c05d5ae2c7c3373a6cef7ee57acb7b4e59fbe0ff5f7df"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/parent_pump_loader.py": {
+      "bytes": 2867,
+      "sha256": "22771e20a23d10c33afb8e7484632bcfbb985e6824b9903144ae0f69e26fb549"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_business.py": {
+      "bytes": 28329,
+      "sha256": "c27f953c71e20c9e981776772c356ebebe80733aac6f0978d7e828bb84c7c13b"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_lifecycle.py": {
+      "bytes": 15967,
+      "sha256": "c6d3628e0f18da6d0ba2e23dc35a04fc834cb5b22bc3a2c6ec2d1599794e0c31"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_session.py": {
+      "bytes": 19800,
+      "sha256": "907974dd9ad11804711981d465476263fe5cff6a701ada218f1ee327be9bc9d6"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/qualify_body.py": {
+      "bytes": 16836,
+      "sha256": "43022f9d038f67479ad47cf7dc54cea541c99d87bd646095d58a03a5942fd388"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_component.py": {
+      "bytes": 2905,
+      "sha256": "110cfadc4689bf4a9eb1d9b43328919e6bdbd52eccd18d22bf76547b9caf901f"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_wire.py": {
+      "bytes": 6690,
+      "sha256": "063fa48933e369dc87bae2a3a5cca3b8cd2aedee66f8762277dfa3257cdc0600"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/common.py": {
+      "bytes": 2589,
+      "sha256": "af1a75387773a11c6dfefc9dddac21a660ead81c3dc3c9d885e835208fc1b8ba"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/lifecycle.py": {
+      "bytes": 14089,
+      "sha256": "68b2946f064d91f2573054735924aa9517d64504dc83bfe0e2f8f20e315b1aa4"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/network.py": {
+      "bytes": 11938,
+      "sha256": "da049714a11d7be0f1828fb3cca0c643f0a659b6b2d7a48ac7cf3f62b4e5408b"
+    },
+    "authoring/runtime_combined259_qualification_v2/originals/public_read_default/run.py": {
+      "bytes": 6665,
+      "sha256": "10824fff3a8767e05e9708984fe01bfff39be7eb92d53d3741f371d67142fd05"
     },
     "authoring/runtime_filebytes_mechanical_v1/author.py": {
       "bytes": 10098,
@@ -9042,6 +9157,10 @@
       "bytes": 30657,
       "sha256": "fb7547b9cc71dd1b9c2b809f6e6e69a2feac9e4c3e13aef58d976feb839786bf"
     },
+    "scripts/hia_combined259_python_install_v2.py": {
+      "bytes": 14417,
+      "sha256": "5207d67e0364523743f5ae261453fb718c03b173dcd7cc2a281dd31c289d5365"
+    },
     "scripts/hia_native_build.py": {
       "bytes": 16538,
       "sha256": "839a1eb7aed16df369a4ae80291680b2754c6794dac3c3029027a5df4f4e8f3f"
@@ -9189,6 +9308,10 @@
     "scripts/qualify_hia_combined259_build.py": {
       "bytes": 8425,
       "sha256": "49dc2d52bbb553e9c876fdc6a04080b43190dc43f1f1a2ad549408b914f1f640"
+    },
+    "scripts/qualify_hia_combined259_business_v2.py": {
+      "bytes": 17041,
+      "sha256": "354edad0b1b1d02ed515ef7b410ba1ef68d21083fa14cd28b27c29770d5f9334"
     },
     "scripts/runtime_batch_body_bridge.S": {
       "bytes": 5047,
@@ -9570,6 +9693,74 @@
       "bytes": 2567,
       "sha256": "e00a96b418701d65d1ff2b33e8ec6ffbfbd94e7c97bcf265413ae905c659c65a"
     },
+    "tests/hia_native/combined259_public_read/catalog_component.py": {
+      "bytes": 3101,
+      "sha256": "195c53e410d39a18c4391eea1485c415c17b6e15633a933282d1a7697288129b"
+    },
+    "tests/hia_native/combined259_public_read/catalog_wire.py": {
+      "bytes": 6874,
+      "sha256": "2a953c583ca007fb8262bc9dfca713f017965d570f7364d7f598159cde9eae52"
+    },
+    "tests/hia_native/combined259_public_read/common.py": {
+      "bytes": 2660,
+      "sha256": "a37c19d1a0220b593b1c926edda3b6fff0186cb839bdc2eb3816bd887391def4"
+    },
+    "tests/hia_native/combined259_public_read/lifecycle.py": {
+      "bytes": 14273,
+      "sha256": "6a2d1431d5cb3e333761190b306b3e98de0f51e28c072ec94046cad352ccb008"
+    },
+    "tests/hia_native/combined259_public_read/network.py": {
+      "bytes": 12122,
+      "sha256": "5116f4acf25482aa2bf6015ded21d4cab8e7e71c7d4234ba0ae499ce76647f1f"
+    },
+    "tests/hia_native/combined259_public_read/run.py": {
+      "bytes": 6861,
+      "sha256": "4870cc84a46c3b6efd6fa15e3e2b78e3ea3f9a85a6a73e3839f3add350a08a3d"
+    },
+    "tests/hia_native/combined259_public_upload/body_pump_loader.py": {
+      "bytes": 3279,
+      "sha256": "bb669f63ebce23e45664b34ea79adf1318d9bfc33bbbb923b039baf894849d29"
+    },
+    "tests/hia_native/combined259_public_upload/graph_pump_loader.py": {
+      "bytes": 4669,
+      "sha256": "6c0e85f7f80a137fb0d321b373cae4a9659c0b2f2ce9ec1a55e8ab226b5a79ab"
+    },
+    "tests/hia_native/combined259_public_upload/metadata_pump_loader.py": {
+      "bytes": 4103,
+      "sha256": "1cab54d45846da750f9af0fb360f0a2bc3d2cd5935ea4715a58646e260b2ce25"
+    },
+    "tests/hia_native/combined259_public_upload/parent_pump_loader.py": {
+      "bytes": 3051,
+      "sha256": "91746326a5ffcd380f82ad89a1dc863e959d22b20ecefcc7672a75c4ebed78d7"
+    },
+    "tests/hia_native/combined259_public_upload/public_business.py": {
+      "bytes": 27926,
+      "sha256": "472e9d957895760039ee9566593aefb27b4be71b11edcca0ad509f897e6d2823"
+    },
+    "tests/hia_native/combined259_public_upload/public_lifecycle.py": {
+      "bytes": 16184,
+      "sha256": "03205658320e827e79eff2b56b4aaf92aa5d53a3d126a3ca3f6e6627aea4c3a4"
+    },
+    "tests/hia_native/combined259_public_upload/public_session.py": {
+      "bytes": 19933,
+      "sha256": "592babeb95fd2f9931a8bcd5d4041c6e00ffff25f0d5e3e55de97a57833863d3"
+    },
+    "tests/hia_native/combined259_public_upload/qualify_body.py": {
+      "bytes": 17020,
+      "sha256": "ef2f96916ae55b23243bf5adaf70b147798fc568cae078b59b45b1af00004c5c"
+    },
+    "tests/hia_native/combined259_retained_routes/health.py": {
+      "bytes": 17338,
+      "sha256": "68d1dfe59f016e88a531bdac290aceb36c57090445bed9bef61abb7b32693b93"
+    },
+    "tests/hia_native/combined259_retained_routes/lifecycle.py": {
+      "bytes": 15345,
+      "sha256": "42bec2c9589de5abd3b56f2b097e9998ab642759b7df7e6ba3a839249e490868"
+    },
+    "tests/hia_native/combined259_retained_routes/run.py": {
+      "bytes": 19933,
+      "sha256": "592babeb95fd2f9931a8bcd5d4041c6e00ffff25f0d5e3e55de97a57833863d3"
+    },
     "tests/hia_native/combined_file_gateway_vm_observer.py": {
       "bytes": 7016,
       "sha256": "531bc9cf6c1bad69bd384e819ea1c3c0e951e6fbff1059a3c87987a17d20eb4e"
@@ -9669,6 +9860,10 @@
     "tests/hia_native/runtime_mcp_span_inputs.py": {
       "bytes": 2416,
       "sha256": "631443dd1a059755a7c73b4a46ba30082d5b9a51f6e02d2b419b8aa426047814"
+    },
+    "tests/hia_native/test_combined259_observer_sources_v2.py": {
+      "bytes": 16700,
+      "sha256": "db88f0cbdf8ae20421acc7c61801cc8403bb878bdc60b2cbedbcba881315f879"
     },
     "tests/hia_native/test_combined_config_source.py": {
       "bytes": 21948,

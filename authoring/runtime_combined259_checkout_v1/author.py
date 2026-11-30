@@ -2,7 +2,8 @@
 
 Only the normal build job's runtime checkout changes. Its original observer and
 compiler checkouts, all original process bodies and all original limits remain
-in the complete physical workflow preimage. No business job is introduced.
+in the complete physical workflow preimage. The three existing business lanes
+retain their complete subject checkouts and unchanged business bodies.
 """
 from pathlib import Path
 import argparse
@@ -17,7 +18,7 @@ AUTHOR = 'authoring/runtime_combined259_checkout_v1/author.py'
 TEMPLATE = 'authoring/runtime_combined259_checkout_v1/original_workflow.yml'
 CATALOG = 'authoring/public_filebytes_combined_v1/SOURCE_PATHS.json'
 BINDING = 'native/runtime_mcp_sources.json'
-TEMPLATE_PIN = dict(bytes=4841, sha256='7664eecb99097be67cd40b393a5b85b2ffab7c4d1e0d77b6736617132d62e904')
+TEMPLATE_PIN = dict(bytes=10764, sha256='f4cfc4c9a27b139adad7527d2df50520bffc5c2121fe7de0427260fe28402e04')
 
 
 def require(value, message):
@@ -106,7 +107,9 @@ def render(template, names):
     selected = sorted([*names, BINDING])
     patterns = '\n'.join('            ' + literal_pattern(name) for name in selected)
     text = template.decode()
-    start = text
+    boundary = '\n  business:\n'
+    require(text.count(boundary) == 1, 'complete business lane boundary differs')
+    start, business = text.split(boundary, 1)
     anchor = '''      - name: Checkout complete exact subject source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -134,10 +137,10 @@ def render(template, names):
     artifact = '            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256\n'
     require(start.count(artifact) == 1, 'original construction evidence upload is ambiguous')
     start = start.replace(artifact, artifact + '            ${{ runner.temp }}/hia-combined259-source-checkout.json\n', 1)
-    generated = start.encode()
+    generated = (start + boundary + business).encode()
     inverse = start.replace(replacement, anchor, 1).replace(
         artifact + '            ${{ runner.temp }}/hia-combined259-source-checkout.json\n', artifact, 1)
-    require(inverse.encode() == template, 'complete original workflow inverse differs')
+    require((inverse + boundary + business).encode() == template, 'complete original workflow inverse differs')
     return generated, selected
 
 
