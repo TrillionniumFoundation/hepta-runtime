@@ -1,0 +1,9 @@
+# Actual public HTTP credential continuity
+
+The frozen driver43c00a371194a73497ab52fc2fd465a099568651 ran once against the already qualified Runtime314605d41c5191a51f0f0cec096c1b97fe308824 release ELF. Seven gates passed using three real loopback HTTP controllers, each actually killed and reaped before the next start. Missing/wrong credentials were rejected by the real middleware; the retained manifest's owner hash was independently derived from the generated verified token. The same credential reopened the exact retained bytes after a process restart and original fixture deletion. A different authenticated credential could neither list nor read that retained session. The original policy, manifest and complete snapshot bytes stayed identical.
+
+Only one deterministic public130-tensor safetensors fixture was used. No original checkpoint, hidden/head forward, graph, optimizer or weight-edit transaction ran. This establishes existing retained-source credential continuity only. It does not qualify Q147 cold compensation, transfer the original245 stdio owner or change the original245 failure.
+
+The original helper from tests/rea_model_session_http.py was imported with its complete pinned SHA; its real HTTP server and transport were used. All three servers exited with SIGKILL and were actually waited. Test credentials were generated for this isolated control, never printed, and the temporary token file was removed after all processes were reaped. The three stderr/stdout server logs are empty and retained as exact files.
+
+The recorded body CPU is0.166784093s for the driver plus0.202903s complete waited child CPU, total0.369687093s; body wall0.476384144s. This named scope includes ELF/helper verification, requests and cleanup, but excludes initial stdlib imports and final receipt encoding/writing. It is not a whole-process CPU claim. No build or additional control was performed to retain this evidence.
