@@ -114,6 +114,97 @@ def object_text_symbols(raw):
     return text, symbols
 
 
+def text_only_object_layout(raw, text):
+    """Check the allocation premise of the fixed HIA linker's prefix formula."""
+    require(len(raw) >= 64, 'short mechanical object')
+    h = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    require(h[0][:7] == b'\x7fELF\x02\x01\x01' and h[1:4] == (1, 62, 1)
+            and h[8] == 64 and h[11] == 64, 'mechanical object format differs')
+    at, count, names_index = h[6], h[12], h[13]
+    require(0 < count <= 4096 and names_index < count
+            and at + count * 64 <= len(raw), 'mechanical sections escape')
+    rows = [struct.unpack_from('<IIQQQQIIQQ', raw, at + i * 64)
+            for i in range(count)]
+    names_row = rows[names_index]
+    require(names_row[4] + names_row[5] <= len(raw), 'section names escape')
+    names = raw[names_row[4]:names_row[4] + names_row[5]]
+    rx_end, rw_end, text_rows, allocated = 256, 0, [], []
+    for i, row in enumerate(rows):
+        require(row[0] < len(names), 'section name offset escapes')
+        end = names.find(b'\0', row[0])
+        require(end >= row[0], 'unterminated section name')
+        name = names[row[0]:end]
+        kind, flags, offset, size, alignment = row[1], row[2], row[4], row[5], row[8] or 1
+        require(alignment <= 4096 and alignment & (alignment - 1) == 0,
+                'section alignment differs from fixed linker')
+        require(kind not in (4, 9) or size == 0, 'mechanical object retains relocations')
+        require(kind == 8 or offset + size <= len(raw), 'section bytes escape')
+        if name == b'.text':
+            text_rows.append(i)
+            require(kind == 1 and flags == 6 and size == len(text)
+                    and raw[offset:offset + size] == text,
+                    'actual .text identity, type or flags differ')
+        if not flags & 2:
+            continue
+        require(kind in (1, 8) and not flags & ~7
+                and flags & 5 != 5 and not (kind == 8 and flags & 4),
+                'allocated section is outside original linker profile')
+        require(name == b'.text' or size == 0,
+                'text-only graph has another nonempty allocated section')
+        start = ((rw_end if flags & 1 else rx_end) + alignment - 1) & -alignment
+        if flags & 1:
+            rw_end = start + size
+        else:
+            rx_end = start + size
+        allocated.append({'index': i, 'name': name.decode('ascii'), 'type': kind,
+                          'flags': flags, 'bytes': size, 'alignment': alignment,
+                          'segment_relative_start': start})
+        if name == b'.text':
+            require(start == 256, 'text alignment changes fixed prefix layout')
+    require(len(text_rows) == 1 and rx_end == 256 + len(text) and rw_end == 0,
+            'allocated section geometry differs from text-only prefix')
+    return allocated
+
+
+def expected_linked_prefix(text, start):
+    """Reproduce f0/f1/f6 of the source-pinned original HIA static linker.
+
+    Its ELF entry is a stack-aligning stub at 232 which calls _start and exits
+    with its return value. Headers, stub, complete text and page padding all
+    belong to the comparison; an entry pointing directly at _start does not.
+    """
+    require(isinstance(text, bytes) and type(start) is int and 0 <= start < len(text),
+            'entry must name a byte in the complete .text')
+    text_end = 256 + len(text)
+    file_end = (text_end + 4095) & -4096
+    require(file_end <= 8 << 20, 'prefix exceeds original linker output domain')
+    result = bytearray(file_end)
+    struct.pack_into('<16sHHIQQQIHHHHHH', result, 0,
+                     b'\x7fELF\x02\x01\x01' + bytes(9), 2, 62, 1,
+                     0x400000 + 232, 64, 0, 0, 64, 56, 3, 0, 0, 0)
+    struct.pack_into('<IIQQQQQQ', result, 64,
+                     1, 5, 0, 0x400000, 0x400000, text_end, text_end, 4096)
+    struct.pack_into('<IIQQQQQQ', result, 120,
+                     1, 6, file_end, 0x400000 + file_end,
+                     0x400000 + file_end, 0, 0, 4096)
+    struct.pack_into('<IIQQQQQQ', result, 176,
+                     0x6474e551, 6, 0, 0, 0, 0, 0, 16)
+    result[232:239] = bytes.fromhex('31ed4883e4f0e8')
+    struct.pack_into('<i', result, 239, 256 + start - 243)
+    result[243:256] = bytes.fromhex('4889c7b83c0000000f050f0b00')
+    result[256:text_end] = text
+    return bytes(result)
+
+
+def require_complete_linked_prefix(obj, text, symbols, actual_prefix):
+    allocated = text_only_object_layout(obj, text)
+    require('_start' in symbols, 'mechanical entry symbol is absent')
+    expected = expected_linked_prefix(text, symbols['_start'])
+    require(actual_prefix == expected,
+            'actual HIA linked prefix differs from complete fixed-linker layout')
+    return allocated
+
+
 def packed_layout(prefix, images, patches):
     """Reconstruct the original packer's fixed layout, with path-distinct images.
 
@@ -295,9 +386,27 @@ def admit_build(source, manifest):
     text, symbols = object_text_symbols(object_raw)
     prefix_path = owned(build_root, manifest.parent / 'linked-prefix.elf')
     prefix = pinned(prefix_path, dict(bytes=md['link']['output_bytes'], sha256=md['link']['output_sha256']))
-    require(prefix[256:256 + len(text)] == text and struct.unpack_from('<Q', prefix, 96)[0] == 256 + len(text)
-            and struct.unpack_from('<Q', prefix, 24)[0] == 4194304 + 256 + symbols['_start'],
-            'actual HIA linked prefix text differs from its complete mechanical object')
+    linker_path = owned(build_root, md['link']['manifest'])
+    linker_raw = read(linker_path)
+    require(hashlib.sha256(linker_raw).hexdigest() == md['link']['manifest_sha256'],
+            'actual original HIA linker manifest identity differs')
+    linker = json.loads(linker_raw)
+    require(linker['schema'] == 'hepta.runtime.native-module.v1' and linker['standalone'] is None
+            and linker['compiler_commit'] == profile['compiler_commit']
+            and linker['compiler_sha256'] == profile['compiler_image_sha256']
+            and linker['source_sha256'] == '66063b0e8d9b244a8ccec27a31554fe8e77f309ac1fc981286e63befa7559cef'
+            and linker['image_sha256'] == '677887fed3cfd797315b0fb0049c843990642a99ce49935bf4ec3fefd5f78d3b'
+            and md['link']['fresh_compile'] is True and md['link']['pinned_linker_source_unchanged'] is True
+            and md['link']['actual_return'] == len(prefix), 'original HIA linker compilation differs')
+    linker_source = owned(build_root, linker_path.parent / linker['source'])
+    linker_image = owned(build_root, linker_path.parent / linker['image'])
+    for path, expected in (
+        (linker_source, dict(bytes=95933, sha256=linker['source_sha256'])),
+        (linker_image, dict(bytes=149771, sha256=linker['image_sha256'])),
+    ):
+        input_pins[str(path)] = pin(pinned(path, expected))
+    input_pins[str(linker_path)] = pin(linker_raw)
+    linked_sections = require_complete_linked_prefix(object_raw, text, symbols, prefix)
     configuration = {symbol: images[member] for symbol, member in zip(builder.CONFIG_SYMBOLS, profile['tables']['config'], strict=True)}
     configuration.update({name: images[name] for name in profile['tables']['fence']})
     configuration.update(text_publication_body=images['publisher_body'], text_publication_codec=images['rf_sha'],
@@ -362,6 +471,8 @@ def admit_build(source, manifest):
                    source_count=len(binding['files']), graph_profile=pin(profile_raw), manifest=pin(raw),
                    elf=pin(elf), elf_path=str(binary), load_segments=segments,
                    complete_physical_image_layout=physical_evidence,
+                   complete_original_hia_linked_prefix_equal=True,
+                   actual_mechanical_allocated_sections=linked_sections,
                    complete_native_pack_input_output_equal=True, object_derived_patch_count=len(patches),
                    nested_original_catalog_offset=retained_at,
                    direct_members=154, physical_images=158, runtime_hia_images=259, descriptor_slots=105,
