@@ -6,6 +6,8 @@
       "fmt",
       "--all",
       "--",
+      "--config",
+      "hard_tabs=true,max_width=100",
       "--check"
     ],
     [
@@ -39,6 +41,16 @@
     ]
   ],
   "original_graph_source_commit": "88a0db1ebc737f697e36f9a7f25bcbc24a380503",
+  "previous_build_failure": {
+    "actual_model_calls": 0,
+    "artifact_id": 15346378142,
+    "artifact_sha256": "bb5eff9d1a1f168c6f5538839208b004cc48dbc2031d14b128520e7418e0a065",
+    "cause": "Sparse checkout omitted repo root rustfmt config, so cargo fmt --all applied spaces to unchanged path dependency. All observed differences were tabs/spaces in qualified primitive, before compilation or any actual model.",
+    "commit": "c6023d002a05adc8e63a1beccb07f8c929b9238b",
+    "native_build_executed": false,
+    "repair": "Pass the existing repository hard_tabs=true,max_width=100 formatting contract explicitly to every cargo fmt target; no source/arithmetic change or numeric gate change.",
+    "run_id": 46351871106
+  },
   "qualified_tanh_source_commit": "6b745ce47d78684abf41817ded33efe4a496620e",
   "schema": "hepta.renewal.allgen-build-protocol.v1",
   "source_sha256": {
