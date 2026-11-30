@@ -18,10 +18,12 @@ use hepta_renewal_numpy_exp_compat::{run_frame, REQUEST_MAX_BYTES};
 use std::io::{Read, Write};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut input = Vec::new();
-    std::io::stdin().take((REQUEST_MAX_BYTES + 1) as u64).read_to_end(&mut input)?;
-    let result = run_frame(&input)?;
-    std::io::stdout().write_all(&result)?;
-    std::io::stdout().flush()?;
-    Ok(())
+	let mut input = Vec::new();
+	std::io::stdin()
+		.take((REQUEST_MAX_BYTES + 1) as u64)
+		.read_to_end(&mut input)?;
+	let result = run_frame(&input)?;
+	std::io::stdout().write_all(&result)?;
+	std::io::stdout().flush()?;
+	Ok(())
 }
