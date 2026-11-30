@@ -18,10 +18,12 @@ use hepta_renewal_exp235_terminal::{run_frame, INPUT_MAX_BYTES};
 use std::io::{Read, Write};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut bytes = Vec::new();
-    std::io::stdin().take((INPUT_MAX_BYTES + 1) as u64).read_to_end(&mut bytes)?;
-    let output = run_frame(&bytes)?;
-    std::io::stdout().write_all(&output)?;
-    std::io::stdout().flush()?;
-    Ok(())
+	let mut bytes = Vec::new();
+	std::io::stdin()
+		.take((INPUT_MAX_BYTES + 1) as u64)
+		.read_to_end(&mut bytes)?;
+	let output = run_frame(&bytes)?;
+	std::io::stdout().write_all(&output)?;
+	std::io::stdout().flush()?;
+	Ok(())
 }

@@ -3,33 +3,47 @@ on:
   push:
     branches: ['research/wsp-native-exp235-terminal-20261130-4cbd']
     paths:
-      - 'qualification/renewal_exp235_terminal_20261130/**'
+      - 'qualification/renewal_exp235_terminal_20261130/src/**'
+      - 'qualification/renewal_exp235_terminal_20261130/Cargo.*'
+      - 'qualification/renewal_exp235_terminal_20261130/PROTOCOL.json'
+      - 'qualification/renewal_exp235_terminal_20261130/run_controls.py'
+      - 'qualification/renewal_exp235_terminal_20261130/PUBLIC_STAGES.tsv'
       - '.github/workflows/wsp-renewal-exp235-terminal.yml'
 permissions:
   contents: read
 jobs:
-  format:
+  controls:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      RUSTFLAGS: ''
+      CARGO_ENCODED_RUSTFLAGS: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Official formatter only
+      - name: Fixed toolchain and exact source
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
         run: |
-          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.95.0
           rustc --version
-          cargo fmt --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --all -- --config-path rustfmt.toml
-          python3 - <<'PYCODE'
-          import json,hashlib,pathlib,subprocess
-          root=pathlib.Path('qualification/renewal_exp235_terminal_20261130')
-          records=[]
-          for path in sorted((root/'src').glob('*.rs')):
-              raw=path.read_bytes()
-              record={'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'content':raw.decode()}
-              records.append(record)
-              print('FORMATTED_SOURCE '+json.dumps(record,sort_keys=True))
-          print('FORMAT_ONLY_RESULT '+json.dumps({'source_commit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'files':len(records),'controls_executed':0,'native_builds':0,'original_inputs_read':0,'model_calls':0},sort_keys=True))
-          PYCODE
+          cargo fmt --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --all -- --check --config-path rustfmt.toml
+          python3 qualification/renewal_exp235_terminal_20261130/run_controls.py bind
+      - name: Locked isolated build and lint
+        run: |
+          cargo test --locked --release --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --lib --no-run --message-format=json > "$RUNNER_TEMP/renewal-exp235-terminal/BUILD.jsonl"
+          cargo clippy --locked --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --all-targets -- -D warnings
+          cargo build --locked --release --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --bin hepta-renewal-exp235-terminal
+          cp qualification/renewal_exp235_terminal_20261130/target/release/hepta-renewal-exp235-terminal "$RUNNER_TEMP/renewal-exp235-terminal/"
+      - name: Two new frame controls only
+        run: python3 qualification/renewal_exp235_terminal_20261130/run_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-exp235-terminal-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-exp235-terminal
+          if-no-files-found: ignore

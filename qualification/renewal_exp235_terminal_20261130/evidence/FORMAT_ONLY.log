@@ -1,0 +1,211 @@
+﻿2026-11-30T22:47:29.1199471Z Current runner version: '2.338.2'
+2026-11-30T22:47:29.1221908Z ##[group]Runner Image Provisioner
+2026-11-30T22:47:29.1222745Z Hosted Compute Agent
+2026-11-30T22:47:29.1223251Z Version: 20261111.635
+2026-11-30T22:47:29.1223810Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T22:47:29.1224457Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T22:47:29.1225025Z Worker ID: {58551f4f-282a-478d-b861-ac1012fe09fd}
+2026-11-30T22:47:29.1225660Z Region: westus3
+2026-11-30T22:47:29.1226296Z Cloud: Azure
+2026-11-30T22:47:29.1226747Z ##[endgroup]
+2026-11-30T22:47:29.1227999Z ##[group]Operating System
+2026-11-30T22:47:29.1228568Z Ubuntu
+2026-11-30T22:47:29.1229073Z 24.04.5
+2026-11-30T22:47:29.1229514Z LTS
+2026-11-30T22:47:29.1229938Z ##[endgroup]
+2026-11-30T22:47:29.1230487Z ##[group]Runner Image
+2026-11-30T22:47:29.1231007Z Image: ubuntu-24.04
+2026-11-30T22:47:29.1231504Z Version: 20261122.23.1
+2026-11-30T22:47:29.1232606Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T22:47:29.1234319Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T22:47:29.1235175Z ##[endgroup]
+2026-11-30T22:47:29.1236240Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T22:47:29.1238080Z Contents: read
+2026-11-30T22:47:29.1238685Z Metadata: read
+2026-11-30T22:47:29.1239173Z ##[endgroup]
+2026-11-30T22:47:29.1241262Z Secret source: Actions
+2026-11-30T22:47:29.1242152Z Cache mode: write
+2026-11-30T22:47:29.1242764Z Prepare workflow directory
+2026-11-30T22:47:29.1522122Z Prepare all required actions
+2026-11-30T22:47:29.1601484Z Getting action download info
+2026-11-30T22:47:29.4947933Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T22:47:29.7475200Z Complete job name: format
+2026-11-30T22:47:29.8261262Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T22:47:29.8262099Z with:
+2026-11-30T22:47:29.8262511Z   ref: 456bc643270c219428a868f1c2743d80b6bccfc4
+2026-11-30T22:47:29.8262987Z   persist-credentials: false
+2026-11-30T22:47:29.8263503Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T22:47:29.8267003Z   token: ***
+2026-11-30T22:47:29.8267365Z   ssh-strict: true
+2026-11-30T22:47:29.8267733Z   ssh-user: git
+2026-11-30T22:47:29.8268080Z   clean: true
+2026-11-30T22:47:29.8268445Z   sparse-checkout-cone-mode: true
+2026-11-30T22:47:29.8268870Z   fetch-depth: 1
+2026-11-30T22:47:29.8269219Z   fetch-tags: false
+2026-11-30T22:47:29.8269587Z   show-progress: true
+2026-11-30T22:47:29.8269954Z   lfs: false
+2026-11-30T22:47:29.8270315Z   submodules: false
+2026-11-30T22:47:29.8270698Z   set-safe-directory: true
+2026-11-30T22:47:29.8271108Z   allow-unsafe-pr-checkout: false
+2026-11-30T22:47:29.8271691Z ##[endgroup]
+2026-11-30T22:47:30.4503947Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T22:47:30.4506156Z ##[group]Getting Git version info
+2026-11-30T22:47:30.4506829Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T22:47:30.4507747Z [command]/usr/bin/git version
+2026-11-30T22:47:30.4587533Z git version 2.56.1
+2026-11-30T22:47:30.4602021Z ##[endgroup]
+2026-11-30T22:47:30.4642713Z Temporarily overriding HOME='/home/runner/work/_temp/e97ccf03-0b20-430f-9f56-138784e850f5' before making global git config changes
+2026-11-30T22:47:30.4644765Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T22:47:30.4650770Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:47:30.4711195Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T22:47:30.4714307Z ##[group]Determining repository object format
+2026-11-30T22:47:30.4716062Z ##[endgroup]
+2026-11-30T22:47:30.4717151Z ##[group]Initializing the repository
+2026-11-30T22:47:30.4720741Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:47:30.4855554Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T22:47:30.4857204Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T22:47:30.4858379Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T22:47:30.4859398Z hint: call:
+2026-11-30T22:47:30.4860090Z hint:
+2026-11-30T22:47:30.4860963Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T22:47:30.4861982Z hint:
+2026-11-30T22:47:30.4862938Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T22:47:30.4864278Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T22:47:30.4865236Z hint:
+2026-11-30T22:47:30.4865912Z hint: 	git branch -m <name>
+2026-11-30T22:47:30.4866527Z hint:
+2026-11-30T22:47:30.4867350Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T22:47:30.4870340Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T22:47:30.4886921Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T22:47:30.6283729Z ##[endgroup]
+2026-11-30T22:47:30.6284701Z ##[group]Disabling automatic garbage collection
+2026-11-30T22:47:30.6288679Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T22:47:30.6331057Z ##[endgroup]
+2026-11-30T22:47:30.6332350Z ##[group]Setting up auth
+2026-11-30T22:47:30.6333027Z Removing SSH command configuration
+2026-11-30T22:47:30.6337788Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:47:30.6381036Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:47:30.6721955Z Removing HTTP extra header
+2026-11-30T22:47:30.6726508Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:47:30.6766591Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:47:30.6980640Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:47:30.6985070Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:47:30.7034965Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:47:30.7253817Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T22:47:30.7298691Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:30.7338218Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:30.7380064Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:30.7419849Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:30.7468113Z ##[endgroup]
+2026-11-30T22:47:30.7468757Z ##[group]Fetching the repository
+2026-11-30T22:47:30.7469764Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 456bc643270c219428a868f1c2743d80b6bccfc4
+2026-11-30T22:47:33.9953999Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T22:47:33.9956186Z  * branch            456bc643270c219428a868f1c2743d80b6bccfc4 -> FETCH_HEAD
+2026-11-30T22:47:33.9961847Z [command]/usr/bin/git rev-parse --verify --quiet 456bc643270c219428a868f1c2743d80b6bccfc4^{object}
+2026-11-30T22:47:33.9997635Z 456bc643270c219428a868f1c2743d80b6bccfc4
+2026-11-30T22:47:34.0002611Z ##[endgroup]
+2026-11-30T22:47:34.0003626Z ##[group]Determining the checkout info
+2026-11-30T22:47:34.0004601Z ##[endgroup]
+2026-11-30T22:47:34.0006755Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T22:47:34.0073212Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T22:47:34.0115403Z ##[group]Checking out the ref
+2026-11-30T22:47:34.0118644Z [command]/usr/bin/git checkout --progress --force 456bc643270c219428a868f1c2743d80b6bccfc4
+2026-11-30T22:47:34.5662243Z Note: switching to '456bc643270c219428a868f1c2743d80b6bccfc4'.
+2026-11-30T22:47:34.5662884Z 
+2026-11-30T22:47:34.5663250Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T22:47:34.5663959Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T22:47:34.5664642Z state without impacting any branches by switching back to a branch.
+2026-11-30T22:47:34.5665004Z 
+2026-11-30T22:47:34.5665263Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T22:47:34.5666123Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T22:47:34.5666462Z 
+2026-11-30T22:47:34.5666618Z   git switch -c <new-branch-name>
+2026-11-30T22:47:34.5666895Z 
+2026-11-30T22:47:34.5667080Z Or undo this operation with:
+2026-11-30T22:47:34.5667344Z 
+2026-11-30T22:47:34.5667488Z   git switch -
+2026-11-30T22:47:34.5667703Z 
+2026-11-30T22:47:34.5667934Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T22:47:34.5668205Z 
+2026-11-30T22:47:34.5668747Z HEAD is now at 456bc64 research: add retained raw4 exp235 terminal frame with separate public qualification
+2026-11-30T22:47:34.5702194Z ##[endgroup]
+2026-11-30T22:47:34.5756045Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T22:47:34.5790986Z 456bc643270c219428a868f1c2743d80b6bccfc4
+2026-11-30T22:47:34.5799333Z ##[group]Removing auth
+2026-11-30T22:47:34.5799840Z Removing SSH command configuration
+2026-11-30T22:47:34.5803084Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:47:34.5843318Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:47:34.6070769Z Removing HTTP extra header
+2026-11-30T22:47:34.6073464Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:47:34.6113575Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:47:34.6331154Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:47:34.6333838Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:47:34.6368643Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T22:47:34.6369580Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T22:47:34.6370096Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T22:47:34.6370487Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T22:47:34.6377835Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T22:47:34.6413045Z /home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:34.6421441Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2c1a3b95\-4834\-48e0\-aab7\-af711f5642b0\.config
+2026-11-30T22:47:34.6462536Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T22:47:34.6498513Z /home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:34.6506023Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2c1a3b95\-4834\-48e0\-aab7\-af711f5642b0\.config
+2026-11-30T22:47:34.6544697Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T22:47:34.6579747Z /github/runner_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:34.6586030Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2c1a3b95\-4834\-48e0\-aab7\-af711f5642b0\.config
+2026-11-30T22:47:34.6631176Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T22:47:34.6664027Z /github/runner_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config
+2026-11-30T22:47:34.6672014Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2c1a3b95\-4834\-48e0\-aab7\-af711f5642b0\.config
+2026-11-30T22:47:34.6717269Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:47:34.6940012Z Removing credentials config '/home/runner/work/_temp/git-credentials-2c1a3b95-4834-48e0-aab7-af711f5642b0.config'
+2026-11-30T22:47:34.6948693Z ##[endgroup]
+2026-11-30T22:47:34.7134388Z ##[group]Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+2026-11-30T22:47:34.7135060Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt[0m
+2026-11-30T22:47:34.7135503Z [36;1mrustup default 1.95.0[0m
+2026-11-30T22:47:34.7135922Z [36;1mrustc --version[0m
+2026-11-30T22:47:34.7136449Z [36;1mcargo fmt --manifest-path qualification/renewal_exp235_terminal_20261130/Cargo.toml --all -- --config-path rustfmt.toml[0m
+2026-11-30T22:47:34.7137008Z [36;1mpython3 - <<'PYCODE'[0m
+2026-11-30T22:47:34.7137311Z [36;1mimport json,hashlib,pathlib,subprocess[0m
+2026-11-30T22:47:34.7137728Z [36;1mroot=pathlib.Path('qualification/renewal_exp235_terminal_20261130')[0m
+2026-11-30T22:47:34.7138109Z [36;1mrecords=[][0m
+2026-11-30T22:47:34.7138394Z [36;1mfor path in sorted((root/'src').glob('*.rs')):[0m
+2026-11-30T22:47:34.7138715Z [36;1m    raw=path.read_bytes()[0m
+2026-11-30T22:47:34.7139221Z [36;1m    record={'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'content':raw.decode()}[0m
+2026-11-30T22:47:34.7139702Z [36;1m    records.append(record)[0m
+2026-11-30T22:47:34.7140054Z [36;1m    print('FORMATTED_SOURCE '+json.dumps(record,sort_keys=True))[0m
+2026-11-30T22:47:34.7140976Z [36;1mprint('FORMAT_ONLY_RESULT '+json.dumps({'source_commit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'files':len(records),'controls_executed':0,'native_builds':0,'original_inputs_read':0,'model_calls':0},sort_keys=True))[0m
+2026-11-30T22:47:34.7141824Z [36;1mPYCODE[0m
+2026-11-30T22:47:34.7183275Z shell: /usr/bin/bash -e {0}
+2026-11-30T22:47:34.7183584Z ##[endgroup]
+2026-11-30T22:47:34.7659843Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:47:34.9500927Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:47:34.9501349Z info: downloading 4 components
+2026-11-30T22:47:42.9796163Z 
+2026-11-30T22:47:42.9865248Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:47:42.9866158Z 
+2026-11-30T22:47:42.9995124Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:47:43.0000790Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T22:47:43.0001154Z 
+2026-11-30T22:47:43.0063821Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:47:43.0064227Z 
+2026-11-30T22:47:43.0171841Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T22:47:43.0930001Z FORMATTED_SOURCE {"bytes": 4247, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Only the new complete-stage frame and refusal boundary; no old core tests.\nuse super::*;\n\nfn word(text: &str) -> u64 {\n\tassert_eq!(text.len(), 16);\n\tlet mut bytes = [0_u8; 8];\n\tfor (i, b) in bytes.iter_mut().enumerate() {\n\t\t*b = u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap();\n\t}\n\tu64::from_le_bytes(bytes)\n}\nfn reference() -> Vec<([u64; 4], [u64; WORDS_PER_ROW])> {\n\tinclude_str!(\"../PUBLIC_STAGES.tsv\")\n\t\t.lines()\n\t\t.map(|line| {\n\t\t\tlet fields: Vec<_> = line.split_whitespace().map(word).collect();\n\t\t\tassert_eq!(fields.len(), 4 + WORDS_PER_ROW);\n\t\t\t(\n\t\t\t\tfields[..4].try_into().unwrap(),\n\t\t\t\tfields[4..].try_into().unwrap(),\n\t\t\t)\n\t\t})\n\t\t.collect()\n}\nfn request(points: &[([u64; 4], [u64; WORDS_PER_ROW])]) -> Vec<u8> {\n\tlet mut bytes = INPUT_MAGIC.to_vec();\n\tbytes.extend_from_slice(&(points.len() as u32).to_le_bytes());\n\tfor (input, _) in points {\n\t\tfor w in input {\n\t\t\tbytes.extend_from_slice(&w.to_le_bytes());\n\t\t}\n\t}\n\tbytes\n}\n\n#[test]\nfn complete_public_stage_and_six_score_frame() {\n\tlet points = reference();\n\tassert_eq!(points.len(), 13);\n\tlet output = run_frame(&request(&points)).unwrap();\n\tassert_eq!(output.len(), 20 + 13 * WORDS_PER_ROW * 8);\n\tassert_eq!(&output[..8], OUTPUT_MAGIC);\n\tassert_eq!(u32::from_le_bytes(output[8..12].try_into().unwrap()), 13);\n\tfor field in [&output[12..16], &output[16..20]] {\n\t\tlet csr = u32::from_le_bytes(field.try_into().unwrap());\n\t\tassert_eq!(csr & CONTROL_MASK, 0);\n\t\tassert_eq!(csr & EXCEPTION_MASKS, EXCEPTION_MASKS);\n\t}\n\tfor (index, (bytes, (_, expected))) in output[20..]\n\t\t.chunks_exact(WORDS_PER_ROW * 8)\n\t\t.zip(&points)\n\t\t.enumerate()\n\t{\n\t\tlet actual: Vec<_> = bytes\n\t\t\t.chunks_exact(8)\n\t\t\t.map(|w| u64::from_le_bytes(w.try_into().unwrap()))\n\t\t\t.collect();\n\t\tassert_eq!(\n\t\t\tactual.as_slice(),\n\t\t\texpected.as_slice(),\n\t\t\t\"complete row {index}\"\n\t\t);\n\t\tassert_eq!(actual[13], 0, \"fixed STOP zero word\");\n\t}\n\tprintln!(\"TERMINAL_PUBLIC_ROWS 13 EXP_EVALUATIONS 13 RN_FMA 117 SIX_SCORE_WORDS 78\");\n}\n\n#[test]\nfn closed_frame_domain_and_numeric_refusals() {\n\tlet points = reference();\n\tlet original = request(&points);\n\tassert_eq!(run_frame(&[]), Err(Error::Frame));\n\tlet mut changed = original.clone();\n\tchanged.push(0);\n\tassert_eq!(run_frame(&changed), Err(Error::Frame));\n\tfor count in [0_u32, (MAX_ROWS + 1) as u32] {\n\t\tchanged = original.clone();\n\t\tchanged[8..12].copy_from_slice(&count.to_le_bytes());\n\t\tassert_eq!(run_frame(&changed), Err(Error::Frame));\n\t}\n\tchanged = original.clone();\n\tchanged[0] ^= 1;\n\tassert_eq!(run_frame(&changed), Err(Error::Frame));\n\t// A late invalid raw Q or belief word is rejected before the first row runs.\n\tfor column in [0, 3] {\n\t\tfor invalid in [\n\t\t\tf64::INFINITY.to_bits(),\n\t\t\tf64::NEG_INFINITY.to_bits(),\n\t\t\t0x7ff0_0000_0000_0001,\n\t\t] {\n\t\t\tchanged = original.clone();\n\t\t\tlet offset = 12 + 32 * (points.len() - 1) + 8 * column;\n\t\t\tchanged[offset..offset + 8].copy_from_slice(&invalid.to_le_bytes());\n\t\t\tassert_eq!(run_frame(&changed), Err(Error::InputDomain));\n\t\t}\n\t}\n\tlet saved = exp::observed_mxcsr().unwrap();\n\tstruct Restore(u32);\n\timpl Drop for Restore {\n\t\tfn drop(&mut self) {\n\t\t\tunsafe {\n\t\t\t\tstd::arch::asm!(\"ldmxcsr [{p}]\", p = in(reg) &self.0, options(nostack, preserves_flags));\n\t\t\t}\n\t\t}\n\t}\n\tlet restore = Restore(saved);\n\tlet changed_mode = saved | (1 << 13);\n\tunsafe {\n\t\tstd::arch::asm!(\"ldmxcsr [{p}]\", p = in(reg) &changed_mode, options(nostack, preserves_flags));\n\t}\n\tassert_eq!(run_frame(&original), Err(Error::NumericalMode));\n\tdrop(restore);\n\tassert_eq!(exp::observed_mxcsr().unwrap(), saved);\n\tprintln!(\"TERMINAL_REFUSALS 12 EXP_EVALUATIONS 0\");\n}\n", "path": "qualification/renewal_exp235_terminal_20261130/src/consumer_tests.rs", "sha256": "007eaa72ee6baec22bad022206ef5ea565c314d3d3664eddc01f5bcb672987d1"}
+2026-11-30T22:47:43.0970612Z FORMATTED_SOURCE {"bytes": 5496, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Retained raw4 to exp and six-score words in one conditional numerical mode.\n//! This arithmetic-only type authenticates neither a model source nor an owner.\nuse hepta_renewal_numpy_exp_compat as exp;\n\npub const MAX_ROWS: usize = 4096;\npub const INPUT_MAGIC: &[u8; 8] = b\"RXF235I1\";\npub const OUTPUT_MAGIC: &[u8; 8] = b\"RXF235O1\";\npub const INPUT_MAX_BYTES: usize = 12 + 32 * MAX_ROWS;\npub const WORDS_PER_ROW: usize = 19;\npub const OUTPUT_MAX_BYTES: usize = 20 + 8 * WORDS_PER_ROW * MAX_ROWS;\nconst CONTROL_MASK: u32 = (3 << 13) | (1 << 15) | (1 << 6);\nconst EXCEPTION_MASKS: u32 = 0x1f80;\nconst EXPONENT_MASK: u64 = 0x7ff0_0000_0000_0000;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum Error {\n\tFrame,\n\tInputDomain,\n\tNumericalMode,\n\tArithmeticInvariant,\n\tCore(exp::Error),\n}\nimpl std::fmt::Display for Error {\n\tfn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n\t\twrite!(f, \"retained raw4 arithmetic refused: {self:?}\")\n\t}\n}\nimpl std::error::Error for Error {}\nimpl From<exp::Error> for Error {\n\tfn from(value: exp::Error) -> Self {\n\t\tSelf::Core(value)\n\t}\n}\n\n/// Four retained finite words, not a model, graph, readout or authority grant.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct RawRow([u64; 4]);\nimpl RawRow {\n\tpub fn from_words(words: [u64; 4]) -> Result<Self, Error> {\n\t\tif words.iter().any(|w| w & EXPONENT_MASK == EXPONENT_MASK) {\n\t\t\treturn Err(Error::InputDomain);\n\t\t}\n\t\tOk(Self(words))\n\t}\n\tpub fn words(&self) -> &[u64; 4] {\n\t\t&self.0\n\t}\n}\n\n/// raw4, clip, neg, exp, denom, belief, call-product, call, put-product, put,\n/// followed by the complete six-score vector. All fields are exact F64 words.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct RowTrace {\n\twords: [u64; WORDS_PER_ROW],\n}\nimpl RowTrace {\n\tpub fn words(&self) -> &[u64; WORDS_PER_ROW] {\n\t\t&self.words\n\t}\n}\n\nfn mode() -> Result<u32, Error> {\n\tlet value = exp::observed_mxcsr()?;\n\tif value & CONTROL_MASK != 0 || value & EXCEPTION_MASKS != EXCEPTION_MASKS {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tOk(value)\n}\n\npub fn trace(row: RawRow) -> Result<RowTrace, Error> {\n\tlet before = mode()?;\n\tlet raw = f64::from_bits(row.0[3]);\n\tlet clipped = raw.clamp(-700.0, 700.0);\n\tlet negative = -clipped;\n\tlet input = exp::BoundedInput::from_word(negative.to_bits())?;\n\tlet exponential = f64::from_bits(exp::evaluate(input)?.output_word());\n\tlet denominator = 1.0 + exponential;\n\tlet belief = 1.0 / denominator;\n\t// Preserve the two separately specified products and subtraction order.\n\t// No fused rewrite or reciprocal approximation is part of this contract.\n\tlet call_product = 2.0 * belief;\n\tlet call = 1.0 - call_product;\n\tlet put_product = 2.0 * belief;\n\tlet put = put_product - 1.0;\n\tlet words = [\n\t\trow.0[0],\n\t\trow.0[1],\n\t\trow.0[2],\n\t\trow.0[3],\n\t\tclipped.to_bits(),\n\t\tnegative.to_bits(),\n\t\texponential.to_bits(),\n\t\tdenominator.to_bits(),\n\t\tbelief.to_bits(),\n\t\tcall_product.to_bits(),\n\t\tcall.to_bits(),\n\t\tput_product.to_bits(),\n\t\tput.to_bits(),\n\t\t0_f64.to_bits(),\n\t\trow.0[0],\n\t\trow.0[1],\n\t\trow.0[2],\n\t\tcall.to_bits(),\n\t\tput.to_bits(),\n\t];\n\tif words.iter().any(|w| w & EXPONENT_MASK == EXPONENT_MASK) {\n\t\treturn Err(Error::ArithmeticInvariant);\n\t}\n\tlet after = mode()?;\n\tif before & CONTROL_MASK != after & CONTROL_MASK {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tOk(RowTrace { words })\n}\n\n/// Admission covers the complete frame before any exp or terminal arithmetic.\npub fn run_frame(frame: &[u8]) -> Result<Vec<u8>, Error> {\n\tif frame.len() < 12 || frame.len() > INPUT_MAX_BYTES || &frame[..8] != INPUT_MAGIC {\n\t\treturn Err(Error::Frame);\n\t}\n\tlet count = u32::from_le_bytes(frame[8..12].try_into().map_err(|_| Error::Frame)?) as usize;\n\tif !(1..=MAX_ROWS).contains(&count) || frame.len() != 12 + 32 * count {\n\t\treturn Err(Error::Frame);\n\t}\n\tlet mut rows = Vec::with_capacity(count);\n\tfor chunk in frame[12..].chunks_exact(32) {\n\t\tlet mut words = [0_u64; 4];\n\t\tfor (target, source) in words.iter_mut().zip(chunk.chunks_exact(8)) {\n\t\t\t*target = u64::from_le_bytes(source.try_into().map_err(|_| Error::Frame)?);\n\t\t}\n\t\trows.push(RawRow::from_words(words)?);\n\t}\n\tlet before = mode()?;\n\tlet mut results = Vec::with_capacity(count);\n\tfor row in rows {\n\t\tresults.push(trace(row)?);\n\t}\n\tlet after = mode()?;\n\tif before & CONTROL_MASK != after & CONTROL_MASK {\n\t\treturn Err(Error::NumericalMode);\n\t}\n\tlet mut output = Vec::with_capacity(20 + 8 * WORDS_PER_ROW * count);\n\toutput.extend_from_slice(OUTPUT_MAGIC);\n\toutput.extend_from_slice(&(count as u32).to_le_bytes());\n\toutput.extend_from_slice(&before.to_le_bytes());\n\toutput.extend_from_slice(&after.to_le_bytes());\n\tfor row in results {\n\t\tfor word in row.words {\n\t\t\toutput.extend_from_slice(&word.to_le_bytes());\n\t\t}\n\t}\n\tif output.len() > OUTPUT_MAX_BYTES {\n\t\treturn Err(Error::Frame);\n\t}\n\tOk(output)\n}\n\n#[cfg(test)]\n#[path = \"consumer_tests.rs\"]\nmod tests;\n", "path": "qualification/renewal_exp235_terminal_20261130/src/lib.rs", "sha256": "40f4828eab0c04c20ebade7b3e3a5ce4b0985603ae9eae74e47680afc50140d9"}
+2026-11-30T22:47:43.0993893Z FORMATTED_SOURCE {"bytes": 1114, "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! One bounded retained-raw4 frame; no model or graph execution.\nuse hepta_renewal_exp235_terminal::{run_frame, INPUT_MAX_BYTES};\nuse std::io::{Read, Write};\n\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n\tlet mut bytes = Vec::new();\n\tstd::io::stdin()\n\t\t.take((INPUT_MAX_BYTES + 1) as u64)\n\t\t.read_to_end(&mut bytes)?;\n\tlet output = run_frame(&bytes)?;\n\tstd::io::stdout().write_all(&output)?;\n\tstd::io::stdout().flush()?;\n\tOk(())\n}\n", "path": "qualification/renewal_exp235_terminal_20261130/src/main.rs", "sha256": "7f870d22ea4876127331f7f00906435d6c5cc1b4c77ead3833655b39c577e5db"}
+2026-11-30T22:47:43.0998051Z FORMAT_ONLY_RESULT {"controls_executed": 0, "files": 3, "model_calls": 0, "native_builds": 0, "original_inputs_read": 0, "source_commit": "456bc643270c219428a868f1c2743d80b6bccfc4"}
+2026-11-30T22:47:43.1171763Z Post job cleanup.
+2026-11-30T22:47:43.1906473Z [command]/usr/bin/git version
+2026-11-30T22:47:43.1974901Z git version 2.56.1
+2026-11-30T22:47:43.2005055Z Temporarily overriding HOME='/home/runner/work/_temp/4b2487f9-55b9-460b-9676-3d3bac319a5a' before making global git config changes
+2026-11-30T22:47:43.2006219Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T22:47:43.2007966Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T22:47:43.2040937Z Removing SSH command configuration
+2026-11-30T22:47:43.2047265Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T22:47:43.2085168Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T22:47:43.2335986Z Removing HTTP extra header
+2026-11-30T22:47:43.2337676Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T22:47:43.2383422Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T22:47:43.2630206Z Removing includeIf entries pointing to credentials config files
+2026-11-30T22:47:43.2637380Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T22:47:43.2680767Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T22:47:43.3078189Z Cleaning up orphan processes
