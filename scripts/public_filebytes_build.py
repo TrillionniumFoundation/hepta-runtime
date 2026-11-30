@@ -12,6 +12,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
+import shutil
 import stat
 import subprocess
 import sys
@@ -193,6 +195,56 @@ def reproduce_sources(root,hepta,folder):
             'combined source author did not reproduce every installed product')
     return {'path':str(output/'REPRODUCTION.json'),**pin(raw),'process':receipt}
 
+def canonical_linker_environment(folder):
+    """Make the qualified GNU hash default explicit without editing old sources.
+
+    The retained health actor is compared against every original ELF byte.
+    Ubuntu's host linker defaults to both hash tables, whereas that artifact
+    was authored with the GNU table alone. Keep all original linker arguments
+    and deadlines, and supply the original default through the build environment.
+    """
+    selected=shutil.which('ld')
+    require(selected is not None,'original GNU linker is unavailable')
+    linker=Path(selected).resolve(strict=True)
+    require(linker.is_file() and os.access(linker,os.X_OK),'original linker is not executable')
+    before=linker.stat();linker_raw=linker.read_bytes();after=linker.stat()
+    fields=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+    require(all(getattr(before,key)==getattr(after,key) for key in fields)
+            and len(linker_raw)==after.st_size,'original linker changed during capture')
+    version=subprocess.run([str(linker),'--version'],stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+    require(version.returncode==0 and not version.stderr and version.stdout.startswith(b'GNU ld '),
+            'retained I/O requires the original GNU linker')
+    directory=Path(folder)/'retained-current-tools';directory.mkdir(mode=0o700,exist_ok=False)
+    launcher=directory/'ld'
+    raw=('#!/bin/sh\nexec '+shlex.quote(str(linker))+' --hash-style=gnu "$@"\n').encode()
+    with launcher.open('xb') as stream:stream.write(raw)
+    launcher.chmod(0o700)
+    environment=dict(os.environ)
+    environment['PATH']=str(directory)+os.pathsep+environment.get('PATH',os.defpath)
+    receipt={'schema':'hepta.runtime.retained-io.canonical-linker.v1',
+             'linker':{'path':str(linker),**pin(linker_raw)},
+             'linker_identity':{key:getattr(after,key) for key in fields},
+             'version':version.stdout.decode('utf-8'),
+             'launcher':{'path':str(launcher),**pin(raw),'source':raw.decode('utf-8')},
+             'explicit_original_default':['--hash-style=gnu'],
+             'original_arguments_preserved':True,'original_sources_edited':False,
+             'fixed_original_elf_comparison_unchanged':True,'original_deadlines_unchanged':True}
+    with (Path(folder)/'retained-current-linker.json').open('xb') as stream:stream.write(encoded(receipt))
+    return environment,receipt
+
+def recheck_canonical_linker(folder,receipt):
+    linker=Path(receipt['linker']['path']);info=linker.stat()
+    actual={'linker':{'path':str(linker),**pin(linker.read_bytes())},
+            'linker_identity':{key:getattr(info,key) for key in receipt['linker_identity']},
+            'launcher':pin(Path(receipt['launcher']['path']).read_bytes())}
+    unchanged=(actual['linker']==receipt['linker']
+               and actual['linker_identity']==receipt['linker_identity']
+               and actual['launcher']=={key:receipt['launcher'][key] for key in ('bytes','sha256')})
+    with (Path(folder)/'retained-current-linker-after.json').open('xb') as stream:
+        stream.write(encoded({'unchanged':unchanged,**actual}))
+    require(unchanged,'original linker or canonical-default launcher changed during I/O build')
+
 IO_SCRIPT = r'''
 import hashlib,json,sys
 from pathlib import Path
@@ -224,14 +276,17 @@ def build_images(root,build,folder):
     compiler={'identity':build.identity,'compiler_sha256':build.compiler_sha256}
     with (folder/'retained-current-io-compiler.json').open('xb') as stream:stream.write(encoded(compiler))
     command=[sys.executable,'-I','-B','-c',IO_SCRIPT,str(view),str(build.hepta),str(build.root),str(folder)]
+    environment,linker_receipt=canonical_linker_environment(folder)
     started=time.monotonic()
     with (folder/'retained-current-io.stdout').open('xb') as stdout,(folder/'retained-current-io.stderr').open('xb') as stderr:
-        process=subprocess.run(command,cwd=view,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,check=False)
+        process=subprocess.run(command,cwd=view,env=environment,stdin=subprocess.DEVNULL,
+                               stdout=stdout,stderr=stderr,check=False)
     receipt={'command':command,'returncode':process.returncode,'seconds':time.monotonic()-started,
              'stdout':pin((folder/'retained-current-io.stdout').read_bytes()),
              'stderr':pin((folder/'retained-current-io.stderr').read_bytes()),
              'new_aggregate_timeout':False,'original_native_limits_unchanged':True}
     with (folder/'retained-current-io.process.json').open('xb') as stream:stream.write(encoded(receipt))
+    recheck_canonical_linker(folder,linker_receipt)
     require(process.returncode==0 and receipt['stderr']['bytes']==0,'complete original I/O build failed; full streams retained')
     result_raw=(folder/'retained-current-io-result.json').read_bytes();result=json.loads(result_raw)
     require(result['compiler_identity']==build.identity and result['compiler_sha256']==build.compiler_sha256
@@ -249,6 +304,7 @@ def build_images(root,build,folder):
         read_source(folder,path.relative_to(folder).as_posix());images[name]=path
     report={**result['report'],'combined_source_inverse':{**inverse,
             'original_source_check':original_before,'original_io_process':receipt,
+            'canonical_original_linker':linker_receipt,
             'result':{'path':str(folder/'retained-current-io-result.json'),**pin(result_raw)},
             'complete_source_before_after_equal':True,'combined_graph_qualified':False}}
     with (folder/'RETAINED_CURRENT_IO.json').open('xb') as stream:stream.write(encoded(report))
