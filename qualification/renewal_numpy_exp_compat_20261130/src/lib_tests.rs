@@ -24,7 +24,10 @@ fn bounded_exp_and_outer_sigmoid_have_distinct_input_contracts() {
 	assert!(evaluate_logit(f64::INFINITY).is_err());
 	let positive = evaluate_logit(f64::MAX).unwrap();
 	assert_eq!(positive.clipped_exp_argument, (-700.0_f64).to_bits());
-	assert_eq!(evaluate_clipped(0.0).unwrap().value.to_bits(), 1.0_f64.to_bits());
+	assert_eq!(
+		evaluate_clipped(0.0).unwrap().value.to_bits(),
+		1.0_f64.to_bits()
+	);
 }
 
 #[test]
