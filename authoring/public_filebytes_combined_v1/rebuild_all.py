@@ -85,11 +85,15 @@ def main():
     compare(build_output,['scripts/public_nine_build.py','scripts/hia_native_runtime_mcp_build.py'])
     mechanical=output/'mechanical'
     run('mechanical',root/'authoring/runtime_filebytes_mechanical_v1/author.py',
-        '--current-source',views['current'],'--filebytes-source',views['filebytes'],'--source',root,'--output',mechanical)
+        '--current-source',views['current'],'--filebytes-source',views['filebytes'],'--output',mechanical)
     mechanical_names=[p.relative_to(mechanical).as_posix() for p in sorted((mechanical/'scripts').iterdir()) if p.suffix=='.S']
     if len(mechanical_names)!=12:raise ValueError('complete mechanical product extent differs')
-    compare(mechanical,mechanical_names)
-    if len(products)!=26:raise ValueError('combined authored product extent differs')
+    fallback=output/'read-fallback'
+    run('read-fallback',root/'authoring/runtime_read_fallback_v1/author.py',
+        '--mechanical',mechanical,'--source',root,'--output',fallback)
+    compare(mechanical,[name for name in mechanical_names if name!='scripts/runtime_mcp_task_ssh.S'])
+    compare(fallback,['scripts/runtime_mcp_task_ssh.S','authoring/public_filebytes_combined_v1/rebuild_all.py'])
+    if len(products)!=27:raise ValueError('combined authored product extent differs')
     for domain,view in views.items():boundary.original_source_check(view,profile['domains'][domain])
     after=snapshot()
     if before!=after:raise ValueError('source changed during combined author reproduction')

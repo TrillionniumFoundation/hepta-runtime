@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import stat
+import types
 
 HERE = Path(__file__).resolve().parent
 WORKFLOW = '.github/workflows/hia-runtime-combined259.yml'
@@ -156,12 +157,26 @@ def main():
     names, catalog_raw, binding_raw, binding = authority(source)
     template, unused = read(source, TEMPLATE)
     generated, selected = render(template, names)
+    health_author_name = 'authoring/runtime_combined259_health_v1/author.py'
+    health_raw, health_mode = read(source, health_author_name)
+    require(pin(health_raw) == binding['sources'][health_author_name]
+            and health_mode == binding['configured_filebytes_composition']['source_modes'][health_author_name],
+            'complete health author source identity differs')
+    health_author = types.ModuleType('combined259_health_job_author_v1')
+    health_author.__file__ = str(source / health_author_name)
+    exec(compile(health_raw, health_author.__file__, 'exec'), health_author.__dict__)
+    health_products, health_observation = health_author.produce(source, compare=True)
+    health_job = health_products['authoring/runtime_combined259_health_v1/health_job.yml']
+    prior_workflow = generated
+    generated += health_job
+    require(generated[:-len(health_job)] == prior_workflow, 'complete prior workflow changed')
     report = dict(schema='hepta.runtime.combined259.complete-checkout-author.v1', status='PASS',
                   source_catalog=pin(catalog_raw), source_binding=pin(binding_raw), selected_paths=selected,
                   bound_source_count=len(names), selected_count=len(selected), workflow=pin(generated),
                   original_workflow=pin(template), complete_original_workflow_inverse=True,
                   business_jobs_changed=False, observer_checkout_changed=False, compiler_checkout_changed=False,
-                  original_deadlines_changed=False, native_executed=False)
+                  original_deadlines_changed=False, native_executed=False,
+                  health_observation_jobs_added=2, health_source_reproduction=health_observation)
     if args.check_installed:
         require(read(source, WORKFLOW)[0] == generated, 'installed exact checkout workflow differs')
         modes = binding['configured_filebytes_composition']['source_modes']

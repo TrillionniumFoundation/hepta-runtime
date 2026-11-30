@@ -131,7 +131,7 @@ pump_ssh_restore:
     cmp qword ptr [rbp+PN_SSH_PRESENT],1
     jne public_span_fail
     cmp qword ptr [rbp+PN_SSH_ACTIVE],1
-    jne public_span_fail
+    ja public_span_fail
     cmp qword ptr [r15+504],0
     jne public_span_fail
     mov rax,[r15+RG_WORK_HIGH]
@@ -140,12 +140,36 @@ pump_ssh_restore:
     and rax,rcx
     jnz public_span_fail
     mov rax,[rbp+PN_SSH_CONTEXT]
+    cmp qword ptr [rbp+PN_SSH_ACTIVE],1
+    je pssh_restore_active_context
+    /* Selection can finish before the retained read owns its WAIT. The
+     * same request still owns its settled selector/parameter mappings. */
+    test rax,rax
+    jnz public_span_fail
+    cmp qword ptr [rbp+PN_R_ACTIVE],1
+    jne public_span_fail
+    mov rax,[rbp+PN_X_ACTIVE]
+    or rax,[rbp+PN_P_ACTIVE]
+    or rax,[rbp+PN_H_ACTIVE]
+    jnz public_span_fail
+    mov rax,[rbp+PN_SSH_WORKMAP]
+    cmp rax,[rbp+PN_SSH_OUTMAP]
+    jne public_span_fail
+    movabs rdx,0xc00000000 /* selector98 plus file_info parameters99 */
+    cmp rax,rdx
+    je pssh_restore_rows
+    movabs rdx,0x1400000000 /* selector98 plus binary_read parameters100 */
+    cmp rax,rdx
+    jne public_span_fail
+    jmp pssh_restore_rows
+pssh_restore_active_context:
     test rax,rax
     jz public_span_fail
     mov rdx,[r15+400]
     mov rdx,[rdx+224]
     cmp [rax+8],rdx
     jne public_span_fail
+pssh_restore_rows:
     mov r13,[r15+8]
     add r13,98*64
     lea r14,[r15+512+98*64]
@@ -174,6 +198,12 @@ pssh_restore_slot:
     mov rax,rbx
     shl rax,6
     lea rsi,[rbp+rax+PN_SSH_CONTINUATIONS]
+    cmp qword ptr [rbp+PN_SSH_ACTIVE],0
+    jne pssh_restore_copy_continuation
+    mov rax,[rsi]
+    or rax,[rsi+8]
+    jnz public_span_fail
+pssh_restore_copy_continuation:
     mov rdi,r14
     mov ecx,8
     rep movsq
