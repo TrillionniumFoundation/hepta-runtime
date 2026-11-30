@@ -39,7 +39,12 @@ fn typed_same_source_attainment_and_incomplete_or_foreign_evidence_refusals() {
 	let graph = generate_until(&params, deadline).unwrap();
 	let exact = evaluate_until(&graph, deadline).unwrap();
 	let mut derive_work = Work::new(deadline);
-	let cell = derive(&[(&graph, &exact)], params.checkpoint_json.as_bytes(), &mut derive_work).unwrap();
+	let cell = derive(
+		&[(&graph, &exact)],
+		params.checkpoint_json.as_bytes(),
+		&mut derive_work,
+	)
+	.unwrap();
 	assert!(cell.supports[0].len() > 1);
 	assert_eq!(exact.nodes()[0].canonical_optimal_action, 1);
 	assert!(exact.nodes()[0].optimal_action_mask.count_ones() > 1);
@@ -49,17 +54,36 @@ fn typed_same_source_attainment_and_incomplete_or_foreign_evidence_refusals() {
 	let result = certify_initial_attainment(&cell, &stored, &mut certificate_work).unwrap();
 	let identity = serde_json::to_value(result.identity()).unwrap();
 	assert_eq!(identity["attains_bound_fixed_b_initial_upper"], true);
-	assert_eq!(identity["attained_initial_value"], serde_json::to_value(&exact.nodes()[0].upper_value).unwrap());
-	assert_eq!(identity["parent_initial_value"], identity["attained_initial_value"]);
+	assert_eq!(
+		identity["attained_initial_value"],
+		serde_json::to_value(&exact.nodes()[0].upper_value).unwrap()
+	);
+	assert_eq!(
+		identity["parent_initial_value"],
+		identity["attained_initial_value"]
+	);
 	assert_eq!(identity["canonical_support_nodes"], cell.supports[0].len());
-	assert_eq!(identity["complete_positive_edges_checked"], graph.work().positive_edges);
-	for flag in ["all_states_optimality_proved", "original_numpy_parity_authenticated",
-		"external_source_owner_authenticated", "global_q147_minimum_edit_proved",
-		"global_ndu_optimum_proved", "model_write_authority_granted", "production_adoption_eligible"] {
+	assert_eq!(
+		identity["complete_positive_edges_checked"],
+		graph.work().positive_edges
+	);
+	for flag in [
+		"all_states_optimality_proved",
+		"original_numpy_parity_authenticated",
+		"external_source_owner_authenticated",
+		"global_q147_minimum_edit_proved",
+		"global_ndu_optimum_proved",
+		"model_write_authority_granted",
+		"production_adoption_eligible",
+	] {
 		assert_eq!(identity[flag], false);
 	}
-	for counter in ["exact_operations_attempted", "candidate_q_readout_contexts_attempted",
-		"candidate_f64_products_attempted", "candidate_f64_additions_attempted"] {
+	for counter in [
+		"exact_operations_attempted",
+		"candidate_q_readout_contexts_attempted",
+		"candidate_f64_products_attempted",
+		"candidate_f64_additions_attempted",
+	] {
 		assert_eq!(certificate_work.count(counter), 0);
 	}
 	assert_eq!(certificate_work.count("initial_attainment_completed"), 1);
@@ -74,8 +98,12 @@ fn typed_same_source_attainment_and_incomplete_or_foreign_evidence_refusals() {
 	let foreign_graph = generate_until(&foreign_params, deadline).unwrap();
 	let foreign_exact = evaluate_until(&foreign_graph, deadline).unwrap();
 	let mut foreign_derive = Work::new(deadline);
-	let foreign_cell = derive(&[(&foreign_graph, &foreign_exact)],
-		foreign_params.checkpoint_json.as_bytes(), &mut foreign_derive).unwrap();
+	let foreign_cell = derive(
+		&[(&foreign_graph, &foreign_exact)],
+		foreign_params.checkpoint_json.as_bytes(),
+		&mut foreign_derive,
+	)
+	.unwrap();
 	let mut failed = Work::new(deadline);
 	assert!(certify_initial_attainment(&foreign_cell, &stored, &mut failed).is_err());
 	assert_eq!(failed.count("initial_attainment_completed"), 0);
@@ -101,11 +129,20 @@ fn typed_same_source_attainment_and_incomplete_or_foreign_evidence_refusals() {
 	failures.push(json!({"case":"deadline-before-admission", "work":failed}));
 	let mut failed = Work::new(deadline);
 	let total = certificate_work.count("canonical_stream_bytes_attempted") as usize;
-	failed.lower_caps(Caps { canonical_stream_bytes: total - 1, ..Caps::default() }).unwrap();
+	failed
+		.lower_caps(Caps {
+			canonical_stream_bytes: total - 1,
+			..Caps::default()
+		})
+		.unwrap();
 	assert!(certify_initial_attainment(&cell, &stored, &mut failed).is_err());
-	assert_eq!(failed.count("attainment_nodes_checked"), graph.nodes().len() as u64);
+	assert_eq!(
+		failed.count("attainment_nodes_checked"),
+		graph.nodes().len() as u64
+	);
 	assert_eq!(failed.count("initial_attainment_completed"), 0);
-	failures.push(json!({"case":"final-receipt-byte-budget-no-partial-certificate", "work":failed}));
+	failures
+		.push(json!({"case":"final-receipt-byte-budget-no-partial-certificate", "work":failed}));
 
 	let record = json!({
 		"schema":"hepta.public-initial-attainment-controls.v1",
@@ -125,16 +162,24 @@ fn typed_same_source_attainment_and_incomplete_or_foreign_evidence_refusals() {
 	let raw = serde_json::to_vec_pretty(&record).unwrap();
 	assert!(raw.len() <= 64 * 1024);
 	if let Ok(path) = std::env::var("ATTAINMENT_CONTROL_OUT") {
-		let mut file = OpenOptions::new().create_new(true).write(true).open(path).unwrap();
+		let mut file = OpenOptions::new()
+			.create_new(true)
+			.write(true)
+			.open(path)
+			.unwrap();
 		file.write_all(&raw).unwrap();
 		file.sync_all().unwrap();
 	}
-	println!("ATTAINMENT_PUBLIC_CONTROL {}", serde_json::to_string(&json!({
-		"bytes":raw.len(),"sha256":sha(&raw),"fixture_graphs":2,
-		"fixture_hidden_contexts":graph.work().hidden_forwards+foreign_graph.work().hidden_forwards,
-		"fixture_original_head_contexts":graph.work().head_forwards+foreign_graph.work().head_forwards,
-		"fixture_stored_q_readout_contexts":cell.supports[0].len(),
-		"certificate_forwards_or_value_DPs":0,"original_checkpoint_calls":0,
-		"all_controls_passed":true,"production_adoption":false
-	})).unwrap());
+	println!(
+		"ATTAINMENT_PUBLIC_CONTROL {}",
+		serde_json::to_string(&json!({
+			"bytes":raw.len(),"sha256":sha(&raw),"fixture_graphs":2,
+			"fixture_hidden_contexts":graph.work().hidden_forwards+foreign_graph.work().hidden_forwards,
+			"fixture_original_head_contexts":graph.work().head_forwards+foreign_graph.work().head_forwards,
+			"fixture_stored_q_readout_contexts":cell.supports[0].len(),
+			"certificate_forwards_or_value_DPs":0,"original_checkpoint_calls":0,
+			"all_controls_passed":true,"production_adoption":false
+		}))
+		.unwrap()
+	);
 }

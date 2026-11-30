@@ -23,7 +23,9 @@ use std::cmp::Ordering;
 
 #[path = "attainment.rs"]
 mod attainment;
-pub use attainment::{certify_initial_attainment, InitialAttainmentEvidence, InitialAttainmentIdentity};
+pub use attainment::{
+	certify_initial_attainment, InitialAttainmentEvidence, InitialAttainmentIdentity,
+};
 
 pub const STORED_PROFILE: &str = "hepta.renewal.stored-fixed-b-cell-feasible.v1";
 
