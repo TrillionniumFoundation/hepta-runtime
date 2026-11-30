@@ -32,7 +32,10 @@ pub(super) struct Materialized {
 }
 
 pub(super) fn decode(gzip: &[u8]) -> Result<Vec<u8>> {
-	ensure!(gzip.len() <= byte_core::MAX_COMPRESSED, "compressed original cap");
+	ensure!(
+		gzip.len() <= byte_core::MAX_COMPRESSED,
+		"compressed original cap"
+	);
 	let mut stream = GzDecoder::new(gzip);
 	let mut decoded = Vec::new();
 	stream.by_ref().take(1_048_577).read_to_end(&mut decoded)?;
@@ -46,14 +49,20 @@ pub(super) fn decode(gzip: &[u8]) -> Result<Vec<u8>> {
 pub(super) fn word(value: &Value) -> Result<[u8; 8]> {
 	let text = value.as_str().context("exact parameter LE hex string")?;
 	ensure!(
-		text.len() == 16 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+		text.len() == 16
+			&& text
+				.bytes()
+				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
 		"fixed lowercase eight-byte parameter"
 	);
 	let mut bytes = [0_u8; 8];
 	for (i, byte) in bytes.iter_mut().enumerate() {
 		*byte = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16)?;
 	}
-	ensure!(f64::from_le_bytes(bytes).is_finite(), "finite selected parameter word");
+	ensure!(
+		f64::from_le_bytes(bytes).is_finite(),
+		"finite selected parameter word"
+	);
 	Ok(bytes)
 }
 
@@ -72,19 +81,39 @@ pub(super) fn materialize(
 			&& certificate["all_world_non_degradation"] == true,
 		"raw decoded checkpoint JSON or conditional replay differs"
 	);
-	for name in ["program_sha256", "method_sha256", "original_head_sha256", "candidate_head_sha256"] {
-		let value = certificate[name].as_str().context("complete internal plan commitment")?;
+	for name in [
+		"program_sha256",
+		"method_sha256",
+		"original_head_sha256",
+		"candidate_head_sha256",
+	] {
+		let value = certificate[name]
+			.as_str()
+			.context("complete internal plan commitment")?;
 		ensure!(
-			value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+			value.len() == 64
+				&& value
+					.bytes()
+					.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
 			"complete lowercase internal commitment"
 		);
 	}
 	work.phase("exact_original_head_read")?;
-	ensure!(original_json.len() <= 1_048_576, "original decoded JSON cap");
+	ensure!(
+		original_json.len() <= 1_048_576,
+		"original decoded JSON cap"
+	);
 	let model: Value = serde_json::from_slice(original_json)?;
-	let rows = model["network"]["w2"].as_array().context("known four head rows")?;
-	let biases = model["network"]["b2"].as_array().context("known four head biases")?;
-	ensure!(rows.len() == 4 && biases.len() == 4, "fixed original head dimensions");
+	let rows = model["network"]["w2"]
+		.as_array()
+		.context("known four head rows")?;
+	let biases = model["network"]["b2"]
+		.as_array()
+		.context("known four head biases")?;
+	ensure!(
+		rows.len() == 4 && biases.len() == 4,
+		"fixed original head dimensions"
+	);
 	let mut head = Vec::with_capacity(196 * 8);
 	for (row, bias) in rows.iter().zip(biases) {
 		let row = row.as_array().context("known head row")?;
@@ -96,7 +125,10 @@ pub(super) fn materialize(
 		}
 	}
 	let original_head_sha256 = digest(&head);
-	ensure!(certificate["original_head_sha256"] == original_head_sha256, "complete original 196-word head differs");
+	ensure!(
+		certificate["original_head_sha256"] == original_head_sha256,
+		"complete original 196-word head differs"
+	);
 	let row = match certificate["coordinate"].as_str() {
 		Some("network.b2[0]") => 0,
 		Some("network.b2[1]") => 1,
@@ -106,7 +138,10 @@ pub(super) fn materialize(
 	let position = (row * 49 + 48) * 8;
 	let before = word(&certificate["original_bias_f64_le_hex"])?;
 	let after = word(&certificate["selected_bias_f64_le_hex"])?;
-	ensure!(head[position..position + 8] == before, "original parameter word differs");
+	ensure!(
+		head[position..position + 8] == before,
+		"original parameter word differs"
+	);
 	let changed = usize::from(before != after);
 	ensure!(
 		certificate["candidate_head_words_changed"] == changed
@@ -116,7 +151,10 @@ pub(super) fn materialize(
 	work.phase("one_parameter_exact_byte_materialization")?;
 	head[position..position + 8].copy_from_slice(&after);
 	let candidate_head_sha256 = digest(&head);
-	ensure!(certificate["candidate_head_sha256"] == candidate_head_sha256, "complete candidate196 commitment differs");
+	ensure!(
+		certificate["candidate_head_sha256"] == candidate_head_sha256,
+		"complete candidate196 commitment differs"
+	);
 	Ok(Materialized {
 		q147: head[..byte_core::Q_BYTES].to_vec(),
 		original_head_sha256,

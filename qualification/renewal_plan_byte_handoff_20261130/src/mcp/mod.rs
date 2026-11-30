@@ -27,7 +27,10 @@ mod byte_core;
 mod words;
 
 fn digest(raw: &[u8]) -> String {
-	Sha256::digest(raw).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(raw)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 
 /// Observations survive a failed call. Limits are cooperative and never a cleanup guarantee.
@@ -58,7 +61,10 @@ impl Work {
 	fn phase(&mut self, name: &'static str) -> Result<()> {
 		ensure!(Instant::now() < self.deadline, "plan-byte handoff deadline");
 		let sum: u64 = self.attempted_phases.values().sum();
-		ensure!(sum < 32, "plan-byte handoff phase cap; no partial candidate");
+		ensure!(
+			sum < 32,
+			"plan-byte handoff phase cap; no partial candidate"
+		);
 		*self.attempted_phases.entry(name).or_default() += 1;
 		Ok(())
 	}
@@ -159,8 +165,15 @@ pub fn prepare_verified(
 		"materializer_source_sha256":digest(include_bytes!("words.rs")),
 		"source_hash_scope":"adapter and materializer; byte-core and upstream plan identities separate; not full compiler or ELF closure"
 	});
-	ensure!(serde_json::to_vec(&receipt)?.len() <= 65_536, "final handoff receipt cap");
-	Ok(UnownedVerifiedCandidate { bytes, q147: words.q147, receipt })
+	ensure!(
+		serde_json::to_vec(&receipt)?.len() <= 65_536,
+		"final handoff receipt cap"
+	);
+	Ok(UnownedVerifiedCandidate {
+		bytes,
+		q147: words.q147,
+		receipt,
+	})
 }
 
 #[cfg(test)]

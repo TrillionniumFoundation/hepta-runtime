@@ -1,0 +1,503 @@
+﻿2026-11-30T04:26:20.1761153Z Current runner version: '2.338.2'
+2026-11-30T04:26:20.1782014Z ##[group]Runner Image Provisioner
+2026-11-30T04:26:20.1782827Z Hosted Compute Agent
+2026-11-30T04:26:20.1783281Z Version: 20261111.635
+2026-11-30T04:26:20.1783812Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T04:26:20.1784403Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T04:26:20.1785001Z Worker ID: {1bcb7b4d-e251-48fb-927a-5f7b62566c50}
+2026-11-30T04:26:20.1785593Z Region: centralus
+2026-11-30T04:26:20.1786018Z Cloud: Azure
+2026-11-30T04:26:20.1786813Z ##[endgroup]
+2026-11-30T04:26:20.1788348Z ##[group]Operating System
+2026-11-30T04:26:20.1788867Z Ubuntu
+2026-11-30T04:26:20.1789294Z 24.04.5
+2026-11-30T04:26:20.1789691Z LTS
+2026-11-30T04:26:20.1790090Z ##[endgroup]
+2026-11-30T04:26:20.1790543Z ##[group]Runner Image
+2026-11-30T04:26:20.1790997Z Image: ubuntu-24.04
+2026-11-30T04:26:20.1791435Z Version: 20261122.23.1
+2026-11-30T04:26:20.1792503Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T04:26:20.1793730Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T04:26:20.1794472Z ##[endgroup]
+2026-11-30T04:26:20.1795357Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T04:26:20.1797313Z Contents: read
+2026-11-30T04:26:20.1797778Z Metadata: read
+2026-11-30T04:26:20.1798608Z ##[endgroup]
+2026-11-30T04:26:20.1800447Z Secret source: Actions
+2026-11-30T04:26:20.1801265Z Cache mode: write
+2026-11-30T04:26:20.1801841Z Prepare workflow directory
+2026-11-30T04:26:20.2213785Z Prepare all required actions
+2026-11-30T04:26:20.2263603Z Getting action download info
+2026-11-30T04:26:20.4581707Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T04:26:20.5972593Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T04:26:20.8391153Z Complete job name: typed-handoff
+2026-11-30T04:26:20.8945422Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T04:26:20.8946192Z with:
+2026-11-30T04:26:20.8946614Z   ref: 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:20.8947157Z   persist-credentials: false
+2026-11-30T04:26:20.8947628Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T04:26:20.8950835Z   token: ***
+2026-11-30T04:26:20.8951246Z   ssh-strict: true
+2026-11-30T04:26:20.8951635Z   ssh-user: git
+2026-11-30T04:26:20.8951984Z   clean: true
+2026-11-30T04:26:20.8952374Z   sparse-checkout-cone-mode: true
+2026-11-30T04:26:20.8952830Z   fetch-depth: 1
+2026-11-30T04:26:20.8953210Z   fetch-tags: false
+2026-11-30T04:26:20.8953595Z   show-progress: true
+2026-11-30T04:26:20.8953946Z   lfs: false
+2026-11-30T04:26:20.8954336Z   submodules: false
+2026-11-30T04:26:20.8954703Z   set-safe-directory: true
+2026-11-30T04:26:20.8955430Z   allow-unsafe-pr-checkout: false
+2026-11-30T04:26:20.8956068Z env:
+2026-11-30T04:26:20.8956538Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:26:20.8956923Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:26:20.8957352Z   EXPECTED_SOURCE: 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:20.8957876Z ##[endgroup]
+2026-11-30T04:26:21.1369907Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T04:26:21.1372245Z ##[group]Getting Git version info
+2026-11-30T04:26:21.1372965Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T04:26:21.1374126Z [command]/usr/bin/git version
+2026-11-30T04:26:21.1435484Z git version 2.56.1
+2026-11-30T04:26:21.1453284Z ##[endgroup]
+2026-11-30T04:26:21.1461456Z Temporarily overriding HOME='/home/runner/work/_temp/40a2a047-22f3-4210-8350-fef1c0664ce3' before making global git config changes
+2026-11-30T04:26:21.1463736Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T04:26:21.1467481Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:26:21.1509087Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T04:26:21.1512248Z ##[group]Determining repository object format
+2026-11-30T04:26:21.1513974Z ##[endgroup]
+2026-11-30T04:26:21.1515232Z ##[group]Initializing the repository
+2026-11-30T04:26:21.1516583Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:26:21.1612046Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T04:26:21.1613403Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T04:26:21.1614876Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T04:26:21.1615820Z hint: call:
+2026-11-30T04:26:21.1616353Z hint:
+2026-11-30T04:26:21.1617265Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T04:26:21.1618336Z hint:
+2026-11-30T04:26:21.1619092Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T04:26:21.1620501Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T04:26:21.1621507Z hint:
+2026-11-30T04:26:21.1622121Z hint: 	git branch -m <name>
+2026-11-30T04:26:21.1622830Z hint:
+2026-11-30T04:26:21.1623783Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T04:26:21.1625321Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T04:26:21.1627592Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T04:26:21.1674941Z ##[endgroup]
+2026-11-30T04:26:21.1675699Z ##[group]Disabling automatic garbage collection
+2026-11-30T04:26:21.1678133Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T04:26:21.1706555Z ##[endgroup]
+2026-11-30T04:26:21.1707573Z ##[group]Setting up auth
+2026-11-30T04:26:21.1708417Z Removing SSH command configuration
+2026-11-30T04:26:21.1713461Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:26:21.1745840Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:26:21.2049808Z Removing HTTP extra header
+2026-11-30T04:26:21.2055607Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:26:21.2083845Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:26:21.2257126Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:26:21.2262117Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:26:21.2290828Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:26:21.2459676Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T04:26:21.2490694Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:21.2517077Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:21.2544810Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:21.2569816Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:21.2595485Z ##[endgroup]
+2026-11-30T04:26:21.2596280Z ##[group]Fetching the repository
+2026-11-30T04:26:21.2600567Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:23.5515252Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T04:26:23.5518225Z  * branch            44c242f6968e81f899d32a562b66921798477605 -> FETCH_HEAD
+2026-11-30T04:26:23.5523961Z [command]/usr/bin/git rev-parse --verify --quiet 44c242f6968e81f899d32a562b66921798477605^{object}
+2026-11-30T04:26:23.5548455Z 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:23.5551269Z ##[endgroup]
+2026-11-30T04:26:23.5552447Z ##[group]Determining the checkout info
+2026-11-30T04:26:23.5554159Z ##[endgroup]
+2026-11-30T04:26:23.5555372Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T04:26:23.5609535Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T04:26:23.5636384Z ##[group]Checking out the ref
+2026-11-30T04:26:23.5638730Z [command]/usr/bin/git checkout --progress --force 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:24.0277087Z Note: switching to '44c242f6968e81f899d32a562b66921798477605'.
+2026-11-30T04:26:24.0277763Z 
+2026-11-30T04:26:24.0278191Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T04:26:24.0278839Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T04:26:24.0279415Z state without impacting any branches by switching back to a branch.
+2026-11-30T04:26:24.0279819Z 
+2026-11-30T04:26:24.0280118Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T04:26:24.0280651Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T04:26:24.0281578Z 
+2026-11-30T04:26:24.0281813Z   git switch -c <new-branch-name>
+2026-11-30T04:26:24.0282047Z 
+2026-11-30T04:26:24.0282225Z Or undo this operation with:
+2026-11-30T04:26:24.0282958Z 
+2026-11-30T04:26:24.0283054Z   git switch -
+2026-11-30T04:26:24.0283304Z 
+2026-11-30T04:26:24.0283545Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T04:26:24.0283922Z 
+2026-11-30T04:26:24.0284271Z HEAD is now at 44c242f research: bind opaque Renewal bias replay to exact unowned candidate bytes
+2026-11-30T04:26:24.0300884Z ##[endgroup]
+2026-11-30T04:26:24.0339056Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T04:26:24.0361121Z 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:24.0366983Z ##[group]Removing auth
+2026-11-30T04:26:24.0367342Z Removing SSH command configuration
+2026-11-30T04:26:24.0370186Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:26:24.0396844Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:26:24.0559657Z Removing HTTP extra header
+2026-11-30T04:26:24.0562838Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:26:24.0587757Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:26:24.0744173Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:26:24.0746121Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:26:24.0768842Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T04:26:24.0769455Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T04:26:24.0769947Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T04:26:24.0770355Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T04:26:24.0775811Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T04:26:24.0800437Z /home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:24.0807562Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-38f4a4cc\-db8b\-421b\-a965\-c34ad24c4177\.config
+2026-11-30T04:26:24.0836867Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T04:26:24.0855693Z /home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:24.0862215Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-38f4a4cc\-db8b\-421b\-a965\-c34ad24c4177\.config
+2026-11-30T04:26:24.0891272Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T04:26:24.0909291Z /github/runner_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:24.0914093Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-38f4a4cc\-db8b\-421b\-a965\-c34ad24c4177\.config
+2026-11-30T04:26:24.0944195Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T04:26:24.0962241Z /github/runner_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config
+2026-11-30T04:26:24.0967079Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-38f4a4cc\-db8b\-421b\-a965\-c34ad24c4177\.config
+2026-11-30T04:26:24.0994168Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:26:24.1150466Z Removing credentials config '/home/runner/work/_temp/git-credentials-38f4a4cc-db8b-421b-a965-c34ad24c4177.config'
+2026-11-30T04:26:24.1159658Z ##[endgroup]
+2026-11-30T04:26:24.1320689Z ##[group]Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+2026-11-30T04:26:24.1321275Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy[0m
+2026-11-30T04:26:24.1321750Z [36;1mpython3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py bind[0m
+2026-11-30T04:26:24.1351003Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:26:24.1351359Z env:
+2026-11-30T04:26:24.1351606Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:26:24.1351845Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:26:24.1352129Z   EXPECTED_SOURCE: 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:24.1352443Z ##[endgroup]
+2026-11-30T04:26:24.2283279Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T04:26:24.6290579Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T04:26:24.6291012Z info: downloading 5 components
+2026-11-30T04:26:32.0177551Z 
+2026-11-30T04:26:32.0239031Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T04:26:32.0239573Z 
+2026-11-30T04:26:32.0702522Z PLAN_BYTE_HANDOFF_SOURCE {"commit": "44c242f6968e81f899d32a562b66921798477605", "root_cargo_lock_sha256": "fbf014467cade82c182646e3a19ad54a3890e8d2e3c2cf90a770133847f4c26b", "root_cargo_toml_sha256": "7f2ab6f98f295d54805eeb6b5cf6fd151f074c0232517a48035afd5fc676e10d", "rustc": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n", "schema": "hepta.renewal.plan-byte-handoff.source.v1", "sources": {".github/workflows/wsp-renewal-plan-byte-handoff.yml": {"bytes": 2758, "sha256": "312ddae9c35b801935a1784665c556236776e0d9d66ceb770bb80f1a44302a4a"}, "qualification/renewal_exact_envelope_20261129/Cargo.lock": {"bytes": 6047, "sha256": "c23aa4848064f29c1fe054301e95fbb49df452532a7c8c9a3ef5dd9e24dd122e"}, "qualification/renewal_exact_envelope_20261129/Cargo.toml": {"bytes": 377, "sha256": "876b953fa8524fa646232471cb4e424418007e5781278ca5c8ccb8c6518295fe"}, "qualification/renewal_exact_envelope_20261129/FAILED_INITIAL_FORMATTING_GATE.json": {"bytes": 1019, "sha256": "7f22947855404877d71a59a25954f3bb205ba5d53d104e1eb740c5e248522d02"}, "qualification/renewal_exact_envelope_20261129/PROTOCOL.json": {"bytes": 2706, "sha256": "90cf906e8feef7bd258e180d86a4a2ae19a7402e31ce7b2b26a61d14dd27260c"}, "qualification/renewal_exact_envelope_20261129/run_controls.py": {"bytes": 3637, "sha256": "3db8acba0e564cb7e6fede04799156d9458c6ed8d0d39d0e26644f23d62fabb9"}, "qualification/renewal_exact_envelope_20261129/src/lib.rs": {"bytes": 938, "sha256": "5f0bf21c31b14cb5bef8db36f6a7daa751e07898fb95818bcea7e790ea8bce57"}, "qualification/renewal_plan_byte_handoff_20261130/Cargo.lock": {"bytes": 7983, "sha256": "bd0fe8f5d989103d293a0c1312502726b084773532f1e293aba31d15af0ae366"}, "qualification/renewal_plan_byte_handoff_20261130/Cargo.toml": {"bytes": 683, "sha256": "9918bc5b8ae4bbaf2e36d348338545c45c84a47fbb1e9df8af52dfa4a6f09158"}, "qualification/renewal_plan_byte_handoff_20261130/PROTOCOL.json": {"bytes": 2324, "sha256": "579fe39b034f55996c584c578f62e61166a4359f145d844de04fe3b04a951d13"}, "qualification/renewal_plan_byte_handoff_20261130/run_controls.py": {"bytes": 6164, "sha256": "13d1ca5e420fd213ee2f20c5f29393fb864795ddab48c794d24ebf10ba606a80"}, "qualification/renewal_plan_byte_handoff_20261130/src/lib.rs": {"bytes": 847, "sha256": "0196dd5ad6e577dcdc6a82e05a6c3450aba7277142ee5726dd08be77dcb00319"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs": {"bytes": 6975, "sha256": "e9637d7d7814314e447af40c2bbf2e7c6ff57f6afb14c336f3afa057f08b2814"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs": {"bytes": 6880, "sha256": "ad31e9d940bf77e084608f30d6182f3ec61a721c43d92ee5e7df907b4ab2d8d4"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs": {"bytes": 5400, "sha256": "4267adba3834a7e05731e2d349c735ac17589182f5af42bb1d1c16a5a237afe5"}, "qualification/renewal_single_bias_20261129/Cargo.lock": {"bytes": 6243, "sha256": "2c773e1acae6f112263713893b56b45fc7e87b44e6ecb1e07f4c81e225d09ee5"}, "qualification/renewal_single_bias_20261129/Cargo.toml": {"bytes": 462, "sha256": "bc1a2e0d36a3e62fba3cdcd6c5fa89f412cb3df44dbb8288350887227e057269"}, "qualification/renewal_single_bias_20261129/FAILED_FIRST_CONTROLS.json": {"bytes": 33484, "sha256": "3bfa7bdd8637c8042088d8d5024e0780befa903992ebe6252f3600d1d741c6a7"}, "qualification/renewal_single_bias_20261129/FAILED_INITIAL_FORMATTING.json": {"bytes": 810, "sha256": "0bc65efdfeba2854ecc2b548d23c63fe37691d3422663ff54b3610f9696e9a7e"}, "qualification/renewal_single_bias_20261129/PROTOCOL.json": {"bytes": 6009, "sha256": "0a810a47542f1a092d0eb73bd59601082f5205462e9024a928d5c5de39d1776c"}, "qualification/renewal_single_bias_20261129/run_controls.py": {"bytes": 6422, "sha256": "6c3d8ee363a67e1f296b2bb5de16292ad4d25019d4fdbecc784bd225692e53e3"}, "qualification/renewal_single_bias_20261129/src/arithmetic.rs": {"bytes": 6599, "sha256": "1338197f1247e0607da0229a8a5d36713da5f07547e9677c2152b2542f5bbf41"}, "qualification/renewal_single_bias_20261129/src/lib.rs": {"bytes": 6202, "sha256": "0b20b931f95ca744da937d17357938acfd0cc9eb7a9cd1d28bcd040ef23d33da"}, "qualification/renewal_single_bias_20261129/src/source.rs": {"bytes": 6184, "sha256": "8c8de5bf924107cd6af8c6dc611be8b75d38147032ed4c165131c05d4b416bf3"}, "qualification/renewal_single_bias_20261129/src/sweep.rs": {"bytes": 11699, "sha256": "6c2f6235a0c4ad15758c26771792f26a46e93f5f8afa4b5542bfe15ca13ba94a"}, "qualification/renewal_single_bias_20261129/src/tests.rs": {"bytes": 15406, "sha256": "fa6a86b9c07459c40c2f27e5d70efeb568c178a4de57e26bc93439ba79245c0d"}, "qualification/renewal_single_bias_wire_20261129/Cargo.lock": {"bytes": 6419, "sha256": "6e01c40aa60b2ee8b7bac80bc7046aa92eb8bcc8a943bb783d65a668d9aa6a8d"}, "qualification/renewal_single_bias_wire_20261129/Cargo.toml": {"bytes": 445, "sha256": "377d4047c2eaeda4aadd120b552b27793332d9139927c8fbe49a194fe54eaaee"}, "qualification/renewal_single_bias_wire_20261129/FAILED_INITIAL_FORMATTING.json": {"bytes": 524, "sha256": "41edfd41978585b216feb06ef63fd89a5e6797ce681eb9aa0e8d605a44a0a808"}, "qualification/renewal_single_bias_wire_20261129/PROTOCOL.json": {"bytes": 3636, "sha256": "7735e5f60b02a8064b3bb7332137baa9deb39b77fc3e539ea724732aab1e2451"}, "qualification/renewal_single_bias_wire_20261129/run_controls.py": {"bytes": 3858, "sha256": "6784f608f044c9abcac3d5801cc0ab34395cbea6b5060745df6f94590c6ce0ab"}, "qualification/renewal_single_bias_wire_20261129/src/lib.rs": {"bytes": 6330, "sha256": "9e19280cf9bfeeaa03141eb64c83d4650e67d842e5d5cd33cb1cdb577c2fd255"}, "qualification/renewal_single_bias_wire_20261129/src/tests.rs": {"bytes": 3652, "sha256": "8ec579ddfc661fde9b493efbafc2e1261099709a7e6c6eba75a1a8479437149e"}, "src/mcp/weight_renewal_q147.rs": {"bytes": 12259, "sha256": "34ad09324e541422c639a0ea26840630268978a3926e49d31a6ac26745c0b6b0"}, "src/mcp/weight_renewal_q147_norm.rs": {"bytes": 5544, "sha256": "ea564c891015ebc99f3fd43bf744915268047a685e12a83f2c1e60de0d5d3ef2"}, "src/mcp/weight_renewal_q147_norm_tests.rs": {"bytes": 2498, "sha256": "b12e08767e89218e7fe1650d4e3f415d103a99f50576d80f009491639010c3b7"}, "src/mcp/weight_renewal_q147_tests.rs": {"bytes": 4531, "sha256": "076fb161bd07d4bc4c3a1d8882513a063cb460c4ef7ae959c0d62bbcc9d8ffce"}, "src/mcp/weight_semantic/complete_graph.rs": {"bytes": 15872, "sha256": "f511125a3d643d42560fc772b23109e042b830e9fd24c57ec063416246aaafe0"}, "src/mcp/weight_semantic/complete_graph_tests.rs": {"bytes": 13086, "sha256": "dfc54363ebb0faaa13302627f7c7b7239fd27a08967ffe628d120fda990125d5"}, "src/mcp/weight_semantic/exact_envelope.rs": {"bytes": 11996, "sha256": "e52a712dd9677bb3074f812867523f7634c580201a6bb1465d229566c57f6500"}, "src/mcp/weight_semantic/exact_envelope_tests.rs": {"bytes": 12284, "sha256": "27229b9219788fbeb8623cb02c21e9b523176f3f5d5b4617e1ee3dec543cde70"}, "src/mcp/weight_semantic/fixed_dyadic.rs": {"bytes": 5188, "sha256": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"}, "src/mcp/weight_semantic/lib.rs": {"bytes": 28241, "sha256": "e4810aa617881061c9b1899a7ebdf2348a0ee68fc59584cbe9db7ce9e48a1b7a"}, "src/mcp/weight_semantic/lib_tests.rs": {"bytes": 12566, "sha256": "f2b4825734d9a250a33449a12ed172dbae280d7ac7d411526ead6d3aa9f1c889"}, "src/mcp/weight_semantic/target_contract.json": {"bytes": 5278, "sha256": "89cd37c30efb431a362480e26246877140ebc04263881d8f142cd4e5bb96c965"}}}
+2026-11-30T04:26:32.0767040Z ##[group]Run set -euo pipefail
+2026-11-30T04:26:32.0767419Z [36;1mset -euo pipefail[0m
+2026-11-30T04:26:32.0767797Z [36;1mmanifest=qualification/renewal_plan_byte_handoff_20261130/Cargo.toml[0m
+2026-11-30T04:26:32.0768437Z [36;1mstatus=0[0m
+2026-11-30T04:26:32.0768805Z [36;1mcargo +1.95.0 fmt --manifest-path "$manifest" --all -- --check || status=$?[0m
+2026-11-30T04:26:32.0769197Z [36;1mif test "$status" != 0; then[0m
+2026-11-30T04:26:32.0769502Z [36;1m  cargo +1.95.0 fmt --manifest-path "$manifest" --all[0m
+2026-11-30T04:26:32.0769897Z [36;1m  python3 - <<'PY'[0m
+2026-11-30T04:26:32.0770168Z [36;1mimport json,pathlib,subprocess[0m
+2026-11-30T04:26:32.0770456Z [36;1mbudget=100000[0m
+2026-11-30T04:26:32.0770829Z [36;1mfor name in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():[0m
+2026-11-30T04:26:32.0771224Z [36;1m    if name.endswith(".rs"):[0m
+2026-11-30T04:26:32.0771542Z [36;1m        raw=pathlib.Path(name).read_text()[0m
+2026-11-30T04:26:32.0772022Z [36;1m        if len(raw.encode())>budget:raise RuntimeError("format diagnostic cap")[0m
+2026-11-30T04:26:32.0772560Z [36;1m        print("FORMATTED_HANDOFF_SOURCE "+json.dumps(dict(path=name,content=raw)))[0m
+2026-11-30T04:26:32.0772950Z [36;1m        budget-=len(raw.encode())[0m
+2026-11-30T04:26:32.0773265Z [36;1mPY[0m
+2026-11-30T04:26:32.0773500Z [36;1mfi[0m
+2026-11-30T04:26:32.0773829Z [36;1mexit "$status"[0m
+2026-11-30T04:26:32.0800486Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:26:32.0800830Z env:
+2026-11-30T04:26:32.0801081Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:26:32.0801317Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:26:32.0801636Z   EXPECTED_SOURCE: 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:32.0801955Z ##[endgroup]
+2026-11-30T04:26:32.1616592Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs:114:
+2026-11-30T04:26:32.1617297Z  	let first = gzip(original, 0);
+2026-11-30T04:26:32.1617626Z  	let second = gzip(original, 1);
+2026-11-30T04:26:32.1618086Z  	assert_ne!(digest(&first), digest(&second));
+2026-11-30T04:26:32.1623918Z -	assert_eq!(words::decode(&first).unwrap(), words::decode(&second).unwrap());
+2026-11-30T04:26:32.1624441Z +	assert_eq!(
+2026-11-30T04:26:32.1624756Z +		words::decode(&first).unwrap(),
+2026-11-30T04:26:32.1625078Z +		words::decode(&second).unwrap()
+2026-11-30T04:26:32.1625340Z +	);
+2026-11-30T04:26:32.1625583Z  	for raw in [&first, &second] {
+2026-11-30T04:26:32.1625911Z  		let mut refused = Work::new(Instant::now() + Duration::from_secs(10));
+2026-11-30T04:26:32.1626302Z  		let error = match prepare_verified(raw, &replay, &mut refused) {
+2026-11-30T04:26:32.1626837Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs:121:
+2026-11-30T04:26:32.1627378Z  			Ok(_) => panic!("a manufactured replay must not authenticate an original gzip"),
+2026-11-30T04:26:32.1627725Z  			Err(error) => error,
+2026-11-30T04:26:32.1628255Z  		};
+2026-11-30T04:26:32.1628561Z -		assert!(error.to_string().contains("only the five fixed original complete gzip"));
+2026-11-30T04:26:32.1628972Z +		assert!(error
+2026-11-30T04:26:32.1629184Z +			.to_string()
+2026-11-30T04:26:32.1629450Z +			.contains("only the five fixed original complete gzip"));
+2026-11-30T04:26:32.1629842Z  		assert_eq!(refused.attempted("complete_original_authentication"), 1);
+2026-11-30T04:26:32.1630261Z  		assert_eq!(refused.attempted("bounded_original_json_decode"), 0);
+2026-11-30T04:26:32.1630590Z  	}
+2026-11-30T04:26:32.1631037Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs:128:
+2026-11-30T04:26:32.1631506Z  	let mut expired = Work::new(Instant::now());
+2026-11-30T04:26:32.1631870Z  	assert!(words::materialize(original, &replay, &mut expired).is_err());
+2026-11-30T04:26:32.1632261Z  	assert_eq!(expired.attempted("opaque_plan_portable_encoding"), 0);
+2026-11-30T04:26:32.1632900Z -	println!("TYPED_PLAN_HANDOFF_PROOF {}", json!({
+2026-11-30T04:26:32.1633273Z -		"manufactured_source":true,"actual_original_checkpoint_calls":0,
+2026-11-30T04:26:32.1633669Z -		"actual_source_graph_generations":1,"source_graph_work":graph.work(),
+2026-11-30T04:26:32.1634064Z -		"exact_envelope_work":envelope.work(),"prior_bias_work":prior,
+2026-11-30T04:26:32.1634553Z -		"actual_opaque_verify_called":true,"one_changed_bias_exact_negative_zero":true,
+2026-11-30T04:26:32.1635105Z -		"raw_json_byte_spelling_bound":true,"same_json_different_gzip_not_authorized":true,
+2026-11-30T04:26:32.1635596Z -		"private_materializer_only_positive":true,
+2026-11-30T04:26:32.1635926Z -		"public_original_positive_exercised":false,
+2026-11-30T04:26:32.1636260Z -		"full_candidate_gzip_from_verified_real_plan_exercised":false,
+2026-11-30T04:26:32.1636629Z -		"handoff_work":work,"handoff_elapsed_seconds":work.elapsed_seconds(),
+2026-11-30T04:26:32.1637071Z -		"runtime_owner_authenticated":false,"quality_verified":false,"promotion":false
+2026-11-30T04:26:32.1637445Z -	}));
+2026-11-30T04:26:32.1637732Z +	println!(
+2026-11-30T04:26:32.1638103Z +		"TYPED_PLAN_HANDOFF_PROOF {}",
+2026-11-30T04:26:32.1638357Z +		json!({
+2026-11-30T04:26:32.1638691Z +			"manufactured_source":true,"actual_original_checkpoint_calls":0,
+2026-11-30T04:26:32.1639115Z +			"actual_source_graph_generations":1,"source_graph_work":graph.work(),
+2026-11-30T04:26:32.1639605Z +			"exact_envelope_work":envelope.work(),"prior_bias_work":prior,
+2026-11-30T04:26:32.1640008Z +			"actual_opaque_verify_called":true,"one_changed_bias_exact_negative_zero":true,
+2026-11-30T04:26:32.1640448Z +			"raw_json_byte_spelling_bound":true,"same_json_different_gzip_not_authorized":true,
+2026-11-30T04:26:32.1640831Z +			"private_materializer_only_positive":true,
+2026-11-30T04:26:32.1641139Z +			"public_original_positive_exercised":false,
+2026-11-30T04:26:32.1641447Z +			"full_candidate_gzip_from_verified_real_plan_exercised":false,
+2026-11-30T04:26:32.1641850Z +			"handoff_work":work,"handoff_elapsed_seconds":work.elapsed_seconds(),
+2026-11-30T04:26:32.1642283Z +			"runtime_owner_authenticated":false,"quality_verified":false,"promotion":false
+2026-11-30T04:26:32.1642637Z +		})
+2026-11-30T04:26:32.1642846Z +	);
+2026-11-30T04:26:32.1643020Z  }
+2026-11-30T04:26:32.1643704Z  
+2026-11-30T04:26:32.1643902Z  #[test]
+2026-11-30T04:26:32.1644312Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs:146:
+2026-11-30T04:26:32.1644909Z  fn exact_word_decoder_preserves_subnormal_and_rejects_nonfinite_or_unsafe_numeric_json() {
+2026-11-30T04:26:32.1645374Z -	assert_eq!(words::word(&json!("0000000000000080")).unwrap(), (-0_f64).to_le_bytes());
+2026-11-30T04:26:32.1645822Z -	assert_eq!(words::word(&json!("0100000000000000")).unwrap(), 1_u64.to_le_bytes());
+2026-11-30T04:26:32.1646232Z -	assert_eq!(words::word(&json!("ffffffffffffef7f")).unwrap(), f64::MAX.to_le_bytes());
+2026-11-30T04:26:32.1646558Z +	assert_eq!(
+2026-11-30T04:26:32.1646832Z +		words::word(&json!("0000000000000080")).unwrap(),
+2026-11-30T04:26:32.1647102Z +		(-0_f64).to_le_bytes()
+2026-11-30T04:26:32.1647324Z +	);
+2026-11-30T04:26:32.1647511Z +	assert_eq!(
+2026-11-30T04:26:32.1647732Z +		words::word(&json!("0100000000000000")).unwrap(),
+2026-11-30T04:26:32.1648245Z +		1_u64.to_le_bytes()
+2026-11-30T04:26:32.1648472Z +	);
+2026-11-30T04:26:32.1648681Z +	assert_eq!(
+2026-11-30T04:26:32.1648927Z +		words::word(&json!("ffffffffffffef7f")).unwrap(),
+2026-11-30T04:26:32.1649244Z +		f64::MAX.to_le_bytes()
+2026-11-30T04:26:32.1649504Z +	);
+2026-11-30T04:26:32.1649696Z  	for value in [
+2026-11-30T04:26:32.1649984Z -		json!("000000000000f07f"), json!("010000000000f07f"), json!("000000000000F07f"),
+2026-11-30T04:26:32.1650375Z -		json!(9223372036854775808_u64), json!("0"), json!("gg00000000000000"),
+2026-11-30T04:26:32.1650730Z +		json!("000000000000f07f"),
+2026-11-30T04:26:32.1651031Z +		json!("010000000000f07f"),
+2026-11-30T04:26:32.1651259Z +		json!("000000000000F07f"),
+2026-11-30T04:26:32.1651624Z +		json!(9223372036854775808_u64),
+2026-11-30T04:26:32.1651876Z +		json!("0"),
+2026-11-30T04:26:32.1652112Z +		json!("gg00000000000000"),
+2026-11-30T04:26:32.1652350Z  	] {
+2026-11-30T04:26:32.1652568Z  		assert!(words::word(&value).is_err());
+2026-11-30T04:26:32.1652800Z  	}
+2026-11-30T04:26:32.1653213Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs:27:
+2026-11-30T04:26:32.1653704Z  mod words;
+2026-11-30T04:26:32.1653914Z  
+2026-11-30T04:26:32.1654118Z  fn digest(raw: &[u8]) -> String {
+2026-11-30T04:26:32.1654407Z -	Sha256::digest(raw).iter().map(|b| format!("{b:02x}")).collect()
+2026-11-30T04:26:32.1654731Z +	Sha256::digest(raw)
+2026-11-30T04:26:32.1654970Z +		.iter()
+2026-11-30T04:26:32.1655199Z +		.map(|b| format!("{b:02x}"))
+2026-11-30T04:26:32.1655437Z +		.collect()
+2026-11-30T04:26:32.1655630Z  }
+2026-11-30T04:26:32.1655830Z  
+2026-11-30T04:26:32.1656186Z  /// Observations survive a failed call. Limits are cooperative and never a cleanup guarantee.
+2026-11-30T04:26:32.1656727Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs:58:
+2026-11-30T04:26:32.1657205Z  	fn phase(&mut self, name: &'static str) -> Result<()> {
+2026-11-30T04:26:32.1657553Z  		ensure!(Instant::now() < self.deadline, "plan-byte handoff deadline");
+2026-11-30T04:26:32.1658156Z  		let sum: u64 = self.attempted_phases.values().sum();
+2026-11-30T04:26:32.1658526Z -		ensure!(sum < 32, "plan-byte handoff phase cap; no partial candidate");
+2026-11-30T04:26:32.1658817Z +		ensure!(
+2026-11-30T04:26:32.1659044Z +			sum < 32,
+2026-11-30T04:26:32.1659315Z +			"plan-byte handoff phase cap; no partial candidate"
+2026-11-30T04:26:32.1659645Z +		);
+2026-11-30T04:26:32.1659920Z  		*self.attempted_phases.entry(name).or_default() += 1;
+2026-11-30T04:26:32.1660178Z  		Ok(())
+2026-11-30T04:26:32.1660395Z  	}
+2026-11-30T04:26:32.1660775Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs:159:
+2026-11-30T04:26:32.1661255Z  		"materializer_source_sha256":digest(include_bytes!("words.rs")),
+2026-11-30T04:26:32.1661784Z  		"source_hash_scope":"adapter and materializer; byte-core and upstream plan identities separate; not full compiler or ELF closure"
+2026-11-30T04:26:32.1662226Z  	});
+2026-11-30T04:26:32.1662564Z -	ensure!(serde_json::to_vec(&receipt)?.len() <= 65_536, "final handoff receipt cap");
+2026-11-30T04:26:32.1662975Z -	Ok(UnownedVerifiedCandidate { bytes, q147: words.q147, receipt })
+2026-11-30T04:26:32.1663284Z +	ensure!(
+2026-11-30T04:26:32.1663538Z +		serde_json::to_vec(&receipt)?.len() <= 65_536,
+2026-11-30T04:26:32.1663820Z +		"final handoff receipt cap"
+2026-11-30T04:26:32.1664064Z +	);
+2026-11-30T04:26:32.1664274Z +	Ok(UnownedVerifiedCandidate {
+2026-11-30T04:26:32.1664497Z +		bytes,
+2026-11-30T04:26:32.1664739Z +		q147: words.q147,
+2026-11-30T04:26:32.1664979Z +		receipt,
+2026-11-30T04:26:32.1665187Z +	})
+2026-11-30T04:26:32.1665382Z  }
+2026-11-30T04:26:32.1665558Z  
+2026-11-30T04:26:32.1665789Z  #[cfg(test)]
+2026-11-30T04:26:32.1666233Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:32:
+2026-11-30T04:26:32.1666662Z  }
+2026-11-30T04:26:32.1666886Z  
+2026-11-30T04:26:32.1667106Z  pub(super) fn decode(gzip: &[u8]) -> Result<Vec<u8>> {
+2026-11-30T04:26:32.1667507Z -	ensure!(gzip.len() <= byte_core::MAX_COMPRESSED, "compressed original cap");
+2026-11-30T04:26:32.1667821Z +	ensure!(
+2026-11-30T04:26:32.1668210Z +		gzip.len() <= byte_core::MAX_COMPRESSED,
+2026-11-30T04:26:32.1668492Z +		"compressed original cap"
+2026-11-30T04:26:32.1668720Z +	);
+2026-11-30T04:26:32.1668973Z  	let mut stream = GzDecoder::new(gzip);
+2026-11-30T04:26:32.1669237Z  	let mut decoded = Vec::new();
+2026-11-30T04:26:32.1669543Z  	stream.by_ref().take(1_048_577).read_to_end(&mut decoded)?;
+2026-11-30T04:26:32.1670120Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:46:
+2026-11-30T04:26:32.1670662Z  pub(super) fn word(value: &Value) -> Result<[u8; 8]> {
+2026-11-30T04:26:32.1671021Z  	let text = value.as_str().context("exact parameter LE hex string")?;
+2026-11-30T04:26:32.1671321Z  	ensure!(
+2026-11-30T04:26:32.1671602Z -		text.len() == 16 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+2026-11-30T04:26:32.1671970Z +		text.len() == 16
+2026-11-30T04:26:32.1672198Z +			&& text
+2026-11-30T04:26:32.1672394Z +				.bytes()
+2026-11-30T04:26:32.1672675Z +				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+2026-11-30T04:26:32.1672967Z  		"fixed lowercase eight-byte parameter"
+2026-11-30T04:26:32.1673239Z  	);
+2026-11-30T04:26:32.1673461Z  	let mut bytes = [0_u8; 8];
+2026-11-30T04:26:32.1673878Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:53:
+2026-11-30T04:26:32.1674344Z  	for (i, byte) in bytes.iter_mut().enumerate() {
+2026-11-30T04:26:32.1674655Z  		*byte = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16)?;
+2026-11-30T04:26:32.1674936Z  	}
+2026-11-30T04:26:32.1675271Z -	ensure!(f64::from_le_bytes(bytes).is_finite(), "finite selected parameter word");
+2026-11-30T04:26:32.1675597Z +	ensure!(
+2026-11-30T04:26:32.1675819Z +		f64::from_le_bytes(bytes).is_finite(),
+2026-11-30T04:26:32.1676084Z +		"finite selected parameter word"
+2026-11-30T04:26:32.1676406Z +	);
+2026-11-30T04:26:32.1676615Z  	Ok(bytes)
+2026-11-30T04:26:32.1676798Z  }
+2026-11-30T04:26:32.1677020Z  
+2026-11-30T04:26:32.1677393Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:72:
+2026-11-30T04:26:32.1677858Z  			&& certificate["all_world_non_degradation"] == true,
+2026-11-30T04:26:32.1678409Z  		"raw decoded checkpoint JSON or conditional replay differs"
+2026-11-30T04:26:32.1678685Z  	);
+2026-11-30T04:26:32.1679040Z -	for name in ["program_sha256", "method_sha256", "original_head_sha256", "candidate_head_sha256"] {
+2026-11-30T04:26:32.1679504Z -		let value = certificate[name].as_str().context("complete internal plan commitment")?;
+2026-11-30T04:26:32.1679899Z +	for name in [
+2026-11-30T04:26:32.1680111Z +		"program_sha256",
+2026-11-30T04:26:32.1680315Z +		"method_sha256",
+2026-11-30T04:26:32.1680558Z +		"original_head_sha256",
+2026-11-30T04:26:32.1680792Z +		"candidate_head_sha256",
+2026-11-30T04:26:32.1681028Z +	] {
+2026-11-30T04:26:32.1681266Z +		let value = certificate[name]
+2026-11-30T04:26:32.1681499Z +			.as_str()
+2026-11-30T04:26:32.1681748Z +			.context("complete internal plan commitment")?;
+2026-11-30T04:26:32.1682020Z  		ensure!(
+2026-11-30T04:26:32.1682362Z -			value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+2026-11-30T04:26:32.1682856Z +			value.len() == 64
+2026-11-30T04:26:32.1683123Z +				&& value
+2026-11-30T04:26:32.1683389Z +					.bytes()
+2026-11-30T04:26:32.1683678Z +					.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+2026-11-30T04:26:32.1684089Z  			"complete lowercase internal commitment"
+2026-11-30T04:26:32.1684406Z  		);
+2026-11-30T04:26:32.1684627Z  	}
+2026-11-30T04:26:32.1685060Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:82:
+2026-11-30T04:26:32.1685646Z  	work.phase("exact_original_head_read")?;
+2026-11-30T04:26:32.1686058Z -	ensure!(original_json.len() <= 1_048_576, "original decoded JSON cap");
+2026-11-30T04:26:32.1686407Z +	ensure!(
+2026-11-30T04:26:32.1686631Z +		original_json.len() <= 1_048_576,
+2026-11-30T04:26:32.1686955Z +		"original decoded JSON cap"
+2026-11-30T04:26:32.1687229Z +	);
+2026-11-30T04:26:32.1687525Z  	let model: Value = serde_json::from_slice(original_json)?;
+2026-11-30T04:26:32.1688056Z -	let rows = model["network"]["w2"].as_array().context("known four head rows")?;
+2026-11-30T04:26:32.1688563Z -	let biases = model["network"]["b2"].as_array().context("known four head biases")?;
+2026-11-30T04:26:32.1689217Z -	ensure!(rows.len() == 4 && biases.len() == 4, "fixed original head dimensions");
+2026-11-30T04:26:32.1689704Z +	let rows = model["network"]["w2"]
+2026-11-30T04:26:32.1690066Z +		.as_array()
+2026-11-30T04:26:32.1690318Z +		.context("known four head rows")?;
+2026-11-30T04:26:32.1690644Z +	let biases = model["network"]["b2"]
+2026-11-30T04:26:32.1690959Z +		.as_array()
+2026-11-30T04:26:32.1691270Z +		.context("known four head biases")?;
+2026-11-30T04:26:32.1691606Z +	ensure!(
+2026-11-30T04:26:32.1691878Z +		rows.len() == 4 && biases.len() == 4,
+2026-11-30T04:26:32.1692222Z +		"fixed original head dimensions"
+2026-11-30T04:26:32.1692523Z +	);
+2026-11-30T04:26:32.1692799Z  	let mut head = Vec::with_capacity(196 * 8);
+2026-11-30T04:26:32.1693223Z  	for (row, bias) in rows.iter().zip(biases) {
+2026-11-30T04:26:32.1693630Z  		let row = row.as_array().context("known head row")?;
+2026-11-30T04:26:32.1694521Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:96:
+2026-11-30T04:26:32.1695219Z  		}
+2026-11-30T04:26:32.1695455Z  	}
+2026-11-30T04:26:32.1695746Z  	let original_head_sha256 = digest(&head);
+2026-11-30T04:26:32.1696172Z -	ensure!(certificate["original_head_sha256"] == original_head_sha256, "complete original 196-word head differs");
+2026-11-30T04:26:32.1696579Z +	ensure!(
+2026-11-30T04:26:32.1696838Z +		certificate["original_head_sha256"] == original_head_sha256,
+2026-11-30T04:26:32.1697274Z +		"complete original 196-word head differs"
+2026-11-30T04:26:32.1697585Z +	);
+2026-11-30T04:26:32.1697821Z  	let row = match certificate["coordinate"].as_str() {
+2026-11-30T04:26:32.1698398Z  		Some("network.b2[0]") => 0,
+2026-11-30T04:26:32.1698638Z  		Some("network.b2[1]") => 1,
+2026-11-30T04:26:32.1699045Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:106:
+2026-11-30T04:26:32.1699532Z  	let position = (row * 49 + 48) * 8;
+2026-11-30T04:26:32.1699831Z  	let before = word(&certificate["original_bias_f64_le_hex"])?;
+2026-11-30T04:26:32.1700158Z  	let after = word(&certificate["selected_bias_f64_le_hex"])?;
+2026-11-30T04:26:32.1700549Z -	ensure!(head[position..position + 8] == before, "original parameter word differs");
+2026-11-30T04:26:32.1700883Z +	ensure!(
+2026-11-30T04:26:32.1701170Z +		head[position..position + 8] == before,
+2026-11-30T04:26:32.1701434Z +		"original parameter word differs"
+2026-11-30T04:26:32.1701683Z +	);
+2026-11-30T04:26:32.1701919Z  	let changed = usize::from(before != after);
+2026-11-30T04:26:32.1702165Z  	ensure!(
+2026-11-30T04:26:32.1702442Z  		certificate["candidate_head_words_changed"] == changed
+2026-11-30T04:26:32.1702904Z Diff in /home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs:116:
+2026-11-30T04:26:32.1703378Z  	work.phase("one_parameter_exact_byte_materialization")?;
+2026-11-30T04:26:32.1703763Z  	head[position..position + 8].copy_from_slice(&after);
+2026-11-30T04:26:32.1704067Z  	let candidate_head_sha256 = digest(&head);
+2026-11-30T04:26:32.1704520Z -	ensure!(certificate["candidate_head_sha256"] == candidate_head_sha256, "complete candidate196 commitment differs");
+2026-11-30T04:26:32.1704924Z +	ensure!(
+2026-11-30T04:26:32.1705173Z +		certificate["candidate_head_sha256"] == candidate_head_sha256,
+2026-11-30T04:26:32.1705517Z +		"complete candidate196 commitment differs"
+2026-11-30T04:26:32.1705768Z +	);
+2026-11-30T04:26:32.1705994Z  	Ok(Materialized {
+2026-11-30T04:26:32.1706321Z  		q147: head[..byte_core::Q_BYTES].to_vec(),
+2026-11-30T04:26:32.1706602Z  		original_head_sha256,
+2026-11-30T04:26:32.3183223Z FORMATTED_HANDOFF_SOURCE {"path": "qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Manufactured source-derived replay, exact-byte bindings and refusal controls; no original checkpoints.\nuse super::*;\nuse flate2::{Compression, GzBuilder};\nuse hepta_renewal_exact_envelope_research::{\n\tcomplete_graph::{generate, GraphParams, GRAPH_PROFILE},\n\texact_envelope::evaluate,\n};\nuse hepta_renewal_single_bias_research::{derive, sweep, verify, Action, Work as PlanWork};\nuse serde_json::json;\nuse std::io::Write;\n\nfn fixture() -> GraphParams {\n\tlet coordinates: Vec<f64> = (1..32)\n\t\t.map(|i| -1. + i as f64 / 16.)\n\t\t.chain([-1., 1.])\n\t\t.collect();\n\tlet identity: Vec<Vec<f64>> = (0..33)\n\t\t.map(|i| (0..33).map(|j| if i == j { 1. } else { 0. }).collect())\n\t\t.collect();\n\tlet mut w2 = vec![vec![0.; 48]; 4];\n\tw2[0][0] = 1.;\n\tlet model = json!({\n\t\t\"schema\":\"joint-policy-v1\",\"family\":\"renewal\",\"fit\":11,\n\t\t\"public_dimensions\":43,\"head_dimensions\":[85,48,4],\"n_grid\":31,\n\t\t\"coordinates\":coordinates,\"confusion\":[[0.75,0.25],[0.25,0.75]],\n\t\t\"network\":{\"w1\":vec![vec![0.;85];48],\"b1\":vec![0.;48],\n\t\t\t\"w2\":w2,\"b2\":[-0.25,0.25,-0.5,-0.0]},\n\t\t\"core\":{\"kind\":\"full_distribution_ctmc\",\n\t\t\t\"tables\":[{\"dt\":1.,\"drive\":0,\"matrix\":identity}],\n\t\t\t\"generators\":null,\"raw\":null,\"physical\":null,\"optimizer_constraint\":null},\n\t\t\"nominal_raw\":null,\"parameter_count\":0,\n\t\t\"target\":\"sign(X_deadline6)>0, including early submit; learned belief is not privileged posterior\",\n\t\t\"bank_semantics\":\"no-new-observation predictive state probability at next boundary, two boundaries and deadline6; thresholds normalized(-.5,0,.5), strict>; actual scheduled future drives and durations\"\n\t});\n\tlet public = json!({\n\t\t\"schema\":\"joint-current-at-due-fixed-deadline-v1\",\"id\":\"handoff-public-synthetic\",\n\t\t\"deadline\":6,\"target_tick\":6,\"initial_budget\":3,\n\t\t\"duration\":vec![1.;6],\"drive\":vec![0;6],\"reliability\":vec![1.;6],\n\t\t\"read_price\":vec![1.;6],\"read_delay\":vec![1;6],\n\t\t\"latency_price\":0.,\"repair_price\":0.,\"failure_probability\":1.,\"prior_distance\":0.375,\n\t\t\"packets\":vec![\"unused\";6],\"packet_sha256\":vec![\"0\".repeat(64);6]\n\t});\n\tlet checkpoint_json = serde_json::to_string(&model).unwrap();\n\tlet public_json = serde_json::to_string(&public).unwrap();\n\tGraphParams {\n\t\tprofile: GRAPH_PROFILE.into(),\n\t\texpected_checkpoint_sha256: digest(checkpoint_json.as_bytes()),\n\t\texpected_public_sha256: digest(public_json.as_bytes()),\n\t\tcheckpoint_json,\n\t\tpublic_json,\n\t}\n}\n\nfn gzip(raw: &[u8], mtime: u32) -> Vec<u8> {\n\tlet mut out = GzBuilder::new()\n\t\t.mtime(mtime)\n\t\t.operating_system(255)\n\t\t.write(Vec::new(), Compression::new(6));\n\tout.write_all(raw).unwrap();\n\tout.finish().unwrap()\n}\n\n#[test]\nfn actual_opaque_replay_materializes_negative_zero_and_refuses_other_source_layers() {\n\tlet params = fixture();\n\tlet graph = generate(&params).unwrap();\n\tlet envelope = evaluate(&graph).unwrap();\n\tlet mut prior = PlanWork::new(Instant::now() + Duration::from_secs(60));\n\tlet program = derive(\n\t\t&[(&graph, &envelope)],\n\t\tparams.checkpoint_json.as_bytes(),\n\t\tAction::Read,\n\t\t&[1.],\n\t\t&mut prior,\n\t)\n\t.unwrap();\n\tlet plan = sweep(&program, &mut prior).unwrap();\n\tlet replay = verify(&program, &plan, &mut prior).unwrap();\n\tassert_eq!(replay.plan().selected_bias().to_bits(), (-0_f64).to_bits());\n\tlet mut work = Work::new(Instant::now() + Duration::from_secs(10));\n\tlet original = params.checkpoint_json.as_bytes();\n\tlet made = words::materialize(original, &replay, &mut work).unwrap();\n\tassert_eq!(&made.q147[97 * 8..98 * 8], &(-0_f64).to_le_bytes());\n\tassert_eq!(made.q147.len(), 1176);\n\tlet model: Value = serde_json::from_slice(original).unwrap();\n\tlet mut expected: Vec<u8> = Vec::new();\n\tfor row in 0..3 {\n\t\tfor v in model[\"network\"][\"w2\"][row].as_array().unwrap() {\n\t\t\texpected.extend_from_slice(&v.as_f64().unwrap().to_le_bytes());\n\t\t}\n\t\texpected.extend_from_slice(&model[\"network\"][\"b2\"][row].as_f64().unwrap().to_le_bytes());\n\t}\n\tassert_ne!(expected, made.q147);\n\texpected[97 * 8..98 * 8].copy_from_slice(&(-0_f64).to_le_bytes());\n\tassert_eq!(expected, made.q147);\n\tlet mut changed_spelling = original.to_vec();\n\tchanged_spelling.push(b' ');\n\tassert!(words::materialize(&changed_spelling, &replay, &mut work).is_err());\n\tlet first = gzip(original, 0);\n\tlet second = gzip(original, 1);\n\tassert_ne!(digest(&first), digest(&second));\n\tassert_eq!(\n\t\twords::decode(&first).unwrap(),\n\t\twords::decode(&second).unwrap()\n\t);\n\tfor raw in [&first, &second] {\n\t\tlet mut refused = Work::new(Instant::now() + Duration::from_secs(10));\n\t\tlet error = match prepare_verified(raw, &replay, &mut refused) {\n\t\t\tOk(_) => panic!(\"a manufactured replay must not authenticate an original gzip\"),\n\t\t\tErr(error) => error,\n\t\t};\n\t\tassert!(error\n\t\t\t.to_string()\n\t\t\t.contains(\"only the five fixed original complete gzip\"));\n\t\tassert_eq!(refused.attempted(\"complete_original_authentication\"), 1);\n\t\tassert_eq!(refused.attempted(\"bounded_original_json_decode\"), 0);\n\t}\n\tlet mut expired = Work::new(Instant::now());\n\tassert!(words::materialize(original, &replay, &mut expired).is_err());\n\tassert_eq!(expired.attempted(\"opaque_plan_portable_encoding\"), 0);\n\tprintln!(\n\t\t\"TYPED_PLAN_HANDOFF_PROOF {}\",\n\t\tjson!({\n\t\t\t\"manufactured_source\":true,\"actual_original_checkpoint_calls\":0,\n\t\t\t\"actual_source_graph_generations\":1,\"source_graph_work\":graph.work(),\n\t\t\t\"exact_envelope_work\":envelope.work(),\"prior_bias_work\":prior,\n\t\t\t\"actual_opaque_verify_called\":true,\"one_changed_bias_exact_negative_zero\":true,\n\t\t\t\"raw_json_byte_spelling_bound\":true,\"same_json_different_gzip_not_authorized\":true,\n\t\t\t\"private_materializer_only_positive\":true,\n\t\t\t\"public_original_positive_exercised\":false,\n\t\t\t\"full_candidate_gzip_from_verified_real_plan_exercised\":false,\n\t\t\t\"handoff_work\":work,\"handoff_elapsed_seconds\":work.elapsed_seconds(),\n\t\t\t\"runtime_owner_authenticated\":false,\"quality_verified\":false,\"promotion\":false\n\t\t})\n\t);\n}\n\n#[test]\nfn exact_word_decoder_preserves_subnormal_and_rejects_nonfinite_or_unsafe_numeric_json() {\n\tassert_eq!(\n\t\twords::word(&json!(\"0000000000000080\")).unwrap(),\n\t\t(-0_f64).to_le_bytes()\n\t);\n\tassert_eq!(\n\t\twords::word(&json!(\"0100000000000000\")).unwrap(),\n\t\t1_u64.to_le_bytes()\n\t);\n\tassert_eq!(\n\t\twords::word(&json!(\"ffffffffffffef7f\")).unwrap(),\n\t\tf64::MAX.to_le_bytes()\n\t);\n\tfor value in [\n\t\tjson!(\"000000000000f07f\"),\n\t\tjson!(\"010000000000f07f\"),\n\t\tjson!(\"000000000000F07f\"),\n\t\tjson!(9223372036854775808_u64),\n\t\tjson!(\"0\"),\n\t\tjson!(\"gg00000000000000\"),\n\t] {\n\t\tassert!(words::word(&value).is_err());\n\t}\n}\n"}
+2026-11-30T04:26:32.3215185Z FORMATTED_HANDOFF_SOURCE {"path": "qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! An isolated typed bridge; the existing Runtime accepts neither this type nor its receipt.\nuse anyhow::{ensure, Result};\nuse hepta_renewal_single_bias_research::VerifiedPlan;\nuse serde::Serialize;\nuse serde_json::{json, Value};\nuse sha2::{Digest, Sha256};\nuse std::collections::BTreeMap;\nuse std::time::{Duration, Instant};\n\n#[path = \"../../../../src/mcp/weight_renewal_q147.rs\"]\nmod byte_core;\nmod words;\n\nfn digest(raw: &[u8]) -> String {\n\tSha256::digest(raw)\n\t\t.iter()\n\t\t.map(|b| format!(\"{b:02x}\"))\n\t\t.collect()\n}\n\n/// Observations survive a failed call. Limits are cooperative and never a cleanup guarantee.\n#[derive(Serialize)]\npub struct Work {\n\tattempted_phases: BTreeMap<&'static str, u64>,\n\t#[serde(skip)]\n\tstarted: Instant,\n\t#[serde(skip)]\n\tdeadline: Instant,\n}\n\nimpl Work {\n\tpub fn new(deadline: Instant) -> Self {\n\t\tlet started = Instant::now();\n\t\tSelf {\n\t\t\tattempted_phases: BTreeMap::new(),\n\t\t\tstarted,\n\t\t\tdeadline: deadline.min(started + Duration::from_secs(10)),\n\t\t}\n\t}\n\tpub fn elapsed_seconds(&self) -> f64 {\n\t\tself.started.elapsed().as_secs_f64()\n\t}\n\tpub fn attempted(&self, phase: &str) -> u64 {\n\t\tself.attempted_phases.get(phase).copied().unwrap_or(0)\n\t}\n\tfn phase(&mut self, name: &'static str) -> Result<()> {\n\t\tensure!(Instant::now() < self.deadline, \"plan-byte handoff deadline\");\n\t\tlet sum: u64 = self.attempted_phases.values().sum();\n\t\tensure!(\n\t\t\tsum < 32,\n\t\t\t\"plan-byte handoff phase cap; no partial candidate\"\n\t\t);\n\t\t*self.attempted_phases.entry(name).or_default() += 1;\n\t\tOk(())\n\t}\n}\n\n/// Opaque bytes prove a limited relation, not original-session ownership, quality or adoption.\npub struct UnownedVerifiedCandidate {\n\tbytes: byte_core::ResearchProposal,\n\tq147: Vec<u8>,\n\treceipt: Value,\n}\n\nimpl UnownedVerifiedCandidate {\n\tpub fn original_gzip(&self) -> &[u8] {\n\t\tself.bytes.parent()\n\t}\n\tpub fn candidate_gzip(&self) -> &[u8] {\n\t\tself.bytes.candidate()\n\t}\n\tpub fn candidate_q147_f64_le(&self) -> &[u8] {\n\t\t&self.q147\n\t}\n\tpub fn receipt(&self) -> &Value {\n\t\t&self.receipt\n\t}\n\t/// The same byte core independently checks actual supplied candidate bytes.\n\tpub fn verify_candidate(&self, actual: &[u8], work: &mut Work) -> Result<Vec<u8>> {\n\t\twork.phase(\"candidate_and_original_relation_verification\")?;\n\t\tbyte_core::verify_inverse(self.bytes.parent(), actual, self.bytes.binding())\n\t}\n\t/// Original-byte verification remains distinct from candidate verification.\n\tpub fn verify_reserved_original(&self, actual: &[u8], work: &mut Work) -> Result<Vec<u8>> {\n\t\twork.phase(\"reserved_original_verification\")?;\n\t\tbyte_core::verify_reserved_original(actual, self.bytes.binding())\n\t}\n}\n\n/// This is the sole public constructor. No caller JSON, H, score, carry, owner or grant is accepted.\n/// VerifiedPlan is the upstream opaque successful replay result, not a serializable authority token.\npub fn prepare_verified(\n\toriginal_gzip: &[u8],\n\tverified: &VerifiedPlan,\n\twork: &mut Work,\n) -> Result<UnownedVerifiedCandidate> {\n\twork.phase(\"complete_original_authentication\")?;\n\tensure!(\n\t\t!original_gzip.is_empty() && original_gzip.len() <= byte_core::MAX_COMPRESSED,\n\t\t\"fixed complete compressed original cap\"\n\t);\n\tlet original = byte_core::authenticate_original(original_gzip)?;\n\twork.phase(\"bounded_original_json_decode\")?;\n\tlet decoded = words::decode(original_gzip)?;\n\tlet words = words::materialize(&decoded, verified, work)?;\n\twork.phase(\"represented_candidate_transform_and_readback\")?;\n\tlet bytes = byte_core::prepare_research(original, &words.q147)?;\n\tensure!(\n\t\tbytes.binding()[\"parent_head196_f64_le_sha256\"] == words.original_head_sha256\n\t\t\t&& bytes.binding()[\"candidate_head196_f64_le_sha256\"] == words.candidate_head_sha256\n\t\t\t&& bytes.binding()[\"candidate_q147_f64_le_sha256\"] == digest(&words.q147),\n\t\t\"typed replay and actual serialized candidate differ\"\n\t);\n\twork.phase(\"bounded_candidate_json_decode\")?;\n\tlet candidate_json = words::decode(bytes.candidate())?;\n\twork.phase(\"final_receipt_binding\")?;\n\tlet receipt = json!({\n\t\t\"schema\":\"hepta.renewal.verified-plan-byte-relation.v1\",\n\t\t\"original_gzip_sha256\":digest(original_gzip),\n\t\t\"original_checkpoint_json_sha256\":digest(&decoded),\n\t\t\"candidate_gzip_sha256\":digest(bytes.candidate()),\n\t\t\"candidate_checkpoint_json_sha256\":digest(&candidate_json),\n\t\t\"original_head196_f64_le_sha256\":words.original_head_sha256,\n\t\t\"candidate_head196_f64_le_sha256\":words.candidate_head_sha256,\n\t\t\"candidate_q147_f64_le_sha256\":digest(&words.q147),\n\t\t\"coordinate\":words.certificate[\"coordinate\"],\n\t\t\"original_bias_f64_le_hex\":words.certificate[\"original_bias_f64_le_hex\"],\n\t\t\"selected_bias_f64_le_hex\":words.certificate[\"selected_bias_f64_le_hex\"],\n\t\t\"program_sha256\":words.certificate[\"program_sha256\"],\n\t\t\"method_sha256\":words.certificate[\"method_sha256\"],\n\t\t\"portable_plan_sha256\":words.portable_sha256,\n\t\t\"internal_plan_sha256\":words.internal_sha256,\n\t\t\"original_source_authenticated\":bytes.binding()[\"fixed_original_checkpoint_authenticated\"],\n\t\t\"opaque_mathematical_replay_consumed\":true,\n\t\t\"caller_json_proof_accepted\":false,\n\t\t\"candidate_bytes_reread\":true,\n\t\t\"byte_transform\":bytes.binding(),\n\t\t\"program_digest_scope\":\"upstream source-derived graph/envelope/cohort/objective commitment; no independently authenticated external law/cohort descriptor\",\n\t\t\"numerical_profile\":\"upstream original conditional single-bias profile; no FMA-graph or cross-host qualification is inferred\",\n\t\t\"runtime_owned_source_to_plan_executed\":false,\n\t\t\"runtime_owner_authority_authenticated\":false,\n\t\t\"compiler_execution_authenticated\":false,\n\t\t\"numeric_parity_verified\":false,\n\t\t\"quality_verified\":false,\n\t\t\"weight_write_authority\":false,\n\t\t\"production_adoption_eligible\":false,\n\t\t\"new_graph_enumerations\":0,\"new_model_forwards\":0,\"new_plan_sweeps\":0,\n\t\t\"current_handoff_work\":work,\n\t\t\"adapter_source_sha256\":digest(include_bytes!(\"mod.rs\")),\n\t\t\"materializer_source_sha256\":digest(include_bytes!(\"words.rs\")),\n\t\t\"source_hash_scope\":\"adapter and materializer; byte-core and upstream plan identities separate; not full compiler or ELF closure\"\n\t});\n\tensure!(\n\t\tserde_json::to_vec(&receipt)?.len() <= 65_536,\n\t\t\"final handoff receipt cap\"\n\t);\n\tOk(UnownedVerifiedCandidate {\n\t\tbytes,\n\t\tq147: words.q147,\n\t\treceipt,\n\t})\n}\n\n#[cfg(test)]\n#[path = \"handoff_tests.rs\"]\nmod handoff_tests;\n"}
+2026-11-30T04:26:32.3243411Z FORMATTED_HANDOFF_SOURCE {"path": "qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs", "content": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n//! Preserve both compression-layer and raw JSON identities; never reconstruct an authority from JSON.\nuse super::{byte_core, digest, Work};\nuse anyhow::{ensure, Context, Result};\nuse flate2::bufread::GzDecoder;\nuse hepta_renewal_bias_wire_research::encode_verified;\nuse hepta_renewal_single_bias_research::VerifiedPlan;\nuse serde_json::Value;\nuse std::io::Read;\n\npub(super) struct Materialized {\n\tpub q147: Vec<u8>,\n\tpub original_head_sha256: String,\n\tpub candidate_head_sha256: String,\n\tpub portable_sha256: String,\n\tpub internal_sha256: String,\n\tpub certificate: Value,\n}\n\npub(super) fn decode(gzip: &[u8]) -> Result<Vec<u8>> {\n\tensure!(\n\t\tgzip.len() <= byte_core::MAX_COMPRESSED,\n\t\t\"compressed original cap\"\n\t);\n\tlet mut stream = GzDecoder::new(gzip);\n\tlet mut decoded = Vec::new();\n\tstream.by_ref().take(1_048_577).read_to_end(&mut decoded)?;\n\tensure!(\n\t\tdecoded.len() <= 1_048_576 && stream.get_ref().is_empty(),\n\t\t\"complete bounded single gzip member with CRC\"\n\t);\n\tOk(decoded)\n}\n\npub(super) fn word(value: &Value) -> Result<[u8; 8]> {\n\tlet text = value.as_str().context(\"exact parameter LE hex string\")?;\n\tensure!(\n\t\ttext.len() == 16\n\t\t\t&& text\n\t\t\t\t.bytes()\n\t\t\t\t.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),\n\t\t\"fixed lowercase eight-byte parameter\"\n\t);\n\tlet mut bytes = [0_u8; 8];\n\tfor (i, byte) in bytes.iter_mut().enumerate() {\n\t\t*byte = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16)?;\n\t}\n\tensure!(\n\t\tf64::from_le_bytes(bytes).is_finite(),\n\t\t\"finite selected parameter word\"\n\t);\n\tOk(bytes)\n}\n\n/// Kept private: only the authenticated constructor can turn these words into an output artifact.\npub(super) fn materialize(\n\toriginal_json: &[u8],\n\tverified: &VerifiedPlan,\n\twork: &mut Work,\n) -> Result<Materialized> {\n\twork.phase(\"opaque_plan_portable_encoding\")?;\n\tlet portable = encode_verified(verified)?;\n\tlet envelope: Value = serde_json::from_slice(portable.as_bytes())?;\n\tlet certificate = &envelope[\"certificate\"];\n\tensure!(\n\t\tcertificate[\"checkpoint_sha256\"] == digest(original_json)\n\t\t\t&& certificate[\"all_world_non_degradation\"] == true,\n\t\t\"raw decoded checkpoint JSON or conditional replay differs\"\n\t);\n\tfor name in [\n\t\t\"program_sha256\",\n\t\t\"method_sha256\",\n\t\t\"original_head_sha256\",\n\t\t\"candidate_head_sha256\",\n\t] {\n\t\tlet value = certificate[name]\n\t\t\t.as_str()\n\t\t\t.context(\"complete internal plan commitment\")?;\n\t\tensure!(\n\t\t\tvalue.len() == 64\n\t\t\t\t&& value\n\t\t\t\t\t.bytes()\n\t\t\t\t\t.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),\n\t\t\t\"complete lowercase internal commitment\"\n\t\t);\n\t}\n\twork.phase(\"exact_original_head_read\")?;\n\tensure!(\n\t\toriginal_json.len() <= 1_048_576,\n\t\t\"original decoded JSON cap\"\n\t);\n\tlet model: Value = serde_json::from_slice(original_json)?;\n\tlet rows = model[\"network\"][\"w2\"]\n\t\t.as_array()\n\t\t.context(\"known four head rows\")?;\n\tlet biases = model[\"network\"][\"b2\"]\n\t\t.as_array()\n\t\t.context(\"known four head biases\")?;\n\tensure!(\n\t\trows.len() == 4 && biases.len() == 4,\n\t\t\"fixed original head dimensions\"\n\t);\n\tlet mut head = Vec::with_capacity(196 * 8);\n\tfor (row, bias) in rows.iter().zip(biases) {\n\t\tlet row = row.as_array().context(\"known head row\")?;\n\t\tensure!(row.len() == 48, \"fixed original head width\");\n\t\tfor value in row.iter().chain(std::iter::once(bias)) {\n\t\t\tlet value = value.as_f64().context(\"represented original parameter\")?;\n\t\t\tensure!(value.is_finite(), \"finite original head word\");\n\t\t\thead.extend_from_slice(&value.to_le_bytes());\n\t\t}\n\t}\n\tlet original_head_sha256 = digest(&head);\n\tensure!(\n\t\tcertificate[\"original_head_sha256\"] == original_head_sha256,\n\t\t\"complete original 196-word head differs\"\n\t);\n\tlet row = match certificate[\"coordinate\"].as_str() {\n\t\tSome(\"network.b2[0]\") => 0,\n\t\tSome(\"network.b2[1]\") => 1,\n\t\tSome(\"network.b2[2]\") => 2,\n\t\t_ => anyhow::bail!(\"only one of the original three Q bias coordinates\"),\n\t};\n\tlet position = (row * 49 + 48) * 8;\n\tlet before = word(&certificate[\"original_bias_f64_le_hex\"])?;\n\tlet after = word(&certificate[\"selected_bias_f64_le_hex\"])?;\n\tensure!(\n\t\thead[position..position + 8] == before,\n\t\t\"original parameter word differs\"\n\t);\n\tlet changed = usize::from(before != after);\n\tensure!(\n\t\tcertificate[\"candidate_head_words_changed\"] == changed\n\t\t\t&& certificate[\"protected_head_words_identical\"] == true,\n\t\t\"single-coordinate protected-word relation differs\"\n\t);\n\twork.phase(\"one_parameter_exact_byte_materialization\")?;\n\thead[position..position + 8].copy_from_slice(&after);\n\tlet candidate_head_sha256 = digest(&head);\n\tensure!(\n\t\tcertificate[\"candidate_head_sha256\"] == candidate_head_sha256,\n\t\t\"complete candidate196 commitment differs\"\n\t);\n\tOk(Materialized {\n\t\tq147: head[..byte_core::Q_BYTES].to_vec(),\n\t\toriginal_head_sha256,\n\t\tcandidate_head_sha256,\n\t\tportable_sha256: portable.sha256().into(),\n\t\tinternal_sha256: portable.internal_certificate_sha256().into(),\n\t\tcertificate: certificate.clone(),\n\t})\n}\n"}
+2026-11-30T04:26:32.3263674Z ##[error]Process completed with exit code 1.
+2026-11-30T04:26:32.3364119Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T04:26:32.3364506Z with:
+2026-11-30T04:26:32.3364813Z   name: renewal-plan-byte-handoff-44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:32.3365255Z   path: /home/runner/work/_temp/renewal-plan-byte-handoff
+2026-11-30T04:26:32.3365562Z   if-no-files-found: warn
+2026-11-30T04:26:32.3365796Z   compression-level: 6
+2026-11-30T04:26:32.3366027Z   overwrite: false
+2026-11-30T04:26:32.3366249Z   include-hidden-files: false
+2026-11-30T04:26:32.3366488Z env:
+2026-11-30T04:26:32.3366717Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:26:32.3366933Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:26:32.3367193Z   EXPECTED_SOURCE: 44c242f6968e81f899d32a562b66921798477605
+2026-11-30T04:26:32.3367609Z ##[endgroup]
+2026-11-30T04:26:32.4638317Z (node:2305) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T04:26:32.4639268Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T04:26:32.4700530Z With the provided path, there will be 1 file uploaded
+2026-11-30T04:26:32.4705239Z Artifact name is valid!
+2026-11-30T04:26:32.4705925Z Root directory input is valid!
+2026-11-30T04:26:32.7305707Z Beginning upload of artifact content to blob storage
+2026-11-30T04:26:32.7474317Z (node:2305) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T04:26:32.8959659Z Uploaded bytes 2858
+2026-11-30T04:26:32.9374033Z Finished uploading artifact content to blob storage!
+2026-11-30T04:26:32.9374754Z SHA256 digest of uploaded artifact zip is f1346a65f73f33decdf3e577a17b184457aa83f0ce49909a870e56cd056dee99
+2026-11-30T04:26:32.9375769Z Finalizing artifact upload
+2026-11-30T04:26:33.3108738Z Artifact renewal-plan-byte-handoff-44c242f6968e81f899d32a562b66921798477605.zip successfully finalized. Artifact ID 15346558846
+2026-11-30T04:26:33.3109943Z Artifact renewal-plan-byte-handoff-44c242f6968e81f899d32a562b66921798477605 has been successfully uploaded! Final size is 2858 bytes. Artifact ID is 15346558846
+2026-11-30T04:26:33.3115589Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46352708750/artifacts/15346558846
+2026-11-30T04:26:33.3301127Z Post job cleanup.
+2026-11-30T04:26:33.3948084Z [command]/usr/bin/git version
+2026-11-30T04:26:33.3979420Z git version 2.56.1
+2026-11-30T04:26:33.4004060Z Temporarily overriding HOME='/home/runner/work/_temp/d0cff9b9-9688-4b7a-9860-d1275bf291e9' before making global git config changes
+2026-11-30T04:26:33.4005101Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T04:26:33.4009103Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:26:33.4035296Z Removing SSH command configuration
+2026-11-30T04:26:33.4040370Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:26:33.4066230Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:26:33.4252105Z Removing HTTP extra header
+2026-11-30T04:26:33.4256092Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:26:33.4280719Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:26:33.4479419Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:26:33.4490462Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:26:33.4514050Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:26:33.4884536Z Cleaning up orphan processes
+2026-11-30T04:26:33.5178916Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -114,42 +114,63 @@ fn actual_opaque_replay_materializes_negative_zero_and_refuses_other_source_laye
 	let first = gzip(original, 0);
 	let second = gzip(original, 1);
 	assert_ne!(digest(&first), digest(&second));
-	assert_eq!(words::decode(&first).unwrap(), words::decode(&second).unwrap());
+	assert_eq!(
+		words::decode(&first).unwrap(),
+		words::decode(&second).unwrap()
+	);
 	for raw in [&first, &second] {
 		let mut refused = Work::new(Instant::now() + Duration::from_secs(10));
 		let error = match prepare_verified(raw, &replay, &mut refused) {
 			Ok(_) => panic!("a manufactured replay must not authenticate an original gzip"),
 			Err(error) => error,
 		};
-		assert!(error.to_string().contains("only the five fixed original complete gzip"));
+		assert!(error
+			.to_string()
+			.contains("only the five fixed original complete gzip"));
 		assert_eq!(refused.attempted("complete_original_authentication"), 1);
 		assert_eq!(refused.attempted("bounded_original_json_decode"), 0);
 	}
 	let mut expired = Work::new(Instant::now());
 	assert!(words::materialize(original, &replay, &mut expired).is_err());
 	assert_eq!(expired.attempted("opaque_plan_portable_encoding"), 0);
-	println!("TYPED_PLAN_HANDOFF_PROOF {}", json!({
-		"manufactured_source":true,"actual_original_checkpoint_calls":0,
-		"actual_source_graph_generations":1,"source_graph_work":graph.work(),
-		"exact_envelope_work":envelope.work(),"prior_bias_work":prior,
-		"actual_opaque_verify_called":true,"one_changed_bias_exact_negative_zero":true,
-		"raw_json_byte_spelling_bound":true,"same_json_different_gzip_not_authorized":true,
-		"private_materializer_only_positive":true,
-		"public_original_positive_exercised":false,
-		"full_candidate_gzip_from_verified_real_plan_exercised":false,
-		"handoff_work":work,"handoff_elapsed_seconds":work.elapsed_seconds(),
-		"runtime_owner_authenticated":false,"quality_verified":false,"promotion":false
-	}));
+	println!(
+		"TYPED_PLAN_HANDOFF_PROOF {}",
+		json!({
+			"manufactured_source":true,"actual_original_checkpoint_calls":0,
+			"actual_source_graph_generations":1,"source_graph_work":graph.work(),
+			"exact_envelope_work":envelope.work(),"prior_bias_work":prior,
+			"actual_opaque_verify_called":true,"one_changed_bias_exact_negative_zero":true,
+			"raw_json_byte_spelling_bound":true,"same_json_different_gzip_not_authorized":true,
+			"private_materializer_only_positive":true,
+			"public_original_positive_exercised":false,
+			"full_candidate_gzip_from_verified_real_plan_exercised":false,
+			"handoff_work":work,"handoff_elapsed_seconds":work.elapsed_seconds(),
+			"runtime_owner_authenticated":false,"quality_verified":false,"promotion":false
+		})
+	);
 }
 
 #[test]
 fn exact_word_decoder_preserves_subnormal_and_rejects_nonfinite_or_unsafe_numeric_json() {
-	assert_eq!(words::word(&json!("0000000000000080")).unwrap(), (-0_f64).to_le_bytes());
-	assert_eq!(words::word(&json!("0100000000000000")).unwrap(), 1_u64.to_le_bytes());
-	assert_eq!(words::word(&json!("ffffffffffffef7f")).unwrap(), f64::MAX.to_le_bytes());
+	assert_eq!(
+		words::word(&json!("0000000000000080")).unwrap(),
+		(-0_f64).to_le_bytes()
+	);
+	assert_eq!(
+		words::word(&json!("0100000000000000")).unwrap(),
+		1_u64.to_le_bytes()
+	);
+	assert_eq!(
+		words::word(&json!("ffffffffffffef7f")).unwrap(),
+		f64::MAX.to_le_bytes()
+	);
 	for value in [
-		json!("000000000000f07f"), json!("010000000000f07f"), json!("000000000000F07f"),
-		json!(9223372036854775808_u64), json!("0"), json!("gg00000000000000"),
+		json!("000000000000f07f"),
+		json!("010000000000f07f"),
+		json!("000000000000F07f"),
+		json!(9223372036854775808_u64),
+		json!("0"),
+		json!("gg00000000000000"),
 	] {
 		assert!(words::word(&value).is_err());
 	}
