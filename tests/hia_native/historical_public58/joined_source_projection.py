@@ -1,8 +1,10 @@
 """Join the fixed public249 source and fixed Session qualification generations.
 
 All original readers remain byte-for-byte inputs.  A complete public190 view
-receives the six fixed Session entry files before that original reader runs;
+receives the seven fixed Session entry files before that original reader runs;
 no historical receipt or completed source inventory is rewritten afterward.
+Current-only namespace sources retain their complete bytes and modes in
+physical preimages outside the exact old native inventory.
 """
 import argparse
 import hashlib
@@ -29,16 +31,37 @@ SESSION_COMMIT = "1f067edf636061b5c54bebc5cde8be3d0342b1ab"
 PUBLIC190 = "aa989b36d8b4fd9bc738de95dbfb72edc8520021"
 PRODUCT_BINDING = "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b"
 PUBLIC190_BINDING = "92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f"
-PROFILE_PIN = {'bytes': 26187, 'sha256': 'e225e1a957928633e7245c5fedf5da1f2b65093b9cfbbfae22be303e987eca7a', 'git_blob': 'af61e73884d02b46fb31ccd441f47596d6a9564c'}
+PROFILE_PIN = {'bytes': 38498, 'sha256': 'dda9cdc209f430833580efe21a2f17a014942d486b8dff43326fab5800b3fb26', 'git_blob': '0dab2468231451d533bc4e3ef9e03dc48de2c69f'}
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 FILES = {
     ".github/workflows/hia-historical-source-custody.yml",
     ".github/workflows/hia-public-current.yml",
     ".github/workflows/hia-runtime-native.yml",
+    ".github/workflows/hia-runtime-original-shard.yml",
     "scripts/qualify_hia_runtime_native.py",
     "scripts/compare_hia_runtime_rust.py",
     MATERIALIZER.as_posix(),
+}
+CONTRIBUTION = "c2daa6c57dcc3aef99ea478efcef82db3bdde3d5"
+CONTRIBUTION_PAYLOAD = "ed39e18b5bb9371bfb55642ec91dbe14dfb62cd95db6482cdef908db21db412d"
+CURRENT_ONLY = {
+    ".github/workflows/hia-native-namespace-metadata.yml",
+    "asm/namespace_metadata.S",
+    "authoring/namespace_metadata/ABI.md",
+    "authoring/namespace_metadata/author.py",
+    "authoring/namespace_metadata/policy.pseudo",
+    "authoring/namespace_metadata/qualify.py",
+    "authoring/namespace_metadata/reference/COPYING.glibc",
+    "authoring/namespace_metadata/reference/actual.rs",
+    "authoring/namespace_metadata/reference/glibc-statx-generic.c",
+    "authoring/namespace_metadata/reference/glibc-statx.c",
+    "authoring/namespace_metadata/reference/rust195-unix.rs",
+    "authoring/namespace_metadata/run.py",
+    "native/namespace_metadata.hepta",
+    "native/namespace_metadata_composition.json",
+    "qualification/namespace_metadata/v1/verification.json",
+    "scripts/hia_native_namespace_metadata.py",
 }
 
 
@@ -120,10 +143,15 @@ def authority(root):
     raw, mode = regular(root, PROFILE)
     require(pin(raw) == PROFILE_PIN and mode == 0o644, "joined source authority changed")
     value = json.loads(raw)
-    require(value["schema"] == "hepta.runtime.joined-public249-session-source.v1"
+    require(value["schema"] == "hepta.runtime.joined-public249-session-source.v2"
             and value["product_commit"] == PRODUCT and value["session_commit"] == SESSION_COMMIT
             and value["public190_commit"] == PUBLIC190 and set(value["files"]) == FILES,
             "joined source generation domain changed")
+    require(value["contribution_commit"] == CONTRIBUTION
+            and value["contribution_payload_sha256"] == CONTRIBUTION_PAYLOAD
+            and set(value["current_only"]) == CURRENT_ONLY
+            and len(value["carried_inputs"]) == 24,
+            "current-only contribution source domain changed")
     require(all(value[name] is False for name in FALSE_FLAGS), "source mapping cannot qualify execution")
     require(value["product_binding"]["sha256"] == PRODUCT_BINDING
             and value["public190_binding"]["sha256"] == PUBLIC190_BINDING
@@ -147,6 +175,15 @@ def authority(root):
         data = regular(root, name)
         require(pin(data[0]) == expected and data[1] == 0o644, "fixed original source changed: " + name)
         captured[name] = data
+    current_inputs = {**value["current_only"], **value["carried_inputs"]}
+    require(len(current_inputs) == 40 and not set(current_inputs) & (
+        FILES | set(value["original_inputs"]) | set(value["controls"]) | {str(PROFILE), str(SELF)}),
+        "contribution source overlaps a retained authority")
+    for name, expected in current_inputs.items():
+        data = regular(root, name)
+        require({**pin(data[0]), "mode": data[1]} == expected,
+                "current contribution source changed: " + name)
+        captured[name] = data
     own = regular(root, SELF)
     require(own[1] == 0o644 and Path(__file__).resolve(strict=True) == Path(__file__)
             and Path(__file__).read_bytes() == own[0], "executing joined source reader differs")
@@ -166,6 +203,9 @@ def current_rows(root, value):
         require(before is not None, "missing joined current source identity")
         result[name] = dict(before=before, after=row["product249"]["identity"],
                             fixture=row["product249"]["fixture"], mode=row["mode"])
+    for name, row in value["current_only"].items():
+        result[name] = dict(before={key: row[key] for key in ("bytes", "sha256", "git_blob")},
+                            after=None, fixture=None, mode=row["mode"])
     return result
 
 
@@ -181,6 +221,13 @@ def admit_joined(root):
     for name, row in current_rows(root, value).items():
         require(identity(root, name) == {**row["before"], "mode": row["mode"]},
                 "joined current entry changed or mixed: " + name)
+    old_native = set(json.loads(regular(root, PREFIX / "INODE_PROJECTION.json")[0])["current_native_sources"])
+    permitted_native = old_native | {name for name in CURRENT_ONLY
+                                     if name.startswith("native/") and name.endswith(".hepta")}
+    require({path.relative_to(root).as_posix() for path in (root / "native").rglob("*.hepta")}
+            <= permitted_native, "undeclared native source in current namespace")
+    # Full old native completeness and all 1539 source bodies are admitted by
+    # the unchanged inode reader only after this outer inverse is materialized.
     return value
 
 
@@ -208,31 +255,41 @@ def copy_projection(authority_root, source, output, role, value, rows, reader):
     for name, row in rows.items():
         require(before.get(name) == {**row["before"], "mode": row["mode"]},
                 "complete joined projection preimage changed: " + name)
-        require(identity(authority_root, row["fixture"]) == {**row["after"], "mode": row["mode"]},
-                "fixed joined projection fixture changed")
-        expected[name] = {**row["after"], "mode": row["mode"]}
+        if row["after"] is None:
+            require(role == "product249" and name in CURRENT_ONLY and row["fixture"] is None,
+                    "undeclared current-only source removal")
+            del expected[name]
+        else:
+            require(identity(authority_root, row["fixture"]) == {**row["after"], "mode": row["mode"]},
+                    "fixed joined projection fixture changed")
+            expected[name] = {**row["after"], "mode": row["mode"]}
         expected[(preimages / name).as_posix()] = before[name]
     output.mkdir(mode=0o700)
     for name, expected_before in sorted(before.items()):
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == expected_before, "source changed before copy: " + name)
-        target = output / name
-        target.parent.mkdir(parents=True, exist_ok=True)
         if name in rows:
             saved = output / preimages / name
             saved.parent.mkdir(parents=True, exist_ok=True)
             with saved.open("xb") as stream:
                 stream.write(raw)
             saved.chmod(mode)
+            if rows[name]["after"] is None:
+                continue
             raw, mode = regular(authority_root, rows[name]["fixture"])
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
             stream.write(raw)
         target.chmod(mode)
     require(reader.snapshot(source) == before and reader.snapshot(output) == expected,
             "complete joined source bytes or modes changed")
-    receipt = dict(schema="hepta.runtime.joined-source-physical-inverse.v1", role=role,
+    restored = sorted(name for name, row in rows.items() if row["after"] is not None)
+    removed = sorted(name for name, row in rows.items() if row["after"] is None)
+    receipt = dict(schema="hepta.runtime.joined-source-physical-inverse.v2", role=role,
         status="COMPLETE_SOURCE_PROJECTED", authority=PROFILE_PIN,
-        source=str(source), output=str(output), restored_paths=sorted(rows),
+        source=str(source), output=str(output), restored_paths=restored,
+        removed_current_only_paths=removed,
         input_files=before, projected_files=expected, preimages=preimages.as_posix(),
         **{name: False for name in FALSE_FLAGS})
     with receipt_path.open("x") as stream:
@@ -240,7 +297,8 @@ def copy_projection(authority_root, source, output, role, value, rows, reader):
         stream.write("\n")
     verify_projection(authority_root, source, output, role, value, rows, reader)
     return dict(status=receipt["status"], role=role, source=str(source), output=str(output),
-                source_files=len(before), projected_files=len(expected), restored_paths=sorted(rows),
+                source_files=len(before), projected_files=len(expected), restored_paths=restored,
+                removed_current_only_paths=removed,
                 receipt={"path": str(receipt_path), **pin(receipt_path.read_bytes())},
                 **{name: False for name in FALSE_FLAGS})
 
@@ -251,10 +309,12 @@ def verify_projection(authority_root, source, output, role, value, rows, reader)
             "ordinary joined receipt required")
     receipt_raw = receipt_path.read_bytes()
     receipt = json.loads(receipt_raw)
-    require(receipt["schema"] == "hepta.runtime.joined-source-physical-inverse.v1"
+    require(receipt["schema"] == "hepta.runtime.joined-source-physical-inverse.v2"
             and receipt["status"] == "COMPLETE_SOURCE_PROJECTED" and receipt["role"] == role
             and receipt["authority"] == PROFILE_PIN and receipt["source"] == str(source)
-            and receipt["output"] == str(output) and receipt["restored_paths"] == sorted(rows)
+            and receipt["output"] == str(output)
+            and receipt["restored_paths"] == sorted(name for name, row in rows.items() if row["after"] is not None)
+            and receipt["removed_current_only_paths"] == sorted(name for name, row in rows.items() if row["after"] is None)
             and receipt["preimages"] == preimages.as_posix(), "joined source receipt domain changed")
     require(all(receipt[name] is False for name in FALSE_FLAGS), "joined source receipt falsely claims execution")
     original, actual = reader.snapshot(source), reader.snapshot(output)
@@ -263,8 +323,14 @@ def verify_projection(authority_root, source, output, role, value, rows, reader)
             "complete joined physical preimages changed")
     for name, row in rows.items():
         saved = (preimages / name).as_posix()
-        require(actual.get(name) == {**row["after"], "mode": row["mode"]}
-                and actual.get(saved) == {**row["before"], "mode": row["mode"]}
+        if row["after"] is None:
+            require(role == "product249" and name in CURRENT_ONLY and name not in actual
+                    and not (output / name).exists() and not (output / name).is_symlink(),
+                    "current-only source returned to retained native inventory")
+        else:
+            require(actual.get(name) == {**row["after"], "mode": row["mode"]},
+                    "retained entry source changed")
+        require(actual.get(saved) == {**row["before"], "mode": row["mode"]}
                 and regular(output, saved) == regular(source, name), "joined source physical inverse changed")
         inverse[name] = inverse.pop(saved)
     require(inverse == original == receipt["input_files"] and actual == receipt["projected_files"],
@@ -325,7 +391,7 @@ def run(source, output, target, check_only=False):
     original_inode.verify(product, roots["inode207"])
     verify_projection(source, source, product, "product249", value, current_rows(source, value), inode)
     require(admit_joined(source) == value, "current joined source changed during retained execution")
-    result = dict(schema="hepta.runtime.joined-source-chain.v1", status="COMPLETE_JOINED_SOURCE_CHAIN_VERIFIED",
+    result = dict(schema="hepta.runtime.joined-source-chain.v2", status="COMPLETE_JOINED_SOURCE_CHAIN_VERIFIED",
         target=target, check_only=check_only, source_root=predecessor["source_root"],
         session_authority_source=str(roots["session190"]), joined_projection=product_proof,
         inode_projection=inode_proof, workflow_projection=workflow_proof,

@@ -31,6 +31,8 @@ class JoinedSourceControls(unittest.TestCase):
         names.update(value["original_inputs"])
         names.update(value["controls"])
         names.update(value["files"])
+        names.update(value["current_only"])
+        names.update(value["carried_inputs"])
         for row in value["files"].values():
             names.update(row[g]["fixture"] for g in ("product249", "public190", "session190"))
         for name in names:
@@ -80,7 +82,9 @@ class JoinedSourceControls(unittest.TestCase):
     def test_exact_authority_preserves_both_commits(self):
         self.assertEqual(self.value["product_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(self.value["session_commit"], "1f067edf636061b5c54bebc5cde8be3d0342b1ab")
-        self.assertEqual(len(self.value["files"]), 6)
+        self.assertEqual(len(self.value["files"]), 7)
+        self.assertEqual(len(self.value["current_only"]), 16)
+        self.assertEqual(len(self.value["carried_inputs"]), 24)
         self.assertTrue(all(self.value[name] is False for name in self.reader.FALSE_FLAGS))
 
     def test_changed_authority_is_refused(self):
@@ -125,7 +129,7 @@ class JoinedSourceControls(unittest.TestCase):
         path.symlink_to(self.root / name)
         self.refused(self.reader.authority, self.root)
 
-    def test_complete_bridge_and_six_physical_preimages(self):
+    def test_complete_bridge_and_seven_physical_preimages(self):
         source, output, rows, proof = self.bridge()
         result = self.verify(source, output, rows)
         self.assertEqual(proof["restored_paths"], sorted(self.reader.FILES))
@@ -173,6 +177,79 @@ class JoinedSourceControls(unittest.TestCase):
         alias = Path(self.temporary.name) / "alias"
         alias.symlink_to(source, target_is_directory=True)
         self.refused(self.reader.independent_output, source, alias / "output")
+
+    def product_inverse(self):
+        """Only test the outer physical inverse, not complete product admission."""
+        output = Path(self.temporary.name) / "product249"
+        rows = self.reader.current_rows(self.root, self.value)
+        proof = self.reader.copy_projection(self.root, self.root, output, "product249",
+                                             self.value, rows, self.inode)
+        return output, rows, proof
+
+    def verify_product(self, output, rows):
+        return self.reader.verify_projection(self.root, self.root, output, "product249",
+                                               self.value, rows, self.inode)
+
+    def test_current_only_bytes_mode_and_presence_are_bound(self):
+        path = self.root / "native/namespace_metadata.hepta"
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        self.refused(self.reader.admit_joined, self.root)
+        path.write_bytes(original)
+        path.chmod(0o600)
+        self.refused(self.reader.admit_joined, self.root)
+        path.chmod(0o644)
+        path.unlink()
+        self.refused(self.reader.admit_joined, self.root)
+
+    def test_undeclared_current_native_source_is_refused(self):
+        (self.root / "native/undeclared_namespace.hepta").write_bytes(b"undeclared")
+        self.refused(self.reader.admit_joined, self.root)
+
+    def test_current_only_sources_have_complete_physical_preimages(self):
+        before = self.inode.snapshot(self.root)
+        output, rows, proof = self.product_inverse()
+        self.assertEqual(proof["restored_paths"], sorted(self.reader.FILES))
+        self.assertEqual(proof["removed_current_only_paths"], sorted(self.reader.CURRENT_ONLY))
+        for name in self.reader.CURRENT_ONLY:
+            self.assertFalse((output / name).exists())
+            saved = self.reader.PREIMAGES / "product249" / name
+            self.assertEqual(self.reader.regular(output, saved), self.reader.regular(self.root, name))
+        self.assertEqual(self.inode.snapshot(self.root), before)
+        self.assertEqual(self.verify_product(output, rows)["status"], "COMPLETE_SOURCE_INVERSE_VERIFIED")
+        self.assertTrue(all(proof[name] is False for name in self.reader.FALSE_FLAGS))
+
+    def test_current_only_physical_preimage_tampering_is_refused(self):
+        output, rows, _ = self.product_inverse()
+        saved = output / self.reader.PREIMAGES / "product249/native/namespace_metadata.hepta"
+        saved.write_bytes(saved.read_bytes() + b"changed")
+        self.refused(self.verify_product, output, rows)
+
+    def test_current_only_source_cannot_return_to_old_native_inventory(self):
+        output, rows, _ = self.product_inverse()
+        (output / "native/namespace_metadata.hepta").write_bytes(
+            (self.root / "native/namespace_metadata.hepta").read_bytes())
+        self.refused(self.verify_product, output, rows)
+
+    def test_current_only_receipt_scope_forgery_is_refused(self):
+        output, rows, _ = self.product_inverse()
+        receipt, _ = self.reader.paths(output, "product249")
+        value = json.loads(receipt.read_bytes())
+        value["removed_current_only_paths"].pop()
+        receipt.write_text(json.dumps(value))
+        self.refused(self.verify_product, output, rows)
+
+    def test_carried_contribution_source_identity_is_bound(self):
+        name = next(iter(self.value["carried_inputs"]))
+        path = self.root / name
+        path.write_bytes(path.read_bytes() + b"changed")
+        self.refused(self.reader.admit_joined, self.root)
+
+    def test_mixed_reusable_transport_generation_is_refused(self):
+        name = ".github/workflows/hia-runtime-original-shard.yml"
+        fixture = self.value["files"][name]["product249"]["fixture"]
+        (self.root / name).write_bytes((self.root / fixture).read_bytes())
+        self.refused(self.reader.admit_joined, self.root)
 
 
 if __name__ == "__main__":
