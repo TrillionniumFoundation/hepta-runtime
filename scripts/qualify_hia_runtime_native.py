@@ -71,7 +71,7 @@ from hia_native_request_scope_qualification import qualification_evidence as che
 import hia_native_execution_qualification as execution_qualification
 import hia_native_effect_fence_qualification as effect_fence_qualification
 import hia_native_config_qualification as config_qualification
-import hia_native_session_qualification as session_qualification
+import hia_native_session_recipe as session_qualification
 import hia_native_file_lock_pipeline as file_lock_pipeline
 import hia_native_shell_qualification as shell_qualification
 import hia_native_shell_capture_gate as capture_gate
@@ -606,7 +606,7 @@ def sources() -> dict:
         "regex_syntax_adapter.S",
         "regex_unicode_adapter.S",
         "hia_native_execution_build.py", "hia_native_execution_qualification.py",
-        "hia_native_session_build.py", "hia_native_session_qualification.py",
+        "hia_native_session_build.py", "hia_native_session_qualification.py", "hia_native_session_recipe.py",
         "hia_native_file_lock_build.py", "hia_native_file_lock_qualification.py",
         "hia_native_file_lock_service_build.py", "hia_native_file_lock_service_qualification.py",
         "hia_native_file_lock_pipeline.py",
@@ -706,6 +706,8 @@ def record_check(output: Path, report: dict, *, name: str, command: list[str],
     """Retain completed, refused and timed-out checks before propagating failure."""
     if name in batch_recipe.TESTS:
         env = batch_recipe.environment(env)
+    if name in session_qualification.TESTS or name == session_qualification.ORIGINAL_TEST:
+        env = session_qualification.environment(env)
     started = time.monotonic()
     stdout, stderr = b"", b""
     code, start_error, pid = None, None, None
@@ -829,6 +831,8 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
                       **output_commands, **foreground_commands, **capture_commands}
     def command(name):
         command_root = batch_recipe.root() if name in batch_recipe.TESTS else ROOT
+        if name in session_qualification.TESTS:
+            command_root = session_qualification.root()
         prefix = [sys.executable, "-I", "-B", str(command_root / "tests/hia_native" / name)]
         argv = commands.get(name, prefix)
         if (type(argv) is not list or any(type(value) is not str for value in argv)
@@ -3168,6 +3172,7 @@ def native_environment(output: Path, hepta: Path, report: dict) -> dict:
 def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
     report["source_sha256"] = sources()
     report["batch_recipe_source"] = batch_recipe.receipt()
+    report["session_recipe_source"] = session_qualification.receipt()
     report["checkout_head"] = git_head()
     report["inventory"] = inspect(ROOT)
     required = ({item["source"] for item in MODULES} | PACKERS
@@ -3236,8 +3241,7 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
             from hia_native_history_build import build_history
             built = build_history(hepta, output / "build", source_root=ROOT)
         elif item.get("builder") == "session_workdir":
-            from hia_native_session_build import build_session
-            built = build_session(hepta, output / "build", source_root=ROOT, reference_root=ROOT)
+            built = session_qualification.build_session(hepta, output / "build", source_root=ROOT, reference_root=ROOT)
         elif item.get("builder") == "file_locks":
             from hia_native_file_lock_build import build_file_locks
             built = build_file_locks(hepta, output / "build", source_root=ROOT)

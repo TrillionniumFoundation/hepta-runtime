@@ -39,7 +39,7 @@ jobs:
             .github
       - name: Restore the complete retained public126 source without changing current inputs
         run: |
-          python3 -I -B candidate/tests/hia_native/historical_public58/workflow_routing.py \
+          python3 -I -B candidate/tests/hia_native/historical_public58/session_routing_projection.py \
             --source "$GITHUB_WORKSPACE/candidate" \
             --output "$RUNNER_TEMP/publication-retained126" \
             --target profile
@@ -76,6 +76,7 @@ jobs:
         with:
           name: public190-retained126-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/publication-retained126.session-source/SESSION_ROUTING_SOURCE.json
             ${{ runner.temp }}/publication-retained126.workflow-source/WORKFLOW_ROUTING_SOURCE.json
             ${{ runner.temp }}/publication-retained126.public-writer/PUBLIC_ROUTES_SOURCE_PROJECTION.json
             ${{ runner.temp }}/publication-retained126.writer-read/WRITER_SOURCE_PROJECTION.json

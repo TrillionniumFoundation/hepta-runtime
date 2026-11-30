@@ -220,7 +220,7 @@ concurrency:
   cancel-in-progress: true
 
 # The same fresh cold/build bytes feed all eleven complete native partitions.
-# Prepare and native partitions retain 15 minutes; original groups run independently.
+# Native partitions retain 15 minutes; original groups run independently.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
@@ -230,7 +230,8 @@ jobs:
   prepare:
     name: Fresh full compiler cold gate and all native images
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Source projections and refusal controls run before the unchanged cold and build gates.
+    timeout-minutes: 30
     outputs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -258,7 +259,7 @@ jobs:
             asm
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/session_routing_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -287,7 +288,9 @@ jobs:
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_evidence_snapshot.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_native_pipeline.py
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.workflow-source/tests/hia_native/test_public_routes_projection.py"
-          python3 -I -B runtime/tests/hia_native/test_workflow_routing.py
+          python3 -I -B "$RUNNER_TEMP/hia-historical-public58.session-source/tests/hia_native/test_workflow_routing.py"
+          python3 -I -B runtime/tests/hia_native/test_session_recipe_routing.py
+          python3 -I -B runtime/tests/hia_native/test_session_routing_projection.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_batch_recipe_routing.py
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_shell_process_spawn_capture.py
 
@@ -299,6 +302,23 @@ jobs:
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain complete historical source custody, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-source-custody-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Retain fresh cold and native build, including failures
         if: always()
@@ -348,7 +368,7 @@ jobs:
             asm
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/session_routing_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -451,7 +471,7 @@ jobs:
             asm
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/session_routing_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -643,7 +663,7 @@ jobs:
             asm
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/session_routing_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
