@@ -14,9 +14,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Same-source fixed-B Q147 policy cells. No caller matrix, solver or edit authority.
-pub use hepta_renewal_exact_envelope_research as envelope;
 use anyhow::{ensure, Context, Result};
 use envelope::{complete_graph::CompleteGraph, exact_envelope::ExactEnvelope};
+pub use hepta_renewal_exact_envelope_research as envelope;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -86,11 +86,17 @@ impl Work {
 		self.counts.get(name).copied().unwrap_or(0)
 	}
 	fn check(&self) -> Result<()> {
-		ensure!(Instant::now() < self.deadline, "shared policy-cell deadline");
+		ensure!(
+			Instant::now() < self.deadline,
+			"shared policy-cell deadline"
+		);
 		Ok(())
 	}
 	fn add(&mut self, name: &'static str, amount: u64) -> Result<()> {
-		let next = self.count(name).checked_add(amount).context("work overflow")?;
+		let next = self
+			.count(name)
+			.checked_add(amount)
+			.context("work overflow")?;
 		self.counts.insert(name, next);
 		let limit = match name {
 			"exact_operations_attempted" => self.caps.exact_operations,
@@ -99,7 +105,10 @@ impl Work {
 			"canonical_stream_bytes_attempted" => self.caps.canonical_stream_bytes as u64,
 			_ => u64::MAX,
 		};
-		ensure!(next <= limit, "policy-cell {name} cap; no infeasibility claim");
+		ensure!(
+			next <= limit,
+			"policy-cell {name} cap; no infeasibility claim"
+		);
 		self.check()
 	}
 	fn operation(&mut self, kind: &'static str) -> Result<()> {
@@ -135,8 +144,12 @@ pub struct RationalBound {
 	denominator: u64,
 }
 impl RationalBound {
-	pub fn numerator(&self) -> &Dyadic { &self.numerator }
-	pub fn denominator(&self) -> u64 { self.denominator }
+	pub fn numerator(&self) -> &Dyadic {
+		&self.numerator
+	}
+	pub fn denominator(&self) -> u64 {
+		self.denominator
+	}
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -152,9 +165,15 @@ pub struct Row {
 	outer_lower_f64_le_hex: String,
 }
 impl Row {
-	pub fn location(&self) -> (usize, usize, u8, u8) { (self.world, self.node, self.winner, self.rival) }
-	pub fn inner(&self) -> &RationalBound { &self.inner }
-	pub fn outer(&self) -> &RationalBound { &self.outer }
+	pub fn location(&self) -> (usize, usize, u8, u8) {
+		(self.world, self.node, self.winner, self.rival)
+	}
+	pub fn inner(&self) -> &RationalBound {
+		&self.inner
+	}
+	pub fn outer(&self) -> &RationalBound {
+		&self.outer
+	}
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -197,13 +216,26 @@ pub struct FixedBCell<'a> {
 	identity: Identity,
 }
 impl FixedBCell<'_> {
-	pub fn identity(&self) -> &Identity { &self.identity }
-	pub fn rows(&self) -> &[Row] { &self.rows }
-	pub fn supports(&self) -> &[Vec<usize>] { &self.supports }
-	pub fn radius_squared(&self) -> &Dyadic { &self.radius_squared }
-	pub fn radius_l1_upper(&self) -> &Dyadic { &self.radius_l1_upper }
+	pub fn identity(&self) -> &Identity {
+		&self.identity
+	}
+	pub fn rows(&self) -> &[Row] {
+		&self.rows
+	}
+	pub fn supports(&self) -> &[Vec<usize>] {
+		&self.supports
+	}
+	pub fn radius_squared(&self) -> &Dyadic {
+		&self.radius_squared
+	}
+	pub fn radius_l1_upper(&self) -> &Dyadic {
+		&self.radius_l1_upper
+	}
 	pub fn parent_head_words_le(&self) -> Vec<String> {
-		self.parent_head.iter().map(|x| hex(&x.to_le_bytes())).collect()
+		self.parent_head
+			.iter()
+			.map(|x| hex(&x.to_le_bytes()))
+			.collect()
 	}
 	pub fn dense_row(&self, index: usize) -> Result<[f64; 147]> {
 		let row = self.rows.get(index).context("policy-cell row index")?;
@@ -211,7 +243,10 @@ impl FixedBCell<'_> {
 		Ok(bounds::coefficients(&node.hidden, row.winner, row.rival))
 	}
 	pub fn unique_optimum_on_each_canonical_support(&self) -> Vec<bool> {
-		self.worlds.iter().map(|w| w.envelope.unique_optimum_on_canonical_support()).collect()
+		self.worlds
+			.iter()
+			.map(|w| w.envelope.unique_optimum_on_canonical_support())
+			.collect()
 	}
 }
 

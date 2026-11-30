@@ -60,7 +60,8 @@ pub(super) fn enclosures(
 ) -> Result<Enclosures> {
 	ensure!(q.len() == 147, "original Q147 shape");
 	ensure!(
-		hidden.len() == 49 && hidden[48] == 1.
+		hidden.len() == 49
+			&& hidden[48] == 1.
 			&& hidden.iter().all(|x| x.is_finite() && x.abs() <= 1.),
 		"tanh48 plus exact bias1 profile"
 	);
@@ -71,7 +72,10 @@ pub(super) fn enclosures(
 			&& terminal_scores[1].abs() <= 1.,
 		"actual fixed zero/antisymmetric terminal scores"
 	);
-	let h: Vec<Dyadic> = hidden.iter().map(|x| Dyadic::from_f64(*x, work)).collect::<Result<_>>()?;
+	let h: Vec<Dyadic> = hidden
+		.iter()
+		.map(|x| Dyadic::from_f64(*x, work))
+		.collect::<Result<_>>()?;
 	let mut h_l1 = Dyadic::zero();
 	for x in &h {
 		h_l1 = h_l1.add(&absolute(x, work)?, work)?;
@@ -107,7 +111,10 @@ pub(super) fn enclosures(
 		error_numerator[a + 1] = error;
 		work.add("exact_dot_enclosures_completed", 1)?;
 	}
-	Ok(Enclosures { anchor, error_numerator })
+	Ok(Enclosures {
+		anchor,
+		error_numerator,
+	})
 }
 
 pub(super) fn row_bounds(
@@ -116,28 +123,46 @@ pub(super) fn row_bounds(
 	rival: u8,
 	work: &mut Work,
 ) -> Result<(RationalBound, RationalBound)> {
-	ensure!(winner < 6 && rival < 6 && winner != rival, "distinct legal actions");
+	ensure!(
+		winner < 6 && rival < 6 && winner != rival,
+		"distinct legal actions"
+	);
 	let w = winner as usize;
 	let r = rival as usize;
 	let d = integer(DENOMINATOR, work)?;
 	let center = values.anchor[r].sub(&values.anchor[w], work)?;
 	let error = values.error_numerator[w].add(&values.error_numerator[r], work)?;
 	let margin = Dyadic::from_f64(if winner > rival { 1e-8 } else { 0. }, work)?;
-	let inner = center.add(&margin, work)?.mul(&d, work)?.add(&error, work)?;
+	let inner = center
+		.add(&margin, work)?
+		.mul(&d, work)?
+		.add(&error, work)?;
 	let outer = center.mul(&d, work)?.sub(&error, work)?;
 	Ok((
-		RationalBound { numerator: inner, denominator: DENOMINATOR },
-		RationalBound { numerator: outer, denominator: DENOMINATOR },
+		RationalBound {
+			numerator: inner,
+			denominator: DENOMINATOR,
+		},
+		RationalBound {
+			numerator: outer,
+			denominator: DENOMINATOR,
+		},
 	))
 }
 
 fn from_key(key: u64) -> f64 {
-	let bits = if key >> 63 == 0 { !key } else { key ^ (1_u64 << 63) };
+	let bits = if key >> 63 == 0 {
+		!key
+	} else {
+		key ^ (1_u64 << 63)
+	};
 	f64::from_bits(bits)
 }
 
 fn scaled_cmp(word: f64, numerator: &Dyadic, d: &Dyadic, work: &mut Work) -> Result<Ordering> {
-	Dyadic::from_f64(word, work)?.mul(d, work)?.cmp(numerator, work)
+	Dyadic::from_f64(word, work)?
+		.mul(d, work)?
+		.cmp(numerator, work)
 }
 
 /// Match Python Fraction->nearest-F64->one-nextafter, without a rounded division.
@@ -192,7 +217,11 @@ pub(super) fn directed(bound: &RationalBound, upper: bool, work: &mut Work) -> R
 			"directed predecessor bracket"
 		);
 	}
-	let result = if upper || at == Ordering::Equal { ceil } else { from_key(left - 1) };
+	let result = if upper || at == Ordering::Equal {
+		ceil
+	} else {
+		from_key(left - 1)
+	};
 	ensure!(result.is_finite(), "finite directed enclosure");
 	work.add("directed_enclosures_completed", 1)?;
 	Ok(result)
@@ -204,7 +233,10 @@ pub(super) fn coefficients(hidden: &[f64], winner: u8, rival: u8) -> [f64; 147] 
 		row[(winner as usize - 1) * 49..winner as usize * 49].copy_from_slice(hidden);
 	}
 	if (1..=3).contains(&rival) {
-		for (target, value) in row[(rival as usize - 1) * 49..rival as usize * 49].iter_mut().zip(hidden) {
+		for (target, value) in row[(rival as usize - 1) * 49..rival as usize * 49]
+			.iter_mut()
+			.zip(hidden)
+		{
 			*target = -*value;
 		}
 	}
