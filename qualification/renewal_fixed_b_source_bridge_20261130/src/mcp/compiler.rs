@@ -17,11 +17,11 @@
 use super::{PreparedCertifiedCandidate, Source, weight_renewal_q147 as bytes};
 use crate::{METHOD, Work, proposal, sha, source_sha};
 use anyhow::{Result, ensure};
-use proposal::cell;
 use cell::envelope::{
 	complete_graph::{GRAPH_PROFILE, GraphParams, generate_until},
 	exact_envelope::evaluate_until,
 };
+use proposal::cell;
 use serde_json::{Value, json};
 
 fn numeric_environment() -> Result<u32> {
@@ -29,8 +29,13 @@ fn numeric_environment() -> Result<u32> {
 	{
 		let mut value = 0_u32;
 		// Read the calling worker's actual control register; never change its environment.
-		unsafe { std::arch::asm!("stmxcsr [{0}]", in(reg) &mut value, options(nostack, preserves_flags)); }
-		ensure!(value & 0xe040 == 0, "native RN/gradual/no-DAZ profile required");
+		unsafe {
+			std::arch::asm!("stmxcsr [{0}]", in(reg) &mut value, options(nostack, preserves_flags));
+		}
+		ensure!(
+			value & 0xe040 == 0,
+			"native RN/gradual/no-DAZ profile required"
+		);
 		Ok(value)
 	}
 	#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
@@ -39,8 +44,10 @@ fn numeric_environment() -> Result<u32> {
 
 pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedCandidate> {
 	work.charge("source_binding_checks_attempted")?;
-	ensure!(sha(&serde_json::to_vec(&source.receipt)?) == source.receipt_sha256,
-		"immutable authenticated source receipt");
+	ensure!(
+		sha(&serde_json::to_vec(&source.receipt)?) == source.receipt_sha256,
+		"immutable authenticated source receipt"
+	);
 	let before = numeric_environment()?;
 	let params = GraphParams {
 		profile: GRAPH_PROFILE.into(),
@@ -51,16 +58,25 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 	};
 	work.charge("complete_graph_calls_attempted")?;
 	let graph = generate_until(&params, work.deadline)?;
-	work.phases.insert("graph", serde_json::to_value(graph.work())?);
+	work.phases
+		.insert("graph", serde_json::to_value(graph.work())?);
 	work.charge("complete_graph_calls_returned")?;
 	work.charge("exact_envelope_calls_attempted")?;
 	let envelope = evaluate_until(&graph, work.deadline)?;
-	work.phases.insert("envelope", serde_json::to_value(envelope.work())?);
+	work.phases
+		.insert("envelope", serde_json::to_value(envelope.work())?);
 	work.charge("exact_envelope_calls_returned")?;
 	let mut exact = cell::Work::new(work.deadline);
-	exact.lower_caps(cell::Caps { rows: proposal::MAX_PROPOSAL_ROWS, ..cell::Caps::default() })?;
+	exact.lower_caps(cell::Caps {
+		rows: proposal::MAX_PROPOSAL_ROWS,
+		..cell::Caps::default()
+	})?;
 	work.charge("cell_derivations_attempted")?;
-	let derived = cell::derive(&[(&graph, &envelope)], params.checkpoint_json.as_bytes(), &mut exact);
+	let derived = cell::derive(
+		&[(&graph, &envelope)],
+		params.checkpoint_json.as_bytes(),
+		&mut exact,
+	);
 	work.phases.insert("cell", serde_json::to_value(&exact)?);
 	let derived = derived?;
 	work.charge("cell_derivations_returned")?;
@@ -72,8 +88,10 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 	work.charge("proposal_calls_returned")?;
 	let mut proof_work = cell::Work::new(work.deadline);
 	work.charge("attainment_checks_attempted")?;
-	let proof = cell::certify_initial_attainment(&derived, generated.stored_evidence(), &mut proof_work);
-	work.phases.insert("attainment", serde_json::to_value(&proof_work)?);
+	let proof =
+		cell::certify_initial_attainment(&derived, generated.stored_evidence(), &mut proof_work);
+	work.phases
+		.insert("attainment", serde_json::to_value(&proof_work)?);
 	let proof = proof?;
 	work.charge("attainment_checks_returned")?;
 	let generated_id = serde_json::to_value(generated.identity())?;
@@ -120,14 +138,19 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 	let raw = serde_json::to_vec(&evidence)?;
 	ensure!(raw.len() <= work.receipt_cap, "final bridge receipt cap");
 	let result = PreparedCertifiedCandidate {
-		inner, head196_f64_le:head.to_vec(), evidence, evidence_sha256:sha(&raw),
+		inner,
+		head196_f64_le: head.to_vec(),
+		evidence,
+		evidence_sha256: sha(&raw),
 	};
 	work.charge("independent_gzip_readback_attempted")?;
 	result.verify_materialization(result.candidate(), result.evidence())?;
-	ensure!(result.reserved_original()? == result.parent(), "reserved original inverse");
+	ensure!(
+		result.reserved_original()? == result.parent(),
+		"reserved original inverse"
+	);
 	work.charge("independent_gzip_readback_returned")?;
 	work.charge("final_budget_checks_attempted")?;
 	work.completed = true;
 	Ok(result)
 }
-

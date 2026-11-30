@@ -41,16 +41,25 @@ impl Work {
 	pub fn new(deadline: Instant) -> Self {
 		Self {
 			deadline: deadline.min(Instant::now() + Duration::from_secs(60)),
-			attempted: false, completed: false, receipt_cap: MAX_RECEIPT_BYTES,
-			counts: BTreeMap::new(), phases: BTreeMap::new(), error_sha256: None,
+			attempted: false,
+			completed: false,
+			receipt_cap: MAX_RECEIPT_BYTES,
+			counts: BTreeMap::new(),
+			phases: BTreeMap::new(),
+			error_sha256: None,
 		}
 	}
 	pub fn lower_receipt_cap(&mut self, bytes: usize) -> Result<()> {
-		ensure!(!self.attempted && bytes <= self.receipt_cap, "lower before admission");
+		ensure!(
+			!self.attempted && bytes <= self.receipt_cap,
+			"lower before admission"
+		);
 		self.receipt_cap = bytes;
 		Ok(())
 	}
-	pub fn count(&self, key: &str) -> u64 { self.counts.get(key).copied().unwrap_or(0) }
+	pub fn count(&self, key: &str) -> u64 {
+		self.counts.get(key).copied().unwrap_or(0)
+	}
 	pub fn report(&self) -> Value {
 		json!({"method":METHOD,"attempted":self.attempted,"completed":self.completed,
 			"counts":self.counts,"phases":self.phases,"error_sha256":self.error_sha256,
@@ -61,25 +70,37 @@ impl Work {
 	fn charge(&mut self, name: &'static str) -> Result<()> {
 		let next = self.count(name).checked_add(1).context("work overflow")?;
 		self.counts.insert(name, next);
-		ensure!(Instant::now() < self.deadline, "shared source bridge deadline");
+		ensure!(
+			Instant::now() < self.deadline,
+			"shared source bridge deadline"
+		);
 		Ok(())
 	}
 }
 fn sha(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
 fn source_sha() -> String {
 	let mut digest = Sha256::new();
 	digest.update(b"hepta.fixed-b-source-bridge.algorithm-not-executable.v1\0");
 	for raw in [
-		include_bytes!("lib.rs").as_slice(), include_bytes!("mcp/mod.rs").as_slice(),
-		include_bytes!("mcp/compiler.rs").as_slice(), include_bytes!("../Cargo.toml").as_slice(),
+		include_bytes!("lib.rs").as_slice(),
+		include_bytes!("mcp/mod.rs").as_slice(),
+		include_bytes!("mcp/compiler.rs").as_slice(),
+		include_bytes!("../Cargo.toml").as_slice(),
 		include_bytes!("../../../src/mcp/rea_model_session_renewal_capsule.rs").as_slice(),
 		include_bytes!("../../../src/mcp/weight_renewal_q147.rs").as_slice(),
 		include_bytes!("../../../src/mcp/weight_renewal_q147_norm.rs").as_slice(),
 	] {
-		digest.update((raw.len() as u64).to_le_bytes()); digest.update(raw);
+		digest.update((raw.len() as u64).to_le_bytes());
+		digest.update(raw);
 	}
-	digest.finalize().iter().map(|b| format!("{b:02x}")).collect()
+	digest
+		.finalize()
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
-

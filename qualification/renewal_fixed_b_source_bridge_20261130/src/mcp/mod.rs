@@ -36,10 +36,18 @@ impl Source {
 	fn new(inner: capsule::Authenticated) -> Result<Self> {
 		let receipt = inner.receipt();
 		let receipt_sha256 = sha(&serde_json::to_vec(&receipt)?);
-		Ok(Self { inner, receipt, receipt_sha256 })
+		Ok(Self {
+			inner,
+			receipt,
+			receipt_sha256,
+		})
 	}
-	pub fn receipt(&self) -> &Value { &self.receipt }
-	pub fn receipt_sha256(&self) -> &str { &self.receipt_sha256 }
+	pub fn receipt(&self) -> &Value {
+		&self.receipt
+	}
+	pub fn receipt_sha256(&self) -> &str {
+		&self.receipt_sha256
+	}
 }
 
 /// Admission is bounded source authentication only; no native graph is computed.
@@ -55,12 +63,24 @@ pub struct PreparedCertifiedCandidate {
 	evidence_sha256: String,
 }
 impl PreparedCertifiedCandidate {
-	pub fn parent(&self) -> &[u8] { self.inner.parent() }
-	pub fn candidate(&self) -> &[u8] { self.inner.candidate() }
-	pub fn head196_f64_le(&self) -> &[u8] { &self.head196_f64_le }
-	pub fn byte_relation(&self) -> &Value { self.inner.binding() }
-	pub fn evidence(&self) -> &Value { &self.evidence }
-	pub fn evidence_sha256(&self) -> &str { &self.evidence_sha256 }
+	pub fn parent(&self) -> &[u8] {
+		self.inner.parent()
+	}
+	pub fn candidate(&self) -> &[u8] {
+		self.inner.candidate()
+	}
+	pub fn head196_f64_le(&self) -> &[u8] {
+		&self.head196_f64_le
+	}
+	pub fn byte_relation(&self) -> &Value {
+		self.inner.binding()
+	}
+	pub fn evidence(&self) -> &Value {
+		&self.evidence
+	}
+	pub fn evidence_sha256(&self) -> &str {
+		&self.evidence_sha256
+	}
 
 	/// Caller receipt bytes are compared with the internal result; they construct no authority.
 	pub fn verify_materialization(&self, candidate: &[u8], evidence: &Value) -> Result<()> {
@@ -71,10 +91,12 @@ impl PreparedCertifiedCandidate {
 				&& evidence["conditional_initial_attainment_certificate_consumed"] == true,
 			"exact internally generated evidence required"
 		);
-		ensure!(candidate == self.candidate(), "same canonical candidate bytes");
-		let restored = weight_renewal_q147::verify_inverse(
-			self.parent(), candidate, self.inner.binding(),
-		)?;
+		ensure!(
+			candidate == self.candidate(),
+			"same canonical candidate bytes"
+		);
+		let restored =
+			weight_renewal_q147::verify_inverse(self.parent(), candidate, self.inner.binding())?;
 		ensure!(restored == self.parent(), "whole original inverse equality");
 		Ok(())
 	}
@@ -88,14 +110,18 @@ impl PreparedCertifiedCandidate {
 
 /// The ledger is single-use even after a partial failure. Source authentication grants no owner.
 pub fn compile(source: &Source, work: &mut Work) -> Result<PreparedCertifiedCandidate> {
-	ensure!(!work.attempted, "one source bridge attempt; unknown cannot retry");
+	ensure!(
+		!work.attempted,
+		"one source bridge attempt; unknown cannot retry"
+	);
 	work.attempted = true;
 	let result = compiler::run(source, work);
-	if let Err(error) = &result { work.error_sha256 = Some(sha(error.to_string().as_bytes())); }
+	if let Err(error) = &result {
+		work.error_sha256 = Some(sha(error.to_string().as_bytes()));
+	}
 	result
 }
 
 #[cfg(test)]
 #[path = "../bridge_tests.rs"]
 mod bridge_tests;
-
