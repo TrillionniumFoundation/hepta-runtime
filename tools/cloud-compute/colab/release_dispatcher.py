@@ -177,6 +177,7 @@ def _parse(argv):
                          dest="identity", required=True, action=_Once)
     if verb == "submit":
         command.add_argument("--code-file", required=True, action=_Once)
+        command.add_argument("--input-manifest", action=_Once)
         command.add_argument("--artifact", action="append")
         command.add_argument("--wall-seconds", type=int, action=_Once)
     elif verb == "status":
