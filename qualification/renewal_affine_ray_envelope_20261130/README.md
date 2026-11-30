@@ -80,7 +80,18 @@ source; REFERENCE_GENERATION.json retains that separate arithmetic cost.
 The isolated workflow pins Rust1.95.0, checks formatting, uses the locked
 dependency closure, builds and lints this crate, then runs only its seven controls.
 Source hashes, test ELF, complete logs, attempted work and child cost are retained.
-At initial publication compilation and these native controls are pending.
+At initial publication compilation and these native controls were pending.
+Source760620942cd07e5875f3ff37903ec92b9916982e subsequently passed all seven
+controls, formatting, locked release build and Clippy in run46509447366,
+job142168495891. The complete37251-byte job log is retained at
+evidence/public_controls_7606209.log (SHA256
+3449aab2575b6e94990113f33c668809372847ed79c7b864ad61de0c68e591c8).
+The already-built test process used0.005705 CPU seconds and0.011549126 wall
+seconds, including three public literal49 score evaluations. Build/lint CPU was
+not measured; their Cargo wall times were10.05 and5.92 seconds.
+Log-derived results are explicitly separate from a full artifact ZIP readback.
+No original Runtime binary or registered route was rebuilt or re-executed by
+this isolated qualification.
 No original checkpoint, graph, head forward, DP, candidate selection or training
 is performed. Existing strict Python/native0-of-5 results are not changed.
 
