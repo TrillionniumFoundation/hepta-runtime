@@ -147,6 +147,16 @@ pub enum Request {
 	Inspect {
 		checkpoint: Checkpoint,
 	},
+	#[serde(rename = "inspect_scalenet_center_heads3264")]
+	InspectScaleNet3264 {
+		checkpoint: crate::scalenet::Checkpoint,
+	},
+	#[serde(rename = "transact_scalenet_center_heads3264")]
+	TransactScaleNet3264 {
+		parent: crate::scalenet::Checkpoint,
+		program: Vec<Instruction>,
+		gate: Box<crate::scalenet::ExternalDevGate>,
+	},
 	#[serde(rename = "inspect_neuron_charge244")]
 	InspectNeuronCharge244 {
 		checkpoint: crate::full_network::FullCheckpoint,

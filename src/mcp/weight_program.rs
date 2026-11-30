@@ -607,38 +607,60 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 		r["final_sha256"].as_str() == Some(core_json::sha(&bytes).as_str()),
 		"kernel final artifact digest mismatch"
 	);
-	let status = if accepted {
-		ensure!(
-			r["outcome"] == "accepted_on_supplied_evidence"
-				&& r["gate"]["accepted"] == true
-				&& r["anchor_budget_pass"] == true
-				&& r["candidate_sha256"] == r["final_sha256"],
-			"accepted kernel artifact has inconsistent evidence"
-		);
-		if r["family"] == "hepta_neuron_f64_charge_column_and_head" {
+	let status =
+		if accepted {
 			ensure!(
-				r["head_budget_pass"] == true
-					&& r["structure_budget_pass"] == true
-					&& r["noneditable_complete_model_semantics_preserved"] == true
-					&& r["gate"]["full_network_forward_verified_here"] == true
-					&& r["gate"]["hidden_forward_verified_here"] == true
-					&& r["gate"]["candidate_actions_from_native_candidate_model"] == true
-					&& r["gate"]["hidden_origin_external"] == false
-					&& r["gate"]["feature_origin_verified_here"] == false,
-				"full-model kernel artifact lacks complete native or budget evidence"
+				r["outcome"] == "accepted_on_supplied_evidence"
+					&& r["gate"]["accepted"] == true
+					&& r["candidate_sha256"] == r["final_sha256"],
+				"accepted kernel artifact has inconsistent evidence"
 			);
-		}
-		"ACCEPTED_ON_SUPPLIED_EVIDENCE"
-	} else {
-		ensure!(
-			r["outcome"] == "rejected_and_restored"
-				&& r["rollback_words_verified"] == true
-				&& r["rollback_complete_source_bytes_verified"] == true
-				&& r["session_parent_sha256"] == r["final_sha256"],
-			"rejected kernel artifact lacks complete source restoration"
-		);
-		"REJECTED_AND_RESTORED"
-	};
+			if r["family"] == "scalenet_canonical_f32_center_heads3264" {
+				ensure!(r["anchor_budget_pass"].is_null()
+                && r["noneditable_complete_canonical_bytes_preserved"] == true
+                && r["actual_stored_editable_words_verified"] == true
+                && r["gate"]["kind"] == "external_bound_dev_metrics"
+                && r["gate"]["actual_parent_binding_verified"] == true
+                && r["gate"]["actual_candidate_binding_verified"] == true
+                && r["gate"]["actual_layout_binding_verified"] == true
+                && r["gate"]["strict_r10_gain"] == true
+                && r["gate"]["mrr_nondecrease"] == true
+                && r["gate"]["evaluation_recomputed_here"] == false
+                && r["gate"]["evaluation_producer_authenticated_here"] == false
+                && r["gate"]["evaluation_truth_verified_here"] == false
+                && r["gate"]["rocm_forward_equivalence_verified_here"] == false
+                && r["gate"]["full_network_forward_verified_here"] == false,
+                "canonical state lacks complete edit protection or honest external-evidence scope");
+			} else {
+				ensure!(
+					r["anchor_budget_pass"] == true,
+					"accepted legacy artifact lacks anchor budget"
+				);
+			}
+			if r["family"] == "hepta_neuron_f64_charge_column_and_head" {
+				ensure!(
+					r["head_budget_pass"] == true
+						&& r["structure_budget_pass"] == true
+						&& r["noneditable_complete_model_semantics_preserved"] == true
+						&& r["gate"]["full_network_forward_verified_here"] == true
+						&& r["gate"]["hidden_forward_verified_here"] == true
+						&& r["gate"]["candidate_actions_from_native_candidate_model"] == true
+						&& r["gate"]["hidden_origin_external"] == false
+						&& r["gate"]["feature_origin_verified_here"] == false,
+					"full-model kernel artifact lacks complete native or budget evidence"
+				);
+			}
+			"ACCEPTED_ON_SUPPLIED_EVIDENCE"
+		} else {
+			ensure!(
+				r["outcome"] == "rejected_and_restored"
+					&& r["rollback_words_verified"] == true
+					&& r["rollback_complete_source_bytes_verified"] == true
+					&& r["session_parent_sha256"] == r["final_sha256"],
+				"rejected kernel artifact lacks complete source restoration"
+			);
+			"REJECTED_AND_RESTORED"
+		};
 	ensure!(
 		matches!(
 			r["family"].as_str(),
@@ -646,16 +668,55 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 				"safetensors_f32"
 					| "hepta_neuron_f64_frozen_hidden"
 					| "hepta_neuron_f64_charge_column_and_head"
+					| "scalenet_canonical_f32_center_heads3264"
 			)
 		),
 		"unsupported final checkpoint family"
 	);
+	if r["family"] == "scalenet_canonical_f32_center_heads3264" {
+		ensure!(
+			r["complete_state_bytes"] == 4_190_448
+				&& r["complete_tensor_count"] == 30
+				&& r["complete_model_numeric_leaves"] == 1_047_612
+				&& r["protected_model_numeric_leaves"] == 1_044_348
+				&& r["editable_words"] == 3_264
+				&& bytes.len() == 4_190_448
+				&& r["external_evaluation_truth_requires_trusted_source_owner"] == true
+				&& r["evaluation_recomputed_here"] == false
+				&& r["evaluation_producer_authenticated_here"] == false
+				&& r["evaluation_truth_verified_here"] == false
+				&& r["rocm_forward_equivalence_verified_here"] == false
+				&& r["original_pt_decode_verified_here"] == false
+				&& r["original_pt_pickle_metadata_preservation_claimed"] == false
+				&& r["neural_forwards"] == 0
+				&& r["gradient_steps"] == 0
+				&& r["optimizer_steps"] == 0,
+			"canonical state report exceeds fixed geometry or external-evidence contract"
+		);
+		digest(
+			r["layout_sha256"]
+				.as_str()
+				.context("canonical layout identity missing")?,
+		)?;
+		digest(
+			r["fixed_noneditable_model_semantics_sha256"]
+				.as_str()
+				.context("protected state identity missing")?,
+		)?;
+	}
 	Ok((
 		status.into(),
 		json!({"worker_report_validated":true,"program_accepted":accepted,"family":r["family"],
   "session_parent_sha256":r["session_parent_sha256"],"anchor_checkpoint_sha256":r["anchor_checkpoint_sha256"],
   "candidate_sha256":r["candidate_sha256"],"final_sha256":r["final_sha256"],
   "candidate_anchor_squared_distance":r["candidate_anchor_squared_distance"],"budget_scope":r["budget_scope"],
+  "candidate_parent_squared_distance":r["candidate_parent_squared_distance"],"layout_sha256":r["layout_sha256"],
+  "noneditable_complete_canonical_bytes_preserved":r["noneditable_complete_canonical_bytes_preserved"],
+  "external_dev_receipt_sha256":r["gate"]["receipt_sha256"],
+  "evaluation_recomputed_here":r["evaluation_recomputed_here"],
+  "evaluation_producer_authenticated_here":r["evaluation_producer_authenticated_here"],
+  "evaluation_truth_verified_here":r["evaluation_truth_verified_here"],
+  "rocm_forward_equivalence_verified_here":r["rocm_forward_equivalence_verified_here"],
   "candidate_budget":r["candidate_budget"],"fixed_noneditable_model_semantics_sha256":r["fixed_noneditable_model_semantics_sha256"],
   "complete_model_numeric_leaves":r["complete_model_numeric_leaves"],"protected_model_numeric_leaves":r["protected_model_numeric_leaves"],
   "full_network_forward_verified_here":r["gate"]["full_network_forward_verified_here"],
@@ -1040,3 +1101,7 @@ mod tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_program_full_family_tests.rs"]
 mod full_family_tests;
+
+#[cfg(test)]
+#[path = "weight_program_scalenet_tests.rs"]
+mod scalenet_tests;
