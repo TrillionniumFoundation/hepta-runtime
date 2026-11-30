@@ -1,6 +1,6 @@
 {
   "schema": "hepta.sigmoid.owned-protocol.v1",
-  "status": "DRAFT_NOT_EXECUTABLE",
+  "status": "SEALED_FOR_ONE_OPERATOR_DIAGNOSTIC",
   "scope": "ORIGINAL_FIXED_FIT11_GEN0_OPERATOR_ONLY",
   "semantic_identity": "wsp-renewal-original-sigmoid-fit11-gen0-20261130-4cbd-v1",
   "local_sources": {
@@ -11,14 +11,136 @@
   "pins": {
     "process": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a",
     "program": "a4c6c37dc725c5fdef80aa788bd21560229be75fe1744c092a01dac277c4ce10",
-    "protocol": "cbca9ba2880f0edc7785b589206f087944f27f73c2e1d4069e51f9e683cc136b",
+    "protocol": "a09596e0f49f438e28e15afd3b817dfaccce8ac1d8b751d8f8638733a81da5ac",
     "profile": "c703ef82e122df4088c7628bd31422efbbeceb51277973abbdcb273d4a60a901",
     "numeric_reader": "1d1a3b0b1f702e2959483055e4a91ec4c52a401a2a59ceebb00a9d5afce364ec",
     "native": "6171e2036f7fb9133499e8d2c2ced2e03e5c4fc7aaa9764d5d63234bce4d9193",
-    "native_dynsym": null,
-    "native_dynamic": null
+    "native_dynsym": "4d719e170850ed05fdabdcb9158bb6e786ebaa41f11ba4dee8fbaece6c11c7bb",
+    "native_dynamic": "04b7d3e9c2b3ce51bf77b22bd5d6d040f1a369c9e252479c419301c610ae4836"
   },
   "source_test_pins": {
+    "operator_owner.py": {
+      "bytes": 12055,
+      "sha256": "6e80e7699cf1c470ed9ed7114c83ca77cdcce561c68dde95e9c7ef2e3af2a17f"
+    },
+    "operator_entry.py": {
+      "bytes": 4775,
+      "sha256": "ea9230bcd3699d5f9a7b68bb173f4eecd68c8844f2c3ba77df8e82a6b0834133"
+    },
+    "operator_artifacts.py": {
+      "bytes": 7661,
+      "sha256": "5d4d4c9aa70a282b8b6ddbab81920ba569f37862eb57a7ab2d299db8bab2c2c7"
+    },
+    "run_operator.py": {
+      "bytes": 14767,
+      "sha256": "a4c6c37dc725c5fdef80aa788bd21560229be75fe1744c092a01dac277c4ce10"
+    },
+    "operator_io.py": {
+      "bytes": 9334,
+      "sha256": "e0d60d8233b7850a3743596aa21999b91fb3d333350db6e3d7fb911947d2c3a7"
+    },
+    "operator_inputs.py": {
+      "bytes": 8002,
+      "sha256": "8281350a1c69396bfc527035652fae989f22350671dff0526ea407844a176beb"
+    },
+    "operator_trace.py": {
+      "bytes": 9826,
+      "sha256": "785430a27532eb9b5e3dfd3912207a7a6e244482b306c31ccf3614e71cb9f038"
+    },
+    "vendor/state_compare.py": {
+      "bytes": 11586,
+      "sha256": "67d9a927977601bc8980148f28e9b88c7f281f7903736287b4aded60fa44d5fa"
+    },
+    "vendor/numeric.py": {
+      "bytes": 2117,
+      "sha256": "96520388e7712c8a8e52626e4493147f24f0f6e3f0bbc8c930728ba56151c759"
+    },
+    "vendor/owned_process.py": {
+      "bytes": 11896,
+      "sha256": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+    },
+    "test_operator_owner.py": {
+      "bytes": 14057,
+      "sha256": "557abb78c91401b5d549f7dc5a423c37eef21e4c048f46de6a48a022d8bab063"
+    },
+    "read_retained_worker.py": {
+      "bytes": 5680,
+      "sha256": "3edc64df18330f19636af00216240a6b5a1817534a12e4768299d8a0489fafb9"
+    },
+    "control_mxcsr.c": {
+      "bytes": 246,
+      "sha256": "3ddada800dc96942fae296bf16d8ce8ccb1724c5f95c2c6e36a65749a09a258d"
+    },
+    "STUDY_PROTOCOL.json": {
+      "bytes": 8982,
+      "sha256": "a09596e0f49f438e28e15afd3b817dfaccce8ac1d8b751d8f8638733a81da5ac"
+    }
+  },
+  "execution": {
+    "whole_cpu_seconds": 20,
+    "whole_wall_seconds": 60,
+    "supervisor_wall_seconds": 45,
+    "supervisor_cleanup_seconds": 5,
+    "entry_cpu": [
+      20,
+      25
+    ],
+    "entry_package_wall_seconds": 40,
+    "science_wall_seconds": 35,
+    "pre_exp_wall_seconds": 20,
+    "native_cpu": [
+      2,
+      3
+    ],
+    "native_wall_seconds": 5,
+    "native_cleanup_seconds": 5,
+    "inherited_hard_cpu_must_be_at_least": 485,
+    "read_only_original_profile": true
+  },
+  "artifact_contract": {
+    "zip_bytes": 4194304,
+    "member_bytes": 1048576,
+    "max_files": 32,
+    "complete_positive_members": 22,
+    "unknown_writer": "NO_TRAVERSAL_NO_QUALIFICATION",
+    "source_and_every_intermediate_retained": true,
+    "parent_full_CRC_SHA_and_actual_file_readback": true
+  },
+  "qualification": "complete source/numeric set7 and exact work plus actual cleanup, full archive,20CPU60wall and same official exit0 qualify a diagnostic; all12 causal gates additionally qualify the original cause only in ORIGINAL scope.",
+  "original_scientific_calls": 0,
+  "public_control_plan": {
+    "tests": 3,
+    "real_original_process_module": true,
+    "real_original_numeric_two_argument_API": true,
+    "real_science_two_argument_API": true,
+    "retained_existing_native_ELF": true,
+    "manufactured_exp_words": 1748,
+    "supervisor_scientific_children": 2,
+    "native_children": 1,
+    "model_operations": 0,
+    "failed_prefix_retained": true,
+    "fail_fast_after_any_unknown": true
+  },
+  "original_five_parent_strict_gate": "0/5_UNCHANGED",
+  "svml_invocation_proved": false,
+  "source_to_verified_plan": false,
+  "quality": false,
+  "promotion": false,
+  "pending": [
+    "One same-identity original437operator execution by the sole remote owner",
+    "Complete private result/archive and official terminal readback"
+  ],
+  "public_control_gate": {
+    "source_commit": "b2805a0f476fb9de9062f86fc6afbcedd1106730",
+    "run_id": 46363569501,
+    "job_id": 141663967130,
+    "passed": 3,
+    "observed_exp_words": 1748,
+    "original_inputs": 0,
+    "old_core_guards_rerun": false,
+    "full_log_sha256": "13d1821fc4c97bc53625e4638eb3f21f5196e04de326e916238afd5f504c411f"
+  },
+  "observed_control_source_sha256": {
     "operator_owner.py": {
       "bytes": 12055,
       "sha256": "6e80e7699cf1c470ed9ed7114c83ca77cdcce561c68dde95e9c7ef2e3af2a17f"
@@ -76,61 +198,13 @@
       "sha256": "cbca9ba2880f0edc7785b589206f087944f27f73c2e1d4069e51f9e683cc136b"
     }
   },
-  "execution": {
-    "whole_cpu_seconds": 20,
-    "whole_wall_seconds": 60,
-    "supervisor_wall_seconds": 45,
-    "supervisor_cleanup_seconds": 5,
-    "entry_cpu": [
-      20,
-      25
-    ],
-    "entry_package_wall_seconds": 40,
-    "science_wall_seconds": 35,
-    "pre_exp_wall_seconds": 20,
-    "native_cpu": [
-      2,
-      3
-    ],
-    "native_wall_seconds": 5,
-    "native_cleanup_seconds": 5,
-    "inherited_hard_cpu_must_be_at_least": 485,
-    "read_only_original_profile": true
-  },
-  "artifact_contract": {
-    "zip_bytes": 4194304,
-    "member_bytes": 1048576,
-    "max_files": 32,
-    "complete_positive_members": 22,
-    "unknown_writer": "NO_TRAVERSAL_NO_QUALIFICATION",
-    "source_and_every_intermediate_retained": true,
-    "parent_full_CRC_SHA_and_actual_file_readback": true
-  },
-  "qualification": "complete source/numeric set7 and exact work plus actual cleanup, full archive,20CPU60wall and same official exit0 qualify a diagnostic; all12 causal gates additionally qualify the original cause only in ORIGINAL scope.",
-  "original_scientific_calls": 0,
-  "public_control_plan": {
-    "tests": 3,
-    "real_original_process_module": true,
-    "real_original_numeric_two_argument_API": true,
-    "real_science_two_argument_API": true,
-    "retained_existing_native_ELF": true,
-    "manufactured_exp_words": 1748,
-    "supervisor_scientific_children": 2,
-    "native_children": 1,
-    "model_operations": 0,
-    "failed_prefix_retained": true,
-    "fail_fast_after_any_unknown": true
-  },
-  "original_five_parent_strict_gate": "0/5_UNCHANGED",
-  "svml_invocation_proved": false,
-  "source_to_verified_plan": false,
-  "quality": false,
-  "promotion": false,
-  "pending": [
-    "actual dedicated original-API controls",
-    "independent final source review",
-    "retained worker full readback",
-    "metadata-only final input/source seal",
-    "one original437operator diagnostic"
-  ]
+  "metadata_only_seal": {
+    "algorithm_sources_unchanged_from": "b2805a0f476fb9de9062f86fc6afbcedd1106730",
+    "original_inputs_unchanged": true,
+    "old_five_parent_gate_unchanged": true,
+    "source_review": {
+      "receipt_sha256": "4fd0deed4123d047470a62f395c5dc9fcd22db81aaaec014ff2ee782eecaffd1",
+      "verdict": "NO_P0_P1_FOUND_IN_REVIEWED_COOPERATIVE_SCOPE"
+    }
+  }
 }

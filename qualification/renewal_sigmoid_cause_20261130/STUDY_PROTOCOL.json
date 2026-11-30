@@ -1,6 +1,6 @@
 {
   "schema": "hepta.renewal.original-sigmoid-operator.study.v1",
-  "status": "DRAFT_NOT_EXECUTABLE",
+  "status": "SEALED_FOR_ONE_ORIGINAL_OPERATOR",
   "scope": "ORIGINAL_FIXED_FIT11_GEN0_OPERATOR_ONLY",
   "semantic_identity": "wsp-renewal-original-sigmoid-fit11-gen0-20261130-4cbd-v1",
   "source_sha256": {
@@ -13,7 +13,7 @@
   },
   "input_commitments": {
     "schema": "hepta.renewal.sigmoid.original-input-commitments.draft.v1",
-    "status": "DRAFT_NOT_EXECUTABLE",
+    "status": "SEALED_ORIGINAL_BYTES",
     "source": "Already completed FMA diagnostic and independent read-only archive/symbol readback by the sole remote owner; each full byte commitment must be rechecked before any operator.",
     "fma_archive": {
       "bytes": 2140389,
@@ -71,8 +71,14 @@
     "bytes": 465232,
     "sha256": "6171e2036f7fb9133499e8d2c2ced2e03e5c4fc7aaa9764d5d63234bce4d9193"
   },
-  "native_dynsym": null,
-  "native_dynamic": null,
+  "native_dynsym": {
+    "bytes": 5926,
+    "sha256": "4d719e170850ed05fdabdcb9158bb6e786ebaa41f11ba4dee8fbaece6c11c7bb"
+  },
+  "native_dynamic": {
+    "bytes": 1673,
+    "sha256": "04b7d3e9c2b3ce51bf77b22bd5d6d040f1a369c9e252479c419301c610ae4836"
+  },
   "native_artifact": {
     "id": 15348863313,
     "bytes": 204685,
@@ -135,7 +141,7 @@
   "all_failures_preserved": true,
   "no_automatic_retry": true,
   "old_five_parent_numeric_gate": "0/5_UNCHANGED",
-  "public_data_only_until_final_seal": true,
+  "public_data_only_until_final_seal": false,
   "budgets": {
     "whole_cpu_seconds": 20,
     "whole_wall_seconds": 60,
@@ -145,7 +151,7 @@
     "native_cpu_hard_seconds": 3,
     "native_wall_seconds": 5,
     "native_cleanup_seconds": 5,
-    "outer_owner_and_archive": "Source implemented, pending original API controls and metadata seal",
+    "outer_owner_and_archive": "Qualified dedicated original APIs: implementationb2805a0f476fb9de9062f86fc6afbcedd1106730, run46363569501/job141663967130; no original execution yet",
     "entry_cpu_soft_seconds": 20,
     "entry_cpu_hard_seconds": 25,
     "entry_including_package_wall_seconds": 40,
@@ -156,9 +162,35 @@
     "timeout_semantics": "Cooperative stage checks plus independent original supervisor kill/reap and complete observed20CPU/60wall final gate; stage arithmetic does not replace actual accounting."
   },
   "pending": [
-    "complete retained public worker artifact and metadata readback",
-    "dedicated20/60owner independent source review",
-    "actual original APIs manufactured control",
-    "metadata-only final seal"
-  ]
+    "One same-identity original437operator execution by the sole remote owner",
+    "Complete private result/archive and official terminal readback"
+  ],
+  "public_control_gate": {
+    "source_commit": "b2805a0f476fb9de9062f86fc6afbcedd1106730",
+    "run_id": 46363569501,
+    "job_id": 141663967130,
+    "passed": 3,
+    "observed_exp_words": 1748,
+    "original_inputs": 0,
+    "old_core_guards_rerun": false,
+    "full_log_sha256": "13d1821fc4c97bc53625e4638eb3f21f5196e04de326e916238afd5f504c411f"
+  },
+  "retained_worker_readback": {
+    "run_id": 46363569501,
+    "job_id": 141663967130,
+    "artifact": {
+      "bytes": 204685,
+      "id": 15348863313,
+      "sha256": "07ce1120ee626a9f66d1430e16f3e46233b9993a1166e5cfb16b39cf2c274fb4"
+    },
+    "complete_members": 10,
+    "all_CRC_SHA_checked": true,
+    "native_rebuilt": false,
+    "native_executed_during_readback": false
+  },
+  "source_review": {
+    "implementation_commit": "b2805a0f476fb9de9062f86fc6afbcedd1106730",
+    "receipt_sha256": "4fd0deed4123d047470a62f395c5dc9fcd22db81aaaec014ff2ee782eecaffd1",
+    "scope": "Root independent source review; no original operators run"
+  }
 }
