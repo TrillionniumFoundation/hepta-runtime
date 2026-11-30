@@ -89,15 +89,19 @@ impl Integer {
 				carry = value >> 64;
 			}
 			ensure!(
-				carry == 0
-					&& (self.0[i] == 0 || self.0[LIMBS - i..].iter().all(|v| *v == 0)),
+				carry == 0 && (self.0[i] == 0 || self.0[LIMBS - i..].iter().all(|v| *v == 0)),
 				"exact Renewal integer square overflow"
 			);
 		}
 		Ok(result)
 	}
 	fn hex(&self) -> String {
-		let raw: String = self.0.iter().rev().map(|word| format!("{word:016x}")).collect();
+		let raw: String = self
+			.0
+			.iter()
+			.rev()
+			.map(|word| format!("{word:016x}"))
+			.collect();
 		let compact = raw.trim_start_matches('0');
 		if compact.is_empty() {
 			"0".into()
@@ -108,7 +112,10 @@ impl Integer {
 }
 
 fn magnitude(value: f64) -> Result<Integer> {
-	ensure!(value.is_finite(), "finite represented F64 radius operands required");
+	ensure!(
+		value.is_finite(),
+		"finite represented F64 radius operands required"
+	);
 	let bits = value.to_bits();
 	let exponent = ((bits >> 52) & 0x7ff) as usize;
 	let fraction = bits & ((1_u64 << 52) - 1);

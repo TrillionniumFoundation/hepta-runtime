@@ -24,13 +24,32 @@ fn one(before: f64, after: f64) -> Result<Budget> {
 fn exact_q147_boundary_and_one_word_outside() {
 	let exact = one(2.0, 3.0).unwrap();
 	assert!(exact.within_budget);
-	assert_eq!(exact.scaled_update_units_hex, exact.squared_parent_units_hex);
-	assert!(!one(2.0, f64::from_bits(3.0_f64.to_bits() + 1)).unwrap().within_budget);
-	assert!(one(f64::from_bits(4), f64::from_bits(6)).unwrap().within_budget);
-	assert!(!one(f64::from_bits(4), f64::from_bits(7)).unwrap().within_budget);
+	assert_eq!(
+		exact.scaled_update_units_hex,
+		exact.squared_parent_units_hex
+	);
+	assert!(
+		!one(2.0, f64::from_bits(3.0_f64.to_bits() + 1))
+			.unwrap()
+			.within_budget
+	);
+	assert!(
+		one(f64::from_bits(4), f64::from_bits(6))
+			.unwrap()
+			.within_budget
+	);
+	assert!(
+		!one(f64::from_bits(4), f64::from_bits(7))
+			.unwrap()
+			.within_budget
+	);
 	let half = f64::MAX / 2.0;
 	assert!(one(f64::MAX, half).unwrap().within_budget);
-	assert!(!one(f64::MAX, f64::from_bits(half.to_bits() - 1)).unwrap().within_budget);
+	assert!(
+		!one(f64::MAX, f64::from_bits(half.to_bits() - 1))
+			.unwrap()
+			.within_budget
+	);
 }
 
 #[test]
@@ -42,12 +61,21 @@ fn exact_q147_extremes_do_not_round_or_overflow() {
 	let extreme = check(std::iter::repeat_n((f64::MAX, -f64::MAX), 147)).unwrap();
 	assert!(!extreme.within_budget);
 	assert!(extreme.scaled_update_units_hex.len() <= 1052);
-	assert!(check(std::iter::repeat_n((f64::MAX, f64::MAX), 147)).unwrap().within_budget);
+	assert!(
+		check(std::iter::repeat_n((f64::MAX, f64::MAX), 147))
+			.unwrap()
+			.within_budget
+	);
 }
 
 #[test]
 fn exact_q147_rejects_nonfinite_or_wrong_extent() {
-	for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN, f64::from_bits(0x7ff0_0000_0000_0001)] {
+	for bad in [
+		f64::INFINITY,
+		f64::NEG_INFINITY,
+		f64::NAN,
+		f64::from_bits(0x7ff0_0000_0000_0001),
+	] {
 		assert!(one(bad, 0.0).is_err());
 		assert!(one(0.0, bad).is_err());
 	}

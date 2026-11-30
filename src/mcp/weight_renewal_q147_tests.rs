@@ -44,13 +44,20 @@ fn research_q147_roundtrip_preserves_b_and_all_other_fields() {
 	assert_ne!(proposal.parent(), proposal.candidate());
 	assert_eq!(proposal.binding()["changed_q147_words"], 1);
 	assert_eq!(proposal.binding()["nonhead_and_b49_preserved"], true);
-	assert_eq!(proposal.binding()["fixed_original_checkpoint_authenticated"], false);
-	assert_eq!(proposal.binding()["compiler_execution_authenticated"], false);
+	assert_eq!(
+		proposal.binding()["fixed_original_checkpoint_authenticated"],
+		false
+	);
+	assert_eq!(
+		proposal.binding()["compiler_execution_authenticated"],
+		false
+	);
 	assert_eq!(proposal.binding()["native_verified_plan_consumed"], false);
 	assert_eq!(proposal.binding()["quality_verified"], false);
 	assert_eq!(proposal.binding()["write_authority_granted"], false);
 	assert_eq!(proposal.binding()["promotion"], false);
-	let restored = verify_inverse(proposal.parent(), proposal.candidate(), proposal.binding()).unwrap();
+	let restored =
+		verify_inverse(proposal.parent(), proposal.candidate(), proposal.binding()).unwrap();
 	assert_eq!(restored, fixture_gzip());
 	let original = authenticate_original(&fixture_gzip()).unwrap();
 	let keep = bytes(&head(&original.model, original.fit).unwrap()[..147]);
@@ -85,11 +92,11 @@ fn research_q147_rejects_protected_word_and_unknown_field_changes() {
 #[test]
 fn research_q147_proposal_extent_radius_and_gzip_are_fail_closed() {
 	let parent = fixture_gzip();
-	for raw in [vec![0_u8; Q_BYTES-1],vec![0_u8; Q_BYTES+1]] {
+	for raw in [vec![0_u8; Q_BYTES - 1], vec![0_u8; Q_BYTES + 1]] {
 		assert!(prepare_research(authenticate_original(&parent).unwrap(), &raw).is_err());
 	}
 	for first in [f64::NAN, f64::INFINITY, 3.0000000000000004] {
-		let mut q = vec![0.0;147];
+		let mut q = vec![0.0; 147];
 		q[0] = first;
 		assert!(prepare_research(authenticate_original(&parent).unwrap(), &bytes(&q)).is_err());
 	}
@@ -97,7 +104,7 @@ fn research_q147_proposal_extent_radius_and_gzip_are_fail_closed() {
 	appended.extend_from_slice(&parent);
 	assert!(gunzip(&appended).is_err());
 	let mut crc = parent.clone();
-	let position = crc.len()-8;
+	let position = crc.len() - 8;
 	crc[position] ^= 1;
 	assert!(gunzip(&crc).is_err());
 	assert!(authenticate_original(&appended).is_err());
