@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Exact represented bounds and the fixed 48-leaf scalar circuit.
-use crate::{Dyadic, Span, Work};
+use super::{Dyadic, Span, Work};
 use anyhow::{ensure, Result};
 use std::cmp::Ordering;
 

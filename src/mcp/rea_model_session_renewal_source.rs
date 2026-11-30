@@ -133,10 +133,54 @@ fn check_extents(bytes: &[u8], extents: &[Extent]) -> Result<()> {
 	Ok(())
 }
 
-struct Source {
+pub(in crate::mcp) struct Source {
 	authenticated: capsule::Authenticated,
 	owner_sha256: String,
 	policy_sha256: String,
+}
+
+impl Source {
+	#[cfg(test)]
+	pub(in crate::mcp) fn fixture(authority: &Value) -> Self {
+		Self {
+			authenticated: capsule::Authenticated::fixture(),
+			owner_sha256: authority["owner_sha256"].as_str().unwrap().into(),
+			policy_sha256: authority["policy_sha256"].as_str().unwrap().into(),
+		}
+	}
+	pub(in crate::mcp) fn original_gzip(&self) -> &[u8] {
+		self.authenticated.original_gzip()
+	}
+	pub(in crate::mcp) fn checkpoint_json(&self) -> &str {
+		self.authenticated.checkpoint_json()
+	}
+	pub(in crate::mcp) fn public_json(&self) -> &str {
+		self.authenticated.public_json()
+	}
+	pub(in crate::mcp) fn receipt(&self) -> Value {
+		self.authenticated.receipt()
+	}
+	pub(in crate::mcp) fn owner_matches(&self, authority: &Value) -> bool {
+		authority["owner_sha256"] == self.owner_sha256
+			&& authority["policy_sha256"] == self.policy_sha256
+	}
+}
+
+/// Typed handoff from the same source-only admission; callers cannot construct Source.
+pub(in crate::mcp) async fn admit_for_plan(
+	input: &super::renewal_trial::Input,
+	owner: &str,
+) -> Result<Source> {
+	admit(
+		&Params {
+			session_id: input.session_id.clone(),
+			capsule_sha256: input.capsule_sha256.clone(),
+			profile: FixedProfile::RenewalFixedGenSourceV1,
+			operation: Operation::Inspect {},
+		},
+		owner,
+	)
+	.await
 }
 
 async fn admit(params: &Params, owner: &str) -> Result<Source> {

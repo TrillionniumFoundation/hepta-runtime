@@ -14,15 +14,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Enumerate all source-derived bias cells and replay exact safe policy values.
-use crate::arithmetic::{displacement, first_winner, from_key, key};
-use crate::{method_sha, sha, Dyadic, Plan, Program, VerifiedPlan, Work, World, PROFILE};
+use super::arithmetic::{displacement, first_winner, from_key, key};
+use super::{method_sha, sha, Dyadic, Plan, Program, VerifiedPlan, Work, World, PROFILE};
 use anyhow::{ensure, Context, Result};
 use num_bigint::BigInt;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 fn imported(
-	value: &hepta_renewal_exact_envelope_research::exact_envelope::Dyadic,
+	value: &super::super::envelope::exact_envelope::Dyadic,
 	work: &mut Work,
 ) -> Result<Dyadic> {
 	work.operation("envelope_imports")?;
@@ -275,7 +275,7 @@ pub fn sweep(program: &Program<'_>, work: &mut Work) -> Result<Plan> {
 		program_sha256: program.program_sha256.clone(),
 		method_sha256: method_sha(),
 		source_hash_scope: [
-			"lib.rs",
+			"kernel.rs",
 			"arithmetic.rs",
 			"source.rs",
 			"sweep.rs",

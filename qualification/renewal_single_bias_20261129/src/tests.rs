@@ -14,14 +14,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Public model-derived controls plus independently known binary64 boundaries.
-use super::*;
-use crate::arithmetic::{
-	carry48, displacement, first_represented, first_winner, from_key, key, radius, scalar,
-};
-use hepta_renewal_exact_envelope_research::{
+use super::super::envelope::{
 	complete_graph::{generate, GraphParams, GRAPH_PROFILE},
 	exact_envelope::{evaluate, ExactEnvelope},
 };
+use super::arithmetic::{
+	carry48, displacement, first_represented, first_winner, from_key, key, radius, scalar,
+};
+use super::*;
 use serde_json::{json, Value};
 use std::cmp::Ordering;
 
