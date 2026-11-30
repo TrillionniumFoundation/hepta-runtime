@@ -98,17 +98,16 @@ pub fn handle(input: &[u8]) -> Result<Vec<u8>> {
 	if input.len() < 12 || input.len() > INPUT_CAP || input[..8] != INPUT_MAGIC {
 		return Err(rejected("bounded complete input frame"));
 	}
-	let count = u32::from_le_bytes(input[8..12].try_into().map_err(|_| rejected("count"))?)
-		as usize;
+	let count =
+		u32::from_le_bytes(input[8..12].try_into().map_err(|_| rejected("count"))?) as usize;
 	if count == 0 || count > MAX_WORDS || input.len() != 12 + 16 * count {
 		return Err(rejected("exact nonempty input extent"));
 	}
 	let mut values = Vec::with_capacity(count);
 	for bytes in input[12..].chunks_exact(16) {
 		let raw = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| rejected("word"))?);
-		let supplied_exp = f64::from_le_bytes(
-			bytes[8..].try_into().map_err(|_| rejected("exp word"))?,
-		);
+		let supplied_exp =
+			f64::from_le_bytes(bytes[8..].try_into().map_err(|_| rejected("exp word"))?);
 		if !raw.is_finite() || !supplied_exp.is_finite() || supplied_exp <= 0. {
 			return Err(rejected("complete finite input required before any exp"));
 		}
@@ -124,9 +123,8 @@ pub fn handle(input: &[u8]) -> Result<Vec<u8>> {
 	}
 	let after = observe_mode()?;
 	let maps_after = mappings()?;
-	let mut output = Vec::with_capacity(
-		HEADER_BYTES + maps_before.len() + maps_after.len() + payload.len(),
-	);
+	let mut output =
+		Vec::with_capacity(HEADER_BYTES + maps_before.len() + maps_after.len() + payload.len());
 	output.extend_from_slice(&OUTPUT_MAGIC);
 	output.extend_from_slice(&(count as u32).to_le_bytes());
 	output.extend_from_slice(&before.to_le_bytes());
