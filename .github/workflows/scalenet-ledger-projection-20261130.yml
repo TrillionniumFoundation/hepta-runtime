@@ -1,0 +1,64 @@
+name: ScaleNet exact source ledger projection
+on:
+  push:
+    branches: ['research/wsp-scalenet-ledger-projection-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  project-existing-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5e0c2042bf2ee0d64a278c7bdcb7eeb414609644
+          persist-credentials: false
+      - name: Reproject only the authenticated repository snapshot
+        run: |
+          test "$(git rev-parse HEAD)" = 5e0c2042bf2ee0d64a278c7bdcb7eeb414609644
+          python3 -B - <<'PY'
+          import hashlib, importlib.util, json, os, resource, time
+          from pathlib import Path
+          start=time.monotonic(); cpu=time.process_time(); root=Path.cwd()
+          spec=importlib.util.spec_from_file_location("ledger",root/"scripts/rea_compatibility_ledger.py")
+          m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          inputs=m.read_json(root/m.INPUTS_PATH); mapping=m.read_json(root/m.MAP_PATH)
+          environment=m.read_json(root/m.ENVIRONMENT_PATH); old=m.read_json(root/m.LEDGER_PATH)
+          try:
+              m.check_mapping(root,inputs,mapping,environment,old)
+          except m.LedgerError as error:
+              assert str(error)=="stored ledger differs from current repository mapping/source projection"
+          else:
+              raise AssertionError("expected original source projection failure absent")
+          expected=m.assemble_ledger(root,m.published_pin(root,inputs),inputs,mapping,environment,m.snapshot_rows(old["tools"]))
+          assert m.check_mapping(root,inputs,mapping,environment,expected)==expected
+          changes=[]
+          def diff(a,b,path=""):
+              if type(a)!=type(b):
+                  changes.append(dict(path=path,before=a,after=b)); return
+              if isinstance(a,dict):
+                  assert set(a)==set(b),(path,"key drift")
+                  for key in a: diff(a[key],b[key],path+"/"+key)
+              elif isinstance(a,list):
+                  assert len(a)==len(b),(path,"length drift")
+                  for i,(x,y) in enumerate(zip(a,b)): diff(x,y,path+"/"+str(i))
+              elif a!=b: changes.append(dict(path=path,before=a,after=b))
+          diff(old,expected)
+          assert changes and all(x["path"].startswith("/runtime/source_files/") or x["path"]=="/runtime/source_manifest_sha256" for x in changes)
+          out=Path(os.environ["RUNNER_TEMP"])/"ledger-projection"; out.mkdir()
+          m.write_json(out/"REA_6_8_0_LEDGER.json",expected)
+          body=(out/"REA_6_8_0_LEDGER.json").read_bytes()
+          receipt=dict(schema="hepta.scalenet.literal-layout-ledger-projection.v1",source_commit="5e0c2042bf2ee0d64a278c7bdcb7eeb414609644",
+              original_full_job=141841352492,original_failure_retained=True,changes=changes,
+              output=dict(bytes=len(body),sha256=hashlib.sha256(body).hexdigest()),new_mapping_check="PASS",
+              catalog_snapshot_unchanged=old["tools"]==expected["tools"],behavioral_qualification_changed=False,
+              rust_compiles=0,model_calls=0,neural_gradients=0,body_cpu_seconds=time.process_time()-cpu,body_wall_seconds=time.monotonic()-start)
+          m.write_json(out/"REFRESH.json",receipt); print(json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scalenet-ledger-projection
+          path: ${{ runner.temp }}/ledger-projection
+          if-no-files-found: error
+          retention-days: 7
