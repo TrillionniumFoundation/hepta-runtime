@@ -26,6 +26,8 @@ mod dyadic;
 pub use dyadic::Dyadic;
 mod enclosure;
 pub use enclosure::{ConditionalIntersection, IntervalEvidence};
+mod joint;
+pub use joint::{AlphaDomain, CandidateWindow, StateEnvelopes, COMMON_ALPHA_PROFILE};
 
 pub const PROFILE: &str = "hepta.renewal.affine-ray49-rn-gradual.v1";
 const MAX_BITS: u64 = 8192;
@@ -114,6 +116,7 @@ fn algorithm_sha() -> String {
 	for bytes in [
 		include_bytes!("lib.rs").as_slice(),
 		include_bytes!("enclosure.rs").as_slice(),
+		include_bytes!("joint.rs").as_slice(),
 		include_bytes!("../../../src/mcp/weight_semantic/fixed_dyadic.rs").as_slice(),
 	] {
 		digest.update((bytes.len() as u64).to_le_bytes());
@@ -221,7 +224,7 @@ pub fn build(
 		profile: PROFILE,
 		input_f64_le_sha256: hex(&digest.finalize()),
 		algorithm_source_sha256: algorithm_sha(),
-		hash_scope: "three algorithm source bodies; not Cargo/toolchain/ELF",
+		hash_scope: "four algorithm source bodies; not Cargo/toolchain/ELF",
 		numerical_premises_authenticated: false,
 		model_source_authenticated: false,
 		intercept: a,
