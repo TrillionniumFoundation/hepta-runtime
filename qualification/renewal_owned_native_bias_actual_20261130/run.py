@@ -36,12 +36,14 @@ def execute(config, protocol_sha):
     if protocol["status"] != "SEALED_BEFORE_SINGLE_EXECUTION":
         raise ValueError("draft source-native study cannot execute")
     here = Path(__file__).resolve().parent
-    for name in ("run.py", "source_adapter.py"):
+    for name in ("run.py", "source_adapter.py", "controller_sequence.py"):
         io.read_bound(here / name, protocol["source_sha256"][name], 65536)
     source = io.load_module(config["base_source_bytes"], "native_bias_original_bytes",
         BASE_BYTES_SHA, 65536)
     adapter = io.load_module(here / "source_adapter.py", "native_bias_source_adapter",
         protocol["source_sha256"]["source_adapter.py"], 65536)
+    sequence = io.load_module(here / "controller_sequence.py", "native_bias_controller_sequence",
+        protocol["source_sha256"]["controller_sequence.py"], 65536)
     helper = io.load_module(config["mcp_helper"], "native_bias_owned_mcp", HELPER_SHA, 30000)
     runtime_raw = io.read_bound(config["runtime"], protocol["runtime_release_elf_sha256"], 128 << 20)
     root = Path(config["owned_root"]).resolve()
@@ -63,7 +65,7 @@ def execute(config, protocol_sha):
         release_cold_sigkill_exercised=False,
         recovery_scope="Completed trial reconciliation; prior18 actual cold controls are separate.")
     work = report["work"]
-    clients = []
+    clients = sequence.ControllerSequence()
     client = prepared = parts = trial = None
     request_id = 10
 
@@ -246,6 +248,8 @@ def execute(config, protocol_sha):
             and restored_path.read_bytes() == parts["parent"]
             and io.read_bound(directory / "renewal-bias-execution.json", io.sha(execution_raw), 65536) == execution_raw
             and not snapshots.exists() and not wrapper_path.exists())
+        # The controller state lock is exclusive. The new transport has a different owner.
+        report["first_shutdown_before_foreign"] = clients.close_before_next(client)
         foreign = start("client-two")
         denied = call(foreign, "rea_model_session_weight",
             request("renewal_bias_recover", attempt_id=attempt), refuse=True, recovery=True)
@@ -263,7 +267,8 @@ def execute(config, protocol_sha):
         report["all_pass"] = False
         report["failure_type"] = type(error).__name__
         report["failure_message_sha256"] = io.sha(str(error).encode())
-        if client is not None and prepared is not None and report["actual_roundtrip_submissions"]:
+        if (client is not None and prepared is not None and report["actual_roundtrip_submissions"]
+                and not clients.was_closed(client)):
             report["failure_recover_attempted"] = True
             try:
                 recovered = recover()
@@ -278,14 +283,21 @@ def execute(config, protocol_sha):
             except BaseException as recovery_error:
                 report["failure_cleanup_unknown"] = True
                 report["failure_recovery_error_type"] = type(recovery_error).__name__
-    finally:
-        closes = []
-        for current in clients:
+        elif client is not None and clients.was_closed(client) and trial is not None:
+            report["failure_recover_attempted"] = False
+            report["failure_recovery_scope"] = "Original stdio owner is closed; no impersonation or new restore."
             try:
-                closes.append(current.close())
-            except BaseException as error:
-                closes.append(dict(owner_reaped=False, cleanup_certain=False,
-                    error_type=type(error).__name__))
+                if not sequence.clean_shutdown(clients.close(client)):
+                    raise RuntimeError("original controller cleanup remains uncertain")
+                _, inverse = retained(trial["restoration"], "restored", trial)
+                report["failure_inverse_verified"] = inverse == parts["parent"]
+                if not report["failure_inverse_verified"]:
+                    report["failure_cleanup_unknown"] = True
+            except BaseException as inverse_error:
+                report["failure_cleanup_unknown"] = True
+                report["failure_inverse_error_type"] = type(inverse_error).__name__
+    finally:
+        closes = clients.close_all()
         report["mcp_shutdowns"] = closes
         report["gates"]["both_actual_mcp_owners_reaped"] = len(closes) == 2 and all(
             row.get("owner_reaped") is True and row.get("reader_threads_joined") is True
