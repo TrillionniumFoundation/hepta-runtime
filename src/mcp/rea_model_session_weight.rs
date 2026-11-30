@@ -27,10 +27,10 @@ pub(in crate::mcp) mod late_quote;
 pub(in crate::mcp) mod renewal_bias;
 #[path = "rea_model_session_renewal_source.rs"]
 pub(in crate::mcp) mod renewal_source;
-#[path = "rea_model_session_scalenet_trial.rs"]
-pub(in crate::mcp) mod scalenet_trial;
 #[path = "rea_model_session_renewal_trial.rs"]
 pub(in crate::mcp) mod renewal_trial;
+#[path = "rea_model_session_scalenet_trial.rs"]
+pub(in crate::mcp) mod scalenet_trial;
 #[path = "rea_model_session_shared_cosine.rs"]
 pub(in crate::mcp) mod shared_cosine;
 #[path = "rea_model_session_shared_cosine_checkpoint.rs"]

@@ -27,10 +27,16 @@ pub(in crate::mcp) fn bytes() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
 	let names = ["center", "head.0.weight", "head.1.weight", "head.2.weight"];
 	let counts = [192, 1024, 1024, 1024];
 	let mut payloads = vec![
-		("fixture/data.pkl".to_owned(), b"manufactured resource fixture; never unpickled".to_vec()),
+		(
+			"fixture/data.pkl".to_owned(),
+			b"manufactured resource fixture; never unpickled".to_vec(),
+		),
 		("fixture/byteorder".to_owned(), b"little".to_vec()),
 		("fixture/version".to_owned(), b"3\n".to_vec()),
-		("fixture/.data/serialization_id".to_owned(), b"public-fixture".to_vec()),
+		(
+			"fixture/.data/serialization_id".to_owned(),
+			b"public-fixture".to_vec(),
+		),
 		("fixture/.format_version".to_owned(), b"1".to_vec()),
 		("fixture/.storage_alignment".to_owned(), b"64".to_vec()),
 	];
@@ -40,7 +46,10 @@ pub(in crate::mcp) fn bytes() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
 		let selected = index < 4;
 		let count = if selected { counts[index] } else { 8 };
 		let value = index as f32 + 0.25;
-		payloads.push((format!("fixture/data/{index}"), (0..count).flat_map(|_| value.to_le_bytes()).collect()));
+		payloads.push((
+			format!("fixture/data/{index}"),
+			(0..count).flat_map(|_| value.to_le_bytes()).collect(),
+		));
 		tensors.push(json!({
 			"name":if selected {names[index].to_owned()} else {format!("guard_{index}")},
 			"dtype":"F32","shape":if selected {vec![if index==0 {3}else{16},64]}else{vec![8]},
@@ -68,8 +77,10 @@ pub(in crate::mcp) fn bytes() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
 		bytes.extend(name.as_bytes());
 		let offset = bytes.len();
 		bytes.extend(payload);
-		members.push(json!({"name":name,"bytes":payload.len(),"sha256":super::fixed::sha(payload),
-			"local_header_offset":local,"payload_offset":offset,"flags":0,"crc32":crc}));
+		members.push(
+			json!({"name":name,"bytes":payload.len(),"sha256":super::fixed::sha(payload),
+			"local_header_offset":local,"payload_offset":offset,"flags":0,"crc32":crc}),
+		);
 		let mut cd = vec![0; 46];
 		u32_put(&mut cd, 0, 0x0201_4b50);
 		u16_put(&mut cd, 4, 20);

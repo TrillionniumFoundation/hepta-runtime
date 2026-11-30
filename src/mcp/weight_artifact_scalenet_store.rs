@@ -165,9 +165,7 @@ async fn reset(directory: &Path, root: &Path, expected: &[u8], incoming: usize) 
 		while let Some(entry) = entries.next_entry().await? {
 			let name = entry.file_name();
 			ensure!(
-				name == "manifest.json"
-					|| name == "model.pt"
-					|| name == ".pending-manifest.json",
+				name == "manifest.json" || name == "model.pt" || name == ".pending-manifest.json",
 				"unowned entry in research stage"
 			);
 			let meta = tokio::fs::symlink_metadata(entry.path()).await?;

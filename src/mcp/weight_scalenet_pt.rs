@@ -44,11 +44,19 @@ impl ResearchProposal {
 }
 
 pub(in crate::mcp) fn implementation() -> String {
-	fixed::sha([include_bytes!("weight_scalenet_pt.rs").as_slice(),
-		include_bytes!("../../qualification/scalenet_pt_core_20261130/src/lib.rs").as_slice(),
-		include_bytes!("../../qualification/scalenet_pt_core_20261130/src/zip.rs").as_slice(),
-		include_bytes!("../../qualification/scalenet_pt_core_20261130/src/original_profiles.json").as_slice()]
-		.concat().as_slice())
+	fixed::sha(
+		[
+			include_bytes!("weight_scalenet_pt.rs").as_slice(),
+			include_bytes!("../../qualification/scalenet_pt_core_20261130/src/lib.rs").as_slice(),
+			include_bytes!("../../qualification/scalenet_pt_core_20261130/src/zip.rs").as_slice(),
+			include_bytes!(
+				"../../qualification/scalenet_pt_core_20261130/src/original_profiles.json"
+			)
+			.as_slice(),
+		]
+		.concat()
+		.as_slice(),
+	)
 }
 
 pub(in crate::mcp) fn prepare(parent: &[u8], proposal: &[u8]) -> Result<ResearchProposal> {
@@ -114,18 +122,33 @@ pub(in crate::mcp) fn verify_inverse(
 		candidate.len() == backup.len() && expected["candidate_sha256"] == fixed::sha(candidate),
 		"complete candidate PT identity differs"
 	);
-	let rows = expected["storage_receipts"].as_array().context("four storage receipts")?;
+	let rows = expected["storage_receipts"]
+		.as_array()
+		.context("four storage receipts")?;
 	ensure!(rows.len() == 4, "fixed four-storage transform");
 	let mut proposal = Vec::with_capacity(PROPOSAL_BYTES);
 	for (row, words) in rows.iter().zip([192usize, 1024, 1024, 1024]) {
 		let at = usize::try_from(row["payload_offset"].as_u64().context("storage offset")?)?;
-		let end = at.checked_add(words * 4).context("storage extent overflow")?;
-		ensure!(row["words"].as_u64() == Some(words as u64), "fixed storage word count");
-		proposal.extend_from_slice(candidate.get(at..end).context("storage outside candidate")?);
+		let end = at
+			.checked_add(words * 4)
+			.context("storage extent overflow")?;
+		ensure!(
+			row["words"].as_u64() == Some(words as u64),
+			"fixed storage word count"
+		);
+		proposal.extend_from_slice(
+			candidate
+				.get(at..end)
+				.context("storage outside candidate")?,
+		);
 	}
 	#[cfg(test)]
 	let rebuilt = if expected["public_fixture_only"] == true {
-		fixture(backup, &serde_json::to_vec(&expected["manufactured_fixture_descriptor"])?, &proposal)?
+		fixture(
+			backup,
+			&serde_json::to_vec(&expected["manufactured_fixture_descriptor"])?,
+			&proposal,
+		)?
 	} else {
 		prepare(backup, &proposal)?
 	};

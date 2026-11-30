@@ -93,8 +93,10 @@ fn scalenet_pt_capsule_requires_exact_f32_shape_and_complete_two_extents() {
 		"file_offset":1024,"byte_length":13056,"storage_length_verified":true});
 	assert_eq!(extent("candidate_f32", &row, 14080).unwrap(), (1024, 13056));
 	for (key, value) in [
-		("dtype", json!("U8")), ("shape", json!(["4","816"])),
-		("byte_length", json!(13055)), ("storage_length_verified", json!(false)),
+		("dtype", json!("U8")),
+		("shape", json!(["4", "816"])),
+		("byte_length", json!(13055)),
+		("storage_length_verified", json!(false)),
 	] {
 		let mut changed = row.clone();
 		changed[key] = value;
@@ -106,9 +108,9 @@ fn scalenet_pt_capsule_requires_exact_f32_shape_and_complete_two_extents() {
 	let mut raw = (header.len() as u64).to_le_bytes().to_vec();
 	raw.extend(header);
 	raw.extend([0; 8]);
-	let extents = vec![(start,4),(start+4,4)];
+	let extents = vec![(start, 4), (start + 4, 4)];
 	check_directory(&raw, &extents).unwrap();
-	for offset in [8, start+3, start+5] {
+	for offset in [8, start + 3, start + 5] {
 		let mut changed = extents.clone();
 		changed[1].0 = offset;
 		assert!(check_directory(&raw, &changed).is_err());

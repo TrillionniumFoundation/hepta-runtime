@@ -195,10 +195,16 @@ fn extent(name: &str, row: &Value, total: usize) -> Result<(usize, usize)> {
 		_ => false,
 	};
 	ensure!(
-		size_ok && row["name"] == name && row["storage_length_verified"] == true
+		size_ok
+			&& row["name"] == name
+			&& row["storage_length_verified"] == true
 			&& row["dtype"] == (if proposal { "F32" } else { "U8" })
-			&& row["shape"] == (if proposal { json!(["3264"]) } else { json!([length.to_string()]) })
-			&& offset.checked_add(length).is_some_and(|end| end <= total),
+			&& row["shape"]
+				== (if proposal {
+					json!(["3264"])
+				} else {
+					json!([length.to_string()])
+				}) && offset.checked_add(length).is_some_and(|end| end <= total),
 		"fixed ScaleNet capsule dtype/shape/extent"
 	);
 	Ok((offset, length))
@@ -250,7 +256,6 @@ pub(super) async fn run(
 	);
 	Ok(text)
 }
-
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "rea_model_session_scalenet_trial_tests.rs"]
