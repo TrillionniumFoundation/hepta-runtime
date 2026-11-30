@@ -369,7 +369,10 @@ async fn renewal_q147_actual_mcp_preserves_owner_and_frozen_effect_fence() {
 	*corrupted.last_mut().unwrap() ^= 1;
 	fs::write(snapshot, corrupted).await.unwrap();
 	let (failed, text) = mcp_call(&client, "rea_model_session_weight", request).await;
-	assert!(failed && text.contains("SHA"), "{text}");
+	assert!(
+		failed && text.contains("retained proposal capsule changed"),
+		"{text}"
+	);
 	for name in [
 		"weight-artifacts-v1",
 		"weight-cohort-journal-v1",

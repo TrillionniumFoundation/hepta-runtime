@@ -93,7 +93,7 @@ authenticated byte-transform implementation for replay.
 
 ## Evidence scope and qualification
 
-PROTOCOL.json fixes 17 public controls before execution:
+Revision 2 of PROTOCOL.json fixes 18 public controls before its execution:
 
 - Six exact-radius and whole-model byte controls, including subnormal/full-width
   boundaries, protected signed zero, unknown fields, CRC and complete original.
@@ -102,7 +102,8 @@ PROTOCOL.json fixes 17 public controls before execution:
 - Five real process controls: roundtrip, actual SIGKILL with source deletion and
   full quota, original/foreign owner and intent, acknowledgement-error replay,
   candidate corruption, missing inverse UNKNOWN, and response cancellation.
-- Two compatibility controls for the existing closed profiles.
+- Three compatibility controls, including the actual macro-generated MCP
+  registry, for the existing closed profiles and the new ninth branch.
 
 The process controls use a deterministic public manufactured model through a
 test-only constructor. Production builds admit only the original five hashes.
@@ -110,7 +111,19 @@ This distinction is explicit in every byte receipt and in the evidence. The
 tests do not authenticate a real original checkpoint, execute an installed
 release, measure task quality, or prove hostile-filesystem security.
 
-At the initial source submission the controls are **not yet executed**.
+The first actual build at f7ef95983d19c0cd5c7cca2403c6f7d0bd4f46f6
+passed formatting, all-feature Clippy, no-default checking and test compilation.
+It ran all 17 original controls: 16 passed, including the real crash, cold
+inverse, quota, corruption and cancellation cases. The MCP negative control
+correctly refused a corrupted snapshot with `retained proposal capsule changed`,
+but its assertion incorrectly required the literal `SHA`. The complete original
+failed result, source receipt and log are retained under evidence/. Its actual
+test children consumed 0.458569 CPU seconds and 0.589809411 summed wall seconds,
+with zero original model calls. Revision 2 fixes only that assertion, adds the
+real registry control, and imports the existing cohort-fixture flush correction;
+the byte transform, arithmetic, ownership and recovery implementation are
+unchanged. Its required new control run is **pending** at submission.
+
 The focused CI builds the actual Runtime library, uses a separate process per
 control, retains stdout/stderr and full source/binary identities, and reports
 actual waited costs. Build cost and control execution cost remain separate.

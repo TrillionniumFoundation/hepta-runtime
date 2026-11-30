@@ -5,7 +5,9 @@ on:
     paths:
       - 'src/mcp/mod.rs'
       - 'src/mcp/server.rs'
+      - 'src/mcp/server_tests.rs'
       - 'src/mcp/weight_artifact_cohort.rs'
+      - 'src/mcp/weight_artifact_cohort_tests.rs'
       - 'src/mcp/weight*renewal*.rs'
       - 'src/mcp/rea_model_session_renewal*.rs'
       - 'src/mcp/rea_model_session_weight*.rs'
@@ -57,7 +59,7 @@ jobs:
         run: cargo +1.95.0 check --locked --all-targets --no-default-features
       - name: Build actual Runtime library tests
         run: cargo +1.95.0 test --locked --all-features --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/renewal-q147-trial/build.jsonl"
-      - name: Seventeen isolated byte, ownership and actual process controls
+      - name: Eighteen isolated byte, registry, ownership and actual process controls
         run: python3 qualification/renewal_q147_trial_20261130/qualify.py run
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

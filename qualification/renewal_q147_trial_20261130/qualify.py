@@ -17,6 +17,7 @@ PREFIXES = ("RENEWAL_Q147_FILES_PROOF ", "RENEWAL_Q147_CRASH_PROOF ",
     "RENEWAL_Q147_CANCEL_PROOF ", "RENEWAL_Q147_MCP_PROOF ")
 PATHS = [
     "src/mcp/mod.rs", "src/mcp/server.rs", "src/mcp/weight_artifact_cohort.rs",
+    "src/mcp/server_tests.rs", "src/mcp/weight_artifact_cohort_tests.rs",
     "src/mcp/rea_model_session_weight.rs", "src/mcp/rea_model_session_weight_tests.rs",
     "src/mcp/rea_model_session_renewal_source.rs", "src/mcp/rea_model_session_renewal_capsule.rs",
     "src/mcp/weight_renewal_q147.rs", "src/mcp/weight_renewal_q147_norm.rs",
@@ -109,10 +110,11 @@ def run():
     names = [line.removesuffix(": test") for line in listing.splitlines() if line.endswith(": test")]
     chosen = [name for name in names if (any(piece in name for piece in (
         "weight_renewal_q147::", "::renewal_trial::", "::renewal_q147::tests::",
-        "session_request_schema_preserves_all_nine", "session_request_wire_keeps_f32_and_all_eight"))
+        "session_request_schema_preserves_all_nine", "session_request_wire_keeps_f32_and_all_eight",
+        "registered_tool_schemas_have_object_roots_and_all_model_session_routes"))
         and not name.endswith("::renewal_q147_process_fixture_entry"))]
-    if len(chosen) != 17:
-        raise RuntimeError("exact six byte/radius, four session, five process and two compatibility controls")
+    if len(chosen) != 18:
+        raise RuntimeError("exact six byte/radius, four session, five process and three registry/compatibility controls")
     results, proofs = [], []
     for index, name in enumerate(chosen):
         record, found = run_control(binary, index, name)
@@ -120,7 +122,7 @@ def run():
         proofs.extend(found)
         if record["timed_out"] or not record["direct_child_reaped"]:
             break
-    passed = (len(results) == 17 and all(row["exit_code"] == 0 and not row["timed_out"] for row in results)
+    passed = (len(results) == 18 and all(row["exit_code"] == 0 and not row["timed_out"] for row in results)
         and {row["kind"] for row in proofs} == {prefix.strip() for prefix in PREFIXES})
     result = dict(schema="hepta.renewal-q147-trial.actual-public-controls.v1",
         source_commit=os.environ["EXPECTED_SOURCE"], test_binary_sha256=digest(binary.read_bytes()),
