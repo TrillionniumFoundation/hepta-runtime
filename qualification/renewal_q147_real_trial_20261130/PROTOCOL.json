@@ -1,9 +1,23 @@
 {
   "schema": "hepta.renewal.q147.real-frozen-trial.protocol.v1",
-  "status": "DRAFT_NOT_EXECUTABLE",
+  "status": "SEALED_BEFORE_SINGLE_EXECUTION",
   "runtime_source": "60d11367d855643c5e07b091251958ec603f44f2",
-  "runtime_release_elf_sha256": null,
-  "runtime_release_artifact": null,
+  "runtime_release_elf_sha256": "2d81773567be7863c54f2b446ba0267216971b4e4576c3dc07e104381c29233b",
+  "runtime_release_artifact": {
+    "source_commit": "60d11367d855643c5e07b091251958ec603f44f2",
+    "run_id": 46354423441,
+    "job_id": 141635081824,
+    "artifact_id": 15351504305,
+    "zip_api_bytes": 13864801,
+    "zip_api_digest": "2e3d80af6e6b87b76055389b4f3c3b6fa3c7de7d35315e0904128defec9e7555",
+    "archive_member": "weight-source-bound-research.tar.gz",
+    "tar_sha256_from_complete_ci_log": "61fcbecc3f13317a28dcddb8731f0a6c16a712117d6db1ef3f671ff42e172ad3",
+    "elf_member": "bin/hepta-runtime",
+    "elf_bytes": 27751816,
+    "elf_sha256": "2d81773567be7863c54f2b446ba0267216971b4e4576c3dc07e104381c29233b",
+    "complete_zip_readback_yet_performed": false,
+    "execution_precondition": "Official artifact complete ZIP/TAR/executable readback must match these commitments before the unique original trial; API digest alone is not such a readback."
+  },
   "helper_path": "tests/rea_javascript_cancellation_external.py",
   "helper_sha256": "7c7e504f2227846d6434ba1306454455aea1c3178799def379e5c37f1f54735d",
   "original_protocol": {
@@ -81,7 +95,23 @@
     "source_bytes.py": "7713d2dd5aae6284768fbcf3ffd1b6ab1ada1676684db3189f83b4d6527c2d1a",
     "test_bytes.py": "de0b220f267aab57db1f1a49af46e063d4e7d0a8689479cb2aa5df42be591f58"
   },
-  "runtime_full_gate": "PENDING",
+  "runtime_full_gate": {
+    "status": "PASS_ORIGINAL_RUN_NO_RERUN",
+    "evidence_commit": "55cf9bcc9f4a08f31954149eca550272ff461640",
+    "run_id": 46354423441,
+    "exact_job": 141635081824,
+    "merge_job": 141635081622,
+    "exact_full_log": {
+      "bytes": 1393461,
+      "sha256": "e40b89db922161379795f4b1c947f1110eb8dc63ec8e0143ca3ee1c3675d3c22"
+    },
+    "merge_full_log": {
+      "bytes": 1370040,
+      "sha256": "7debf470f72d81bedb417d20160b2511c5a0c0dc1cc027271f05bd80ef86b507"
+    },
+    "all_features_passed": 2926,
+    "no_default_features_passed": 2869
+  },
   "actual_input_recovery_inventory": {
     "status": "OBSERVED_BY_SOLE_REMOTE_OWNER",
     "complete_archive_bytes": 723238,
@@ -97,8 +127,23 @@
   "public_controls": {
     "count": 5,
     "scope": "Public byte/format/radius plus draft-before-input refusal; no original inputs, MCP, model forward, DP or optimizer",
-    "executed": false
+    "executed": true,
+    "run_id": 46356073521,
+    "job_id": 141640345531,
+    "source_commit": "5d2694c7eac0c64089ade52c8c97d268bfc4a982"
   },
   "original_candidate_member_bytes": 162223,
-  "outer_owner_source": "Added in this revision, public original-API controls pending; still not executable."
+  "outer_owner_source": {
+    "source_commit": "9344908e641efa8c9a37888c6c7f617db0fee135",
+    "controls": 3,
+    "run_id": 46359414497,
+    "job_id": 141650956594,
+    "full_log": {
+      "bytes": 27226,
+      "sha256": "a632a54e27665a0d90d344e21d482a365ea1f0dadc1c0f5d876bb6670c2d9ac6"
+    },
+    "scope": "Original API manufactured controls; zero original checkpoint/MCP/model calls."
+  },
+  "initialization_deadline_scope": "70/110 guard tool admission, not interruption of Mcp.initialize, whose original helper30second timeout remains. Supervisor and observed whole60CPU/180wall gate fail closed.",
+  "semantic_identity": "wsp-renewal-original-q147-fit11-byte-trial-20261130-4cbd-v1"
 }
