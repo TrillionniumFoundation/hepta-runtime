@@ -49,10 +49,13 @@ fn python_fraction_golden_fields_and_intervals() {
 			assert_eq!(&actual[key], expected, "{}: {key}", case["name"]);
 		}
 		for query in case["queries"].as_array().unwrap() {
-			let interval = envelope.interval(
-				decode(&query["alpha_f64_le_hex"][0]),
-				decode(&query["alpha_f64_le_hex"][1]), &mut w,
-			).unwrap();
+			let interval = envelope
+				.interval(
+					decode(&query["alpha_f64_le_hex"][0]),
+					decode(&query["alpha_f64_le_hex"][1]),
+					&mut w,
+				)
+				.unwrap();
 			let actual = serde_json::to_value(interval).unwrap();
 			assert_eq!(actual["exact_bounds"], query["exact_bounds"]);
 			assert_eq!(actual["f64_bounds_le_hex"], query["f64_bounds_le_hex"]);
@@ -68,7 +71,9 @@ fn literal_score(h: &[f64; 49], weights: &[f64; 49]) -> f64 {
 	let mut lanes = [0.; 8];
 	lanes.copy_from_slice(&products[..8]);
 	for chunk in products[8..48].chunks_exact(8) {
-		for (lane, value) in lanes.iter_mut().zip(chunk) { *lane += value; }
+		for (lane, value) in lanes.iter_mut().zip(chunk) {
+			*lane += value;
+		}
 	}
 	let sum = ((lanes[0] + lanes[1]) + (lanes[2] + lanes[3]))
 		+ ((lanes[4] + lanes[5]) + (lanes[6] + lanes[7]));
@@ -80,11 +85,21 @@ fn cancellation_is_not_monotone() {
 	#[cfg(target_arch = "x86_64")]
 	{
 		let mut csr = 0_u32;
-		unsafe { std::arch::asm!("stmxcsr [{p}]", p = in(reg) &mut csr, options(nostack, preserves_flags)); }
-		assert_eq!(csr & (0x6000 | 0x8000 | 0x0040), 0, "RN-even and gradual profile");
+		unsafe {
+			std::arch::asm!("stmxcsr [{p}]", p = in(reg) &mut csr, options(nostack, preserves_flags));
+		}
+		assert_eq!(
+			csr & (0x6000 | 0x8000 | 0x0040),
+			0,
+			"RN-even and gradual profile"
+		);
 	}
 	let (mut h, mut p, mut q) = fixture();
-	h[0] = 1.; h[1] = 1.; p[0] = 1.; q[0] = 1.25; q[1] = -0.25;
+	h[0] = 1.;
+	h[1] = 1.;
+	p[0] = 1.;
+	q[0] = 1.25;
+	q[1] = -0.25;
 	let mut w = work();
 	let envelope = build(&h, &p, &q, &mut w).unwrap();
 	assert_eq!(envelope.slope, Dyadic::zero());
@@ -109,20 +124,42 @@ fn directed_zero_subnormal_midpoint_and_extremes() {
 	let mut w = work();
 	for (value, expected) in [
 		(pow2(-1075, &mut w).unwrap(), [0., f64::from_bits(1)]),
-		(Dyadic::zero().sub(&pow2(-1075, &mut w).unwrap(), &mut w).unwrap(),
-			[-f64::from_bits(1), -0.]),
-		(pow2(0, &mut w).unwrap().add(&pow2(-53, &mut w).unwrap(), &mut w).unwrap(),
-			[1., 1_f64.next_up()]),
+		(
+			Dyadic::zero()
+				.sub(&pow2(-1075, &mut w).unwrap(), &mut w)
+				.unwrap(),
+			[-f64::from_bits(1), -0.],
+		),
+		(
+			pow2(0, &mut w)
+				.unwrap()
+				.add(&pow2(-53, &mut w).unwrap(), &mut w)
+				.unwrap(),
+			[1., 1_f64.next_up()],
+		),
 		(Dyadic::zero(), [0., 0.]),
-		(Dyadic::from_f64(f64::MAX, &mut w).unwrap(), [f64::MAX, f64::MAX]),
-		(Dyadic::from_f64(-f64::MAX, &mut w).unwrap(), [-f64::MAX, -f64::MAX]),
+		(
+			Dyadic::from_f64(f64::MAX, &mut w).unwrap(),
+			[f64::MAX, f64::MAX],
+		),
+		(
+			Dyadic::from_f64(-f64::MAX, &mut w).unwrap(),
+			[-f64::MAX, -f64::MAX],
+		),
 	] {
-		assert_eq!([enclosure::directed(&value, false, &mut w).unwrap(),
-			enclosure::directed(&value, true, &mut w).unwrap()].map(f64::to_bits),
-			expected.map(f64::to_bits));
+		assert_eq!(
+			[
+				enclosure::directed(&value, false, &mut w).unwrap(),
+				enclosure::directed(&value, true, &mut w).unwrap()
+			]
+			.map(f64::to_bits),
+			expected.map(f64::to_bits)
+		);
 	}
-	let above = Dyadic::from_f64(f64::MAX, &mut w).unwrap()
-		.add(&pow2(970, &mut w).unwrap(), &mut w).unwrap();
+	let above = Dyadic::from_f64(f64::MAX, &mut w)
+		.unwrap()
+		.add(&pow2(970, &mut w).unwrap(), &mut w)
+		.unwrap();
 	assert!(enclosure::directed(&above, true, &mut w).is_err());
 	done("directed_zero_subnormal_midpoint_and_extremes", &w);
 }
@@ -131,10 +168,16 @@ fn directed_zero_subnormal_midpoint_and_extremes() {
 fn finite_domain_hidden_and_overflow_refusals() {
 	let (mut h, mut p, q) = fixture();
 	let mut w = work();
-	h[48] = 0.; assert!(build(&h, &p, &q, &mut w).is_err()); h[48] = 1.;
-	h[0] = 1.01; assert!(build(&h, &p, &q, &mut w).is_err()); h[0] = 0.;
-	p[0] = f64::NAN; assert!(build(&h, &p, &q, &mut w).is_err());
-	p[0] = f64::INFINITY; assert!(build(&h, &p, &q, &mut w).is_err());
+	h[48] = 0.;
+	assert!(build(&h, &p, &q, &mut w).is_err());
+	h[48] = 1.;
+	h[0] = 1.01;
+	assert!(build(&h, &p, &q, &mut w).is_err());
+	h[0] = 0.;
+	p[0] = f64::NAN;
+	assert!(build(&h, &p, &q, &mut w).is_err());
+	p[0] = f64::INFINITY;
+	assert!(build(&h, &p, &q, &mut w).is_err());
 	p[0] = 0.;
 	let envelope = build(&h, &p, &q, &mut w).unwrap();
 	for (lo, hi) in [(-0.01, 1.), (0., 1.01), (0.75, 0.25), (f64::NAN, 1.)] {
@@ -149,15 +192,24 @@ fn conditional_box_cannot_become_unconditional_evidence() {
 	let (h, p, q) = fixture();
 	let mut w = work();
 	let envelope = build(&h, &p, &q, &mut w).unwrap();
-	let result = envelope.interval(0., 1., &mut w).unwrap()
-		.intersect_supplied_box([0., 0.], &mut w).unwrap();
+	let result = envelope
+		.interval(0., 1., &mut w)
+		.unwrap()
+		.intersect_supplied_box([0., 0.], &mut w)
+		.unwrap();
 	let json = serde_json::to_value(result).unwrap();
 	assert_eq!(json["supplied_box_validity_authenticated"], false);
 	assert_eq!(json["source_or_pruning_authority"], false);
-	assert!(envelope.interval(0., 1., &mut w).unwrap()
-		.intersect_supplied_box([1., 2.], &mut w).is_err());
-	assert!(envelope.interval(0., 1., &mut w).unwrap()
-		.intersect_supplied_box([f64::NAN, 1.], &mut w).is_err());
+	assert!(envelope
+		.interval(0., 1., &mut w)
+		.unwrap()
+		.intersect_supplied_box([1., 2.], &mut w)
+		.is_err());
+	assert!(envelope
+		.interval(0., 1., &mut w)
+		.unwrap()
+		.intersect_supplied_box([f64::NAN, 1.], &mut w)
+		.is_err());
 	done("conditional_box_cannot_become_unconditional_evidence", &w);
 }
 
@@ -185,11 +237,20 @@ fn identity_binds_signed_zero_and_all_input_streams() {
 	let changed = build(&h, &p, &q, &mut w).unwrap();
 	assert_ne!(changed.input_sha256(), baseline.input_sha256());
 	assert_eq!(changed.intercept, baseline.intercept);
-	p[0] = 0.; q[0] = 1.;
-	assert_ne!(build(&h, &p, &q, &mut w).unwrap().input_sha256(), baseline.input_sha256());
-	q[0] = 0.; h[0] = -0.;
-	assert_ne!(build(&h, &p, &q, &mut w).unwrap().input_sha256(), baseline.input_sha256());
-	let evidence: Value = serde_json::from_slice(&baseline.canonical_evidence(&mut w).unwrap()).unwrap();
+	p[0] = 0.;
+	q[0] = 1.;
+	assert_ne!(
+		build(&h, &p, &q, &mut w).unwrap().input_sha256(),
+		baseline.input_sha256()
+	);
+	q[0] = 0.;
+	h[0] = -0.;
+	assert_ne!(
+		build(&h, &p, &q, &mut w).unwrap().input_sha256(),
+		baseline.input_sha256()
+	);
+	let evidence: Value =
+		serde_json::from_slice(&baseline.canonical_evidence(&mut w).unwrap()).unwrap();
 	assert_eq!(evidence["numerical_premises_authenticated"], false);
 	assert_eq!(evidence["model_source_authenticated"], false);
 	done("identity_binds_signed_zero_and_all_input_streams", &w);

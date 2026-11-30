@@ -84,6 +84,11 @@ At initial publication compilation and these native controls are pending.
 No original checkpoint, graph, head forward, DP, candidate selection or training
 is performed. Existing strict Python/native0-of-5 results are not changed.
 
+The Python reference is frozen at private-ci commit
+c56c7b36afd784e9a524eddf08064f68b7f1e573,
+qualification/wsp_affine_ray_bound_20261130/source/affine_envelope.py.
+The initial formatting-only failure is retained; zero native controls ran there.
+
 Source-owned graph/row binding, original numerical admission, a qualified old-box
 adapter and full pending-cover integration remain separate steps. This component
 does not claim global NDU optimality, edit cost optimality or model quality.

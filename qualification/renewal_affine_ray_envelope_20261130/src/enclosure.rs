@@ -43,7 +43,10 @@ pub(super) fn directed(value: &Dyadic, upper: bool, work: &mut Work) -> Result<f
 	while low < high {
 		work.add("directed_bisection_steps")?;
 		let middle = low + (high - low) / 2;
-		if Dyadic::from_f64(from_key(middle), work)?.cmp(value, work)?.is_lt() {
+		if Dyadic::from_f64(from_key(middle), work)?
+			.cmp(value, work)?
+			.is_lt()
+		{
 			low = middle + 1;
 		} else {
 			high = middle;
@@ -54,14 +57,24 @@ pub(super) fn directed(value: &Dyadic, upper: bool, work: &mut Work) -> Result<f
 	ensure!(!order.is_lt(), "directed ceiling invariant");
 	if low > 0x0010_0000_0000_0000 {
 		ensure!(
-			Dyadic::from_f64(from_key(low - 1), work)?.cmp(value, work)?.is_lt(),
+			Dyadic::from_f64(from_key(low - 1), work)?
+				.cmp(value, work)?
+				.is_lt(),
 			"directed adjacent-word bracket"
 		);
 	}
-	let result = if upper || order.is_eq() { ceiling } else { from_key(low - 1) };
+	let result = if upper || order.is_eq() {
+		ceiling
+	} else {
+		from_key(low - 1)
+	};
 	let actual = Dyadic::from_f64(result, work)?.cmp(value, work)?;
 	ensure!(
-		if upper { !actual.is_lt() } else { !actual.is_gt() },
+		if upper {
+			!actual.is_lt()
+		} else {
+			!actual.is_gt()
+		},
 		"directed exact readback"
 	);
 	work.add("directed_conversions_completed")?;
@@ -90,12 +103,18 @@ impl Envelope {
 			"inclusive finite alpha interval in [0,1]"
 		);
 		let a = self.intercept.add(
-			&self.slope.mul(&Dyadic::from_f64(lower, work)?, work)?, work,
+			&self.slope.mul(&Dyadic::from_f64(lower, work)?, work)?,
+			work,
 		)?;
 		let b = self.intercept.add(
-			&self.slope.mul(&Dyadic::from_f64(upper, work)?, work)?, work,
+			&self.slope.mul(&Dyadic::from_f64(upper, work)?, work)?,
+			work,
 		)?;
-		let (left, right) = if a.cmp(&b, work)?.is_gt() { (b, a) } else { (a, b) };
+		let (left, right) = if a.cmp(&b, work)?.is_gt() {
+			(b, a)
+		} else {
+			(a, b)
+		};
 		let lo = left.sub(&self.error, work)?;
 		let hi = right.add(&self.error, work)?;
 		let words = [directed(&lo, false, work)?, directed(&hi, true, work)?];
@@ -136,7 +155,11 @@ impl IntervalEvidence {
 		bounded_encoding(self, work)
 	}
 	/// Sound only if the supplied box independently covers these same inputs/domain.
-	pub fn intersect_supplied_box(self, bounds: [f64; 2], work: &mut Work) -> Result<ConditionalIntersection> {
+	pub fn intersect_supplied_box(
+		self,
+		bounds: [f64; 2],
+		work: &mut Work,
+	) -> Result<ConditionalIntersection> {
 		work.add("conditional_intersections_attempted")?;
 		ensure!(
 			bounds.iter().all(|x| x.is_finite()) && bounds[0] <= bounds[1],

@@ -61,7 +61,10 @@ impl Work {
 		self.counts.get(name).copied().unwrap_or(0)
 	}
 	fn check(&self) -> Result<()> {
-		ensure!(Instant::now() < self.deadline, "cooperative numerical deadline");
+		ensure!(
+			Instant::now() < self.deadline,
+			"cooperative numerical deadline"
+		);
 		ensure!(
 			self.count("exact_operations_attempted") <= self.operation_limit,
 			"exact-operation budget; no pruning evidence"
@@ -99,7 +102,10 @@ fn absolute(value: &Dyadic, work: &mut Work) -> Result<Dyadic> {
 fn bounded_encoding<T: Serialize>(value: &T, work: &mut Work) -> Result<Vec<u8>> {
 	work.add("evidence_encodings_attempted")?;
 	let raw = serde_json::to_vec(value)?;
-	ensure!(raw.len() <= MAX_EVIDENCE_BYTES, "numerical evidence byte cap");
+	ensure!(
+		raw.len() <= MAX_EVIDENCE_BYTES,
+		"numerical evidence byte cap"
+	);
 	work.check()?;
 	Ok(raw)
 }
