@@ -1,0 +1,59 @@
+name: Fixed original ScaleNet layout compilation
+on:
+  push:
+    branches: ['research/wsp-scalenet-original-layout-compiled-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  readonly-original-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      CORE: qualification/scalenet_pt_core_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and fixed Rust
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 - <<'PY'
+          import ast,hashlib,json,os
+          from pathlib import Path
+          core=Path(os.environ["CORE"]); p=json.loads((core/"PROTOCOL.json").read_bytes())
+          for name,pin in p["source"].items():
+              raw=(core/name).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],name
+          ast.parse((core/"qualify_original_layout_build.py").read_text())
+          print("ORIGINAL_LAYOUT_SOURCE_PINS_PASS")
+          PY
+      - name: Official format
+        run: |
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all
+            python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ["CORE"])/"src/bin/original_layout_inspect.rs"
+          print("ORIGINAL_LAYOUT_FORMATTED_SOURCE "+json.dumps({"path":str(p),"content":p.read_text()}))
+          PY
+          fi
+          exit "$status"
+      - name: Compile literal, existing identity refusal, read-only executable
+        run: |
+          python3 -B "$CORE/qualify_original_layout_build.py" "$CORE" "$RUNNER_TEMP/scalenet-original-layout"
+          git diff --exit-code -- Cargo.toml Cargo.lock "$CORE/Cargo.lock"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scalenet-original-layout-${{ github.sha }}
+          path: ${{ runner.temp }}/scalenet-original-layout
+          if-no-files-found: warn
+          retention-days: 7
