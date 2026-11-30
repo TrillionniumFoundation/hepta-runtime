@@ -1,0 +1,59 @@
+name: Opaque Renewal plan to exact research bytes
+on:
+  push:
+    branches: ['research/wsp-renewal-plan-byte-handoff-draft-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_plan_byte_handoff_20261130/**'
+      - 'src/mcp/weight_renewal_q147*.rs'
+      - '.github/workflows/wsp-renewal-plan-byte-handoff.yml'
+permissions:
+  contents: read
+jobs:
+  typed-handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind exact source and Rust1.95
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py bind
+      - name: Format exact isolated source
+        run: |
+          set -euo pipefail
+          manifest=qualification/renewal_plan_byte_handoff_20261130/Cargo.toml
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$manifest" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$manifest" --all
+            python3 - <<'PY'
+          import json,pathlib,subprocess
+          budget=100000
+          for name in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():
+              if name.endswith(".rs"):
+                  raw=pathlib.Path(name).read_text()
+                  if len(raw.encode())>budget:raise RuntimeError("format diagnostic cap")
+                  print("FORMATTED_HANDOFF_SOURCE "+json.dumps(dict(path=name,content=raw)))
+                  budget-=len(raw.encode())
+          PY
+          fi
+          exit "$status"
+      - name: Locked all-target Clippy
+        run: cargo +1.95.0 clippy --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --all-targets --all-features -- -D warnings
+      - name: Build isolated test binary
+        run: cargo +1.95.0 test --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/renewal-plan-byte-handoff/build.jsonl"
+      - name: Eight independent byte and typed-replay controls
+        run: python3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-plan-byte-handoff-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-plan-byte-handoff
+          if-no-files-found: warn

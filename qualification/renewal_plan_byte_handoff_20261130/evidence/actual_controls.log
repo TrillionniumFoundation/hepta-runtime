@@ -1,0 +1,384 @@
+﻿2026-11-30T04:36:06.1791935Z Current runner version: '2.338.2'
+2026-11-30T04:36:06.1822616Z ##[group]Runner Image Provisioner
+2026-11-30T04:36:06.1823950Z Hosted Compute Agent
+2026-11-30T04:36:06.1824729Z Version: 20261111.635
+2026-11-30T04:36:06.1825653Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T04:36:06.1826611Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T04:36:06.1827539Z Worker ID: {7bad71b9-f06c-457d-809e-ca89a525603a}
+2026-11-30T04:36:06.1828472Z Region: eastus3
+2026-11-30T04:36:06.1829214Z Cloud: Azure
+2026-11-30T04:36:06.1830438Z ##[endgroup]
+2026-11-30T04:36:06.1832417Z ##[group]Operating System
+2026-11-30T04:36:06.1833569Z Ubuntu
+2026-11-30T04:36:06.1834370Z 24.04.5
+2026-11-30T04:36:06.1835118Z LTS
+2026-11-30T04:36:06.1835835Z ##[endgroup]
+2026-11-30T04:36:06.1836517Z ##[group]Runner Image
+2026-11-30T04:36:06.1837283Z Image: ubuntu-24.04
+2026-11-30T04:36:06.1838076Z Version: 20261122.23.1
+2026-11-30T04:36:06.1839821Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T04:36:06.1842029Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T04:36:06.1843490Z ##[endgroup]
+2026-11-30T04:36:06.1845076Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T04:36:06.1848074Z Contents: read
+2026-11-30T04:36:06.1848935Z Metadata: read
+2026-11-30T04:36:06.1849647Z ##[endgroup]
+2026-11-30T04:36:06.1852147Z Secret source: Actions
+2026-11-30T04:36:06.1853603Z Cache mode: write
+2026-11-30T04:36:06.1854624Z Prepare workflow directory
+2026-11-30T04:36:06.2468304Z Prepare all required actions
+2026-11-30T04:36:06.2534744Z Getting action download info
+2026-11-30T04:36:06.4835582Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T04:36:06.5765029Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T04:36:06.8038983Z Complete job name: typed-handoff
+2026-11-30T04:36:06.8741251Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T04:36:06.8742195Z with:
+2026-11-30T04:36:06.8742740Z   ref: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:06.8743848Z   persist-credentials: false
+2026-11-30T04:36:06.8744475Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T04:36:06.8748509Z   token: ***
+2026-11-30T04:36:06.8748985Z   ssh-strict: true
+2026-11-30T04:36:06.8749483Z   ssh-user: git
+2026-11-30T04:36:06.8749956Z   clean: true
+2026-11-30T04:36:06.8750438Z   sparse-checkout-cone-mode: true
+2026-11-30T04:36:06.8750972Z   fetch-depth: 1
+2026-11-30T04:36:06.8751471Z   fetch-tags: false
+2026-11-30T04:36:06.8751970Z   show-progress: true
+2026-11-30T04:36:06.8752453Z   lfs: false
+2026-11-30T04:36:06.8752955Z   submodules: false
+2026-11-30T04:36:06.8753777Z   set-safe-directory: true
+2026-11-30T04:36:06.8754365Z   allow-unsafe-pr-checkout: false
+2026-11-30T04:36:06.8755183Z env:
+2026-11-30T04:36:06.8756103Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:06.8756650Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:06.8757250Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:06.8757929Z ##[endgroup]
+2026-11-30T04:36:07.1322142Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T04:36:07.1325078Z ##[group]Getting Git version info
+2026-11-30T04:36:07.1326019Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T04:36:07.1327328Z [command]/usr/bin/git version
+2026-11-30T04:36:07.1580554Z git version 2.56.1
+2026-11-30T04:36:07.1599306Z ##[endgroup]
+2026-11-30T04:36:07.1609254Z Temporarily overriding HOME='/home/runner/work/_temp/253c8c13-efdd-449a-9a63-acf830f9f879' before making global git config changes
+2026-11-30T04:36:07.1611702Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T04:36:07.1616317Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:36:07.1669236Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T04:36:07.1672378Z ##[group]Determining repository object format
+2026-11-30T04:36:07.1685142Z ##[endgroup]
+2026-11-30T04:36:07.1691724Z ##[group]Initializing the repository
+2026-11-30T04:36:07.1693252Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:36:07.1810112Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T04:36:07.1811463Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T04:36:07.1812581Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T04:36:07.1813797Z hint: call:
+2026-11-30T04:36:07.1814354Z hint:
+2026-11-30T04:36:07.1814974Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T04:36:07.1815673Z hint:
+2026-11-30T04:36:07.1816421Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T04:36:07.1817572Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T04:36:07.1818440Z hint:
+2026-11-30T04:36:07.1818949Z hint: 	git branch -m <name>
+2026-11-30T04:36:07.1819508Z hint:
+2026-11-30T04:36:07.1820297Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T04:36:07.1828647Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T04:36:07.1852756Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T04:36:07.1918585Z ##[endgroup]
+2026-11-30T04:36:07.1920417Z ##[group]Disabling automatic garbage collection
+2026-11-30T04:36:07.1961098Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T04:36:07.1964001Z ##[endgroup]
+2026-11-30T04:36:07.1966609Z ##[group]Setting up auth
+2026-11-30T04:36:07.1967517Z Removing SSH command configuration
+2026-11-30T04:36:07.1971317Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:36:07.2017380Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:36:07.2443037Z Removing HTTP extra header
+2026-11-30T04:36:07.2449969Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:36:07.2486449Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:36:07.2682158Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:36:07.2687742Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:36:07.2719782Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:36:07.2908880Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T04:36:07.2946306Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:07.2983983Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:07.3018274Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:07.3072559Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:07.3119699Z ##[endgroup]
+2026-11-30T04:36:07.3120596Z ##[group]Fetching the repository
+2026-11-30T04:36:07.3125580Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:09.8239627Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T04:36:09.8243062Z  * branch            afe7776f10f54216127bfba447acace9629ad7b2 -> FETCH_HEAD
+2026-11-30T04:36:09.8249191Z [command]/usr/bin/git rev-parse --verify --quiet afe7776f10f54216127bfba447acace9629ad7b2^{object}
+2026-11-30T04:36:09.8275959Z afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:09.8280839Z ##[endgroup]
+2026-11-30T04:36:09.8283311Z ##[group]Determining the checkout info
+2026-11-30T04:36:09.8285822Z ##[endgroup]
+2026-11-30T04:36:09.8287645Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T04:36:09.8353024Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T04:36:09.8388492Z ##[group]Checking out the ref
+2026-11-30T04:36:09.8391218Z [command]/usr/bin/git checkout --progress --force afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:10.4330842Z Note: switching to 'afe7776f10f54216127bfba447acace9629ad7b2'.
+2026-11-30T04:36:10.4331615Z 
+2026-11-30T04:36:10.4331939Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T04:36:10.4353584Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T04:36:10.4354832Z state without impacting any branches by switching back to a branch.
+2026-11-30T04:36:10.4355179Z 
+2026-11-30T04:36:10.4355436Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T04:36:10.4356228Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T04:36:10.4356673Z 
+2026-11-30T04:36:10.4356827Z   git switch -c <new-branch-name>
+2026-11-30T04:36:10.4357097Z 
+2026-11-30T04:36:10.4357350Z Or undo this operation with:
+2026-11-30T04:36:10.4358023Z 
+2026-11-30T04:36:10.4358239Z   git switch -
+2026-11-30T04:36:10.4358497Z 
+2026-11-30T04:36:10.4358876Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T04:36:10.4359473Z 
+2026-11-30T04:36:10.4359827Z HEAD is now at afe7776 research: apply exact formatter output and retain first handoff failure
+2026-11-30T04:36:10.4361551Z ##[endgroup]
+2026-11-30T04:36:10.4405361Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T04:36:10.4431351Z afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:10.4442756Z ##[group]Removing auth
+2026-11-30T04:36:10.4443374Z Removing SSH command configuration
+2026-11-30T04:36:10.4445196Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:36:10.4477038Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:36:10.4671147Z Removing HTTP extra header
+2026-11-30T04:36:10.4675556Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:36:10.4706465Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:36:10.4897247Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:36:10.4901031Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:36:10.4927526Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T04:36:10.4928595Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T04:36:10.4929394Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T04:36:10.4930018Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T04:36:10.4938084Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T04:36:10.4962455Z /home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:10.4971241Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ad02fa4b\-60b4\-4090\-8a8a\-d8cfd5dd3e75\.config
+2026-11-30T04:36:10.5009656Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T04:36:10.5032597Z /home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:10.5043622Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ad02fa4b\-60b4\-4090\-8a8a\-d8cfd5dd3e75\.config
+2026-11-30T04:36:10.5083638Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T04:36:10.5105663Z /github/runner_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:10.5112739Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ad02fa4b\-60b4\-4090\-8a8a\-d8cfd5dd3e75\.config
+2026-11-30T04:36:10.5148594Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T04:36:10.5170032Z /github/runner_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config
+2026-11-30T04:36:10.5176788Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ad02fa4b\-60b4\-4090\-8a8a\-d8cfd5dd3e75\.config
+2026-11-30T04:36:10.5211836Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:36:10.5396186Z Removing credentials config '/home/runner/work/_temp/git-credentials-ad02fa4b-60b4-4090-8a8a-d8cfd5dd3e75.config'
+2026-11-30T04:36:10.5405876Z ##[endgroup]
+2026-11-30T04:36:10.5594167Z ##[group]Run rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+2026-11-30T04:36:10.5594951Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy[0m
+2026-11-30T04:36:10.5595588Z [36;1mpython3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py bind[0m
+2026-11-30T04:36:10.5628484Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:36:10.5628972Z env:
+2026-11-30T04:36:10.5629297Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:10.5629615Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:10.5630004Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:10.5630407Z ##[endgroup]
+2026-11-30T04:36:10.6111019Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T04:36:10.7294604Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T04:36:10.7295297Z info: downloading 5 components
+2026-11-30T04:36:20.0825023Z 
+2026-11-30T04:36:20.0891702Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T04:36:20.0892348Z 
+2026-11-30T04:36:20.1443986Z PLAN_BYTE_HANDOFF_SOURCE {"commit": "afe7776f10f54216127bfba447acace9629ad7b2", "root_cargo_lock_sha256": "fbf014467cade82c182646e3a19ad54a3890e8d2e3c2cf90a770133847f4c26b", "root_cargo_toml_sha256": "7f2ab6f98f295d54805eeb6b5cf6fd151f074c0232517a48035afd5fc676e10d", "rustc": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n", "schema": "hepta.renewal.plan-byte-handoff.source.v1", "sources": {".github/workflows/wsp-renewal-plan-byte-handoff.yml": {"bytes": 2758, "sha256": "312ddae9c35b801935a1784665c556236776e0d9d66ceb770bb80f1a44302a4a"}, "qualification/renewal_exact_envelope_20261129/Cargo.lock": {"bytes": 6047, "sha256": "c23aa4848064f29c1fe054301e95fbb49df452532a7c8c9a3ef5dd9e24dd122e"}, "qualification/renewal_exact_envelope_20261129/Cargo.toml": {"bytes": 377, "sha256": "876b953fa8524fa646232471cb4e424418007e5781278ca5c8ccb8c6518295fe"}, "qualification/renewal_exact_envelope_20261129/FAILED_INITIAL_FORMATTING_GATE.json": {"bytes": 1019, "sha256": "7f22947855404877d71a59a25954f3bb205ba5d53d104e1eb740c5e248522d02"}, "qualification/renewal_exact_envelope_20261129/PROTOCOL.json": {"bytes": 2706, "sha256": "90cf906e8feef7bd258e180d86a4a2ae19a7402e31ce7b2b26a61d14dd27260c"}, "qualification/renewal_exact_envelope_20261129/run_controls.py": {"bytes": 3637, "sha256": "3db8acba0e564cb7e6fede04799156d9458c6ed8d0d39d0e26644f23d62fabb9"}, "qualification/renewal_exact_envelope_20261129/src/lib.rs": {"bytes": 938, "sha256": "5f0bf21c31b14cb5bef8db36f6a7daa751e07898fb95818bcea7e790ea8bce57"}, "qualification/renewal_plan_byte_handoff_20261130/Cargo.lock": {"bytes": 7983, "sha256": "bd0fe8f5d989103d293a0c1312502726b084773532f1e293aba31d15af0ae366"}, "qualification/renewal_plan_byte_handoff_20261130/Cargo.toml": {"bytes": 683, "sha256": "9918bc5b8ae4bbaf2e36d348338545c45c84a47fbb1e9df8af52dfa4a6f09158"}, "qualification/renewal_plan_byte_handoff_20261130/PROTOCOL.json": {"bytes": 2324, "sha256": "579fe39b034f55996c584c578f62e61166a4359f145d844de04fe3b04a951d13"}, "qualification/renewal_plan_byte_handoff_20261130/run_controls.py": {"bytes": 6164, "sha256": "13d1ca5e420fd213ee2f20c5f29393fb864795ddab48c794d24ebf10ba606a80"}, "qualification/renewal_plan_byte_handoff_20261130/src/lib.rs": {"bytes": 847, "sha256": "0196dd5ad6e577dcdc6a82e05a6c3450aba7277142ee5726dd08be77dcb00319"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/handoff_tests.rs": {"bytes": 7037, "sha256": "d872948bce1d47276f38ede46bc695225b7c0172166e62f0b1dd71c8e3b79603"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs": {"bytes": 6914, "sha256": "5d64cb2e8358d48dbd19abf5d1036c74baac01463273f7c7aa396b49640c4976"}, "qualification/renewal_plan_byte_handoff_20261130/src/mcp/words.rs": {"bytes": 5510, "sha256": "67a1728a16a0f20f151d8a66daf04513560726af17563af0501f1d0169e080b6"}, "qualification/renewal_single_bias_20261129/Cargo.lock": {"bytes": 6243, "sha256": "2c773e1acae6f112263713893b56b45fc7e87b44e6ecb1e07f4c81e225d09ee5"}, "qualification/renewal_single_bias_20261129/Cargo.toml": {"bytes": 462, "sha256": "bc1a2e0d36a3e62fba3cdcd6c5fa89f412cb3df44dbb8288350887227e057269"}, "qualification/renewal_single_bias_20261129/FAILED_FIRST_CONTROLS.json": {"bytes": 33484, "sha256": "3bfa7bdd8637c8042088d8d5024e0780befa903992ebe6252f3600d1d741c6a7"}, "qualification/renewal_single_bias_20261129/FAILED_INITIAL_FORMATTING.json": {"bytes": 810, "sha256": "0bc65efdfeba2854ecc2b548d23c63fe37691d3422663ff54b3610f9696e9a7e"}, "qualification/renewal_single_bias_20261129/PROTOCOL.json": {"bytes": 6009, "sha256": "0a810a47542f1a092d0eb73bd59601082f5205462e9024a928d5c5de39d1776c"}, "qualification/renewal_single_bias_20261129/run_controls.py": {"bytes": 6422, "sha256": "6c3d8ee363a67e1f296b2bb5de16292ad4d25019d4fdbecc784bd225692e53e3"}, "qualification/renewal_single_bias_20261129/src/arithmetic.rs": {"bytes": 6599, "sha256": "1338197f1247e0607da0229a8a5d36713da5f07547e9677c2152b2542f5bbf41"}, "qualification/renewal_single_bias_20261129/src/lib.rs": {"bytes": 6202, "sha256": "0b20b931f95ca744da937d17357938acfd0cc9eb7a9cd1d28bcd040ef23d33da"}, "qualification/renewal_single_bias_20261129/src/source.rs": {"bytes": 6184, "sha256": "8c8de5bf924107cd6af8c6dc611be8b75d38147032ed4c165131c05d4b416bf3"}, "qualification/renewal_single_bias_20261129/src/sweep.rs": {"bytes": 11699, "sha256": "6c2f6235a0c4ad15758c26771792f26a46e93f5f8afa4b5542bfe15ca13ba94a"}, "qualification/renewal_single_bias_20261129/src/tests.rs": {"bytes": 15406, "sha256": "fa6a86b9c07459c40c2f27e5d70efeb568c178a4de57e26bc93439ba79245c0d"}, "qualification/renewal_single_bias_wire_20261129/Cargo.lock": {"bytes": 6419, "sha256": "6e01c40aa60b2ee8b7bac80bc7046aa92eb8bcc8a943bb783d65a668d9aa6a8d"}, "qualification/renewal_single_bias_wire_20261129/Cargo.toml": {"bytes": 445, "sha256": "377d4047c2eaeda4aadd120b552b27793332d9139927c8fbe49a194fe54eaaee"}, "qualification/renewal_single_bias_wire_20261129/FAILED_INITIAL_FORMATTING.json": {"bytes": 524, "sha256": "41edfd41978585b216feb06ef63fd89a5e6797ce681eb9aa0e8d605a44a0a808"}, "qualification/renewal_single_bias_wire_20261129/PROTOCOL.json": {"bytes": 3636, "sha256": "7735e5f60b02a8064b3bb7332137baa9deb39b77fc3e539ea724732aab1e2451"}, "qualification/renewal_single_bias_wire_20261129/run_controls.py": {"bytes": 3858, "sha256": "6784f608f044c9abcac3d5801cc0ab34395cbea6b5060745df6f94590c6ce0ab"}, "qualification/renewal_single_bias_wire_20261129/src/lib.rs": {"bytes": 6330, "sha256": "9e19280cf9bfeeaa03141eb64c83d4650e67d842e5d5cd33cb1cdb577c2fd255"}, "qualification/renewal_single_bias_wire_20261129/src/tests.rs": {"bytes": 3652, "sha256": "8ec579ddfc661fde9b493efbafc2e1261099709a7e6c6eba75a1a8479437149e"}, "src/mcp/weight_renewal_q147.rs": {"bytes": 12259, "sha256": "34ad09324e541422c639a0ea26840630268978a3926e49d31a6ac26745c0b6b0"}, "src/mcp/weight_renewal_q147_norm.rs": {"bytes": 5544, "sha256": "ea564c891015ebc99f3fd43bf744915268047a685e12a83f2c1e60de0d5d3ef2"}, "src/mcp/weight_renewal_q147_norm_tests.rs": {"bytes": 2498, "sha256": "b12e08767e89218e7fe1650d4e3f415d103a99f50576d80f009491639010c3b7"}, "src/mcp/weight_renewal_q147_tests.rs": {"bytes": 4531, "sha256": "076fb161bd07d4bc4c3a1d8882513a063cb460c4ef7ae959c0d62bbcc9d8ffce"}, "src/mcp/weight_semantic/complete_graph.rs": {"bytes": 15872, "sha256": "f511125a3d643d42560fc772b23109e042b830e9fd24c57ec063416246aaafe0"}, "src/mcp/weight_semantic/complete_graph_tests.rs": {"bytes": 13086, "sha256": "dfc54363ebb0faaa13302627f7c7b7239fd27a08967ffe628d120fda990125d5"}, "src/mcp/weight_semantic/exact_envelope.rs": {"bytes": 11996, "sha256": "e52a712dd9677bb3074f812867523f7634c580201a6bb1465d229566c57f6500"}, "src/mcp/weight_semantic/exact_envelope_tests.rs": {"bytes": 12284, "sha256": "27229b9219788fbeb8623cb02c21e9b523176f3f5d5b4617e1ee3dec543cde70"}, "src/mcp/weight_semantic/fixed_dyadic.rs": {"bytes": 5188, "sha256": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"}, "src/mcp/weight_semantic/lib.rs": {"bytes": 28241, "sha256": "e4810aa617881061c9b1899a7ebdf2348a0ee68fc59584cbe9db7ce9e48a1b7a"}, "src/mcp/weight_semantic/lib_tests.rs": {"bytes": 12566, "sha256": "f2b4825734d9a250a33449a12ed172dbae280d7ac7d411526ead6d3aa9f1c889"}, "src/mcp/weight_semantic/target_contract.json": {"bytes": 5278, "sha256": "89cd37c30efb431a362480e26246877140ebc04263881d8f142cd4e5bb96c965"}}}
+2026-11-30T04:36:20.1512140Z ##[group]Run set -euo pipefail
+2026-11-30T04:36:20.1512538Z [36;1mset -euo pipefail[0m
+2026-11-30T04:36:20.1512974Z [36;1mmanifest=qualification/renewal_plan_byte_handoff_20261130/Cargo.toml[0m
+2026-11-30T04:36:20.1513817Z [36;1mstatus=0[0m
+2026-11-30T04:36:20.1514219Z [36;1mcargo +1.95.0 fmt --manifest-path "$manifest" --all -- --check || status=$?[0m
+2026-11-30T04:36:20.1514740Z [36;1mif test "$status" != 0; then[0m
+2026-11-30T04:36:20.1515130Z [36;1m  cargo +1.95.0 fmt --manifest-path "$manifest" --all[0m
+2026-11-30T04:36:20.1515526Z [36;1m  python3 - <<'PY'[0m
+2026-11-30T04:36:20.1515910Z [36;1mimport json,pathlib,subprocess[0m
+2026-11-30T04:36:20.1516254Z [36;1mbudget=100000[0m
+2026-11-30T04:36:20.1516774Z [36;1mfor name in subprocess.check_output(["git","diff","--name-only"],text=True).splitlines():[0m
+2026-11-30T04:36:20.1517272Z [36;1m    if name.endswith(".rs"):[0m
+2026-11-30T04:36:20.1517633Z [36;1m        raw=pathlib.Path(name).read_text()[0m
+2026-11-30T04:36:20.1518244Z [36;1m        if len(raw.encode())>budget:raise RuntimeError("format diagnostic cap")[0m
+2026-11-30T04:36:20.1518814Z [36;1m        print("FORMATTED_HANDOFF_SOURCE "+json.dumps(dict(path=name,content=raw)))[0m
+2026-11-30T04:36:20.1519313Z [36;1m        budget-=len(raw.encode())[0m
+2026-11-30T04:36:20.1519649Z [36;1mPY[0m
+2026-11-30T04:36:20.1519959Z [36;1mfi[0m
+2026-11-30T04:36:20.1520352Z [36;1mexit "$status"[0m
+2026-11-30T04:36:20.1549372Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:36:20.1549731Z env:
+2026-11-30T04:36:20.1550118Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:20.1550419Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:20.1550828Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:20.1551239Z ##[endgroup]
+2026-11-30T04:36:20.2832785Z ##[group]Run cargo +1.95.0 clippy --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --all-targets --all-features -- -D warnings
+2026-11-30T04:36:20.2834065Z [36;1mcargo +1.95.0 clippy --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --all-targets --all-features -- -D warnings[0m
+2026-11-30T04:36:20.2860873Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:36:20.2861284Z env:
+2026-11-30T04:36:20.2861556Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:20.2861862Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:20.2862292Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:20.2862682Z ##[endgroup]
+2026-11-30T04:36:20.3369715Z     Updating crates.io index
+2026-11-30T04:36:20.4179946Z  Downloading crates ...
+2026-11-30T04:36:20.4660112Z   Downloaded crc32fast v1.5.2
+2026-11-30T04:36:20.4690887Z   Downloaded cpufeatures v0.3.1
+2026-11-30T04:36:20.4704295Z   Downloaded block-buffer v0.12.1
+2026-11-30T04:36:20.4715802Z   Downloaded zlib-rs v0.6.8
+2026-11-30T04:36:20.4761235Z   Downloaded cfg-if v1.0.5
+2026-11-30T04:36:20.4772168Z   Downloaded const-oid v0.10.3
+2026-11-30T04:36:20.4791605Z   Downloaded itoa v1.0.19
+2026-11-30T04:36:20.4801227Z   Downloaded anyhow v1.0.104
+2026-11-30T04:36:20.4825497Z   Downloaded zmij v1.0.23
+2026-11-30T04:36:20.4838620Z   Downloaded simd-adler32 v0.3.10
+2026-11-30T04:36:20.4852713Z   Downloaded sha2 v0.11.0
+2026-11-30T04:36:20.4876727Z   Downloaded unicode-ident v1.0.27
+2026-11-30T04:36:20.4897318Z   Downloaded serde_derive v1.0.229
+2026-11-30T04:36:20.4920740Z   Downloaded serde_core v1.0.229
+2026-11-30T04:36:20.4941419Z   Downloaded typenum v1.20.1
+2026-11-30T04:36:20.4967270Z   Downloaded serde v1.0.229
+2026-11-30T04:36:20.4991323Z   Downloaded syn v3.0.10
+2026-11-30T04:36:20.5059547Z   Downloaded num-bigint v0.5.1
+2026-11-30T04:36:20.5089937Z   Downloaded serde_json v1.0.151
+2026-11-30T04:36:20.5132048Z   Downloaded miniz_oxide v0.9.1
+2026-11-30T04:36:20.5149166Z   Downloaded memchr v2.8.3
+2026-11-30T04:36:20.5179548Z   Downloaded flate2 v1.1.10
+2026-11-30T04:36:20.5206204Z   Downloaded hybrid-array v0.4.15
+2026-11-30T04:36:20.5219826Z   Downloaded proc-macro2 v1.0.107
+2026-11-30T04:36:20.5237834Z   Downloaded num-traits v0.2.19
+2026-11-30T04:36:20.5253442Z   Downloaded quote v1.0.47
+2026-11-30T04:36:20.5268044Z   Downloaded num-integer v0.1.47
+2026-11-30T04:36:20.5277543Z   Downloaded autocfg v1.5.1
+2026-11-30T04:36:20.5287540Z   Downloaded digest v0.11.3
+2026-11-30T04:36:20.5301046Z   Downloaded adler2 v2.0.1
+2026-11-30T04:36:20.5308552Z   Downloaded crypto-common v0.2.2
+2026-11-30T04:36:20.5480659Z    Compiling proc-macro2 v1.0.107
+2026-11-30T04:36:20.7130512Z    Compiling autocfg v1.5.1
+2026-11-30T04:36:20.9002171Z    Compiling quote v1.0.47
+2026-11-30T04:36:20.9808154Z    Compiling unicode-ident v1.0.27
+2026-11-30T04:36:21.0149416Z     Checking typenum v1.20.1
+2026-11-30T04:36:21.4331899Z     Checking hybrid-array v0.4.15
+2026-11-30T04:36:22.0497102Z    Compiling num-traits v0.2.19
+2026-11-30T04:36:22.0954152Z    Compiling serde_core v1.0.229
+2026-11-30T04:36:22.3422656Z    Compiling zmij v1.0.23
+2026-11-30T04:36:22.4189363Z     Checking cfg-if v1.0.5
+2026-11-30T04:36:22.4368253Z    Compiling syn v3.0.10
+2026-11-30T04:36:25.1034663Z     Checking crypto-common v0.2.2
+2026-11-30T04:36:25.4219345Z     Checking block-buffer v0.12.1
+2026-11-30T04:36:25.4742262Z    Compiling serde_json v1.0.151
+2026-11-30T04:36:25.5235624Z    Compiling serde v1.0.229
+2026-11-30T04:36:25.6181413Z    Compiling anyhow v1.0.104
+2026-11-30T04:36:25.7169043Z     Checking const-oid v0.10.3
+2026-11-30T04:36:25.7715171Z     Checking digest v0.11.3
+2026-11-30T04:36:25.8588599Z     Checking num-integer v0.1.47
+2026-11-30T04:36:25.9626282Z    Compiling serde_derive v1.0.229
+2026-11-30T04:36:27.7438730Z     Checking itoa v1.0.19
+2026-11-30T04:36:27.7923066Z     Checking cpufeatures v0.3.1
+2026-11-30T04:36:27.8050600Z     Checking memchr v2.8.3
+2026-11-30T04:36:28.5082634Z     Checking sha2 v0.11.0
+2026-11-30T04:36:29.0788429Z     Checking num-bigint v0.5.1
+2026-11-30T04:36:29.6770795Z    Compiling crc32fast v1.5.2
+2026-11-30T04:36:29.7633375Z     Checking hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T04:36:30.2976178Z     Checking adler2 v2.0.1
+2026-11-30T04:36:30.3239727Z     Checking simd-adler32 v0.3.10
+2026-11-30T04:36:30.3737394Z     Checking miniz_oxide v0.9.1
+2026-11-30T04:36:30.5715250Z     Checking hepta-renewal-single-bias-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_single_bias_20261129)
+2026-11-30T04:36:30.8030861Z     Checking zlib-rs v0.6.8
+2026-11-30T04:36:31.3883274Z     Checking flate2 v1.1.10
+2026-11-30T04:36:31.5478111Z     Checking hepta-renewal-bias-wire-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_single_bias_wire_20261129)
+2026-11-30T04:36:31.5954067Z     Checking hepta-renewal-plan-byte-handoff-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130)
+2026-11-30T04:36:32.1340168Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.82s
+2026-11-30T04:36:32.1494649Z ##[group]Run cargo +1.95.0 test --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/renewal-plan-byte-handoff/build.jsonl"
+2026-11-30T04:36:32.1496272Z [36;1mcargo +1.95.0 test --manifest-path qualification/renewal_plan_byte_handoff_20261130/Cargo.toml --locked --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/renewal-plan-byte-handoff/build.jsonl"[0m
+2026-11-30T04:36:32.1525263Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:36:32.1525640Z env:
+2026-11-30T04:36:32.1526456Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:32.1526793Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:32.1527165Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:32.1527579Z ##[endgroup]
+2026-11-30T04:36:32.2080351Z    Compiling typenum v1.20.1
+2026-11-30T04:36:32.6721382Z    Compiling hybrid-array v0.4.15
+2026-11-30T04:36:32.9555048Z    Compiling cfg-if v1.0.5
+2026-11-30T04:36:32.9702007Z    Compiling num-traits v0.2.19
+2026-11-30T04:36:33.3268169Z    Compiling serde_core v1.0.229
+2026-11-30T04:36:34.6048794Z    Compiling block-buffer v0.12.1
+2026-11-30T04:36:34.6627780Z    Compiling crypto-common v0.2.2
+2026-11-30T04:36:35.2856901Z    Compiling const-oid v0.10.3
+2026-11-30T04:36:35.3721622Z    Compiling digest v0.11.3
+2026-11-30T04:36:35.4325377Z    Compiling num-integer v0.1.47
+2026-11-30T04:36:35.6168357Z    Compiling zmij v1.0.23
+2026-11-30T04:36:35.7741214Z    Compiling memchr v2.8.3
+2026-11-30T04:36:36.2203424Z    Compiling itoa v1.0.19
+2026-11-30T04:36:36.2948407Z    Compiling cpufeatures v0.3.1
+2026-11-30T04:36:36.3100119Z    Compiling sha2 v0.11.0
+2026-11-30T04:36:36.8412144Z    Compiling serde_json v1.0.151
+2026-11-30T04:36:37.8687693Z    Compiling serde v1.0.229
+2026-11-30T04:36:38.1864091Z    Compiling num-bigint v0.5.1
+2026-11-30T04:36:39.0989112Z    Compiling anyhow v1.0.104
+2026-11-30T04:36:39.3087401Z    Compiling hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T04:36:40.7753832Z    Compiling simd-adler32 v0.3.10
+2026-11-30T04:36:40.8578131Z    Compiling adler2 v2.0.1
+2026-11-30T04:36:40.8944539Z    Compiling miniz_oxide v0.9.1
+2026-11-30T04:36:41.3248753Z    Compiling hepta-renewal-single-bias-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_single_bias_20261129)
+2026-11-30T04:36:42.0850367Z    Compiling crc32fast v1.5.2
+2026-11-30T04:36:42.1834959Z    Compiling zlib-rs v0.6.8
+2026-11-30T04:36:44.6008028Z    Compiling flate2 v1.1.10
+2026-11-30T04:36:44.8453821Z    Compiling hepta-renewal-bias-wire-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_single_bias_wire_20261129)
+2026-11-30T04:36:45.0286108Z    Compiling hepta-renewal-plan-byte-handoff-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_plan_byte_handoff_20261130)
+2026-11-30T04:36:45.8149201Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 13.65s
+2026-11-30T04:36:45.8323615Z ##[group]Run python3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py run
+2026-11-30T04:36:45.8324299Z [36;1mpython3 qualification/renewal_plan_byte_handoff_20261130/run_controls.py run[0m
+2026-11-30T04:36:45.8351754Z shell: /usr/bin/bash -e {0}
+2026-11-30T04:36:45.8352153Z env:
+2026-11-30T04:36:45.8352426Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:45.8352729Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:45.8353271Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:45.8353821Z ##[endgroup]
+2026-11-30T04:36:45.9245022Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.049484, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "1d4d05726cad62d24173da637156794fc26b1c6d58dbe4b6e10e9b948ebcd40a", "test": "mcp::byte_core::norm::tests::exact_q147_boundary_and_one_word_outside", "timed_out": false, "waited_child_cpu_seconds": 0.049484, "wall_seconds": 0.04970500700000002}
+2026-11-30T04:36:45.9609093Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.036469, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "8737e70fd7535518b33ee7b68d3741b3524e8ce247bcd1585666c9a72b44786e", "test": "mcp::byte_core::norm::tests::exact_q147_extremes_do_not_round_or_overflow", "timed_out": false, "waited_child_cpu_seconds": 0.036469, "wall_seconds": 0.03673056899999949}
+2026-11-30T04:36:45.9792663Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.018069, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "2123dca4ae288aa3acaddb4cf68cd30da1438324270bb704af495ea5892412ad", "test": "mcp::byte_core::norm::tests::exact_q147_rejects_nonfinite_or_wrong_extent", "timed_out": false, "waited_child_cpu_seconds": 0.018069, "wall_seconds": 0.018422181000005367}
+2026-11-30T04:36:46.0126174Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.033039, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "e9c57a985a5a85e2a33d24a1e44a19af00f5c288774dc2c69580622d23d08f2e", "test": "mcp::byte_core::tests::research_q147_proposal_extent_radius_and_gzip_are_fail_closed", "timed_out": false, "waited_child_cpu_seconds": 0.033039, "wall_seconds": 0.0332621080000024}
+2026-11-30T04:36:46.0790835Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.066215, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "44d8daf4d7a8ef16656236dd888ac01bbd6defc4bc2136bb68410491a8162857", "test": "mcp::byte_core::tests::research_q147_rejects_protected_word_and_unknown_field_changes", "timed_out": false, "waited_child_cpu_seconds": 0.066215, "wall_seconds": 0.06643187800000305}
+2026-11-30T04:36:46.1558045Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.07635300000000002, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "492ce1f0da1ae1908151a8164319d96a39dad7122394030220ed22283189fef9", "test": "mcp::byte_core::tests::research_q147_roundtrip_preserves_b_and_all_other_fields", "timed_out": false, "waited_child_cpu_seconds": 0.07635300000000002, "wall_seconds": 0.07660872099999949}
+2026-11-30T04:36:46.2001840Z TYPED_PLAN_HANDOFF_PROOF {"actual_opaque_verify_called":true,"actual_original_checkpoint_calls":0,"actual_source_graph_generations":1,"exact_envelope_work":{"arithmetic_operations_attempted":345,"decision_nodes_completed":28,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":54,"comparisons":70,"conversions":112,"multiplications":54,"subtractions":55},"positive_outcomes_evaluated":42,"support_edges_visited":6},"full_candidate_gzip_from_verified_real_plan_exercised":false,"handoff_elapsed_seconds":0.013101477,"handoff_work":{"attempted_phases":{"exact_original_head_read":1,"one_parameter_exact_byte_materialization":1,"opaque_plan_portable_encoding":2}},"manufactured_source":true,"one_changed_bias_exact_negative_zero":true,"prior_bias_work":{"caps":{"certificate_bytes":65536,"dp_nodes":2000000,"exact_operations":10000000,"scalar_scores":1000000},"counts":{"carry_additions":1316,"carry_products":1344,"checkpoint_bytes_hashed_and_parsed":22753,"derive_attempted":1,"derive_completed":1,"dp_nodes":112,"dp_nodes_completed":112,"event_groups_completed":2,"exact_operations":9600,"interior_thresholds":56,"policy_cells_completed":4,"policy_dps_attempted":4,"policy_dps_completed":4,"policy_edges":24,"radius_predicates":128,"scalar_scores":252,"source_rows_derived":28,"state_switches":24,"sweeps_attempted":2,"sweeps_completed":2,"threshold_predicates":3808,"threshold_rows_attempted":56,"threshold_rows_completed":56,"verifications_attempted":1,"verifications_completed":1},"maximum_integer_bits":1123,"operations_by_kind":{"additions":233,"comparisons":3954,"conversions":4706,"envelope_imports":4,"multiplications":493,"subtractions":210}},"private_materializer_only_positive":true,"promotion":false,"public_original_positive_exercised":false,"quality_verified":false,"raw_json_byte_spelling_bound":true,"runtime_owner_authenticated":false,"same_json_different_gzip_not_authorized":true,"source_graph_work":{"decision_nodes":28,"head_forwards":28,"hidden_forwards":28,"law_terminal_evaluations":28,"mass_cache_states":7,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":42,"weight_writes":0,"zero_probability_outcomes_omitted":24}}
+2026-11-30T04:36:46.2013085Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.0432, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "40f3376fddfb487bc7fb87b12379dc876325c062900d70d0f9043fdf18593991", "test": "mcp::handoff_tests::actual_opaque_replay_materializes_negative_zero_and_refuses_other_source_layers", "timed_out": false, "waited_child_cpu_seconds": 0.0432, "wall_seconds": 0.04349308700000165}
+2026-11-30T04:36:46.2017604Z PLAN_BYTE_HANDOFF_CONTROL {"complete_child_cpu_seconds": 0.0014679999999999919, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "b404bef4464511c3fd4733394c619190493b0cc259c55159ce24b55a036cf01d", "test": "mcp::handoff_tests::exact_word_decoder_preserves_subnormal_and_rejects_nonfinite_or_unsafe_numeric_json", "timed_out": false, "waited_child_cpu_seconds": 0.0014679999999999919, "wall_seconds": 0.0017407109999965087}
+2026-11-30T04:36:46.3847599Z PLAN_BYTE_HANDOFF_RESULT {"actual_original_checkpoint_calls": 0, "actual_scientific_quality_evaluations": 0, "all_pass": true, "full_original_positive_handoff_qualified": false, "no_new_original_forward": true, "original_private_data_loaded": false, "production_promotions": 0, "proofs": [{"actual_opaque_verify_called": true, "actual_original_checkpoint_calls": 0, "actual_source_graph_generations": 1, "exact_envelope_work": {"arithmetic_operations_attempted": 345, "decision_nodes_completed": 28, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 54, "comparisons": 70, "conversions": 112, "multiplications": 54, "subtractions": 55}, "positive_outcomes_evaluated": 42, "support_edges_visited": 6}, "full_candidate_gzip_from_verified_real_plan_exercised": false, "handoff_elapsed_seconds": 0.013101477, "handoff_work": {"attempted_phases": {"exact_original_head_read": 1, "one_parameter_exact_byte_materialization": 1, "opaque_plan_portable_encoding": 2}}, "manufactured_source": true, "one_changed_bias_exact_negative_zero": true, "prior_bias_work": {"caps": {"certificate_bytes": 65536, "dp_nodes": 2000000, "exact_operations": 10000000, "scalar_scores": 1000000}, "counts": {"carry_additions": 1316, "carry_products": 1344, "checkpoint_bytes_hashed_and_parsed": 22753, "derive_attempted": 1, "derive_completed": 1, "dp_nodes": 112, "dp_nodes_completed": 112, "event_groups_completed": 2, "exact_operations": 9600, "interior_thresholds": 56, "policy_cells_completed": 4, "policy_dps_attempted": 4, "policy_dps_completed": 4, "policy_edges": 24, "radius_predicates": 128, "scalar_scores": 252, "source_rows_derived": 28, "state_switches": 24, "sweeps_attempted": 2, "sweeps_completed": 2, "threshold_predicates": 3808, "threshold_rows_attempted": 56, "threshold_rows_completed": 56, "verifications_attempted": 1, "verifications_completed": 1}, "maximum_integer_bits": 1123, "operations_by_kind": {"additions": 233, "comparisons": 3954, "conversions": 4706, "envelope_imports": 4, "multiplications": 493, "subtractions": 210}}, "private_materializer_only_positive": true, "promotion": false, "public_original_positive_exercised": false, "quality_verified": false, "raw_json_byte_spelling_bound": true, "runtime_owner_authenticated": false, "same_json_different_gzip_not_authorized": true, "source_graph_work": {"decision_nodes": 28, "head_forwards": 28, "hidden_forwards": 28, "law_terminal_evaluations": 28, "mass_cache_states": 7, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 42, "weight_writes": 0, "zero_probability_outcomes_omitted": 24}}], "retries": 0, "runtime_mcp_calls": 0, "schema": "hepta.renewal.plan-byte-handoff.controls.v1", "source_commit": "afe7776f10f54216127bfba447acace9629ad7b2", "synthetic_graph_and_math_work": "Exactly the public fixture proof ledger; not zero forwards.", "test_binary_sha256": "d1cb9eb72bd5aa9d991ae74aa1f7cc8f9bcf1fa102e7ad687202de0d050de531", "tests": [{"complete_child_cpu_seconds": 0.049484, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "1d4d05726cad62d24173da637156794fc26b1c6d58dbe4b6e10e9b948ebcd40a", "test": "mcp::byte_core::norm::tests::exact_q147_boundary_and_one_word_outside", "timed_out": false, "waited_child_cpu_seconds": 0.049484, "wall_seconds": 0.04970500700000002}, {"complete_child_cpu_seconds": 0.036469, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "8737e70fd7535518b33ee7b68d3741b3524e8ce247bcd1585666c9a72b44786e", "test": "mcp::byte_core::norm::tests::exact_q147_extremes_do_not_round_or_overflow", "timed_out": false, "waited_child_cpu_seconds": 0.036469, "wall_seconds": 0.03673056899999949}, {"complete_child_cpu_seconds": 0.018069, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "2123dca4ae288aa3acaddb4cf68cd30da1438324270bb704af495ea5892412ad", "test": "mcp::byte_core::norm::tests::exact_q147_rejects_nonfinite_or_wrong_extent", "timed_out": false, "waited_child_cpu_seconds": 0.018069, "wall_seconds": 0.018422181000005367}, {"complete_child_cpu_seconds": 0.033039, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "e9c57a985a5a85e2a33d24a1e44a19af00f5c288774dc2c69580622d23d08f2e", "test": "mcp::byte_core::tests::research_q147_proposal_extent_radius_and_gzip_are_fail_closed", "timed_out": false, "waited_child_cpu_seconds": 0.033039, "wall_seconds": 0.0332621080000024}, {"complete_child_cpu_seconds": 0.066215, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "44d8daf4d7a8ef16656236dd888ac01bbd6defc4bc2136bb68410491a8162857", "test": "mcp::byte_core::tests::research_q147_rejects_protected_word_and_unknown_field_changes", "timed_out": false, "waited_child_cpu_seconds": 0.066215, "wall_seconds": 0.06643187800000305}, {"complete_child_cpu_seconds": 0.07635300000000002, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "492ce1f0da1ae1908151a8164319d96a39dad7122394030220ed22283189fef9", "test": "mcp::byte_core::tests::research_q147_roundtrip_preserves_b_and_all_other_fields", "timed_out": false, "waited_child_cpu_seconds": 0.07635300000000002, "wall_seconds": 0.07660872099999949}, {"complete_child_cpu_seconds": 0.0432, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "40f3376fddfb487bc7fb87b12379dc876325c062900d70d0f9043fdf18593991", "test": "mcp::handoff_tests::actual_opaque_replay_materializes_negative_zero_and_refuses_other_source_layers", "timed_out": false, "waited_child_cpu_seconds": 0.0432, "wall_seconds": 0.04349308700000165}, {"complete_child_cpu_seconds": 0.0014679999999999919, "direct_child_reaped": true, "exit_code": 0, "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_sha256": "b404bef4464511c3fd4733394c619190493b0cc259c55159ce24b55a036cf01d", "test": "mcp::handoff_tests::exact_word_decoder_preserves_subnormal_and_rejects_nonfinite_or_unsafe_numeric_json", "timed_out": false, "waited_child_cpu_seconds": 0.0014679999999999919, "wall_seconds": 0.0017407109999965087}]}
+2026-11-30T04:36:46.7265183Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T04:36:46.7265676Z with:
+2026-11-30T04:36:46.7266087Z   name: renewal-plan-byte-handoff-afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:46.7266663Z   path: /home/runner/work/_temp/renewal-plan-byte-handoff
+2026-11-30T04:36:46.7267088Z   if-no-files-found: warn
+2026-11-30T04:36:46.7267404Z   compression-level: 6
+2026-11-30T04:36:46.7267709Z   overwrite: false
+2026-11-30T04:36:46.7268004Z   include-hidden-files: false
+2026-11-30T04:36:46.7268352Z env:
+2026-11-30T04:36:46.7268620Z   CARGO_INCREMENTAL: 0
+2026-11-30T04:36:46.7268892Z   CARGO_BUILD_JOBS: 1
+2026-11-30T04:36:46.7269275Z   EXPECTED_SOURCE: afe7776f10f54216127bfba447acace9629ad7b2
+2026-11-30T04:36:46.7269650Z ##[endgroup]
+2026-11-30T04:36:46.8881711Z (node:3330) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T04:36:46.8883336Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T04:36:46.8986728Z With the provided path, there will be 19 files uploaded
+2026-11-30T04:36:46.8987627Z Artifact name is valid!
+2026-11-30T04:36:46.8988152Z Root directory input is valid!
+2026-11-30T04:36:47.2644144Z Beginning upload of artifact content to blob storage
+2026-11-30T04:36:47.3057008Z (node:3330) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T04:36:47.3696697Z Uploaded bytes 12456
+2026-11-30T04:36:47.3930109Z Finished uploading artifact content to blob storage!
+2026-11-30T04:36:47.3931219Z SHA256 digest of uploaded artifact zip is 9ba8d5af851451c7edf61b1201b854a1e300b322574bf23de83a35009e3730b1
+2026-11-30T04:36:47.3932929Z Finalizing artifact upload
+2026-11-30T04:36:47.7041760Z Artifact renewal-plan-byte-handoff-afe7776f10f54216127bfba447acace9629ad7b2.zip successfully finalized. Artifact ID 15346684887
+2026-11-30T04:36:47.7043003Z Artifact renewal-plan-byte-handoff-afe7776f10f54216127bfba447acace9629ad7b2 has been successfully uploaded! Final size is 12456 bytes. Artifact ID is 15346684887
+2026-11-30T04:36:47.7047664Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46354026307/artifacts/15346684887
+2026-11-30T04:36:47.8043602Z Post job cleanup.
+2026-11-30T04:36:47.8858969Z [command]/usr/bin/git version
+2026-11-30T04:36:47.8898183Z git version 2.56.1
+2026-11-30T04:36:47.8929980Z Temporarily overriding HOME='/home/runner/work/_temp/43d71d2b-0564-4650-8160-f10a98b03d49' before making global git config changes
+2026-11-30T04:36:47.8931544Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T04:36:47.8935306Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T04:36:47.9242647Z Removing SSH command configuration
+2026-11-30T04:36:47.9249918Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T04:36:47.9305809Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T04:36:47.9555110Z Removing HTTP extra header
+2026-11-30T04:36:47.9561544Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T04:36:47.9596180Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T04:36:47.9896626Z Removing includeIf entries pointing to credentials config files
+2026-11-30T04:36:47.9905814Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T04:36:47.9949387Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T04:36:48.0334118Z Cleaning up orphan processes
+2026-11-30T04:36:48.0672440Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
