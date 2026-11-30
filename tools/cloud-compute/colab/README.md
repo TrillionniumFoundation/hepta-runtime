@@ -337,3 +337,64 @@ verifies complete file sizes and hashes into its private retained output
 directory before releasing that job's owned runtime. Multiple jobs require
 separate predeclared identities, aggregate study budgets and complete raw
 retention; collecting one job does not retain its runtime for another job.
+
+
+## Whole private input objects (new source; deployment qualification pending)
+
+The optional `submit --input-manifest /absolute/inputs.json` path binds complete
+input objects to the ordinary fixed-account, fixed-session job. The manifest is
+a JSON array of objects with exactly `name`, `path`, `bytes`, and `sha256`.
+Names are flat ASCII aliases; paths are absolute local source files. Source paths
+never enter the remote payload. Each source is read as one complete regular file,
+with before/after inode and metadata checks, and its declared full SHA-256 must
+match. Inputs are copied to private content-addressed snapshots and verified
+before every use.
+
+There are at most eight inputs, each at most the smaller of 32 MiB and the bound
+profile's artifact-file limit, and at most 128 MiB in total. Input jobs use an
+immediate child of /content as their profile root. The existing 256 KiB code cap
+and 64 KiB control-message cap are unchanged. This is the pinned official SDK's
+complete-file Contents upload/download data plane; it does not split a private
+file into control messages or encode model bytes into code.
+
+The input manifest joins the immutable job payload (schema2 for nonempty inputs).
+Input-free requests retain the schema1 payload layout and unchanged Profile
+fingerprints. A backwards-compatible SQLite column stores metadata; it does not
+rewrite old payloads, runners or job states. Changing an input alias, byte count
+or digest under an existing submission key is a conflict.
+
+The original dispatch claim is acquired before any upload. Every successful
+whole-file PUT is followed by a complete GET and SHA check. An uncertain upload,
+mismatch, lost acknowledgement or local snapshot change stops before the user
+code is sent, leaves the original job unresolved, and never automatically retries
+the upload or the scientific computation. The account's existing original-job
+inspection and owned runtime release remain authoritative.
+
+The remote runner independently checks all input bytes again, copies them into
+its new private work/inputs directory with mode0400, and writes
+INPUT_RECEIPT.json before it creates the user child. User code reads
+`inputs/<name>`. The input receipt is automatically included among the at-most32
+declared artifacts, leaving at most31 caller artifacts. The names `inputs`,
+`inputs/...` and `INPUT_RECEIPT.json` are reserved for this contract. A failed
+remote check produces a failed original terminal with no user child.
+
+Host preparation, completed upload/readback bytes, stage CPU/wall and remote
+copy CPU/wall are retained separately. The180-second host stage check is an
+observed deadline between bounded SDK calls, not an external whole-process kill
+guarantee. A research study still needs its separately owned total deadline,
+complete original terminal and complete compute/transfer accounting. SDK network
+failure costs are never assumed zero.
+
+The stable dispatcher accepts the one new manifest flag while retaining all
+account-identity override prohibitions and original-runner selection. The new
+runner has new input-verification behavior and a distinct source digest; any
+installation must keep the old runner releases, add all new Python sources to
+the exact release allowlist, and qualify historical-job routing before switching
+the current release. This source change itself performs no installation,
+authentication, allocation, input upload or scientific work.
+
+Seven focused offline controls exercise the complete >64KiB data path with the
+official provider method and a manufactured Contents store, no-replay after a
+bad readback, input identity/cache corruption, partial ledger input tampering, old-ledger compatibility, a real
+short child consuming a complete input, and remote corruption stopping before
+any child. Actual private-model cloud qualification remains pending.
