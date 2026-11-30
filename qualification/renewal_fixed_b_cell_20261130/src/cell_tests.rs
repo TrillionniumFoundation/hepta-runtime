@@ -219,7 +219,7 @@ fn arithmetic_and_work_cap_refusals_retain_attempt_without_a_certificate() {
 	assert!(Dyadic::normalized(BigInt::from(1) << 8192_usize, 0, &mut normal).is_err());
 }
 
-fn fixture(latency: f64) -> GraphParams {
+pub(super) fn fixture(latency: f64) -> GraphParams {
 	let coordinates: Vec<f64> = (1..32)
 		.map(|i| -1. + i as f64 / 16.)
 		.chain([-1., 1.])

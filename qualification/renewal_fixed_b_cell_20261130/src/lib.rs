@@ -24,7 +24,9 @@ use std::time::{Duration, Instant};
 
 mod bounds;
 mod source;
+mod stored;
 pub use source::derive;
+pub use stored::{verify_stored, StoredFeasibleEvidence, StoredIdentity};
 // The unchanged template binds this module's separate, bounded Work ledger.
 #[path = "../../../src/mcp/weight_semantic/fixed_dyadic.rs"]
 mod dyadic;
@@ -253,3 +255,4 @@ impl FixedBCell<'_> {
 #[cfg(test)]
 #[path = "cell_tests.rs"]
 mod cell_tests;
+
