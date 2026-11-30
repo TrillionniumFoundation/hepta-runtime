@@ -99,7 +99,7 @@ def execute(config, protocol_sha):
     work = report["work"]
 
     def deadline(recovery=False):
-        remaining = (180 if recovery else 140) - (time.monotonic() - origin)
+        remaining = (110 if recovery else 70) - (time.monotonic() - origin)
         if remaining < 5:
             raise TimeoutError("fixed whole-probe phase budget; no new attempt")
         return min(90, remaining)

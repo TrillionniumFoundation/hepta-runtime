@@ -1,0 +1,72 @@
+name: Renewal byte-trial original owner API guards
+on:
+  push:
+    branches: ['research/wsp-renewal-real-q147-owner-draft-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_q147_real_trial_20261130/**'
+      - '.github/workflows/wsp-renewal-real-q147-owner.yml'
+permissions:
+  contents: read
+jobs:
+  original-owner-api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EXPECTED_SOURCE: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind source closure and check syntax
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path("qualification/renewal_q147_real_trial_20261130")
+          protocol=json.loads((root/"OWNER_PROTOCOL.json").read_bytes())
+          if protocol["status"]!="DRAFT_NOT_EXECUTABLE":raise RuntimeError("original execution prohibited")
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          if head!=os.environ["EXPECTED_SOURCE"]:raise RuntimeError("source HEAD")
+          sources={}
+          for name,pin in protocol["source_test_pins"].items():
+              raw=(root/name).read_bytes()
+              actual=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              if actual!=pin:raise RuntimeError("source "+name)
+              sources[name]=actual
+          if sources["vendor/owned_process.py"]["sha256"]!="8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a":raise RuntimeError("original supervisor")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"q147-byte-owner";out.mkdir()
+          record=dict(source_commit=head,sources=sources,original_data=False,mcp_processes=0)
+          (out/"SOURCE.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          print("Q147_BYTE_OWNER_SOURCE "+json.dumps(record,sort_keys=True))
+          PY
+          python3 -m py_compile qualification/renewal_q147_real_trial_20261130/*.py qualification/renewal_q147_real_trial_20261130/vendor/*.py
+      - name: Real original supervisor API and two pre-fork refusal controls
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,resource,subprocess,sys,time
+          root=pathlib.Path("qualification/renewal_q147_real_trial_20261130").resolve()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"q147-byte-owner"
+          env=dict(os.environ,WSP_OWNER_CONTROL_OUTPUT=str(out))
+          before=resource.getrusage(resource.RUSAGE_CHILDREN);start=time.monotonic()
+          p=subprocess.run([sys.executable,"-B","-m","unittest","discover","-s",str(root),
+              "-p","test_owned_trial.py","-v"],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+          after=resource.getrusage(resource.RUSAGE_CHILDREN)
+          (out/"tests.stdout").write_bytes(p.stdout);(out/"tests.stderr").write_bytes(p.stderr)
+          print(p.stdout.decode(),end="");print(p.stderr.decode(),end="",file=sys.stderr)
+          passed=(p.returncode==0 and b"Ran 3 tests" in p.stderr and b"Q147_ORIGINAL_OWNER_CHAIN_PASS" in p.stdout)
+          result=dict(schema="hepta.q147.byte-owner.public-controls.v1",exit_code=p.returncode,passed=passed,
+              controls=3,wall_seconds=time.monotonic()-start,
+              waited_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+              stdout_sha256=hashlib.sha256(p.stdout).hexdigest(),stderr_sha256=hashlib.sha256(p.stderr).hexdigest(),
+              original_model_inputs=0,mcp_processes=0,hidden_forwards=0,head_forwards=0,dp_calls=0)
+          (out/"TESTS.json").write_text(json.dumps(result,sort_keys=True)+"\n")
+          print("Q147_BYTE_OWNER_TESTS "+json.dumps(result,sort_keys=True))
+          if not passed:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: q147-byte-owner-${{ github.sha }}
+          path: ${{ runner.temp }}/q147-byte-owner
+          if-no-files-found: warn
