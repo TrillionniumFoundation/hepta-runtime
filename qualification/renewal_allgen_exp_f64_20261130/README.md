@@ -1,0 +1,9 @@
+# Native full Renewal path with qualified tanh and clipped exp
+
+This new independent qualification package is derived from the previously observed full native path at commit 3e0a1dcbae8415ed599d6816f0926cce66595a69. It leaves the original core, X85 construction, affine z48, qualified tanh, H49, all four head logits, state serialization and operation ordering unchanged. Its only readout arithmetic change is using the clipped-exp Belief primitive qualified at commit 05b9715e4431d759cc34f1b7d0c9b446670da9e7, instead of the host-exp sigmoid. The exact source difference is retained in SOURCE_DERIVATION.json.
+
+A new protocol/profile prevents conflating this executable with the prior strict FAIL. The intended observation is one whole-native pass over all 160 original supplied GEN state lists, comparing every X/z/H/logit/score word against already sealed references. No new NumPy forward, graph generation, action selection, Bellman recursion, weight edit or production deployment is authorized by this package. The earlier source includes same-z diagnostics; they remain separate from readout.
+
+The build uses Rust 1.95, existing pinned external crates and unchanged local qualified unary dependencies. Cargo.lock is package-local. The build gate checks exact source pins before and after formatting, locked release build, Clippy and inherited three boundary tests. These tests are interface controls rather than model evidence. The complete build logs and ELF hash are required before freezing the actual-input protocol.
+
+The earlier unknown interrupted execution remains UNKNOWN, the known previous native/Python observation cost remains 23.505384035001043 seconds wall and 23.323087 CPU, and the separate unary qualification remains 0.6185065419995226 seconds wall and 0.582874 CPU. No exact session-wide cost is asserted. Old PR220 artifacts are not recovered or reinterpreted.

@@ -1,0 +1,15 @@
+{
+  "old_numeric_gate_changed": false,
+  "old_pr220_replayed": false,
+  "only_arithmetic_change": "Readout sigmoid uses qualified clipped-exp primitive belief word; X85, z48, tanh/H49, 4x49 head, state serialization, all pairwise sum operation orders unchanged.",
+  "original_core_sha256": "254d921408132f9e8b4cdbdca68c7e8a7fe2f0d9a7e529509d62b8dab2f495ec",
+  "original_core_unchanged": true,
+  "previous_full_native_batch_sha256": "e1c083696ee38d3ca6a0fb30ddfa7b42723f16ff34cb3d6901ad291ba4864f68",
+  "previous_full_native_commit": "3e0a1dcbae8415ed599d6816f0926cce66595a69",
+  "production_changes": 0,
+  "qualified_exp_experiment_protocol_sha256": "0c303dc754be97e88d5229b984b0915c050e6fc21f406e93bccded8bacf33c11",
+  "qualified_exp_source_commit": "05b9715e4431d759cc34f1b7d0c9b446670da9e7",
+  "readout_and_batch_diff": "--- qualified_tanh_only_batch\n+++ new_qualified_tanh_plus_exp_batch\n@@ -13,16 +13,16 @@\n // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n // See the License for the specific language governing permissions and\n // limitations under the License.\n-//! New state-only trace of PR215 arithmetic, with PR218 finite FMA tanh.\n+//! State-only PR215 trace, with qualified finite FMA tanh and clipped exp.\n //! Supplied state order is authenticated by the external frozen protocol.\n //! Same-z reference activations are separate diagnostics and never enter readout.\n \n-use super::{digest_ok, public_features, sha, sigmoid, Engine, State, H, MAX_CHECKPOINT_BYTES};\n+use super::{digest_ok, public_features, sha, Engine, State, H, MAX_CHECKPOINT_BYTES};\n use anyhow::{ensure, Context, Result};\n use serde::{Deserialize, Serialize};\n use std::time::{Duration, Instant};\n \n-pub const PROFILE: &str = \"hepta.renewal.allgen-supplied-state-f64.v1\";\n+pub const PROFILE: &str = \"hepta.renewal.allgen-exp-supplied-state-f64.v1\";\n pub const MAX_INPUT_BYTES: usize = 6 * 1024 * 1024;\n pub const MAX_OUTPUT_BYTES: usize = 16 * 1024 * 1024;\n pub const MAX_STATES: usize = 1024;\n@@ -179,7 +179,10 @@\n \t\thidden.len() == 49 && hidden.iter().chain(&output).all(|x| x.is_finite()),\n \t\t\"nonfinite complete graph readout\"\n \t);\n-\tlet belief = sigmoid(output[3]);\n+\tlet belief_word = hepta_numpy_exp_compat::evaluate_logit(output[3])\n+\t\t.map_err(anyhow::Error::msg)?\n+\t\t.belief;\n+\tlet belief = f64::from_bits(belief_word);\n \tOk((\n \t\thidden,\n \t\t[\n",
+  "schema": "hepta.renewal.allgen-exp-source-derivation.v1",
+  "scope": "New independent whole supplied-state executable. Complete new all-GEN numerical evidence required; no action/value qualification claimed by build."
+}
