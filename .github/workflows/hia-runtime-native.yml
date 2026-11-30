@@ -350,7 +350,8 @@ jobs:
     name: Complete native partition (${{ matrix.group }})
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Leave room for full source restoration before the unchanged shell suite.
+    timeout-minutes: ${{ matrix.group == 'shell' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -438,7 +439,7 @@ jobs:
       - name: Stage failure diagnostics and archive untouched fixtures
         if: ${{ always() && steps.shard.outcome != 'success' }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
 
@@ -447,7 +448,23 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-${{ matrix.group }}
-          path: ${{ runner.temp }}/hia-native-failure-evidence/
+          path: |
+            ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -456,7 +473,8 @@ jobs:
     name: Admit every native partition and seal original inputs
     needs: [prepare, native]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Full source restoration and downloads precede unchanged collection checks.
+    timeout-minutes: 30
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
@@ -570,7 +588,7 @@ jobs:
       - name: Capture native collection failure diagnostics
         if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.transport.outcome != 'success') }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-diagnostics"
 
@@ -579,7 +597,23 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-native-collect
-          path: ${{ runner.temp }}/hia-native-diagnostics/
+          path: |
+            ${{ runner.temp }}/hia-native-diagnostics/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -813,7 +847,7 @@ jobs:
       - name: Stage failure diagnostics and archive untouched fixtures
         if: failure()
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B "${HIA_QUALIFICATION_SOURCE:-$GITHUB_WORKSPACE/runtime}/scripts/hia_native_failure_evidence.py" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
 
@@ -822,6 +856,22 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-aggregate
-          path: ${{ runner.temp }}/hia-native-failure-evidence/
+          path: |
+            ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-historical-public58-profile.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+            ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-inode207.inode-source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-custody.json
+            ${{ runner.temp }}/hia-historical-public58.joined-workflow207.source-files.json
+            ${{ runner.temp }}/hia-historical-public58.joined-public190/UPLOAD_SOURCE_PROJECTION.json
+            ${{ runner.temp }}/hia-historical-public58.joined-session190.joined-session190-receipt.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_RECIPE_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_BATCH_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58/HISTORICAL_SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.session-source/SESSION_ROUTING_SOURCE.json
+            ${{ runner.temp }}/hia-historical-public58.workflow-source/WORKFLOW_ROUTING_SOURCE.json
           if-no-files-found: error
           retention-days: 14

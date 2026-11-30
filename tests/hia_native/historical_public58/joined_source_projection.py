@@ -31,7 +31,7 @@ SESSION_COMMIT = "1f067edf636061b5c54bebc5cde8be3d0342b1ab"
 PUBLIC190 = "aa989b36d8b4fd9bc738de95dbfb72edc8520021"
 PRODUCT_BINDING = "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b"
 PUBLIC190_BINDING = "92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f"
-PROFILE_PIN = {'bytes': 39469, 'sha256': 'b92f6507ee08b4b3fa78ad37408c5b2510aa8c32733a5744397886b5eba3b1ff', 'git_blob': '3ec53730435b0b6670625bf52c38f24274b5a84d'}
+PROFILE_PIN = {'bytes': 39469, 'sha256': '62d50064203bee771fabd1082ebf93b39e600145bdfc5570a78e33cb88c77f34', 'git_blob': 'b606664f8931c03c4d991b8c6f6edaf6e6dd24b1'}
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 FILES = {

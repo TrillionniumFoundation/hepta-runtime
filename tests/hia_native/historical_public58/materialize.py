@@ -552,7 +552,7 @@ def main():
     import types
     path = source / "tests/hia_native/historical_public58/joined_source_projection.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "b0002e953af3e8e4a8e8fa854b48b5c04a4bb75dcd699d5900e79ee9bf008a39":
+    if hashlib.sha256(raw).hexdigest() != "c5ad18f6e258359c7660b6f26e0cf7bc243928f83a12f5b2c54dc0dcf2094950":
         raise ValueError("complete joined source reader changed")
     module = types.ModuleType("current_joined_source_boundary")
     module.__file__ = str(path)
