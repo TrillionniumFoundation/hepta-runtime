@@ -1,0 +1,96 @@
+{
+  "schema": "hepta.exp235-terminal.public-controls.v1",
+  "status": "DRAFT_AWAITING_OFFICIAL_FORMATTED_SOURCE",
+  "profile": "hepta.renewal.raw4-exp235-sixscore-rn-gradual.v1",
+  "controls": [
+    "complete_public_stage_and_six_score_frame",
+    "closed_frame_domain_and_numeric_refusals"
+  ],
+  "controls_count": 2,
+  "reference_rows": 13,
+  "successful_path_exp_evaluations": 13,
+  "successful_path_RN_FMA_operations": 117,
+  "successful_path_downstream_operations": 78,
+  "prior_core_controls_reexecuted": false,
+  "dependency": {
+    "algorithm_commit": "a807d6e9107fafd0b4d7624b1b443b6469913790",
+    "evidence_commit": "0e8e3a346c3080acce69867e1c06476c2424cd79",
+    "previous_run_id": 46526645097,
+    "previous_job_id": 142229319953,
+    "previous_controls": 4,
+    "scope": "Unchanged bounded exp dependency; no old test repetition"
+  },
+  "limits": {
+    "max_rows": 4096,
+    "input_bytes": 131084,
+    "output_bytes": 622612,
+    "control_cpu_soft": 10,
+    "control_cpu_hard": 11,
+    "control_address_space_bytes": 536870912,
+    "control_observation_seconds": 30,
+    "cleanup_observation_seconds": 5
+  },
+  "source_sha256": {},
+  "rust_toolchain": "1.95.0",
+  "numeric_premises": [
+    "x86_64 little endian",
+    "MXCSR RN ties-even, FTZ=DAZ=0, all six exception masks",
+    "No concurrent numeric-control mutation",
+    "Separate binary64 add/divide/multiply/subtractions; no fast-math"
+  ],
+  "non_claims": [
+    "No original inputs or NumPy execution",
+    "No H, readout, graph, DP, optimizer or candidate",
+    "No actual installed dispatch or compiler-instruction trace",
+    "No model/source/owner authority",
+    "No registered Runtime or production modification",
+    "Original strict 0/5 unchanged",
+    "Original PR242 first-H exp-only and Kaggle seen437 UNKNOWN remain distinct identities"
+  ],
+  "public_reference": {
+    "schema": "hepta.exp235-terminal.public-fixture-result.v1",
+    "status": "COMPLETE",
+    "source": {
+      "bytes": 3849,
+      "sha256": "fceeb1663a4a190aa5e8f886db1cf74a47bf64d2d600aeb7371e8d76a23f9563"
+    },
+    "presealed_git_blobs": [
+      {
+        "path": "qualification/renewal_exp235_terminal_20261130/reference/generate.mjs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "774c07e5d4d3a432e015a164241f1b48d2f46d0a"
+      },
+      {
+        "path": "qualification/renewal_exp235_terminal_20261130/reference/GENERATION_PROTOCOL.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "627395f2387cc358ce7296136fbd70be1764c4d3"
+      }
+    ],
+    "prior_reference": {
+      "bytes": 145002,
+      "sha256": "b09fc2dcfff287965e7be83d5928d1e73a3e4b04775bd648a483416afcd8acf9"
+    },
+    "output": {
+      "bytes": 5083,
+      "sha256": "c2aca1da53ef11cc4dc4c4231114814a18f67d5fd9b8f5b2498726a97905825b"
+    },
+    "rows": 13,
+    "work": {
+      "exact_downstream_RN": 78,
+      "reused_reference_exp_words": 13,
+      "new_exp_evaluations": 0,
+      "NumPy_calls": 0,
+      "models": 0,
+      "hidden": 0,
+      "heads": 0,
+      "graphs": 0,
+      "DP": 0
+    },
+    "wall_ms": 14,
+    "cpu_seconds": null,
+    "cpu_scope": "V8 CPU not observable; wall covers this one generator invocation only",
+    "reference_not_regenerated": true
+  }
+}

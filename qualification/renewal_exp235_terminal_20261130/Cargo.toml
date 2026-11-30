@@ -1,0 +1,22 @@
+[package]
+name = "hepta-renewal-exp235-terminal"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+hepta-renewal-numpy-exp-compat = { path = "../renewal_numpy_exp_compat_20261130" }
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "hepta-renewal-exp235-terminal"
+path = "src/main.rs"
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "unwind"
