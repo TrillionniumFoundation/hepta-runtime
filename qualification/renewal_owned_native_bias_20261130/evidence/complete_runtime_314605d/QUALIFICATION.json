@@ -1,0 +1,65 @@
+{
+  "schema": "hepta.renewal.native-bias.complete-runtime-gates.v1",
+  "source_commit": "314605d41c5191a51f0f0cec096c1b97fe308824",
+  "source_tree": "825b60e02a11083981dce3362c739ff8c6a3e34a",
+  "run": 46378592067,
+  "jobs": [
+    {
+      "job": 141712081685,
+      "kind": "EXACT_HEAD",
+      "conclusion": "success",
+      "all_feature_tests": 2944,
+      "no_default_feature_tests": 2887,
+      "full_log": {
+        "path": "qualification/renewal_owned_native_bias_20261130/evidence/complete_runtime_314605d/exact_head.log",
+        "bytes": 1400467,
+        "sha256": "398217e81dc313d9dbf28d755ce255404cc585ca7d08f68132291feb5e0016ff"
+      }
+    },
+    {
+      "job": 141712081345,
+      "kind": "PROSPECTIVE_MERGE",
+      "commit": "56f7f7088a1383307c2403e48c394d6832ccb753",
+      "conclusion": "success",
+      "all_feature_tests": 2944,
+      "no_default_feature_tests": 2887,
+      "full_log": {
+        "path": "qualification/renewal_owned_native_bias_20261130/evidence/complete_runtime_314605d/prospective_merge.log",
+        "bytes": 1377054,
+        "sha256": "3415ab67a5fba75aa5d0c3b68193406c3ec04e039875074439536f20e82998ac"
+      }
+    }
+  ],
+  "required_steps": [
+    "check and Clippy both feature configurations",
+    "isolated-process full tests both feature configurations",
+    "control plane, file safety, REA mapping and qualification evidence",
+    "release build",
+    "release JavaScript MCP cancellation and recovery",
+    "exact-head release REA parser and syscall-denial smoke",
+    "independent ZIP to shipped worker static checks",
+    "source-bound executable packaging"
+  ],
+  "release_readback": {
+    "path": "qualification/renewal_owned_native_bias_20261130/evidence/complete_runtime_314605d/RELEASE_READBACK.json",
+    "bytes": 2639,
+    "sha256": "3476dafdc33b49b0acc8aad90d6eeee40977012946adcb96e7078d638ae7ac60",
+    "complete_zip_independently_downloaded_and_verified": true,
+    "complete_tar_and_all_four_elf_bytes_verified": true,
+    "executable_execution_calls": 0
+  },
+  "original_checkpoint_trial_performed": false,
+  "numeric_parity_upgraded": false,
+  "quality_verified": false,
+  "production_eligible": false,
+  "retained_reader_correction": {
+    "path": "qualification/renewal_owned_native_bias_20261130/evidence/complete_runtime_314605d/PREVIOUS_READBACK_FAILURE.json",
+    "bytes": 551,
+    "sha256": "bc262768e33cda9b31a5fdf52b3ebac2f30b0587d2dc4e9644a089538e5ee3ee",
+    "scope": "Initial readback assumed seven ZIP files; actual original upload step includes only manifest and tar. Corrected only this container expectation, reused the same complete hash-verified ZIP, preserved failure; no model, binary execution or recompile.",
+    "prior_reader_cpu_cost": "NOT_RETAINED",
+    "download_wall_seconds_tool_observed": 0.503472159,
+    "successful_complete_readback_full_process_cpu_seconds": 0.783333
+  },
+  "source_code_or_original_control_logic_changed": false
+}

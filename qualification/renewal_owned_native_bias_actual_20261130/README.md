@@ -1,6 +1,6 @@
-# One original fit11 owned native bias trial — draft
+# One original fit11 owned native bias trial — source and ELF sealed
 
-This is a prepared execution path, not an executed experiment. Both protocols refuse execution in their current draft state; the Runtime release identity is deliberately unset.
+The original-model experiment has not executed. Its original reviewed source, owner protocol and exact Runtime release ELF are now sealed after the required full gates and independent complete ZIP/tar/ELF readback. Execution remains one owned attempt under the unchanged original inputs and numerical scope.
 
 The source-only capsule contains the complete fixed original protocol, the original fit11 model gzip and its original GEN-list-index0 graph gzip. No previous candidate, hidden cache, score, bias or proof is accepted. The actual MCP call order is source inspection, no-compute prepare, one server-generated Plan and byte trial, independent full196/head and protected-body verification, then source deletion and completed-trial reconciliation. KEEP is retained as a valid scientific outcome; it never triggers another parent or coordinate.
 
@@ -12,4 +12,6 @@ Full receipts contain private original-model data and exact selected parameter w
 
 The exact-source seven native controls and three thin-owner API controls passed in their separately retained public fixture scope. The latter used the original real supervisor, a short child, the two-argument entry and the private archive/outer readback, with manufactured scientific claims and zero MCP or native Plan calls. The subsequent driver-only tightening closes ordinary admission at140s and recovery at170s so the original initialize/close paths have cleanup reserve; the owner/entry/artifact code tested by those controls is byte-identical.
 
-Pending: source inventory/registry compatibility and complete Runtime gates, exact release ELF readback, independent final original-source driver review, metadata seal and the original authorized execution. No original model or new native Plan has been run by these files.
+The required exact-head and prospective-merge Runtime jobs in run46378592067 both passed, including 2944 all-feature tests and 2887 no-default-feature tests per job, the release build and MCP gates. The exact source release archive was independently read in full, including all four ELFs and matching inner/outer manifests. Evidence is under ../renewal_owned_native_bias_20261130/evidence/complete_runtime_314605d. The initial reader's incorrect seven-member outer-ZIP assumption is retained; the official workflow uploads exactly the manifest and tar, and the corrected reader reused the same hash-verified ZIP. Neither readback executed a binary.
+
+Pending: actual same-boot/interpreter authentication, the sole owner's original authorized attempt, official terminal result and complete private output closure. No original model or new native Plan has been run by these files.
