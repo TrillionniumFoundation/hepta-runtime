@@ -65,18 +65,32 @@
     "cpu_seconds": 60,
     "wall_seconds": 180,
     "cleanup_reserve_seconds": 40,
-    "new_rpcs_stop_before_wall_seconds": 140,
+    "new_rpcs_stop_before_wall_seconds": 70,
+    "recovery_rpcs_stop_before_body_wall_seconds": 110,
     "response_max_seconds": 90,
-    "outer_cleanup_seconds": 30,
-    "unknown_never_retried": true
+    "mcp_shutdown_upper_seconds_for_two": 34,
+    "entry_before_driver_max_seconds": 5,
+    "outer_before_fork_max_seconds": 10,
+    "supervisor_run_wall_seconds": 155,
+    "outer_cleanup_seconds": 15,
+    "unknown_never_retried": true,
+    "actual_whole_gate_is_separate_from_per_process_limits": true
   },
   "source_sha256": {
-    "run.py": "4f655f0c98fe9f05028f167a726d426c5f70fa6eb04b81d9584c8748c8e85571",
+    "run.py": "94834ce4fdb2c45568dc13971331c227343d9fd7f057828ff0aebe11de96c8d7",
     "source_bytes.py": "7713d2dd5aae6284768fbcf3ffd1b6ab1ada1676684db3189f83b4d6527c2d1a",
     "test_bytes.py": "de0b220f267aab57db1f1a49af46e063d4e7d0a8689479cb2aa5df42be591f58"
   },
   "runtime_full_gate": "PENDING",
-  "actual_input_recovery_inventory": "PENDING",
+  "actual_input_recovery_inventory": {
+    "status": "OBSERVED_BY_SOLE_REMOTE_OWNER",
+    "complete_archive_bytes": 723238,
+    "complete_archive_sha256": "285c15756af6ac016aeaac43b218f99316672cfacad66d3229c5be1db46ac88a",
+    "members": 136,
+    "member_bytes": 162223,
+    "member_sha256": "240f97e37fb40903e2b5a28b95a63fbb4b330ec901b42356c4ab46398dfed0b4",
+    "scope": "Admission still independently checks these exact bytes. No new candidate or model call."
+  },
   "quality_remeasured": false,
   "scientific_improvement_claim": false,
   "original_five_parent_numeric_gate": "0/5_UNCHANGED",
@@ -84,5 +98,7 @@
     "count": 5,
     "scope": "Public byte/format/radius plus draft-before-input refusal; no original inputs, MCP, model forward, DP or optimizer",
     "executed": false
-  }
+  },
+  "original_candidate_member_bytes": 162223,
+  "outer_owner_source": "Added in this revision, public original-API controls pending; still not executable."
 }
