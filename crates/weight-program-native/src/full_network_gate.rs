@@ -1,0 +1,304 @@
+// Copyright 2026 Muvon Un Limited
+// Copyright 2026 TrillionniumFoundation
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//! Full hidden/readout/action/DAG gate over immutable, bound supplied X85.
+//! Features are external evidence. No supplied H, logits or candidate policy
+//! enters the arithmetic. Original parent-policy binding is checked natively.
+
+use super::{hidden, views, FullGate, FullImage};
+use crate::{forward, json as encoding};
+use anyhow::{ensure, Context, Result};
+use serde_json::{json, Value};
+use std::cmp::Ordering;
+
+const FEATURE_PROFILE: &str = "hepta.renewal.bound-supplied-x85.native-hidden.v1";
+
+fn canonical_trace_parts(
+	coefficient: &str,
+	exponent: impl std::fmt::Display,
+) -> Result<(String, i64)> {
+	let exponent = exponent
+		.to_string()
+		.parse::<i64>()
+		.context("canonical value exponent does not fit signed i64")?;
+	let (negative, magnitude) = match coefficient.strip_prefix('-') {
+		Some(rest) => (true, rest),
+		None => (false, coefficient),
+	};
+	let magnitude = magnitude.strip_prefix("0x").unwrap_or(magnitude);
+	ensure!(
+		!magnitude.is_empty()
+			&& magnitude.len() <= 2048
+			&& magnitude.bytes().all(|byte| byte.is_ascii_hexdigit()),
+		"bounded hexadecimal exact coefficient required"
+	);
+	let magnitude = magnitude.trim_start_matches('0').to_ascii_lowercase();
+	if magnitude.is_empty() {
+		return Ok(("0".into(), 0));
+	}
+	let low = magnitude
+		.chars()
+		.last()
+		.and_then(|last| last.to_digit(16))
+		.context("exact coefficient low digit missing")?;
+	ensure!(
+		low & 1 == 1,
+		"nonzero canonical exact coefficient must be odd"
+	);
+	Ok((
+		if negative {
+			format!("-{magnitude}")
+		} else {
+			magnitude
+		},
+		exponent,
+	))
+}
+
+fn hidden_sha(rows: &[[f64; 49]]) -> String {
+	let mut raw = Vec::with_capacity(rows.len() * 49 * 8);
+	for row in rows {
+		for value in row {
+			raw.extend(value.to_le_bytes());
+		}
+	}
+	encoding::sha(&raw)
+}
+
+pub(super) fn verify(
+	parent: &FullImage,
+	anchor: &FullImage,
+	candidate: &FullImage,
+	params: &FullGate,
+) -> Result<Value> {
+	parent.same_family(anchor)?;
+	parent.same_family(candidate)?;
+	let wire = encoding::unhex(
+		&params.graph_wire_hex,
+		hepta_exact_core::wire::MAX_INPUT_BYTES,
+	)?;
+	encoding::bind(&wire, &params.graph_sha256)?;
+	let (graph, policies) = hepta_exact_core::wire::decode(&wire)?;
+	let n = graph.node_count();
+	ensure!(
+		n <= forward::MAX_STATES && policies.len() == 1,
+		"one original parent policy and bounded complete DAG required"
+	);
+	ensure!(
+		params.state_ids.len() == n && params.state_ids.iter().all(|id| encoding::valid_sha(id)),
+		"complete ordered state identities required"
+	);
+	let mut unique = params.state_ids.clone();
+	unique.sort();
+	ensure!(
+		!unique.windows(2).any(|pair| pair[0] == pair[1]),
+		"duplicate state identity"
+	);
+	let id_parts: Vec<_> = params.state_ids.iter().map(|id| id.as_bytes()).collect();
+	let state_sha = encoding::framed_sha("hepta.weight.state-sequence.v1", &id_parts);
+	ensure!(
+		state_sha == params.state_order_sha256,
+		"ordered state identity mismatch"
+	);
+	let raw = encoding::unhex(&params.feature_f64_le_hex, forward::MAX_STATES * 85 * 8)?;
+	encoding::bind(&raw, &params.feature_sha256)?;
+	ensure!(raw.len() == n * 85 * 8, "complete fixed X85 rows required");
+	let count = (n as u64).to_le_bytes();
+	let binding = encoding::framed_sha(
+		"hepta.weight.native-full-hidden-x85.v1",
+		&[
+			FEATURE_PROFILE.as_bytes(),
+			parent.model.sha().as_bytes(),
+			anchor.model.sha().as_bytes(),
+			parent.fixed_identity.as_bytes(),
+			params.graph_sha256.as_bytes(),
+			state_sha.as_bytes(),
+			params.feature_sha256.as_bytes(),
+			&count,
+		],
+	);
+	ensure!(
+		binding == params.feature_binding_sha256,
+		"full feature evidence binding mismatch"
+	);
+	let margin = encoding::f64_word(&params.minimum_gain_word)?;
+	ensure!(
+		margin.is_finite() && (0.0..=4.0).contains(&margin),
+		"finite strict-gain margin in [0,4] required"
+	);
+
+	let mut features = Vec::with_capacity(n);
+	for bytes in raw.chunks_exact(85 * 8) {
+		let mut row = [0.; 85];
+		for (index, word) in bytes.as_chunks::<8>().0.iter().enumerate() {
+			row[index] = f64::from_le_bytes(*word);
+		}
+		ensure!(
+			row.iter()
+				.all(|value| value.is_finite() && value.abs() <= 8192.),
+			"finite bounded fixed X85 row required"
+		);
+		features.push(row);
+	}
+	let parent_words = views::views(&parent.value)?;
+	let candidate_words = views::views(&candidate.value)?;
+	let parent_hidden = hidden::evaluate_hidden(&parent_words.w1, &parent_words.b1, &features)?;
+	let (parent_actions, parent_trace) =
+		forward::head_actions(&parent.parameters[1], &parent_hidden, &graph)?;
+	ensure!(
+		parent_actions == policies[0],
+		"graph parent policy differs from the complete native parent model"
+	);
+	let candidate_hidden =
+		hidden::evaluate_hidden(&candidate_words.w1, &candidate_words.b1, &features)?;
+	let (candidate_actions, candidate_trace) =
+		forward::head_actions(&candidate.parameters[1], &candidate_hidden, &graph)?;
+	let before = graph.evaluate(&parent_actions)?;
+	let after = graph.evaluate(&candidate_actions)?;
+	let initial = graph.initial();
+	let strict =
+		after[initial].compare_gain(&before[initial], margin.to_bits())? == Ordering::Greater;
+	let mut negative = Vec::new();
+	let mut equal = 0usize;
+	let mut positive = 0usize;
+	let mut before_value_parts = Vec::with_capacity(n);
+	let mut after_value_parts = Vec::with_capacity(n);
+	for (index, (p, q)) in before.iter().zip(&after).enumerate() {
+		let state_index = (index as u64).to_le_bytes();
+		let (pc, pe) = p.canonical_parts()?;
+		let (pc, pe) = canonical_trace_parts(&pc, pe)?;
+		let (qc, qe) = q.canonical_parts()?;
+		let (qc, qe) = canonical_trace_parts(&qc, qe)?;
+		before_value_parts.push(encoding::framed_sha(
+			"hepta.weight.exact-policy-value-state.v1",
+			&[
+				&state_index,
+				params.state_ids[index].as_bytes(),
+				pc.as_bytes(),
+				&pe.to_le_bytes(),
+			],
+		));
+		after_value_parts.push(encoding::framed_sha(
+			"hepta.weight.exact-policy-value-state.v1",
+			&[
+				&state_index,
+				params.state_ids[index].as_bytes(),
+				qc.as_bytes(),
+				&qe.to_le_bytes(),
+			],
+		));
+		match q.compare_gain(p, 0)? {
+			Ordering::Less => {
+				let (coefficient, exponent) = q.checked_difference(p)?.canonical_parts()?;
+				negative.push(json!({
+					"state_index":index,"state_id":params.state_ids[index],
+					"coefficient_hex":coefficient,"exponent":exponent
+				}));
+			}
+			Ordering::Equal => equal += 1,
+			Ordering::Greater => positive += 1,
+		}
+	}
+	let before_parts: Vec<_> = before_value_parts
+		.iter()
+		.map(|part| part.as_bytes())
+		.collect();
+	let after_parts: Vec<_> = after_value_parts
+		.iter()
+		.map(|part| part.as_bytes())
+		.collect();
+	let before_values_sha =
+		encoding::framed_sha("hepta.weight.exact-policy-values.v1", &before_parts);
+	let after_values_sha =
+		encoding::framed_sha("hepta.weight.exact-policy-values.v1", &after_parts);
+	let (gain_coefficient, gain_exponent) = after[initial]
+		.checked_difference(&before[initial])?
+		.canonical_parts()?;
+	let (parent_coefficient, parent_exponent) = before[initial].canonical_parts()?;
+	let (candidate_coefficient, candidate_exponent) = after[initial].canonical_parts()?;
+	let root_relation = match after[initial].compare_gain(&before[initial], 0)? {
+		Ordering::Less => "negative",
+		Ordering::Equal => "equal",
+		Ordering::Greater => "positive",
+	};
+	let all = negative.is_empty();
+	let canonical_zero = candidate_words.charge_words.iter().all(|word| *word == 0);
+	let mut report = json!({
+		"kind":"f64_native_full_hidden_exact_ndu",
+		"accepted":strict && (!params.require_all_states_nondecreasing || all),
+		"strict_root_gain":strict,
+		"root_relation":root_relation,
+		"root_gain":{"coefficient_hex":gain_coefficient,"exponent":gain_exponent},
+		"parent_root_value":{"coefficient_hex":parent_coefficient,"exponent":parent_exponent},
+		"candidate_root_value":{"coefficient_hex":candidate_coefficient,"exponent":candidate_exponent},
+		"all_states_nondecreasing":all,
+		"require_all_states_nondecreasing":params.require_all_states_nondecreasing,
+		"positive_states":positive,
+		"equal_states":equal,
+		"negative_states":negative,
+		"parent_actions":parent_actions,
+		"candidate_actions":candidate_actions,
+		"parent_logit_score_trace_sha256":parent_trace,
+		"candidate_logit_score_trace_sha256":candidate_trace,
+		"parent_exact_values_trace_sha256":before_values_sha,
+		"candidate_exact_values_trace_sha256":after_values_sha,
+		"exact_value_trace_encoding":"one length-framed state-index-u64-le, state-id-ascii, normalized-signed-odd-coefficient-hex, signed-exponent-i64-le record per state; then a length-framed sequence of lowercase record SHA256 strings",
+		"parent_hidden_f64_le_sha256":hidden_sha(&parent_hidden),
+		"candidate_hidden_f64_le_sha256":hidden_sha(&candidate_hidden),
+	});
+	let evidence = json!({
+		"graph_sha256":params.graph_sha256,
+		"feature_sha256":params.feature_sha256,
+		"feature_profile":FEATURE_PROFILE,
+		"state_order_sha256":state_sha,
+		"feature_binding_sha256":binding,
+		"feature_binding_session_parent_sha256":parent.model.sha(),
+		"feature_binding_anchor_checkpoint_sha256":anchor.model.sha(),
+		"fixed_noneditable_model_semantics_sha256":parent.fixed_identity,
+		"hidden_forward_profile":hidden::PROFILE,
+		"hidden_forward_verified_here":true,
+		"full_network_forward_verified_here":true,
+		"candidate_actions_from_native_candidate_model":true,
+		"hidden_origin_external":false,
+		"feature_origin_verified_here":false,
+		"physics_feature_construction_verified_here":false,
+		"candidate_charge_column_is_canonical_zero":canonical_zero,
+		"candidate_conditional_x3_invariance":canonical_zero,
+		"candidate_x3_invariance_scope":"fixed other 84 finite bounded features under the checked numeric profile and this exact dot85/tanh path; no claim that wealth/risk state or arbitrary NDU may discard costs",
+		"hidden_forwards":2*n,
+		"native_hidden_preactivation_words":2*n*48,
+		"compatible_tanh_fused_words":2*n*48,
+		"discarded_tanh_unfused_diagnostic_words":2*n*48,
+		"head_forwards":2*n,
+		"exact_policy_evaluations":2,
+		"independent_holdout_verified":false,
+		"new_worlds_generated":0,
+		"model_gradients":0
+	});
+	report
+		.as_object_mut()
+		.context("full gate report object required")?
+		.extend(
+			evidence
+				.as_object()
+				.context("full gate evidence object required")?
+				.clone(),
+		);
+	Ok(report)
+}
+
+#[cfg(test)]
+#[path = "full_network_gate_tests.rs"]
+mod full_network_gate_tests;

@@ -461,7 +461,9 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 			"COMPLETED_INSPECTION".into(),
 			json!({"worker_report_validated":true,"program_accepted":false,
    "family":r["family"],"complete_source_sha256":r["complete_source_sha256"],"parameters":r["parameters"],
-   "fixed_nonhead_semantics_sha256":r["fixed_nonhead_semantics_sha256"],"trunk_sha256":r["trunk_sha256"]}),
+   "fixed_nonhead_semantics_sha256":r["fixed_nonhead_semantics_sha256"],"trunk_sha256":r["trunk_sha256"],
+   "fixed_noneditable_model_semantics_sha256":r["fixed_noneditable_model_semantics_sha256"],
+   "complete_model_numeric_leaves":r["complete_model_numeric_leaves"],"protected_model_numeric_leaves":r["protected_model_numeric_leaves"]}),
 			None,
 		));
 	}
@@ -501,6 +503,19 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 				&& r["candidate_sha256"] == r["final_sha256"],
 			"accepted kernel artifact has inconsistent evidence"
 		);
+		if r["family"] == "hepta_neuron_f64_charge_column_and_head" {
+			ensure!(
+				r["head_budget_pass"] == true
+					&& r["structure_budget_pass"] == true
+					&& r["noneditable_complete_model_semantics_preserved"] == true
+					&& r["gate"]["full_network_forward_verified_here"] == true
+					&& r["gate"]["hidden_forward_verified_here"] == true
+					&& r["gate"]["candidate_actions_from_native_candidate_model"] == true
+					&& r["gate"]["hidden_origin_external"] == false
+					&& r["gate"]["feature_origin_verified_here"] == false,
+				"full-model kernel artifact lacks complete native or budget evidence"
+			);
+		}
 		"ACCEPTED_ON_SUPPLIED_EVIDENCE"
 	} else {
 		ensure!(
@@ -515,7 +530,11 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 	ensure!(
 		matches!(
 			r["family"].as_str(),
-			Some("safetensors_f32" | "hepta_neuron_f64_frozen_hidden")
+			Some(
+				"safetensors_f32"
+					| "hepta_neuron_f64_frozen_hidden"
+					| "hepta_neuron_f64_charge_column_and_head"
+			)
 		),
 		"unsupported final checkpoint family"
 	);
@@ -525,6 +544,10 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
   "session_parent_sha256":r["session_parent_sha256"],"anchor_checkpoint_sha256":r["anchor_checkpoint_sha256"],
   "candidate_sha256":r["candidate_sha256"],"final_sha256":r["final_sha256"],
   "candidate_anchor_squared_distance":r["candidate_anchor_squared_distance"],"budget_scope":r["budget_scope"],
+  "candidate_budget":r["candidate_budget"],"fixed_noneditable_model_semantics_sha256":r["fixed_noneditable_model_semantics_sha256"],
+  "complete_model_numeric_leaves":r["complete_model_numeric_leaves"],"protected_model_numeric_leaves":r["protected_model_numeric_leaves"],
+  "full_network_forward_verified_here":r["gate"]["full_network_forward_verified_here"],
+  "feature_origin_verified_here":r["gate"]["feature_origin_verified_here"],"hidden_forwards":r["gate"]["hidden_forwards"],
   "root_gain":r["gate"]["root_gain"],"all_states_nondecreasing":r["gate"]["all_states_nondecreasing"],
   "negative_state_count":r["gate"]["negative_states"].as_array().map(Vec::len),
   "rollback_words_verified":r["rollback_words_verified"],
@@ -823,3 +846,7 @@ pub async fn read(params: ReadParams, owner: &str) -> Result<String> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_program_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_program_full_family_tests.rs"]
+mod full_family_tests;

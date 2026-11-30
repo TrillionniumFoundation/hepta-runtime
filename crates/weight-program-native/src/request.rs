@@ -147,6 +147,17 @@ pub enum Request {
 	Inspect {
 		checkpoint: Checkpoint,
 	},
+	#[serde(rename = "inspect_neuron_charge244")]
+	InspectNeuronCharge244 {
+		checkpoint: crate::full_network::FullCheckpoint,
+	},
+	#[serde(rename = "transact_neuron_charge244")]
+	TransactNeuronCharge244 {
+		parent: crate::full_network::FullCheckpoint,
+		anchor: crate::full_network::FullCheckpoint,
+		program: Vec<Instruction>,
+		gate: Box<crate::full_network::FullGate>,
+	},
 	Transact {
 		parent: Checkpoint,
 		anchor: Checkpoint,

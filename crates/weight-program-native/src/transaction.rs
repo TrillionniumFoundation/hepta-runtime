@@ -112,6 +112,13 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::InspectNeuronCharge244 { checkpoint } => crate::full_network::inspect(checkpoint),
+		Request::TransactNeuronCharge244 {
+			parent,
+			anchor,
+			program,
+			gate,
+		} => crate::full_network::transact(parent, anchor, program, *gate),
 		Request::Inspect { checkpoint } => {
 			let parent = checkpoint.admit()?;
 			let readmitted = parent.encode_candidate(parent.parameters())?;

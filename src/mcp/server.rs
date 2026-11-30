@@ -2772,7 +2772,7 @@ impl OctofsServer {
 
 	#[tool(
 		title = "Execute Native Weight Program",
-		description = "With verified operator credentials, capture one complete native weight-program JSON bundle by exact SHA-256 from current controller roots, then run the isolated Rust worker and retain an immutable private receipt. Supports F32 safetensors and fixed-hidden F64 HeptaNeuron readouts. Requires a stable request_id: identical calls reconcile; conflicting calls fail; an unconfirmed original is never executed again. Successful candidates, restored rejections and execution failures are retained separately from live models. Supplied caches and rows are not certified holdout evidence. No training, broker access, production activation or source overwrite.",
+		description = "With verified operator credentials, capture one complete native weight-program JSON bundle by exact SHA-256 from current controller roots, then run the isolated Rust worker and retain an immutable private receipt. Supports F32 safetensors, fixed-hidden F64 HeptaNeuron readouts, and a separately budgeted 48-charge-column plus 196-head F64 family that recomputes hidden states from bound X85. Requires a stable request_id: identical calls reconcile; conflicting calls fail; an unconfirmed original is never executed again. Successful candidates, restored rejections and execution failures are retained separately from live models. Supplied caches and rows are not certified holdout evidence. No training, broker access, production activation or source overwrite.",
 		annotations(
 			read_only_hint = false,
 			destructive_hint = false,
