@@ -1,0 +1,24 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Development author input; SHA append executes in the authored HIA.
+def append(i:readbuf, w:mutbuf, start:u64, count:u64) -> u64:
+    if length(w) < 1184 or start > length(i):
+        return original_append(i, w, start, count)
+    if count > length(i) - start:
+        return original_append(i, w, start, count)
+    used = get(w, 1096)
+    if used >= 64:
+        return original_append(i, w, start, count)
+    position = 0
+    while position < count:
+        take = choose(64 - used < count - position, 64 - used, count - position)
+        copy_range(w, i, 1112 + used, start + position, take)
+        used = used + take
+        if used == 64:
+            compress(w)
+            used = 0
+        position = position + take
+    put(w, 1096, used)
+    put(w, 1088, get(w, 1088) + count)
+    return 0

@@ -1,0 +1,1127 @@
+# Copyright (c) 2019 Moritz Borcherding
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: MIT AND Apache-2.0
+# Native HIA port of the pinned ruzstd decoding rules and the repository's
+# fixed-producer ELF adapter. See rea_elf_zstd_licenses.txt for retained notices.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) < 48:
+        return 4294967295
+    if read_word(i, 0, 8) != REQUEST or read_word(i, 8, 8) != 2 or read_word(i, 32, 8) != 0 or read_word(i, 40, 8) != 0:
+        return 4294967295
+    limit = read_word(i, 16, 8)
+    if limit == 0 or limit > 536870912 or read_word(i, 24, 8) != length(i) - 48:
+        return 4294967295
+    if length(w) < HISTORY or length(o) < 32 + choose(limit < 128, 128, limit):
+        return 4294967294
+    fill_range(w, 0, 4096, 0)
+    put(w, 8, limit)
+    if frame_header(i, w) == 0:
+        return finish(o, w)
+    if get(w, 128) > length(w) - HISTORY:
+        return 4294967294
+    initialize_tables(w)
+    put(w, 304, 1)
+    put(w, 312, 4)
+    put(w, 320, 8)
+    xxh_initialize(w)
+    decode_frame(i, o, w)
+    return finish(o, w)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def get32(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24)
+
+def put32(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    return 0
+
+def read_word(i:readbuf, at:u64, count:u64) -> u64:
+    value = 0
+    index = 0
+    while index < count:
+        value = value | (byte(i, at + index) << (index * 8))
+        index = index + 1
+    return value
+
+def fail(w:mutbuf, code:u64) -> u64:
+    if get(w, 0) == 0:
+        put(w, 0, code)
+    return 0
+
+def bit_width(value:u64) -> u64:
+    result = 0
+    while value != 0:
+        value = value >> 1
+        result = result + 1
+    return result
+
+def minimum(a:u64, b:u64) -> u64:
+    return choose(a < b, a, b)
+
+def frame_header(i:readbuf, w:mutbuf) -> u64:
+    size = length(i) - 48
+    prefix = minimum(size, 4)
+    normal = 1
+    skip = 0
+    if size != 0:
+        skip = choose(byte(i, 48) >= 80 and byte(i, 48) <= 95, 1, 0)
+    index = 0
+    while index < prefix:
+        if byte(i, 48 + index) != ((4247762216 >> (index * 8)) & 255):
+            normal = 0
+        if index != 0 and byte(i, 48 + index) != ((407710288 >> (index * 8)) & 255):
+            skip = 0
+        index = index + 1
+    if normal == 0 and skip == 0:
+        return fail(w, 1)
+    if skip != 0 or size < 5:
+        return 0
+    descriptor = byte(i, 52)
+    single = (descriptor >> 5) & 1
+    dictionary_n = descriptor & 3
+    if dictionary_n == 3:
+        dictionary_n = 4
+    content_n = descriptor >> 6
+    if content_n == 0:
+        content_n = single
+    else:
+        content_n = 1 << content_n
+    dictionary_at = 53 + (1 - single)
+    content_at = dictionary_at + dictionary_n
+    end = content_at + content_n
+    if length(i) < end:
+        return 0
+    if descriptor & 8 != 0:
+        return fail(w, 2)
+    if read_word(i, dictionary_at, dictionary_n) != 0:
+        return fail(w, 3)
+    frame_size = 0
+    if content_n != 0:
+        frame_size = read_word(i, content_at, content_n)
+        if content_n == 2:
+            frame_size = frame_size + 256
+    window = frame_size
+    if single == 0:
+        field = byte(i, 53)
+        base = 1 << (10 + (field >> 3))
+        window = base + (base >> 3) * (field & 7)
+    if window > 134217728:
+        return fail(w, 4)
+    put(w, 40, end)
+    put(w, 48, choose(content_n != 0, 1, 0))
+    put(w, 56, frame_size)
+    put(w, 64, window)
+    put(w, 72, (descriptor >> 2) & 1)
+    put(w, 104, minimum(window, 131072))
+    put(w, 128, history_capacity(i, w))
+    put(w, 80, single_pass(i, w))
+    capacity = 16384
+    if get(w, 80) == 0:
+        capacity = window + 2 * get(w, 104) + 64
+        if get(w, 48) != 0:
+            capacity = minimum(capacity, frame_size)
+    put(w, 88, capacity)
+    return 1
+
+def history_capacity(i:readbuf, w:mutbuf) -> u64:
+    # Each successfully decoded block contributes at most Block_Maximum_Size.
+    # A first-frame header scan supplies an upper bound using only bytes that
+    # are actually present; malformed/incomplete successors add no history.
+    # The semantic window remains the original 128 MiB maximum.
+    target = get(w, 64) + get(w, 104)
+    bound = 0
+    at = get(w, 40)
+    while length(i) - at >= 3 and bound < target:
+        packed = read_word(i, at, 3)
+        kind = (packed >> 1) & 3
+        size = packed >> 3
+        encoded = choose(kind == 1, 1, size)
+        if kind == 3 or encoded > get(w, 104) or (kind == 1 and size > get(w, 104)):
+            return choose(bound == 0, 1, minimum(bound, target))
+        body = at + 3
+        if encoded > length(i) - body:
+            if kind == 0:
+                bound = bound + length(i) - body
+            return choose(bound == 0, 1, minimum(bound, target))
+        bound = bound + choose(kind == 2, get(w, 104), size)
+        if packed & 1 != 0:
+            return choose(bound == 0, 1, minimum(bound, target))
+        at = body + encoded
+    return choose(bound == 0, 1, minimum(bound, target))
+
+
+def single_pass(i:readbuf, w:mutbuf) -> u64:
+    if get(w, 48) == 0 or get(w, 56) > 16384:
+        return 0
+    at = get(w, 40)
+    while length(i) - at >= 3:
+        packed = read_word(i, at, 3)
+        kind = (packed >> 1) & 3
+        if kind == 3:
+            return 0
+        encoded = choose(kind == 1, 1, packed >> 3)
+        at = at + 3
+        if encoded > length(i) - at:
+            return 0
+        at = at + encoded
+        if packed & 1 != 0:
+            return choose(get(w, 72) == 0 or length(i) - at >= 4, 1, 0)
+    return 0
+
+def destination_advance(w:mutbuf, amount:u64) -> u64:
+    position = get(w, 96)
+    capacity = get(w, 88)
+    if amount > capacity - position:
+        return fail(w, 5)
+    position = position + amount
+    if get(w, 80) == 0 and (get(w, 48) == 0 or capacity < get(w, 56)) and position + get(w, 104) > capacity:
+        position = 0
+    put(w, 96, position)
+    return 1
+
+def decode_frame(i:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    put(w, 136, get(w, 40))
+    while get(w, 0) == 0:
+        at = get(w, 136)
+        if length(i) - at < 3:
+            drain(o, w, 1)
+            if get(w, 328) != 0:
+                fail(w, 8)
+            return 0
+        packed = read_word(i, at, 3)
+        kind = (packed >> 1) & 3
+        size = packed >> 3
+        put(w, 144, packed & 1)
+        if kind == 3:
+            return fail(w, 7)
+        encoded = choose(kind == 1, 1, size)
+        if encoded > 131072 or encoded > get(w, 64):
+            if kind == 2 and get(w, 80) != 0:
+                return fail(w, 6)
+            return fail(w, 7)
+        body = at + 3
+        put(w, 152, body)
+        put(w, 160, encoded)
+        put(w, 112, 0)
+        if encoded > length(i) - body:
+            if kind == 0:
+                available = length(i) - body
+                copy_range(w, i, BLOCK, body, available)
+                put(w, 112, available)
+                append_block(w)
+            drain(o, w, 1)
+            if get(w, 328) != 0:
+                fail(w, 8)
+            return 0
+        if kind == 1:
+            if size > get(w, 88) - get(w, 96):
+                return fail(w, 5)
+            if size > get(w, 104):
+                return fail(w, 7)
+            fill_range(w, BLOCK, size, byte(i, body))
+            put(w, 112, size)
+        elif kind == 0:
+            copy_range(w, i, BLOCK, body, size)
+            put(w, 112, size)
+        else:
+            if decompress_block(i, w) == 0:
+                return 0
+        if destination_advance(w, get(w, 112)) == 0:
+            return 0
+        append_block(w)
+        if get(w, 144) != 0:
+            return finish_frame(i, o, w, body + encoded)
+        drain(o, w, 0)
+        if get(w, 328) != 0:
+            return fail(w, 8)
+        put(w, 136, body + encoded)
+    return 0
+
+def finish_frame(i:readbuf, o:mutbuf, w:mutbuf, body_end:u64) -> u64:
+    drain(o, w, 1)
+    if get(w, 48) != 0 and get(w, 56) != get(w, 16):
+        return fail(w, 7)
+    if get(w, 336) != 0:
+        return fail(w, 8)
+    if get(w, 72) != 0 and length(i) - body_end >= 4:
+        if read_word(i, body_end, 4) != xxh_finish(w):
+            return fail(w, 9)
+    if get(w, 328) != 0:
+        return fail(w, 8)
+    return 1
+
+def append_block(w:mutbuf) -> u64:
+    amount = get(w, 112)
+    if get(w, 72) != 0:
+        xxh_update(w, BLOCK, amount)
+    capacity = get(w, 128)
+    at = (get(w, 120) + get(w, 32)) % capacity
+    first = minimum(amount, capacity - at)
+    copy_range(w, w, HISTORY + at, BLOCK, first)
+    copy_range(w, w, HISTORY, BLOCK + first, amount - first)
+    put(w, 32, get(w, 32) + amount)
+    put(w, 16, get(w, 16) + amount)
+    return 1
+
+def drain(o:mutbuf, w:mutbuf, finished:u64) -> u64:
+    available = get(w, 32)
+    if finished == 0:
+        available = available - minimum(available, get(w, 64))
+    put(w, 328, 0)
+    put(w, 336, 0)
+    while available != 0:
+        amount = minimum(available, 16384)
+        if get(w, 328) != 0:
+            put(w, 336, 1)
+        if amount > get(w, 8) - get(w, 24):
+            put(w, 328, 1)
+        if get(w, 328) == 0:
+            start = get(w, 120)
+            first = minimum(amount, get(w, 128) - start)
+            copy_range(o, w, 32 + get(w, 24), HISTORY + start, first)
+            copy_range(o, w, 32 + get(w, 24) + first, HISTORY, amount - first)
+            put(w, 24, get(w, 24) + amount)
+        put(w, 120, (get(w, 120) + amount) % get(w, 128))
+        put(w, 32, get(w, 32) - amount)
+        available = available - amount
+    return 1
+
+def rotate(value:u64, amount:u64) -> u64:
+    return (value << amount) | (value >> (64 - amount))
+
+def xxh_round(value:u64, word:u64) -> u64:
+    return rotate(value + word * PRIME2, 31) * PRIME1
+
+def xxh_merge(value:u64, lane:u64) -> u64:
+    return (value ^ xxh_round(0, lane)) * PRIME1 + PRIME4
+
+def xxh_initialize(w:mutbuf) -> u64:
+    put(w, 560, 0)
+    put(w, 568, 0)
+    put(w, 576, 6983438078262162902)
+    put(w, 584, PRIME2)
+    put(w, 592, 0)
+    put(w, 600, 7046029288634856825)
+    return 0
+
+def xxh_stripe(w:mutbuf, at:u64) -> u64:
+    put(w, 576, xxh_round(get(w, 576), get(w, at)))
+    put(w, 584, xxh_round(get(w, 584), get(w, at + 8)))
+    put(w, 592, xxh_round(get(w, 592), get(w, at + 16)))
+    put(w, 600, xxh_round(get(w, 600), get(w, at + 24)))
+    return 0
+
+def xxh_update(w:mutbuf, at:u64, amount:u64) -> u64:
+    put(w, 560, get(w, 560) + amount)
+    buffered = get(w, 568)
+    if buffered != 0:
+        take = minimum(amount, 32 - buffered)
+        copy_range(w, w, 608 + buffered, at, take)
+        at = at + take
+        amount = amount - take
+        buffered = buffered + take
+        put(w, 568, buffered)
+        if buffered == 32:
+            xxh_stripe(w, 608)
+            put(w, 568, 0)
+    while amount >= 32:
+        xxh_stripe(w, at)
+        at = at + 32
+        amount = amount - 32
+    if amount != 0:
+        copy_range(w, w, 608, at, amount)
+        put(w, 568, amount)
+    return 0
+
+def xxh_finish(w:mutbuf) -> u64:
+    value = PRIME5
+    if get(w, 560) >= 32:
+        value = rotate(get(w, 576), 1) + rotate(get(w, 584), 7) + rotate(get(w, 592), 12) + rotate(get(w, 600), 18)
+        value = xxh_merge(value, get(w, 576))
+        value = xxh_merge(value, get(w, 584))
+        value = xxh_merge(value, get(w, 592))
+        value = xxh_merge(value, get(w, 600))
+    value = value + get(w, 560)
+    at = 608
+    remaining = get(w, 568)
+    while remaining >= 8:
+        value = rotate(value ^ xxh_round(0, get(w, at)), 27) * PRIME1 + PRIME4
+        at = at + 8
+        remaining = remaining - 8
+    if remaining >= 4:
+        value = rotate(value ^ (get32(w, at) * PRIME1), 23) * PRIME2 + PRIME3
+        at = at + 4
+        remaining = remaining - 4
+    while remaining != 0:
+        value = rotate(value ^ (byte(w, at) * PRIME5), 11) * PRIME1
+        at = at + 1
+        remaining = remaining - 1
+    value = (value ^ (value >> 33)) * PRIME2
+    value = (value ^ (value >> 29)) * PRIME3
+    return (value ^ (value >> 32)) & 4294967295
+
+def finish(o:mutbuf, w:mutbuf) -> u32:
+    put(o, 0, RESPONSE)
+    put(o, 24, get(w, 0))
+    if get(w, 0) == 0:
+        put(o, 8, 0)
+        put(o, 16, get(w, 24))
+        return 32 + get(w, 24)
+    put(o, 8, 1)
+    at = diagnostic(o, 32, get(w, 0))
+    if get(w, 0) == 8:
+        at = decimal(o, w, at, get(w, 8))
+        at = diagnostic(o, at, 10)
+    put(o, 16, at - 32)
+    return at
+
+def decimal(o:mutbuf, w:mutbuf, at:u64, value:u64) -> u64:
+    count = 0
+    while value != 0:
+        store(w, 1024 + count, 48 + value % 10)
+        value = value // 10
+        count = count + 1
+    if count == 0:
+        store(o, at, 48)
+        return at + 1
+    while count != 0:
+        count = count - 1
+        store(o, at, byte(w, 1024 + count))
+        at = at + 1
+    return at
+
+def diagnostic_word(o:mutbuf, at:u64, value:u64, amount:u64) -> u64:
+    index = 0
+    while index < amount:
+        store(o, at + index, (value >> (index * 8)) & 255)
+        index = index + 1
+    return at + amount
+
+def initialize_tables(w:mutbuf) -> u64:
+    fill_range(w, FSE_LL, 16384, 0)
+    put(w, FSE_LL + 8, NONE)
+    put(w, FSE_OF + 8, NONE)
+    put(w, FSE_ML + 8, NONE)
+    put(w, FSE_HUF + 8, NONE)
+    return 0
+
+def forward_start(w:mutbuf, at:u64, amount:u64) -> u64:
+    put(w, 368, at)
+    put(w, 376, amount * 8)
+    put(w, 384, 0)
+    return 0
+
+def forward_take(i:readbuf, w:mutbuf, amount:u64) -> u64:
+    used = get(w, 384)
+    if amount > get(w, 376) - used:
+        fail(w, 7)
+        return 0
+    value = 0
+    shift = 0
+    while shift < amount:
+        bit = used + shift
+        value = value | (((byte(i, get(w, 368) + bit // 8) >> (bit & 7)) & 1) << shift)
+        shift = shift + 1
+    put(w, 384, used + amount)
+    return value
+
+def reverse_take(i:readbuf, w:mutbuf, amount:u64) -> u64:
+    used = get(w, 360)
+    total = get(w, 352)
+    value = 0
+    shift = 0
+    while shift < amount:
+        value = value << 1
+        if used < total:
+            bit = total - used - 1
+            value = value | ((byte(i, get(w, 344) + bit // 8) >> (bit & 7)) & 1)
+        used = used + 1
+        shift = shift + 1
+    put(w, 360, used)
+    return value
+
+def reverse_start(i:readbuf, w:mutbuf, at:u64, amount:u64) -> u64:
+    put(w, 344, at)
+    put(w, 352, amount * 8)
+    put(w, 360, 0)
+    skipped = 0
+    while skipped <= 8:
+        value = reverse_take(i, w, 1)
+        skipped = skipped + 1
+        if value != 0:
+            return 1
+    return fail(w, 7)
+
+def fse_read(i:readbuf, w:mutbuf, table:u64, at:u64, end:u64, maximum:u64, symbol_max:u64) -> u64:
+    forward_start(w, at, end - at)
+    log = 5 + forward_take(i, w, 4)
+    if get(w, 0) != 0:
+        return 0
+    if log > maximum:
+        return fail(w, 7)
+    put(w, table, log)
+    put(w, table + 8, NONE)
+    total = 1 << log
+    sum = 0
+    count = 0
+    while sum < total:
+        remaining = total - sum + 1
+        width = bit_width(remaining)
+        raw = forward_take(i, w, width)
+        if get(w, 0) != 0:
+            return 0
+        threshold = ((1 << width) - 1) - remaining
+        mask = (1 << (width - 1)) - 1
+        value = raw & mask
+        if value < threshold:
+            put(w, 384, get(w, 384) - 1)
+        elif raw > mask:
+            value = raw - threshold
+        else:
+            value = raw
+        if count > symbol_max:
+            return fail(w, 7)
+        probability = NONE
+        if value != 0:
+            probability = value - 1
+        put(w, PROBS + count * 8, probability)
+        count = count + 1
+        if probability == NONE:
+            sum = sum + 1
+        elif probability != 0:
+            sum = sum + probability
+        else:
+            keep = 1
+            while keep != 0:
+                skipped = forward_take(i, w, 2)
+                if get(w, 0) != 0:
+                    return 0
+                if count + skipped > symbol_max + 1:
+                    return fail(w, 7)
+                fill_range(w, PROBS + count * 8, skipped * 8, 0)
+                count = count + skipped
+                keep = choose(skipped == 3, 1, 0)
+    if sum != total:
+        return fail(w, 7)
+    consumed = (get(w, 384) + 7) // 8
+    if fse_build(w, table, count) == 0:
+        return 0
+    return consumed
+
+def fse_build(w:mutbuf, table:u64, count:u64) -> u64:
+    log = get(w, table)
+    total = 1 << log
+    fill_range(w, table + 32, total * 4, 0)
+    negative = total
+    index = 0
+    while index < count:
+        if get(w, PROBS + index * 8) == NONE:
+            negative = negative - 1
+            put32(w, table + 32 + negative * 4, (index << 24) | (log << 16))
+        index = index + 1
+    position = 0
+    index = 0
+    step = (total >> 1) + (total >> 3) + 3
+    while index < count:
+        probability = get(w, PROBS + index * 8)
+        if probability != NONE:
+            remaining = probability
+            while remaining != 0:
+                put32(w, table + 32 + position * 4, index << 24)
+                position = (position + step) & (total - 1)
+                while position >= negative:
+                    position = (position + step) & (total - 1)
+                remaining = remaining - 1
+        index = index + 1
+    fill_range(w, COUNTERS, count * 8, 0)
+    index = 0
+    while index < negative:
+        symbol = get32(w, table + 32 + index * 4) >> 24
+        next = get(w, PROBS + symbol * 8) + get(w, COUNTERS + symbol * 8)
+        width = log + 1 - bit_width(next)
+        base = (next << width) - total
+        put32(w, table + 32 + index * 4, (symbol << 24) | (width << 16) | base)
+        put(w, COUNTERS + symbol * 8, get(w, COUNTERS + symbol * 8) + 1)
+        index = index + 1
+    return 1
+
+def fse_table(kind:u64) -> u64:
+    if kind == 0:
+        return FSE_LL
+    if kind == 1:
+        return FSE_OF
+    return FSE_ML
+
+def fse_mode(i:readbuf, w:mutbuf, at:u64, end:u64, kind:u64, mode:u64) -> u64:
+    table = fse_table(kind)
+    symbol_max = 35
+    if kind == 1:
+        symbol_max = 31
+    if kind == 2:
+        symbol_max = 52
+    if mode == 0:
+        count = default_probabilities(w, kind)
+        put(w, table, choose(kind == 1, 5, 6))
+        put(w, table + 8, NONE)
+        fse_build(w, table, count)
+        return 0
+    if mode == 1:
+        if at == end or byte(i, at) > symbol_max:
+            return fail(w, 7)
+        put(w, table + 8, byte(i, at))
+        return 1
+    if mode == 2:
+        return fse_read(i, w, table, at, end, choose(kind == 1, 8, 9), symbol_max)
+    return 0
+
+def fse_initial(i:readbuf, w:mutbuf, kind:u64) -> u64:
+    table = fse_table(kind)
+    if get(w, table + 8) != NONE:
+        return get(w, table + 8) << 24
+    if get(w, table) == 0:
+        fail(w, 7)
+        return 0
+    state = reverse_take(i, w, get(w, table))
+    return get32(w, table + 32 + state * 4)
+
+def fse_next(i:readbuf, w:mutbuf, table:u64, packed:u64) -> u64:
+    state = (packed & 65535) + reverse_take(i, w, (packed >> 16) & 255)
+    return get32(w, table + 32 + state * 4)
+
+def sequence_state_next(i:readbuf, w:mutbuf, kind:u64) -> u64:
+    table = fse_table(kind)
+    if get(w, table + 8) == NONE:
+        put(w, 416 + kind * 8, fse_next(i, w, table, get(w, 416 + kind * 8)))
+    return 0
+
+def huffman_weights(i:readbuf, w:mutbuf, at:u64, end:u64) -> u64:
+    if at == end:
+        return fail(w, 7)
+    header = byte(i, at)
+    at = at + 1
+    if header < 128:
+        if header > end - at:
+            return fail(w, 7)
+        used = fse_read(i, w, FSE_HUF, at, end, 6, 255)
+        if get(w, 0) != 0:
+            return 0
+        if used > header:
+            return fail(w, 7)
+        if reverse_start(i, w, at + used, header - used) == 0:
+            return 0
+        first = reverse_take(i, w, get(w, FSE_HUF))
+        second = reverse_take(i, w, get(w, FSE_HUF))
+        first = get32(w, FSE_HUF + 32 + first * 4)
+        second = get32(w, FSE_HUF + 32 + second * 4)
+        count = 0
+        active = 1
+        while active != 0:
+            store(w, WEIGHTS + count, first >> 24)
+            count = count + 1
+            first = fse_next(i, w, FSE_HUF, first)
+            if get(w, 360) > get(w, 352):
+                store(w, WEIGHTS + count, second >> 24)
+                count = count + 1
+                active = 0
+            else:
+                store(w, WEIGHTS + count, second >> 24)
+                count = count + 1
+                second = fse_next(i, w, FSE_HUF, second)
+                if get(w, 360) > get(w, 352):
+                    store(w, WEIGHTS + count, first >> 24)
+                    count = count + 1
+                    active = 0
+                elif count > 255:
+                    return fail(w, 7)
+        put(w, 392, count)
+        return header + 1
+    count = header - 127
+    amount = (count + 1) // 2
+    if amount > end - at:
+        return fail(w, 7)
+    index = 0
+    while index < count:
+        value = byte(i, at + index // 2)
+        value = choose(index & 1 == 0, value >> 4, value & 15)
+        store(w, WEIGHTS + index, value)
+        index = index + 1
+    put(w, 392, count)
+    return amount + 1
+
+def huffman_table(w:mutbuf) -> u64:
+    count = get(w, 392)
+    sum = 0
+    index = 0
+    while index < count:
+        value = byte(w, WEIGHTS + index)
+        if value > 11:
+            return fail(w, 7)
+        if value != 0:
+            sum = sum + (1 << (value - 1))
+        index = index + 1
+    if sum == 0:
+        return fail(w, 7)
+    maximum = bit_width(sum)
+    left = (1 << maximum) - sum
+    if left & (left - 1) != 0 or maximum > 11:
+        return fail(w, 7)
+    last = bit_width(left)
+    index = 0
+    while index < count:
+        value = byte(w, WEIGHTS + index)
+        store(w, HUF_BITS + index, choose(value == 0, 0, maximum + 1 - value))
+        index = index + 1
+    store(w, HUF_BITS + count, maximum + 1 - last)
+    count = count + 1
+    put(w, 400, maximum)
+    fill_range(w, HUF_RANKS, 128, 0)
+    fill_range(w, HUF_INDEXES, 128, 0)
+    index = 0
+    while index < count:
+        value = byte(w, HUF_BITS + index)
+        put(w, HUF_RANKS + value * 8, get(w, HUF_RANKS + value * 8) + 1)
+        index = index + 1
+    index = maximum
+    while index != 0:
+        value = get(w, HUF_INDEXES + index * 8) + (get(w, HUF_RANKS + index * 8) << (maximum - index))
+        put(w, HUF_INDEXES + (index - 1) * 8, value)
+        index = index - 1
+    if get(w, HUF_INDEXES) != 1 << maximum:
+        return fail(w, 7)
+    index = 0
+    while index < count:
+        width = byte(w, HUF_BITS + index)
+        if width != 0:
+            base = get(w, HUF_INDEXES + width * 8)
+            amount = 1 << (maximum - width)
+            put(w, HUF_INDEXES + width * 8, base + amount)
+            position = 0
+            while position < amount:
+                store(w, HUF_TABLE + (base + position) * 2, index & 255)
+                store(w, HUF_TABLE + (base + position) * 2 + 1, width)
+                position = position + 1
+        index = index + 1
+    return 1
+
+def huffman_stream(i:readbuf, w:mutbuf, at:u64, amount:u64, strict:u64) -> u64:
+    if reverse_start(i, w, at, amount) == 0:
+        return 0
+    maximum = get(w, 400)
+    state = reverse_take(i, w, maximum)
+    count = get(w, 408)
+    while get(w, 360) < get(w, 352) + maximum:
+        if count >= get(w, 176):
+            return fail(w, 7)
+        store(w, LITERALS + count, byte(w, HUF_TABLE + state * 2))
+        count = count + 1
+        width = byte(w, HUF_TABLE + state * 2 + 1)
+        state = ((state << width) & ((1 << maximum) - 1)) | reverse_take(i, w, width)
+    put(w, 408, count)
+    if strict != 0 and get(w, 360) != get(w, 352) + maximum:
+        return fail(w, 7)
+    return 1
+
+def huffman_literals(i:readbuf, w:mutbuf, at:u64, amount:u64, streams:u64) -> u64:
+    end = at + amount
+    if get(w, 184) == 2:
+        used = huffman_weights(i, w, at, end)
+        if get(w, 0) != 0 or huffman_table(w) == 0:
+            return 0
+        at = at + used
+    elif get(w, 400) == 0:
+        return fail(w, 7)
+    put(w, 408, 0)
+    if streams == 1:
+        if huffman_stream(i, w, at, end - at, 0) == 0:
+            return 0
+    else:
+        if end - at < 6:
+            return fail(w, 7)
+        jump1 = read_word(i, at, 2)
+        jump2 = read_word(i, at + 2, 2)
+        jump3 = read_word(i, at + 4, 2)
+        at = at + 6
+        if jump1 + jump2 + jump3 > end - at:
+            return fail(w, 7)
+        if huffman_stream(i, w, at, jump1, 1) == 0:
+            return 0
+        at = at + jump1
+        if huffman_stream(i, w, at, jump2, 1) == 0:
+            return 0
+        at = at + jump2
+        if huffman_stream(i, w, at, jump3, 1) == 0:
+            return 0
+        at = at + jump3
+        if huffman_stream(i, w, at, end - at, 1) == 0:
+            return 0
+    if get(w, 408) != get(w, 176):
+        return fail(w, 7)
+    return 1
+
+def decompress_block(i:readbuf, w:mutbuf) -> u64:
+    body = get(w, 152)
+    amount = get(w, 160)
+    if amount < 2:
+        return fail(w, 7)
+    first = byte(i, body)
+    kind = first & 3
+    format = (first >> 2) & 3
+    header = 3
+    if kind < 2:
+        if format == 0 or format == 2:
+            header = 1
+        elif format == 1:
+            header = 2
+    elif format == 2:
+        header = 4
+    elif format == 3:
+        header = 5
+    if amount < header:
+        return fail(w, 7)
+    bits = read_word(i, body, header)
+    if kind < 2:
+        regenerated = bits >> choose(header == 1, 3, 4)
+        encoded = choose(kind == 0, regenerated, 1)
+    else:
+        width = 10
+        if format == 2:
+            width = 14
+        if format == 3:
+            width = 18
+        regenerated = (bits >> 4) & ((1 << width) - 1)
+        encoded = (bits >> (4 + width)) & ((1 << width) - 1)
+    if regenerated > get(w, 104):
+        return fail(w, 7)
+    if encoded > amount - header:
+        return fail(w, 7)
+    put(w, 176, regenerated)
+    put(w, 184, kind)
+    put(w, 192, header)
+    put(w, 200, encoded)
+    put(w, 208, body + header + encoded)
+    put(w, 216, body + amount)
+    if reserved_sequence_modes(i, w) == 0:
+        return 0
+    if kind == 0:
+        copy_range(w, i, LITERALS, body + header, regenerated)
+    elif kind == 1:
+        fill_range(w, LITERALS, regenerated, byte(i, body + header))
+    else:
+        if huffman_literals(i, w, body + header, encoded, choose(format == 0, 1, 4)) == 0:
+            return 0
+    if sequence_header(i, w) == 0:
+        return 0
+    if get(w, 168) == 0:
+        if get(w, 208) != get(w, 216):
+            return fail(w, 7)
+        copy_range(w, w, BLOCK, LITERALS, regenerated)
+        put(w, 112, regenerated)
+        return 1
+    configure_capacity(w)
+    if decode_sequences(i, w) == 0:
+        return 0
+    return execute_sequences(w)
+
+def reserved_sequence_modes(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 208)
+    end = get(w, 216)
+    if at == end:
+        return 1
+    first = byte(i, at)
+    if first == 0:
+        return 1
+    modes = at + 1
+    if first >= 128 and first <= 254:
+        if end - at < 2:
+            return 1
+        if first == 128 and byte(i, at + 1) == 0:
+            return 1
+        modes = at + 2
+    if first == 255:
+        modes = at + 3
+    if modes < end and byte(i, modes) & 3 != 0:
+        return fail(w, 7)
+    return 1
+
+def sequence_header(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 208)
+    end = get(w, 216)
+    if at == end:
+        return fail(w, 6)
+    first = byte(i, at)
+    count = first
+    used = 1
+    if first != 0:
+        if first <= 127:
+            if end - at < 2:
+                return fail(w, 6)
+            used = 2
+        elif first <= 254:
+            if end - at < 2:
+                return fail(w, 6)
+            count = ((first - 128) << 8) + byte(i, at + 1)
+            used = 2
+            if count != 0:
+                if end - at < 3:
+                    return fail(w, 6)
+                used = 3
+        else:
+            if end - at < 4:
+                return fail(w, 6)
+            count = byte(i, at + 1) + (byte(i, at + 2) << 8) + 32512
+            used = 4
+    put(w, 168, count)
+    if count != 0:
+        put(w, 528, byte(i, at + used - 1))
+    put(w, 208, at + used)
+    return 1
+
+def configure_capacity(w:mutbuf) -> u64:
+    put(w, 232, 0)
+    if get(w, 184) > 1 or get(w, 16) + get(w, 104) > 16777216:
+        return 0
+    put(w, 232, 1)
+    remaining = get(w, 88) - get(w, 96)
+    direct = choose(get(w, 184) == 0 and get(w, 192) + get(w, 176) + 32 <= get(w, 160), 1, 0)
+    if direct == 0 and get(w, 80) != 0 and remaining > get(w, 104) + get(w, 176) + 64:
+        remaining = get(w, 104) + 32
+    put(w, 240, remaining)
+    put(w, 248, 0)
+    put(w, 256, 0)
+    put(w, 264, 1)
+    put(w, 272, get(w, 32))
+    put(w, 280, get(w, 304))
+    put(w, 288, get(w, 312))
+    put(w, 296, get(w, 320))
+    return 1
+
+def offset_history(w:mutbuf, code:u64, literal:u64, base:u64) -> u64:
+    actual = code - 3
+    if code <= 3:
+        if literal != 0:
+            actual = get(w, base + (code - 1) * 8)
+        elif code <= 2:
+            actual = get(w, base + code * 8)
+        else:
+            first = get(w, base)
+            actual = choose(first == 0, 0, first - 1)
+    if literal != 0 and code == 1:
+        return actual
+    if (literal != 0 and code == 2) or (literal == 0 and code == 1):
+        put(w, base + 8, get(w, base))
+    else:
+        put(w, base + 16, get(w, base + 8))
+        put(w, base + 8, get(w, base))
+    put(w, base, actual)
+    return actual
+
+def capacity_advance(w:mutbuf) -> u64:
+    if get(w, 232) == 0 or get(w, 264) == 0:
+        return 1
+    after_literals = get(w, 248) + get(w, 480)
+    required = after_literals + get(w, 488)
+    if required > get(w, 240):
+        return fail(w, 5)
+    put(w, 256, get(w, 256) + get(w, 480))
+    offset = offset_history(w, get(w, 496), get(w, 480), 280)
+    if get(w, 256) > get(w, 176) or offset == 0 or offset > get(w, 272) + after_literals:
+        put(w, 264, 0)
+    put(w, 248, required)
+    return 1
+
+def capacity_incomplete(w:mutbuf) -> u64:
+    if get(w, 232) != 0 and get(w, 264) != 0:
+        if get(w, 504) != 0:
+            required = get(w, 248) + get(w, 440) + get(w, 520)
+            if required > get(w, 240):
+                return fail(w, 5)
+        put(w, 264, 0)
+    return 1
+
+def sequence_values(i:readbuf, w:mutbuf) -> u64:
+    literal = get(w, 416) >> 24
+    match = get(w, 432) >> 24
+    offset = get(w, 424) >> 24
+    if literal > 35 or match > 52 or offset > 31:
+        return fail(w, 7)
+    lookup_literal_length(w, literal)
+    lookup_match_length(w, match)
+    put(w, 504, choose(get(w, 360) <= get(w, 352), 1, 0))
+    offset = (1 << offset) + reverse_take(i, w, offset)
+    match = get(w, 456) + reverse_take(i, w, get(w, 464))
+    literal = get(w, 440) + reverse_take(i, w, get(w, 448))
+    put(w, 480, literal)
+    put(w, 488, match)
+    put(w, 496, offset)
+    put(w, 520, match)
+    put(w, 512, choose(get(w, 360) <= get(w, 352), 1, 0))
+    if offset == 0:
+        return fail(w, 7)
+    return 1
+
+def decode_sequences(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 208)
+    end = get(w, 216)
+    modes = get(w, 528)
+    used = fse_mode(i, w, at, end, 0, modes >> 6)
+    if get(w, 0) != 0:
+        return 0
+    at = at + used
+    used = fse_mode(i, w, at, end, 1, (modes >> 4) & 3)
+    if get(w, 0) != 0:
+        return 0
+    at = at + used
+    used = fse_mode(i, w, at, end, 2, (modes >> 2) & 3)
+    if get(w, 0) != 0:
+        return 0
+    at = at + used
+    if reverse_start(i, w, at, end - at) == 0:
+        return 0
+    put(w, 416, fse_initial(i, w, 0))
+    put(w, 424, fse_initial(i, w, 1))
+    put(w, 432, fse_initial(i, w, 2))
+    if get(w, 0) != 0:
+        return 0
+    index = 0
+    while index < get(w, 168):
+        if sequence_values(i, w) == 0:
+            return 0
+        put32(w, SEQUENCES + index * 16, get(w, 480))
+        put32(w, SEQUENCES + index * 16 + 4, get(w, 488))
+        put32(w, SEQUENCES + index * 16 + 8, get(w, 496))
+        if index + 1 < get(w, 168):
+            sequence_state_next(i, w, 0)
+            sequence_state_next(i, w, 2)
+            sequence_state_next(i, w, 1)
+        if get(w, 512) != 0:
+            if capacity_advance(w) == 0:
+                return 0
+        else:
+            if capacity_incomplete(w) == 0:
+                return 0
+        if get(w, 360) > get(w, 352):
+            if get(w, 512) != 0 and index + 1 < get(w, 168) and get(w, 232) != 0 and get(w, 264) != 0:
+                if get(w, 248) + 3 > get(w, 240):
+                    return fail(w, 5)
+            return fail(w, 7)
+        index = index + 1
+    if get(w, 360) < get(w, 352):
+        return fail(w, 7)
+    if get(w, 232) != 0 and get(w, 264) != 0:
+        if get(w, 248) + get(w, 176) - get(w, 256) > get(w, 240):
+            return fail(w, 5)
+    return 1
+
+def execute_sequences(w:mutbuf) -> u64:
+    index = 0
+    used = 0
+    generated = 0
+    while index < get(w, 168):
+        literal = get32(w, SEQUENCES + index * 16)
+        match = get32(w, SEQUENCES + index * 16 + 4)
+        offset = get32(w, SEQUENCES + index * 16 + 8)
+        if literal > get(w, 176) - used or literal > get(w, 104) - generated:
+            return fail(w, 7)
+        copy_range(w, w, BLOCK + generated, LITERALS + used, literal)
+        used = used + literal
+        generated = generated + literal
+        offset = offset_history(w, offset, literal, 304)
+        if offset == 0 or offset > get(w, 32) + generated:
+            return fail(w, 7)
+        if match > get(w, 104) - generated:
+            return fail(w, 7)
+        match_copy(w, generated, offset, match)
+        generated = generated + match
+        index = index + 1
+    remaining = get(w, 176) - used
+    if remaining > get(w, 104) - generated:
+        return fail(w, 7)
+    copy_range(w, w, BLOCK + generated, LITERALS + used, remaining)
+    put(w, 112, generated + remaining)
+    return 1
+
+def match_copy(w:mutbuf, generated:u64, offset:u64, amount:u64) -> u64:
+    first = minimum(offset, amount)
+    source = get(w, 32) + generated - offset
+    copied = 0
+    if source < get(w, 32):
+        take = minimum(first, get(w, 32) - source)
+        at = (get(w, 120) + source) % get(w, 128)
+        contiguous = minimum(take, get(w, 128) - at)
+        copy_range(w, w, BLOCK + generated, HISTORY + at, contiguous)
+        copy_range(w, w, BLOCK + generated + contiguous, HISTORY, take - contiguous)
+        copied = take
+        source = source + take
+    if copied < first:
+        copy_range(w, w, BLOCK + generated + copied, BLOCK + source - get(w, 32), first - copied)
+    copied = first
+    while copied < amount:
+        take = minimum(copied, amount - copied)
+        copy_range(w, w, BLOCK + generated + copied, BLOCK + generated, take)
+        copied = copied + take
+    return 0
+
+def lookup_literal_length(w:mutbuf, code:u64) -> u64:
+    value = code
+    width = 0
+    if code >= 16 and code <= 19:
+        value = 16 + (code - 16) * 2
+        width = 1
+    elif code >= 20 and code <= 21:
+        value = 24 + (code - 20) * 4
+        width = 2
+    elif code >= 22 and code <= 23:
+        value = 32 + (code - 22) * 8
+        width = 3
+    elif code == 24:
+        value = 48
+        width = 4
+    elif code >= 25:
+        width = code - 19
+        value = 1 << width
+    put(w, 440, value)
+    put(w, 448, width)
+    return 0
+
+def lookup_match_length(w:mutbuf, code:u64) -> u64:
+    value = code + 3
+    width = 0
+    if code >= 32 and code <= 35:
+        value = 35 + (code - 32) * 2
+        width = 1
+    elif code >= 36 and code <= 37:
+        value = 43 + (code - 36) * 4
+        width = 2
+    elif code >= 38 and code <= 39:
+        value = 51 + (code - 38) * 8
+        width = 3
+    elif code >= 40 and code <= 41:
+        value = 67 + (code - 40) * 16
+        width = 4
+    elif code == 42:
+        value = 99
+        width = 5
+    elif code >= 43:
+        width = code - 36
+        value = (1 << width) + 3
+    put(w, 456, value)
+    put(w, 464, width)
+    return 0

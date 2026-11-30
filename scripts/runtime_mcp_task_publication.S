@@ -8,8 +8,21 @@
 .equ PP_MASK,31
 .equ PP_OWNED,7
 
-/* Return0=settled,1=extract WAIT,2=publisher await; reject mixed ownership. */
+/* Waiting owner: 0 settled, 1 extract, 2 publisher, 3 read, 4 health, 5 generic SSH. */
 pump_waiting_kind:
+    mov rcx,[rbp+PN_SSH_ACTIVE]
+    cmp rcx,1
+    ja public_span_fail
+    test rcx,rcx
+    jz pssh_kind_existing
+    mov rax,[rbp+PN_X_ACTIVE]
+    or rax,[rbp+PN_P_ACTIVE]
+    or rax,[rbp+PN_R_ACTIVE]
+    or rax,[rbp+PN_H_ACTIVE]
+    jnz public_span_fail
+    mov eax,5
+    ret
+pssh_kind_existing:
     push r8
     mov rax,[rbp+PN_X_ACTIVE]
     cmp rax,1

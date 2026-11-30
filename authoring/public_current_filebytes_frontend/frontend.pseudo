@@ -1,0 +1,34 @@
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    code=selection_code(retained_current_file_prepare(s,o,w,phase))
+    kind=get(w,112)
+    selected=choose(kind==14,1,0)+choose(kind==15,1,0)
+    ready=selected*choose(code==CALL,1,0)*choose(get(w,8)==6,1,0)*choose(get(w,48)==17,1,0)
+    if ready!=0:
+        put(w,48,23)
+        put(w,272,23)
+    return code
+
+def after_tool(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    selected=choose(get(w,48)==23,1,0)
+    kind=get(w,112)
+    file_kind=choose(kind==14,1,0)+choose(kind==15,1,0)
+    if selected*choose(code==CANCELLED,1,0)!=0:
+        valid=file_kind*choose(size==0,1,0)*choose(get(w,8)==6,1,0)
+        if valid==0:
+            return INVALID
+        put(w,152,0)
+        return finish(o,w,0,0,0,0)
+    if selected*choose(code==32,1,0)*choose(size==32,1,0)!=0:
+        at=region(w,1)
+        if get(w,at)==FILE_SELECTION:
+            valid=file_kind*choose(get(w,8)==6,1,0)*choose(get(w,at+8)<=2,1,0)*choose(get(w,at+16)==0,1,0)*choose(get(w,at+24)==0,1,0)
+            if valid==0:
+                return INVALID
+            put(w,8,106)
+            if kind==14:
+                return prepare_file_info(s,o,w)
+            return prepare_binary_read(s,o,w)
+    return retained_current_file_after_tool(s,o,w,code,size)
+
+def selection_code(code:u64) -> u64:
+    return code

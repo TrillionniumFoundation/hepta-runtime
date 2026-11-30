@@ -1,0 +1,273 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Read-only admission over the actual owned, sorted REA Value arena.
+# The original Rust evidence function remains the independent oracle.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 128 or length(o) < 128:
+        return 4294967294
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    if context(i, w) == 0:
+        put(o, 16, 254)
+        return 128
+    put(w, 96, 0)
+    root = resolve(i, w, get(w, 16))
+    put(o, 24, root)
+    put(o, 88, get(w, 24))
+    failure = field(i, w, root, 1)
+    if failure != 0:
+        put(o, 104, failure)
+        return done(o, w, 1)
+    if kind(i, w, root) != 6:
+        return done(o, w, 2)
+    report = field(i, w, root, 2)
+    if report == 0:
+        return done(o, w, 3)
+    put(o, 32, report)
+    tables = field(i, w, report, 3)
+    if kind(i, w, tables) != 5:
+        return done(o, w, 4)
+    put(o, 40, tables)
+    entries = field(i, w, report, 4)
+    if kind(i, w, entries) != 5:
+        return done(o, w, 5)
+    put(o, 48, entries)
+    if identities(i, w, report) == 0:
+        return done(o, w, 6)
+    put(o, 80, array_size(i, w, entries))
+    if get(o, 80) > get(w, 48):
+        return done(o, w, 6)
+    if integer(i, w, field(i, w, field(i, w, report, 9), 10)) > get(w, 48):
+        return done(o, w, 6)
+    if locations(i, w, tables, 0) == 0 or locations(i, w, entries, 1) == 0:
+        return done(o, w, 6)
+    put(o, 72, array_size(i, w, tables))
+    put(o, 56, field(i, w, report, 15))
+    put(o, 64, architecture(integer(i, w, field(i, w, report, 14))))
+    return done(o, w, 0)
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def context(i:readbuf, w:mutbuf) -> u64:
+    if get(w, 0) != REQUEST or get(w, 8) != 1 or length(i) < 77824:
+        return 0
+    if load(i, 0) != STATE or load(i, 40) != 4 or load(i, 416) != 0:
+        return 0
+    if get(w, 16) != load(i, 336) or get(w, 24) != load(i, 312):
+        return 0
+    if get(w, 24) < 77920 or get(w, 24) > length(i):
+        return 0
+    if get(w, 40) < 64 or get(w, 40) > 536870912 or get(w, 48) < 1 or get(w, 48) > 256:
+        return 0
+    if get(w, 56) > length(w) or get(w, 64) > length(w) - get(w, 56):
+        return 0
+    if get(w, 72) > length(w) or get(w, 80) > length(w) - get(w, 72):
+        return 0
+    if get(w, 56) < 128 or get(w, 72) < 128 or get(w, 88) != 0:
+        return 0
+    return 1
+
+def done(o:mutbuf, w:mutbuf, status:u64) -> u32:
+    if get(w, 96) != 0:
+        status = 255
+    put(o, 16, status)
+    return 128
+
+def bad(w:mutbuf) -> u64:
+    put(w, 96, 1)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if node < 77824 or node > get(w, 24) or get(w, 24) - node < 96 or (node & 7) != 0:
+        return bad(w)
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    count = 0
+    limit = (get(w, 24) >> 6)
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= limit:
+            return bad(w)
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        count = count + 1
+    return 0
+
+def kind(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0:
+        return 18446744073709551615
+    return load(i, node)
+
+def span(i:readbuf, w:mutbuf, at:u64, size:u64) -> u64:
+    if at > get(w, 24) or size > get(w, 24) - at:
+        return bad(w)
+    return 1
+
+def word(i:readbuf, at:u64, size:u64) -> u64:
+    value = 0
+    shift = 0
+    while size != 0:
+        value = value | (byte(i, at) << shift)
+        shift = shift + 8
+        at = at + 1
+        size = size - 1
+    return value
+
+def key(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    at = load(i, node + 40)
+    size = load(i, node + 48)
+    if span(i, w, at, size) == 0:
+        return 0
+    if name == 1 and size == 7:
+        return choose(word(i, at, 7) == KEY_FAILURE, 1, 0)
+    if name == 2 and size == 6:
+        return choose(word(i, at, 6) == KEY_REPORT, 1, 0)
+    if name == 3 and size == 6:
+        return choose(word(i, at, 6) == KEY_TABLES, 1, 0)
+    if name == 4 and size == 7:
+        return choose(word(i, at, 7) == KEY_ENTRIES, 1, 0)
+    if name == 5 and size == 8:
+        return choose(word(i, at, 8) == KEY_ARTIFACT, 1, 0)
+    if name == 6 and size == 4:
+        return choose(word(i, at, 4) == KEY_PATH, 1, 0)
+    if name == 7 and size == 6:
+        return choose(word(i, at, 6) == KEY_SHA256, 1, 0)
+    if name == 8 and size == 5:
+        return choose(word(i, at, 5) == KEY_BYTES, 1, 0)
+    if name == 9 and size == 8:
+        return choose(word(i, at, 8) == KEY_COVERAGE, 1, 0)
+    if name == 10 and size == 16:
+        return choose(word(i, at, 8) == KEY_EXAMINED_0 and word(i, at + 8, 8) == KEY_EXAMINED_1, 1, 0)
+    if name == 11 and size == 8:
+        return choose(word(i, at, 8) == KEY_LOCATION, 1, 0)
+    if name == 12 and size == 10:
+        return choose(word(i, at, 8) == KEY_DESCRIPTOR_0 and word(i, at + 8, 2) == KEY_DESCRIPTOR_1, 1, 0)
+    if name == 13 and size == 6:
+        return choose(word(i, at, 6) == KEY_OFFSET, 1, 0)
+    if name == 14 and size == 7:
+        return choose(word(i, at, 7) == KEY_MACHINE, 1, 0)
+    if name == 15 and size == 11:
+        return choose(word(i, at, 8) == KEY_LIMITATIONS_0 and word(i, at + 8, 3) == KEY_LIMITATIONS_1, 1, 0)
+    return 0
+
+def field(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 6:
+        return 0
+    node = load(i, node + 24)
+    count = 0
+    found = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 24) >> 6):
+            return bad(w)
+        if key(i, w, node, name) != 0:
+            found = resolve(i, w, node)
+        node = load(i, node + 16)
+        count = count + 1
+    return found
+
+def integer(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 3:
+        return 18446744073709551615
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0 or size == 0 or size > 20:
+        return 18446744073709551615
+    value = 0
+    count = 0
+    while count < size:
+        digit = byte(i, at + count)
+        if digit < 48 or digit > 57:
+            return 18446744073709551615
+        digit = digit - 48
+        if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5):
+            return 18446744073709551615
+        value = value * 10 + digit
+        count = count + 1
+    return value
+
+def string_equal(i:readbuf, w:mutbuf, node:u64, source:u64, amount:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 4 or load(i, node + 64) != amount:
+        return 0
+    at = load(i, node + 56)
+    if span(i, w, at, amount) == 0:
+        return 0
+    count = 0
+    while count < amount:
+        if byte(i, at + count) != byte(w, source + count):
+            return 0
+        count = count + 1
+    return 1
+
+def identities(i:readbuf, w:mutbuf, report:u64) -> u64:
+    artifact = field(i, w, report, 5)
+    if string_equal(i, w, field(i, w, artifact, 6), get(w, 56), get(w, 64)) == 0:
+        return 0
+    if string_equal(i, w, field(i, w, artifact, 7), get(w, 72), get(w, 80)) == 0:
+        return 0
+    if integer(i, w, field(i, w, artifact, 8)) != get(w, 32) or get(w, 32) > get(w, 40):
+        return 0
+    return 1
+
+def array_size(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 5:
+        return 18446744073709551615
+    node = load(i, node + 24)
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 24) >> 6):
+            bad(w)
+            return 18446744073709551615
+        count = count + 1
+        node = load(i, node + 16)
+    return count
+
+def valid_location(i:readbuf, w:mutbuf, location:u64) -> u64:
+    offset = integer(i, w, field(i, w, location, 13))
+    amount = integer(i, w, field(i, w, location, 8))
+    size = get(w, 32)
+    if offset > size or amount > size - offset:
+        return 0
+    return 1
+
+def locations(i:readbuf, w:mutbuf, node:u64, descriptors:u64) -> u64:
+    node = load(i, node + 24)
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 24) >> 6):
+            return bad(w)
+        if valid_location(i, w, field(i, w, node, 11)) == 0:
+            return 0
+        if descriptors != 0 and valid_location(i, w, field(i, w, field(i, w, node, 12), 11)) == 0:
+            return 0
+        node = load(i, node + 16)
+        count = count + 1
+    return 1
+
+def architecture(machine:u64) -> u64:
+    if machine == 3 or machine == 62 or machine == 8 or machine == 20 or machine == 40 or machine == 164 or machine == 183 or machine == 243:
+        return machine
+    return 0

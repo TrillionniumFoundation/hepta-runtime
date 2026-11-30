@@ -1,0 +1,2959 @@
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) < ARENA or length(w) < CACHE + 16 or length(o) < 256:
+        return CAPACITY
+    if load(w, 0) != REQUEST or load(w, 16) == 0:
+        return INVALID
+    if load(i, 0) != ARENA_STATE or load(i, 40) != 4 or load(i, 416) != 0:
+        return INVALID
+    if load(w, 24) != load(i, 336) or load(w, 32) != load(i, 312) or load(w, 32) > length(i):
+        return INVALID
+    op = load(w, 8)
+    seq = load(w, 16)
+    if op == 1:
+        if seq != 1 or get(w, 0) != 0:
+            return INVALID
+        fill_range(w, 128, 384, 0)
+        set(w, 0, STATE)
+        set(w, 8, seq)
+        set(w, 16, load(w, 24))
+        set(w, 24, load(w, 32))
+        set(w, 32, length(i))
+        literals(w)
+        return result(o, w)
+    if get(w, 0) != STATE or seq != get(w, 8) + 1 or get(w, 16) != load(w, 24) or get(w, 24) != load(w, 32) or get(w, 32) != length(i):
+        return INVALID
+    if op == 2:
+        if get(w, 40) != 0 or load(w, 48) > PATH_CAP or load(w, 80) == 0:
+            return INVALID
+        set(w, 8, seq)
+        set(w, 72, load(w, 40))
+        set(w, 80, load(w, 48))
+        set(w, 88, load(w, 56))
+        set(w, 96, load(w, 80))
+        set(w, 104, 0)
+        set(w, 112, 0)
+        copy_range(w, w, SAVEDPATH, PATH, get(w, 80) * 8)
+        evaluate(i, w)
+        return result(o, w)
+    if op == 3:
+        if get(w, 40) == 0 or load(w, 40) != get(w, 72) or load(w, 48) != get(w, 80) or load(w, 56) != get(w, 88) or load(w, 80) != get(w, 96):
+            return INVALID
+        index = 0
+        while index < get(w, 80):
+            if load(w, PATH + index * 8) != load(w, SAVEDPATH + index * 8):
+                return INVALID
+            index = index + 1
+        if load(w, 72) != 128 or load(w, 1024) != NUMBER_REPLY or load(w, 1032) != 0:
+            return INVALID
+        if load(w, 1040) < 2 or load(w, 1040) > 3 or load(w, 1048) == 0 or load(w, 1048) > 32:
+            return INVALID
+        if load(w, 1064) != 0 or load(w, 1072) != 0 or load(w, 1080) != 0 or ((load(w, 1056) >> 52) & 2047) == 2047:
+            return INVALID
+        at = CACHE + get(w, 64) * 16
+        if at > length(w) or length(w) - at < 16:
+            fill_range(o, 0, 256, 0)
+            put(o, 0, RESPONSE)
+            put(o, 88, at + 16)
+            return CAPACITY
+        put(w, at, get(w, 40))
+        put(w, at + 8, load(w, 1056))
+        set(w, 64, get(w, 64) + 1)
+        set(w, 40, 0)
+        set(w, 8, seq)
+        evaluate(i, w)
+        return result(o, w)
+    return INVALID
+
+def get(w:mutbuf, at:u64) -> u64:
+    return load(w, 128 + at)
+
+def set(w:mutbuf, at:u64, value:u64) -> u64:
+    put(w, 128 + at, value)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    used = get(w, 24)
+    if node < ARENA or node > used or used - node < 96 or (node & 7) != 0:
+        return 0
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    remaining = get(w, 24) // 96
+    while remaining != 0:
+        if node_ok(i, w, node) == 0:
+            return 0
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        remaining = remaining - 1
+    return 0
+
+def equal(i:readbuf, w:mutbuf, at:u64, size:u64, literal:u64, amount:u64) -> u64:
+    if size != amount or at > get(w, 24) or size > get(w, 24) - at:
+        return 0
+    count = 0
+    while size - count >= 8:
+        if load(i, at + count) != load(w, literal + count):
+            return 0
+        count = count + 8
+    while count < size:
+        if byte(i, at + count) != byte(w, literal + count):
+            return 0
+        count = count + 1
+    return 1
+
+def member(i:readbuf, w:mutbuf, object:u64, literal:u64, amount:u64) -> u64:
+    node = resolve(i, w, object)
+    if node == 0 or load(i, node) != 6:
+        return 0
+    current = load(i, node + 24)
+    remaining = get(w, 24) // 96
+    while current != 0 and remaining != 0:
+        if node_ok(i, w, current) == 0:
+            return 0
+        if equal(i, w, load(i, current + 40), load(i, current + 48), literal, amount) != 0:
+            return current
+        current = load(i, current + 16)
+        remaining = remaining - 1
+    return 0
+
+def number(i:readbuf, w:mutbuf, node:u64) -> u64:
+    index = 0
+    while index < get(w, 64):
+        at = CACHE + index * 16
+        if load(w, at) == node:
+            return load(w, at + 8)
+        index = index + 1
+    if get(w, 40) == 0:
+        set(w, 40, node)
+        set(w, 48, load(i, node + 56))
+        set(w, 56, load(i, node + 64))
+    return 0
+
+def integer(bits:u64) -> u64:
+    absolute = bits & 9223372036854775807
+    if absolute == 0:
+        return 1
+    exponent = absolute >> 52
+    if exponent < 1023:
+        return 0
+    if exponent >= 1075:
+        return 1
+    mask = (1 << (1075 - exponent)) - 1
+    return choose((absolute & mask) == 0, 1, 0)
+
+def compare_float(left:u64, right:u64) -> u64:
+    if (left & 9223372036854775807) == 0:
+        left = 0
+    if (right & 9223372036854775807) == 0:
+        right = 0
+    if (left >> 63) != 0:
+        left = left ^ 18446744073709551615
+    else:
+        left = left | 9223372036854775808
+    if (right >> 63) != 0:
+        right = right ^ 18446744073709551615
+    else:
+        right = right | 9223372036854775808
+    if left < right:
+        return 1
+    if left > right:
+        return 2
+    return 0
+
+def failure(w:mutbuf, diagnostic:u64) -> u64:
+    set(w, 104, diagnostic)
+    set(w, 112, 0)
+    return 0
+
+def add_candidate(w:mutbuf, at:u64, count:u64, schema:u64) -> u64:
+    index = 0
+    while index < count:
+        if load(w, at + index * 8) == schema:
+            return count
+        index = index + 1
+    if count >= SCHEMAS:
+        failure(w, 11)
+        return count
+    put(w, at + count * 8, schema)
+    return count + 1
+
+def actual_count(i:readbuf, w:mutbuf, node:u64) -> u64:
+    count = 0
+    current = load(i, node + 24)
+    while current != 0:
+        if node_ok(i, w, current) == 0 or count > get(w, 24) // 96:
+            return 18446744073709551615
+        current = load(i, current + 16)
+        count = count + 1
+    return count
+
+def parameters(i:readbuf, w:mutbuf, node:u64) -> u64:
+    path = member(i, w, node, PARAM_PATH_AT, PARAM_PATH_SIZE)
+    bytes = member(i, w, node, PARAM_BYTES_AT, PARAM_BYTES_SIZE)
+    entries = member(i, w, node, PARAM_ENTRIES_AT, PARAM_ENTRIES_SIZE)
+    if path == 0 or bytes == 0 or entries == 0:
+        return failure(w, 6)
+    if actual_count(i, w, node) != 3:
+        return failure(w, 7)
+    put(w, KEYS, path)
+    put(w, KEYS + 8, bytes)
+    put(w, KEYS + 16, entries)
+    set(w, 112, 3)
+    return 1
+
+def keys(i:readbuf, w:mutbuf, node:u64, count:u64) -> u64:
+    actual = actual_count(i, w, node)
+    candidate = 0
+    previous = 18446744073709551615
+    while candidate < count:
+        schema = load(w, CAND_B + candidate * 8)
+        names = order_count(w, schema)
+        found = 0
+        if names == 18446744073709551615:
+            if actual != 0:
+                return failure(w, 4)
+        else:
+            index = 0
+            while index < names:
+                value = ordered_member(i, w, schema, node, index)
+                if value != 0:
+                    put(w, TEMP + found * 8, value)
+                    found = found + 1
+                index = index + 1
+            if found != actual:
+                return failure(w, 7)
+        if previous == 18446744073709551615:
+            previous = found
+            index = 0
+            while index < found:
+                put(w, KEYS + index * 8, load(w, TEMP + index * 8))
+                index = index + 1
+        else:
+            if found != previous:
+                return failure(w, 5)
+            index = 0
+            while index < found:
+                if load(w, TEMP + index * 8) != load(w, KEYS + index * 8):
+                    return failure(w, 5)
+                index = index + 1
+        candidate = candidate + 1
+    if previous == 18446744073709551615:
+        return failure(w, 3)
+    set(w, 112, previous)
+    return 1
+
+def evaluate(i:readbuf, w:mutbuf) -> u64:
+    set(w, 104, 0)
+    set(w, 112, 0)
+    root = resolve(i, w, get(w, 16))
+    node = resolve(i, w, get(w, 72))
+    if root == 0 or node == 0 or load(i, node) != 6:
+        return failure(w, 10)
+    operation = member(i, w, root, OPERATION_AT, OPERATION_SIZE)
+    operation = resolve(i, w, operation)
+    if operation == 0 or load(i, operation) != 4:
+        return failure(w, 1)
+    if equal(i, w, load(i, operation + 56), load(i, operation + 64), ELF_OPERATION_AT, ELF_OPERATION_SIZE) == 0:
+        return failure(w, 1)
+    if get(w, 88) != 1:
+        return failure(w, 2)
+    if get(w, 80) == 1:
+        child = load(w, SAVEDPATH)
+        if node_ok(i, w, child) == 0:
+            return failure(w, 9)
+        if load(i, child + 8) == root and equal(i, w, load(i, child + 40), load(i, child + 48), PARAMETERS_AT, PARAMETERS_SIZE) != 0:
+            if resolve(i, w, child) != node:
+                return failure(w, 10)
+            return parameters(i, w, node)
+    put(w, CAND_A, ROOT_SCHEMA)
+    count = 1
+    position = 0
+    current = root
+    while position <= get(w, 80):
+        expanded = 0
+        index = 0
+        while index < count:
+            schema = load(w, CAND_A + index * 8)
+            choice = 0
+            amount = leaf_count(w, schema)
+            while choice < amount:
+                selected = leaf(w, schema, choice)
+                answer = shape(i, w, selected, current)
+                if get(w, 40) != 0:
+                    return 0
+                if answer != 0:
+                    expanded = add_candidate(w, CAND_B, expanded, selected)
+                    if get(w, 104) != 0:
+                        return 0
+                choice = choice + 1
+            index = index + 1
+        if position == get(w, 80):
+            if current != node:
+                return failure(w, 10)
+            return keys(i, w, node, expanded)
+        child = load(w, SAVEDPATH + position * 8)
+        if node_ok(i, w, child) == 0 or load(i, child + 8) != current:
+            return failure(w, 9)
+        kind = load(i, current)
+        if kind != 5 and kind != 6:
+            return failure(w, 9)
+        count = 0
+        index = 0
+        while index < expanded:
+            schema = load(w, CAND_B + index * 8)
+            next = child_schema(i, w, schema, current, child)
+            count = add_candidate(w, CAND_A, count, next)
+            if get(w, 104) != 0:
+                return 0
+            index = index + 1
+        current = resolve(i, w, child)
+        if current == 0:
+            return failure(w, 9)
+        position = position + 1
+    return failure(w, 11)
+
+def result(o:mutbuf, w:mutbuf) -> u32:
+    fill_range(o, 0, 256, 0)
+    put(o, 0, RESPONSE)
+    put(o, 16, get(w, 72))
+    put(o, 32, get(w, 16))
+    put(o, 40, get(w, 24))
+    put(o, 48, get(w, 96))
+    if get(w, 40) != 0:
+        put(o, 8, 18446744073709551615)
+        put(o, 24, get(w, 40))
+        put(o, 64, get(w, 48))
+        put(o, 72, get(w, 56))
+        put(o, 80, get(w, 8))
+        return PENDING
+    put(o, 8, get(w, 104))
+    count = get(w, 112)
+    put(o, 24, count)
+    index = 0
+    while index < count:
+        put(o, 64 + index * 8, load(w, KEYS + index * 8))
+        index = index + 1
+    return 64 + count * 8
+
+
+def shape_0(i:readbuf, w:mutbuf, node:u64) -> u64:
+    return 1
+
+
+def shape_1(i:readbuf, w:mutbuf, node:u64) -> u64:
+    return 0
+
+
+def shape_2(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    return 1
+
+
+def shape_3(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        kind = kind
+    return 1
+
+
+def shape_4(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 4) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65601, 2) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65607, 7) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_5(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 5) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65614, 6) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65562, 10) != 0:
+                answer = shape_3(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65620, 8) != 0:
+                answer = shape_4(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_6(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 0:
+        return 0
+    return 1
+
+
+def shape_7(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_5(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_8(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 65628, 16) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65644, 17) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65661, 20) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65681, 16) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65697, 17) == 0:
+        return 0
+    return 1
+
+
+def shape_9(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 65714, 8) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65722, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65729, 8) == 0:
+        return 0
+    return 1
+
+
+def shape_10(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 65737, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65741, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65748, 9) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65757, 15) == 0:
+        return 0
+    return 1
+
+
+def shape_11(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 11) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65772, 12) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65601, 2) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65784, 9) != 0:
+                answer = shape_10(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65793, 8) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_12(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_11(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_13(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    return 1
+
+
+def shape_14(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65801, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_15(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 15) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65801, 7) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_14(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_16(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65812, 13) == 0:
+        return 0
+    return 1
+
+
+def shape_17(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 17) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65825, 3) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_16(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65828, 5) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_18(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65833, 13) == 0:
+        return 0
+    return 1
+
+
+def shape_19(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 19) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_18(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65572, 4) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_20(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65846, 11) == 0:
+        return 0
+    return 1
+
+
+def shape_21(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 3:
+        return 0
+    if kind == 3:
+        bits = number(i, w, node)
+        if get(w, 40) != 0:
+            return 0
+        if integer(bits) == 0:
+            return 0
+        comparison = compare_float(bits, 0)
+        if comparison == 1:
+            return 0
+        comparison = compare_float(bits, 4845873199050653695)
+        if comparison == 2:
+            return 0
+    return 1
+
+
+def shape_22(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 22) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_20(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65857, 6) != 0:
+                answer = shape_21(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_23(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65863, 17) == 0:
+        return 0
+    return 1
+
+
+def shape_24(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 24) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65825, 3) != 0:
+                answer = shape_21(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_23(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65828, 5) != 0:
+                answer = shape_21(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_25(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_15(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_17(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_19(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_22(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_24(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_26(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    return 1
+
+
+def shape_27(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 3:
+        return 0
+    if kind == 3:
+        bits = number(i, w, node)
+        if get(w, 40) != 0:
+            return 0
+        if integer(bits) == 0:
+            return 0
+        comparison = compare_float(bits, 0)
+        if comparison == 1:
+            return 0
+        comparison = compare_float(bits, 4751297606873776128)
+        if comparison == 2:
+            return 0
+    return 1
+
+
+def shape_28(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 28) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65880, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65572, 4) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65885, 6) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_29(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 65891, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 65897, 3) == 0:
+        return 0
+    return 1
+
+
+def shape_30(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 65900, 8) == 0:
+        return 0
+    return 1
+
+
+def shape_31(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 31) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65908, 16) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65924, 15) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65939, 6) != 0:
+                answer = shape_30(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_32(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_2(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_33(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 33) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65880, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65857, 6) != 0:
+                answer = shape_27(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_34(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 34) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65880, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65945, 3) != 0:
+                answer = shape_32(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65948, 8) != 0:
+                answer = shape_33(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65885, 6) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_35(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 35) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65956, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65961, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65966, 2) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65968, 7) != 0:
+                answer = shape_32(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65975, 8) != 0:
+                answer = shape_27(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_36(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_35(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_37(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 37) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65983, 7) != 0:
+                answer = shape_36(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65990, 12) != 0:
+                answer = shape_32(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66002, 12) != 0:
+                answer = shape_32(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_38(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_37(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_39(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66014, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66021, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_40(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66028, 11) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66039, 9) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66048, 12) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66060, 16) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66076, 12) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66088, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_41(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 41) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66095, 10) != 0:
+                answer = shape_34(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66105, 6) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66111, 3) != 0:
+                answer = shape_38(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66114, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65948, 8) != 0:
+                answer = shape_33(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66119, 6) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66125, 5) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66130, 15) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66145, 11) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66156, 10) != 0:
+                answer = shape_39(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66166, 4) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66170, 9) != 0:
+                answer = shape_40(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_42(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    return 1
+
+
+def shape_43(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66179, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66184, 5) == 0:
+        return 0
+    return 1
+
+
+def shape_44(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 44) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66189, 9) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66114, 5) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65808, 4) != 0:
+                answer = shape_39(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65948, 8) != 0:
+                answer = shape_33(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_32(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_45(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    return 1
+
+
+def shape_46(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66198, 11) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66209, 10) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66219, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66225, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66088, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_47(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 47) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66229, 8) != 0:
+                answer = shape_28(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66237, 10) != 0:
+                answer = shape_29(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66247, 8) != 0:
+                answer = shape_31(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66255, 7) != 0:
+                answer = shape_42(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66262, 6) != 0:
+                answer = shape_43(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66268, 11) != 0:
+                answer = shape_13(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66279, 7) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66286, 6) != 0:
+                answer = shape_45(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66166, 4) != 0:
+                answer = shape_27(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66170, 9) != 0:
+                answer = shape_46(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_48(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 48) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65601, 2) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65607, 7) != 0:
+                answer = shape_32(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_49(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_0(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_50(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    if kind == 5:
+        current = load(i, node + 24)
+        count = 0
+        while current != 0 and count < 2:
+            current = load(i, current + 16)
+            count = count + 1
+        if count < 1:
+            return 0
+    return 1
+
+
+def shape_51(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 51) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66292, 11) != 0:
+                answer = shape_50(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65939, 6) != 0:
+                answer = shape_30(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_52(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66303, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_53(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_52(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_54(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    if kind == 5:
+        current = load(i, node + 24)
+        count = 0
+        while current != 0 and count < 2:
+            current = load(i, current + 16)
+            count = count + 1
+        if count < 1:
+            return 0
+        if count > 1:
+            return 0
+        current = load(i, node + 24)
+        if current != 0:
+            if shape_52(i, w, current) == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_55(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66310, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_56(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_55(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_57(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    if kind == 5:
+        current = load(i, node + 24)
+        count = 0
+        while current != 0 and count < 2:
+            current = load(i, current + 16)
+            count = count + 1
+        if count < 1:
+            return 0
+        if count > 1:
+            return 0
+        current = load(i, node + 24)
+        if current != 0:
+            if shape_55(i, w, current) == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_58(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_52(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_55(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_59(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 5:
+        return 0
+    if kind == 5:
+        current = load(i, node + 24)
+        count = 0
+        while current != 0 and count < 3:
+            current = load(i, current + 16)
+            count = count + 1
+        if count < 2:
+            return 0
+        if count > 2:
+            return 0
+        current = load(i, node + 24)
+        if current != 0:
+            if shape_52(i, w, current) == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+        if current != 0:
+            if shape_55(i, w, current) == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_60(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_54(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_57(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_59(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_61(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66317, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_62(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 62) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66292, 11) != 0:
+                answer = shape_50(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66268, 11) != 0:
+                answer = shape_50(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66324, 18) != 0:
+                answer = shape_60(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65939, 6) != 0:
+                answer = shape_61(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_63(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66088, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_64(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 64) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66292, 11) != 0:
+                answer = shape_50(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66324, 18) != 0:
+                answer = shape_60(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66342, 6) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65939, 6) != 0:
+                answer = shape_63(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_65(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_51(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_62(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_64(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_66(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_65(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_67(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66348, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66351, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66357, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66360, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66365, 8) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66373, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66377, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66382, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66389, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_68(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_67(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_69(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 69) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65885, 6) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_70(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66396, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66402, 17) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66419, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66425, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66428, 2) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66430, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66436, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66443, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66446, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66449, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66452, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66456, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66460, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66463, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66466, 8) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66474, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66478, 9) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66487, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66490, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66493, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66498, 10) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66508, 10) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66518, 9) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66527, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66088, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66531, 16) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66547, 17) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66564, 12) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66576, 11) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66587, 8) == 0:
+        return 0
+    return 1
+
+
+def shape_71(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 71) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65772, 12) != 0:
+                answer = shape_68(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65614, 6) != 0:
+                answer = shape_69(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66262, 6) != 0:
+                answer = shape_70(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66595, 10) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_72(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4:
+        return 0
+    if equal(i, w, load(i, node + 56), load(i, node + 64), 66605, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66348, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66351, 6) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66357, 3) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66360, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66365, 8) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66373, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66377, 5) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66382, 7) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66609, 4) == 0 and equal(i, w, load(i, node + 56), load(i, node + 64), 66389, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_73(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_72(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_74(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66613, 10) == 0:
+        return 0
+    return 1
+
+
+def shape_75(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 75) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65772, 12) != 0:
+                answer = shape_73(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65614, 6) != 0:
+                answer = shape_69(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66262, 6) != 0:
+                answer = shape_74(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66595, 10) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_76(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66382, 7) == 0:
+        return 0
+    return 1
+
+
+def shape_77(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 4:
+        return 0
+    if kind != 4 or equal(i, w, load(i, node + 56), load(i, node + 64), 66623, 12) == 0:
+        return 0
+    return 1
+
+
+def shape_78(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 78) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 65772, 12) != 0:
+                answer = shape_76(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65614, 6) != 0:
+                answer = shape_69(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66262, 6) != 0:
+                answer = shape_77(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66595, 10) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65603, 4) != 0:
+                answer = shape_2(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def shape_79(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_71(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_75(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_78(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_80(i:readbuf, w:mutbuf, node:u64) -> u64:
+    matched = 0
+    answer = shape_79(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    answer = shape_6(i, w, node)
+    if get(w, 40) != 0:
+        return 0
+    if answer != 0:
+        matched = 1
+    return matched
+
+
+def shape_81(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    kind = resolved_kind(i, node)
+    if kind != 6:
+        return 0
+    if kind == 6:
+        if required(i, w, node, 81) == 0:
+            return 0
+        current = load(i, node + 24)
+        while current != 0:
+            answer = 0
+            if equal(i, w, load(i, current + 40), load(i, current + 48), 66635, 16) != 0:
+                answer = shape_7(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66651, 9) != 0:
+                answer = shape_8(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66660, 17) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66677, 10) != 0:
+                answer = shape_9(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66687, 11) != 0:
+                answer = shape_12(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66698, 11) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66709, 14) != 0:
+                answer = shape_13(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66268, 11) != 0:
+                answer = shape_13(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66723, 9) != 0:
+                answer = shape_26(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66732, 17) != 0:
+                answer = shape_47(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65536, 9) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65562, 10) != 0:
+                answer = shape_3(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66749, 14) != 0:
+                answer = shape_2(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 65620, 8) != 0:
+                answer = shape_48(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66763, 10) != 0:
+                answer = shape_49(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66773, 21) != 0:
+                answer = shape_66(i, w, current)
+            elif equal(i, w, load(i, current + 40), load(i, current + 48), 66794, 7) != 0:
+                answer = shape_80(i, w, current)
+            else:
+                answer = shape_1(i, w, current)
+            if answer == 0 or get(w, 40) != 0:
+                return 0
+            current = load(i, current + 16)
+    return 1
+
+
+def resolved_kind(i:readbuf, node:u64) -> u64:
+    if node == 0:
+        return 18446744073709551615
+    return load(i, node)
+
+
+def shape(i:readbuf, w:mutbuf, schema:u64, node:u64) -> u64:
+    if schema == 0:
+        return shape_0(i, w, node)
+    if schema == 1:
+        return shape_1(i, w, node)
+    if schema == 2:
+        return shape_2(i, w, node)
+    if schema == 3:
+        return shape_3(i, w, node)
+    if schema == 4:
+        return shape_4(i, w, node)
+    if schema == 5:
+        return shape_5(i, w, node)
+    if schema == 6:
+        return shape_6(i, w, node)
+    if schema == 7:
+        return shape_7(i, w, node)
+    if schema == 8:
+        return shape_8(i, w, node)
+    if schema == 9:
+        return shape_9(i, w, node)
+    if schema == 10:
+        return shape_10(i, w, node)
+    if schema == 11:
+        return shape_11(i, w, node)
+    if schema == 12:
+        return shape_12(i, w, node)
+    if schema == 13:
+        return shape_13(i, w, node)
+    if schema == 14:
+        return shape_14(i, w, node)
+    if schema == 15:
+        return shape_15(i, w, node)
+    if schema == 16:
+        return shape_16(i, w, node)
+    if schema == 17:
+        return shape_17(i, w, node)
+    if schema == 18:
+        return shape_18(i, w, node)
+    if schema == 19:
+        return shape_19(i, w, node)
+    if schema == 20:
+        return shape_20(i, w, node)
+    if schema == 21:
+        return shape_21(i, w, node)
+    if schema == 22:
+        return shape_22(i, w, node)
+    if schema == 23:
+        return shape_23(i, w, node)
+    if schema == 24:
+        return shape_24(i, w, node)
+    if schema == 25:
+        return shape_25(i, w, node)
+    if schema == 26:
+        return shape_26(i, w, node)
+    if schema == 27:
+        return shape_27(i, w, node)
+    if schema == 28:
+        return shape_28(i, w, node)
+    if schema == 29:
+        return shape_29(i, w, node)
+    if schema == 30:
+        return shape_30(i, w, node)
+    if schema == 31:
+        return shape_31(i, w, node)
+    if schema == 32:
+        return shape_32(i, w, node)
+    if schema == 33:
+        return shape_33(i, w, node)
+    if schema == 34:
+        return shape_34(i, w, node)
+    if schema == 35:
+        return shape_35(i, w, node)
+    if schema == 36:
+        return shape_36(i, w, node)
+    if schema == 37:
+        return shape_37(i, w, node)
+    if schema == 38:
+        return shape_38(i, w, node)
+    if schema == 39:
+        return shape_39(i, w, node)
+    if schema == 40:
+        return shape_40(i, w, node)
+    if schema == 41:
+        return shape_41(i, w, node)
+    if schema == 42:
+        return shape_42(i, w, node)
+    if schema == 43:
+        return shape_43(i, w, node)
+    if schema == 44:
+        return shape_44(i, w, node)
+    if schema == 45:
+        return shape_45(i, w, node)
+    if schema == 46:
+        return shape_46(i, w, node)
+    if schema == 47:
+        return shape_47(i, w, node)
+    if schema == 48:
+        return shape_48(i, w, node)
+    if schema == 49:
+        return shape_49(i, w, node)
+    if schema == 50:
+        return shape_50(i, w, node)
+    if schema == 51:
+        return shape_51(i, w, node)
+    if schema == 52:
+        return shape_52(i, w, node)
+    if schema == 53:
+        return shape_53(i, w, node)
+    if schema == 54:
+        return shape_54(i, w, node)
+    if schema == 55:
+        return shape_55(i, w, node)
+    if schema == 56:
+        return shape_56(i, w, node)
+    if schema == 57:
+        return shape_57(i, w, node)
+    if schema == 58:
+        return shape_58(i, w, node)
+    if schema == 59:
+        return shape_59(i, w, node)
+    if schema == 60:
+        return shape_60(i, w, node)
+    if schema == 61:
+        return shape_61(i, w, node)
+    if schema == 62:
+        return shape_62(i, w, node)
+    if schema == 63:
+        return shape_63(i, w, node)
+    if schema == 64:
+        return shape_64(i, w, node)
+    if schema == 65:
+        return shape_65(i, w, node)
+    if schema == 66:
+        return shape_66(i, w, node)
+    if schema == 67:
+        return shape_67(i, w, node)
+    if schema == 68:
+        return shape_68(i, w, node)
+    if schema == 69:
+        return shape_69(i, w, node)
+    if schema == 70:
+        return shape_70(i, w, node)
+    if schema == 71:
+        return shape_71(i, w, node)
+    if schema == 72:
+        return shape_72(i, w, node)
+    if schema == 73:
+        return shape_73(i, w, node)
+    if schema == 74:
+        return shape_74(i, w, node)
+    if schema == 75:
+        return shape_75(i, w, node)
+    if schema == 76:
+        return shape_76(i, w, node)
+    if schema == 77:
+        return shape_77(i, w, node)
+    if schema == 78:
+        return shape_78(i, w, node)
+    if schema == 79:
+        return shape_79(i, w, node)
+    if schema == 80:
+        return shape_80(i, w, node)
+    if schema == 81:
+        return shape_81(i, w, node)
+    return 0
+
+
+def table32(w:mutbuf, at:u64) -> u64:
+    return load(w, at) & 4294967295
+
+def leaf_count(w:mutbuf, schema:u64) -> u64:
+    return table32(w, 32768 + schema * 40 + 4)
+
+def leaf(w:mutbuf, schema:u64, index:u64) -> u64:
+    return byte(w, table32(w, 32768 + schema * 40) + index)
+
+def required(i:readbuf, w:mutbuf, node:u64, schema:u64) -> u64:
+    record = 32768 + schema * 40
+    properties = table32(w, record + 8)
+    count = table32(w, record + 12)
+    mask = table32(w, record + 32)
+    index = 0
+    while index < count:
+        if ((mask >> index) & 1) != 0:
+            at = properties + index * 9
+            if member(i, w, node, table32(w, at), table32(w, at + 4)) == 0:
+                return 0
+        index = index + 1
+    return 1
+
+def child_schema(i:readbuf, w:mutbuf, schema:u64, container:u64, child:u64) -> u64:
+    record = 32768 + schema * 40
+    if load(i, container) == 5:
+        prefix = table32(w, record + 24)
+        count = table32(w, prefix)
+        current = load(i, container + 24)
+        index = 0
+        while index < count:
+            if current == child:
+                return byte(w, prefix + 4 + index)
+            if current != 0:
+                current = load(i, current + 16)
+            index = index + 1
+        return table32(w, record + 20)
+    if load(i, container) == 6:
+        properties = table32(w, record + 8)
+        count = table32(w, record + 12)
+        index = 0
+        while index < count:
+            at = properties + index * 9
+            if equal(i, w, load(i, child + 40), load(i, child + 48), table32(w, at), table32(w, at + 4)) != 0:
+                return byte(w, at + 8)
+            index = index + 1
+    return table32(w, record + 16)
+
+def order_count(w:mutbuf, schema:u64) -> u64:
+    at = table32(w, 32768 + schema * 40 + 28)
+    if at == 0:
+        return 18446744073709551615
+    return table32(w, at)
+
+def ordered_member(i:readbuf, w:mutbuf, schema:u64, node:u64, index:u64) -> u64:
+    at = table32(w, 32768 + schema * 40 + 28)
+    at = at + 4 + index * 8
+    return member(i, w, node, table32(w, at), table32(w, at + 4))
+
+
+def table_0(w:mutbuf) -> u64:
+    put(w, 32768, 4295003344)
+    put(w, 32776, 36049)
+    put(w, 32784, 0)
+    put(w, 32792, 36049)
+    put(w, 32800, 0)
+    put(w, 32808, 4295003349)
+    put(w, 32816, 36054)
+    put(w, 32824, 0)
+    put(w, 32832, 36054)
+    put(w, 32840, 0)
+    put(w, 32848, 4295003354)
+    put(w, 32856, 36059)
+    put(w, 32864, 0)
+    put(w, 32872, 36059)
+    put(w, 32880, 0)
+    put(w, 32888, 4295003359)
+    put(w, 32896, 36064)
+    put(w, 32904, 0)
+    put(w, 32912, 36064)
+    put(w, 32920, 0)
+    put(w, 32928, 4295003364)
+    put(w, 32936, 12884937957)
+    put(w, 32944, 1)
+    put(w, 32952, 155048319421696)
+    put(w, 32960, 7)
+    put(w, 32968, 4295003424)
+    put(w, 32976, 12884938017)
+    put(w, 32984, 1)
+    put(w, 32992, 155306017459516)
+    put(w, 33000, 7)
+    put(w, 33008, 4295003484)
+    put(w, 33016, 36189)
+    put(w, 33024, 0)
+    put(w, 33032, 36189)
+    put(w, 33040, 0)
+    put(w, 33048, 8589970785)
+    put(w, 33056, 36195)
+    put(w, 33064, 0)
+    put(w, 33072, 36195)
+    put(w, 33080, 0)
+    put(w, 33088, 4295003495)
+    put(w, 33096, 36200)
+    put(w, 33104, 0)
+    put(w, 33112, 36200)
+    put(w, 33120, 0)
+    put(w, 33128, 4295003500)
+    put(w, 33136, 36205)
+    put(w, 33144, 0)
+    put(w, 33152, 36205)
+    put(w, 33160, 0)
+    put(w, 33168, 4295003505)
+    put(w, 33176, 36210)
+    put(w, 33184, 0)
+    put(w, 33192, 36210)
+    put(w, 33200, 0)
+    put(w, 33208, 4295003510)
+    put(w, 33216, 17179905399)
+    put(w, 33224, 1)
+    put(w, 33232, 155714039352731)
+    put(w, 33240, 15)
+    put(w, 33248, 8589970883)
+    put(w, 33256, 36293)
+    put(w, 33264, 0)
+    put(w, 33272, 36293)
+    put(w, 33280, 0)
+    put(w, 33288, 4295003593)
+    put(w, 33296, 36298)
+    put(w, 33304, 8589934592)
+    put(w, 33312, 36298)
+    put(w, 33320, 0)
+    put(w, 33328, 4295003598)
+    put(w, 33336, 36303)
+    put(w, 33344, 0)
+    put(w, 33352, 36303)
+    put(w, 33360, 0)
+    put(w, 33368, 4295003603)
+    put(w, 33376, 8589970900)
+    put(w, 33384, 1)
+    put(w, 33392, 156036161900006)
+    put(w, 33400, 3)
+    put(w, 33408, 4295003646)
+    put(w, 33416, 36351)
+    put(w, 33424, 0)
+    put(w, 33432, 36351)
+    put(w, 33440, 0)
+    put(w, 33448, 4295003651)
+    put(w, 33456, 12884938244)
+    put(w, 33464, 1)
+    put(w, 33472, 156280975035935)
+    put(w, 33480, 7)
+    put(w, 33488, 4295003711)
+    put(w, 33496, 36416)
+    put(w, 33504, 0)
+    put(w, 33512, 36416)
+    put(w, 33520, 0)
+    put(w, 33528, 4295003716)
+    put(w, 33536, 8589971013)
+    put(w, 33544, 1)
+    put(w, 33552, 156521493204567)
+    put(w, 33560, 3)
+    put(w, 33568, 4295003759)
+    put(w, 33576, 36464)
+    put(w, 33584, 0)
+    put(w, 33592, 36464)
+    put(w, 33600, 0)
+    put(w, 33608, 4295003764)
+    put(w, 33616, 36469)
+    put(w, 33624, 0)
+    put(w, 33632, 36469)
+    put(w, 33640, 0)
+    put(w, 33648, 4295003769)
+    put(w, 33656, 8589971066)
+    put(w, 33664, 1)
+    put(w, 33672, 156749126471308)
+    put(w, 33680, 3)
+    put(w, 33688, 4295003812)
+    put(w, 33696, 36517)
+    put(w, 33704, 0)
+    put(w, 33712, 36517)
+    put(w, 33720, 0)
+    put(w, 33728, 4295003817)
+    put(w, 33736, 12884938410)
+    put(w, 33744, 1)
+    put(w, 33752, 156993939607237)
+    put(w, 33760, 7)
+    put(w, 33768, 21474873061)
+    put(w, 33776, 36586)
+    put(w, 33784, 0)
+    return 0
+
+
+def table_1(w:mutbuf) -> u64:
+    put(w, 33792, 36586)
+    put(w, 33800, 0)
+    put(w, 33808, 4295003886)
+    put(w, 33816, 36591)
+    put(w, 33824, 107374182400)
+    put(w, 33832, 36591)
+    put(w, 33840, 0)
+    put(w, 33848, 4295003891)
+    put(w, 33856, 36596)
+    put(w, 33864, 0)
+    put(w, 33872, 36596)
+    put(w, 33880, 0)
+    put(w, 33888, 4295003896)
+    put(w, 33896, 12884938489)
+    put(w, 33904, 1)
+    put(w, 33912, 157333242023700)
+    put(w, 33920, 7)
+    put(w, 33928, 4295003956)
+    put(w, 33936, 36661)
+    put(w, 33944, 0)
+    put(w, 33952, 36661)
+    put(w, 33960, 0)
+    put(w, 33968, 4295003961)
+    put(w, 33976, 36666)
+    put(w, 33984, 0)
+    put(w, 33992, 36666)
+    put(w, 34000, 0)
+    put(w, 34008, 4295003966)
+    put(w, 34016, 12884938559)
+    put(w, 34024, 1)
+    put(w, 34032, 157633889734490)
+    put(w, 34040, 7)
+    put(w, 34048, 8589971322)
+    put(w, 34056, 36732)
+    put(w, 34064, 0)
+    put(w, 34072, 36732)
+    put(w, 34080, 0)
+    put(w, 34088, 4295004032)
+    put(w, 34096, 8589971329)
+    put(w, 34104, 1)
+    put(w, 34112, 157878702870419)
+    put(w, 34120, 3)
+    put(w, 34128, 4295004075)
+    put(w, 34136, 17179905964)
+    put(w, 34144, 1)
+    put(w, 34152, 158140695875536)
+    put(w, 34160, 15)
+    put(w, 34168, 4295004152)
+    put(w, 34176, 21474873337)
+    put(w, 34184, 1)
+    put(w, 34192, 158510063063078)
+    put(w, 34200, 31)
+    put(w, 34208, 8589971542)
+    put(w, 34216, 36952)
+    put(w, 34224, 0)
+    put(w, 34232, 36952)
+    put(w, 34240, 0)
+    put(w, 34248, 4295004252)
+    put(w, 34256, 12884938845)
+    put(w, 34264, 1)
+    put(w, 34272, 158862250381432)
+    put(w, 34280, 7)
+    put(w, 34288, 8589971608)
+    put(w, 34296, 37018)
+    put(w, 34304, 0)
+    put(w, 34312, 37018)
+    put(w, 34320, 0)
+    put(w, 34328, 4295004318)
+    put(w, 34336, 37023)
+    put(w, 34344, 0)
+    put(w, 34352, 37023)
+    put(w, 34360, 0)
+    put(w, 34368, 4295004323)
+    put(w, 34376, 37028)
+    put(w, 34384, 0)
+    put(w, 34392, 37028)
+    put(w, 34400, 0)
+    put(w, 34408, 4295004328)
+    put(w, 34416, 51539644585)
+    put(w, 34424, 1)
+    put(w, 34432, 159536560247061)
+    put(w, 34440, 4095)
+    put(w, 34448, 4295004541)
+    put(w, 34456, 37246)
+    put(w, 34464, 176093659136)
+    put(w, 34472, 37246)
+    put(w, 34480, 0)
+    put(w, 34488, 4295004546)
+    put(w, 34496, 37251)
+    put(w, 34504, 0)
+    put(w, 34512, 37251)
+    put(w, 34520, 0)
+    put(w, 34528, 4295004551)
+    put(w, 34536, 21474873736)
+    put(w, 34544, 1)
+    put(w, 34552, 160223755014581)
+    put(w, 34560, 31)
+    put(w, 34568, 4295004645)
+    put(w, 34576, 37350)
+    put(w, 34584, 188978561024)
+    put(w, 34592, 37350)
+    put(w, 34600, 0)
+    put(w, 34608, 4295004650)
+    put(w, 34616, 37355)
+    put(w, 34624, 0)
+    put(w, 34632, 37355)
+    put(w, 34640, 0)
+    put(w, 34648, 4295004655)
+    put(w, 34656, 42949710320)
+    put(w, 34664, 1)
+    put(w, 34672, 160863705141834)
+    put(w, 34680, 1023)
+    put(w, 34688, 4295004834)
+    put(w, 34696, 12884939427)
+    put(w, 34704, 1)
+    put(w, 34712, 161361921348286)
+    put(w, 34720, 7)
+    put(w, 34728, 8589972190)
+    put(w, 34736, 37600)
+    put(w, 34744, 0)
+    put(w, 34752, 37600)
+    put(w, 34760, 0)
+    put(w, 34768, 4295004900)
+    put(w, 34776, 37605)
+    put(w, 34784, 8589934592)
+    put(w, 34792, 37605)
+    put(w, 34800, 0)
+    put(w, 34808, 4295004905)
+    return 0
+
+
+def table_2(w:mutbuf) -> u64:
+    put(w, 34816, 8589972202)
+    put(w, 34824, 1)
+    put(w, 34832, 161628209320700)
+    put(w, 34840, 2)
+    put(w, 34848, 4295004948)
+    put(w, 34856, 37653)
+    put(w, 34864, 0)
+    put(w, 34872, 37653)
+    put(w, 34880, 0)
+    put(w, 34888, 4295004953)
+    put(w, 34896, 37658)
+    put(w, 34904, 0)
+    put(w, 34912, 37658)
+    put(w, 34920, 0)
+    put(w, 34928, 4295004958)
+    put(w, 34936, 37663)
+    put(w, 34944, 227633266688)
+    put(w, 34952, 37663)
+    put(w, 34960, 0)
+    put(w, 34968, 4295004964)
+    put(w, 34976, 37669)
+    put(w, 34984, 0)
+    put(w, 34992, 37669)
+    put(w, 35000, 0)
+    put(w, 35008, 4295004969)
+    put(w, 35016, 37674)
+    put(w, 35024, 0)
+    put(w, 35032, 37674)
+    put(w, 35040, 0)
+    put(w, 35048, 4295004974)
+    put(w, 35056, 37679)
+    put(w, 35064, 240518168576)
+    put(w, 35072, 37679)
+    put(w, 35080, 0)
+    put(w, 35088, 8589972276)
+    put(w, 35096, 37686)
+    put(w, 35104, 0)
+    put(w, 35112, 37686)
+    put(w, 35120, 0)
+    put(w, 35128, 4295004986)
+    put(w, 35136, 37691)
+    put(w, 35144, 249108103168)
+    put(w, 35152, 37691)
+    put(w, 35160, 0)
+    put(w, 35168, 12884939585)
+    put(w, 35176, 37700)
+    put(w, 35184, 0)
+    put(w, 35192, 37700)
+    put(w, 35200, 0)
+    put(w, 35208, 4295005000)
+    put(w, 35216, 37705)
+    put(w, 35224, 0)
+    put(w, 35232, 37705)
+    put(w, 35240, 0)
+    put(w, 35248, 4295005005)
+    put(w, 35256, 17179906894)
+    put(w, 35264, 1)
+    put(w, 35272, 162135015461746)
+    put(w, 35280, 10)
+    put(w, 35288, 4295005082)
+    put(w, 35296, 37787)
+    put(w, 35304, 0)
+    put(w, 35312, 37787)
+    put(w, 35320, 0)
+    put(w, 35328, 4295005087)
+    put(w, 35336, 17179906976)
+    put(w, 35344, 1)
+    put(w, 35352, 162487202780100)
+    put(w, 35360, 12)
+    put(w, 35368, 12884939756)
+    put(w, 35376, 37871)
+    put(w, 35384, 0)
+    put(w, 35392, 37871)
+    put(w, 35400, 0)
+    put(w, 35408, 17179907059)
+    put(w, 35416, 37879)
+    put(w, 35424, 0)
+    put(w, 35432, 37879)
+    put(w, 35440, 0)
+    put(w, 35448, 4295005179)
+    put(w, 35456, 37884)
+    put(w, 35464, 0)
+    put(w, 35472, 37884)
+    put(w, 35480, 0)
+    put(w, 35488, 8589972480)
+    put(w, 35496, 37890)
+    put(w, 35504, 0)
+    put(w, 35512, 37890)
+    put(w, 35520, 0)
+    put(w, 35528, 4295005190)
+    put(w, 35536, 4295005191)
+    put(w, 35544, 1)
+    put(w, 35552, 162813620294672)
+    put(w, 35560, 1)
+    put(w, 35568, 4295005216)
+    put(w, 35576, 37921)
+    put(w, 35584, 0)
+    put(w, 35592, 37921)
+    put(w, 35600, 0)
+    put(w, 35608, 4295005221)
+    put(w, 35616, 21474874406)
+    put(w, 35624, 1)
+    put(w, 35632, 163101383103571)
+    put(w, 35640, 31)
+    put(w, 35648, 4295005315)
+    put(w, 35656, 38020)
+    put(w, 35664, 0)
+    put(w, 35672, 38020)
+    put(w, 35680, 0)
+    put(w, 35688, 8589972616)
+    put(w, 35696, 38026)
+    put(w, 35704, 0)
+    put(w, 35712, 38026)
+    put(w, 35720, 0)
+    put(w, 35728, 4295005326)
+    put(w, 35736, 38031)
+    put(w, 35744, 0)
+    put(w, 35752, 38031)
+    put(w, 35760, 0)
+    put(w, 35768, 4295005331)
+    put(w, 35776, 21474874516)
+    put(w, 35784, 1)
+    put(w, 35792, 163573829506241)
+    put(w, 35800, 31)
+    put(w, 35808, 4295005425)
+    put(w, 35816, 38130)
+    put(w, 35824, 0)
+    put(w, 35832, 38130)
+    return 0
+
+
+def table_3(w:mutbuf) -> u64:
+    put(w, 35840, 0)
+    put(w, 35848, 4295005430)
+    put(w, 35856, 38135)
+    put(w, 35864, 0)
+    put(w, 35872, 38135)
+    put(w, 35880, 0)
+    put(w, 35888, 4295005435)
+    put(w, 35896, 21474874620)
+    put(w, 35904, 1)
+    put(w, 35912, 164020506105129)
+    put(w, 35920, 31)
+    put(w, 35928, 12884940121)
+    put(w, 35936, 38236)
+    put(w, 35944, 0)
+    put(w, 35952, 38236)
+    put(w, 35960, 0)
+    put(w, 35968, 17179907424)
+    put(w, 35976, 38244)
+    put(w, 35984, 0)
+    put(w, 35992, 38244)
+    put(w, 36000, 0)
+    put(w, 36008, 4295005544)
+    put(w, 36016, 73014482281)
+    put(w, 36024, 1)
+    put(w, 36032, 164952514008578)
+    put(w, 36040, 131067)
+    put(w, 36048, 1099511627776)
+    put(w, 36056, 216172782113914880)
+    put(w, 36064, 72129079473602560)
+    put(w, 36072, 18861022462870016)
+    put(w, 36080, 5116652126646566913)
+    put(w, 36088, 144115188193296640)
+    put(w, 36096, 12884901888)
+    put(w, 36104, 8590000193)
+    put(w, 36112, 17179934787)
+    put(w, 36120, 30064836679)
+    put(w, 36128, 6597086563845)
+    put(w, 36136, 2814754063778304)
+    put(w, 36144, 576461853224534016)
+    put(w, 36152, 67108864)
+    put(w, 36160, 281835753963523)
+    put(w, 36168, 281586645860360)
+    put(w, 36176, 281809984159754)
+    put(w, 36184, 25769803782)
+    put(w, 36192, 576460752303817984)
+    put(w, 36200, 38654705664)
+    put(w, 36208, 17008688417694812672)
+    put(w, 36216, 144115188277182720)
+    put(w, 36224, 8590000193)
+    put(w, 36232, 9895621490690)
+    put(w, 36240, 2251804125497856)
+    put(w, 36248, 288230376151842816)
+    put(w, 36256, 144116288678002688)
+    put(w, 36264, 576461856126795776)
+    put(w, 36272, 864692231926185984)
+    put(w, 36280, 648519450013728768)
+    put(w, 36288, 25954353152)
+    put(w, 36296, 3940649673952512)
+    put(w, 36304, 282613394702336)
+    put(w, 36312, 72356669790617607)
+    put(w, 36320, 15393162789888)
+    put(w, 36328, 76561193665429504)
+    put(w, 36336, 74590868828585985)
+    put(w, 36344, 4503599627829249)
+    put(w, 36352, 282716507471872)
+    put(w, 36360, 72356669790617603)
+    put(w, 36368, 82208285385556992)
+    put(w, 36376, 562949953748993)
+    put(w, 36384, 1152921504657178624)
+    put(w, 36392, 2594073385432514817)
+    put(w, 36400, 2377900603335508225)
+    put(w, 36408, 1297036692733034753)
+    put(w, 36416, 72356742805061632)
+    put(w, 36424, 10152890370884608)
+    put(w, 36432, 562949953683457)
+    put(w, 36440, 1152921504640401408)
+    put(w, 36448, 2594073385432514817)
+    put(w, 36456, 1441151880825667840)
+    put(w, 36464, 90194313216)
+    put(w, 36472, 1125904219641344)
+    put(w, 36480, 432346669125992448)
+    put(w, 36488, 352321536)
+    put(w, 36496, 282643207815170)
+    put(w, 36504, 282853661212676)
+    put(w, 36512, 98784247814)
+    put(w, 36520, 844429244045312)
+    put(w, 36528, 288231480228118528)
+    put(w, 36536, 282729493037056)
+    put(w, 36544, 90194313221)
+    put(w, 36552, 72356661200683776)
+    put(w, 36560, 72378651433239552)
+    put(w, 36568, 72375352898356480)
+    put(w, 36576, 1373895853999129344)
+    put(w, 36584, 7318349394483222)
+    put(w, 36592, 452984832)
+    put(w, 36600, 5497575004188)
+    put(w, 36608, 1125904204176128)
+    put(w, 36616, 432346669594574848)
+    put(w, 36624, 33554432)
+    put(w, 36632, 281629595533315)
+    put(w, 36640, 282973920296964)
+    put(w, 36648, 282952445460486)
+    put(w, 36656, 124554051589)
+    put(w, 36664, 8367406632677678592)
+    put(w, 36672, 1945555039292489985)
+    put(w, 36680, 64424575364)
+    put(w, 36688, 6597086647067)
+    put(w, 36696, 844424930139648)
+    put(w, 36704, 1688854181642240)
+    put(w, 36712, 4222128971055104)
+    put(w, 36720, 4503603946717184)
+    put(w, 36728, 100794368)
+    put(w, 36736, 5497575004193)
+    put(w, 36744, 1688854176275200)
+    put(w, 36752, 144115188077625344)
+    put(w, 36760, 432346669124681728)
+    put(w, 36768, 360289075472629760)
+    put(w, 36776, 282953015885824)
+    put(w, 36784, 72507410257805317)
+    put(w, 36792, 116002874776879872)
+    put(w, 36800, 6710644919759273985)
+    put(w, 36808, 144115188176519425)
+    put(w, 36816, 17179869184)
+    put(w, 36824, 34359804316)
+    put(w, 36832, 21474902360)
+    put(w, 36840, 25769869661)
+    put(w, 36848, 12884967833)
+    put(w, 36856, 5497575023651)
+    return 0
+
+
+def table_4(w:mutbuf) -> u64:
+    put(w, 36864, 1407379206380288)
+    put(w, 36872, 144116294803456000)
+    put(w, 36880, 283330855567360)
+    put(w, 36888, 72540417081475079)
+    put(w, 36896, 29686813952000)
+    put(w, 36904, 121034239985909760)
+    put(w, 36912, 121597189939134465)
+    put(w, 36920, 118219490218934273)
+    put(w, 36928, 119626865102356481)
+    put(w, 36936, 123567514776305665)
+    put(w, 36944, 442197188412964865)
+    put(w, 36952, 72549234649333760)
+    put(w, 36960, 127829221845239552)
+    put(w, 36968, 15141101947220393985)
+    put(w, 36976, 2305843009415020801)
+    put(w, 36984, 12884901888)
+    put(w, 36992, 51539673542)
+    put(w, 37000, 30064837055)
+    put(w, 37008, 51539673554)
+    put(w, 37016, 10977524091717157)
+    put(w, 37024, 671088640)
+    put(w, 37032, 10995133198121)
+    put(w, 37040, 1688854192529920)
+    put(w, 37048, 216173891274080256)
+    put(w, 37056, 283958105341952)
+    put(w, 37064, 72510708792688645)
+    put(w, 37072, 164136195306031104)
+    put(w, 37080, 5556034565292032001)
+    put(w, 37088, 144115188159742210)
+    put(w, 37096, 64424575570)
+    put(w, 37104, 12094644838658)
+    put(w, 37112, 2814754102713088)
+    put(w, 37120, 288231486235541504)
+    put(w, 37128, 284198438961152)
+    put(w, 37136, 171798691849)
+    put(w, 37144, 72693111758785536)
+    put(w, 37152, 72739291247150336)
+    put(w, 37160, 72727196619246080)
+    put(w, 37168, 72510592828574464)
+    put(w, 37176, 72698609316923392)
+    put(w, 37184, 72683216154134016)
+    put(w, 37192, 72750286363428352)
+    put(w, 37200, 72754684409938944)
+    put(w, 37208, 72705206386690304)
+    put(w, 37216, 72710703944828160)
+    put(w, 37224, 72672221037858560)
+    put(w, 37232, 72689813223901696)
+    put(w, 37240, 46179488367360)
+    put(w, 37248, 3170534137671647232)
+    put(w, 37256, 38654771853)
+    put(w, 37264, 5497575064091)
+    put(w, 37272, 1125904219642624)
+    put(w, 37280, 576461858729820160)
+    put(w, 37288, 281763293167616)
+    put(w, 37296, 137438953476)
+    put(w, 37304, 72356661200684288)
+    put(w, 37312, 72693111758783488)
+    put(w, 37320, 72131261316990208)
+    put(w, 37328, 72510592828572672)
+    put(w, 37336, 72775575130867712)
+    put(w, 37344, 49478023252224)
+    put(w, 37352, 3386706919785627648)
+    put(w, 37360, 34359804597)
+    put(w, 37368, 10995133234460)
+    put(w, 37376, 2251804155256064)
+    put(w, 37384, 504404269841973248)
+    put(w, 37392, 284593827610624)
+    put(w, 37400, 72862621233053702)
+    put(w, 37408, 209150201347181312)
+    put(w, 37416, 17157307205398495233)
+    put(w, 37424, 3242591731807420674)
+    put(w, 37432, 17179935350)
+    put(w, 37440, 9895621589531)
+    put(w, 37448, 2814749767118336)
+    put(w, 37456, 2251804154068992)
+    put(w, 37464, 1688854202810368)
+    put(w, 37472, 2814754108014592)
+    put(w, 37480, 1970329180635136)
+    put(w, 37488, 1125904243097600)
+    put(w, 37496, 2533279126913024)
+    put(w, 37504, 1688854204383232)
+    put(w, 37512, 1970329179062272)
+    put(w, 37520, 2251804155248640)
+    put(w, 37528, 3096229086756864)
+    put(w, 37536, 144116288681148416)
+    put(w, 37544, 281762773073920)
+    put(w, 37552, 72135667953434628)
+    put(w, 37560, 35184372090624)
+    put(w, 37568, 18295873486389248)
+    put(w, 37576, 18858823439745025)
+    put(w, 37584, 19984723346718721)
+    put(w, 37592, 432345564228026369)
+    put(w, 37600, 214748364800)
+    put(w, 37608, 3096229088342784)
+    put(w, 37616, 432346670503690240)
+    put(w, 37624, 503316480)
+    put(w, 37632, 283205848530946)
+    put(w, 37640, 284721971986438)
+    put(w, 37648, 223338299403)
+    put(w, 37656, 87257242780316672)
+    put(w, 37664, 237095616512)
+    put(w, 37672, 88101667710449408)
+    put(w, 37680, 60697400573952)
+    put(w, 37688, 3746994890009673728)
+    put(w, 37696, 993605175)
+    put(w, 37704, 212863252114178109)
+    put(w, 37712, 15866744437180399617)
+    put(w, 37720, 3602879702080946434)
+    put(w, 37728, 77309477652)
+    put(w, 37736, 6597086647100)
+    put(w, 37744, 1125899906858240)
+    put(w, 37752, 1688854181642240)
+    put(w, 37760, 3096229086756864)
+    put(w, 37768, 5066553927401472)
+    put(w, 37776, 3096229088329728)
+    put(w, 37784, 4611686018431516672)
+    put(w, 37792, 47244706548)
+    put(w, 37800, 19791226278962)
+    put(w, 37808, 1688854208068608)
+    put(w, 37816, 432346670500544512)
+    put(w, 37824, 1056964608)
+    put(w, 37832, 283205848530948)
+    put(w, 37840, 284936720351238)
+    put(w, 37848, 284859410939910)
+    put(w, 37856, 284721971986450)
+    put(w, 37864, 18082787273736203)
+    put(w, 37872, 1759485748051968)
+    put(w, 37880, 1124073472)
+    return 0
+
+
+def table_5(w:mutbuf) -> u64:
+    put(w, 37888, 6720778018920334915)
+    put(w, 37896, 144115188176519425)
+    put(w, 37904, 4294967296)
+    put(w, 37912, 25769869661)
+    put(w, 37920, 66506159829286982)
+    put(w, 37928, 5639632633375490049)
+    put(w, 37936, 4971973988717691136)
+    put(w, 37944, 25769870038)
+    put(w, 37952, 10995133326150)
+    put(w, 37960, 1125904206201344)
+    put(w, 37968, 360287970189770752)
+    put(w, 37976, 288231476787412992)
+    put(w, 37984, 432346665047818240)
+    put(w, 37992, 720577057657978880)
+    put(w, 38000, 432346675919454208)
+    put(w, 38008, 864692231926185984)
+    put(w, 38016, 1207959552)
+    put(w, 38024, 20829148276590152)
+    put(w, 38032, 282489847283712)
+    put(w, 38040, 72143669477507084)
+    put(w, 38048, 204426699394254336)
+    put(w, 38056, 2542844939604459521)
+    put(w, 38064, 144115188243628292)
+    put(w, 38072, 17179934787)
+    put(w, 38080, 5497558138882)
+    put(w, 38088, 4398063305472)
+    put(w, 38096, 6597086563840)
+    put(w, 38104, 10995133326080)
+    put(w, 38112, 6597086729728)
+    put(w, 38120, 13194156370944)
+    put(w, 38128, 21673573206739968)
+    put(w, 38136, 282489897615360)
+    put(w, 38144, 72143682362408972)
+    put(w, 38152, 204426699394254336)
+    put(w, 38160, 2543689364534591489)
+    put(w, 38168, 144115188243628292)
+    put(w, 38176, 17179934787)
+    put(w, 38184, 5497558138882)
+    put(w, 38192, 4398063305472)
+    put(w, 38200, 6597086563840)
+    put(w, 38208, 10995133326080)
+    put(w, 38216, 6597086729728)
+    put(w, 38224, 13194156370944)
+    put(w, 38232, 1313556224)
+    put(w, 38240, 105794375)
+    put(w, 38248, 17592203103057)
+    put(w, 38256, 2533279158437632)
+    put(w, 38264, 1224980217014517760)
+    put(w, 38272, 286375567949824)
+    put(w, 38280, 73323170576203786)
+    put(w, 38288, 327087117077318400)
+    put(w, 38296, 10737144461605404673)
+    put(w, 38304, 936748722727944452)
+    put(w, 38312, 47244706524)
+    put(w, 38320, 9895621731085)
+    put(w, 38328, 4785078977436160)
+    put(w, 38336, 648519445856059392)
+    put(w, 38344, 281586679414784)
+    put(w, 38352, 73391314527322122)
+    put(w, 38360, 23646097066954240)
+    put(w, 38368, 14641202388582006785)
+    put(w, 38376, 3530822108026241284)
+    put(w, 38384, 90194379989)
+    put(w, 38392, 7696598493762)
+    put(w, 38400, 4785074604101632)
+    put(w, 38408, 3096229114937344)
+    put(w, 38416, 1970329214386176)
+    put(w, 38424, 2251804114157568)
+    put(w, 38432, 4503603994361856)
+    put(w, 38440, 3940654048411648)
+    put(w, 38448, 2533279085363200)
+    put(w, 38456, 2814754063777792)
+    put(w, 38464, 4785078972710912)
+    put(w, 38472, 2814754142486528)
+    put(w, 38480, 4785078977429504)
+    put(w, 38488, 2814754136850432)
+    put(w, 38496, 2533279158435840)
+    put(w, 38504, 3096229114216448)
+    put(w, 38512, 3096229086756864)
+    put(w, 38520, 5910978886959104)
+    put(w, 38528, 2533279163154432)
+    put(w, 38536, 3940654045790208)
+    put(w, 38544, 0)
+    put(w, 38552, 0)
+    return 0
+
+
+def literals_0(w:mutbuf) -> u64:
+    put(w, 65536, 8028075772644520047)
+    put(w, 65544, 8386658464741353838)
+    put(w, 65552, 8390045986833851743)
+    put(w, 65560, 7308604914181108581)
+    put(w, 65568, 7526748012844049780)
+    put(w, 65576, 7308332183724777837)
+    put(w, 65584, 7020394273723474527)
+    put(w, 65592, 7307497714779250552)
+    put(w, 65600, 8531345334354602355)
+    put(w, 65608, 7594316296443097701)
+    put(w, 65616, 8534165646206002535)
+    put(w, 65624, 8100120249852322921)
+    put(w, 65632, 7598824232979817840)
+    put(w, 65640, 8389765628782928230)
+    put(w, 65648, 8227342481049284466)
+    put(w, 65656, 8316293057451159653)
+    put(w, 65664, 3273098108790271860)
+    put(w, 65672, 7164775599194924402)
+    put(w, 65680, 7020674649188492645)
+    put(w, 65688, 7163386916009880940)
+    put(w, 65696, 8391184037119418725)
+    put(w, 65704, 7954890096655624493)
+    put(w, 65712, 8534995790067623267)
+    put(w, 65720, 7311146985130845285)
+    put(w, 65728, 7310030925011511652)
+    put(w, 65736, 8030604666501820004)
+    put(w, 65744, 8389765628767200611)
+    put(w, 65752, 8244250826578487649)
+    put(w, 65760, 7161124924355081588)
+    put(w, 65768, 7521981565277989224)
+    put(w, 65776, 7310034287919985769)
+    put(w, 65784, 8028075772544512873)
+    put(w, 65792, 8245922092775403630)
+    put(w, 65800, 8319104478668415341)
+    put(w, 65808, 8242823587454413163)
+    put(w, 65816, 7453001576361456485)
+    put(w, 65824, 8241996832019735909)
+    put(w, 65832, 7161117485607051636)
+    put(w, 65840, 7594872670667156852)
+    put(w, 65848, 7310299210290390380)
+    put(w, 65856, 7382637235480719220)
+    put(w, 65864, 8315446389675224169)
+    put(w, 65872, 7306930285238383717)
+    put(w, 65880, 7018986958717483362)
+    put(w, 65888, 7814999249530533170)
+    put(w, 65896, 8101253777436795493)
+    put(w, 65904, 7881713199764235628)
+    put(w, 65912, 8389754616218480233)
+    put(w, 65920, 7881713199998134642)
+    put(w, 65928, 7089075241512955497)
+    put(w, 65936, 8463496752517047660)
+    put(w, 65944, 7017575156040427635)
+    put(w, 65952, 8028336408373455220)
+    put(w, 65960, 8317992859695934834)
+    put(w, 65968, 8315172552240493423)
+    put(w, 65976, 7021797289029886581)
+    put(w, 65984, 8458436718417111394)
+    put(w, 65992, 7520840306466778217)
+    put(w, 66000, 8529646636151306341)
+    put(w, 66008, 8246212342504976997)
+    put(w, 66016, 7162257696026158959)
+    put(w, 66024, 6878525396391782772)
+    put(w, 66032, 7451031260952617569)
+    put(w, 66040, 8097862969492206958)
+    return 0
+
+
+def literals_1(w:mutbuf) -> u64:
+    put(w, 66048, 7811904094019612263)
+    put(w, 66056, 6878525396223614820)
+    put(w, 66064, 8243124845050359655)
+    put(w, 66072, 6878525396391782771)
+    put(w, 66080, 8751745755891331696)
+    put(w, 66088, 7236852971708575349)
+    put(w, 66096, 8031167633701434213)
+    put(w, 66104, 7456399004040258674)
+    put(w, 66112, 7960223823400891758)
+    put(w, 66120, 7959953438113361249)
+    put(w, 66128, 6877671106072769125)
+    put(w, 66136, 7307195344636639586)
+    put(w, 66144, 7592899012951372920)
+    put(w, 66152, 7809911856677872750)
+    put(w, 66160, 8751730401265540965)
+    put(w, 66168, 7953187000707999088)
+    put(w, 66176, 3617347541452287329)
+    put(w, 66184, 7596553548346059877)
+    put(w, 66192, 7310033162672631399)
+    put(w, 66200, 7809911856291868524)
+    put(w, 66208, 7022366788742047077)
+    put(w, 66216, 7310012246416256098)
+    put(w, 66224, 8390876144084149092)
+    put(w, 66232, 8392847632604685929)
+    put(w, 66240, 7165901439190916965)
+    put(w, 66248, 7306359638707238511)
+    put(w, 66256, 8027230265232487534)
+    put(w, 66264, 7596844060973821298)
+    put(w, 66272, 7886768797245530484)
+    put(w, 66280, 7022349243866702689)
+    put(w, 66288, 7449351138801183842)
+    put(w, 66296, 7166180736653029230)
+    put(w, 66304, 7017579579538435169)
+    put(w, 66312, 8241992433989413996)
+    put(w, 66320, 7596844060839602548)
+    put(w, 66328, 7310021024993797492)
+    put(w, 66336, 7310032063328515171)
+    put(w, 66344, 8662173023193756513)
+    put(w, 66352, 7886472774357562936)
+    put(w, 66360, 7886472774358495841)
+    put(w, 66368, 8100125467180217398)
+    put(w, 66376, 8030048305111724659)
+    put(w, 66384, 8675455033496724855)
+    put(w, 66392, 8102098223959598945)
+    put(w, 66400, 8320800952263209573)
+    put(w, 66408, 7089075250099221353)
+    put(w, 66416, 3271974399383008097)
+    put(w, 66424, 8026651969310188911)
+    put(w, 66432, 3275083831369870707)
+    put(w, 66440, 8100129003130416995)
+    put(w, 66448, 8676593070897127777)
+    put(w, 66456, 7525622078661226593)
+    put(w, 66464, 7021161780015624307)
+    put(w, 66472, 8027510623684356963)
+    put(w, 66480, 7235986559750926180)
+    put(w, 66488, 7596570260953655149)
+    put(w, 66496, 7166178593144992883)
+    put(w, 66504, 8247620834264377714)
+    put(w, 66512, 7594318435399329123)
+    put(w, 66520, 7384058887070246258)
+    put(w, 66528, 3271974399383006313)
+    put(w, 66536, 8243124888168377711)
+    put(w, 66544, 8314056547872039283)
+    put(w, 66552, 8458373028280627811)
+    return 0
+
+
+def literals_2(w:mutbuf) -> u64:
+    put(w, 66560, 7598819853053224046)
+    put(w, 66568, 8319395793566264436)
+    put(w, 66576, 7809651267959617904)
+    put(w, 66584, 3271131134111671660)
+    put(w, 66592, 7809632559047992691)
+    put(w, 66600, 3473742509843247199)
+    put(w, 66608, 8602282568084516146)
+    put(w, 66616, 7456116420878361133)
+    put(w, 66624, 3271128960672820577)
+    put(w, 66632, 8749475302782824292)
+    put(w, 66640, 7381244141246835059)
+    put(w, 66648, 8027794383281941609)
+    put(w, 66656, 7812726533448296818)
+    put(w, 66664, 8391737100191363685)
+    put(w, 66672, 7957688366867247199)
+    put(w, 66680, 7306355296277129574)
+    put(w, 66688, 7308619195232122478)
+    put(w, 66696, 7954874720940553326)
+    put(w, 66704, 7599372903173285219)
+    put(w, 66712, 7596551560531699044)
+    put(w, 66720, 8386093311352597358)
+    put(w, 66728, 7886488417652862825)
+    put(w, 66736, 8241416230119500897)
+    put(w, 66744, 7310028790513890149)
+    put(w, 66752, 8385532581711669604)
+    put(w, 66760, 8241437103526080633)
+    put(w, 66768, 7810774973105402725)
+    put(w, 66776, 7595447689713120353)
+    put(w, 66784, 7021786328373354352)
+    put(w, 66792, 7162247753512478055)
+    put(w, 66800, 116)
+    return 0
+
+
+def literals(w:mutbuf) -> u64:
+    table_0(w)
+    table_1(w)
+    table_2(w)
+    table_3(w)
+    table_4(w)
+    table_5(w)
+    literals_0(w)
+    literals_1(w)
+    literals_2(w)
+    return 0

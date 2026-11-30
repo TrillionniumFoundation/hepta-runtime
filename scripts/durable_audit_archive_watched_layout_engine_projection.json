@@ -1,0 +1,40 @@
+{
+  "schema": "hepta.runtime.durable-archive-watched-layout-mechanical-projection.v1",
+  "original_path": "scripts/durable_audit_archive_layout_engine.S",
+  "original_sha256": "e4b75d8377478b2bf96d61afbbfce9895c19ad61767248de125112c12707ab99",
+  "global_rename": [
+    "durable_audit_archive_layout_",
+    "durable_audit_archive_watched_layout_"
+  ],
+  "changes": [
+    {
+      "original": ".equ MAGIC, 0x3130474c41415248",
+      "current": ".equ MAGIC, 0x3230474c41415248"
+    },
+    {
+      "original": ".global durable_audit_archive_watched_layout_destroy",
+      "current": ".global durable_audit_archive_watched_layout_destroy\n.global durable_audit_archive_watched_layout_scope_take"
+    },
+    {
+      "original": " cmp qword ptr [r13+1544], 5",
+      "current": " cmp qword ptr [r13+1544], 6"
+    },
+    {
+      "original": " cmp rax, 102\n jbe .Lchild",
+      "current": " cmp rax, 106\n jbe .Lchild"
+    },
+    {
+      "original": " mov rax, [r14+16]\n cmp rax, 102\n je .Lchild_publication",
+      "current": " mov rax, [r14+16]\n cmp rax, 103\n jae .Lchild_watch\n cmp rax, 102\n je .Lchild_publication"
+    },
+    {
+      "original": ".Lchild_begin:\n call .Lbegin",
+      "current": " jmp .Lchild_begin\n\n/* Only the four declared content-watch edges are admitted. The real HIA\n * request, response span and complete outer action are captured by begin.\n */\n.Lchild_watch:\n cmp qword ptr [r14+40],32\n jne .Linvalid\n mov rdx,0x31514d5741415248\n cmp [r13+131072],rdx\n jne .Linvalid\n cmp rax,106\n je .Lchild_flat\n cmp qword ptr [r13+131088],1\n jne .Linvalid\n cmp qword ptr [r13+131096],258\n jne .Linvalid\n cmp rax,103\n je .Lchild_construct\n cmp rax,104\n je .Lchild_drop\n cmp rax,105\n jne .Linvalid\n cmp qword ptr [r13],181\n jne .Linvalid\n cmp qword ptr [r13+4104],1\n jne .Linvalid\n cmp qword ptr [r13+4400],1\n jne .Linvalid\n cmp qword ptr [r13+131080],2\n jne .Linvalid\n jmp .Lchild_watch_result\n.Lchild_construct:\n cmp qword ptr [r13],115\n jne .Linvalid\n cmp qword ptr [r13+4104],0\n jne .Linvalid\n cmp qword ptr [r13+4144],256\n jne .Linvalid\n cmp qword ptr [r13+4176],256\n jne .Linvalid\n cmp qword ptr [r13+4400],0\n jne .Linvalid\n cmp qword ptr [r13+131080],1\n jne .Linvalid\n jmp .Lchild_watch_result\n.Lchild_drop:\n cmp qword ptr [r13],904\n jne .Linvalid\n cmp qword ptr [r13+4104],0\n jne .Linvalid\n cmp qword ptr [r13+4400],1\n jne .Linvalid\n cmp qword ptr [r13+131080],3\n jne .Linvalid\n cmp qword ptr [r14+56],0\n jne .Linvalid\n jmp .Lchild_begin\n.Lchild_flat:\n cmp qword ptr [r13],181\n jne .Linvalid\n cmp qword ptr [r13+4104],0\n jne .Linvalid\n cmp qword ptr [r13+131080],2\n jne .Linvalid\n mov rdx,[r13+131088]\n or rdx,[r13+131096]\n jnz .Linvalid\n.Lchild_watch_result:\n cmp qword ptr [r14+56],64\n jne .Linvalid\n jmp .Lchild_begin\n\n.Lchild_begin:\n call .Lbegin"
+    },
+    {
+      "original": "durable_audit_archive_watched_layout_destroy:\n SAVE",
+      "current": "\n/* scope_take(ctx,out,capacity_bytes) lends the same 258 descriptor numbers\n * retained by the layout; no dup, close or policy choice occurs here. Only\n * the actual outstanding constructor action authorizes this private read.\n * The serialized owning relay keeps the layout and all descriptors alive.\n */\ndurable_audit_archive_watched_layout_scope_take:\n SAVE\n mov r12,rdi\n mov rbp,rsi\n mov r15,rdx\n test r12,r12\n jz .Linvalid\n test rbp,rbp\n jz .Linvalid\n cmp r15,2064\n jb .Linvalid\n mov rax,MAGIC\n cmp [r12],rax\n jne .Linvalid\n cmp qword ptr [r12+8],0\n jne .Linvalid\n cmp qword ptr [r12+40],1\n jne .Linvalid\n cmp qword ptr [r12+48],32\n jne .Linvalid\n mov r13,[r12+16]\n lea r14,[r13+256]\n mov rax,rbp\n add rax,r15\n jc .Linvalid\n lea rdx,[r12+65536]\n cmp rbp,rdx\n jae .Lscope_out_work\n cmp rax,r12\n ja .Linvalid\n.Lscope_out_work:\n mov rdx,r13\n add rdx,[r12+24]\n jc .Linvalid\n cmp rbp,rdx\n jae .Lscope_capture\n cmp rax,r13\n ja .Linvalid\n.Lscope_capture:\n lea rsi,[r12+2304]\n mov rdi,r14\n mov ecx,64\n cld\n repe cmpsb\n jne .Linvalid\n mov rax,[r14+64]\n or rax,[r14+72]\n or rax,[r14+80]\n or rax,[r14+88]\n jnz .Linvalid\n cmp qword ptr [r14+16],103\n jne .Linvalid\n lea rsi,[r12+2368]\n lea rdi,[r13+1536]\n mov ecx,32\n repe cmpsb\n jne .Linvalid\n lea rsi,[r12+12288]\n lea rdi,[r13+131072]\n mov ecx,32\n repe cmpsb\n jne .Linvalid\n mov rax,[r12+72]\n test rax,rax\n js .Linvalid\n cmp rax,2147483647\n ja .Linvalid\n mov ecx,2\n.Lscope_check:\n mov rax,[r12+64+rcx*8]\n test rax,rax\n js .Linvalid\n cmp rax,2147483647\n ja .Linvalid\n cmp byte ptr [r12+4096+rcx],1\n jne .Linvalid\n cmp ecx,2\n jne .Lscope_next\n mov ecx,8\n jmp .Lscope_check\n.Lscope_next:\n inc ecx\n cmp ecx,264\n jb .Lscope_check\n mov rax,[r12+72]\n mov [rbp],rax\n mov rax,[r12+80]\n mov [rbp+8],rax\n lea rdi,[rbp+16]\n lea rsi,[r12+128]\n mov ecx,256\n rep movsq\n mov eax,258\n jmp .Ldone\n\ndurable_audit_archive_watched_layout_destroy:\n SAVE"
+    }
+  ],
+  "scope": "Four closed watch child actions plus exact retained 258-descriptor loan; original FD effects unchanged; explicit successful legacy publication jump preserves the original fall-through across the appended watch guard"
+}

@@ -95,6 +95,14 @@
 .equ PN_P_OUTMAP,1872
 .equ PN_P_TAG,1880
 .equ PN_P_JOB,1888
+/* The independent generic SSH owner retains seven complete private rows. */
+.equ PN_SSH_ACTIVE,2592
+.equ PN_SSH_PRESENT,2600
+.equ PN_SSH_DESCRIPTORS,2624
+.equ PN_SSH_CONTINUATIONS,3072
+.equ PN_SSH_CONTEXT,3520
+.equ PN_SSH_WORKMAP,3528
+.equ PN_SSH_OUTMAP,3536
 /* Actual request-owned effect-fence controller; native context remains session-owned. */
 .equ PN_F_DESCRIPTOR,3584
 .equ PN_F_CONTINUATION,3648
@@ -486,6 +494,8 @@ pump_detach_frontend_admitted:
     mov rdi,rbp
     call pump_health_detach
     mov rdi,rbp
+    call pump_ssh_detach
+    mov rdi,rbp
     call pump_fence_detach
     mov rdi,rbp
     call pump_scope_detach
@@ -549,6 +559,8 @@ pump_restore_frontend:
     mov rdi,rbp
     call pump_health_restore
     mov rdi,rbp
+    call pump_ssh_restore
+    mov rdi,rbp
     call pump_fence_restore
     mov rdi,rbp
     call pump_scope_restore
@@ -609,6 +621,8 @@ pump_retire_untracked:
     call pump_read_retire
     mov rdi,rbp
     call pump_health_retire
+    mov rdi,rbp
+    call pump_ssh_retire
     lea rbx,[r12+PM_ALL]
 pump_unlink_node:
     mov rax,[rbx]
@@ -667,6 +681,8 @@ pump_scope_detach:
     je ps_detach_done /* Original remote reads hold no local Scope. */
     cmp eax,4
     je ps_detach_done /* Fixed health owns no local Scope or write fence. */
+    cmp eax,5
+    je ps_detach_done /* Generic file SSH owns no local Scope or write fence. */
     test eax,eax
     jz ps_detach_done
     call pump_waiting_context
@@ -894,6 +910,8 @@ ps_restore_absent:
     je ps_restore_done
     cmp eax,4
     je ps_restore_done /* Fixed health owns no local Scope or write fence. */
+    cmp eax,5
+    je ps_restore_done /* Generic file SSH owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 ps_restore_done:
@@ -984,6 +1002,8 @@ pf_detach_absent:
     je pf_detach_done /* Original remote reads hold no write fence. */
     cmp eax,4
     je pf_detach_done /* Fixed health owns no local Scope or write fence. */
+    cmp eax,5
+    je pf_detach_done /* Generic file SSH owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 pf_detach_done:
@@ -1123,6 +1143,8 @@ pf_restore_absent:
     je pf_restore_done
     cmp eax,4
     je pf_restore_done /* Fixed health owns no local Scope or write fence. */
+    cmp eax,5
+    je pf_restore_done /* Generic file SSH owns no local Scope or write fence. */
     test eax,eax
     jnz public_span_fail
 pf_restore_done:

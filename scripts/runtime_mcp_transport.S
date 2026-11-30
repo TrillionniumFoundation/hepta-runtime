@@ -24,6 +24,8 @@ public_span_start:
     cmp rax, -4095
     jae public_span_fail
     mov [r12 + 224], rax
+    /* The process SSH installer borrows the original envp separately. */
+    mov [rax + 240], r14
     xor ebx, ebx
     xor ebp, ebp
     lea rdi, [rip + grow_fixture_images]
@@ -408,7 +410,7 @@ public_span_write_failed:
     ret
 .balign 8
 grow_fixture_images:
-    .zero 784 /* 98 fixed slots; read/write, health and profiles. */
+    .zero 840 /* 105 slots; current 0..97 plus seven independent file/SSH rows. */
 
 /* G2 selects the actual final SDK initialization outcome. This fixed boundary
  * writes its admitted stderr span and retains its exit across config teardown. */
