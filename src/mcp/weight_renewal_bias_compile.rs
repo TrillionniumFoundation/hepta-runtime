@@ -175,6 +175,30 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		let verified = bias::verify(&program, &plan, &mut work)?;
 		let portable = wire::encode_verified(&verified)?;
 		report["portable_plan_sha256"] = json!(portable.sha256());
+		let evidence: Value = serde_json::from_slice(portable.as_bytes())?;
+		let certificate = &evidence["certificate"];
+		let summary = json!({
+			"status":certificate["status"],"coordinate":certificate["coordinate"],
+			"original_bias_f64_le_hex":certificate["original_bias_f64_le_hex"],
+			"selected_bias_f64_le_hex":certificate["selected_bias_f64_le_hex"],
+			"original_objective":certificate["original_objective"],
+			"optimal_objective":certificate["optimal_objective"],
+			"original_values":certificate["original_values"],
+			"selected_values":certificate["selected_values"],
+			"original_q_norm2":certificate["original_q_norm2"],
+			"four_displacement2":certificate["four_displacement2"],
+			"candidate_head_words_changed":certificate["candidate_head_words_changed"],
+			"complete_coordinate_domain_covered":certificate["complete_coordinate_domain_covered"],
+			"all_world_non_degradation":certificate["all_world_non_degradation"],
+			"policy_cells":certificate["policy_cells"],"event_groups":certificate["event_groups"],
+			"value_scope":"exact dyadic values of this one native represented graph",
+			"global_q147_optimum":false,"independent_quality_verified":false
+		});
+		ensure!(
+			serde_json::to_vec(&summary)?.len() <= 16 * 1024,
+			"bounded agent-readable plan summary"
+		);
+		report["verified_coordinate_plan"] = summary;
 		report["stage"] = json!("exact_byte_handoff");
 		// The byte phase's ten-second sublimit begins here; the original deadline remains.
 		byte_work = handoff::Work::new(deadline);

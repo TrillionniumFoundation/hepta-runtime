@@ -15,6 +15,7 @@
 // limitations under the License.
 //! One source body for standalone research and the owner-bound Runtime adapter.
 //! No Cargo manifest/dependency or existing weight-journal identity changes.
+use super::weight_renewal_q147 as byte_core;
 use super::weight_semantic as envelope;
 
 // This shared library also exposes coordinates unused by this fixed route.
@@ -27,5 +28,5 @@ pub(super) mod bias;
 pub(super) mod wire;
 // This shared library also exposes coordinates unused by this fixed route.
 #[allow(dead_code)]
-#[path = "../../qualification/renewal_plan_byte_handoff_20261130/src/mcp/mod.rs"]
+#[path = "../../qualification/renewal_plan_byte_handoff_20261130/src/mcp/kernel.rs"]
 pub(super) mod handoff;

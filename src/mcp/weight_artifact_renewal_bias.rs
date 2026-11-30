@@ -242,6 +242,8 @@ async fn execute_admitted(
 		drop(lock);
 		return reconcile(&attempt, authority, state).await;
 	}
+	// Busy admission has executed nothing and must not consume a semantic attempt.
+	let capacity = weight_semantic::reserve_shared_worker()?;
 	let deadline = Instant::now() + Duration::from_secs(60);
 	let directory = journal_directory(state, &attempt).await?;
 	let claim = json!({
@@ -255,8 +257,8 @@ async fn execute_admitted(
 	authority.revalidate_source(&input).await?;
 	drop(lock);
 	after_claim().await;
-	let computation =
-		weight_semantic::run_shared_worker(move || Ok(compiler::compile(source, deadline))).await;
+	let work = move || Ok(compiler::compile(source, deadline));
+	let computation = weight_semantic::run_reserved_worker(capacity, work).await;
 	let lock = lock_store(&root).await?;
 	let computation = match computation {
 		Ok(value) => value,

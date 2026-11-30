@@ -9,8 +9,8 @@ This is a new conditional native numerical profile. Baseline and candidate use t
 ## Call flow
 
 1. `renewal_bias_prepare` authenticates source and returns the semantic attempt ID with no model call or journal.
-2. `renewal_bias_roundtrip` requires that ID. It seals a durable once-only claim before the native worker. Rewrapping the capsule, reconnecting, changing owner or rebuilding the executable cannot refund that same source/method budget. Every call still requires its own current owner/policy admission.
-3. The retained task owns its effect fence through caller cancellation and the mandatory inverse. The attempt stores its portable proof, actual work and deterministic trial mapping before candidate publication.
+2. `renewal_bias_roundtrip` requires that ID. It first reserves the existing single native worker capacity; a known busy slot creates no semantic claim. It then seals a durable once-only claim before the native worker. Rewrapping the capsule, reconnecting, changing owner or rebuilding the executable cannot refund that same source/method budget. Every call still requires its own current owner/policy admission.
+3. The retained task owns its effect fence through caller cancellation and the mandatory inverse. The attempt stores its portable proof, actual work and deterministic trial mapping before candidate publication. Its response includes a bounded exact before/after objective, original and selected parameter words, radius use and complete-domain coverage summary for Agent review.
 4. `renewal_bias_recover` authorizes the original attempt, restores the original bytes through the same compensation core, and only then reads optional mathematical evidence. Missing or damaged evidence cannot suppress a valid inverse. Unknown work is never rebuilt or reselected.
 
 Root Cargo and lock files are unchanged. The standalone source bodies are reused through narrow module wrappers; no numerical algorithm is copied into a second implementation. Existing unverified Q147 proposal requests remain unable to construct an internally verified Plan capability.
@@ -20,3 +20,7 @@ Root Cargo and lock files are unchanged. The standalone source bodies are reused
 The fixed five new controls use a manufactured valid model/law and actual native functions and owned files. One ordinary positive and one cancellation/transaction positive actually generate hidden rows and head scores; their measured work must be retained. The production fixed-original source authenticator rejects the manufactured retained capsule. Expired execution and wire injection controls run no graph. Public fixtures are not an original-model positive qualification.
 
 The old18 byte/SIGKILL controls are separate. This new cancellation control is not an additional cold process-kill experiment. Full original-source execution and quality remain pending until this source has passed its own required engineering gates and a separate fixed study is sealed.
+
+## Initial engineering evidence
+
+The exact official formatting source was recovered before compilation. The first compiled source (`847e94b`) failed the duplicate-module lint before any of the five new controls. Both original complete logs are retained under `evidence/`; this is not a scientific failure. The byte bridge now aliases the existing byte core and norm. The exact dyadic source deliberately binds two distinct concrete work ledgers, so only that template instantiation has a local documented lint permission. Its algorithms and separate caps are unchanged. Corrected-source compilation and actual controls remain pending.

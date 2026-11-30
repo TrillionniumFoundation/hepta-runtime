@@ -120,6 +120,24 @@ async fn owned_native_plan_survives_response_cancel_and_restores_without_source_
 			.unwrap()
 	);
 
+	// A known busy slot consumes neither graph work nor the durable semantic claim.
+	let occupied = weight_semantic::reserve_shared_worker().unwrap();
+	assert!(execute_admitted(
+		Source::fixture(authority.binding()),
+		input.clone(),
+		attempt.clone(),
+		&authority,
+		&state
+	)
+	.await
+	.is_err());
+	assert!(
+		!tokio::fs::try_exists(state.join("weight-cohort-journal-v1"))
+			.await
+			.unwrap()
+	);
+	drop(occupied);
+
 	let admission = runtime::effect_owner_fence::admit_new_effect()
 		.await
 		.unwrap();
@@ -276,7 +294,7 @@ async fn owned_native_plan_survives_response_cancel_and_restores_without_source_
 		json!({
 			"manufactured_source_authority":true,"original_checkpoint_calls":0,
 			"actual_native_execution":first["native_execution"],
-			"real_retained_sessions":2,"durable_claim_precedes_graph":true,
+			"real_retained_sessions":2,"durable_claim_precedes_graph":true,"busy_capacity_did_not_charge_semantic_attempt":true,
 			"cancelled_waiter_did_not_release_effect_fence":true,
 			"one_plan_changed_one_real_parameter":true,"mandatory_full_original_inverse":true,
 			"rewrapping_did_not_recompute":true,"removed_sources_not_needed_for_inverse":true,

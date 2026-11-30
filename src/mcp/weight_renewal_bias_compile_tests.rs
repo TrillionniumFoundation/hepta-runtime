@@ -31,6 +31,14 @@ fn actual_native_source_plan_and_gzip_preserve_all_protected_words() {
 	assert_eq!(made.report["graph_calls_attempted"], 1);
 	assert_eq!(made.report["exact_envelopes_attempted"], 1);
 	assert_eq!(made.report["native_thread_rn_gradual_verified"], true);
+	assert_eq!(
+		made.report["verified_coordinate_plan"]["complete_coordinate_domain_covered"],
+		true
+	);
+	assert_eq!(
+		made.report["verified_coordinate_plan"]["global_q147_optimum"],
+		false
+	);
 	let candidate = made.candidate.unwrap();
 	assert_ne!(candidate.bytes().candidate_gzip(), original);
 	let wire: Value = serde_json::from_slice(candidate.portable_plan()).unwrap();

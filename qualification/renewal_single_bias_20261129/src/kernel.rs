@@ -23,6 +23,10 @@ use std::time::{Duration, Instant};
 
 #[path = "arithmetic.rs"]
 mod arithmetic;
+// This exact source binds its parent's concrete Work ledger. The bias and
+// envelope ledgers have different caps and cannot share a Dyadic Rust type.
+// Only this deliberate template instantiation is permitted; arithmetic is unchanged.
+#[allow(clippy::duplicate_mod)]
 #[path = "../../../src/mcp/weight_semantic/fixed_dyadic.rs"]
 mod dyadic;
 #[path = "source.rs"]
