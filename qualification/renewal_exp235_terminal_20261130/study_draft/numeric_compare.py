@@ -70,13 +70,22 @@ def numpy_baseline(np, case, emit_array, work, budget):
     observed = sha(six_raw)
     need(observed == case["baseline_sha256"] == case["bank_sha256"],
          "old complete Python/Bank baseline mismatch; preserve prefix and stop before any native frame")
+    # Recheck the retained old negative result without recomputing its exp.
+    old = case["old_six"]
+    need(old.shape == six.shape and old.dtype == six.dtype, "retained old six-score shape")
+    old_words = np.ascontiguousarray(old).view("<u8")
+    new_words = np.ascontiguousarray(six).view("<u8")
+    old_differences = int(np.count_nonzero(old_words != new_words))
+    bump(work, "retained_old_six_words_compared", 6 * n)
+    need(old_differences == case["original_comparison"]["parity"]["six_scores"]["mismatched_words"],
+         "complete original negative result census differs")
     # This stack only copies existing columns; it does not recompute arithmetic.
     trace = np.column_stack((raw, *(values[name] for name in STAGES), six))
     need(trace.shape == (n, 19), "complete19-word reference")
     emit_array("trace19", trace)
     bump(work, "original_baseline_cases_accepted")
     budget()
-    return dict(six=six, trace=trace, baseline_sha256=observed)
+    return dict(six=six, trace=trace, baseline_sha256=observed, old_mismatched_words=old_differences)
 
 
 def request(np, cases, baselines):
