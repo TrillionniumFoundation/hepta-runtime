@@ -1,0 +1,82 @@
+name: Frozen NumPy tanh finite-f64 compatibility
+on:
+  push:
+    branches: ['research/wsp-numpy-tanh-compat-20261129-71c4']
+    paths:
+      - 'qualification/renewal_numpy_tanh_compat_20261129/**'
+      - '.github/workflows/wsp-renewal-numpy-tanh-compat.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin source and toolchain
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          mkdir -p "$RUNNER_TEMP/renewal-numpy-tanh-compat"
+      - name: Frozen source formatting
+        run: |
+          cargo fmt --manifest-path qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          for name in subprocess.check_output(["git", "diff", "--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE " + json.dumps({"path": name, "content": pathlib.Path(name).read_text()}))
+          PY
+          git diff --exit-code
+      - name: Bind full source and all coefficient words
+        run: python3 qualification/renewal_numpy_tanh_compat_20261129/qualify.py bind
+      - name: Locked build lint and six focused controls
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, resource, subprocess, time
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "renewal-numpy-tanh-compat"
+          manifest = "qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"
+          commands = [
+              ["cargo", "build", "--locked", "--release", "--manifest-path", manifest],
+              ["cargo", "clippy", "--locked", "--manifest-path", manifest, "--all-targets", "--", "-D", "warnings"],
+              ["cargo", "test", "--locked", "--release", "--manifest-path", manifest, "--", "--test-threads=1", "--nocapture"],
+              ["python3", "-m", "unittest", "discover", "-s", "qualification/renewal_numpy_tanh_compat_20261129", "-p", "test_prefix_io.py", "-v"],
+          ]
+          for index, command in enumerate(commands):
+              start = time.monotonic()
+              before = resource.getrusage(resource.RUSAGE_CHILDREN)
+              result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              after = resource.getrusage(resource.RUSAGE_CHILDREN)
+              raw = result.stdout
+              (out / ("BUILD_CONTROL_%d.log" % index)).write_bytes(raw)
+              print(raw.decode(errors="replace"))
+              record = {"command": command, "exit": result.returncode, "waited_cpu_seconds": after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, "wall_seconds": time.monotonic() - start, "includes_compilation_if_any": True, "actual_checkpoint_calls": 0}
+              (out / ("BUILD_CONTROL_%d.json" % index)).write_text(json.dumps(record, sort_keys=True) + "\n")
+              print("BUILD_CONTROL_COST " + json.dumps(record, sort_keys=True))
+              if result.returncode:
+                  raise SystemExit(result.returncode)
+          PY
+      - name: Fixed NumPy and read-only mode reader
+        run: |
+          python3 -m venv "$RUNNER_TEMP/numpy-tanh-compat-venv"
+          "$RUNNER_TEMP/numpy-tanh-compat-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
+          cc -shared -fPIC -O2 qualification/renewal_numpy_tanh_compat_20261129/mxcsr.c -o "$RUNNER_TEMP/renewal-numpy-tanh-compat/mxcsr.so"
+      - name: One frozen fused and unfused comparison
+        run: '"$RUNNER_TEMP/numpy-tanh-compat-venv/bin/python" -B qualification/renewal_numpy_tanh_compat_20261129/qualify.py run'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-numpy-tanh-compat-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-numpy-tanh-compat
+          if-no-files-found: ignore
