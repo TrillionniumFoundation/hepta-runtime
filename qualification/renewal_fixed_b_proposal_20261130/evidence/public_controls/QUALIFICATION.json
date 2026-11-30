@@ -1,0 +1,143 @@
+{
+  "schema": "hepta.native-opaque-fixed-b-proposal.qualification.v1",
+  "source": "f820f291cb2ddde296c03bf5b94717008a370549",
+  "run_id": 46421018628,
+  "job_id": 141855892220,
+  "required_stages": {
+    "source_pins": "PASS",
+    "unchanged_existing_solver_and_types": "PASS",
+    "official_format": "PASS",
+    "locked_check": "PASS",
+    "clippy_warnings_denied": "PASS",
+    "four_new_controls": "PASS"
+  },
+  "controls_passed": 4,
+  "prior_solver_controls_rerun": false,
+  "prior_stored_controls_rerun": false,
+  "prior_python_fraction_qualification_rerun": false,
+  "original_checkpoints": 0,
+  "private_models": 0,
+  "neural_gradients": 0,
+  "public_cost": {
+    "source_graphs": 2,
+    "exact_envelopes": 2,
+    "hidden_forwards": 52,
+    "reference_head_forwards": 52,
+    "candidate_three_Q_contexts": 1,
+    "numerical_active_set_proposals": 2,
+    "svd_calls": 1,
+    "command_costs_including_compilation": [
+      {
+        "command": [
+          "cargo",
+          "+1.95.0",
+          "check",
+          "--locked",
+          "--all-targets"
+        ],
+        "complete_waited_child_cpu_seconds": 14.250436999999998,
+        "exit_code": 0,
+        "name": "check",
+        "wall_seconds": 14.488794490999993
+      },
+      {
+        "command": [
+          "cargo",
+          "+1.95.0",
+          "clippy",
+          "--locked",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "complete_waited_child_cpu_seconds": 0.3772190000000011,
+        "exit_code": 0,
+        "name": "clippy",
+        "wall_seconds": 0.3762341730000003
+      },
+      {
+        "command": [
+          "cargo",
+          "+1.95.0",
+          "test",
+          "--locked",
+          "--release",
+          "--lib",
+          "--",
+          "--test-threads=1",
+          "--nocapture"
+        ],
+        "complete_waited_child_cpu_seconds": 36.501475,
+        "exit_code": 0,
+        "name": "four-proposal-controls",
+        "wall_seconds": 36.13315608200003
+      }
+    ],
+    "test_runner_reported_seconds": 0.01,
+    "standalone_test_cpu_not_separately_observed": true
+  },
+  "accepted_scope": {
+    "public_manufactured_source": true,
+    "changed_Q_words": 2,
+    "final_head_sha256": "062ac284038749c1e293d5d6545ac0e3ec4a6e478015158d93414dad46810146",
+    "original_B49_preserved": true,
+    "exact_original_ball": true,
+    "exact_rational_inner_rows": true,
+    "observed_canonical_support_actions": true
+  },
+  "rejected_scope": {
+    "public_manufactured_source": true,
+    "numerical_solver_reported_success": true,
+    "reason": "exact final Q147 ball exceeded",
+    "returned_candidate_certificate": false,
+    "no_infeasibility_claim": true
+  },
+  "remaining": {
+    "actual_private_source_or_candidate_qualification": false,
+    "authenticated_external_owner": false,
+    "original_numpy_parity": false,
+    "complete_executable_identity": false,
+    "full_checkpoint_materialization": false,
+    "runtime_mcp_integration": false,
+    "global_minimum_edit_or_NDU_optimum": false,
+    "model_write_grant": false,
+    "production_adoption": false
+  },
+  "full_log": {
+    "bytes": 36559,
+    "sha256": "578787325b4f0f107766b6ecd415945cc82bc4822a582ad79dc65684166ab1c2"
+  },
+  "original_artifact": {
+    "id": 15378866910,
+    "zip_bytes": 8988,
+    "zip_sha256": "1a8a2ea23962da25020baf5bbdecd949bd89d722b5f944da7deaf7dc93f0ce89",
+    "members": 9,
+    "all_member_crc_and_sha_verified": true,
+    "cpu_seconds": 0.007578020999999997,
+    "wall_seconds": 0.14354279900726397,
+    "additional_models": 0,
+    "additional_optimizer_calls": 0
+  },
+  "source_admission_failure_preserved": {
+    "schema": "hepta.fixed-b-proposal.first-source-admission-failure.v1",
+    "source": "b85a49b57250000350fd3563cba3b9994bb23926",
+    "run_id": 46419861304,
+    "job_id": 141851926166,
+    "conclusion": "failure",
+    "stage": "dependency_source_before_rustup_format_lock",
+    "reason": "Fixed-B branch did not contain the independently published PR201 directory. Pinned source admission refused before formatting or compilation.",
+    "full_log": {
+      "bytes": 20498,
+      "sha256": "c01af93ad1026d25b0cd97a0877d5f2f3b023d4dc6518113fb4c6f78ce6b1710"
+    },
+    "formatted": false,
+    "compiled": false,
+    "controls_executed": 0,
+    "original_checkpoints": 0,
+    "public_graph_or_encoder_or_head_calls": 0,
+    "numerical_optimizer_calls": 0,
+    "correction": "Carry forward the three previously published PR201 files byte-for-byte at their original paths. Their pinned full hashes and solver algorithm remain unchanged.",
+    "previous_result_relabelled": false
+  }
+}
