@@ -1,0 +1,50 @@
+name: Fixed B source bridge source format
+on:
+  push:
+    branches: ['research/wsp-fixed-b-source-bridge-format-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  format-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CORE: qualification/renewal_fixed_b_source_bridge_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and exact checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Format four new or extended source files without compilation
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,resource,subprocess,time
+          from pathlib import Path
+          core=Path(os.environ['CORE']); out=Path(os.environ['RUNNER_TEMP'])/'source-bridge-format';out.mkdir()
+          names=['src/lib.rs','src/mcp/mod.rs','src/mcp/compiler.rs','src/bridge_tests.rs']
+          started=time.monotonic();before=resource.getrusage(resource.RUSAGE_CHILDREN)
+          child=subprocess.run(['cargo','+1.95.0','fmt','--manifest-path',str(core/'Cargo.toml'),'--all'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+          after=resource.getrusage(resource.RUSAGE_CHILDREN)
+          (out/'format.stdout').write_bytes(child.stdout);(out/'format.stderr').write_bytes(child.stderr)
+          row=dict(exit_code=child.returncode,waited_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,wall_seconds=time.monotonic()-started)
+          files={name:dict(content=(core/name).read_text(),bytes=(core/name).stat().st_size,sha256=hashlib.sha256((core/name).read_bytes()).hexdigest()) for name in names}
+          result=dict(schema='hepta.source-bridge.format.v1',source=os.environ['EXPECTED_SOURCE'],files=files,format=row,compiler_calls=0,controls=0,original_checkpoint_calls=0)
+          (out/'FORMATTED_SOURCE.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(dict(format=row,files={name:{k:v[k] for k in ('bytes','sha256')} for name,v in files.items()}),sort_keys=True),flush=True)
+          assert child.returncode==0
+          changed=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
+          assert set(changed)<=set(str(core/name) for name in names),changed
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-source-bridge-format
+          path: ${{ runner.temp }}/source-bridge-format
+          if-no-files-found: error
+          retention-days: 7
+
