@@ -27,6 +27,7 @@ pub use dyadic::Dyadic;
 mod enclosure;
 pub use enclosure::{ConditionalIntersection, IntervalEvidence};
 mod joint;
+pub use joint::{build_event_plan, EventCell, EventChange, EventLimits, EventPlan, EVENT_PROFILE};
 pub use joint::{AlphaDomain, CandidateWindow, StateEnvelopes, COMMON_ALPHA_PROFILE};
 
 pub const PROFILE: &str = "hepta.renewal.affine-ray49-rn-gradual.v1";

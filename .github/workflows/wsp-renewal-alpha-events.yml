@@ -1,0 +1,54 @@
+name: Renewal finite-alpha event partition controls
+on:
+  push:
+    branches: ['research/wsp-native-alpha-events-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_affine_ray_envelope_20261130/src/**'
+      - 'qualification/renewal_affine_ray_envelope_20261130/Cargo.*'
+      - 'qualification/renewal_affine_ray_envelope_20261130/EVENT_PROTOCOL.json'
+      - 'qualification/renewal_affine_ray_envelope_20261130/JOINT_PUBLIC_REFERENCE.json'
+      - 'qualification/renewal_affine_ray_envelope_20261130/joint_reference/**'
+      - 'qualification/renewal_affine_ray_envelope_20261130/run_event_controls.py'
+      - 'src/mcp/weight_semantic/fixed_dyadic.rs'
+      - '.github/workflows/wsp-renewal-alpha-events.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and exact source
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          rustc --version
+      - name: Official formatting and source freeze
+        run: |
+          cargo fmt --manifest-path qualification/renewal_affine_ray_envelope_20261130/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json,pathlib,subprocess
+          for name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))
+          PY
+          git diff --exit-code
+          python3 qualification/renewal_affine_ray_envelope_20261130/run_event_controls.py bind
+      - name: Locked isolated build and lint
+        run: |
+          cargo test --locked --release --manifest-path qualification/renewal_affine_ray_envelope_20261130/Cargo.toml --lib --no-run --message-format=json > "$RUNNER_TEMP/renewal-alpha-events/BUILD.jsonl"
+          cargo clippy --locked --manifest-path qualification/renewal_affine_ray_envelope_20261130/Cargo.toml --all-targets -- -D warnings
+      - name: Four new event partition and typed-wiring controls
+        run: python3 qualification/renewal_affine_ray_envelope_20261130/run_event_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-alpha-events-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-alpha-events
+          if-no-files-found: ignore
