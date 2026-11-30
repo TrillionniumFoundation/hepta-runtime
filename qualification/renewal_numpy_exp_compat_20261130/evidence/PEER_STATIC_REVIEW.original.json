@@ -1,0 +1,75 @@
+{
+  "schema": "hepta-exp235-independent-static-review-v1",
+  "status": "PASS_STATIC_CONDITIONAL_ARITHMETIC_SCOPE_ONLY",
+  "reviewer": "neuron_audit",
+  "core_source_commit": "a807d6e9107fafd0b4d7624b1b443b6469913790",
+  "original_review_commit": "5bc3412e4a264caa639d8068dc2cfae97125e9c1",
+  "sources": {
+    "src/lib.rs": {
+      "bytes": 7866,
+      "sha256": "50994322cab032d16f82f4dff65f76e0abb4d19987a028e6f54f762d1bbf545f"
+    },
+    "src/constants.rs": {
+      "bytes": 2239,
+      "sha256": "338d790816e6d35e18df8f65abf0fcc3e35e11f9e2a98a36ae6c809c0c126cef"
+    },
+    "THEORY.md": {
+      "bytes": 8148,
+      "sha256": "2e4d3b7ee38b1caf145e99dcfe5d9e5146fb167c133fd80d820e2d7a1867b026"
+    },
+    "reference/generate.py": {
+      "bytes": 9953,
+      "sha256": "d97940989ab4e7b800edcc859aace5a979ae3212ad22535f0a990e4ed2a9208c"
+    },
+    "src/lib_tests.rs": {
+      "bytes": 5224,
+      "sha256": "8684e16cc9fa9740aef7400630d2a3a7ad13ad606fc415062a43dcbcea620e3d"
+    }
+  },
+  "source_commit_notes": {
+    "src/lib.rs": "Final formatted source was independently fetched in full.",
+    "src/constants.rs": "Final formatted source was independently fetched in full.",
+    "THEORY.md": "Full original review commit content.",
+    "reference/generate.py": "Full original review commit content.",
+    "src/lib_tests.rs": "Full original review commit content; no controls executed by reviewer."
+  },
+  "upstream": {
+    "repository": "numpy/SVML",
+    "commit": "3a713b13018325451c1b939d3914ceff5ec68e19",
+    "path": "linux/avx512/svml_z0_exp_d_ha.s",
+    "bytes": 25203,
+    "sha256": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+    "constant_block_bytes": 1280,
+    "constant_block_sha256": "7999e20bcedd1afcef28539944beda63d3dc52637276d0564e6e5f8f78e7274b",
+    "all32_table_words_and96_scalar_lane_words_equal": true,
+    "assembly_vendored_by_reviewer": false
+  },
+  "findings": [
+    "The first RZ fused step remains in one positive binade with spacing1/16. Integer-floor reduction preserves negative nonzero subnormals and Euclidean table/scale indices; shifts>=128 are handled before any Rust shift.",
+    "The original fast-path instruction sequence matches both remainder FMAs, the r*r rounding, the three coefficient FMAs, the two polynomial FMAs, the table-tail FMA and final table FMA. No libc exponential is substituted.",
+    "The stated exact remainder bound is below1/20, so the source bit mask is the identity throughout the admitted domain. Interval rounding rho(M)=2^-53*M+2^-1075 is conservative under the stated finite RN/gradual premises.",
+    "The conservative scale interval with1/2<s<4 leaves every scaled result normal and finite, making exponent-word replacement exact in this domain.",
+    "Signed-zero behavior in the exact oracle distinguishes the two negative zero addends of an FMA; other exact cancellation produces positive zero. The original RZ reduction produces positive N=0 for both input zero words.",
+    "The Fraction oracle independently emulates the original large shifted RZ expression, rather than calling the native integer-floor function. It intentionally shares the frozen constants and instruction specification.",
+    "Representation/domain checks precede frame arithmetic. Count, lengths and complete output size are bounded. Absent or failed output is not proof of zero work.",
+    "MXCSR RN, FTZ, DAZ and all six exception masks are checked; sticky exception flags and errno equivalence are not claimed."
+  ],
+  "limits": [
+    "This review does not establish which installed NumPy dispatch executes, actual LLVM or machine-code FMA realization, or a general real-exponential accuracy bound.",
+    "The source arithmetic contract still requires ordinary correctly rounded binary64 operations, no fast-math reassociation, gradual underflow and the declared host mode.",
+    "Sampled public controls are not exhaustive execution over all input words; this reviewer did not rerun them.",
+    "License and permission determinations remain separate. Only source identities and numerical word observations are retained here, not the consulted assembly body.",
+    "No model, original array, forward, DP, solver, source-authority grant, registered Runtime change or production adoption is performed."
+  ],
+  "work": {
+    "tests_run": 0,
+    "original_arrays_read": 0,
+    "model_calls": 0,
+    "hidden_calls": 0,
+    "head_calls": 0,
+    "DP_calls": 0,
+    "solver_calls": 0,
+    "hardware_exp_calls": 0,
+    "metadata_source_word_comparisons": 128
+  }
+}
