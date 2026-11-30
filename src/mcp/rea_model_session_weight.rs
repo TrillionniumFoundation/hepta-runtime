@@ -27,6 +27,8 @@ pub(in crate::mcp) mod late_quote;
 pub(in crate::mcp) mod renewal_bias;
 #[path = "rea_model_session_renewal_source.rs"]
 pub(in crate::mcp) mod renewal_source;
+#[path = "rea_model_session_scalenet_trial.rs"]
+pub(in crate::mcp) mod scalenet_trial;
 #[path = "rea_model_session_renewal_trial.rs"]
 pub(in crate::mcp) mod renewal_trial;
 #[path = "rea_model_session_shared_cosine.rs"]
@@ -110,6 +112,7 @@ pub enum SessionWeightRequest {
 	RenewalSource(renewal_source::Params),
 	RenewalNativeBias(renewal_bias::Params),
 	RenewalQ147Research(renewal_trial::Params),
+	ScaleNetPtResearch(scalenet_trial::Params),
 	SharedCosine(shared_cosine::Params),
 	SharedCosineCompiler(shared_cosine_compile::Params),
 	SharedCosineCheckpoint(shared_cosine_checkpoint::Params),
@@ -323,6 +326,10 @@ pub(in crate::mcp) async fn run(
 			deadline,
 			renewal_trial::run(params, owner.owner(), owner.authenticated(), owner_admission),
 		).await.context("Renewal Q147 research response deadline; the retained owner still owns the reserved original inverse; recover only the same journal and intent")?,
+		SessionWeightRequest::ScaleNetPtResearch(params) => tokio::time::timeout_at(
+			deadline,
+			scalenet_trial::run(params, owner.owner(), owner.authenticated(), owner_admission),
+		).await.context("ScaleNet PT response deadline; the retained owner still owns the complete reserved original inverse; recover only the same journal and intent")?,
 		SessionWeightRequest::SharedCosine(params) => tokio::time::timeout_at(
 			deadline,
 			shared_cosine::run(params, owner.owner(), owner.authenticated(), owner_admission),
