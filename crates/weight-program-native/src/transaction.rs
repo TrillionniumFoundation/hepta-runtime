@@ -112,6 +112,12 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::InspectScaleNet3264 { checkpoint } => crate::scalenet::inspect(checkpoint),
+		Request::TransactScaleNet3264 {
+			parent,
+			program,
+			gate,
+		} => crate::scalenet::transact(parent, program, *gate),
 		Request::PlanNeuronCharge244Q147 { anchor, summary } => {
 			crate::full_network::planner::plan(anchor, *summary)
 		}

@@ -21,6 +21,7 @@ pub mod forward;
 pub mod full_network;
 pub mod json;
 pub mod request;
+pub mod scalenet;
 pub mod transaction;
 
 pub const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
