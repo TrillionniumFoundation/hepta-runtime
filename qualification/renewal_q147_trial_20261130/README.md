@@ -91,6 +91,12 @@ and hostile same-UID filesystem changes are not promised to be recoverable.
 The current implementation requires private owned directories and the same
 authenticated byte-transform implementation for replay.
 
+An already-admitted retained task keeps its original compensation obligation;
+its final inverse does not require reopening the old source. A fresh cold-recovery
+request must still pass current authorization and match the original owner and
+policy binding. This does not promise recovery after policy rotation or bypass a
+new authorization decision.
+
 ## Evidence scope and qualification
 
 Revision 2 of PROTOCOL.json fixes 18 public controls before its execution:
@@ -122,7 +128,7 @@ test children consumed 0.458569 CPU seconds and 0.589809411 summed wall seconds,
 with zero original model calls. Revision 2 fixes only that assertion, adds the
 real registry control, and imports the existing cohort-fixture flush correction;
 the byte transform, arithmetic, ownership and recovery implementation are
-unchanged. Its required new control run is **pending** at submission.
+unchanged. Revision 2 at b7b131c44140b3aabe21be95cae7fe01a8333ae6 has now passed all 18 controls in run 46351119122, job 141624637791. The actual test binary is b9fab90f624d44b7afbc7fae98cf02e6d0d332cf4c920bdf84f51250fe3c287d. Test children consumed 0.658328 CPU seconds and 0.781181031 summed wall seconds. The full source/result records and log are retained under evidence/ACTUAL_REVISION2*. The frozen protocol's submission-time pending status is historical; the separate result records the observed outcome. Full Runtime and release gates remain separate.
 
 The focused CI builds the actual Runtime library, uses a separate process per
 control, retains stdout/stderr and full source/binary identities, and reports
