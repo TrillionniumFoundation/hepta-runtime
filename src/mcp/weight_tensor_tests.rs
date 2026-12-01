@@ -121,3 +121,58 @@ fn ordering_is_canonical_but_signed_zero_is_not_a_byte_noop() {
 	params.edits.reverse();
 	assert_eq!(prepare(&params, &report).unwrap(), plan);
 }
+
+#[test]
+fn fixed_network_budget_is_separate_from_the_public_patch_budget_and_layouts() {
+	let (mut params, mut report) = input("F64");
+	params.tensor_name = "network.f64".into();
+	params.edits = (0..FIXED_NETWORK_ELEMENTS)
+		.map(|index| ExactElementEdit {
+			index: index as u64,
+			expected_hex: "000000000000f03f".into(),
+			replacement_hex: "0000000000000040".into(),
+		})
+		.collect();
+	report["source"]["size_bytes"] = json!(128 + FIXED_NETWORK_ELEMENTS * 8);
+	report["result"]["tensor"]["name"] = json!("network.f64");
+	report["result"]["tensor"]["shape"] = json!(["4324"]);
+	report["result"]["tensor"]["byte_length"] = json!(FIXED_NETWORK_ELEMENTS * 8);
+	assert_eq!(
+		prepare_fixed_network(&params, &report)
+			.unwrap()
+			.changes
+			.len(),
+		FIXED_NETWORK_ELEMENTS
+	);
+	let mut ordinary = params.clone();
+	ordinary.edits.truncate(1025);
+	assert!(prepare(&ordinary, &report)
+		.unwrap_err()
+		.to_string()
+		.contains("1..=1024"));
+	ordinary.edits.truncate(1024);
+	assert!(prepare(&ordinary, &report).is_ok());
+	let mut forged = serde_json::to_value(&ordinary).unwrap();
+	forged["maximum_elements"] = json!(4324);
+	assert!(serde_json::from_value::<PatchTensorParams>(forged).is_err());
+	for (field, value) in [
+		("dtype", json!("F32")),
+		("shape", json!(["2162", "2"])),
+		("byte_length", json!(FIXED_NETWORK_ELEMENTS * 8 - 8)),
+	] {
+		let mut wrong = report.clone();
+		wrong["result"]["tensor"][field] = value;
+		assert!(prepare_fixed_network(&params, &wrong).is_err());
+	}
+	let mut renamed = params.clone();
+	renamed.tensor_name = "other.f64".into();
+	let mut wrong = report.clone();
+	wrong["result"]["tensor"]["name"] = json!("other.f64");
+	assert!(prepare_fixed_network(&renamed, &wrong).is_err());
+	params.edits.push(ExactElementEdit {
+		index: FIXED_NETWORK_ELEMENTS as u64,
+		expected_hex: "000000000000f03f".into(),
+		replacement_hex: "0000000000000040".into(),
+	});
+	assert!(prepare_fixed_network(&params, &report).is_err());
+}

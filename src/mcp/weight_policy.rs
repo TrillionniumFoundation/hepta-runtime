@@ -30,6 +30,18 @@ const MAX_REQUEST_BYTES: usize = 3 * 1024 * 1024;
 const MAX_CONTAINER_BYTES: u64 = 3 * 1024 * 1024;
 const TENSOR: &str = "network.f64";
 
+/// Not deserializable and not publicly constructible. This module mints the
+/// single-use artifact capability only after full source-overlay authentication.
+pub(super) struct AdmittedNetworkPatch {
+	params: PatchTensorParams,
+}
+
+impl AdmittedNetworkPatch {
+	pub(super) fn into_params(self) -> PatchTensorParams {
+		self.params
+	}
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Operation {
@@ -387,7 +399,12 @@ async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Resu
 	}
 	let before = program.before.clone();
 	let after = program.after.clone();
-	let candidate = weight_artifact::apply_with_roots(patch, roots, state, None, None).await?;
+	let candidate = weight_artifact::apply_policy_network_with_roots(
+		AdmittedNetworkPatch { params: patch },
+		roots,
+		state,
+	)
+	.await?;
 	let id = candidate["artifact_id"]
 		.as_str()
 		.context("candidate identity missing")?

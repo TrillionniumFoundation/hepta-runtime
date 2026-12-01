@@ -137,3 +137,28 @@ on old confirmation world 112, and the earlier fixed B49 candidate on the known
 negative-transfer world 63. These are mechanism regressions selected from
 already disclosed data. Passing them is not new independent model-quality
 evidence, and a candidate's training origin is not changed by this validator.
+
+
+## Fixed-layout transaction budget
+
+The public generic tensor patch remains limited to 1,024 elements per call.
+A full-policy plan can derive all 4,324 network words; its roundtrip therefore
+uses a separate internal capability. Only the semantic adapter can construct
+the opaque, non-deserializable capability, after authenticating the complete
+source checkpoint, exact norm budget and lossless F64 overlay. The artifact
+owner independently checks the exact tensor name network.f64, dtype F64,
+one-dimensional shape [4324] and 34,592-byte extent before allowing the fixed
+4,324-element budget. No JSON parameter selects this capacity.
+
+The existing immutable publication, source hash check, locking and exact inverse
+remain shared. The retained manifest kinds fixed_network_patch and
+fixed_network_restore bind the larger budget to this fixed layout for recovery;
+ordinary patch/restore retain their existing meaning and IDs. The 512 KiB
+manifest limit and every store quota remain unchanged. Older executables fail
+closed on the new manifest kinds; the corresponding source-bound executable is
+required for recovery of these new artifacts.
+
+The dense regression performs actual publication of all 4,324 changed F64 words,
+native value refusal for no strict gain, and a full-byte inverse. The same valid
+file is refused by the generic route at 1,025 elements, and the typed layout
+validator refuses other names, dtypes, dimensions and storage extents.

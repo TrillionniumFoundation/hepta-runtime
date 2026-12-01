@@ -315,26 +315,51 @@ async fn incomplete_numerical_admission_still_recovers_published_candidate() {
 }
 
 #[tokio::test]
-async fn dense_parameter_program_has_bounded_preview_and_no_false_gain() {
+async fn dense_parameter_program_has_bounded_preview_and_complete_typed_inverse() {
 	let temp = tempfile::tempdir().unwrap();
 	let (original, _, public) = model_and_public();
 	let mut candidate = original.clone();
 	candidate["network"]["w1"] = json!(vec![vec![1e-20; 85]; 48]);
 	candidate["network"]["b1"] = json!(vec![1e-20; 48]);
 	candidate["network"]["w2"] = json!(vec![vec![1e-20; 48]; 4]);
+	candidate["network"]["b2"] = json!([-2., -2., -2., 1e-20]);
 	let mut request = params(temp.path(), original, candidate, public);
-	request.operation = Operation::Plan;
-	let result = run_with_roots(
-		request,
+	let source = tokio::fs::read(&request.path).await.unwrap();
+	let (program, edits, _) = prepare(&request).unwrap();
+	assert_eq!(edits.len(), 4324);
+	let mut expected = source.clone();
+	let offset = expected.len() - 4324 * 8;
+	expected[offset..].copy_from_slice(&payload(&program.after));
+	// The public generic route still refuses 1025 even for the same valid file.
+	let generic_state = temp.path().join("generic-state");
+	let generic = weight_artifact::apply_with_roots(
+		PatchTensorParams {
+			path: request.path.clone(),
+			expected_sha256: request.expected_sha256.clone(),
+			tensor_name: TENSOR.into(),
+			edits: edits[..1025].to_vec(),
+		},
 		&[temp.path().to_path_buf()],
-		&temp.path().join("state"),
+		&generic_state,
+		None,
+		None,
 	)
-	.await
-	.unwrap();
+	.await;
+	assert!(generic
+		.unwrap_err()
+		.to_string()
+		.contains("bounded edit count"));
+	assert!(!generic_state.exists());
+	assert_eq!(tokio::fs::read(&request.path).await.unwrap(), source);
+	let state = temp.path().join("state");
+	request.operation = Operation::Plan;
+	let result = run_with_roots(request.clone(), &[temp.path().to_path_buf()], &state)
+		.await
+		.unwrap();
 	assert_eq!(result["accepted"], false);
 	assert_eq!(result["quality"]["all_state_gross_noninferiority"], true);
 	assert_eq!(result["quality"]["verdict"], "NO_STRICT_VALUE_GAIN");
-	assert!(result["derived_patch"]["changed_words"].as_u64().unwrap() > 4000);
+	assert_eq!(result["derived_patch"]["changed_words"], 4324);
 	assert_eq!(
 		result["derived_patch"]["exact_edit_preview"]
 			.as_array()
@@ -344,4 +369,39 @@ async fn dense_parameter_program_has_bounded_preview_and_no_false_gain() {
 	);
 	assert_eq!(result["derived_patch"]["preview_truncated"], true);
 	assert!(weight_semantic::encode_result(&result).unwrap().len() < 65536);
+	assert!(!state.exists());
+	// Actually publish every word, refuse zero strict gain, and restore every byte.
+	request.operation = Operation::Roundtrip;
+	let roundtrip = run_with_roots(request.clone(), &[temp.path().to_path_buf()], &state)
+		.await
+		.unwrap();
+	assert_eq!(roundtrip["accepted"], false);
+	assert_eq!(roundtrip["quality"], result["quality"]);
+	assert_eq!(roundtrip["restored_original_bytes"], true);
+	assert_eq!(roundtrip["candidate"]["kind"], "fixed_network_patch");
+	assert_eq!(roundtrip["restoration"]["kind"], "fixed_network_restore");
+	assert_eq!(roundtrip["candidate"]["reused"], false);
+	assert_eq!(roundtrip["restoration"]["reused"], false);
+	assert_eq!(
+		tokio::fs::read(roundtrip["candidate"]["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		expected
+	);
+	assert_eq!(
+		tokio::fs::read(roundtrip["restoration"]["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		source
+	);
+	assert_eq!(tokio::fs::read(&request.path).await.unwrap(), source);
+	for receipt in ["candidate", "restoration"] {
+		let manifest = tokio::fs::read(roundtrip[receipt]["manifest_path"].as_str().unwrap())
+			.await
+			.unwrap();
+		assert!(manifest.len() <= 512 * 1024);
+		let value: Value = serde_json::from_slice(&manifest).unwrap();
+		assert_eq!(value["patch"]["changes"].as_array().unwrap().len(), 4324);
+	}
+	assert!(weight_semantic::encode_result(&roundtrip).unwrap().len() < 65536);
 }
