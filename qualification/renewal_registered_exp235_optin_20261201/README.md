@@ -248,3 +248,31 @@ on the official runner; it is not claimed to be independently downloaded.
 The complete per-process stdout, stderr, return status and waited CPU/wall
 remain in the artifact. No old numerical qualification or original model is
 executed by this revision. Formatting is checked, not rerun as a mutation.
+
+## R2: exact public controls completed
+
+The separate R2 run `46554388207`, job `142325653734`, on source
+`c90ac5460b7f9113f0544e42e14dc134cbeea15b` completed successfully. Its single
+root all-feature library build produced the test executable, then each of the
+four new controls and the affected v1 inverse regression ran once as a separate
+exact-name process with one thread. All five passed, all five direct children
+were reaped, and the wrapper observed no remaining command process groups.
+The complete official log and 27-member artifact were independently read back;
+full member CRC, bytes, SHA256, exact coverage and unchanged source were checked.
+See `evidence/controls_r2_success/PROVENANCE.json` and
+`CONTROL_READBACK.json`, with the original ZIP and command receipt.
+
+The official test executable was hashed at 132641512 bytes and
+`d67b32d85b8377ec089f67dc9cc20bdfb07323373b5410cdbc6595af7acf553b`;
+it was not independently downloaded and is not the root MCP executable.
+Build CPU was 1053.214454 seconds. All waited command CPU was 1063.732249
+seconds, driver CPU 1.849484069 seconds, and script wall time through the
+pre-receipt checkpoint was 1064.926178707 seconds. Command costs are included;
+final encoding, upload and official cleanup tail CPU remain outside that interval.
+The five test processes together used about 0.1084 CPU seconds. No original
+checkpoint, private graph, model call or DP was executed. The prior R1 setup
+failure and its nonzero cost and unknown cleanup tail remain unchanged.
+
+This closes the public wiring/inverse qualification for the frozen source. It
+does not assert original generated-graph parity, a completed v2 registered
+transaction, NDU improvement, financial return, adoption, or deployment.
