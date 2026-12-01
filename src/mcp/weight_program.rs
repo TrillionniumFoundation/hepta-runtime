@@ -31,10 +31,10 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
-#[path = "weight_program_store.rs"]
-mod store;
 #[path = "weight_program_gpi.rs"]
 mod gpi;
+#[path = "weight_program_store.rs"]
+mod store;
 const SCHEMA: &str = "hepta.weight.native-program-owner.v1";
 const INTENT_SCHEMA: &str = "hepta.weight.native-program-intent.v1";
 const TERMINAL_SCHEMA: &str = "hepta.weight.native-program-terminal.v1";
