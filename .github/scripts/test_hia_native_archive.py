@@ -169,13 +169,26 @@ class ArchiveControls(unittest.TestCase):
     def test_timeout_reaps_descendant_compressor_sessions(self):
         evidence = self.root / "deadline"
         evidence.mkdir()
-        code = "import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nsubprocess.Popen([sys.executable,'-I','-B','-c','import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(30)'],start_new_session=True)\ntime.sleep(30)"
+        ready = evidence / "descendant-ready.json"
+        descendant = "import json,os,signal,sys,time\nfrom pathlib import Path\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nPath(sys.argv[1]).write_text(json.dumps({'pid':os.getpid(),'sid':os.getsid(0),'ppid':os.getppid()}))\ntime.sleep(30)"
+        code = "import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nsubprocess.Popen([sys.executable,'-I','-B','-c'," + repr(descendant) + "," + repr(str(ready)) + "],start_new_session=True)\ntime.sleep(30)"
         row = archive.execute("tar", [sys.executable, "-I", "-B", "-c", code], evidence, .3, self.legacy)
+        actual = json.loads(ready.read_bytes())
+        self.assertEqual(actual["ppid"], row["pid"])
+        self.assertEqual(actual["sid"], actual["pid"])
+        self.assertNotEqual(actual["pid"], row["pid"])
+        reaped = {event["pid"]: event["returncode"] for event in row["events"] if event["kind"] == "reaped"}
+        self.assertEqual({pid: reaped[pid] for pid in (row["pid"], actual["pid"])},
+                         {row["pid"]: -9, actual["pid"]: -9})
         self.assertTrue(row["timed_out"])
         self.assertFalse(row["complete"])
         self.assertTrue(row["cleanup"]["complete"])
         self.assertTrue(row["cleanup"]["observed_echild"])
         self.assertLess(row["duration_ns"], 3_300_000_000)
+        print("HIA_ARCHIVE_TIMEOUT_CONTROL " + json.dumps(
+            {"descendant_ready": actual, "actual_reaped": reaped,
+             "deadline_seconds": row["deadline_seconds"], "cleanup": row["cleanup"]},
+            sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

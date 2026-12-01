@@ -58,6 +58,8 @@ on:
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive.py'
+      - '.github/scripts/hia_native_partition.py'
+      - '.github/scripts/test_hia_native_partition.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -168,6 +170,8 @@ on:
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive.py'
+      - '.github/scripts/hia_native_partition.py'
+      - '.github/scripts/test_hia_native_partition.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -252,13 +256,18 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/scripts
-            scripts/hia_native_failure_evidence.py
+            scripts
+            native
+            tests/hia_native
+            tests/oracles
+            src
       - name: Verify complete streaming Unix archive preservation and cleanup
         env:
           HIA_ARCHIVE_REQUIRE_SOCKET: '1'
         run: |
           test -x /usr/bin/zstd
           python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
 
   prepare:
     name: Fresh full compiler cold gate and all native images
@@ -452,14 +461,39 @@ jobs:
 
       - name: Execute every declared suite in this partition
         id: shard
+        env:
+          HIA_NATIVE_GROUP: ${{ matrix.group }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
-            --hepta "$GITHUB_WORKSPACE/compiler" \
-            --output "$RUNNER_TEMP/hia-runtime-native" \
-            --invocation "${{ needs.prepare.outputs.invocation }}" \
-            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
-            --group "${{ matrix.group }}" \
-            --export "$RUNNER_TEMP/hia-native-shard"
+          if [[ "$HIA_NATIVE_GROUP" == view || "$HIA_NATIVE_GROUP" == system ]]; then
+            python3 -I -B runtime/.github/scripts/hia_native_partition.py run \
+              --source "$HIA_QUALIFICATION_SOURCE" \
+              --hepta "$GITHUB_WORKSPACE/compiler" \
+              --output "$RUNNER_TEMP/hia-runtime-native" \
+              --invocation "${{ needs.prepare.outputs.invocation }}" \
+              --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+              --group "$HIA_NATIVE_GROUP" \
+              --export "$RUNNER_TEMP/hia-native-shard" \
+              --evidence "$RUNNER_TEMP/hia-native-partition-owner"
+          else
+            python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
+              --hepta "$GITHUB_WORKSPACE/compiler" \
+              --output "$RUNNER_TEMP/hia-runtime-native" \
+              --invocation "${{ needs.prepare.outputs.invocation }}" \
+              --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+              --group "$HIA_NATIVE_GROUP" \
+              --export "$RUNNER_TEMP/hia-native-shard"
+          fi
+
+      - name: Retain current partition scheduling and actual process ownership
+        if: ${{ always() && (matrix.group == 'view' || matrix.group == 'system') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-partition-owner-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-${{ matrix.group }}
+          path: ${{ runner.temp }}/hia-native-partition-owner/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
 
       - name: Retain complete partition process and corpus evidence
         if: success()
@@ -576,6 +610,22 @@ jobs:
           path: ${{ runner.temp }}/hia-native-shards/
           merge-multiple: false
 
+      - name: Download both current partition owner artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-partition-owner-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-*
+          path: ${{ runner.temp }}/hia-native-partition-owners/
+          merge-multiple: false
+
+      - name: Admit current scheduling and actual wait before historical collection
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_partition.py verify \
+            --source "$HIA_QUALIFICATION_SOURCE" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+            --owners "$RUNNER_TEMP/hia-native-partition-owners" \
+            --shards "$RUNNER_TEMP/hia-native-shards" > "$RUNNER_TEMP/hia-native-partition-owner-admission.json"
+
       - name: Verify complete source-bound native evidence
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py collect \
@@ -594,6 +644,19 @@ jobs:
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain current owner admission separately from historical evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-partition-owner-admission-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: |
+            ${{ runner.temp }}/hia-native-partition-owners/
+            ${{ runner.temp }}/hia-native-partition-owner-admission.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
 
       - name: Retain admitted complete native evidence
         if: success()
