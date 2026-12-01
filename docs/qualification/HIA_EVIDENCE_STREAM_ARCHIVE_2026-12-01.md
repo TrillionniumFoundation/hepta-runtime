@@ -59,6 +59,12 @@ locally and required in CI through `HIA_ARCHIVE_REQUIRE_SOCKET=1`. The original
 17 preparation controls and seven Shell ownership controls also passed after
 adding optional environment/cwd arguments to `Owner.launch`.
 
+These actual archive controls have their own five-minute job, independent of
+the longer native partitions. The final aggregate requires its success. This
+keeps archive refusal and cleanup controls observable even when an earlier
+native partition fails; it does not allow a failed native partition to reach
+the final aggregate.
+
 These component checks do not prove that the full aggregate will archive within
 120 seconds. A new complete workflow execution is required. The distinct
 180-second filesystem-original evidence-control timeout observed at

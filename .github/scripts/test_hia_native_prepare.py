@@ -123,10 +123,21 @@ class HistoricalInputControls(unittest.TestCase):
         block = native.decode().split("      - name: Verify source coverage and evidence snapshot controls\n", 1)[1]
         block = block.split("      - name:", 1)[0]
         self.assertEqual(tuple(re.findall(r"/tests/hia_native/(test_[a-z_]+\.py)", block)), prepare.CONTROL_NAMES)
+        def budgets(workflow):
+            jobs = workflow.split(b"\njobs:\n", 1)[1]
+            result = {}
+            for match in re.finditer(rb"^  ([a-z_][a-z0-9_]*):[^\n]*\n(.*?)(?=^  [a-z_]|\Z)", jobs, re.M | re.S):
+                limits = re.findall(rb"^    timeout-minutes: ([0-9]+)$", match[2], re.M)
+                self.assertLessEqual(len(limits), 1)
+                if limits:
+                    result[match[1].decode()] = int(limits[0])
+            return result
         for name, old in original.items():
             current = (ROOT / name).read_bytes()
-            self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
-                             re.findall(rb"timeout-minutes: [0-9]+", old), name)
+            current_budgets = budgets(current)
+            if name == ".github/workflows/hia-runtime-native.yml":
+                self.assertEqual(current_budgets.pop("archive_controls"), 5)
+            self.assertEqual(current_budgets, budgets(old), name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
 
