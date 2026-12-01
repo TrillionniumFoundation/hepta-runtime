@@ -4262,7 +4262,7 @@ impl ServerHandler for OctofsServer {
 		let native = if runtime::config::maybe_runtime_config()
 			.is_some_and(|config| config.hia_worker.is_some())
 		{
-			super::hia_wire_candidate::catalog().map_err(|_| {
+			super::hia_wire_candidate::catalog().await.map_err(|_| {
 				ErrorData::internal_error("Installed HIA tool catalog unavailable", None)
 			})?
 		} else {

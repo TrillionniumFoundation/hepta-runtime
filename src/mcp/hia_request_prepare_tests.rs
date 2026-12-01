@@ -10,7 +10,12 @@ use super::*;
 #[tokio::test]
 async fn native_filter_input_is_rewound_and_immutable_after_blocking_preparation() {
 	let frame = b"native\0filter\xffframe\n";
-	let input = prepare_filter_input(frame).await.unwrap();
+	let input = tokio::task::spawn_blocking(move || {
+		hia_helper_process::sealed(c"hia-worker-identity-frame", frame, false)
+	})
+	.await
+	.unwrap()
+	.unwrap();
 	let mut input = tokio::fs::File::from_std(input);
 	let mut retained = Vec::new();
 	input.read_to_end(&mut retained).await.unwrap();

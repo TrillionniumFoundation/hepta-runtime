@@ -5,18 +5,16 @@
 
 use std::{
 	env,
-	fs::{self, File, Permissions},
+	fs::{File, OpenOptions},
 	io::{self, Read, Write},
-	os::{
-		fd::{AsRawFd, FromRawFd},
-		unix::fs::PermissionsExt,
-	},
+	os::unix::fs::OpenOptionsExt,
 	path::PathBuf,
-	process::Stdio,
-	sync::{Arc, Mutex, OnceLock},
+	sync::{Arc, Mutex},
 	time::Duration,
 };
 
+pub(super) use super::hia_helper_process::sealed;
+use super::hia_helper_process::{self, Limits};
 use anyhow::{ensure, Context, Result};
 use axum::{
 	body::{Body, Bytes},
@@ -25,7 +23,6 @@ use axum::{
 };
 use http_body::{Body as HttpBody, Frame, SizeHint};
 use rmcp::model::{CallToolRequestParams, RequestId};
-use tokio::{process::Command, time::timeout};
 
 #[derive(Clone)]
 pub(super) struct Admitted(pub(super) bool);
@@ -33,8 +30,6 @@ const PATH: &str = "HIA_LOCAL_MCP_WIRE_IMAGE";
 const SHA: &str = "HIA_LOCAL_MCP_WIRE_SHA256";
 const BINARY_MAX: usize = 1 << 20;
 const WIRE_MAX: usize = 8 << 20;
-const SEALS: libc::c_int =
-	libc::F_SEAL_SEAL | libc::F_SEAL_SHRINK | libc::F_SEAL_GROW | libc::F_SEAL_WRITE;
 
 pub(super) fn image_selected(path: &str, pin: &str) -> bool {
 	super::hia_controller_release::selected(path)
@@ -46,24 +41,30 @@ pub(super) fn selected() -> bool {
 	image_selected(PATH, SHA)
 }
 
-pub(super) fn sealed(name: &std::ffi::CStr, bytes: &[u8], executable: bool) -> io::Result<File> {
-	// Linux returns a fresh owned descriptor on success.
-	let fd =
-		unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
-	if fd < 0 {
-		return Err(io::Error::last_os_error());
+fn read_regular(path: &std::path::Path, limit: usize) -> io::Result<Vec<u8>> {
+	let file = OpenOptions::new()
+		.read(true)
+		.custom_flags(libc::O_NONBLOCK)
+		.open(path)?;
+	if !file.metadata()?.is_file() {
+		return Err(io::Error::other("HIA helper source must be a regular file"));
 	}
-	let mut file = unsafe { File::from_raw_fd(fd) };
-	file.write_all(bytes)?;
-	file.set_permissions(Permissions::from_mode(if executable {
-		0o500
-	} else {
-		0o400
-	}))?;
-	if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, SEALS) } != 0 {
-		return Err(io::Error::last_os_error());
-	}
-	Ok(file)
+	let mut bytes = Vec::new();
+	file.take((limit + 1) as u64).read_to_end(&mut bytes)?;
+	Ok(bytes)
+}
+
+async fn run_wire(image: &File, frame: Vec<u8>, cap: usize) -> Result<std::process::Output> {
+	Ok(hia_helper_process::start(
+		image,
+		frame,
+		Limits {
+			stdout: cap,
+			stderr: Some(0),
+			timeout: Duration::from_secs(3),
+		},
+	)?
+	.await?)
 }
 
 pub(super) fn admit_executable(path_key: &str, pin_key: &str) -> Result<File> {
@@ -73,10 +74,7 @@ pub(super) fn admit_executable(path_key: &str, pin_key: &str) -> Result<File> {
 	let path = PathBuf::from(env::var_os(path_key).context("missing HIA wire image")?);
 	ensure!(path.is_absolute(), "HIA wire image must be absolute");
 	let expected = env::var(pin_key).context("missing HIA wire digest")?;
-	let mut contents = Vec::new();
-	fs::File::open(path)?
-		.take((BINARY_MAX + 1) as u64)
-		.read_to_end(&mut contents)?;
+	let contents = read_regular(&path, BINARY_MAX)?;
 	ensure!(
 		!contents.is_empty()
 			&& contents.len() <= BINARY_MAX
@@ -84,6 +82,24 @@ pub(super) fn admit_executable(path_key: &str, pin_key: &str) -> Result<File> {
 		"invalid HIA wire image identity"
 	);
 	Ok(sealed(c"hia-mcp-wire-executable", &contents, true)?)
+}
+
+async fn cached_image(
+	cache: &'static tokio::sync::OnceCell<Result<File, String>>,
+	path: &'static str,
+	pin: &'static str,
+) -> Result<&'static File> {
+	cache
+		.get_or_init(|| async move {
+			tokio::task::spawn_blocking(move || {
+				admit_executable(path, pin).map_err(|error| error.to_string())
+			})
+			.await
+			.map_err(|error| error.to_string())?
+		})
+		.await
+		.as_ref()
+		.map_err(|error| anyhow::anyhow!("{error}"))
 }
 
 fn frame_word(bytes: &[u8], at: usize) -> Result<u64> {
@@ -121,25 +137,15 @@ impl<'a> WireObservation<'a> {
 }
 
 async fn observe_wire(raw: &[u8]) -> Result<WireObservation<'_>> {
-	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
-		.get_or_init(|| admit_executable(PATH, SHA).map_err(|error| error.to_string()))
-		.as_ref()
-		.map_err(|error| anyhow::anyhow!("{error}"))?;
+	static IMAGE: tokio::sync::OnceCell<Result<File, String>> = tokio::sync::OnceCell::const_new();
+	let image = cached_image(&IMAGE, PATH, SHA).await?;
 	// The newline belongs to stdio framing and is excluded from the wire cap.
 	let raw = raw.strip_suffix(b"\n").unwrap_or(raw);
 	ensure!(
 		(2..=WIRE_MAX).contains(&raw.len()),
 		"HIA wire size out of bounds"
 	);
-	let input = sealed(c"hia-mcp-wire-frame", raw, false)?;
-	let executable = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let mut command = Command::new(executable);
-	command
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input));
-	let out = timeout(Duration::from_secs(3), command.output()).await??;
+	let out = run_wire(image, raw.to_vec(), 96).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.len() == 96,
 		"HIA wire admission refused"
@@ -334,20 +340,18 @@ fn hia_reply(raw: &[u8]) -> Option<(&str, &str)> {
 	}
 }
 
-fn render_hia_reply(id: &str, result: &str, limit: usize) -> Result<Vec<u8>> {
-	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
-		.get_or_init(|| admit_executable(REPLY_PATH, REPLY_SHA).map_err(|error| error.to_string()))
-		.as_ref()
-		.map_err(|error| anyhow::anyhow!("{error}"))?;
+async fn render_hia_reply(id: &str, result: &str, limit: usize) -> Result<Vec<u8>> {
+	static IMAGE: tokio::sync::OnceCell<Result<File, String>> = tokio::sync::OnceCell::const_new();
+	let image = cached_image(&IMAGE, REPLY_PATH, REPLY_SHA).await?;
 	let frame = format!(r#"{{"id":{id},"result":{result}}}"#);
 	ensure!(frame.len() <= WIRE_MAX, "HIA reply exceeds frame bound");
-	let input = sealed(c"hia-mcp-reply-frame", frame.as_bytes(), false)?;
-	let exe = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let out = std::process::Command::new(exe)
-		.env_clear()
-		.stdin(Stdio::from(input))
-		.output()?;
+	// Reply projection previously had no deadline. Its new independent budget
+	// is three seconds, like the existing wire classifiers; no inner gate changes.
+	let cap = limit
+		.min(WIRE_MAX)
+		.checked_add(8)
+		.context("HIA reply output bound overflow")?;
+	let out = run_wire(image, frame.into_bytes(), cap).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.len() >= 8,
 		"HIA reply writer refused"
@@ -364,14 +368,20 @@ fn render_hia_reply(id: &str, result: &str, limit: usize) -> Result<Vec<u8>> {
 	Ok(out.stdout[8..].to_vec())
 }
 
-pub(super) fn rewrite_reply(frame: &mut Vec<u8>, limit: usize) -> io::Result<()> {
+pub(super) fn needs_reply_rewrite(frame: &[u8]) -> bool {
+	image_selected(REPLY_PATH, REPLY_SHA) && hia_reply(frame).is_some()
+}
+
+pub(super) async fn rewrite_reply(frame: &mut Vec<u8>, limit: usize) -> io::Result<()> {
 	if !image_selected(REPLY_PATH, REPLY_SHA) {
 		return Ok(());
 	}
 	let Some((id, result)) = hia_reply(frame) else {
 		return Ok(());
 	};
-	*frame = render_hia_reply(id, result, limit).map_err(io::Error::other)?;
+	*frame = render_hia_reply(id, result, limit)
+		.await
+		.map_err(io::Error::other)?;
 	Ok(())
 }
 
@@ -387,13 +397,8 @@ pub(super) async fn admit_terminal(
 	report: &[u8],
 	exit_code: i32,
 ) -> Result<serde_json::Value> {
-	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
-		.get_or_init(|| {
-			admit_executable(TERMINAL_PATH, TERMINAL_SHA).map_err(|error| error.to_string())
-		})
-		.as_ref()
-		.map_err(|error| anyhow::anyhow!("{error}"))?;
+	static IMAGE: tokio::sync::OnceCell<Result<File, String>> = tokio::sync::OnceCell::const_new();
+	let image = cached_image(&IMAGE, TERMINAL_PATH, TERMINAL_SHA).await?;
 	let mut frame = br#"{"expected":"#.to_vec();
 	serde_json::to_writer(&mut frame, expected)?;
 	write!(frame, r#","exit_code":{exit_code},"report":"#)?;
@@ -403,14 +408,7 @@ pub(super) async fn admit_terminal(
 		frame.len() <= WIRE_MAX,
 		"HIA terminal envelope exceeds wire bound"
 	);
-	let input = sealed(c"hia-mcp-terminal-frame", &frame, false)?;
-	let executable = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let mut command = Command::new(executable);
-	command
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input));
-	let out = timeout(Duration::from_secs(3), command.output()).await??;
+	let out = run_wire(image, frame, report.len() + 8).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.len() >= 8,
 		"HIA terminal report refused"
@@ -455,19 +453,25 @@ pub(super) fn schema_selected() -> bool {
 		.any(|(path, pin)| image_selected(path, pin))
 }
 
-fn schema_images() -> Result<&'static SchemaImages> {
-	static IMAGES: OnceLock<Result<SchemaImages, String>> = OnceLock::new();
+async fn schema_images() -> Result<&'static SchemaImages> {
+	static IMAGES: tokio::sync::OnceCell<Result<SchemaImages, String>> =
+		tokio::sync::OnceCell::const_new();
 	IMAGES
-		.get_or_init(|| {
-			let load = || -> Result<SchemaImages> {
-				Ok(SchemaImages {
-					request: admit_executable(REQUEST_SCHEMA.0, REQUEST_SCHEMA.1)?,
-					response: admit_executable(RESPONSE_SCHEMA.0, RESPONSE_SCHEMA.1)?,
-					proof: admit_executable(PROOF_SCHEMA.0, PROOF_SCHEMA.1)?,
-				})
-			};
-			load().map_err(|error| error.to_string())
+		.get_or_init(|| async {
+			tokio::task::spawn_blocking(|| {
+				let load = || -> Result<SchemaImages> {
+					Ok(SchemaImages {
+						request: admit_executable(REQUEST_SCHEMA.0, REQUEST_SCHEMA.1)?,
+						response: admit_executable(RESPONSE_SCHEMA.0, RESPONSE_SCHEMA.1)?,
+						proof: admit_executable(PROOF_SCHEMA.0, PROOF_SCHEMA.1)?,
+					})
+				};
+				load().map_err(|error| error.to_string())
+			})
+			.await
+			.map_err(|error| error.to_string())?
 		})
+		.await
 		.as_ref()
 		.map_err(|error| anyhow::anyhow!("{error}"))
 }
@@ -480,7 +484,7 @@ pub(super) async fn observe_schema(
 ) -> Result<()> {
 	// Pin all three images before any effect, including for the synthetic
 	// resource route, which keeps its separate URI input contract.
-	let images = schema_images()?;
+	let images = schema_images().await?;
 	let (image, direction) = match side {
 		SchemaSide::Request if tool == "hia_resource_read" => return Ok(()),
 		SchemaSide::Request => (&images.request, "input"),
@@ -507,14 +511,7 @@ pub(super) async fn observe_schema(
 		frame.len() <= super::hia_contract::MAX_WORKER_BYTES + 72,
 		"HIA schema payload exceeds retained wire bound"
 	);
-	let input = sealed(c"hia-mcp-schema-frame", &frame, false)?;
-	let executable = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let mut command = Command::new(executable);
-	command
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input));
-	let out = timeout(Duration::from_secs(3), command.output()).await??;
+	let out = run_wire(image, frame, 8).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.as_slice() == [0; 8],
 		"Native HIA schema refused the selected tool {direction}"
@@ -535,26 +532,14 @@ pub(super) fn negotiation_selected() -> bool {
 
 pub(super) async fn negotiate_legacy(raw: &[u8]) -> Result<rmcp::model::ProtocolVersion> {
 	use rmcp::model::ProtocolVersion;
-	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
-		.get_or_init(|| {
-			admit_executable(NEGOTIATE_PATH, NEGOTIATE_SHA).map_err(|error| error.to_string())
-		})
-		.as_ref()
-		.map_err(|error| anyhow::anyhow!("{error}"))?;
+	static IMAGE: tokio::sync::OnceCell<Result<File, String>> = tokio::sync::OnceCell::const_new();
+	let image = cached_image(&IMAGE, NEGOTIATE_PATH, NEGOTIATE_SHA).await?;
 	let raw = raw.strip_suffix(b"\n").unwrap_or(raw);
 	ensure!(
 		(2..=WIRE_MAX).contains(&raw.len()),
 		"HIA negotiation exceeds wire bound"
 	);
-	let input = sealed(c"hia-mcp-negotiation-frame", raw, false)?;
-	let exe = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let mut command = Command::new(exe);
-	command
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input));
-	let out = timeout(Duration::from_secs(3), command.output()).await??;
+	let out = run_wire(image, raw.to_vec(), 120).await?;
 	ensure!(
 		out.status.success() && out.stdout.len() == 120 && out.stderr.is_empty(),
 		"HIA negotiation refused"
@@ -584,7 +569,7 @@ struct CatalogResult {
 	tools: Vec<rmcp::model::Tool>,
 }
 
-fn read_catalog() -> Result<std::collections::BTreeMap<String, rmcp::model::Tool>> {
+fn catalog_inputs() -> Result<(File, Vec<u8>)> {
 	let executable = admit_executable(CATALOG_EXE, CATALOG_EXE_PIN)?;
 	let source = if let Some(catalog) = super::hia_controller_release::catalog() {
 		std::borrow::Cow::Borrowed(catalog)
@@ -592,23 +577,22 @@ fn read_catalog() -> Result<std::collections::BTreeMap<String, rmcp::model::Tool
 		let data_path =
 			PathBuf::from(env::var_os(CATALOG_DATA).context("missing installed HIA catalog")?);
 		ensure!(data_path.is_absolute(), "HIA catalog path must be absolute");
-		let mut source = Vec::new();
 		let expected = super::hia_contract::CATALOG_BYTES;
-		File::open(data_path)?
-			.take((expected.len() + 1) as u64)
-			.read_to_end(&mut source)?;
+		let source = read_regular(&data_path, expected.len())?;
 		ensure!(
 			source == expected,
 			"installed HIA catalog does not match provider pin"
 		);
 		std::borrow::Cow::Owned(source)
 	};
-	let input = sealed(c"hia-mcp-catalog-frame", &source, false)?;
-	let exe = format!("/proc/self/fd/{}", executable.as_raw_fd());
-	let out = std::process::Command::new(exe)
-		.env_clear()
-		.stdin(Stdio::from(input))
-		.output()?;
+	Ok((executable, source.into_owned()))
+}
+
+async fn read_catalog() -> Result<std::collections::BTreeMap<String, rmcp::model::Tool>> {
+	let (executable, source) = tokio::task::spawn_blocking(catalog_inputs).await??;
+	// Catalog projection previously had no deadline. Awaiting the private owner
+	// keeps the MCP scheduler free while retaining this exact installed image.
+	let out = run_wire(&executable, source, WIRE_MAX + 8).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.len() >= 8,
 		"HIA catalog projection failed"
@@ -637,15 +621,17 @@ fn read_catalog() -> Result<std::collections::BTreeMap<String, rmcp::model::Tool
 	Ok(tools)
 }
 
-pub(super) fn catalog(
+pub(super) async fn catalog(
 ) -> Result<Option<&'static std::collections::BTreeMap<String, rmcp::model::Tool>>> {
 	if !image_selected(CATALOG_EXE, CATALOG_EXE_PIN) && env::var_os(CATALOG_DATA).is_none() {
 		return Ok(None);
 	}
-	static TOOLS: OnceLock<Result<std::collections::BTreeMap<String, rmcp::model::Tool>, String>> =
-		OnceLock::new();
+	static TOOLS: tokio::sync::OnceCell<
+		Result<std::collections::BTreeMap<String, rmcp::model::Tool>, String>,
+	> = tokio::sync::OnceCell::const_new();
 	TOOLS
-		.get_or_init(|| read_catalog().map_err(|error| error.to_string()))
+		.get_or_init(|| async { read_catalog().await.map_err(|error| error.to_string()) })
+		.await
 		.as_ref()
 		.map(Some)
 		.map_err(|error| anyhow::anyhow!("{error}"))
@@ -658,22 +644,12 @@ pub(super) async fn valid_uri(uri: &str) -> Result<Option<bool>> {
 	if !image_selected(URI_EXE, URI_PIN) {
 		return Ok(None);
 	}
-	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
-		.get_or_init(|| admit_executable(URI_EXE, URI_PIN).map_err(|error| error.to_string()))
-		.as_ref()
-		.map_err(|error| anyhow::anyhow!("{error}"))?;
+	static IMAGE: tokio::sync::OnceCell<Result<File, String>> = tokio::sync::OnceCell::const_new();
+	let image = cached_image(&IMAGE, URI_EXE, URI_PIN).await?;
 	if uri.len() > 208 {
 		return Ok(Some(false));
 	}
-	let input = sealed(c"hia-mcp-resource-uri", uri.as_bytes(), false)?;
-	let exe = format!("/proc/self/fd/{}", image.as_raw_fd());
-	let mut command = Command::new(exe);
-	command
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input));
-	let out = timeout(Duration::from_secs(3), command.output()).await??;
+	let out = run_wire(image, uri.as_bytes().to_vec(), 32).await?;
 	ensure!(
 		out.status.success() && out.stderr.is_empty() && out.stdout.len() >= 8,
 		"HIA URI classification failed"
