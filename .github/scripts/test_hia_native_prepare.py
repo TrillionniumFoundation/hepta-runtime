@@ -129,31 +129,27 @@ class HistoricalInputControls(unittest.TestCase):
         block = native.decode().split("      - name: Verify source coverage and evidence snapshot controls\n", 1)[1]
         block = block.split("      - name:", 1)[0]
         self.assertEqual(tuple(re.findall(r"/tests/hia_native/(test_[a-z_]+\.py)", block)), prepare.CONTROL_NAMES)
+        def budgets(workflow):
+            jobs = workflow.split(b"\njobs:\n", 1)[1]
+            result = {}
+            for match in re.finditer(
+                    rb"^  ([A-Za-z_][A-Za-z0-9_-]*):[^\n]*\n(.*?)(?=^  [A-Za-z_]|\Z)",
+                    jobs, re.M | re.S):
+                limits = re.findall(rb"^    timeout-minutes: ([^\n]+)$", match[2], re.M)
+                self.assertLessEqual(len(limits), 1)
+                result[match[1].decode()] = limits[0] if limits else None
+            return result
         for name, old in original.items():
             current = (ROOT / name).read_bytes()
+            expected = budgets(old)
             if name == ".github/workflows/hia-runtime-native.yml":
-                # Only the outer preparation job also contains the complete
-                # source materializer and evidence transport. Its 20-minute
-                # envelope does not alter an inner qualification owner.
-                envelope = (b"    name: Fresh full compiler cold gate and all native images\n"
-                            b"    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n")
-                self.assertEqual(current.count(envelope), 1)
-                current = current.replace(envelope, envelope.replace(b"20\n", b"15\n"))
-                system = (b"  native:\n"
-                          b"    name: Complete native partition (${{ matrix.group }})\n"
-                          b"    needs: prepare\n    runs-on: ubuntu-24.04\n"
-                          b"    timeout-minutes: ${{ matrix.group == 'system' && 20 || 15 }}\n")
-                self.assertEqual(current.count(system), 1)
-                current = current.replace(system, system.replace(
-                    b"${{ matrix.group == 'system' && 20 || 15 }}", b"15"))
-                collect = (b"  native_collect:\n"
-                           b"    name: Admit every native partition and seal original inputs\n"
-                           b"    needs: [prepare, native]\n    runs-on: ubuntu-24.04\n"
-                           b"    timeout-minutes: 20\n")
-                self.assertEqual(current.count(collect), 1)
-                current = current.replace(collect, collect.replace(b"20\n", b"15\n"))
-            self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
-                             re.findall(rb"timeout-minutes: [0-9]+", old), name)
+                self.assertEqual({key: expected[key] for key in ("prepare", "native", "native_collect")},
+                                 {"prepare": b"15", "native": b"15", "native_collect": b"15"})
+                # Two-lane scheduling restores the native 15-minute jobs.
+                # Measured source/transport envelopes remain 20; the complete
+                # archive and owner controls have their separate 5.
+                expected.update(prepare=b"20", native_collect=b"20", archive_controls=b"5")
+            self.assertEqual(budgets(current), expected, name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
 
@@ -174,14 +170,15 @@ class HistoricalInputControls(unittest.TestCase):
     def test_unknown_workflow_edit_is_refused(self):
         path = self.source / ".github/workflows/hia-runtime-native.yml"
         original = path.read_bytes()
-        for before, after in ((b"timeout-minutes: 20", b"timeout-minutes: 21"),
-                              (b"20 || 15", b"20 || 16"),
-                              (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20",
-                               b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 21"),
-                              (b"matrix.group == 'system' && 20 || 15",
-                               b"matrix.group == 'system' && 21 || 15"),
-                              (b"matrix.group == 'system' && 20 || 15",
-                               b"matrix.group == 'config' && 20 || 15")):
+        native_limit = (b"    name: Complete native partition (${{ matrix.group }})\n"
+                        b"    needs: prepare\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n")
+        for before, after in (
+                (b"timeout-minutes: 20", b"timeout-minutes: 21"),
+                (native_limit, native_limit.replace(b"15\n", b"16\n")),
+                (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20",
+                 b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 21"),
+                (native_limit, native_limit.replace(b"15\n", b"${{ matrix.group == 'system' && 20 || 15 }}\n")),
+                (b"    timeout-minutes: 5\n", b"    timeout-minutes: 6\n")):
             with self.subTest(budget=before):
                 self.assertIn(before, original)
                 path.write_bytes(original.replace(before, after, 1))

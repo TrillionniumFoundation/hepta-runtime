@@ -37,6 +37,8 @@ on:
       - 'Cargo.lock'
       - 'vendor/ruzstd/**'
       - '.github/workflows/hia-runtime-shell-process.yml'
+      - '.github/scripts/hia_shell_gate.py'
+      - '.github/scripts/test_hia_shell_gate.py'
   pull_request:
     paths:
       - 'native/shell_process*'
@@ -72,6 +74,8 @@ on:
       - 'Cargo.lock'
       - 'vendor/ruzstd/**'
       - '.github/workflows/hia-runtime-shell-process.yml'
+      - '.github/scripts/hia_shell_gate.py'
+      - '.github/scripts/test_hia_shell_gate.py'
   workflow_dispatch:
 
 permissions:
@@ -110,6 +114,7 @@ jobs:
         run: |
           test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
           rustup toolchain install 1.95.0 --profile minimal
+          python3 -I -B runtime/.github/scripts/test_hia_shell_gate.py
           if ! command -v strace; then
             sudo apt-get update
             sudo apt-get install --yes strace
@@ -118,7 +123,9 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: 1.95.0
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/qualify_hia_shell_process.py \
+          python3 -I -B runtime/.github/scripts/hia_shell_gate.py \
+            --source "$HIA_QUALIFICATION_SOURCE" \
+            --evidence "$RUNNER_TEMP/hia-shell-process-owner" \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-shell-process" \
             --rustc "$(rustup which --toolchain 1.95.0 rustc)" \
@@ -131,13 +138,13 @@ jobs:
             cp "$RUNNER_TEMP/hia-historical-public58/HISTORICAL_PUBLIC_SOURCE.json" "$RUNNER_TEMP/hia-shell-process/source-profile.json"
           fi
       - name: Stage failed process reports and untouched fixtures
-        if: failure()
+        if: failure() || cancelled()
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B runtime/scripts/hia_native_failure_evidence.py \
             --source "$RUNNER_TEMP/hia-shell-process" \
             --output "$RUNNER_TEMP/hia-shell-failure-evidence"
       - name: Retain failure diagnostics and archive, including incomplete archives
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-shell-process-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
@@ -145,6 +152,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
       - name: Retain complete actual inputs and outputs
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -154,3 +162,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
+      - name: Retain focused process ownership receipt and streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-shell-process-owner-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-shell-process-owner/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 1

@@ -229,14 +229,23 @@ def inspect_archive(target, output, environment, deadline, *, input_stream=None)
                           and result["error"] is None and not result["timed_out"]
                           and result["stderr"]["bytes"] == 0 and result["reader_stderr"]["bytes"] == 0)
     if result["complete"]:
-        members = symlinks = fifos = 0
+        members = symlinks = fifos = hardlinks = regulars = logical_bytes = 0
         with (output / "archive-members.stdout").open("rb") as listing:
             for line in listing:
                 remaining(deadline)
                 members += 1
                 symlinks += line.startswith(b"l")
                 fifos += line.startswith(b"p")
-        result.update(tar_members=members, symlink_members=symlinks, fifo_members=fifos)
+                hardlinks += line.startswith(b"h")
+                if line.startswith(b"-"):
+                    fields = line.split(None, 3)
+                    if len(fields) != 4 or not fields[2].isdigit():
+                        raise ValueError("complete regular archive member extent is missing")
+                    regulars += 1
+                    logical_bytes += int(fields[2])
+        result.update(tar_members=members, symlink_members=symlinks, fifo_members=fifos,
+                      hardlink_members=hardlinks, regular_members=regulars,
+                      regular_logical_bytes=logical_bytes)
     return result
 
 
@@ -368,7 +377,8 @@ def archive(source, output):
         if result["readback"]["timed_out"]:
             result["timed_out"] = True
         if result["readback"]["complete"]:
-            for key in ("tar_members", "symlink_members", "fifo_members"):
+            for key in ("tar_members", "symlink_members", "fifo_members",
+                        "hardlink_members", "regular_members", "regular_logical_bytes"):
                 result[key] = result["readback"][key]
         else:
             result["archive_read_error"] = result["readback"]["error"] or {
