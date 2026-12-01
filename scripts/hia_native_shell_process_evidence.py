@@ -264,6 +264,8 @@ def controls(receipt: dict, prepared: dict, module, *, original: bool) -> bytes:
             "cwd_hex": prepared["cwd_hex"], "timeout_ms": prepared["timeout_ms"],
             "capture_dir": str(Path(prepared["directory"]) / "original/retained"),
         }
+        if "fixture_poll_errno" in case:
+            request["fixture_poll_errno"] = case["fixture_poll_errno"]
         initial = (json.dumps(request, ensure_ascii=True, separators=(",", ":")) + "\n").encode()
     else:
         initial = module.frame(1, bytes.fromhex(prepared["command_hex"]), bytes.fromhex(prepared["cwd_hex"]))
@@ -539,6 +541,8 @@ def original_events(raw: bytes, recorded, receipt: dict, prepared: dict) -> list
             and initial.get("cwd_hex") == prepared["cwd_hex"]
             and initial.get("timeout_ms") == prepared["timeout_ms"]
             and initial.get("capture_dir") == str(Path(prepared["directory"]) / "original/retained")
+            and initial.get("fixture_poll_errno") == prepared["definition"].get("fixture_poll_errno")
+            and (initial.get("fixture_poll_errno") is None or type(initial["fixture_poll_errno"]) is int)
             and initial.get("owner_entry") == "unchanged execute_with_timeout",
             "original announced a different request")
     capture = [x for x in events if x["event"] == "capture_ready"]

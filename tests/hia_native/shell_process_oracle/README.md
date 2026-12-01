@@ -84,6 +84,17 @@ The fixture does not silently clean up a foreground-cancelled original tracker.
 Original stale-PID behavior and native custody protections remain a separate,
 explicitly bounded comparison domain.
 
+The `all_overlong_path_fresh_errno_zero` input explicitly supplies
+`fixture_poll_errno: 0`. GNU libc can preserve its prior thread-local errno when
+every PATH component is overlong. A newly created Tokio fixture can already have
+nonzero errno on the worker that polls the original owner. The fixture therefore
+sets the declared value at each poll of the unchanged owner future and restores
+the worker's previous value before returning to the executor. The initial event
+records that input, and the evidence reader binds it to the exact delivered
+request. Other cases leave this optional input absent. This case covers the
+declared zero-errno input; arbitrary ambient libc errno remains outside its
+comparison scope. The original failure with errno 11 remains retained evidence.
+
 ## Background rendering fixture
 
 --background-render takes a sequence of little-endian u64 lengths followed by

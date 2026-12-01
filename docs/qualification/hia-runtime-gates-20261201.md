@@ -79,8 +79,35 @@ compression is reduced to spend less CPU on evidence upload, without changing
 the files that are retained.
 
 The new transport has local filesystem, invocation, cancellation and failure
-controls. Full workflow execution on its own new commit is still required;
-the `040a176e` results above do not qualify the new orchestration.
+controls. The `040a176e` results above do not qualify the new orchestration;
+the separate execution below records the new source's actual result.
+
+## Source transport run at `5816391b`
+
+The [new native workflow](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46636846062)
+runs commit `5816391b2cbc133296eb1a8016a056bd355fc6c8`. Its fresh preparation,
+all eleven complete native partitions, and the native aggregate passed. The
+original six source-control groups and complete cold-owner barrier were retained.
+
+Preparation took 662 seconds within the original 900-second job limit. Each
+native consumer spent 18–32 seconds reconstructing and independently verifying
+the complete prepared source, following a 1–4 second artifact download. These
+are observed setup costs; they do not establish identical runner performance
+for unrelated test stages. The `system` job took 892 seconds, leaving only eight
+seconds before its existing limit. That narrow margin remains a performance
+concern even though its tests and complete artifact upload succeeded.
+
+The native aggregate admitted all eleven partition seals. As of the recorded
+2026-12-01 12:26 UTC observation, the complete original `services` recipe group
+also passed; seven original groups were still running. Final qualification was
+not yet observed. This is not a whole-workflow success declaration.
+
+The original prepared-source receipt distinguished the retained original pair
+from the frozen product pair, but its `current_product_source_commit` field
+always named the candidate integration commit. The follow-up schema records
+the commit of the pair actually selected, and separately records the candidate
+relation commit. Complete byte, mode, inverse, forward and fixed-map checks are
+unchanged. Both source-pair tests and all 33 preparation/transport controls pass.
 
 ## Frozen product source relation
 
@@ -126,3 +153,13 @@ missing parallel execution.
 The live manifest request also recovered once without a timeout-budget change,
 but its earlier outer request latency has not been attributed to a demonstrated
 root cause. A recovered request is not a completed latency repair.
+
+## Separate shell-process fixture repair
+
+The same source's dedicated shell-process workflow reached a real original-Rust
+comparison failure: `all_overlong_path_fresh_errno_zero` observed errno 11 while
+its existing contract required zero. The explicit fixture input and bounded
+validation are recorded in
+[the shell errno repair record](hia-shell-errno-fixture-repair-20261201.md).
+That failure is distinct from native image qualification and the original
+whole-compiler cold timeout above.
