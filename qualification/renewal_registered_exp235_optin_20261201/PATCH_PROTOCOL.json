@@ -1,6 +1,6 @@
 {
   "schema": "hepta-registered-fused-tanh-exp235-optin-patch-v1",
-  "status": "FORMATTED_FROZEN_FOR_FIVE_PUBLIC_CONTROLS_NOT_COMPILED",
+  "status": "FORMATTED_FROZEN_R2_DIRECT_LIBTEST_NOT_ROOT_COMPILED",
   "base": {
     "repository": "TrillionniumFoundation/hepta-runtime",
     "commit": "e1f7a4071de995290ab890af62d7127282ee7f5f",
@@ -246,20 +246,20 @@
     },
     {
       "path": "qualification/renewal_registered_exp235_optin_20261201/run_official.py",
-      "bytes": 11276,
-      "sha256": "a742bedd39fdcdd5a7519b3e29107bcbde3bd05435560c5baf786279ca9b94c8",
+      "bytes": 15737,
+      "sha256": "8a805d3c796d8178e58bc79355edb047582a5e146871ae5dc462a700cc5ff8a3",
       "base_present": false
     },
     {
       "path": "qualification/renewal_registered_exp235_optin_20261201/EXECUTION_PLAN.json",
-      "bytes": 3346,
-      "sha256": "33d56aa71118e7379c0bf73041df65a5726c50595cc7920f25241d189984afd5",
+      "bytes": 5768,
+      "sha256": "975c17c35d1bb1719ec3610bf1cbe398cd1fa76742f1bb5a64829094b9e06d48",
       "base_present": false
     },
     {
       "path": ".github/workflows/registered-numeric-optin-20261201.yml",
-      "bytes": 2200,
-      "sha256": "ca82bf2b9f20a9a72204dca2a328f9542a854a23bdf7f8fe014e208eaf154e74",
+      "bytes": 2209,
+      "sha256": "5b30bd203a8632ceebad2fff39c858e4373da51ede30d50f45d35a7576c80ca2",
       "base_present": false
     }
   ],
@@ -271,7 +271,8 @@
     "optimizer_calls": 0,
     "provider_calls": 0,
     "ci_dispatched": true,
-    "format_only_runs_completed": 1
+    "format_only_runs_completed": 1,
+    "controls_setup_attempts_failed": 1
   },
   "open_gates": [
     "actual root all-feature dependency build (official formatting completed)",
@@ -292,5 +293,13 @@
     "additional_neural_calls": 0,
     "generated_graph_parity_qualified": false
   },
-  "execution_phase": "FROZEN_FIVE_CONTROLS"
+  "execution_phase": "FROZEN_FIVE_DIRECT_LIBTEST_R2",
+  "r2_scope": {
+    "math_and_test_source_commit": "629fff589d143fd9aa0a1b5cbe2d4f163ea701ae",
+    "math_or_test_source_changed": false,
+    "reason": "R1 source-installed nextest exceeded its original 360-second cap before root compilation or controls; use existing Cargo/libtest without a new tool dependency.",
+    "prior_failure_preserved": true,
+    "control_set_changed": false,
+    "compiled_or_passed_claim": false
+  }
 }

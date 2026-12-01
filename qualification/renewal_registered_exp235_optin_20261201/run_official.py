@@ -24,7 +24,32 @@ NEW = (
     "exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
 )
 OLD = "fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original"
-FILTER = " | ".join("test(" + name + ")" for name in (*NEW, OLD))
+FULL = (
+    "mcp::weight_semantic::core::complete_graph::complete_graph_tests::" + NEW[0],
+    "mcp::weight_semantic::core::complete_graph::complete_graph_tests::" + NEW[1],
+    "mcp::rea_model::session::weight::renewal_fixed_b::tests::" + NEW[2],
+    "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::" + NEW[3],
+    "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::" + OLD,
+)
+
+
+def test_elf(path):
+    path = Path(path)
+    if path.is_symlink() or not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError("complete built regular executable required")
+    with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not 0 < before.st_size <= 512 << 20:
+            raise ValueError("root test executable byte cap")
+        if stream.read(4) != b"\x7fELF":
+            raise ValueError("root test ELF magic")
+        stream.seek(0)
+        digest = hashlib.file_digest(stream,"sha256").hexdigest()
+        after = os.fstat(stream.fileno())
+    identity=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+    if identity(before)!=identity(after):
+        raise ValueError("test ELF changed during authentication")
+    return dict(bytes=before.st_size,sha256=digest)
 
 
 def encoded(value):
@@ -53,20 +78,22 @@ def main(mode, output):
         mode=mode, source_commit=os.environ["EXPECTED_SOURCE"], complete=False,
         commands=[], original_inputs_opened=0, private_model_calls=0,
         original_graph_calls=0, DP_calls=0, original_attempts_replayed=False,
-        public_controls_executed=0, production_adoption=False)
+        public_controls_executed=0, control_results=[], control_completion_unknown=False, production_adoption=False)
     def save():
         (output/"COMMAND_RESULT.json").write_bytes(encoded(record))
-    def command(name, argv, timeout):
+    def command(name, argv, timeout, control_name=None):
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         at = time.monotonic()
         item = dict(name=name, argv=argv, timeout_seconds=timeout, status="STARTED")
         record["commands"].append(item)
         save()
         process = None
-        if name=="five-public-controls":
+        if control_name is not None:
             record["selected_controls_requested"]=5
+            record["active_control"]=control_name
             record["public_controls_executed"]=None
             record["control_completion_unknown"]=True
+            save()
         try:
             with (output/(name+".stdout")).open("xb") as stdout, (output/(name+".stderr")).open("xb") as stderr:
                 process = subprocess.Popen(argv, cwd=ROOT, stdout=stdout, stderr=stderr,
@@ -100,25 +127,39 @@ def main(mode, output):
                     raw=path.read_bytes()
                     item[suffix]=pin(raw)
                     print(raw.decode(errors="replace"), end="", flush=True)
-            if name=="five-public-controls":
+            if control_name is not None:
                 observed="".join((output/(name+"."+suffix)).read_text(errors="replace")
                     for suffix in ("stdout","stderr") if (output/(name+"."+suffix)).exists())
-                summary=re.search(r"(\d+) tests run:\s+(\d+) passed",observed)
+                summary=re.search(r"test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",observed)
+                entry=dict(name=control_name, command=name, summary_observed=summary is not None,
+                    returncode=item.get("returncode"))
                 if summary:
-                    record["public_controls_executed"]=int(summary.group(1))
-                    record["public_controls_passed_observed"]=int(summary.group(2))
-                    record["control_completion_unknown"]=False
+                    entry.update(passed=int(summary.group(2)), failed=int(summary.group(3)),
+                        ignored=int(summary.group(4)), name_observed=control_name in observed)
+                record["control_results"].append(entry)
+                known=all(row["summary_observed"] for row in record["control_results"])
+                record["public_controls_executed"]=(sum(row["passed"]+row["failed"]
+                    for row in record["control_results"]) if known else None)
+                record["public_controls_passed_observed"]=(sum(row["passed"]
+                    for row in record["control_results"]) if known else None)
+                record["control_completion_unknown"]=not known
+                record["active_control"]=None
             save()
             print("NUMERIC_OPTIN_COMMAND "+json.dumps(item,sort_keys=True),flush=True)
-        if status or item.get("timed_out"):
+        if control_name is not None and not record["control_results"][-1]["summary_observed"]:
+            raise RuntimeError("control completion remains unknown: "+name)
+        if item.get("timed_out") or (status and control_name is None):
             raise RuntimeError("required command failed: "+name)
+        # A known completed assertion failure does not suppress the remaining
+        # independent fixed controls. Unknown/timeout cleanup already refuses.
+        return status
 
     try:
         if mode not in ("format","controls"):
             raise ValueError("fixed mode required")
         plan=json.loads((HERE/"EXECUTION_PLAN.json").read_bytes())
         protocol=json.loads((HERE/"PATCH_PROTOCOL.json").read_bytes())
-        if plan["phase"] != ("FROZEN_FORMAT_ONLY" if mode=="format" else "FROZEN_FIVE_CONTROLS"):
+        if plan["phase"] != ("FROZEN_FORMAT_ONLY" if mode=="format" else "FROZEN_FIVE_DIRECT_LIBTEST_R2"):
             raise ValueError("frozen execution phase differs")
         if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT).decode().strip()!=record["source_commit"]:
             raise ValueError("exact official checkout required")
@@ -160,19 +201,48 @@ def main(mode, output):
                 p for p in changed if before[p].split()!=(ROOT/p).read_bytes().split()]
             record["compiler_calls"]=0
         else:
-            command("install-nextest",["cargo","+1.95.0","install","--locked",
-                "--version","=0.9.137","cargo-nextest"],360)
-            command("nextest-version",["cargo","+1.95.0","nextest","--version"],15)
             command("format-check-root",["cargo","+1.95.0","fmt","--all","--","--check"],120)
             command("format-check-bridge",["cargo","+1.95.0","fmt","--manifest-path",
                 "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml","--all","--","--check"],60)
-            command("five-public-controls",["cargo","+1.95.0","nextest","run","--locked",
-                "--lib","--all-features","--test-threads","1","--retries","0","--no-fail-fast",
-                "--no-capture","-E",FILTER],1800)
-            raw=(output/"five-public-controls.stdout").read_bytes()+(output/"five-public-controls.stderr").read_bytes()
+            record["root_compile_attempted"]=True
+            command("build-root-test-elf",["cargo","+1.95.0","test","--locked","--lib",
+                "--all-features","--no-run","--message-format=json"],1800)
+            build_messages=[json.loads(line) for line in
+                (output/"build-root-test-elf.stdout").read_text().splitlines() if line.strip()]
+            built=[row for row in build_messages if row.get("reason")=="compiler-artifact"
+                and row.get("target",{}).get("name")=="hepta_runtime"
+                and row.get("target",{}).get("kind")==["lib"]
+                and row.get("profile",{}).get("test") is True and row.get("executable")]
+            if len(built)!=1 or not any(row.get("reason")=="build-finished" and
+                    row.get("success") is True for row in build_messages):
+                raise ValueError("one complete root all-feature library test ELF required")
+            executable=Path(built[0]["executable"]).resolve(strict=True)
+            executable.relative_to((ROOT/"target").resolve())
+            elf_pin=test_elf(executable)
+            record["test_elf"]=elf_pin
+            record["root_all_feature_test_binary_built"]=True
+            (output/"TEST_ELF.json").write_bytes(encoded(dict(source_commit=record["source_commit"],
+                artifact=built[0], executable=elf_pin, exact_tests=list(FULL))))
+            command("list-root-tests",[str(executable),"--list","--format","terse"],30)
+            listed=(output/"list-root-tests.stdout").read_text().splitlines()
+            if any(listed.count(name+": test")!=1 for name in FULL):
+                raise ValueError("every frozen full test name must occur once in this ELF")
+            for ordinal,name in enumerate(FULL):
+                if test_elf(executable)!=elf_pin:
+                    raise ValueError("root test ELF changed before independent control")
+                command("control-"+str(ordinal),[str(executable),name,"--exact","--nocapture",
+                    "--test-threads","1"],120,control_name=name)
+            if test_elf(executable)!=elf_pin:
+                raise ValueError("root test ELF changed after controls")
+            rows=record["control_results"]
+            if (len(rows)!=5 or [row["name"] for row in rows]!=list(FULL)
+                    or any(not row["summary_observed"] or row.get("passed")!=1
+                        or row.get("failed")!=0 or row.get("ignored")!=0
+                        or row.get("returncode")!=0 or not row.get("name_observed") for row in rows)):
+                raise ValueError("all five independent exact controls must return one pass")
+            raw=b"".join((output/("control-"+str(i)+"."+suffix)).read_bytes()
+                for i in range(5) for suffix in ("stdout","stderr"))
             text=re.sub(r"\x1b\[[0-9;]*m","",raw.decode(errors="replace"))
-            if not re.search(r"\b5 passed\b",text) or any(name not in text for name in (*NEW,OLD)):
-                raise ValueError("exact five completed controls not observed")
             if text.count("FIXED_B_REGISTERED_INVERSE_PROOF ")!=2 or text.count("EXP235_OPTIN_READOUT_CONTROL ")!=1:
                 raise ValueError("complete readout and both inverse reports required")
             readout=json.loads(text.split("EXP235_OPTIN_READOUT_CONTROL ",1)[1].splitlines()[0])

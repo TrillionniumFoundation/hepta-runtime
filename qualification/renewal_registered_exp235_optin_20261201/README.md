@@ -1,6 +1,6 @@
 # Registered fixed-B fused-tanh/exp235 profile v2 — source draft
 
-Status: **FORMATTED / NOT COMPILED / FIVE CONTROLS FROZEN, NOT RUN**. This branch is stacked
+Status: **FORMATTED / NOT COMPILED / R2 SAME FIVE CONTROLS FROZEN, NOT RUN**. This branch is stacked
 on PR259 at `e1f7a4071de995290ab890af62d7127282ee7f5f`. It does not deploy,
 merge, call an original checkpoint, generate a private graph, or rerun an old
 attempt. The phase-gated official preparation workflow first formats source only; a
@@ -188,14 +188,14 @@ are not claimed here.
 `run_official.py` verifies the exact checkout and all frozen source pins, then
 records each tool-install, format, build/test command with its full output,
 exit, waited-child CPU and wall time. An interrupted test stage keeps the
-executed count unknown until a complete nextest summary is present. Formatter
+executed count unknown until its complete libtest summary is present. Formatter
 output and complete source diffs are retained before any code is adopted.
 
 The format job has a ten-minute outer limit and runs no compiler or control.
 Its source result must be read back and committed before the independent
 control phase is frozen. The control job has a fifty-minute outer limit,
-single-job compilation, an 1800-second build-and-selected-test command, one
-test thread and zero retries. The root test binary is built with all features;
+single-job compilation, one 1800-second Cargo compilation, then five separate exact-test processes
+with 120 seconds each, one test thread and zero retries. The root test binary is built with all features;
 only the four new tests and one directly affected v1 inverse execute. Test
 symbols are omitted to preserve the existing executable-size boundary, while
 assertions remain enabled. Normal full merge/release gates are not replaced.
@@ -216,3 +216,35 @@ and 33 returned source files, then separately authenticated the unchanged
 workflow's original Git bytes against the emitted FILES inventory and the
 no-change result. It did not invent an archive member or rerun formatting.
 Future uploads explicitly include hidden files.
+
+### R1 setup failure and R2 execution-only revision
+
+The first focused job, run `46551524511` / job `142315839675`, failed while
+installing nextest from source. It reached the unchanged 360-second setup cap:
+317.726555 seconds of waited-child CPU for that command, and 326.112617 seconds
+for all waited children in the measured script prefix. Driver CPU was
+0.393790075 seconds and script wall prefix 368.734746892 seconds. The direct
+child was reaped, but its process group remained live at the wrapper check;
+the wrapper issued group cleanup and required the official runner cleanup.
+The latter completed as an official job step, but the wrapper does not prove
+or charge its entire tail. Unknown tail cost is not zero.
+
+No root compilation or selected test ran. The full original log, all eleven
+artifact files, original ZIP and independent CRC/SHA readback are retained in
+`evidence/controls_r1_failure/`. The source workspace diff was empty. This is
+an installation failure, not a result of any numeric or inverse control.
+
+R2 changes only the execution wrapper and its declared plan. All mathematical
+and test source bytes remain those of `629fff589d143fd9aa0a1b5cbe2d4f163ea701ae`.
+It does not install nextest. Cargo compiles the actual all-feature root library
+test binary once with `--no-run --message-format=json`. The wrapper authenticates
+the complete emitted ELF, verifies that the five frozen full test names each
+occur once, and invokes that ELF separately for each name with `--exact`.
+Each process has `--test-threads 1` and no retry. A completed assertion failure
+is preserved while the remaining independent declared tests can continue;
+unknown summary, timeout or unknown cleanup stops the wrapper. The ELF hash is
+rechecked before each control and after the set. Its bytes are authenticated
+on the official runner; it is not claimed to be independently downloaded.
+The complete per-process stdout, stderr, return status and waited CPU/wall
+remain in the artifact. No old numerical qualification or original model is
+executed by this revision. Formatting is checked, not rerun as a mutation.

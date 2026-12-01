@@ -3,7 +3,7 @@ on:
   push:
     branches:
       - 'research/wsp-registered-numeric-optin-format-20261201-4cbd'
-      - 'research/wsp-registered-numeric-optin-controls-20261201-4cbd'
+      - 'research/wsp-registered-numeric-optin-controls-r2-20261201-4cbd'
 permissions:
   contents: read
 env:
@@ -35,7 +35,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   controls:
-    if: github.ref_name == 'research/wsp-registered-numeric-optin-controls-20261201-4cbd'
+    if: github.ref_name == 'research/wsp-registered-numeric-optin-controls-r2-20261201-4cbd'
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: registered-numeric-optin-controls
+          name: registered-numeric-optin-controls-r2
           path: ${{ runner.temp }}/numeric-optin-controls
           include-hidden-files: true
           if-no-files-found: error
