@@ -38,10 +38,14 @@ jobs:
             vendor
             .github
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B candidate/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/candidate" --output "$RUNNER_TEMP/hia-retained249"
       - name: Restore the complete retained public126 source without changing current inputs
         run: |
-          python3 -I -B candidate/tests/hia_native/historical_public58/joined_source_projection.py \
-            --source "$GITHUB_WORKSPACE/candidate" \
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" \
+            --source "$RUNNER_TEMP/hia-retained249" \
             --output "$RUNNER_TEMP/publication-retained126" \
             --target profile
           printf 'HIA_RETAINED_SOURCE=%s\n' "$RUNNER_TEMP/publication-retained126" >> "$GITHUB_ENV"
@@ -71,12 +75,15 @@ jobs:
       - name: Preserve all source and actual build bytes including any failure
         if: always()
         run: python3 -I -S -B "$PACKAGE/archive.py" pack --source "$PACKAGE" --capture "$CAPTURE" --output "$EXPORT" --driver-prefix "$DRIVER"
+      - name: Recheck complete current and retained source custody
+        run: python3 -I -B candidate/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/candidate" --output "$RUNNER_TEMP/hia-retained249" --verify
       - name: Retain current-to-historical source custody receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: public190-retained126-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/hia-retained249.combined259-source.json
             ${{ runner.temp }}/publication-retained126.joined-source-chain.json
             ${{ runner.temp }}/publication-retained126.joined-product249.joined-product249-receipt.json
             ${{ runner.temp }}/publication-retained126.joined-inode207.inode-source-custody.json

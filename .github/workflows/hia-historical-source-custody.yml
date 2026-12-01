@@ -7,6 +7,7 @@ on:
       - 'tests/hia_native/historical_public58/**'
       - 'tests/hia_native/test_historical_public_source_custody.py'
       - 'tests/hia_native/test_historical_current_projection.py'
+      - 'tests/hia_native/test_combined259_history_projection.py'
       - 'authoring/**'
       - 'qualification/**'
       - 'runtime_support/**'
@@ -22,6 +23,7 @@ on:
       - 'tests/hia_native/historical_public58/**'
       - 'tests/hia_native/test_historical_public_source_custody.py'
       - 'tests/hia_native/test_historical_current_projection.py'
+      - 'tests/hia_native/test_combined259_history_projection.py'
       - 'authoring/**'
       - 'qualification/**'
       - 'runtime_support/**'
@@ -57,12 +59,18 @@ jobs:
             runtime_support
             qualification
             docs/qualification
+      - name: Verify combined259 history routing and physical inverse refusals
+        run: python3 -I -B tests/hia_native/test_combined259_history_projection.py -v
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/hia-retained249"
       - name: Check joined source generation and physical inverse refusals
-        run: python3 -I -B tests/hia_native/test_joined_source_projection.py -v
+        run: python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/test_joined_source_projection.py" -v
       - name: Restore public249 and the exact Session source before original writer qualification
         run: |
-          python3 -I -B tests/hia_native/historical_public58/joined_source_projection.py \
-            --source "$GITHUB_WORKSPACE" \
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" \
+            --source "$RUNNER_TEMP/hia-retained249" \
             --output "$RUNNER_TEMP/hia-retained-writer" \
             --target writer
       - name: Check original Session controls on their complete physical source
@@ -89,3 +97,13 @@ jobs:
             --project-only
       - name: Check fixed authorities, independent roots and terminal drift
         run: python3 -I -B "$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py" -v
+      - name: Recheck complete current and retained source custody
+        run: python3 -I -B scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/hia-retained249" --verify
+      - name: Retain the complete combined259 source inverse receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: combined259-history-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-retained249.combined259-source.json
+          if-no-files-found: warn
+          retention-days: 30

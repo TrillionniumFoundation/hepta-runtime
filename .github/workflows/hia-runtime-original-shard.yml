@@ -63,10 +63,15 @@ jobs:
             qualification
             asm
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B runtime/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249"
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/materialize.py" --source "$RUNNER_TEMP/hia-retained249" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+          python3 -I -B runtime/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249" --verify
 
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -130,6 +135,15 @@ jobs:
           path: ${{ runner.temp }}/hia-original-shard/
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Retain complete current-to-historical source custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: combined259-history-source-${{ inputs.runtime-sha }}-${{ inputs.invocation }}-${{ inputs.group }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-retained249.combined259-source.json
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Capture original failure bytes without live Cargo caches

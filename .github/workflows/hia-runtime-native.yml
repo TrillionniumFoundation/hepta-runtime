@@ -7,6 +7,8 @@ on:
       - 'native/**'
       - 'vendor/**'
       - 'scripts/*hia*native*'
+      - 'scripts/project_combined259_history.py'
+      - 'authoring/runtime_combined259_history_v1/**'
       - 'scripts/*.S'
       - 'scripts/generate_hia_transport.py'
       - 'scripts/author_workdir_adapter.py'
@@ -111,6 +113,8 @@ on:
       - 'native/**'
       - 'vendor/**'
       - 'scripts/*hia*native*'
+      - 'scripts/project_combined259_history.py'
+      - 'authoring/runtime_combined259_history_v1/**'
       - 'scripts/*.S'
       - 'scripts/generate_hia_transport.py'
       - 'scripts/author_workdir_adapter.py'
@@ -258,10 +262,15 @@ jobs:
             qualification
             asm
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B runtime/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249"
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" --source "$RUNNER_TEMP/hia-retained249" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+          python3 -I -B runtime/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249" --verify
 
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -293,7 +302,7 @@ jobs:
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_native_pipeline.py
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.workflow-source/tests/hia_native/test_public_routes_projection.py"
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.session-source/tests/hia_native/test_workflow_routing.py"
-          python3 -I -B runtime/tests/hia_native/test_joined_source_projection.py
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/test_joined_source_projection.py"
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-session190/tests/hia_native/test_session_recipe_routing.py"
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-session190/tests/hia_native/test_session_routing_projection.py"
           python3 -I -B "$RUNNER_TEMP/hia-historical-public58.joined-product249/tests/hia_native/test_public_routes_projection.py"
@@ -316,6 +325,7 @@ jobs:
         with:
           name: hia-native-source-custody-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/hia-retained249.combined259-source.json
             ${{ runner.temp }}/hia-historical-public58-profile.json
             ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
             ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
@@ -384,10 +394,15 @@ jobs:
             qualification
             asm
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B runtime/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249"
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" --source "$RUNNER_TEMP/hia-retained249" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+          python3 -I -B runtime/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249" --verify
 
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -450,6 +465,7 @@ jobs:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-${{ matrix.group }}
           path: |
             ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-retained249.combined259-source.json
             ${{ runner.temp }}/hia-historical-public58-profile.json
             ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
             ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
@@ -506,10 +522,15 @@ jobs:
             qualification
             asm
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B runtime/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249"
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" --source "$RUNNER_TEMP/hia-retained249" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+          python3 -I -B runtime/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249" --verify
 
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -599,6 +620,7 @@ jobs:
           name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-native-collect
           path: |
             ${{ runner.temp }}/hia-native-diagnostics/
+            ${{ runner.temp }}/hia-retained249.combined259-source.json
             ${{ runner.temp }}/hia-historical-public58-profile.json
             ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
             ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
@@ -735,10 +757,15 @@ jobs:
             qualification
             asm
             docs/qualification
+      - name: Restore the complete retained public249 source generation
+        run: |
+          python3 -I -B runtime/scripts/project_combined259_history.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249"
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/joined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B "$RUNNER_TEMP/hia-retained249/tests/hia_native/historical_public58/joined_source_projection.py" --source "$RUNNER_TEMP/hia-retained249" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+          python3 -I -B runtime/scripts/project_combined259_history.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-retained249" --verify
 
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -858,6 +885,7 @@ jobs:
           name: hia-native-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-aggregate
           path: |
             ${{ runner.temp }}/hia-native-failure-evidence/
+            ${{ runner.temp }}/hia-retained249.combined259-source.json
             ${{ runner.temp }}/hia-historical-public58-profile.json
             ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
             ${{ runner.temp }}/hia-historical-public58.joined-product249.joined-product249-receipt.json
