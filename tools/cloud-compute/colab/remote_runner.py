@@ -16,6 +16,94 @@ def _hepta_validate_resources(payload):
     if payload["max_output_bytes"] > payload["max_artifact_bytes"]:
         raise ValueError("output_budget_exceeds_artifact_budget")
 
+    inputs = payload.get("inputs", [])
+    if not isinstance(inputs, list) or len(inputs) > 8:
+        raise ValueError("invalid_input_count")
+    if inputs:
+        import hashlib
+        import json
+        import re
+        names, total = set(), 0
+        for item in inputs:
+            if (not isinstance(item, dict) or set(item) != {"name","bytes","sha256"}
+                    or not isinstance(item["name"], str)
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", item["name"])
+                    or item["name"] in names or type(item["bytes"]) is not int
+                    or not 0 <= item["bytes"] <= min(32<<20,payload["max_artifact_bytes"])
+                    or not isinstance(item["sha256"], str)
+                    or not re.fullmatch(r"[0-9a-f]{64}",item["sha256"])):
+                raise ValueError("invalid_input_manifest")
+            names.add(item["name"]); total += item["bytes"]
+        encoded = json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",",":")).encode()
+        if total > 128<<20 or hashlib.sha256(encoded).hexdigest() != payload.get("inputs_sha256"):
+            raise ValueError("input_manifest_identity_or_budget")
+        request = {k:payload[k] for k in ("profile_hash","code","artifacts","wall_seconds","runner_sha256","inputs")}
+        request["adapter_schema"] = 2
+        raw_request = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",",":")).encode()
+        if hashlib.sha256(raw_request).hexdigest() != payload["payload_sha256"]:
+            raise ValueError("input_original_payload_binding_mismatch")
+        if "INPUT_RECEIPT.json" not in payload["artifacts"]:
+            raise ValueError("input_receipt_artifact_required")
+
+
+def _hepta_install_inputs(payload, work, atomic_json):
+    """Independent whole-object validation before the user's child can start."""
+    import hashlib
+    import json
+    import os
+    from pathlib import Path
+    import stat
+    import time
+    items = payload.get("inputs", [])
+    if not items:
+        return
+    started, cpu = time.monotonic(), time.process_time()
+    receipt = {k:payload[k] for k in ("job_id","payload_sha256","endpoint","kernel_id","session_id")}
+    receipt.update(schema="hepta-whole-inputs-v1", phase="before_user_child",
+                   inputs_sha256=payload["inputs_sha256"],
+                   complete=False, files=[], user_code_started=False)
+    try:
+        folder = work / "inputs"; folder.mkdir(mode=0o700)
+        for item in items:
+            source = Path(payload["remote_dir"]).parent.parent / (
+                ".hepta-input-" + payload["job_id"] + "-" + item["name"])
+            fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+            with os.fdopen(fd, "rb") as stream:
+                before = os.fstat(stream.fileno())
+                if not stat.S_ISREG(before.st_mode) or before.st_size != item["bytes"]:
+                    raise ValueError("input_not_regular_or_wrong_size")
+                raw = stream.read(item["bytes"] + 1)
+                after = os.fstat(stream.fileno())
+            now = source.stat(follow_symlinks=False)
+            identity = lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+            if identity(before) != identity(after) or identity(after) != identity(now):
+                raise ValueError("input_changed_during_read")
+            if len(raw) != item["bytes"] or hashlib.sha256(raw).hexdigest() != item["sha256"]:
+                raise ValueError("input_complete_hash_mismatch")
+            target = folder / item["name"]
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o400)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+            if target.read_bytes() != raw:
+                raise ValueError("input_copy_readback_mismatch")
+            receipt["files"].append(dict(item))
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        receipt["complete"] = True
+    except BaseException as exc:
+        receipt["error_class"] = type(exc).__name__
+        raise
+    finally:
+        receipt.update(cpu_seconds=time.process_time()-cpu, wall_seconds=time.monotonic()-started)
+        target = work / "INPUT_RECEIPT.json"
+        with target.open("x", encoding="utf-8") as stream:
+            json.dump(receipt, stream, sort_keys=True, separators=(",", ":"))
+            stream.flush(); os.fsync(stream.fileno())
+        atomic_json("inputs.json", receipt)
+
 
 def _hepta_main(payload):
     _hepta_validate_resources(payload)
@@ -141,6 +229,7 @@ def _hepta_main(payload):
     with open(root / "stdout.bin", "xb", buffering=0) as stdout, \
          open(root / "stderr.bin", "xb", buffering=0) as stderr:
         try:
+            _hepta_install_inputs(payload, work, atomic_json)
             bootstrap = ("import resource,runpy,sys; "
                 f"resource.setrlimit(resource.RLIMIT_FSIZE, ({payload['max_artifact_bytes']}, "
                 f"{payload['max_artifact_bytes']})); "

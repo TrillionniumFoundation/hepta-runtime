@@ -116,6 +116,7 @@ class Provider(Protocol):
                 output_hook: Callable[[dict], None]) -> list[dict]: ...
     def read_bytes(self, remote_path: str) -> bytes: ...
     def write_bytes(self, remote_path: str, data: bytes) -> None: ...
+    def upload_input(self, job: dict, item: dict, local_path: str) -> dict: ...
     def close(self) -> None: ...
 
 
@@ -136,7 +137,8 @@ class Ledger:
                   profile_hash TEXT NOT NULL, profile_json TEXT NOT NULL,
                   payload_sha256 TEXT NOT NULL, code_sha256 TEXT NOT NULL,
                   runner_sha256 TEXT NOT NULL, code TEXT NOT NULL,
-                  artifacts_json TEXT NOT NULL, wall_seconds INTEGER NOT NULL,
+                  artifacts_json TEXT NOT NULL, inputs_json TEXT NOT NULL DEFAULT '[]',
+                  wall_seconds INTEGER NOT NULL,
                   endpoint TEXT NOT NULL, kernel_id TEXT NOT NULL, session_id TEXT NOT NULL,
                   remote_dir TEXT NOT NULL, state TEXT NOT NULL,
                   submit_attempts INTEGER NOT NULL DEFAULT 0 CHECK(submit_attempts <= 1),
@@ -151,6 +153,10 @@ class Ledger:
                   event TEXT NOT NULL, at REAL NOT NULL, details_json TEXT NOT NULL
                 );
             """)
+            db.execute("BEGIN IMMEDIATE")
+            if "inputs_json" not in {row[1] for row in db.execute("PRAGMA table_info(jobs)")}:
+                db.execute("ALTER TABLE jobs ADD COLUMN inputs_json TEXT NOT NULL DEFAULT '[]'")
+            db.commit()
         os.chmod(self.path, 0o600)
 
     @contextmanager
@@ -176,6 +182,7 @@ class Ledger:
             raise AdapterError("job_not_found")
         job = dict(row)
         job["artifacts"] = json.loads(job.pop("artifacts_json"))
+        job["inputs"] = json.loads(job.pop("inputs_json", "[]"))
         job["profile"] = json.loads(job.pop("profile_json"))
         job["receipt"] = json.loads(job.pop("receipt_json")) if job["receipt_json"] else None
         job["manifest"] = json.loads(job.pop("manifest_json")) if job["manifest_json"] else None
@@ -185,7 +192,7 @@ class Ledger:
         with self.connection() as db:
             return self.decoded(db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone())
 
-    def submit(self, profile, idempotency_key, code, artifacts=(), wall_seconds=300):
+    def submit(self, profile, idempotency_key, code, artifacts=(), wall_seconds=300, inputs=()):
         if not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key.encode()) <= 128:
             raise IntegrityError("invalid_idempotency_key")
         if not isinstance(code, str) or not code or len(code.encode()) > 262144:
@@ -195,10 +202,17 @@ class Ledger:
         names = sorted(artifact_name(name) for name in artifacts)
         if len(names) != len(set(names)) or len(names) > 32 or set(names) & {"stdout", "stderr"}:
             raise IntegrityError("artifact_contract_invalid")
+        inputs = list(inputs)
+        if inputs:
+            import whole_inputs
+            inputs = whole_inputs.validate(inputs, profile)
         runner_sha = sha256(RUNNER.read_bytes())
-        request_hash = sha256(canonical({"profile_hash": profile.fingerprint,
+        request = {"profile_hash": profile.fingerprint,
             "code": code, "artifacts": names, "wall_seconds": wall_seconds,
-            "runner_sha256": runner_sha, "adapter_schema": 1}))
+            "runner_sha256": runner_sha, "adapter_schema": 1}
+        if inputs:
+            request.update(inputs=inputs, adapter_schema=2)
+        request_hash = sha256(canonical(request))
         now = time.time()
         job_id = str(uuid.uuid4())
         with self.connection() as db:
@@ -217,11 +231,11 @@ class Ledger:
                 db.rollback()
                 raise SessionBusy("fixed_session_has_unresolved_job")
             db.execute("""INSERT INTO jobs(job_id,idempotency_key,profile_hash,profile_json,
-                payload_sha256,code_sha256,runner_sha256,code,artifacts_json,wall_seconds,
+                payload_sha256,code_sha256,runner_sha256,code,artifacts_json,inputs_json,wall_seconds,
                 endpoint,kernel_id,session_id,remote_dir,state,created_at,updated_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (job_id, idempotency_key, profile.fingerprint, canonical(asdict(profile)).decode(),
-                 request_hash, sha256(code.encode()), runner_sha, code, canonical(names).decode(),
+                 request_hash, sha256(code.encode()), runner_sha, code, canonical(names).decode(), canonical(inputs).decode(),
                  wall_seconds, profile.endpoint, profile.kernel_id, profile.session_id,
                  f"{profile.remote_root}/{job_id}", "queued", now, now))
             self.event(db, job_id, "queued")
@@ -327,7 +341,8 @@ def public_job(job):
                 "cloud_execution_stopped": bool(receipt and receipt.get("cloud_execution_stopped")),
                 "artifacts": job["manifest"].get("entries", {}) if job.get("manifest") else {},
                 "local_only_cancel": job["state"] == "cancelled" and job["submit_attempts"] == 0,
-            }
+            } | ({"inputs": job["inputs"], "inputs_sha256": sha256(canonical(job["inputs"]))}
+                 if job.get("inputs") else {})
 
 
 
@@ -428,8 +443,23 @@ class Engine:
             raise Conflict("profile_identity_changed")
         return job
 
-    def submit(self, key, code, artifacts=(), wall_seconds=300):
-        return public_job(self.ledger.submit(self.profile, key, code, artifacts, wall_seconds))
+    def submit(self, key, code, artifacts=(), wall_seconds=300, inputs=()):
+        prepared, cost = [], {}
+        if not isinstance(inputs, (list, tuple)):
+            raise IntegrityError("input_manifest_must_be_list")
+        if inputs:
+            import whole_inputs
+            if any(n == whole_inputs.RECEIPT or n == "inputs" or n.startswith("inputs/") for n in artifacts):
+                raise IntegrityError("input_reserved_artifact")
+            try:
+                prepared, cost = whole_inputs.prepare(self.ledger, self.profile, inputs, publish_no_clobber)
+            except whole_inputs.InputError as exc:
+                raise IntegrityError(str(exc)) from None
+            artifacts = [*artifacts, whole_inputs.RECEIPT]
+        job = self.ledger.submit(self.profile, key, code, artifacts, wall_seconds, prepared)
+        if prepared:
+            whole_inputs.event(self.ledger, job, "input_snapshot_prepared", cost)
+        return public_job(job)
 
     def run(self, job_id):
         job = self._job(job_id)
@@ -447,6 +477,9 @@ class Engine:
                 "remote_dir": job["remote_dir"], "wall_seconds": job["wall_seconds"],
                 "artifacts": job["artifacts"], "max_artifact_bytes": self.profile.max_artifact_bytes,
                 "max_output_bytes": self.profile.max_output_bytes}
+            if job.get("inputs"):
+                payload.update(inputs=job["inputs"], inputs_sha256=sha256(canonical(job["inputs"])),
+                               profile_hash=job["profile_hash"], runner_sha256=job["runner_sha256"])
             wrapper = "_HEPTA_PAYLOAD = " + repr(payload) + "\n" + source
             event_path = self.ledger.root / f"{job_id}.iopub.jsonl"
             def record(output):
@@ -465,6 +498,9 @@ class Engine:
                     except Exception:
                         pass  # Remains requested/unknown; never claim stopped.
             try:
+                if job.get("inputs"):
+                    import whole_inputs
+                    whole_inputs.stage(self.ledger, self.profile, job, provider)
                 provider.execute(job, wrapper, record)
             except BaseException as exc:
                 self.ledger.problem(job_id, type(exc).__name__)
@@ -945,6 +981,16 @@ class OfficialSDKProvider:
             source.write_bytes(data)
             self.contents.upload(str(source), remote_path)
 
+    def upload_input(self, job, item, local_path):
+        import whole_inputs
+        whole_inputs.validate([item], self.profile)
+        if (job["profile_hash"] != self.profile.fingerprint
+                or any(job[k] != getattr(self.profile, k) for k in ("endpoint", "kernel_id", "session_id"))):
+            raise IntegrityError("input_fixed_job_profile_mismatch")
+        raw = whole_inputs.read_file(local_path, item)
+        self.contents.upload(local_path, whole_inputs.remote_path(job, item["name"]))
+        return dict(local_bytes_verified=len(raw), upload_file_bytes=len(raw))
+
     def close(self):
         if self.runtime:
             self.runtime.stop(shutdown_kernel=False)
@@ -966,6 +1012,7 @@ def main(argv=None):
     submit.add_argument("--code-file", required=True)
     submit.add_argument("--artifact", action="append", default=[])
     submit.add_argument("--wall-seconds", type=int, default=300)
+    submit.add_argument("--input-manifest")
     inspect_key = commands.add_parser("inspect-key")
     inspect_key.add_argument("--key", required=True)
     for name in ("run", "status", "cancel", "read", "fetch"):
@@ -995,8 +1042,12 @@ def main(argv=None):
             return 0
         engine = Engine(profile, Ledger(args.state_dir))
         if args.command == "submit":
+            supplied = ()
+            if args.input_manifest:
+                import whole_inputs
+                supplied = whole_inputs.load_manifest(args.input_manifest)
             result = engine.submit(args.key, Path(args.code_file).read_text(),
-                                   args.artifact, args.wall_seconds)
+                                   args.artifact, args.wall_seconds, supplied)
         elif args.command == "run":
             result = engine.run(args.job_id)
         elif args.command == "status":
