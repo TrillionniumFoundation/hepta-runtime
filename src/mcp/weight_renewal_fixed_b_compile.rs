@@ -21,7 +21,54 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
 
+pub(super) use bridge::NumericProfile;
 pub(super) const METHOD: &str = bridge::METHOD;
+
+pub(super) fn method(profile: NumericProfile) -> &'static str {
+	bridge::method(profile)
+}
+pub(super) fn profile_for_method(value: &Value) -> Result<NumericProfile> {
+	bridge::profile_for_method(value.as_str().ok_or_else(|| anyhow::anyhow!("fixed-B method"))?)
+}
+
+/// Retained source commitments remain valid for inverse recovery after code updates.
+/// This validates the version and commitment shape; it does not regenerate numerical proof.
+pub(super) fn validate_retained_numeric(value: &Value, profile: NumericProfile) -> Result<()> {
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		ensure!(
+			value["graph_profile"] == profile.graph_profile()
+				&& value["math_source_sha256"].as_str()
+					.is_some_and(crate::mcp::weight_config::valid_sha256)
+				&& value["math_source_not_executable_attestation"] == true
+				&& value["full_head_consumes_trace_six_words"] == true
+				&& value["tanh_selected_variant"] == "fused"
+				&& value["unfused_tanh_diagnostic_retained"] == true
+				&& value["tanh_fused_and_unfused_rounds_each"] == 16
+				&& value["encoder_or_raw4_parity_verified"] == false
+				&& value["five_parent_numpy_gate_verified"] == false,
+			"retained exp235 terminal profile commitment"
+		);
+	} else {
+		ensure!(value.is_null(), "legacy attempt has no exp235 numeric binding");
+	}
+	Ok(())
+}
+pub(super) fn numeric_binding(profile: NumericProfile) -> Value {
+	match profile {
+		NumericProfile::LegacyV1 => Value::Null,
+		NumericProfile::FusedTanhExp235V2 => json!({
+			"graph_profile":profile.graph_profile(),
+			"math_source_sha256":bridge::numeric_math_source_sha256(),
+			"math_source_not_executable_attestation":true,
+			"full_head_consumes_trace_six_words":true,
+			"tanh_selected_variant":"fused",
+			"unfused_tanh_diagnostic_retained":true,
+			"tanh_fused_and_unfused_rounds_each":16,
+			"encoder_or_raw4_parity_verified":false,
+			"five_parent_numpy_gate_verified":false
+		}),
+	}
+}
 pub(super) const VALUE_UNITS: &str = "original Renewal law terminal reward minus stored action charges; exact represented-graph expectation";
 
 fn digest(bytes: &[u8]) -> String {
@@ -69,6 +116,19 @@ pub(super) fn semantic(source: &Source) -> Result<Value> {
 		"arithmetic_profile":bridge::proposal::cell::envelope::complete_graph::GRAPH_PROFILE,
 		"native_numpy_parity_verified":false,"automatic_retry":false
 	}))
+}
+
+/// The new method has a separate semantic attempt. Rebuilding its executable or
+/// source files does not reset that method's once-only budget; complete source
+/// commitments are retained in the claim, execution and generated certificate.
+pub(super) fn semantic_with_profile(source: &Source, profile: NumericProfile) -> Result<Value> {
+	let mut value = semantic(source)?;
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		value["method"] = json!(method(profile));
+		value["arithmetic_profile"] = json!(profile.graph_profile());
+		value["numeric_contract"] = json!("fused-tanh-exp235-trace19-six-score-consumer-v2");
+	}
+	Ok(value)
 }
 
 /// Not a single-bias VerifiedPlan, caller proposal, generic edit grant or adoption permission.
@@ -120,12 +180,20 @@ fn thread_cpu() -> Result<f64> {
 
 /// The retained journal charges before calling this. Failed/unknown work is never a retry.
 pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation {
+	compile_with_profile(source, admitted_deadline, NumericProfile::LegacyV1)
+}
+
+pub(super) fn compile_with_profile(
+	source: Source,
+	admitted_deadline: Instant,
+	profile: NumericProfile,
+) -> Computation {
 	let started = Instant::now();
 	let deadline = admitted_deadline.min(started + Duration::from_secs(60));
 	let cpu_started = thread_cpu();
-	let mut work = bridge::Work::new(deadline);
+	let mut work = bridge::Work::with_profile(deadline, profile);
 	let mut report = json!({
-		"schema":"hepta.renewal.gen0-native-fixed-b.execution.v1","method":METHOD,
+		"schema":"hepta.renewal.gen0-native-fixed-b.execution.v1","method":method(profile),
 		"stage":"source_reauthentication","source_authenticated_by_retained_owner":true,
 		"original_source_receipt_sha256":Value::Null,
 		"native_generated_h_scores_graph_cell_only":true,
@@ -136,6 +204,9 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		"global_ndu_optimum_proved":false,"live_model_mutation":false,
 		"production_adoption":false,"automatic_retry":false
 	});
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		report["numeric_profile"] = numeric_binding(profile);
+	}
 	let computed = (|| -> Result<(bridge::PreparedCertifiedCandidate, Vec<u8>)> {
 		ensure!(Instant::now() < deadline, "charged fixed-B attempt expired");
 		let cpu_before = *cpu_started
@@ -151,9 +222,14 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 		report["stage"] = json!("graph_envelope_cell_proposal_stored_attainment");
 		let candidate = bridge::compile(&authenticated, &mut work)?;
 		ensure!(
-			candidate.parent() == source.original_gzip(),
+			candidate.parent() == source.original_gzip() && candidate.profile() == profile,
 			"same complete original gzip"
 		);
+		validate_retained_numeric(&candidate.evidence()["numeric_profile"], profile)?;
+		if profile == NumericProfile::FusedTanhExp235V2 {
+			ensure!(candidate.evidence()["numeric_profile"] == report["numeric_profile"],
+				"same complete terminal math source binding");
+		}
 		let evidence = serde_json::to_vec(candidate.evidence())?;
 		ensure!(
 			evidence.len() <= bridge::MAX_RECEIPT_BYTES
@@ -209,7 +285,7 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 				if raw.len() > 480 * 1024 {
 					let prior = report;
 					report = json!({"schema":"hepta.renewal.gen0-native-fixed-b.execution.v1",
-						"method":METHOD,"complete":false,"stage":"execution_record_cap",
+						"method":method(profile),"complete":false,"stage":"execution_record_cap",
 						"oversized_prefix_sha256":digest(&raw),"oversized_prefix_bytes":raw.len(),
 						"work_counts":prior["work"]["counts"],"wall_seconds":prior["wall_seconds"],
 						"thread_cpu_seconds":prior["thread_cpu_seconds"],"error_sha256":prior["error_sha256"],
@@ -228,6 +304,7 @@ pub(super) fn compile(source: Source, admitted_deadline: Instant) -> Computation
 pub(super) fn summary(report: &Value) -> Result<Value> {
 	let mut out = json!({"execution_record_sha256":digest(&serde_json::to_vec(report)?),
 		"complete":report["complete"],"stage":report["stage"],"method":report["method"],
+		"numeric_profile":report["numeric_profile"],
 		"wall_seconds":report["wall_seconds"],"thread_cpu_seconds":report["thread_cpu_seconds"],
 		"error_sha256":report["error_sha256"],"failed_phase_internal_work_unknown":report["failed_phase_internal_work_unknown"],
 		"certificate_sha256":report["certificate_sha256"],"attainment":report["attainment"],

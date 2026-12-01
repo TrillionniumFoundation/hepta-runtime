@@ -24,6 +24,19 @@ use serde::{Deserialize, Serialize};
 pub enum Profile {
 	#[serde(rename = "renewal_gen0_fixed_b147_native_trial_v1")]
 	RenewalGen0FixedB147NativeTrialV1,
+	/// Opt-in qualified fused tanh and exp235 trace; generated H/raw4/full NumPy parity remain unqualified.
+	#[serde(rename = "renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2")]
+	RenewalGen0FixedB147FusedTanhExp235TrialV2,
+}
+
+impl Profile {
+	fn numeric(self) -> crate::mcp::weight_renewal_fixed_b_compile::NumericProfile {
+		use crate::mcp::weight_renewal_fixed_b_compile::NumericProfile;
+		match self {
+			Self::RenewalGen0FixedB147NativeTrialV1 => NumericProfile::LegacyV1,
+			Self::RenewalGen0FixedB147FusedTanhExp235TrialV2 => NumericProfile::FusedTanhExp235V2,
+		}
+	}
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -58,7 +71,9 @@ pub(super) async fn run(
 ) -> Result<String> {
 	serde_json::to_writer(&mut super::BoundedRequest(0), &params)?;
 	let authority = Authority::current(owner, credential_bound)?;
-	let result = cohort::renewal_fixed_b::run(params.operation, authority, admission).await?;
+	let result = cohort::renewal_fixed_b::run(
+		params.profile.numeric(), params.operation, authority, admission,
+	).await?;
 	let text = serde_json::to_string(&result)?;
 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
 	ensure!(

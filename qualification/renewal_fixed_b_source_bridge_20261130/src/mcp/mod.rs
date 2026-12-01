@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Reuse the original authenticator and canonical Q147 byte/radius relation.
-use crate::{METHOD, Work, sha};
+use crate::{NumericProfile, Work, method, sha};
 use anyhow::{Result, ensure};
 use serde_json::Value;
 
@@ -57,12 +57,16 @@ pub fn authenticate(protocol: &[u8], model_gzip: &[u8], graph_gzip: &[u8]) -> Re
 
 /// This is distinct from the existing single-bias VerifiedPlan and from a write grant.
 pub struct PreparedCertifiedCandidate {
+	profile: NumericProfile,
 	inner: weight_renewal_q147::ResearchProposal,
 	head196_f64_le: Vec<u8>,
 	evidence: Value,
 	evidence_sha256: String,
 }
 impl PreparedCertifiedCandidate {
+	pub fn profile(&self) -> NumericProfile {
+		self.profile
+	}
 	pub fn parent(&self) -> &[u8] {
 		self.inner.parent()
 	}
@@ -87,7 +91,8 @@ impl PreparedCertifiedCandidate {
 		ensure!(
 			*evidence == self.evidence
 				&& sha(&serde_json::to_vec(evidence)?) == self.evidence_sha256
-				&& evidence["method"] == METHOD
+				&& evidence["method"] == method(self.profile)
+				&& evidence["graph"]["profile"] == self.profile.graph_profile()
 				&& evidence["conditional_initial_attainment_certificate_consumed"] == true,
 			"exact internally generated evidence required"
 		);

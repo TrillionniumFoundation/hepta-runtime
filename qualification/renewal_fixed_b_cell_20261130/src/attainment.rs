@@ -16,7 +16,8 @@
 //! Same-source positive-support attainment, without another forward or value DP.
 use super::{checker_sha, StoredFeasibleEvidence, STORED_PROFILE};
 use crate::envelope::{
-	complete_graph::{CompleteGraph, GRAPH_PROFILE, MAX_GRAPH_NODES},
+	complete_graph::{CompleteGraph, MAX_GRAPH_NODES},
+	core::numeric_profile::NumericProfile,
 	exact_envelope::{Dyadic as ExactValue, ExactEnvelope, EXACT_PROFILE},
 };
 use crate::{hex, FixedBCell, Work};
@@ -267,9 +268,9 @@ pub fn certify_initial_attainment(
 		bounded_sha(s, "attainment_stored_evidence_bytes_hashed", work)? == stored.evidence_sha256,
 		"immutable stored evidence commitment"
 	);
+	NumericProfile::from_graph_profile(g.profile)?;
 	ensure!(
-		g.profile == GRAPH_PROFILE
-			&& g.checkpoint_sha256 == s.checkpoint_json_sha256
+		g.checkpoint_sha256 == s.checkpoint_json_sha256
 			&& g.head_f64_le_sha256 == s.parent_head196_f64_le_sha256
 			&& e.profile == EXACT_PROFILE
 			&& e.graph_content_sha256 == g.content_sha256
@@ -281,7 +282,7 @@ pub fn certify_initial_attainment(
 	);
 	let graph_hash = bounded_sha(
 		&(
-			GRAPH_PROFILE,
+			g.profile,
 			&g.checkpoint_sha256,
 			&g.public_sha256,
 			g.score_arithmetic,

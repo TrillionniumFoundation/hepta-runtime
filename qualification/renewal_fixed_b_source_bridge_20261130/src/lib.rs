@@ -24,12 +24,32 @@ pub use hepta_renewal_fixed_b_proposal_research as proposal;
 mod mcp;
 pub use mcp::{PreparedCertifiedCandidate, Source, authenticate, compile};
 
+pub use proposal::cell::envelope::core::numeric_profile::NumericProfile;
 pub const METHOD: &str = "renewal-gen0-fixed-b147-certified-candidate-v1";
+pub const FUSED_TANH_EXP235_METHOD: &str = "renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2";
+
+pub fn method(profile: NumericProfile) -> &'static str {
+	match profile {
+		NumericProfile::LegacyV1 => METHOD,
+		NumericProfile::FusedTanhExp235V2 => FUSED_TANH_EXP235_METHOD,
+	}
+}
+pub fn profile_for_method(method: &str) -> Result<NumericProfile> {
+	match method {
+		METHOD => Ok(NumericProfile::LegacyV1),
+		FUSED_TANH_EXP235_METHOD => Ok(NumericProfile::FusedTanhExp235V2),
+		_ => anyhow::bail!("unsupported fixed-B method"),
+	}
+}
+pub fn numeric_math_source_sha256() -> String {
+	proposal::cell::envelope::core::numeric_profile::math_source_sha256()
+}
 pub const MAX_RECEIPT_BYTES: usize = 64 * 1024;
 
 /// Retain this ledger on every refusal. Missing inner work is explicitly unknown.
 pub struct Work {
 	deadline: Instant,
+	profile: NumericProfile,
 	attempted: bool,
 	completed: bool,
 	receipt_cap: usize,
@@ -39,7 +59,11 @@ pub struct Work {
 }
 impl Work {
 	pub fn new(deadline: Instant) -> Self {
+		Self::with_profile(deadline, NumericProfile::LegacyV1)
+	}
+	pub fn with_profile(deadline: Instant, profile: NumericProfile) -> Self {
 		Self {
+			profile,
 			deadline: deadline.min(Instant::now() + Duration::from_secs(60)),
 			attempted: false,
 			completed: false,
@@ -61,7 +85,7 @@ impl Work {
 		self.counts.get(key).copied().unwrap_or(0)
 	}
 	pub fn report(&self) -> Value {
-		json!({"method":METHOD,"attempted":self.attempted,"completed":self.completed,
+		json!({"method":method(self.profile),"attempted":self.attempted,"completed":self.completed,
 			"counts":self.counts,"phases":self.phases,"error_sha256":self.error_sha256,
 			"receipt_cap":self.receipt_cap,"hard_preemption":false,
 			"unreturned_inner_work_must_not_be_interpreted_as_zero":true,

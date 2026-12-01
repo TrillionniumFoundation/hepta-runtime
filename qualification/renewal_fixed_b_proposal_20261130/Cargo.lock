@@ -176,14 +176,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
 
 [[package]]
+name = "hepta-numpy-tanh-compat"
+version = "0.1.0"
+
+[[package]]
 name = "hepta-renewal-exact-envelope-research"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "hepta-numpy-tanh-compat",
+ "hepta-renewal-exp235-terminal",
  "num-bigint 0.5.1",
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "hepta-renewal-exp235-terminal"
+version = "0.1.0"
+dependencies = [
+ "hepta-renewal-numpy-exp-compat",
 ]
 
 [[package]]
@@ -211,6 +224,10 @@ dependencies = [
  "serde_json",
  "sha2",
 ]
+
+[[package]]
+name = "hepta-renewal-numpy-exp-compat"
+version = "0.1.0"
 
 [[package]]
 name = "hybrid-array"

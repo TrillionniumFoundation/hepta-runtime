@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //! Authenticate internal graph identities and derive the canonical support cell.
-use super::envelope::{complete_graph::GRAPH_PROFILE, exact_envelope::EXACT_PROFILE};
+use super::envelope::{core::numeric_profile::NumericProfile, exact_envelope::EXACT_PROFILE};
 use super::{
 	bounds, hex, method_sha, sha, CompleteGraph, ExactEnvelope, FixedBCell, Identity, Row, Work,
 	World, PROFILE,
@@ -134,8 +134,9 @@ pub fn derive<'a>(
 	);
 	let checkpoint_sha256 = sha(original_checkpoint_json);
 	let first = pairs[0].0.identity();
+	NumericProfile::from_graph_profile(first.profile)?;
 	ensure!(
-		first.profile == GRAPH_PROFILE && checkpoint_sha256 == first.checkpoint_sha256,
+		checkpoint_sha256 == first.checkpoint_sha256,
 		"original source checkpoint binding"
 	);
 	let parent_head = head(original_checkpoint_json, work)?;
@@ -156,10 +157,11 @@ pub fn derive<'a>(
 		let identity = graph.identity();
 		let proof = exact.identity();
 		ensure!(
-			identity.profile == GRAPH_PROFILE
+			identity.profile == first.profile
 				&& identity.checkpoint_sha256 == checkpoint_sha256
 				&& identity.head_f64_le_sha256 == head_sha256
 				&& identity.source_sha256 == first.source_sha256
+				&& identity.numeric_math_source_sha256 == first.numeric_math_source_sha256
 				&& identity.score_arithmetic == first.score_arithmetic
 				&& identity.encoder_arithmetic == first.encoder_arithmetic,
 			"cohort original graph profile binding"

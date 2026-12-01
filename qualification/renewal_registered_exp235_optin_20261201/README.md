@@ -1,0 +1,176 @@
+# Registered fixed-B fused-tanh/exp235 profile v2 — source draft
+
+Status: **DRAFT / NOT COMPILED / NEW CONTROLS NOT RUN**. This branch is stacked
+on PR259 at `e1f7a4071de995290ab890af62d7127282ee7f5f`. It does not deploy,
+merge, call an original checkpoint, generate a private graph, or rerun an old
+attempt. No workflow is added or dispatched by this change.
+
+## Problem and exact boundary
+
+PR255's exp primitive, PR256's raw4-to19-word terminal library and PR259's
+retained comparison are independent qualification consumers. The registered
+PR251 pipeline still uses the old complete-graph readout's host `f64::exp`.
+Passing a retained-row comparison does not change that call site.
+
+After the initial terminal-only draft, the parent review requested one explicit
+v2 containing both the original qualified fused tanh and the new terminal library.
+That draft was not committed or executed. The new explicit wire profile is
+`renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2`.
+The old `renewal_gen0_fixed_b147_native_trial_v1` remains a separate version.
+The input still contains only a retained, owner-authenticated original capsule
+and a prepared attempt ID. There is no caller H, raw4, action, matrix, target,
+candidate or certificate input.
+
+The local terminal evidence is now real: PR260 at
+`c329c1ea69fb191e1d6aba8f44076cd93f29c6dd`,
+`qualification/renewal_exp235_owned_20261130/evidence/actual_20261201/RESULT.original.json`
+(5820 bytes, SHA256
+`84f9a38111194358a2c9145e3ba3d077d1bcc76a25d0f31e2ffc4f5e93dd9e0f`)
+reports one retained 2157-row comparison: all 40983 stage words and 12942
+six-score words match. It executes no H/head/graph/DP. It is evidence about
+that retained input, not qualification of this new registered source route.
+
+## Arithmetic call path
+
+1. The existing registered authority authenticates the original three-member
+   source capsule and retains the once-only claim.
+2. V2 selects the new typed graph profile before any encoder work. The same
+   terminal library checks RN, gradual underflow, DAZ off and masked floating
+   exceptions. Refusal does not fall back to host exp.
+3. The original mass/bank features, separate products and fixed
+   pairwise85/pairwise49 sums remain unchanged. Only the selected nonlinearity
+   uses the byte-identical qualified tanh evaluator's fused result. Its complete
+   unfused diagnostic is still executed, made observable and counted; there is
+   no new fused-only rewrite. Nonfinite preactivation is a v2 refusal.
+4. The four internally computed F64 words enter the existing private
+   `RawRow` constructor and the existing `trace` function. The complete
+   six-score vector is copied from trace words 13 through 18. No sigmoid,
+   reciprocal, CALL or PUT arithmetic is duplicated in the consumer.
+5. The exact envelope, fixed-B policy cell, stored196 checker and initial
+   attainment consume this same opaque graph. The cell forbids mixing graph
+   profiles within a cohort; attainment rehashes the selected graph profile.
+   Stored checking continues to recompute only Q147 and to reuse the fixed
+   terminal columns from this graph.
+6. The typed candidate reaches the existing canonical-gzip/radius and
+   mandatory complete-original inverse. Belief49 and all nonhead fields are
+   still protected.
+
+`Engine::score` and the legacy semantic replay route retain their prior
+arithmetic. This patch does not silently change them. It also leaves the
+legacy complete-graph host-tanh and terminal branches unchanged.
+
+The terminal crate gains only `admitted_mxcsr()`, a read-only accessor to its
+existing mode gate. The existing `RawRow`, `trace`, exp implementation and
+constants are not rewritten.
+
+## Versioned attempts and recovery
+
+| Concern | v1 | v2 |
+| --- | --- | --- |
+| Method | original `renewal-gen0-fixed-b147-certified-candidate-v1` | `renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2` |
+| Nonlinearities | existing host tanh/exp | qualified fused tanh plus existing exp235 trace library |
+| Semantic budget | original semantic JSON unchanged | new method, graph profile and fixed nonlinear-operator contract |
+| Full source commitment | original recorded scope | new complete numeric source commitment in claim, execution, certificate and graph |
+| Recovery | original claim/intent and reserved inverse | original v2 claim/intent and reserved inverse |
+
+The source commitment is deliberately **not a budget-refreshing build hash**.
+The new method has a distinct attempt ID, but rebuilding or changing owner,
+session or policy cannot turn an already charged v2 source/method into a fresh
+attempt. An existing directory always takes the original reconcile path.
+
+An API recovery request must select the version actually stored in the claim.
+Internal reconciliation derives the version from that authenticated claim.
+Both versions preserve the original owner/policy checks and the same
+semantic-ID equality. A v2 request cannot execute, relabel or recover a v1
+attempt through the v2 route.
+
+Cold validation checks the retained version and the format/scope of its source
+commitment. It does not demand that a historical commitment equal a later
+build's current source hash: doing so could disable a valid original inverse.
+The trusted private retained journal and complete intent/evidence byte hashes
+remain the custody boundary. JSON supplied by a caller is not a constructor
+for the typed candidate.
+
+Mandatory inverse is still performed before checking the optional saved
+certificate. Missing or damaged optional proof does not invoke a compiler,
+replace an old source commitment, or suppress an authenticated inverse.
+
+## Dependency and source closure
+
+The root and exact-envelope Cargo manifests both gain the same two local
+dependencies: `hepta-numpy-tanh-compat` and `hepta-renewal-exp235-terminal`.
+The root and five affected standalone lockfiles include tanh, terminal and exp
+local packages. There is no new external library or resolver version change.
+
+V2's graph source hash commits to its prior source bodies plus a length-framed
+numeric-source digest. That digest covers twelve complete sources/manifests:
+semantic lib, complete graph, numeric dispatch, terminal lib/manifest,
+exp lib/constants/manifest, tanh lib/coefficients/manifest, and the
+exact-envelope dependency manifest.
+The registered implementation commitment separately retains the root manifest
+and lock. The commitment declares **source bodies**, not a compiled ELF,
+dynamic library closure, observed dispatch or floating-point trace.
+
+Adding a root dependency changes the compiled root build identity. This draft
+does not migrate unrelated generic weight-guard identities or reinterpret old
+historical evidence.
+
+## Verbatim tanh source reuse and work
+
+Seven original crate/support files are imported from
+`6b745ce47d78684abf41817ded33efe4a496620e`,
+`qualification/renewal_numpy_tanh_compat_20261129`: the Cargo manifest/lock,
+lib, coefficients, sibling tests, bounded CLI and NumPy licence. The arithmetic
+lib is 3319 bytes /
+`319e3f154259144353f92a7d8e90eeaa3967bb3b9a9092c3b1a0e6fe9f3efdb0`;
+the coefficients are 6878 bytes /
+`930241538524b1585ee33c9ca25b3ae0463256e6e90cff66ffcd52437484c938`.
+They are copied exactly, including attribution. Their old tests are not rerun
+as part of the four new interface controls.
+
+The earlier FMA source route is at
+`338a3caaf596e80c5c60a347984f9b388184bc53`,
+`qualification/renewal_fma_graph_20261130/src/semantic/complete_graph.rs`.
+This patch uses its same selected `evaluate_finite(z).fused` operator, but
+propagates nonfinite-input refusal directly instead of turning it into a NaN
+for a later finite gate.
+
+Each successful v2 encoder row performs 48 original evaluator calls. Each call
+performs 16 fused FMA steps and 16 separately rounded multiply/add diagnostic
+steps. The graph ledger records attempted/returned calls and both returned
+operation counts; discarded diagnostic work is kept observable with
+`black_box(record.unfused)`. A failed graph that does not return retains the
+existing outer unknown-inner-work status; absence of its ledger is not zero
+cost. Existing CPU/wall and node limits are unchanged.
+
+## Minimal remaining qualification
+
+The four new public controls and one directly affected existing v1 inverse
+regression are named in `CONTROL_PLAN.json`. They exercise the actual readout,
+wire/semantic path and retained inverse, without an original checkpoint,
+teacher, solver, private model or original data.
+
+The new readout fixture does not claim a public host-exp counterexample.
+It compares the real consumer's six words with the unique trace library,
+checks the selected fused tanh result and its live connection to a nonzero
+readout weight, retains v1 arithmetic, and separately checks early mode refusal
+through the real graph entry. The unchanged primitive and
+retained2157 comparisons are not rerun by this draft.
+
+Before this can be called compiled or qualified, the official Rust toolchain
+must format/check the changed root and standalone crates, build the actual
+root dependency closure, and run the selected controls. Full normal runtime
+gates remain required before merge/deployment. No such execution is claimed
+here.
+
+## Explicitly still open
+
+- Generated state identity and all hidden/raw4 words against each original
+  NumPy checkpoint.
+- A new source-bound generated-H/raw4 comparison after the selected fused tanh;
+  reuse of the old evaluator and its earlier qualification is not that comparison.
+- The complete five-parent original NumPy gate. Historical strict 0/5 is
+  unchanged; retained-terminal 5/5 is a distinct measurement.
+- Real registered v2 owner execution, whole-byte readback and inverse.
+- Independent task quality, multiworld/fresh NDU, global Q147 optimality and
+  production adoption. All corresponding authority flags remain false.

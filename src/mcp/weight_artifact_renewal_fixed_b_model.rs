@@ -26,9 +26,11 @@ pub(super) fn validate_binding(intent: &model::TrialIntent) -> Result<()> {
 	let binding = &source["native_fixed_b"];
 	let proof = &binding["attainment"];
 	let transform = &intent.byte_transform;
+	let profile = compiler::profile_for_method(&binding["method"])?;
+	compiler::validate_retained_numeric(&binding["numeric_profile"], profile)?;
 	ensure!(
 		source["schema"] == SOURCE_SCHEMA
-			&& binding["method"] == compiler::METHOD
+			&& binding["method"] == compiler::method(profile)
 			&& binding["value_units"] == compiler::VALUE_UNITS
 			&& binding["cohort_worlds"] == 1
 			&& binding["gen_list_index"] == 0
@@ -121,12 +123,12 @@ pub(super) fn prepare(
 		"registered compensation core and internal bridge differ"
 	);
 	let certificate = bridge.evidence();
-	let source = json!({"schema":SOURCE_SCHEMA,
+	let mut source = json!({"schema":SOURCE_SCHEMA,
 	"original":candidate.source().receipt()["original"],
 	"checkpoint_gzip_sha256":prepared.binding()["parent_gzip_sha256"],
 	"candidate_q147_f64_le_sha256":prepared.binding()["candidate_q147_f64_le_sha256"],
 	"native_fixed_b":{
-		"method":compiler::METHOD,"value_units":compiler::VALUE_UNITS,
+		"method":compiler::method(bridge.profile()),"value_units":compiler::VALUE_UNITS,
 		"cohort_worlds":1,"gen_list_index":0,"relative_q147_radius":"1/2",
 		"owner_sha256":authority.binding()["owner_sha256"],
 		"policy_sha256":authority.binding()["policy_sha256"],
@@ -144,6 +146,9 @@ pub(super) fn prepare(
 		"global_q147_minimum_edit_proved":false,"global_ndu_optimum_proved":false,
 		"production_adoption":false
 	}});
+	if bridge.profile() == compiler::NumericProfile::FusedTanhExp235V2 {
+		source["native_fixed_b"]["numeric_profile"] = certificate["numeric_profile"].clone();
+	}
 	let intent = model::TrialIntent {
 		schema: "hepta.renewal.q147.research-trial-intent.v1".into(),
 		authority: authority.binding().clone(),

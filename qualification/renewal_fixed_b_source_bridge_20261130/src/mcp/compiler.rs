@@ -15,16 +15,16 @@
 // limitations under the License.
 //! Internally generated graph -> exact cell -> one proposal -> stored proof -> gzip.
 use super::{PreparedCertifiedCandidate, Source, weight_renewal_q147 as bytes};
-use crate::{METHOD, Work, proposal, sha, source_sha};
+use crate::{NumericProfile, Work, method, proposal, sha, source_sha};
 use anyhow::{Result, ensure};
 use cell::envelope::{
-	complete_graph::{GRAPH_PROFILE, GraphParams, generate_until},
+	complete_graph::{GraphParams, generate_until},
 	exact_envelope::evaluate_until,
 };
 use proposal::cell;
 use serde_json::{Value, json};
 
-fn numeric_environment() -> Result<u32> {
+fn numeric_environment(profile: NumericProfile) -> Result<u32> {
 	#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 	{
 		let mut value = 0_u32;
@@ -36,6 +36,7 @@ fn numeric_environment() -> Result<u32> {
 			value & 0xe040 == 0,
 			"native RN/gradual/no-DAZ profile required"
 		);
+		profile.admit()?;
 		Ok(value)
 	}
 	#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
@@ -48,9 +49,9 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 		sha(&serde_json::to_vec(&source.receipt)?) == source.receipt_sha256,
 		"immutable authenticated source receipt"
 	);
-	let before = numeric_environment()?;
+	let before = numeric_environment(work.profile)?;
 	let params = GraphParams {
-		profile: GRAPH_PROFILE.into(),
+		profile: work.profile.graph_profile().into(),
 		checkpoint_json: source.inner.checkpoint_json().to_string(),
 		public_json: source.inner.public_json().to_string(),
 		expected_checkpoint_sha256: sha(source.inner.checkpoint_json().as_bytes()),
@@ -116,9 +117,9 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 				== generated_id["parent_head196_f64_le_sha256"],
 		"canonical complete gzip preserves exact196 final words and original"
 	);
-	let after = numeric_environment()?;
-	let evidence: Value = json!({
-		"schema":"hepta.renewal.source-certified-fixed-b-candidate.v1","method":METHOD,
+	let after = numeric_environment(work.profile)?;
+	let mut evidence: Value = json!({
+		"schema":"hepta.renewal.source-certified-fixed-b-candidate.v1","method":method(work.profile),
 		"source":source.receipt,"source_receipt_sha256":source.receipt_sha256,
 		"bridge_algorithm_source_sha256":source_sha(),
 		"graph":graph.identity(),"envelope":envelope.identity(),
@@ -135,9 +136,23 @@ pub(super) fn run(source: &Source, work: &mut Work) -> Result<PreparedCertifiedC
 		"global_q147_minimum_edit_proved":false,"global_ndu_optimum_proved":false,
 		"model_write_authority_granted":false,"promotion":false
 	});
+	if work.profile == NumericProfile::FusedTanhExp235V2 {
+		evidence["numeric_profile"] = json!({
+			"graph_profile":work.profile.graph_profile(),
+			"math_source_sha256":crate::numeric_math_source_sha256(),
+			"math_source_not_executable_attestation":true,
+			"full_head_consumes_trace_six_words":true,
+			"tanh_selected_variant":"fused",
+			"unfused_tanh_diagnostic_retained":true,
+			"tanh_fused_and_unfused_rounds_each":16,
+			"encoder_or_raw4_parity_verified":false,
+			"five_parent_numpy_gate_verified":false
+		});
+	}
 	let raw = serde_json::to_vec(&evidence)?;
 	ensure!(raw.len() <= work.receipt_cap, "final bridge receipt cap");
 	let result = PreparedCertifiedCandidate {
+		profile: work.profile,
 		inner,
 		head196_f64_le: head.to_vec(),
 		evidence,

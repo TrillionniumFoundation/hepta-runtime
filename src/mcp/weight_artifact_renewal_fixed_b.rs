@@ -23,6 +23,7 @@ use crate::mcp::{
 	runtime, weight_renewal_fixed_b_compile as compiler, weight_semantic,
 };
 use anyhow::ensure;
+use compiler::NumericProfile;
 use std::time::Instant;
 
 const CLAIM: &str = "renewal-fixed-b-claim.json";
@@ -95,11 +96,15 @@ fn limits() -> Value {
 	})
 }
 
-fn response(attempt: &str, status: &str) -> Value {
+fn response(attempt: &str, status: &str, profile: NumericProfile) -> Value {
+	let numeric = match profile {
+		NumericProfile::LegacyV1 => "existing source-generated legacy host-tanh/host-exp profile",
+		NumericProfile::FusedTanhExp235V2 => "native mass/85sum/49sum; qualified fused tanh and exp235 trace six words",
+	};
 	json!({
 		"schema":"hepta.renewal.gen0-native-fixed-b-trial.v1",
-		"attempt_id":attempt,"status":status,"method":compiler::METHOD,"limits":limits(),
-		"native_numeric_profile":"existing source-generated legacy host-tanh/host-exp profile",
+		"attempt_id":attempt,"status":status,"method":compiler::method(profile),"limits":limits(),
+		"native_numeric_profile":numeric,
 		"original_numpy_strict_gate":"0/5_UNCHANGED",
 		"original_numpy_parity_verified":false,"independent_quality_verified":false,
 		"full_q147_global_optimum":false,"source_mutated":false,
@@ -107,13 +112,16 @@ fn response(attempt: &str, status: &str) -> Value {
 	})
 }
 
-async fn prepare(input: &Input, authority: &Authority) -> Result<Value> {
+async fn prepare(input: &Input, authority: &Authority, profile: NumericProfile) -> Result<Value> {
 	let source = authority.native_source(input).await?;
-	let semantic = compiler::semantic(&source)?;
+	let semantic = compiler::semantic_with_profile(&source, profile)?;
 	let attempt = id(&semantic)?;
 	authority.revalidate_source(input).await?;
-	let mut output = response(&attempt, "SOURCE_PREPARED_NO_COMPUTE");
+	let mut output = response(&attempt, "SOURCE_PREPARED_NO_COMPUTE", profile);
 	output["semantic_binding"] = semantic;
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		output["numeric_profile"] = compiler::numeric_binding(profile);
+	}
 	output["attempt_claimed"] = json!(false);
 	output["graph_calls"] = json!(0);
 	output["numerical_proposals"] = json!(0);
@@ -138,9 +146,10 @@ async fn load_claim(
 		saved["authority"] == *authority.binding(),
 		"Renewal native attempt unavailable or not authorized"
 	);
+	let profile = compiler::profile_for_method(&saved["semantic"]["method"])?;
+	compiler::validate_retained_numeric(&saved["numeric_profile"], profile)?;
 	ensure!(
 		saved["schema"] == "hepta.renewal.gen0-native-fixed-b-claim.v1"
-			&& saved["semantic"]["method"] == compiler::METHOD
 			&& id(&saved["semantic"])? == attempt
 			&& saved["attempt_id"] == attempt,
 		"original native attempt binding differs"
@@ -149,11 +158,23 @@ async fn load_claim(
 }
 
 pub(super) async fn reconcile(attempt: &str, authority: &Authority, state: &Path) -> Result<Value> {
+	reconcile_profile(attempt, authority, state, None).await
+}
+
+pub(super) async fn reconcile_profile(
+	attempt: &str,
+	authority: &Authority,
+	state: &Path,
+	requested_profile: Option<NumericProfile>,
+) -> Result<Value> {
 	let root = store_root(state).await?;
 	let lock = lock_store(&root).await?;
-	let (directory, _) = load_claim(state, attempt, authority).await?;
+	let (directory, saved) = load_claim(state, attempt, authority).await?;
+	let profile = compiler::profile_for_method(&saved["semantic"]["method"])?;
+	ensure!(requested_profile.is_none_or(|requested| requested == profile),
+		"requested profile differs from original charged attempt");
 	if !exists(&directory.join(TRIAL)).await? {
-		let mut out = response(attempt, "UNKNOWN_NATIVE_PREFIX_NO_RETRY");
+		let mut out = response(attempt, "UNKNOWN_NATIVE_PREFIX_NO_RETRY", profile);
 		if exists(&directory.join(EXECUTION)).await? {
 			let execution = read(&directory, EXECUTION).await?;
 			out["status"] = json!(if execution["complete"] == false {
@@ -166,6 +187,8 @@ pub(super) async fn reconcile(attempt: &str, authority: &Authority, state: &Path
 		return Ok(out);
 	}
 	let trial = read(&directory, TRIAL).await?;
+	ensure!(trial["native_fixed_b"]["method"] == compiler::method(profile),
+		"original trial method differs from charged attempt");
 	let journal = trial["journal_id"]
 		.as_str()
 		.context("original trial journal")?
@@ -182,11 +205,14 @@ pub(super) async fn reconcile(attempt: &str, authority: &Authority, state: &Path
 	let published_journal = exists(&state.join("weight-cohort-journal-v1").join(&journal)).await?;
 	drop(lock);
 	if !published_journal {
-		return Ok(response(attempt, "COMPILED_NO_PUBLICATION"));
+		return Ok(response(attempt, "COMPILED_NO_PUBLICATION", profile));
 	}
 	// Restore first. A damaged optional proof file must never suppress a valid inverse.
 	let restored = renewal_q147::recover_fixed_b(journal, expected, authority, state).await?;
-	let mut out = response(attempt, "ORIGINAL_TRIAL_RECONCILED");
+	let mut out = response(attempt, "ORIGINAL_TRIAL_RECONCILED", profile);
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		out["numeric_profile"] = saved["numeric_profile"].clone();
+	}
 	out["trial"] = restored;
 	let proof = async {
 		let raw = read_raw(&directory, CERTIFICATE).await?;
@@ -213,13 +239,17 @@ async fn execute(
 	expected_attempt: String,
 	authority: &Authority,
 	state: &Path,
+	profile: NumericProfile,
 ) -> Result<Value> {
 	ensure!(
 		crate::mcp::weight_config::valid_sha256(&expected_attempt),
 		"prepared semantic attempt ID"
 	);
 	let source = authority.native_source(&input).await?;
-	execute_admitted(source, input, expected_attempt, authority, state).await
+	match profile {
+		NumericProfile::LegacyV1 => execute_admitted(source, input, expected_attempt, authority, state).await,
+		NumericProfile::FusedTanhExp235V2 => execute_admitted_profile(source, input, expected_attempt, authority, state, profile).await,
+	}
 }
 
 async fn execute_admitted(
@@ -229,7 +259,18 @@ async fn execute_admitted(
 	authority: &Authority,
 	state: &Path,
 ) -> Result<Value> {
-	let semantic = compiler::semantic(&source)?;
+	execute_admitted_profile(source, input, expected_attempt, authority, state, NumericProfile::LegacyV1).await
+}
+
+async fn execute_admitted_profile(
+	source: crate::mcp::rea_model::session::weight::renewal_source::Source,
+	input: Input,
+	expected_attempt: String,
+	authority: &Authority,
+	state: &Path,
+	profile: NumericProfile,
+) -> Result<Value> {
+	let semantic = compiler::semantic_with_profile(&source, profile)?;
 	let attempt = id(&semantic)?;
 	ensure!(
 		attempt == expected_attempt,
@@ -247,7 +288,7 @@ async fn execute_admitted(
 	let capacity = weight_semantic::reserve_shared_worker()?;
 	let deadline = Instant::now() + Duration::from_secs(60);
 	let directory = journal_directory(state, &attempt).await?;
-	let claim = json!({
+	let mut claim = json!({
 		"schema":"hepta.renewal.gen0-native-fixed-b-claim.v1","attempt_id":attempt,
 		"authority":authority.binding(),"semantic":semantic,"limits":limits(),
 		"registered_profile_source_sha256":compiler::implementation(),
@@ -255,11 +296,17 @@ async fn execute_admitted(
 		"source_session":input.session_id,"source_capsule_sha256":input.capsule_sha256,
 		"budget_charged_before_native_worker":true,"automatic_retry":false
 	});
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		claim["numeric_profile"] = compiler::numeric_binding(profile);
+	}
 	write(&directory, CLAIM, &claim).await?;
 	authority.revalidate_source(&input).await?;
 	drop(lock);
 	after_claim().await;
-	let work = move || Ok(compiler::compile(source, deadline));
+	let work = move || Ok(match profile {
+		NumericProfile::LegacyV1 => compiler::compile(source, deadline),
+		NumericProfile::FusedTanhExp235V2 => compiler::compile_with_profile(source, deadline, profile),
+	});
 	let computation = weight_semantic::run_reserved_worker(capacity, work).await;
 	let lock = lock_store(&root).await?;
 	let computation = match computation {
@@ -303,8 +350,11 @@ async fn execute_admitted(
 	// This durable mapping precedes every candidate publication or reserved inverse.
 	write(&directory, TRIAL, &commitment).await?;
 	let trial = renewal_q147::commit_fixed_b(&root, state, prepared, authority, &input).await?;
-	let mut out = response(&attempt, "NATIVE_CERTIFIED_FIXED_B_TRIAL_COMPLETED");
+	let mut out = response(&attempt, "NATIVE_CERTIFIED_FIXED_B_TRIAL_COMPLETED", profile);
 	out["trial"] = trial;
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		out["numeric_profile"] = claim["numeric_profile"].clone();
+	}
 	out["native_execution"] = compiler::summary(&computation.report)?;
 	out["certificate_sha256"] = commitment["native_fixed_b"]["certificate_sha256"].clone();
 	out["post_compile_byte_preparation_wall_seconds"] =
@@ -314,6 +364,7 @@ async fn execute_admitted(
 }
 
 pub(in crate::mcp) async fn run(
+	profile: NumericProfile,
 	operation: Operation,
 	authority: Authority,
 	admission: runtime::effect_owner_fence::AdmissionPermit,
@@ -326,12 +377,12 @@ pub(in crate::mcp) async fn run(
 	let guards = owner_guards_from_admission(admission).await?;
 	retained_transaction(guards, async move {
 		match operation {
-			Operation::Prepare { source } => prepare(&source, &authority).await,
+			Operation::Prepare { source } => prepare(&source, &authority, profile).await,
 			Operation::Roundtrip {
 				source,
 				expected_attempt_id,
-			} => execute(source, expected_attempt_id, &authority, &state).await,
-			Operation::Recover { attempt_id } => reconcile(&attempt_id, &authority, &state).await,
+			} => execute(source, expected_attempt_id, &authority, &state, profile).await,
+			Operation::Recover { attempt_id } => reconcile_profile(&attempt_id, &authority, &state, Some(profile)).await,
 		}
 	})
 	.await

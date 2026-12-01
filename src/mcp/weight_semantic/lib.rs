@@ -29,6 +29,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 pub mod complete_graph;
+pub mod numeric_profile;
 
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;

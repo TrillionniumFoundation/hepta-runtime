@@ -25,13 +25,14 @@ use super::{
 	digest_ok, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
 	Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
 };
+use super::numeric_profile::{self, NumericProfile};
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-pub const GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.v1";
+pub const GRAPH_PROFILE: &str = numeric_profile::LEGACY_GRAPH_PROFILE;
 pub const MAX_GRAPH_NODES: usize = 8192;
 const MAX_GRAPH_BYTES: usize = 16 * 1024 * 1024;
 const SCORE_ARITHMETIC: &str =
@@ -76,11 +77,15 @@ pub struct DecisionNode {
 	pub continuations: Vec<Continuation>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct Work {
 	pub decision_nodes: usize,
 	pub hidden_forwards: usize,
 	pub head_forwards: usize,
+	pub compatible_tanh_calls_attempted: usize,
+	pub compatible_tanh_calls_returned: usize,
+	pub compatible_tanh_fused_fma_returned: usize,
+	pub compatible_tanh_unfused_mul_add_returned: usize,
 	pub law_terminal_evaluations: usize,
 	pub positive_edges: usize,
 	pub zero_probability_outcomes_omitted: usize,
@@ -96,7 +101,9 @@ pub struct Identity {
 	pub checkpoint_sha256: String,
 	pub public_sha256: String,
 	pub source_sha256: String,
-	pub source_hash_scope: [&'static str; 2],
+	pub source_hash_scope: Vec<&'static str>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub numeric_math_source_sha256: Option<String>,
 	pub content_sha256: String,
 	pub head_f64_le_sha256: String,
 	pub hidden_f64_le_sha256: String,
@@ -185,7 +192,12 @@ fn sum_fixed<const N: usize>(products: &[f64; N]) -> f64 {
 	0. + result
 }
 
-fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
+fn readout(
+	engine: &mut Engine,
+	state: &State,
+	profile: NumericProfile,
+	work: &mut Work,
+) -> Result<(Vec<f64>, [f64; 6])> {
 	let mass = engine.mass(state)?;
 	let mut input = public_features(&engine.public, state);
 	input.extend(&mass);
@@ -201,11 +213,25 @@ fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
 		.w1
 		.iter()
 		.zip(&network.b1)
-		.map(|(weights, bias)| {
+		.map(|(weights, bias)| -> Result<f64> {
 			let products: [f64; 85] = std::array::from_fn(|i| weights[i] * input[i]);
-			(sum_fixed(&products) + bias).tanh()
+			let value = sum_fixed(&products) + bias;
+			match profile {
+				NumericProfile::LegacyV1 => Ok(value.tanh()),
+				NumericProfile::FusedTanhExp235V2 => {
+					work.compatible_tanh_calls_attempted += 1;
+					let record = hepta_numpy_tanh_compat::evaluate_finite(value)
+						.map_err(|error| anyhow::anyhow!(error))?;
+					// Retain the original evaluator's extra diagnostic work even under LTO.
+					std::hint::black_box(record.unfused);
+					work.compatible_tanh_calls_returned += 1;
+					work.compatible_tanh_fused_fma_returned += 16;
+					work.compatible_tanh_unfused_mul_add_returned += 16;
+					Ok(f64::from_bits(record.fused))
+				}
+			}
 		})
-		.collect();
+		.collect::<Result<Vec<_>>>()?;
 	hidden.push(1.);
 	let mut output = [0.; 4];
 	for (row, result) in output.iter_mut().enumerate() {
@@ -224,6 +250,9 @@ fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {
 		hidden.len() == 49 && hidden.iter().chain(&output).all(|x| x.is_finite()),
 		"nonfinite complete graph readout"
 	);
+	if profile == NumericProfile::FusedTanhExp235V2 {
+		return Ok((hidden, numeric_profile::exp235_scores(output)?));
+	}
 	let belief = sigmoid(output[3]);
 	Ok((
 		hidden,
@@ -308,10 +337,16 @@ fn generate_with_cap(
 		started < deadline,
 		"complete graph deadline expired before admission"
 	);
-	ensure!(
-		params.profile == GRAPH_PROFILE,
-		"unsupported complete graph profile"
-	);
+	let profile = NumericProfile::from_graph_profile(&params.profile)?;
+	profile.admit()?;
+	let encoder_arithmetic = match profile {
+		NumericProfile::LegacyV1 => ENCODER_ARITHMETIC,
+		NumericProfile::FusedTanhExp235V2 => numeric_profile::FUSED_TANH_ENCODER_ARITHMETIC,
+	};
+	let score_arithmetic = match profile {
+		NumericProfile::LegacyV1 => SCORE_ARITHMETIC,
+		NumericProfile::FusedTanhExp235V2 => numeric_profile::EXP235_SCORE_ARITHMETIC,
+	};
 	ensure!(
 		params.checkpoint_json.len() <= MAX_CHECKPOINT_BYTES
 			&& params.public_json.len() <= 16 * 1024
@@ -341,18 +376,7 @@ fn generate_with_cap(
 	let mut states = vec![initial()];
 	let mut seen = HashMap::from([(state_bits(&states[0]), 0)]);
 	let mut nodes = Vec::new();
-	let mut work = Work {
-		decision_nodes: 0,
-		hidden_forwards: 0,
-		head_forwards: 0,
-		law_terminal_evaluations: 0,
-		positive_edges: 0,
-		zero_probability_outcomes_omitted: 0,
-		mass_cache_states: 0,
-		neural_gradients: 0,
-		numerical_optimizer_calls: 0,
-		weight_writes: 0,
-	};
+	let mut work = Work::default();
 	let mut hidden_hash = Sha256::new();
 	let mut scores_hash = Sha256::new();
 	while nodes.len() < states.len() {
@@ -364,7 +388,7 @@ fn generate_with_cap(
 			mask[0] && mask[4] && mask[5],
 			"fixed terminal legality contract"
 		);
-		let (hidden, scores) = readout(&mut engine, &state)?;
+		let (hidden, scores) = readout(&mut engine, &state, profile, &mut work)?;
 		work.hidden_forwards += 1;
 		work.head_forwards += 1;
 		// This helper integrates the declared latent law only. It never calls
@@ -466,12 +490,22 @@ fn generate_with_cap(
 		source_hash.update((bytes.len() as u64).to_le_bytes());
 		source_hash.update(bytes);
 	}
+	let numeric_math_source_sha256 = (profile == NumericProfile::FusedTanhExp235V2)
+		.then(numeric_profile::math_source_sha256);
+	let mut source_hash_scope = vec![
+		"weight_semantic/lib.rs", "weight_semantic/complete_graph.rs",
+	];
+	if let Some(math) = &numeric_math_source_sha256 {
+		source_hash.update((math.len() as u64).to_le_bytes());
+		source_hash.update(math.as_bytes());
+		source_hash_scope.extend(numeric_profile::math_sources().map(|(name, _)| name));
+	}
 	let content = serde_json::to_vec(&(
-		GRAPH_PROFILE,
+		profile.graph_profile(),
 		&params.expected_checkpoint_sha256,
 		&params.expected_public_sha256,
-		SCORE_ARITHMETIC,
-		ENCODER_ARITHMETIC,
+		score_arithmetic,
+		encoder_arithmetic,
 		&nodes,
 	))?;
 	ensure!(
@@ -481,21 +515,19 @@ fn generate_with_cap(
 	engine.check_deadline()?;
 	let result = CompleteGraph {
 		identity: Identity {
-			profile: GRAPH_PROFILE,
+			profile: profile.graph_profile(),
 			checkpoint_sha256: params.expected_checkpoint_sha256.clone(),
 			public_sha256: params.expected_public_sha256.clone(),
 			source_sha256: hex(&source_hash.finalize()),
-			source_hash_scope: [
-				"weight_semantic/lib.rs",
-				"weight_semantic/complete_graph.rs",
-			],
+			source_hash_scope,
+			numeric_math_source_sha256,
 			content_sha256: sha(&content),
 			head_f64_le_sha256: sha(&head_bytes),
 			hidden_f64_le_sha256: hex(&hidden_hash.finalize()),
 			scores_f64_le_sha256: hex(&scores_hash.finalize()),
 			fit: engine.model.fit,
-			score_arithmetic: SCORE_ARITHMETIC,
-			encoder_arithmetic: ENCODER_ARITHMETIC,
+			score_arithmetic,
+			encoder_arithmetic,
 			external_source_authenticated: false,
 			original_numpy_encoder_and_score_parity_verified: false,
 			floating_environment_attested: false,
@@ -514,6 +546,7 @@ fn generate_with_cap(
 		serde_json::to_vec(&result)?.len() <= MAX_GRAPH_BYTES,
 		"complete graph result byte cap"
 	);
+	profile.admit()?;
 	engine.check_deadline()?;
 	Ok(result)
 }

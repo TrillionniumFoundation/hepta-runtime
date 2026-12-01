@@ -82,6 +82,12 @@ fn mode() -> Result<u32, Error> {
 	Ok(value)
 }
 
+/// Read-only admission for source consumers before any encoder or graph work.
+/// The actual trace repeats this same check before and after its arithmetic.
+pub fn admitted_mxcsr() -> Result<u32, Error> {
+	mode()
+}
+
 pub fn trace(row: RawRow) -> Result<RowTrace, Error> {
 	let before = mode()?;
 	let raw = f64::from_bits(row.0[3]);

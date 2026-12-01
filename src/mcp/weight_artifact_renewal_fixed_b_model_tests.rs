@@ -126,12 +126,34 @@ async fn fixed_b_registration_intent_requires_complete_scope_and_current_owner()
 	assert!(valid.validate(&foreign).is_err());
 }
 
+fn prepared_for_profile(authority: &Authority, profile: compiler::NumericProfile) -> model::Prepared {
+	let mut value = prepared(authority);
+	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
+		let binding = &mut value.intent.original_source["native_fixed_b"];
+		binding["method"] = json!(compiler::method(profile));
+		binding["numeric_profile"] = compiler::numeric_binding(profile);
+		// A retained prior source commitment must not be replaced by the current build's hash.
+		binding["numeric_profile"]["math_source_sha256"] = json!("f".repeat(64));
+	}
+	value.intent.validate(authority).unwrap();
+	value
+}
+
 #[tokio::test]
 async fn fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original() {
+	inverse_for_profile(compiler::NumericProfile::LegacyV1).await;
+}
+
+#[tokio::test]
+async fn exp235_optin_retained_v2_inverse_and_cross_profile_refusal() {
+	inverse_for_profile(compiler::NumericProfile::FusedTanhExp235V2).await;
+}
+
+async fn inverse_for_profile(profile: compiler::NumericProfile) {
 	let (temp, authority) = setup().await;
 	let state = temp.path().join("state");
 	let root = cohort::store_root(&state).await.unwrap();
-	let prepared = prepared(&authority);
+	let prepared = prepared_for_profile(&authority, profile);
 	let original = prepared.parent.clone();
 	let intent = prepared.intent.clone();
 	let journal = cohort::journal_directory(&state, &intent.id().unwrap())
@@ -168,15 +190,16 @@ async fn fixed_b_registration_corrupt_candidate_and_certificate_still_restore_or
 	let source = crate::mcp::rea_model::session::weight::renewal_source::Source::fixture(
 		authority.binding(),
 	);
-	let semantic = compiler::semantic(&source).unwrap();
+	let semantic = compiler::semantic_with_profile(&source, profile).unwrap();
 	let attempt = digest(&serde_json::to_vec(&semantic).unwrap());
 	let native = cohort::journal_directory(&state, &attempt).await.unwrap();
+	let mut claim = json!({"schema":"hepta.renewal.gen0-native-fixed-b-claim.v1",
+		"authority":authority.binding(),"semantic":semantic,"attempt_id":attempt});
+	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
+		claim["numeric_profile"] = binding(&intent)["numeric_profile"].clone();
+	}
 	for (name, value) in [
-		(
-			"renewal-fixed-b-claim.json",
-			json!({"schema":"hepta.renewal.gen0-native-fixed-b-claim.v1",
-            "authority":authority.binding(),"semantic":semantic,"attempt_id":attempt}),
-		),
+		("renewal-fixed-b-claim.json", claim),
 		(
 			"renewal-fixed-b-trial.json",
 			json!({"journal_id":intent.id().unwrap(),"intent_sha256":intent.sha().unwrap(),
@@ -198,10 +221,21 @@ async fn fixed_b_registration_corrupt_candidate_and_certificate_still_restore_or
 	)
 	.await
 	.unwrap();
+	let wrong_profile = match profile {
+		compiler::NumericProfile::LegacyV1 => compiler::NumericProfile::FusedTanhExp235V2,
+		compiler::NumericProfile::FusedTanhExp235V2 => compiler::NumericProfile::LegacyV1,
+	};
+	assert!(cohort::renewal_fixed_b::reconcile_profile(
+		&attempt, &authority, &state, Some(wrong_profile),
+	).await.is_err());
 	// No Source/session is supplied to recovery. The inverse is validated before the optional proof.
 	let result = cohort::renewal_fixed_b::reconcile(&attempt, &authority, &state)
 		.await
 		.unwrap();
+	assert_eq!(result["method"], compiler::method(profile));
+	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
+		assert_eq!(result["numeric_profile"], binding(&intent)["numeric_profile"]);
+	}
 	assert_eq!(
 		result["trial"]["status"],
 		"RESTORED_WITH_UNVERIFIED_CANDIDATE"
@@ -227,6 +261,7 @@ async fn fixed_b_registration_corrupt_candidate_and_certificate_still_restore_or
 		"FIXED_B_REGISTERED_INVERSE_PROOF {}",
 		json!({
         "manufactured_retained_metadata":true,"actual_native_certificate_execution_tested_here":false,
+        "method":compiler::method(profile),"cross_profile_recover_refused":true,
         "damaged_candidate_and_optional_certificate":true,"whole_original_inverse":true,
         "source_free_reconcile_idempotent":true,"original_checkpoint_calls":0,"model_calls":0})
 	);
