@@ -5,19 +5,17 @@
 
 use std::{
 	fs::File,
-	io::{Seek, SeekFrom},
-	os::fd::AsRawFd,
 	path::{Path, PathBuf},
-	process::{ExitStatus, Stdio},
+	process::ExitStatus,
 	sync::OnceLock,
 	time::Duration,
 };
 
+use super::hia_helper_process::{self, Limits};
 use anyhow::{bail, ensure, Context, Result};
-use tokio::{io::AsyncReadExt, process::Command, time::timeout};
 
 use super::hia_contract::MAX_WORKER_BYTES;
-use super::hia_wire_candidate::{admit_executable, image_selected, sealed};
+use super::hia_wire_candidate::{admit_executable, image_selected};
 
 const PATH: &str = "HIA_LOCAL_MCP_PREPARE_IMAGE";
 const SHA: &str = "HIA_LOCAL_MCP_PREPARE_SHA256";
@@ -891,45 +889,18 @@ pub(super) async fn job_transition(
 	}
 }
 
-async fn prepare_filter_input(frame: &[u8]) -> Result<File> {
-	let frame = frame.to_vec();
-	let input = tokio::task::spawn_blocking(move || -> std::io::Result<File> {
-		let mut input = sealed(c"hia-worker-identity-frame", &frame, false)?;
-		input.seek(SeekFrom::Start(0))?;
-		Ok(input)
-	})
-	.await
-	.context("native HIA identity input preparation task failed")??;
-	Ok(input)
-}
-
 async fn run_filter(image: &File, frame: &[u8], cap: usize) -> Result<(ExitStatus, Vec<u8>)> {
-	let input = prepare_filter_input(frame).await?;
-	let mut child = Command::new(format!("/proc/self/fd/{}", image.as_raw_fd()))
-		.env_clear()
-		.kill_on_drop(true)
-		.stdin(Stdio::from(input))
-		.stdout(Stdio::piped())
-		.stderr(Stdio::null())
-		.spawn()?;
-	let stdout = child
-		.stdout
-		.take()
-		.context("missing native HIA identity output")?;
-	timeout(Duration::from_secs(5), async {
-		let mut bytes = Vec::new();
-		stdout
-			.take((cap + 1) as u64)
-			.read_to_end(&mut bytes)
-			.await?;
-		ensure!(
-			bytes.len() <= cap,
-			"native HIA identity output exceeds its bound"
-		);
-		Ok((child.wait().await?, bytes))
-	})
-	.await
-	.context("native HIA identity filter timed out")?
+	let output = hia_helper_process::start(
+		image,
+		frame.to_vec(),
+		Limits {
+			stdout: cap,
+			stderr: None,
+			timeout: Duration::from_secs(5),
+		},
+	)?
+	.await?;
+	Ok((output.status, output.stdout))
 }
 
 fn valid_digest(value: &[u8]) -> bool {
