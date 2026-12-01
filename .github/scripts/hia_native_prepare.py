@@ -22,6 +22,9 @@ import time
 
 SELF = ".github/scripts/hia_native_prepare.py"
 MAP = ".github/scripts/hia_native_prepare_projection.json"
+PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
+PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
+                   "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -112,8 +115,62 @@ def historical_workflows(source):
     return restored
 
 
+def historical_products(source):
+    """Map the two reviewed product preimages without qualifying their behavior.
+
+    A later product freeze needs a new explicit relation. Mixed, partial, or
+    unrecognized source pairs cannot fall back to the retained historical pair.
+    """
+    raw, _ = regular(source, PRODUCT_MAP)
+    require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "544f9b8fbea31129151d8503cb3d91e8b0d7ee75"
+            and relation["historical_input_commit"] == "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62"
+            and relation["historical_admission_only"] is True
+            and all(relation[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                        "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"},
+            "production input relation scope changed")
+    restored, actual = {}, {}
+    for name, row in relation["files"].items():
+        current, mode = regular(source, name)
+        actual[name] = {**pin(current), "mode": mode}
+    frozen = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(frozen or retained, "production source pair differs from both complete frozen input relations")
+    for name, row in relation["files"].items():
+        current, mode = regular(source, name)
+        require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
+        previous = current
+        if frozen:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and previous.count(after) == edit["count"] and edit["count"] > 0,
+                        "production complete inverse differs: " + name)
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": mode} == row["historical_input"],
+                "complete historical production input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and replay.count(before) == edit["count"] and edit["count"] > 0,
+                    "production complete forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
+                "complete current production forward replay differs: " + name)
+        restored[name] = previous
+    return restored, {"relation": pin(raw), "source_pair": "frozen-current-544f9b8" if frozen else "retained-6a4b29a",
+                      "current_product_source_commit": relation["current_product_source_commit"],
+                      "historical_input_commit": relation["historical_input_commit"],
+                      "current_files": actual,
+                      "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+                      "historical_admission_only": True, "current_product_qualified": False,
+                      "historical_pass_relabelled": False, "production_activated": False}
+
+
 def normalize_source(source, output, evidence):
-    """Copy the complete selected source domain; map only declared workflow bytes."""
+    """Copy all selected bytes; map the declared workflow and frozen product inputs."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
     require(source.resolve(strict=True) == source and source.is_dir(), "ordinary current source required")
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
@@ -123,7 +180,9 @@ def normalize_source(source, output, evidence):
             and not evidence.is_symlink() and not evidence.is_relative_to(source)
             and not evidence.is_relative_to(output), "fresh independent source evidence required")
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
-    restore = historical_workflows(source)
+    workflows = historical_workflows(source)
+    products, product_relation = historical_products(source)
+    restore = {**workflows, **products}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -140,15 +199,18 @@ def normalize_source(source, output, evidence):
         target.chmod(mode)
     require(snapshot(output) == expected, "complete historical-input source bytes or modes differ")
     require(snapshot(source) == before, "current source changed during historical-input mapping")
-    require(historical_workflows(source) == restore, "workflow inverse changed at terminal readback")
+    require(historical_workflows(source) == workflows, "workflow inverse changed at terminal readback")
+    require(historical_products(source) == (products, product_relation),
+            "production input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v1",
+        "schema": "hepta.runtime.native-preparation-source-map.v2",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
-        "current_workflows": {name: before[name] for name in restore},
-        "historical_workflows": {name: expected[name] for name in restore},
+        "current_workflows": {name: before[name] for name in workflows},
+        "historical_workflows": {name: expected[name] for name in workflows},
+        "product_input_relation": product_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -161,7 +223,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v1"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v2"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -171,15 +233,18 @@ def verify_source_map(source, historical_input, evidence):
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
     expected = dict(current)
-    restore = historical_workflows(source)
+    workflows = historical_workflows(source)
+    products, product_relation = historical_products(source)
+    restore = {**workflows, **products}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
             and snapshot(historical_input) == expected, "source-map complete inventory changed")
     require(receipt["source_files"] == len(current) and receipt["current_launcher"] == current[SELF]
             and receipt["current_mapping"] == current[MAP]
-            and receipt["current_workflows"] == {name: current[name] for name in restore}
-            and receipt["historical_workflows"] == {name: expected[name] for name in restore},
+            and receipt["current_workflows"] == {name: current[name] for name in workflows}
+            and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
+            and receipt["product_input_relation"] == product_relation,
             "source-map current identity changed")
     return receipt
 
@@ -387,15 +452,17 @@ def cold_owner_ready(output):
     return {"report": pin(raw), "owner": pin(owner_raw), "observed_at_ns": time.monotonic_ns()}
 
 
-def supervise(prepare_command, guards, barrier, evidence, metadata):
+def supervise(prepare_command, guards, barrier, evidence, metadata, *, source_transport=None):
     """Run every guard serially after cold cleanup, overlapping image construction."""
     evidence.mkdir(mode=0o700, parents=False, exist_ok=False)
     owner = Owner()
     result = {"schema": "hepta.runtime.native-preparation.v1", "status": "RUNNING", **metadata,
               "prepare_command": list(prepare_command), "guards": [], "cold_barrier": None,
+              "source_transport": None,
               "historical_pass_relabelled": False, "started_at_ns": time.monotonic_ns()}
     current = None
     prepare = None
+    transport = None
     error = None
     try:
         prepare = owner.launch("prepare", prepare_command, evidence)
@@ -423,12 +490,27 @@ def supervise(prepare_command, guards, barrier, evidence, metadata):
                 result["guards"].append({"name": name, "command": list(command), "pid": current.pid,
                                           "started_at_ns": time.monotonic_ns(), "returncode": None})
                 next_guard += 1
-            if prepare.returncode is not None and current is None and next_guard == len(guards):
+            controls_done = current is None and next_guard == len(guards)
+            if (source_transport is not None and transport is None and controls_done
+                    and result["cold_barrier"] is not None
+                    and all(row["returncode"] == 0 for row in result["guards"])
+                    and prepare.returncode in (None, 0)):
+                transport = owner.launch("source-transport", source_transport, evidence)
+                result["source_transport"] = {"command": list(source_transport), "pid": transport.pid,
+                    "started_at_ns": time.monotonic_ns(), "returncode": None}
+            if transport is not None and transport.returncode is not None and result["source_transport"]["returncode"] is None:
+                result["source_transport"].update(returncode=transport.returncode, finished_at_ns=time.monotonic_ns())
+            transport_done = source_transport is None or (transport is not None and transport.returncode is not None)
+            producer_failed = prepare.returncode not in (None, 0) or any(row["returncode"] not in (None, 0) for row in result["guards"])
+            missing_cold = prepare.returncode is not None and result["cold_barrier"] is None
+            if prepare.returncode is not None and controls_done and (transport_done or producer_failed or missing_cold):
                 break
             time.sleep(0.02)
         require(result["cold_barrier"] is not None, "original complete cold owner did not pass")
         require(prepare.returncode == 0, "original native preparation failed")
         require(all(row["returncode"] == 0 for row in result["guards"]), "original source controls failed")
+        require(source_transport is None or (transport is not None and transport.returncode == 0),
+                "complete source transport packing failed")
         require(owner.observed_echild, "preparation left an owned descendant after command completion")
     except BaseException as caught:
         error = caught
@@ -516,14 +598,23 @@ def prepare(args):
                 "qualification_source": str(qualification),
                 "cold_original_seconds": 180, "cold_original_cleanup_seconds": 3,
                 "current_workflow_qualified_by_source_mapping": False}
+    transport_command = [sys.executable, "-I", "-B", str(source / ".github/scripts/hia_native_prepare_transport.py"),
+                         "pack", "--source", str(source), "--qualification-source", str(qualification),
+                         "--output", str(args.source_transport.absolute())]
     code = supervise(command, guards, lambda: cold_owner_ready(args.output.absolute()),
-                     args.evidence.absolute(), metadata)
+                     args.evidence.absolute(), metadata, source_transport=transport_command)
     if code == 0:
         try:
             verify_source_map(source, historical_input, source_evidence)
             terminal_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True,
                                            stdout=subprocess.PIPE, text=True).stdout.strip()
             require(terminal_head == head, "current source HEAD changed during preparation")
+            import importlib.util
+            path = source / ".github/scripts/hia_native_prepare_transport.py"
+            spec = importlib.util.spec_from_file_location("hia_prepared_source_transport", path)
+            transport = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(transport)
+            transport.seal(args, sys.modules[__name__], head)
         except BaseException as error:
             receipt = json.loads((args.evidence / "preparation-result.json").read_bytes())
             receipt.update(status="FAIL", terminal_source_error=str(error))
@@ -544,7 +635,7 @@ def main():
         command.add_argument("--source", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
     command = commands.add_parser("prepare")
-    for option in ("source", "qualification-source", "hepta", "output", "evidence", "github-output"):
+    for option in ("source", "qualification-source", "hepta", "output", "evidence", "github-output", "source-transport"):
         command.add_argument("--" + option, type=Path, required=True)
     command.add_argument("--invocation", required=True)
     args = parser.parse_args()

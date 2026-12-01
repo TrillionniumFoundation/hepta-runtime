@@ -46,7 +46,7 @@ def ready(complete):
     (root/'native/compiler-cold.json').write_text(json.dumps(report))
 if action=='producer':
     if mode=='prepare-failure': sys.exit(23)
-    if mode=='missing-cold': sys.exit(0)
+    if mode in ('missing-cold','transport-missing-cold'): sys.exit(0)
     if mode=='observation-failure':
         signal.signal(signal.SIGTERM,signal.SIG_IGN)
         (root/'producer.pid').write_text(str(os.getpid()))
@@ -63,6 +63,10 @@ elif action=='descendant':
     signal.signal(signal.SIGTERM,signal.SIG_IGN)
     (root/'descendant.pid').write_text(str(os.getpid()))
     while True: time.sleep(.02)
+elif action=='transport':
+    assert all((root/('guard-'+str(i))).exists() for i in range(1,7))
+    (root/'transport-ran').touch()
+    if mode=='transport-failure': sys.exit(17)
 else:
     number=int(action)
     if number==1 and mode in ('success','guard-failure'):
@@ -89,7 +93,8 @@ if mode=='observation-failure':
 base=[sys.executable,'-I','-B',str(root/'fixture.py'),str(root)]
 guards=[('control-'+str(i),base+[str(i),mode]) for i in range(1,7)]
 raise SystemExit(module.supervise(base+['producer',mode],guards,
-    lambda:module.cold_owner_ready(root/'native'),root/'evidence',{'fixture_only':True}))
+    lambda:module.cold_owner_ready(root/'native'),root/'evidence',{'fixture_only':True},
+    source_transport=base+['transport',mode] if mode.startswith('transport-') else None))
 '''
 
 
@@ -100,7 +105,9 @@ class HistoricalInputControls(unittest.TestCase):
         self.base = Path(self.temp.name)
         self.source = self.base / "source"
         mapping = json.loads((ROOT / prepare.MAP).read_bytes())
-        for name in [*mapping["files"], prepare.MAP, prepare.SELF]:
+        product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
+        for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+                     *product["files"]]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
@@ -142,6 +149,59 @@ class HistoricalInputControls(unittest.TestCase):
         path.write_bytes(path.read_bytes().replace(b"timeout-minutes: 15", b"timeout-minutes: 16", 1))
         with self.assertRaisesRegex(ValueError, "workflow.*differs"):
             prepare.historical_workflows(self.source)
+
+    def test_complete_product_pair_unknown_and_mixed_inputs_are_refused(self):
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(relation["source_pair"], "retained-6a4b29a")
+        self.assertFalse(relation["current_product_qualified"])
+        self.assertFalse(relation["production_activated"])
+        self.assertEqual(set(restored), {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
+        target = self.source / "src/mcp/runtime/jobs.rs"
+        target.write_bytes(target.read_bytes() + b"\n// unreviewed current source\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_frozen_product_pair_restores_the_complete_original_bytes(self):
+        product = json.loads((self.source / prepare.PRODUCT_MAP).read_bytes())
+        for name, row in product["files"].items():
+            target = self.source / name
+            raw = target.read_bytes()
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777}, row["current"])
+            target.write_bytes(raw)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(relation["source_pair"], "frozen-current-544f9b8")
+        output, evidence = self.base / "historical-input", self.base / "mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        prepare.verify_source_map(self.source, output, evidence)
+        for name, previous in restored.items():
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertNotEqual((self.source / name).read_bytes(), previous)
+        (self.source / "src/mcp/runtime/jobs.rs").write_bytes(restored["src/mcp/runtime/jobs.rs"])
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_product_and_self_described_current_pin_cannot_change_together(self):
+        map_path = self.source / prepare.PRODUCT_MAP
+        product = json.loads(map_path.read_bytes())
+        for name, row in product["files"].items():
+            target = self.source / name
+            raw = target.read_bytes()
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            target.write_bytes(raw)
+        target = self.source / "src/mcp/runtime/jobs.rs"
+        original = target.read_bytes()
+        changed = original + b"\n// unknown product code is not the frozen Git source\n"
+        target.write_bytes(changed)
+        row = product["files"]["src/mcp/runtime/jobs.rs"]
+        row["current"] = {**prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        row["edits"].append({"historical": original.decode(), "current": changed.decode(), "count": 1})
+        map_path.write_text(json.dumps(product))
+        self.assertEqual(product["current_product_source_commit"], "544f9b8fbea31129151d8503cb3d91e8b0d7ee75")
+        with self.assertRaisesRegex(ValueError, "complete frozen production input relation changed"):
+            prepare.historical_products(self.source)
 
     def test_current_source_mode_and_historical_extra_file_are_refused(self):
         output, evidence = self.base / "historical-input", self.base / "mapping"
@@ -259,6 +319,30 @@ class CurrentProcessControls(unittest.TestCase):
         self.assertEqual(result["prepare_returncode"], 0)
         self.assertEqual([row["returncode"] for row in result["guards"]], [0, 0, 9, 0, 0, 0])
         self.assertEqual(result["status"], "FAIL")
+
+    def test_source_transport_runs_after_all_original_controls(self):
+        self.start("transport-success")
+        self.release_cold()
+        result = self.finish(0)
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertEqual(result["source_transport"]["returncode"], 0)
+        self.assertGreaterEqual(result["source_transport"]["started_at_ns"], result["guards"][-1]["finished_at_ns"])
+        self.assertTrue((self.root / "transport-ran").exists())
+
+    def test_source_transport_failure_cannot_publish_a_success(self):
+        self.start("transport-failure")
+        self.release_cold()
+        result = self.finish(1)
+        self.assertEqual(result["source_transport"]["returncode"], 17)
+        self.assertEqual(result["status"], "FAIL")
+
+    def test_missing_cold_never_launches_transport_or_waits_for_it(self):
+        self.start("transport-missing-cold")
+        result = self.finish(1)
+        self.assertIsNone(result["cold_barrier"])
+        self.assertIsNone(result["source_transport"])
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertFalse((self.root / "transport-ran").exists())
 
     def test_cancellation_reaps_term_ignoring_descendant_in_another_session(self):
         self.start("cancel")
