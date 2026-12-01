@@ -75,12 +75,13 @@ pub(super) fn core_binding_sha() -> String {
 pub(super) fn source_bindings() -> Value {
 	value!({
 		"schema": "hepta.weight.native-program-named-source-bindings.v1",
-		"reviewed_runtime_base": "51dc822b8fce3b5c3519fc7e1fac7fc270c9b81a",
+		"reviewed_runtime_base": "29cdbf98de14c7a20503006b6f1bf0a289381374",
 		"complete_execution_closure": false,
 		"files": {
 			"src/mcp/weight_program_worker.rs": json::sha(include_bytes!("weight_program_worker.rs")),
 			"src/mcp/weight_program.rs": json::sha(include_bytes!("weight_program.rs")),
 			"src/mcp/weight_program_store.rs": json::sha(include_bytes!("weight_program_store.rs")),
+			"src/mcp/weight_program_gpi.rs": json::sha(include_bytes!("weight_program_gpi.rs")),
 			"src/mcp/rea_worker_transport.rs": json::sha(include_bytes!("rea_worker_transport.rs")),
 			"src/mcp/rea_seccomp.rs": json::sha(include_bytes!("rea_seccomp.rs")),
 			"src/main.rs": json::sha(include_bytes!("../main.rs")),
