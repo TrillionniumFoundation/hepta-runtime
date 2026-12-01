@@ -201,6 +201,7 @@ pump_tick:
     call pump_service_read
     call pump_service_health
     call pump_service_ssh
+    call pump_service_rea_verify
     call pump_deliver_context_cancellation
     call pump_claim_responses
     call pump_send_progress
@@ -262,6 +263,14 @@ pump_poll_publication_ready:
 pump_poll_ssh_ready:
     mov [r12+PM_POLL+32],eax
     mov dword ptr [r12+PM_POLL+36],1
+    call runtime_rea_verify_worker_wake_fd
+    cmp rax,-1
+    je prv_poll_worker_ready
+    cmp rax,0x7fffffff
+    ja public_span_fail
+prv_poll_worker_ready:
+    mov [r12+PM_POLL+40],eax
+    mov dword ptr [r12+PM_POLL+44],1
     mov rdx,-1
     cmp qword ptr [r12+PM_PENDING],0
     jne pump_poll_finite
@@ -270,8 +279,13 @@ pump_poll_ssh_ready:
 pump_poll_finite:
     mov edx,10
 pump_poll_ready:
+    call pump_rea_verify_runnable
+    test eax,eax
+    jz prv_poll_ready
+    xor edx,edx
+prv_poll_ready:
     lea rdi,[r12+PM_POLL]
-    mov esi,5
+    mov esi,6
     mov eax,7
     syscall
     cmp rax,-4

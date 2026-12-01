@@ -1,0 +1,22 @@
+# The public Rust route uses anyhow::Error::to_string, not its alternate
+# complete-chain formatter. Bare read/stat errors retain the original errno.
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) != 24 or load(i, 0) != REQUEST:
+        return INVALID
+    if length(o) < 512 or length(w) < 4096:
+        return CAPACITY
+    code = load(i, 8)
+    number = load(i, 16)
+    if code == 0 or code > 19 or number > 4095:
+        return INVALID
+    if code == 17 or code == 18:
+        if number == 0:
+            return INVALID
+        size = errno_text(o, 32, number) - 32
+    else:
+        size = literal(o, 32, code)
+    put(o, 0, RESPONSE)
+    put(o, 8, code)
+    put(o, 16, size)
+    put(o, 24, 0)
+    return 32 + size

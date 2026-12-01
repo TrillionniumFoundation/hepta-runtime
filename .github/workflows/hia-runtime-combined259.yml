@@ -1,4 +1,4 @@
-name: HIA combined259 actual native construction and retained public business
+name: HIA public271 actual native construction and retained public business
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Fresh combined259 graph and complete actual build admission
+    name: Fresh public271 graph and complete actual build admission
     runs-on: ubuntu-24.04
     # Keep the existing ordinary public-build scheduling window and all inner limits.
     timeout-minutes: 15
@@ -53,6 +53,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/hia-runtime-combined259.yml
+            /Cargo.lock
             /asm/binary_read_body_callable.S
             /asm/binary_read_stdio.S
             /asm/full_catalog_capability.S
@@ -492,6 +493,40 @@ jobs:
             /authoring/rea_profiles/public_base/scripts/runtime_mcp_transport.S
             /authoring/rea_profiles/public_frontend.pseudo
             /authoring/rea_profiles/schema_delta.pseudo
+            /authoring/rea_verify/README.md
+            /authoring/rea_verify/author_engine.py
+            /authoring/rea_verify/author_error.py
+            /authoring/rea_verify/author_flow.py
+            /authoring/rea_verify/author_frontend.py
+            /authoring/rea_verify/author_gateway.py
+            /authoring/rea_verify/author_params.py
+            /authoring/rea_verify/author_roots.py
+            /authoring/rea_verify/build_core.py
+            /authoring/rea_verify/build_original_oracle.py
+            /authoring/rea_verify/error.pseudo
+            /authoring/rea_verify/flow.pseudo
+            /authoring/rea_verify/frontend.pseudo
+            /authoring/rea_verify/gateway.pseudo
+            /authoring/rea_verify/integration.json
+            /authoring/rea_verify/original_oracle.Cargo.lock
+            /authoring/rea_verify/original_oracle.Cargo.toml
+            /authoring/rea_verify/original_oracle.rs
+            /authoring/rea_verify/original_runtime_mcp_sources.json
+            /authoring/rea_verify/params.pseudo
+            /authoring/rea_verify/qualify_gateway.py
+            /authoring/rea_verify/qualify_original.py
+            /authoring/rea_verify/qualify_params_roots.py
+            /authoring/rea_verify/roots.pseudo
+            /authoring/rea_verify_admission/GRAPH.json
+            /authoring/rea_verify_admission/RECIPE.json
+            /authoring/rea_verify_admission/author.py
+            /authoring/rea_verify_admission/checkout.py
+            /authoring/rea_verify_admission/originals/.github/workflows/hia-runtime-combined259.yml
+            /authoring/rea_verify_admission/originals/scripts/hia_combined259_admission.py
+            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_build.py
+            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_business_v2.py
+            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_health_v1.py
+            /authoring/rea_verify_admission/originals/tests/hia_native/test_read_fallback_restore.py
             /authoring/runtime_combined259_admission_v2/original_admission.py
             /authoring/runtime_combined259_admission_v2/original_business_driver.py
             /authoring/runtime_combined259_admission_v2/original_health_author.py
@@ -786,6 +821,20 @@ jobs:
             /native/public_rea_integration_composition.json
             /native/public_rea_profiles_gateway.hepta
             /native/public_rea_profiles_gateway_composition.json
+            /native/public_rea_verify_engine_packer.hepta
+            /native/public_rea_verify_engine_packer_composition.json
+            /native/public_rea_verify_error.hepta
+            /native/public_rea_verify_error_composition.json
+            /native/public_rea_verify_flow.hepta
+            /native/public_rea_verify_flow_composition.json
+            /native/public_rea_verify_frontend.hepta
+            /native/public_rea_verify_frontend_composition.json
+            /native/public_rea_verify_gateway.hepta
+            /native/public_rea_verify_gateway_composition.json
+            /native/public_rea_verify_params.hepta
+            /native/public_rea_verify_params_composition.json
+            /native/public_rea_verify_roots.hepta
+            /native/public_rea_verify_roots_composition.json
             /native/public_read_bootstrap.hepta
             /native/public_read_gateway.hepta
             /native/public_read_transport_component.json
@@ -805,8 +854,19 @@ jobs:
             /native/public_weight_profiles_gateway_composition.json
             /native/publication_worker.hepta
             /native/publication_worker_component.json
+            /native/rea_descriptor_packer.hepta
+            /native/rea_evidence_canonical.hepta
+            /native/rea_evidence_verify.hepta
+            /native/rea_evidence_verify_flow.hepta
+            /native/rea_evidence_verify_flow_composition.json
+            /native/rea_file_actor.hepta
+            /native/rea_js_number.hepta
             /native/rea_profiles_value.hepta
             /native/rea_profiles_value_composition.json
+            /native/rea_sha256_stream.hepta
+            /native/rea_sha256_stream_lowering.hepta
+            /native/rea_unique_json.hepta
+            /native/rea_value_finish.hepta
             /native/regex_controller.hepta
             /native/regex_hir.hepta
             /native/regex_match.hepta
@@ -1112,6 +1172,28 @@ jobs:
             /qualification/multi_read_body/v1/codec_reserved_native_build/utf8_author/authoring/utf8_decode_diagnostic.pseudo
             /qualification/multi_read_body/v1/codec_reserved_native_build/utf8_author/baseline/binary_read_body.pseudo
             /qualification/multi_read_body/v1/codec_reserved_native_build/utf8_author/target/multi_read_host.py
+            /qualification/rea_public_verify_filesystem_v1/MANIFEST.json
+            /qualification/rea_public_verify_filesystem_v1/complete-evidence.tar.gz
+            /qualification/rea_public_verify_filesystem_v1/retained-development-failures.tar.gz
+            /qualification/rea_public_verify_native_v1/MANIFEST.json
+            /qualification/rea_public_verify_native_v1/captured-files.json
+            /qualification/rea_public_verify_native_v1/complete-public-lifecycle-evidence.tar.gz
+            /qualification/rea_public_verify_native_v1/core-manifest.json
+            /qualification/rea_public_verify_native_v1/development-build.json
+            /qualification/rea_public_verify_native_v1/lifecycle-result.json
+            /qualification/rea_public_verify_native_v1/public-result.json
+            /qualification/rea_public_verify_original_v1/MANIFEST.json
+            /qualification/rea_public_verify_original_v1/native-results.jsonl.gz
+            /qualification/rea_public_verify_original_v1/original-build-manifest.json
+            /qualification/rea_public_verify_original_v1/original-build.stderr
+            /qualification/rea_public_verify_original_v1/original-build.stdout
+            /qualification/rea_public_verify_original_v1/original-requests.jsonl.gz
+            /qualification/rea_public_verify_original_v1/original-results.jsonl.gz
+            /qualification/rea_public_verify_original_v1/original.stderr
+            /qualification/rea_public_verify_original_v1/parameter-complete-frames.bin.gz
+            /qualification/rea_public_verify_original_v1/parameter-results.json
+            /qualification/rea_public_verify_original_v1/result.json
+            /qualification/rea_public_verify_original_v1/toolchain-download.json
             /runtime_support/bellman_port/BYTE_ACCESS_REBINDING.json
             /runtime_support/bellman_port/BYTE_HELPER_UNROLL.json
             /runtime_support/bellman_port/PACKAGE.json
@@ -1615,6 +1697,7 @@ jobs:
             /scripts/hia_native_runtime_mcp_build.py
             /scripts/hia_native_runtime_mcp_pack.py
             /scripts/hia_native_ssh_direct_build.py
+            /scripts/hia_public271_admission.py
             /scripts/install_public_constructor.py
             /scripts/jobs_audit_author_canonical.py
             /scripts/jobs_audit_public_bridge.S
@@ -1634,6 +1717,7 @@ jobs:
             /scripts/public_inode_build.py
             /scripts/public_io_build.py
             /scripts/public_nine_build.py
+            /scripts/public_rea_verify_build.py
             /scripts/public_read_build.py
             /scripts/public_upload_build.py
             /scripts/publication_worker.S
@@ -1641,6 +1725,12 @@ jobs:
             /scripts/qualify_hia_combined259_build.py
             /scripts/qualify_hia_combined259_business_v2.py
             /scripts/qualify_hia_combined259_health_v1.py
+            /scripts/qualify_hia_public271_build.py
+            /scripts/qualify_hia_public271_business.py
+            /scripts/qualify_hia_public271_health.py
+            /scripts/qualify_hia_public271_rea.py
+            /scripts/rea_public_verify_code.json
+            /scripts/rea_public_verify_engine.S
             /scripts/runtime_batch_body_bridge.S
             /scripts/runtime_batch_cache_bridge.S
             /scripts/runtime_batch_install.S
@@ -1666,6 +1756,7 @@ jobs:
             /scripts/runtime_mcp_task_health.S
             /scripts/runtime_mcp_task_policy.S
             /scripts/runtime_mcp_task_publication.S
+            /scripts/runtime_mcp_task_rea_verify.S
             /scripts/runtime_mcp_task_read.S
             /scripts/runtime_mcp_task_send.S
             /scripts/runtime_mcp_task_ssh.S
@@ -1680,6 +1771,8 @@ jobs:
             /scripts/runtime_publication_fixture.S
             /scripts/runtime_publication_install.S
             /scripts/runtime_publication_scope_bridge.S
+            /scripts/runtime_rea_verify_body_bridge.S
+            /scripts/runtime_rea_verify_worker.S
             /scripts/runtime_ssh_file_bridge.S
             /scripts/runtime_ssh_file_install.S
             /scripts/runtime_ssh_generic_install.S
@@ -1704,8 +1797,13 @@ jobs:
             /scripts/view_call_read_bridge.S
             /scripts/view_call_regex_bridge.S
             /scripts/view_call_scope_bridge.S
+            /src/mcp/rea_evidence.rs
+            /src/mcp/rea_evidence_creation.rs
+            /src/mcp/rea_evidence_stream.rs
+            /src/mcp/rea_files.rs
             /src/mcp/runtime/binary_file.py
             /src/mcp/runtime/multi_read_host.py
+            /src/mcp/server.rs
             /tests/constructor_cases.py
             /tests/hia_native/catalog_policy_ci/source/ABI.md
             /tests/hia_native/catalog_policy_ci/source/README.md
@@ -1755,6 +1853,24 @@ jobs:
             /tests/hia_native/combined259_retained_routes/run.py
             /tests/hia_native/combined_file_gateway_vm_observer.py
             /tests/hia_native/full_catalog_loader.py
+            /tests/hia_native/public271_public_read/catalog_component.py
+            /tests/hia_native/public271_public_read/catalog_wire.py
+            /tests/hia_native/public271_public_read/common.py
+            /tests/hia_native/public271_public_read/lifecycle.py
+            /tests/hia_native/public271_public_read/network.py
+            /tests/hia_native/public271_public_read/run.py
+            /tests/hia_native/public271_public_upload/body_pump_loader.py
+            /tests/hia_native/public271_public_upload/graph_pump_loader.py
+            /tests/hia_native/public271_public_upload/metadata_pump_loader.py
+            /tests/hia_native/public271_public_upload/parent_pump_loader.py
+            /tests/hia_native/public271_public_upload/public_business.py
+            /tests/hia_native/public271_public_upload/public_lifecycle.py
+            /tests/hia_native/public271_public_upload/public_session.py
+            /tests/hia_native/public271_public_upload/qualify_body.py
+            /tests/hia_native/public271_read_fallback_restore.py
+            /tests/hia_native/public271_retained_routes/health.py
+            /tests/hia_native/public271_retained_routes/lifecycle.py
+            /tests/hia_native/public271_retained_routes/run.py
             /tests/hia_native/public_binary_upload/PUBLIC_LIFECYCLE_DERIVATION.json
             /tests/hia_native/public_binary_upload/SOURCE_INPUTS.json
             /tests/hia_native/public_binary_upload/author_public_lifecycle.py
@@ -1775,6 +1891,11 @@ jobs:
             /tests/hia_native/public_read_default/lifecycle.py
             /tests/hia_native/public_read_default/network.py
             /tests/hia_native/public_read_default/run.py
+            /tests/hia_native/rea_verify_core.py
+            /tests/hia_native/rea_verify_corpus.py
+            /tests/hia_native/rea_verify_filesystem.py
+            /tests/hia_native/rea_verify_lifecycle.py
+            /tests/hia_native/rea_verify_public.py
             /tests/hia_native/runtime_mcp_public_capture.py
             /tests/hia_native/runtime_mcp_span_controls.py
             /tests/hia_native/runtime_mcp_span_inputs.py
@@ -1787,6 +1908,7 @@ jobs:
             /tests/hia_native/test_combined_file_gateway_source.py
             /tests/hia_native/test_full_catalog_capability.py
             /tests/hia_native/test_native_read_bootstrap.py
+            /tests/hia_native/test_public271_admission_sources.py
             /tests/hia_native/test_read_fallback_restore.py
             /tests/hia_native/test_runtime_mcp.py
             /tests/hia_native/view_call_oracle/cases.py
@@ -1799,13 +1921,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I -B runtime/authoring/runtime_combined259_checkout_v1/author.py \
+          python3 -I -B runtime/authoring/rea_verify_admission/checkout.py \
             --source "$GITHUB_WORKSPACE/runtime" --check-installed \
-            --output "$RUNNER_TEMP/hia-combined259-source-checkout.json"
+            --output "$RUNNER_TEMP/hia-public271-source-checkout.json"
           python3 -I -B runtime/authoring/public_filebytes_combined_v1/bind_sources.py \
             --source "$GITHUB_WORKSPACE/runtime" \
-            --output "$RUNNER_TEMP/hia-combined259-rebound-sources.json"
-          cmp runtime/native/runtime_mcp_sources.json "$RUNNER_TEMP/hia-combined259-rebound-sources.json"
+            --output "$RUNNER_TEMP/hia-public271-rebound-sources.json"
+          cmp runtime/native/runtime_mcp_sources.json "$RUNNER_TEMP/hia-public271-rebound-sources.json"
       - name: Checkout exact original HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -1817,7 +1939,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-combined259-python"
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-public271-python"
           mkdir "$HIA_PYTHON_ROOT"
           cd "$HIA_PYTHON_ROOT"
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
@@ -1833,7 +1955,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 022
-          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_combined259_build.py \
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_public271_admission_sources.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_public271_build.py \
             --source "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --observer "$GITHUB_WORKSPACE/observer" \
@@ -1841,43 +1964,43 @@ jobs:
             --observer-sha "$HIA_OBSERVER_SHA" \
             --event-sha "$HIA_EVENT_SHA" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --output "$RUNNER_TEMP/hia-combined259"
+            --output "$RUNNER_TEMP/hia-public271"
       - name: Archive every construction and admission byte including failures
         id: archive
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-combined259-archive"
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-public271-archive"
           mkdir "$HIA_ARCHIVE_ROOT"
-          if [ -d "$RUNNER_TEMP/hia-combined259" ]; then
-            tar --format=pax --atime-preserve=system -C "$RUNNER_TEMP/hia-combined259" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
+          if [ -d "$RUNNER_TEMP/hia-public271" ]; then
+            tar --format=pax --atime-preserve=system -C "$RUNNER_TEMP/hia-public271" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
             cd "$HIA_ARCHIVE_ROOT"
             sha256sum evidence.tar.gz > evidence.tar.gz.sha256
             sha256sum --check evidence.tar.gz.sha256
-            echo "evidence_name=hia-combined259-build-${HIA_SUBJECT_SHA}-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+            echo "evidence_name=hia-public271-build-${HIA_SUBJECT_SHA}-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
             echo "evidence_sha256=$(cut -d ' ' -f 1 evidence.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
           fi
       - name: Retain complete actual build evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-combined259-build-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hia-public271-build-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/hia-combined259-archive/
-            ${{ runner.temp }}/hia-combined259/RESULT.json
-            ${{ runner.temp }}/hia-combined259/FAILURE.json
-            ${{ runner.temp }}/hia-combined259/build.stdout
-            ${{ runner.temp }}/hia-combined259/build.stderr
-            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256
-            ${{ runner.temp }}/hia-combined259-source-checkout.json
+            ${{ runner.temp }}/hia-public271-archive/
+            ${{ runner.temp }}/hia-public271/RESULT.json
+            ${{ runner.temp }}/hia-public271/FAILURE.json
+            ${{ runner.temp }}/hia-public271/build.stdout
+            ${{ runner.temp }}/hia-public271/build.stderr
+            ${{ runner.temp }}/hia-public271-python/python-archive.sha256
+            ${{ runner.temp }}/hia-public271-source-checkout.json
           compression-level: 0
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
   business:
-    name: Actual combined259 retained public ${{ matrix.lane }} bodies and lifecycle
+    name: Actual public271 retained public ${{ matrix.lane }} bodies and lifecycle
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1902,7 +2025,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-combined259-python"
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-public271-python"
           mkdir "$HIA_PYTHON_ROOT"
           cd "$HIA_PYTHON_ROOT"
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
@@ -1926,39 +2049,40 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.build.outputs.evidence_name }}
-          path: ${{ runner.temp }}/hia-combined259-download
+          path: ${{ runner.temp }}/hia-public271-download
       - name: Verify the complete archive and restore its original absolute build path
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/hia-combined259-download/hia-combined259-archive"
+          cd "$RUNNER_TEMP/hia-public271-download/hia-public271-archive"
           printf '%s  evidence.tar.gz\n' "$HIA_BUILD_ARCHIVE_SHA256" | sha256sum --check -
           sha256sum --check evidence.tar.gz.sha256
-          mkdir "$RUNNER_TEMP/hia-combined259"
-          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-combined259"
+          mkdir "$RUNNER_TEMP/hia-public271"
+          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-public271"
       - name: Prove original business source inverse and execute all unchanged lane cases
         shell: bash
         run: |
           set -euo pipefail
           umask 022
           "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py
-          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_combined259_business_v2.py \
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_public271_admission_sources.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_public271_business.py \
             --source "$GITHUB_WORKSPACE/runtime" \
-            --build "$RUNNER_TEMP/hia-combined259" \
+            --build "$RUNNER_TEMP/hia-public271" \
             --reference-python "$HIA_REFERENCE_PYTHON" \
             --lane "${{ matrix.lane }}" \
             --subject-sha "$HIA_SUBJECT_SHA" \
             --observer-sha "$HIA_OBSERVER_SHA" \
             --event-sha "$HIA_EVENT_SHA" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --output "$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}"
+            --output "$RUNNER_TEMP/hia-public271-business-${{ matrix.lane }}"
       - name: Preserve complete original business fixtures and all failure bytes
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}"
-          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-combined259-business-archive"
+          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-public271-business-${{ matrix.lane }}"
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-public271-business-archive"
           mkdir "$HIA_ARCHIVE_ROOT"
           if [ -d "$HIA_EVIDENCE_ROOT" ]; then
             sudo tar --format=pax --atime-preserve=system -C "$HIA_EVIDENCE_ROOT" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
@@ -1970,20 +2094,20 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-combined259-business-${{ matrix.lane }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hia-public271-business-${{ matrix.lane }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/hia-combined259-business-archive/
-            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/RESULT.json
-            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/FAILURE.json
-            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256
-            ${{ runner.temp }}/hia-combined259-python/canonical-installation.json
+            ${{ runner.temp }}/hia-public271-business-archive/
+            ${{ runner.temp }}/hia-public271-business-${{ matrix.lane }}/RESULT.json
+            ${{ runner.temp }}/hia-public271-business-${{ matrix.lane }}/FAILURE.json
+            ${{ runner.temp }}/hia-public271-python/python-archive.sha256
+            ${{ runner.temp }}/hia-public271-python/canonical-installation.json
           compression-level: 0
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
   health:
-    name: Actual combined259 original health ${{ matrix.transport }} transport and lifecycle
+    name: Actual public271 original health ${{ matrix.transport }} transport and lifecycle
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -2008,7 +2132,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-combined259-python"
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-public271-python"
           mkdir "$HIA_PYTHON_ROOT"
           cd "$HIA_PYTHON_ROOT"
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
@@ -2032,41 +2156,42 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.build.outputs.evidence_name }}
-          path: ${{ runner.temp }}/hia-combined259-download
+          path: ${{ runner.temp }}/hia-public271-download
       - name: Verify the complete archive and restore its original absolute build path
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/hia-combined259-download/hia-combined259-archive"
+          cd "$RUNNER_TEMP/hia-public271-download/hia-public271-archive"
           printf '%s  evidence.tar.gz\n' "$HIA_BUILD_ARCHIVE_SHA256" | sha256sum --check -
           sha256sum --check evidence.tar.gz.sha256
-          mkdir "$RUNNER_TEMP/hia-combined259"
-          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-combined259"
+          mkdir "$RUNNER_TEMP/hia-public271"
+          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-public271"
       - name: Verify original health captures and execute the unchanged health body
         shell: bash
         run: |
           set -euo pipefail
           umask 022
           "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_public271_admission_sources.py
           "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_combined259_health_sources_v1.py
-          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_read_fallback_restore.py
-          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_combined259_health_v1.py \
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/public271_read_fallback_restore.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_public271_health.py \
             --source "$GITHUB_WORKSPACE/runtime" \
-            --build "$RUNNER_TEMP/hia-combined259" \
+            --build "$RUNNER_TEMP/hia-public271" \
             --reference-python "$HIA_REFERENCE_PYTHON" \
             --transport "${{ matrix.transport }}" \
             --subject-sha "$HIA_SUBJECT_SHA" \
             --observer-sha "$HIA_OBSERVER_SHA" \
             --event-sha "$HIA_EVENT_SHA" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --output "$RUNNER_TEMP/hia-combined259-health-${{ matrix.transport }}"
+            --output "$RUNNER_TEMP/hia-public271-health-${{ matrix.transport }}"
       - name: Preserve complete original health fixtures and all failure bytes
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-combined259-health-${{ matrix.transport }}"
-          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-combined259-health-archive"
+          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-public271-health-${{ matrix.transport }}"
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-public271-health-archive"
           mkdir "$HIA_ARCHIVE_ROOT"
           if [ -d "$HIA_EVIDENCE_ROOT" ]; then
             sudo tar --format=pax --atime-preserve=system -C "$HIA_EVIDENCE_ROOT" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
@@ -2078,13 +2203,140 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-combined259-health-${{ matrix.transport }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hia-public271-health-${{ matrix.transport }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/hia-combined259-health-archive/
-            ${{ runner.temp }}/hia-combined259-health-${{ matrix.transport }}/RESULT.json
-            ${{ runner.temp }}/hia-combined259-health-${{ matrix.transport }}/FAILURE.json
-            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256
-            ${{ runner.temp }}/hia-combined259-python/canonical-installation.json
+            ${{ runner.temp }}/hia-public271-health-archive/
+            ${{ runner.temp }}/hia-public271-health-${{ matrix.transport }}/RESULT.json
+            ${{ runner.temp }}/hia-public271-health-${{ matrix.transport }}/FAILURE.json
+            ${{ runner.temp }}/hia-public271-python/python-archive.sha256
+            ${{ runner.temp }}/hia-public271-python/canonical-installation.json
+          compression-level: 0
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  rea:
+    name: Actual public271 REA responses, lifecycle and filesystem
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # One complete REA domain consumes this same invocation build.
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}
+      HIA_EVENT_SHA: ${{ github.sha }}
+      HIA_BUILD_ARCHIVE_SHA256: ${{ needs.build.outputs.evidence_sha256 }}
+    steps:
+      - name: Checkout complete exact subject source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.HIA_SUBJECT_SHA }}
+          persist-credentials: false
+      - name: Install exact CPython 3.14.4 release bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-public271-python"
+          mkdir "$HIA_PYTHON_ROOT"
+          cd "$HIA_PYTHON_ROOT"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
+            --output python-3.14.4-linux-24.04-x64.tar.gz \
+            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz
+          printf '%s\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256
+          sha256sum --check python-archive.sha256
+          sudo /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/runtime/scripts/hia_combined259_python_install_v2.py" \
+            --archive "$HIA_PYTHON_ROOT/python-3.14.4-linux-24.04-x64.tar.gz" \
+            --output "$HIA_PYTHON_ROOT/canonical-installation.json"
+          echo 'HIA_REFERENCE_PYTHON=/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14' >> "$GITHUB_ENV"
+          echo 'LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.14.4/x64/lib' >> "$GITHUB_ENV"
+      - name: Install the original owned OpenSSH fixture prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes openssh-client openssh-server strace
+          sudo mkdir -p /run/sshd
+      - name: Install exact original Rust 1.95.0 oracle toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_REA_RUST_DOWNLOAD="$RUNNER_TEMP/hia-public271-rust-download"
+          HIA_REA_RUST_ROOT="$RUNNER_TEMP/hia-public271-rust"
+          mkdir "$HIA_REA_RUST_DOWNLOAD" "$HIA_REA_RUST_ROOT"
+          cd "$HIA_REA_RUST_DOWNLOAD"
+          components=(cargo rustc rust-std)
+          sizes=(10984780 80351960 29573972)
+          hashes=(e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382)
+          for i in 0 1 2; do
+            archive="${components[$i]}-1.95.0-x86_64-unknown-linux-gnu.tar.xz"
+            curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 --output "$archive" "https://static.rust-lang.org/dist/$archive"
+            test "$(wc -c < "$archive")" -eq "${sizes[$i]}"
+            printf '%s  %s\n' "${hashes[$i]}" "$archive" | sha256sum --check -
+            tar -xJf "$archive"
+            "$HIA_REA_RUST_DOWNLOAD/${archive%.tar.xz}/install.sh" --prefix="$HIA_REA_RUST_ROOT" --disable-ldconfig
+          done
+          "$HIA_REA_RUST_ROOT/bin/cargo" --version
+          "$HIA_REA_RUST_ROOT/bin/rustc" --version
+          echo "HIA_REA_RUST_ROOT=$HIA_REA_RUST_ROOT" >> "$GITHUB_ENV"
+      - name: Restore this invocation's admitted native construction archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.build.outputs.evidence_name }}
+          path: ${{ runner.temp }}/hia-public271-download
+      - name: Verify the complete archive and restore its original absolute build path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/hia-public271-download/hia-public271-archive"
+          printf '%s  evidence.tar.gz\n' "$HIA_BUILD_ARCHIVE_SHA256" | sha256sum --check -
+          sha256sum --check evidence.tar.gz.sha256
+          mkdir "$RUNNER_TEMP/hia-public271"
+          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-public271"
+      - name: Construct the fresh original oracle and execute all REA public gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_public271_admission_sources.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_public271_rea.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --build "$RUNNER_TEMP/hia-public271" \
+            --reference-python "$HIA_REFERENCE_PYTHON" \
+            --cargo "$HIA_REA_RUST_ROOT/bin/cargo" \
+            --rustc "$HIA_REA_RUST_ROOT/bin/rustc" \
+            --subject-sha "$HIA_SUBJECT_SHA" \
+            --observer-sha "$HIA_OBSERVER_SHA" \
+            --event-sha "$HIA_EVENT_SHA" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
+            --output "$RUNNER_TEMP/hia-public271-rea"
+      - name: Preserve complete REA and original oracle inputs and failure bytes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-public271-rea"
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-public271-rea-archive"
+          mkdir "$HIA_ARCHIVE_ROOT"
+          if [ -d "$HIA_EVIDENCE_ROOT" ]; then
+            sudo tar --format=pax --atime-preserve=system -C "$HIA_EVIDENCE_ROOT" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
+            cd "$HIA_ARCHIVE_ROOT"
+            sha256sum evidence.tar.gz > evidence.tar.gz.sha256
+            sha256sum --check evidence.tar.gz.sha256
+          fi
+      - name: Retain the complete same-head REA observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public271-rea-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-public271-rea-archive/
+            ${{ runner.temp }}/hia-public271-rea/RESULT.json
+            ${{ runner.temp }}/hia-public271-rea/FAILURE.json
+            ${{ runner.temp }}/hia-public271-python/python-archive.sha256
+            ${{ runner.temp }}/hia-public271-python/canonical-installation.json
           compression-level: 0
           include-hidden-files: true
           if-no-files-found: error

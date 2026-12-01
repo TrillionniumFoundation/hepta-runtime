@@ -10,6 +10,20 @@
 
 /* Waiting owner: 0 settled, 1 extract, 2 publisher, 3 read, 4 health, 5 generic SSH. */
 pump_waiting_kind:
+    mov rcx,[rbp+PN_RV_ACTIVE]
+    cmp rcx,1
+    ja public_span_fail
+    test rcx,rcx
+    jz prv_kind_existing
+    mov rax,[rbp+PN_X_ACTIVE]
+    or rax,[rbp+PN_P_ACTIVE]
+    or rax,[rbp+PN_R_ACTIVE]
+    or rax,[rbp+PN_H_ACTIVE]
+    or rax,[rbp+PN_SSH_ACTIVE]
+    jnz public_span_fail
+    mov eax,6
+    ret
+prv_kind_existing:
     mov rcx,[rbp+PN_SSH_ACTIVE]
     cmp rcx,1
     ja public_span_fail

@@ -1,0 +1,51 @@
+def tool_kind(w:mutbuf,at:u64,size:u64) -> u64:
+    kind=0
+    if size==9:
+        kind=choose(get(w,at)==INFO_WORD,14,0)*choose(byte(w,at+8)==111,1,0)
+    if size==11:
+        kind=choose(get(w,at)==READ_WORD,15,0)*choose(byte(w,at+8)==101,1,0)*choose(byte(w,at+9)==97,1,0)*choose(byte(w,at+10)==100,1,0)
+        health=choose(get(w,at)==HEALTH_WORD,18,0)*choose(byte(w,at+8)==108,1,0)*choose(byte(w,at+9)==116,1,0)*choose(byte(w,at+10)==104,1,0)
+        kind=choose(health!=0,health,kind)
+    if size==12:
+        kind=choose(get(w,at)==WRITE_WORD,17,0)*choose(byte(w,at+8)==114,1,0)*choose(byte(w,at+9)==105,1,0)*choose(byte(w,at+10)==116,1,0)*choose(byte(w,at+11)==101,1,0)
+    if size==13:
+        kind=choose(get(w,at)==UPLOAD_WORD0,21,0)*choose(get(w,at+5)==UPLOAD_WORD1,1,0)
+    if size==15:
+        kind=choose(get(w,at)==WEIGHT_WORD0,19,0)*choose(get(w,at+7)==WEIGHT_WORD1,1,0)
+    if size==18:
+        kind=choose(get(w,at)==INODE_WORD0,22,0)*choose(get(w,at+8)==INODE_WORD1,1,0)*choose(byte(w,at+16)==100,1,0)*choose(byte(w,at+17)==101,1,0)
+    if size==19:
+        kind=choose(get(w,at)==MULTI_WORD0,16,0)*choose(get(w,at+8)==MULTI_WORD1,1,0)*choose(byte(w,at+16)==108,1,0)*choose(byte(w,at+17)==101,1,0)*choose(byte(w,at+18)==115,1,0)
+        rea=choose(get(w,at)==REA_WORD0,20,0)*choose(get(w,at+8)==REA_WORD1,1,0)*choose(byte(w,at+16)==108,1,0)*choose(byte(w,at+17)==101,1,0)*choose(byte(w,at+18)==115,1,0)
+        kind=choose(rea!=0,rea,kind)
+        verify=choose(get(w,at)==VERIFY_WORD0,23,0)*choose(get(w,at+8)==VERIFY_WORD1,1,0)*choose(byte(w,at+16)==110,1,0)*choose(byte(w,at+17)==99,1,0)*choose(byte(w,at+18)==101,1,0)
+        kind=choose(verify!=0,verify,kind)
+    if kind!=0:
+        return kind
+    return retained_read_tool_kind(w,at,size)
+
+def binary_request_magic(w:mutbuf) -> u64:
+    return choose(get(w,112)==23,VERIFY_REQUEST,choose(get(w,112)==22,INODE_REQUEST,choose(get(w,112)==21,UPLOAD_REQUEST,choose(get(w,112)==20,REA_REQUEST,choose(get(w,112)==19,WEIGHT_REQUEST,choose(get(w,112)==18,HEALTH_REQUEST,choose(get(w,112)==16,MULTI_REQUEST,choose(get(w,112)==17,WRITE_REQUEST,READ_REQUEST))))))))
+
+def after_tool(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    selected=choose(get(w,48)==23,1,0)
+    kind=get(w,112)
+    file_kind=choose(kind==14,1,0)+choose(kind==15,1,0)
+    verify=choose(get(w,48)==24,1,0)*choose(kind==23,1,0)
+    if (selected+verify)*choose(code==CANCELLED,1,0)!=0:
+        valid=(file_kind*selected+verify)*choose(size==0,1,0)*choose(get(w,8)==6,1,0)
+        if valid==0:
+            return INVALID
+        put(w,152,0)
+        return finish(o,w,0,0,0,0)
+    if selected*choose(code==32,1,0)*choose(size==32,1,0)!=0:
+        at=region(w,1)
+        if get(w,at)==FILE_SELECTION:
+            valid=file_kind*choose(get(w,8)==6,1,0)*choose(get(w,at+8)<=2,1,0)*choose(get(w,at+16)==0,1,0)*choose(get(w,at+24)==0,1,0)
+            if valid==0:
+                return INVALID
+            put(w,8,106)
+            if kind==14:
+                return prepare_file_info(s,o,w)
+            return prepare_binary_read(s,o,w)
+    return retained_current_file_after_tool(s,o,w,code,size)

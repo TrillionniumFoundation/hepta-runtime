@@ -113,6 +113,8 @@ pump_resume_prepare:
     call pump_waiting_kind
     test eax,eax
     jz pump_resume_bellman_prepare
+    cmp eax,6
+    je pump_resume_rea_verify_prepare
     cmp eax,5
     je pump_resume_ssh_prepare
     cmp eax,4
@@ -124,6 +126,11 @@ pump_resume_prepare:
     mov rdi,rbp
     mov rsi,r13
     call pump_resume_extract
+    PM_RETURN
+pump_resume_rea_verify_prepare:
+    mov rdi,rbp
+    mov rsi,r13
+    call pump_resume_rea_verify
     PM_RETURN
 pump_resume_ssh_prepare:
     mov rdi,rbp

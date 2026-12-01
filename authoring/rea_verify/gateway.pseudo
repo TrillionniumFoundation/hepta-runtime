@@ -1,0 +1,110 @@
+def after_params(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=256 or size<256 or get(w,at)!=PARAMS_RESULT or get(w,at+16)!=1:
+        return INVALID
+    status=get(w,at+8)
+    i=24
+    while i<256:
+        if i!=56 and i!=72 and get(w,at+i)!=0:
+            return INVALID
+        i=i+8
+    if status==1:
+        if get(w,at+56)!=0 or get(w,at+72)!=size-256:
+            return INVALID
+        return finish(o,w,2,at+256,size-256)
+    if status!=0 or get(w,at+56)!=size-256 or get(w,at+72)!=0:
+        return INVALID
+    if reserve(w,2,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,2),region(w,1),size)
+    put(w,232,size)
+    return prepare(s,o,w,2)
+
+def after_fence(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64,ending:bool) -> u32:
+    at=region(w,1)
+    if ending or code!=size or size<32 or get(w,at)!=MESSAGE or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return INVALID
+    if get(w,at+8)==1:
+        return finish(o,w,1,at+32,size-32)
+    if get(w,at+8)!=0 or size<184 or get(w,at+32)!=IDENTITY or get(w,at+40)!=3 or get(w,at+48)!=size-56:
+        return INVALID
+    if reserve(w,3,size-32)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),region(w,1)+32,size-32)
+    put(w,240,size-32)
+    return prepare(s,o,w,3)
+
+def after_context(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<64 or get(w,at)!=MESSAGE or get(w,at+8)!=0 or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return INVALID
+    if get(w,at+32)!=ACTOR or get(w,at+40)!=1 or get(w,at+48)>size-64:
+        return INVALID
+    if reserve(w,4,size-32)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,4),region(w,1)+32,size-32)
+    put(w,248,size-32)
+    return prepare(s,o,w,4)
+
+def after_current(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if code==CANCELLED:
+        if size!=0 or get(w,8)!=4 or get(w,48)!=3:
+            return INVALID
+        put(w,8,0)
+        return CANCELLED
+    at=region(w,1)
+    if code!=size or size<32 or get(w,at)!=MESSAGE or get(w,at+8)>1 or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return INVALID
+    return finish(o,w,get(w,at+8),at+32,size-32)
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase<1 or phase>4:
+        return INVALID
+    put(w,8,100+phase)
+    if reserve(w,1,256)==0:
+        return pending_grow(o,w)
+    if phase==1:
+        size=get(w,72)
+        if size>MAXIMUM-24:
+            return request_grow(o,w,3,0)
+        if reserve(w,0,size+24)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,PARAMS_REQUEST)
+        put(w,at+8,size)
+        put(w,at+16,1)
+        copy_range(w,s,at+24,48,size)
+        return child(w,0,size+24,phase)
+    if phase==2:
+        if reserve(w,0,24)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,CONFIG_REQUEST)
+        put(w,at+8,16)
+        put(w,at+16,0)
+        return child(w,1,24,phase)
+    if phase==3:
+        path_size=get(w,region(w,2)+56)
+        config_size=get(w,240)
+        if path_size>MAXIMUM-24:
+            return request_grow(o,w,3,0)
+        needed=path_size+24
+        if config_size>MAXIMUM-needed:
+            return request_grow(o,w,3,0)
+        needed=needed+config_size
+        if reserve(w,0,needed)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,ROOTS_REQUEST)
+        put(w,at+8,path_size)
+        put(w,at+16,config_size)
+        copy_range(w,w,at+24,region(w,2)+256,path_size)
+        copy_range(w,w,at+24+path_size,region(w,3),config_size)
+        return child(w,2,needed,phase)
+    if phase==4:
+        size=get(w,248)
+        if reserve(w,0,size)==0:
+            return pending_grow(o,w)
+        copy_range(w,w,region(w,0),region(w,4),size)
+        return child(w,3,size,phase)
+    return INVALID

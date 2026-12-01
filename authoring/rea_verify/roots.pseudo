@@ -1,0 +1,89 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<24:
+        return INVALID
+    if read64(s,0)!=REQUEST:
+        return INVALID
+    path_size=read64(s,8)
+    config_size=read64(s,16)
+    if path_size>length(s)-24:
+        return INVALID
+    if config_size!=length(s)-24-path_size:
+        return INVALID
+    if config_size<152 or config_size>67108888:
+        return INVALID
+    start=24+path_size
+    if read64(s,start)!=IDENTITY or read64(s,start+8)!=3 or read64(s,start+16)!=config_size-24:
+        return INVALID
+    if length(o)<32:
+        return CAPACITY
+    arena_size=config_size-24
+    if length(w)<32768+arena_size:
+        return growth(o,1,32768+arena_size)
+    at=0
+    while at<4096:
+        put(w,at,0)
+        at=at+8
+    schema_init(w)
+    if admit_arena(s,w)==False:
+        return INVALID
+    copy_range(w,s,32768,start+24,arena_size)
+    root=read64(s,start+40)
+    first=arena_get(w,arena_get(w,root+16)+80)
+    if path_size>=MAX_OUTPUT-64:
+        return growth(o,3,0)
+    needed=64+path_size
+    count=0
+    node=first
+    while node!=0:
+        size=arena_get(w,node+40)
+        if needed>=MAX_OUTPUT-8:
+            return growth(o,3,0)
+        needed=needed+8
+        if size>=MAX_OUTPUT-needed:
+            return growth(o,3,0)
+        needed=needed+size
+        count=count+1
+        node=arena_get(w,node+8)
+    if length(o)<needed:
+        return growth(o,2,needed)
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,needed-32)
+    put(o,32,ACTOR)
+    put(o,40,1)
+    put(o,48,path_size)
+    put(o,56,count)
+    copy_range(o,s,64,24,path_size)
+    at=64+path_size
+    node=first
+    while node!=0:
+        size=arena_get(w,node+40)
+        data=arena_get(w,node+32)
+        put(o,at,size)
+        copy_range(o,w,at+8,32768+data,size)
+        at=at+8+size
+        node=arena_get(w,node+8)
+    if at!=needed:
+        return INVALID
+    return needed
+
+def growth(o:mutbuf,kind:u64,needed:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,needed)
+    put(o,24,0)
+    return NEED_GROW
+
+def config_length(s:readbuf) -> usize:
+    return length(s)-24-read64(s,8)
+
+def config_byte(s:readbuf,offset:usize) -> u8:
+    at=unsigned(offset)
+    start=24+read64(s,8)
+    if at>=length(s)-start:
+        return byte(s,length(s))
+    return byte(s,start+at)
+
+def unsigned(value:usize) -> u64:
+    return value

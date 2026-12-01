@@ -5,7 +5,7 @@
 The complete current input universe and every displaced byte remain recoverable.
 Fixed, current-only qualification archives have sibling physical preimages so
 unchanged historical readers do not recursively copy evidence added later.
-This source-only projection does not qualify the combined259 executable or move
+This source-only projection does not qualify the current executable or move
 historical execution results to a different product generation.
 """
 from pathlib import Path
@@ -20,7 +20,7 @@ import types
 
 BASE = "authoring/runtime_combined259_history_v1"
 PROFILE = BASE + "/PROFILE.json"
-PROFILE_PIN = {'bytes': 93814, 'sha256': 'd71f22ef49b1b206005bead704f67617541015ed0af9025a0d0f5bf6044a31a3'}
+PROFILE_PIN = {'bytes': 95834, 'sha256': '6ffeb6f11a5cecaaabc95b1a02d6fce246ea702a05e59071c3b7e8583b536c64'}
 SELF = "scripts/project_combined259_history.py"
 BINDING = "native/runtime_mcp_sources.json"
 SUPPORT = "scripts/public_filebytes_build.py"
@@ -158,7 +158,7 @@ def qualification_authority(root, profile, retained):
     proof = json.loads(raw)
     require(proof["schema"] == "hepta.runtime.combined259-qualification-preimages.v1"
             and proof["retained_commit"] == profile["retained_commit"]
-            and proof["current_commit"] == profile["current_commit"]
+            and proof["current_commit"] == profile["qualification_origin_commit"]
             and proof["retained_tree"] == "7ec3900b953ebf40d75066dc31190cebe2ac9628"
             and all(proof[k] is False for k in FALSE_FLAGS),
             "qualification source generations or execution claims changed")
@@ -194,18 +194,20 @@ def authority(root):
     raw, mode = regular(root, PROFILE)
     require(pin(raw) == PROFILE_PIN and mode == 0o644, "fixed combined259 history profile changed")
     profile = json.loads(raw)
-    require(profile["schema"] == "hepta.runtime.combined259-history-source.v1"
-            and profile["current_commit"] == "20027cb6eb0ce1069dd3b5e38a65af5450dad7f8"
+    require(profile["schema"] == "hepta.runtime.combined259-history-source.v2"
+            and profile["source_generation"] == "public271"
+            and profile["current_parent_commit"] == "8b426d707634d76d622cb63f4c6ac319da6fcf0b"
+            and profile["qualification_origin_commit"] == "20027cb6eb0ce1069dd3b5e38a65af5450dad7f8"
             and profile["retained_commit"] == "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
             "source generation domain changed")
     require(all(profile[k] is False for k in FALSE_FLAGS), "source authority cannot qualify execution")
     binding_raw, binding_mode = regular(root, BINDING)
     require({**pin(binding_raw), "mode": binding_mode} == profile["current_binding"],
-            "complete combined259 product binding changed")
+            "complete current product binding changed")
     binding = json.loads(binding_raw)
     modes = binding["configured_filebytes_composition"]["source_modes"]
-    require(len(binding["sources"]) == 1742 and set(modes) == set(binding["sources"]),
-            "complete combined259 construction domain changed")
+    require(len(binding["sources"]) == 1864 and set(modes) == set(binding["sources"]),
+            "complete current construction domain changed")
     for name, expected in binding["sources"].items():
         require(modes[name] in ("100644", "100755"), "unknown source mode")
         require(identity(root, name) == {**expected, "mode": int(modes[name][-3:], 8)},

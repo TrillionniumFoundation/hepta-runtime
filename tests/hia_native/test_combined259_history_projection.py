@@ -108,7 +108,8 @@ class CombinedHistoryControls(unittest.TestCase):
                          "COMPLETE_SOURCE_INVERSE_VERIFIED")
 
     def test_current_binding_and_native_bytes_are_bound(self):
-        for name in (self.reader.BINDING, "native/filebytes_gateway_combined.hepta"):
+        for name in (self.reader.BINDING, "native/filebytes_gateway_combined.hepta",
+                     "native/public_rea_verify_flow.hepta", "scripts/runtime_rea_verify_worker.S"):
             path = self.source / name
             with self.subTest(name=name), self.changed(path, path.read_bytes() + b"\n"):
                 self.refused(self.reader.authority, self.source)
@@ -145,8 +146,8 @@ class CombinedHistoryControls(unittest.TestCase):
     def test_complete_preimages_preserve_all_displaced_bytes(self):
         profile, retained, _ = self.reader.authority(self.source)
         changes = self.reader.rows(self.source, profile, retained)
-        self.assertEqual(len(changes), 158)
-        self.assertEqual(len(profile["relocated_native_sources"]), 139)
+        self.assertEqual(len(changes), 165)
+        self.assertEqual(len(profile["relocated_native_sources"]), 146)
         self.assertEqual(len(profile["relocated_inventory_sources"]), 2)
         for name, row in changes.items():
             saved = self.reader.PREIMAGES + "/" + name
@@ -206,6 +207,13 @@ class CombinedHistoryControls(unittest.TestCase):
 
     def test_qualification_preimages_prove_absence_and_preserve_physical_bytes(self):
         proof = self.qualification_manifest
+        self.assertEqual(self.profile["source_generation"], "public271")
+        self.assertEqual(self.profile["current_parent_commit"],
+                         "8b426d707634d76d622cb63f4c6ac319da6fcf0b")
+        self.assertEqual(self.profile["qualification_origin_commit"],
+                         "20027cb6eb0ce1069dd3b5e38a65af5450dad7f8")
+        self.assertEqual(proof["current_commit"], self.profile["qualification_origin_commit"])
+        self.assertNotIn("current_commit", self.profile)
         self.assertEqual(self.reader.qualification_tree(proof["retained_files"]),
                          proof["retained_qualification_tree"])
         self.assertEqual(self.reader.qualification_tree({**proof["retained_files"],
