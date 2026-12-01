@@ -1,9 +1,11 @@
 # Registered fixed-B147 combined numeric profile: new single-world study
 
-This source is DRAFT. It has not executed a registered transaction. The root
-Runtime binary and its independent full build readback remain unbound until
-the already launched official build finishes; the protocol deliberately has
-null pins for those prerequisites and the current owner identity.
+This source is sealed for one new registered transaction after final root review.
+No registered v2 transaction has executed at this publication. The unique root
+build and complete ELF/source readback are now bound, together with the existing
+original five-graph result and its full independent readback. All eleven original
+prerequisite files passed the actual metadata admission function without any MCP
+or model call. The final request remains create-only and must not be retried.
 
 The original fit53 / GEN ordinal0 / world48 and three original source objects
 are unchanged. `source_adapter.py` uses the original protocol, model gzip and
@@ -39,7 +41,7 @@ owner denial. Unknown process state prevents artifact traversal.
 
 ## Focused new controls
 
-`CONTROL_PLAN.json` freezes only two new manufactured byte/interface controls.
+`CONTROL_PLAN.json` records the exact pre-control source and DRAFT metadata for only two new manufactured byte/interface controls. Both passed once at sourcea64f67c66a8d2eb69ad3ed140d6523f2c055b379; final protocol-only pin updates do not change the operational Python sources, and those controls are not repeated.
 The first invokes actual `run.execute` and original byte helpers, with original
 file access and subprocess construction guarded: unfrozen or incomplete prior
 metadata must produce a retained refusal before either operation. The second
