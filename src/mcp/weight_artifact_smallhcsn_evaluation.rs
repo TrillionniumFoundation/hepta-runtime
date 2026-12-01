@@ -21,6 +21,12 @@ pub(super) async fn run(
 		saved.evaluator == model::evaluator_identity(),
 		"saved evaluator differs; exact inverse is allowed but a new model evaluation is not"
 	);
+	ensure!(
+		bound.artifact_sha256() == phase.source(saved)
+			&& bound.input_sha256() == saved.input.plan.input_sha256
+			&& model::sha(raw) == saved.input.plan.input_sha256,
+		"fixed model phase source binding mismatch"
+	);
 	let inputs = model::inputs(raw)?;
 	let phase_deadline = whole_deadline.capped(
 		saved
@@ -42,6 +48,9 @@ pub(super) async fn run(
 	} else {
 		tokio::task::spawn_blocking(move || {
 			let output = model::evaluate(&bound, &inputs, &phase_deadline)?;
+			#[cfg(all(test, target_os = "linux"))]
+			let output = tests::candidate_role_fault(phase, output);
+			let feature_semantics = output.verify_feature_semantics(&bound)?;
 			let bytes = output.bytes();
 			ensure!(bytes.len() <= 14800, "fixed model output byte budget");
 			ensure!(
@@ -52,7 +61,8 @@ pub(super) async fn run(
 				"queries":output.n,"correct":output.correct,"mse":output.mse,
 				"physical_diagnostics":output.diagnostics,
 				"physical_valid":output.diagnostics.iter().all(|value| *value <= 2e-9),
-				"physical_tolerance":2e-9,"output_sha256":digest(&bytes),"output_bytes":bytes.len()
+				"physical_tolerance":2e-9,"output_sha256":digest(&bytes),"output_bytes":bytes.len(),
+				"feature_semantics":feature_semantics
 			}))
 		})
 		.await
@@ -89,7 +99,20 @@ pub(super) async fn recorded(directory: &Path, phase: journal::Phase) -> Result<
 }
 
 pub(super) fn valid(value: &Value) -> bool {
-	value["model_completed"] == true && value["metrics"]["physical_valid"] == true
+	let witness = &value["metrics"]["feature_semantics"];
+	value["model_completed"] == true
+		&& value["metrics"]["physical_valid"] == true
+		&& witness["schema"] == "hepta.smallhcsn.verified-feature-provenance.v1"
+		&& witness["verified_from_internal_witness"] == true
+		&& witness["caller_supplied_witness_accepted"] == false
+		&& ["artifact_sha256", "raw_input_sha256", "evaluator_sha256"]
+			.iter()
+			.all(|key| {
+				value[*key]
+					.as_str()
+					.is_some_and(crate::mcp::weight_config::valid_sha256)
+					&& witness[*key] == value[*key]
+			})
 }
 
 pub(super) fn observed_gain(parent: &Value, candidate: &Value) -> Value {

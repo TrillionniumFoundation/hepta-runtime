@@ -75,7 +75,7 @@ pub fn sender_semantic_map(model: &BoundModel) -> Result<Value> {
 			"potentially_active_elements":active.len(),"inert_elements":inactive.len(),
 			"potentially_active_indices":active,"inert_indices":inactive,
 			"classification":"program selection and captured fixed mask; no causal intervention executed"},
-		"feature_groups":groups,"feature_count":20,
+		"feature_groups":groups,"feature_count":20,"physical_feature_contract":super::physics::event_contract(),
 		"execution":{"queries_maximum":80,"choices":2,"ticks":6,"qvi_refresh_ticks_zero_based":[0,2,4],
 			"message":"prior boundary minus fixed nominal boundary; zero at first tick",
 			"sender_drive_effects":["drift","cost","qvi_boundary","future_centered_messages"],

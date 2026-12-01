@@ -10,6 +10,57 @@ const SIGMA: f64 = 0.55;
 const RHO: f64 = 0.3;
 const H: f64 = 2.0 / 6.0;
 const TOLERANCE: f64 = 2e-9;
+
+/// Produced only by this fixed physical kernel. There is no serialized witness
+/// input: a caller's feature names or probability sums cannot create this value.
+pub(super) struct FeatureWitness {
+	continuation: u32,
+	single_lower_first_hit_this_tick: u32,
+	signed_event_count_rate: u32,
+	expected_event_count_rate: u32,
+	normalized_active_margin: u32,
+}
+
+pub(super) const FEATURE_ROLES: [&str; 5] = [
+	"analytic_continuation_value",
+	"single_lower_first_hit_this_tick",
+	"signed_event_count_rate",
+	"expected_event_count_rate",
+	"normalized_active_margin",
+];
+
+impl FeatureWitness {
+	pub(super) fn verify(&self, values: &[f32]) -> Result<()> {
+		ensure!(values.len() == 5, "fixed-kernel feature width changed");
+		let expected = [
+			self.continuation,
+			self.single_lower_first_hit_this_tick,
+			self.signed_event_count_rate,
+			self.expected_event_count_rate,
+			self.normalized_active_margin,
+		];
+		for ((value, bits), role) in values.iter().zip(expected).zip(FEATURE_ROLES) {
+			ensure!(
+				value.is_finite() && value.to_bits() == bits,
+				"fixed-kernel feature role mismatch: {role}"
+			);
+		}
+		Ok(())
+	}
+}
+
+pub(super) fn event_contract() -> serde_json::Value {
+	serde_json::json!({
+		"schema":"hepta.smallhcsn.physical-feature-contract.v1",
+		"roles":FEATURE_ROLES,"tick_duration":DT,
+		"first_hit_operator":"lower_event_killed_generator_with_absorbing_event_state",
+		"count_operator":"full_reset_generator_with_additive_event_counter",
+		"reset_law":{"refractory_stages":3,"phase_rate":15.0,"release":"linear_deposit_at_absolute_reset"},
+		"moving_boundary_event_included":true,"first_hit_is_lifetime_probability":false,
+		"raw_heads_have_call_put_semantics":false
+	})
+}
+
 pub(super) fn centers() -> [f64; 6] {
 	std::array::from_fn(|i| (i as f64 * H + (i + 1) as f64 * H) / 2.0)
 }
@@ -140,7 +191,7 @@ impl Population {
 		mark: f64,
 		op: &Operators,
 		diagnostics: &mut [f64; 6],
-	) -> Result<[f32; 5]> {
+	) -> Result<([f32; 5], FeatureWitness)> {
 		let shift = (next_boundary - self.boundary) / H;
 		let mut written = [self.p, self.q];
 		let mut jump = [0.0; 2];
@@ -215,6 +266,16 @@ impl Population {
 			*maximum = maximum.max(violation);
 		}
 		self.boundary = next_boundary;
+		// Keep the two event roles tied to their distinct calculations before
+		// packing positional features. Reset counts may exceed one; their rate
+		// must never be silently used as the killed-generator first-hit value.
+		let witness = FeatureWitness {
+			continuation: (continuation as f32).to_bits(),
+			single_lower_first_hit_this_tick: (risk as f32).to_bits(),
+			signed_event_count_rate: ((hits[1] / DT) as f32).to_bits(),
+			expected_event_count_rate: ((hits[0] / DT) as f32).to_bits(),
+			normalized_active_margin: (margin as f32).to_bits(),
+		};
 		let feature = [
 			continuation as f32,
 			risk as f32,
@@ -223,6 +284,7 @@ impl Population {
 			margin as f32,
 		];
 		ensure!(feature.iter().all(|x| x.is_finite()), "nonfinite feature");
-		Ok(feature)
+		witness.verify(&feature)?;
+		Ok((feature, witness))
 	}
 }

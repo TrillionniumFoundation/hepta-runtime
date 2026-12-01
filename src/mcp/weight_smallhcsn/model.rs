@@ -8,6 +8,25 @@ use super::{
 	physics::{self, Operators, Population},
 };
 use anyhow::{ensure, Context, Result};
+use serde_json::{json, Value};
+
+struct FeatureFrame {
+	query: usize,
+	choice: usize,
+	neuron: usize,
+	tick: usize,
+	operator_refresh_tick: usize,
+	witness: physics::FeatureWitness,
+}
+
+/// Private production evidence, not a deserializable claim or permission token.
+struct FeatureProvenance {
+	artifact_sha256: String,
+	profile_sha256: String,
+	input_sha256: String,
+	evaluator_sha256: String,
+	frames: Vec<FeatureFrame>,
+}
 
 pub struct Output {
 	pub n: usize,
@@ -17,6 +36,7 @@ pub struct Output {
 	pub diagnostics: [f64; 6],
 	pub mse: f64,
 	pub correct: u32,
+	provenance: FeatureProvenance,
 }
 fn dot(x: &[f32], weights: &[f64]) -> f32 {
 	let mut sum = 0.0f32;
@@ -27,6 +47,10 @@ fn dot(x: &[f32], weights: &[f64]) -> f32 {
 }
 pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline) -> Result<Output> {
 	deadline.check()?;
+	ensure!(
+		model.input_sha256 == inputs.source_sha256,
+		"fixed-model raw-input source binding mismatch"
+	);
 	let w = &model.tensors;
 	let fixed = &w["body.fixed_boundary"];
 	let absolute = &w["body.reset_absolute"];
@@ -45,6 +69,13 @@ pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline)
 		diagnostics: [0.0; 6],
 		mse: 0.0,
 		correct: 0,
+		provenance: FeatureProvenance {
+			artifact_sha256: model.artifact_sha256.clone(),
+			profile_sha256: model.profile_sha256.clone(),
+			input_sha256: inputs.source_sha256.clone(),
+			evaluator_sha256: super::evaluator_identity(),
+			frames: Vec::with_capacity(inputs.n * 8),
+		},
 	};
 	for query in 0..inputs.n {
 		for choice in 0..2 {
@@ -53,6 +84,7 @@ pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline)
 				.map(|i| Population::new(fixed[i], absolute[i]))
 				.collect::<Result<_>>()?;
 			let mut ops: Vec<Option<Operators>> = (0..8).map(|_| None).collect();
+			let mut operator_refresh_ticks = [0usize; 8];
 			for tick in 0..6 {
 				deadline.check()?;
 				let xbegin = ((query * 6 + tick) * 2 + choice) * 9;
@@ -89,8 +121,9 @@ pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline)
 							as f64;
 						boundary = physics::qvi(drift, cost, absolute[i])?;
 						ops[i] = Some(physics::operators(drift, boundary, cost, absolute[i])?);
+						operator_refresh_ticks[i] = tick;
 					}
-					let feature = state.flow(
+					let (feature, witness) = state.flow(
 						boundary,
 						raw_mark.tanh() as f64,
 						ops[i]
@@ -101,6 +134,14 @@ pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline)
 					if tick == 5 && i >= 4 {
 						let begin = (query * 2 + choice) * 20 + (i - 4) * 5;
 						out.features[begin..begin + 5].copy_from_slice(&feature);
+						out.provenance.frames.push(FeatureFrame {
+							query,
+							choice,
+							neuron: i,
+							tick,
+							operator_refresh_tick: operator_refresh_ticks[i],
+							witness,
+						});
 					}
 				}
 			}
@@ -129,9 +170,52 @@ pub(super) fn evaluate(model: &BoundModel, inputs: &Inputs, deadline: &Deadline)
 		out.heads.iter().chain(&out.scores).all(|v| v.is_finite()) && out.mse.is_finite(),
 		"nonfinite readout"
 	);
+	out.verify_feature_semantics(model)?;
 	Ok(out)
 }
 impl Output {
+	/// Verify only evidence produced in this process by the fixed evaluator.
+	/// Raw head semantics and upstream source declarations remain unverified.
+	pub(in crate::mcp) fn verify_feature_semantics(&self, model: &BoundModel) -> Result<Value> {
+		let provenance = &self.provenance;
+		ensure!(
+			provenance.artifact_sha256 == model.artifact_sha256
+				&& provenance.profile_sha256 == model.profile_sha256
+				&& provenance.input_sha256 == model.input_sha256
+				&& provenance.evaluator_sha256 == super::evaluator_identity(),
+			"fixed-kernel feature provenance mismatch"
+		);
+		ensure!(
+			(1..=80).contains(&self.n)
+				&& self.features.len() == self.n * 40
+				&& provenance.frames.len() == self.n * 8,
+			"fixed-kernel feature frame coverage mismatch"
+		);
+		for (index, frame) in provenance.frames.iter().enumerate() {
+			ensure!(
+				frame.query == index / 8
+					&& frame.choice == (index / 4) % 2
+					&& frame.neuron == 4 + index % 4
+					&& frame.tick == 5
+					&& frame.operator_refresh_tick == 4,
+				"fixed-kernel feature tick or role origin mismatch"
+			);
+			frame
+				.witness
+				.verify(&self.features[index * 5..index * 5 + 5])?;
+		}
+		let raw: Vec<u8> = self.features.iter().flat_map(|v| v.to_le_bytes()).collect();
+		Ok(json!({
+			"schema":"hepta.smallhcsn.verified-feature-provenance.v1",
+			"artifact_sha256":provenance.artifact_sha256,"profile_sha256":provenance.profile_sha256,
+			"raw_input_sha256":provenance.input_sha256,"evaluator_sha256":provenance.evaluator_sha256,
+			"feature_bytes_sha256":super::sha(&raw),"feature_frames":provenance.frames.len(),
+			"ticks_per_choice":6,"emitted_tick_zero_based":5,"operator_refresh_tick_zero_based":4,
+			"contract":physics::event_contract(),"verified_from_internal_witness":true,
+			"caller_supplied_witness_accepted":false,"upstream_provenance_verified":false
+		}))
+	}
+
 	pub fn bytes(&self) -> Vec<u8> {
 		let mut raw = b"HCSNOUT1".to_vec();
 		raw.extend_from_slice(&(self.n as u32).to_le_bytes());

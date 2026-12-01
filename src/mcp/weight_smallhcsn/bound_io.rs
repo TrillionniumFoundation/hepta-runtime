@@ -236,6 +236,7 @@ fn bind_in_scope(
 	})
 }
 pub struct Inputs {
+	pub(super) source_sha256: String,
 	pub(super) n: usize,
 	pub(super) x: Vec<f32>,
 	pub(super) baseline: Vec<f32>,
@@ -285,6 +286,7 @@ pub(super) fn inputs(raw: &[u8]) -> Result<Inputs> {
 		"input labels or normalized domain"
 	);
 	Ok(Inputs {
+		source_sha256: sha(raw),
 		n,
 		x,
 		baseline,

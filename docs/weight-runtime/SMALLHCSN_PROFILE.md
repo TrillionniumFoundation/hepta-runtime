@@ -38,6 +38,49 @@ with partial-pivot linear solves. Physical mass, nonnegativity, mark dominance
 and first-passage/event-count bounds are checked at every tick. There is no
 post-hoc renormalization or repair of an invalid state.
 
+## Physical feature provenance in native sender transactions
+
+The fixed profile has one lower-boundary event. Its first-hit feature means at
+least one such event during the current tick of length 0.48, including an event
+caused by the moving-boundary remap. It is not the lifetime probability of a
+first event over all six ticks. The killed event generator produces that
+probability; the full reset generator separately produces the expected event
+count, which is divided by the tick duration to obtain the event-count rate.
+Three refractory phases at rate 15 precede linear deposition at the absolute
+reset location. Neither raw head is certified as a Call or Put probability.
+
+The physical producer now emits an internal, non-deserializable witness before
+packing the five positional receiver features. It records each role's exact
+F32 bits. The complete evaluator retains those witnesses with the actual
+artifact, profile, raw-input and compiled-evaluator SHA256 identities and each
+query/choice/receiver origin. Final emitted features must originate at tick 5
+with the operator refreshed at tick 4. The public pure evaluator also rejects
+an `Inputs` instance decoded from bytes other than the model's bound raw input.
+
+The existing sender transaction verifies this evidence again before recording
+a completed candidate evaluation. Its receipt includes `feature_semantics`;
+the original journal, candidate publication, compensation and fresh restored
+evaluation remain the sole lifecycle. A role mismatch makes the candidate
+unqualified and follows the existing exact inverse. Old journal records remain
+readable for inverse recovery, but records without the new witness cannot gain
+this additional quality qualification. The `HCSNOUT1` byte layout is unchanged.
+
+This proves correspondence to the fixed native producer and bound bytes. It is
+not an independent proof of that producer's mathematical correctness, upstream
+checkpoint provenance, target truth, a two-boundary first-exit law or general
+model improvement. The serialized receipt cannot be supplied back as an
+authority token. In particular, a row `[count, 0, 1-count]` may satisfy probability
+range and mass checks even when its first entry is a reset-event count. Those
+numerical checks alone do not establish the source role.
+
+Regression coverage includes a real synthetic sender publication and full
+six-tick candidate evaluation, followed by a test-only fault that substitutes
+the reset count into the first-hit slot. The test requires rejection, exact
+parent-byte restoration and a fresh matching restored evaluation. This fault
+is explicitly outside the sender weight edit language: it tests the runtime's
+producer-role defense and compensation, not a claim that sender weights can
+rewire the fixed Rust evaluator.
+
 F32 reductions use explicit sequential multiply/add; the implementation does not
 request fast-math or fused multiply/add. Cross-language qualification therefore
 checks fixed absolute tolerances and decisions, rather than asserting bitwise
