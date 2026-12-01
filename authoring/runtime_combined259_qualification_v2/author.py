@@ -13,7 +13,7 @@ import stat
 
 HERE = Path(__file__).resolve().parent
 RECIPE_BYTES = 20581
-RECIPE_SHA256 = '57ef62f7ea53cf1ea23dd3d181d20329c392e416f2cad85cf8c64a54b66da373'
+RECIPE_SHA256 = 'f6b151306f035b1f0037893504089f10c630158b14e7ff6e2da678a440572c3d'
 
 
 def require(value, message):

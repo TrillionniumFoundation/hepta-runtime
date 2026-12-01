@@ -20,8 +20,8 @@ import traceback
 
 CANONICAL_PYTHON = Path('/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14')
 ADMISSION_PATH = 'scripts/hia_combined259_admission.py'
-ADMISSION_BYTES = 30657
-ADMISSION_SHA256 = 'fb7547b9cc71dd1b9c2b809f6e6e69a2feac9e4c3e13aef58d976feb839786bf'
+ADMISSION_BYTES = 34931
+ADMISSION_SHA256 = 'd51e6616a74a030a61f880dc58ac6bf0f05e62d3867e7c4b42d7475e7cece45e'
 AUTHOR_PATH = 'authoring/runtime_combined259_qualification_v2/author.py'
 BINDING_PATH = 'native/runtime_mcp_sources.json'
 

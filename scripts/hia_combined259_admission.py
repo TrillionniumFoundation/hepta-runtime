@@ -236,6 +236,77 @@ def packed_layout(prefix, images, patches):
     return bytes(result), positions
 
 
+def admit_source_generation(root, profile):
+    """Bind the fixed read repair to the unchanged original graph authority.
+
+    The graph describes the complete predecessor source. The read fallback
+    repair has one changed graph input and already carries a complete exact
+    inverse. Admit that independently pinned transition before checking the
+    actual new object, native images and packed ELF below.
+    """
+    name = 'scripts/runtime_mcp_task_ssh.S'
+    delta_path = 'authoring/runtime_read_fallback_v1/DELTA.json'
+    delta_pin = dict(bytes=7741, sha256='088c29bec51f6917c89f186a97c005258f3c2d4c85f9153bc642aecd2eecd663')
+    delta_raw = pinned(root / delta_path, delta_pin)
+    delta = json.loads(delta_raw)
+    require(delta['schema'] == 'hepta.runtime.read-fallback-restore-author.v1'
+            and [row['path'] for row in delta['products']] == [name, 'authoring/public_filebytes_combined_v1/rebuild_all.py']
+            and [len(row['edits']) for row in delta['products']] == [3, 2],
+            'complete original read repair authority differs')
+    row = delta['products'][0]
+
+    def identity(raw):
+        return dict(**pin(raw), git_blob=hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest())
+
+    def exact_identity(raw, expected):
+        require(identity(raw) == {k: expected[k] for k in ('bytes', 'sha256', 'git_blob')}
+                and expected.get('mode', '100644') == '100644',
+                'complete read repair transition identity differs')
+
+    require(profile['source_inputs'][name] == {k: row['input'][k] for k in ('bytes', 'sha256', 'git_blob')},
+            'read repair does not descend from the original graph source')
+    observed = {}
+    for source_name, expected in profile['source_inputs'].items():
+        if source_name != name:
+            observed[source_name] = pin(pinned(root / source_name, expected))
+            continue
+        path = root / name
+        raw = pinned(path, row['output'])
+        require(stat.S_IMODE(path.stat().st_mode) == 0o644 and path.stat().st_nlink == 1,
+                'read repair requires its unique regular source mode')
+        observed[source_name] = pin(raw)
+        exact_identity(raw, row['output'])
+        text = raw.decode('utf-8')
+        for edit in reversed(row['edits']):
+            exact_identity(text.encode('utf-8'), edit['after_identity'])
+            at, after = edit['offset'], edit['after']
+            require(type(at) is int and at >= 0 and after
+                    and text[at:at + len(after)] == after,
+                    'complete read repair inverse slice differs')
+            text = text[:at] + edit['before'] + text[at + len(after):]
+            exact_identity(text.encode('utf-8'), edit['before_identity'])
+        original = text.encode('utf-8')
+        exact_identity(original, row['input'])
+        exact_identity(original, expected)
+        for edit in row['edits']:
+            exact_identity(text.encode('utf-8'), edit['before_identity'])
+            at, before = edit['offset'], edit['before']
+            require(before and text.count(before) == 1 and text.index(before) == at,
+                    'read repair forward anchor differs')
+            text = text[:at] + edit['after'] + text[at + len(before):]
+            exact_identity(text.encode('utf-8'), edit['after_identity'])
+        require(text.encode('utf-8') == raw, 'complete read repair forward bytes differ')
+    require(read(root / delta_path) == delta_raw
+            and all(pin(read(root / key)) == value for key, value in observed.items()),
+            'graph source changed during read repair admission')
+    return dict(schema='hepta.runtime.combined259.read-repair-source-admission.v1',
+                repair_recipe=delta_pin, changed_graph_inputs=[name],
+                original_source=profile['source_inputs'][name], current_source=observed[name],
+                complete_original_source_inverse=True, all_other_graph_inputs_unchanged=True,
+                source_input_count=len(observed), original_graph_authority_changed=False,
+                native_execution_inferred=False)
+
+
 def admit_build(source, manifest):
     global _SEQUENCE
     require(sys.flags.isolated == 1 and sys.flags.optimize == 0,
@@ -246,8 +317,7 @@ def admit_build(source, manifest):
             'fixed combined259 graph authority differs')
     profile = json.loads(profile_raw)
     require(profile['schema'] == 'hepta.runtime.combined259.qualification-graph.v1', 'graph authority schema differs')
-    for name, identity in profile['source_inputs'].items():
-        pinned(root / name, identity)
+    source_generation = admit_source_generation(root, profile)
     # Load the ordinary current source checker. It runs both complete original
     # 1539/615 source checks before admitting the new physical source inventory.
     sys.path.insert(0, str(root / 'scripts'))
@@ -466,9 +536,12 @@ def admit_build(source, manifest):
     require(read(manifest) == raw and read(binary) == elf and read(root / PROFILE) == profile_raw,
             'actual product changed during complete graph admission')
     require(builder.source_check(root) == binding, 'complete source changed during graph admission')
+    require(admit_source_generation(root, profile) == source_generation,
+            'read repair source generation changed during graph admission')
     receipt = dict(schema='hepta.runtime.combined259.actual-build-admission.v1', status='PASS',
                    source_root=str(root), source_binding_sha256=binding['manifest_sha256'],
                    source_count=len(binding['files']), graph_profile=pin(profile_raw), manifest=pin(raw),
+                   source_generation=source_generation,
                    elf=pin(elf), elf_path=str(binary), load_segments=segments,
                    complete_physical_image_layout=physical_evidence,
                    complete_original_hia_linked_prefix_equal=True,
