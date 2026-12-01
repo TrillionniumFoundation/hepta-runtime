@@ -26,8 +26,7 @@ PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
 PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
-HELPER_PRODUCT_MAP_PIN = {"bytes": 7112, "sha256": "ad472a0143d7c0daaa145843f0728874cde7db2a7cf0015f64daa7a5aa32a772",
-                          "git_blob": "7aefa4f56afb15ea049efa5d713a33e92846a096"}
+HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -141,7 +140,7 @@ def historical_products(source):
     require(pin(helper_raw) == HELPER_PRODUCT_MAP_PIN, "complete frozen helper input relation changed")
     helper = json.loads(helper_raw)
     require(helper["schema"] == "hepta.runtime.production-historical-input-relation.v1"
-            and helper["current_product_source_commit"] == "fb1f7116dc3bb6ae1145d6d5fd02bbad54d51869"
+            and helper["current_product_source_commit"] == "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c"
             and helper["historical_input_commit"] == relation["historical_input_commit"]
             and helper["historical_admission_only"] is True
             and all(helper[name] is False for name in ("current_product_qualified", "current_workflow_qualified",

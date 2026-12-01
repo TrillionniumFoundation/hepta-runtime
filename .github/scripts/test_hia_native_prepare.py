@@ -120,7 +120,7 @@ class HistoricalInputControls(unittest.TestCase):
         (self.source / "native").mkdir()
         (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
 
-    def test_complete_inverse_keeps_original_budgets_and_all_six_controls(self):
+    def test_complete_inverse_keeps_qualification_budgets_and_all_six_controls(self):
         original = prepare.historical_workflows(ROOT)
         native = original[".github/workflows/hia-runtime-native.yml"]
         self.assertEqual(prepare.pin(native), {
@@ -131,6 +131,14 @@ class HistoricalInputControls(unittest.TestCase):
         self.assertEqual(tuple(re.findall(r"/tests/hia_native/(test_[a-z_]+\.py)", block)), prepare.CONTROL_NAMES)
         for name, old in original.items():
             current = (ROOT / name).read_bytes()
+            if name == ".github/workflows/hia-runtime-native.yml":
+                # Only the outer preparation job also contains the complete
+                # source materializer and evidence transport. Its 20-minute
+                # envelope does not alter an inner qualification owner.
+                envelope = (b"    name: Fresh full compiler cold gate and all native images\n"
+                            b"    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n")
+                self.assertEqual(current.count(envelope), 1)
+                current = current.replace(envelope, envelope.replace(b"20\n", b"15\n"))
             self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
                              re.findall(rb"timeout-minutes: [0-9]+", old), name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
@@ -152,9 +160,15 @@ class HistoricalInputControls(unittest.TestCase):
 
     def test_unknown_workflow_edit_is_refused(self):
         path = self.source / ".github/workflows/hia-runtime-native.yml"
-        path.write_bytes(path.read_bytes().replace(b"timeout-minutes: 15", b"timeout-minutes: 16", 1))
-        with self.assertRaisesRegex(ValueError, "workflow.*differs"):
-            prepare.historical_workflows(self.source)
+        original = path.read_bytes()
+        for before, after in ((b"timeout-minutes: 20", b"timeout-minutes: 21"),
+                              (b"timeout-minutes: 15", b"timeout-minutes: 16")):
+            with self.subTest(budget=before):
+                self.assertIn(before, original)
+                path.write_bytes(original.replace(before, after, 1))
+                with self.assertRaisesRegex(ValueError, "workflow.*differs"):
+                    prepare.historical_workflows(self.source)
+                path.write_bytes(original)
 
     def test_complete_product_pair_unknown_and_mixed_inputs_are_refused(self):
         restored, relation = prepare.historical_products(self.source)
@@ -262,9 +276,9 @@ class HelperProductInputControls(unittest.TestCase):
         before = prepare.snapshot(self.source)
         restored, relation = prepare.historical_products(self.source)
         self.assertEqual(restored, self.original)
-        self.assertEqual(relation["source_pair"], "frozen-current-fb1f711")
+        self.assertEqual(relation["source_pair"], "frozen-current-9d6f0f2")
         self.assertEqual(relation["current_product_source_commit"],
-                         "fb1f7116dc3bb6ae1145d6d5fd02bbad54d51869")
+                         "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c")
         self.assertEqual(relation["historical_input_commit"],
                          "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(set(relation["complete_source_tuple"]), set(self.original))

@@ -1,6 +1,6 @@
 {
   "current_product_qualified": false,
-  "current_product_source_commit": "fb1f7116dc3bb6ae1145d6d5fd02bbad54d51869",
+  "current_product_source_commit": "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c",
   "current_workflow_qualified": false,
   "files": {
     "src/mcp/mod.rs": {
@@ -47,10 +47,10 @@
     },
     "src/mcp/server.rs": {
       "current": {
-        "bytes": 197617,
-        "git_blob": "7ad3fcd89fa5ae6778ec569e68fdcdd5781eb0ff",
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
         "mode": 420,
-        "sha256": "050fe4cf841269bc2a9b9ddf6230cb0ab2c6447e1b5321875b402d06f8abcaf2"
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
       },
       "edits": [
         {
@@ -70,7 +70,7 @@
         },
         {
           "count": 1,
-          "current": "\t\t\tsuper::hia_wire_candidate::catalog().await.map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n",
+          "current": "\t\t\t// RMCP signals request cancellation through the context token; it\n\t\t\t// does not drop the handler. Dropping this catalog future cancels\n\t\t\t// the retained helper owner without blocking this executor.\n\t\t\ttokio::select! {\n\t\t\t\tbiased;\n\t\t\t\t_ = context.ct.cancelled() => {\n\t\t\t\t\treturn Err(ErrorData::internal_error(\"HIA tool catalog request cancelled\", None));\n\t\t\t\t}\n\t\t\t\tresult = super::hia_wire_candidate::catalog() => result.map_err(|_| {\n\t\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t\t})?,\n\t\t\t}\n",
           "historical": "\t\t\tsuper::hia_wire_candidate::catalog().map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n"
         }
       ],

@@ -57,6 +57,7 @@ on:
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -166,6 +167,7 @@ on:
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -230,7 +232,10 @@ concurrency:
   cancel-in-progress: true
 
 # The same fresh cold/build bytes feed all eleven complete native partitions.
-# Prepare and native partitions retain 15 minutes; original groups run independently.
+# Preparation includes complete historical materialization plus the cold/build/transport
+# lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job
+# envelope so the unchanged inner qualification owners can finish and retain evidence.
+# Native partitions retain 15 minutes; original groups run independently.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
@@ -240,7 +245,7 @@ jobs:
   prepare:
     name: Fresh full compiler cold gate and all native images
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -271,6 +276,7 @@ jobs:
         run: |
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive.py -v
 
       - name: Materialize explicit historical public58 qualification source
         run: |

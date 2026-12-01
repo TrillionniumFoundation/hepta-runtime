@@ -157,6 +157,26 @@
           "count": 2,
           "current": "      - '.github/scripts/hia_runtime_product_source_relation.json'\n      - '.github/scripts/hia_runtime_helper_source_relation.json'\n",
           "old": "      - '.github/scripts/hia_runtime_product_source_relation.json'\n"
+        },
+        {
+          "count": 1,
+          "current": "# Preparation includes complete historical materialization plus the cold/build/transport\n# lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job\n# envelope so the unchanged inner qualification owners can finish and retain evidence.\n# Native partitions retain 15 minutes; original groups run independently.",
+          "old": "# Prepare and native partitions retain 15 minutes; original groups run independently."
+        },
+        {
+          "count": 1,
+          "current": "    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n",
+          "old": "    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n"
+        },
+        {
+          "count": 2,
+          "current": "      - '.github/scripts/test_hia_native_prepare_transport.py'\n      - '.github/scripts/test_hia_native_archive.py'\n",
+          "old": "      - '.github/scripts/test_hia_native_prepare_transport.py'\n"
+        },
+        {
+          "count": 1,
+          "current": "          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v\n          python3 -I -B runtime/.github/scripts/test_hia_native_archive.py -v\n",
+          "old": "          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v\n"
         }
       ],
       "historical_input": {
