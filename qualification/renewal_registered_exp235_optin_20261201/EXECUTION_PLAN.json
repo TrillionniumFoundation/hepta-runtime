@@ -1,0 +1,104 @@
+{
+  "schema": "hepta-registered-numeric-optin-execution-plan-v1",
+  "phase": "FROZEN_FORMAT_ONLY",
+  "source_ancestor": "ef25b4c200e8c46d80b024814939ad83583936ea",
+  "runner": {
+    "bytes": 10733,
+    "sha256": "a9432fb65a13cfac625b811610cfa04538338a4066a6772d3e223240e3e66dd7"
+  },
+  "workflow": {
+    "bytes": 2126,
+    "sha256": "55cfd474f08f45366d421eef3c283776daea9cef7832e50422f4932c4d137602"
+  },
+  "format": {
+    "runner_os": "ubuntu-24.04",
+    "toolchain": "1.95.0",
+    "wall_minutes": 10,
+    "commands": [
+      {
+        "argv": [
+          "rustup",
+          "toolchain",
+          "install",
+          "1.95.0",
+          "--profile",
+          "minimal",
+          "--component",
+          "rustfmt"
+        ],
+        "timeout_seconds": 240
+      },
+      {
+        "argv": [
+          "rustc",
+          "+1.95.0",
+          "--version",
+          "--verbose"
+        ],
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "--version"
+        ],
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "fmt",
+          "--all"
+        ],
+        "timeout_seconds": 120
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "fmt",
+          "--manifest-path",
+          "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml",
+          "--all"
+        ],
+        "timeout_seconds": 60
+      }
+    ],
+    "new_test_calls": 0,
+    "compiler_calls": 0,
+    "source_result_before_tests": "Full formatted source byte readback and a new fixed Git commit, no automatic continuation."
+  },
+  "controls": {
+    "not_authorized_by_this_format_phase": true,
+    "outer_wall_minutes": 50,
+    "root_compilation": "cargo nextest run --locked --lib --all-features builds the actual root test binary and its real local dependencies",
+    "compiler_jobs": 1,
+    "nextest_version": "0.9.137",
+    "test_threads": 1,
+    "retries": 0,
+    "commands_scope": "Exactly four exp235_optin controls plus the single declared legacy inverse regression.",
+    "root_build_and_selected_test_timeout_seconds": 1800,
+    "normal_merge_and_release_gates_replaced": false
+  },
+  "cost": {
+    "all_setup_commands_recorded": true,
+    "command_waited_child_cpu": true,
+    "command_whole_wall": true,
+    "driver_self_cpu": true,
+    "official_job_tail_not_part_of_script_rusage": true,
+    "timeout_or_unknown_not_zero": true
+  },
+  "outputs": {
+    "full_stdout_stderr_retained": true,
+    "source_diff_retained": true,
+    "source_and_each_output_bytes_sha256": true,
+    "private_data_allowed": false,
+    "original_inputs_allowed": false
+  },
+  "original_checkpoint_calls": 0,
+  "private_model_calls": 0,
+  "DP_calls": 0,
+  "provider_calls": 0
+}

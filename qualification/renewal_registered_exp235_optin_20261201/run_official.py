@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""One official formatter pass or the five predeclared public wiring controls."""
+from __future__ import annotations
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+NEW = (
+    "exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+    "exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+    "exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+    "exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+)
+OLD = "fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original"
+FILTER = " | ".join("test(" + name + ")" for name in (*NEW, OLD))
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+def pin(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+
+def alive(group):
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def main(mode, output):
+    started, cpu = time.monotonic(), time.process_time()
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    record = dict(schema="hepta-registered-numeric-optin-official-controls-v1",
+        mode=mode, source_commit=os.environ["EXPECTED_SOURCE"], complete=False,
+        commands=[], original_inputs_opened=0, private_model_calls=0,
+        original_graph_calls=0, DP_calls=0, original_attempts_replayed=False,
+        public_controls_executed=0, production_adoption=False)
+    def save():
+        (output/"COMMAND_RESULT.json").write_bytes(encoded(record))
+    def command(name, argv, timeout):
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
+        at = time.monotonic()
+        item = dict(name=name, argv=argv, timeout_seconds=timeout, status="STARTED")
+        record["commands"].append(item)
+        save()
+        process = None
+        if name=="five-public-controls":
+            record["selected_controls_requested"]=5
+            record["public_controls_executed"]=None
+            record["control_completion_unknown"]=True
+        try:
+            with (output/(name+".stdout")).open("xb") as stdout, (output/(name+".stderr")).open("xb") as stderr:
+                process = subprocess.Popen(argv, cwd=ROOT, stdout=stdout, stderr=stderr,
+                    env=os.environ.copy(), start_new_session=True)
+                item["pid"] = process.pid
+                save()
+                try:
+                    status = process.wait(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    item["timed_out"] = True
+                    os.killpg(process.pid, signal.SIGTERM)
+                    try:
+                        process.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(process.pid, signal.SIGKILL)
+                        process.wait(timeout=3)
+                    status = process.returncode
+            item.update(returncode=status, direct_child_reaped=True,
+                process_group_alive_after_wait=alive(process.pid))
+            if item["process_group_alive_after_wait"]:
+                os.killpg(process.pid, signal.SIGKILL)
+                raise RuntimeError("command descendants require official runner cleanup")
+            item["status"] = "RETURNED"
+        finally:
+            after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            item.update(waited_child_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+                wall_seconds=time.monotonic()-at)
+            for suffix in ("stdout","stderr"):
+                path=output/(name+"."+suffix)
+                if path.exists():
+                    raw=path.read_bytes()
+                    item[suffix]=pin(raw)
+                    print(raw.decode(errors="replace"), end="", flush=True)
+            if name=="five-public-controls":
+                observed="".join((output/(name+"."+suffix)).read_text(errors="replace")
+                    for suffix in ("stdout","stderr") if (output/(name+"."+suffix)).exists())
+                summary=re.search(r"(\d+) tests run:\s+(\d+) passed",observed)
+                if summary:
+                    record["public_controls_executed"]=int(summary.group(1))
+                    record["public_controls_passed_observed"]=int(summary.group(2))
+                    record["control_completion_unknown"]=False
+            save()
+            print("NUMERIC_OPTIN_COMMAND "+json.dumps(item,sort_keys=True),flush=True)
+        if status or item.get("timed_out"):
+            raise RuntimeError("required command failed: "+name)
+
+    try:
+        if mode not in ("format","controls"):
+            raise ValueError("fixed mode required")
+        plan=json.loads((HERE/"EXECUTION_PLAN.json").read_bytes())
+        protocol=json.loads((HERE/"PATCH_PROTOCOL.json").read_bytes())
+        if plan["phase"] != ("FROZEN_FORMAT_ONLY" if mode=="format" else "FROZEN_FIVE_CONTROLS"):
+            raise ValueError("frozen execution phase differs")
+        if subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT).decode().strip()!=record["source_commit"]:
+            raise ValueError("exact official checkout required")
+        before={}
+        for entry in protocol["source_files"]:
+            path=entry["path"]
+            raw=(ROOT/path).read_bytes()
+            if pin(raw)!={key:entry[key] for key in ("bytes","sha256")}:
+                raise ValueError("source pin differs: "+path)
+            before[path]=raw
+        if pin(Path(__file__).read_bytes())!=plan["runner"]:
+            raise ValueError("command runner pin differs")
+        record["source_files_verified"]=len(before)
+        record["patch_protocol"]=pin((HERE/"PATCH_PROTOCOL.json").read_bytes())
+        command("install-toolchain",["rustup","toolchain","install","1.95.0",
+            "--profile","minimal","--component","rustfmt"],240)
+        command("rustc-version",["rustc","+1.95.0","--version","--verbose"],15)
+        command("cargo-version",["cargo","+1.95.0","--version"],15)
+        if mode=="format":
+            command("format-root",["cargo","+1.95.0","fmt","--all"],120)
+            command("format-bridge",["cargo","+1.95.0","fmt","--manifest-path",
+                "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml","--all"],60)
+            changed=set(filter(None,subprocess.check_output(
+                ["git","diff","--name-only","-z"],cwd=ROOT).decode().split("\0")))
+            allowed={p for p in before if p.endswith(".rs") and
+                not p.startswith("qualification/renewal_numpy_tanh_compat_20261129/")}
+            if not changed<=allowed:
+                raise ValueError("formatter modified an unapproved or verbatim path: "+repr(sorted(changed-allowed)))
+            inventory={}
+            for path in sorted(before):
+                raw=(ROOT/path).read_bytes()
+                target=output/"files"/path
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(raw)
+                inventory[path]=pin(raw)
+            (output/"FILES.json").write_bytes(encoded(inventory))
+            record["formatted_changed_files"]=sorted(changed)
+            record["formatter_token_changes_for_review"]=[
+                p for p in changed if before[p].split()!=(ROOT/p).read_bytes().split()]
+            record["compiler_calls"]=0
+        else:
+            command("install-nextest",["cargo","+1.95.0","install","--locked",
+                "--version","=0.9.137","cargo-nextest"],360)
+            command("nextest-version",["cargo","+1.95.0","nextest","--version"],15)
+            command("format-check-root",["cargo","+1.95.0","fmt","--all","--","--check"],120)
+            command("format-check-bridge",["cargo","+1.95.0","fmt","--manifest-path",
+                "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml","--all","--","--check"],60)
+            command("five-public-controls",["cargo","+1.95.0","nextest","run","--locked",
+                "--lib","--all-features","--test-threads","1","--retries","0","--no-fail-fast",
+                "--no-capture","-E",FILTER],1800)
+            raw=(output/"five-public-controls.stdout").read_bytes()+(output/"five-public-controls.stderr").read_bytes()
+            text=re.sub(r"\x1b\[[0-9;]*m","",raw.decode(errors="replace"))
+            if not re.search(r"\b5 passed\b",text) or any(name not in text for name in (*NEW,OLD)):
+                raise ValueError("exact five completed controls not observed")
+            if text.count("FIXED_B_REGISTERED_INVERSE_PROOF ")!=2 or text.count("EXP235_OPTIN_READOUT_CONTROL ")!=1:
+                raise ValueError("complete readout and both inverse reports required")
+            readout=json.loads(text.split("EXP235_OPTIN_READOUT_CONTROL ",1)[1].splitlines()[0])
+            if (readout["public_synthetic_readouts"]!=10 or readout["qualified_tanh_calls"]!=240
+                    or readout["additional_public_tanh_reference_calls"]!=2
+                    or readout["fused_fma_and_unfused_pairs_each"]!=3840
+                    or not readout["actual_raw4_returned_without_second_readout"]
+                    or any(readout[key] for key in ("private_checkpoint_calls","graph_calls","dp_calls"))):
+                raise ValueError("observed fixture scope differs")
+            record.update(public_controls_executed=5,new_controls_passed=4,
+                legacy_inverse_regressions_passed=1,public_readout_work=readout,
+                root_all_feature_test_binary_built=True)
+        record["complete"]=True
+    except BaseException as error:
+        record["error"]=dict(type=type(error).__name__,message=str(error))
+        (output/"failure.traceback").write_text(traceback.format_exc())
+    finally:
+        (output/"workspace.diff").write_bytes(subprocess.check_output(
+            ["git","diff","--no-ext-diff"],cwd=ROOT))
+        record.update(driver_cpu_seconds=time.process_time()-cpu,
+            wall_seconds_before_final_receipt=time.monotonic()-started)
+        record["artifacts"]={str(p.relative_to(output)):pin(p.read_bytes())
+            for p in sorted(output.rglob("*")) if p.is_file() and p.name!="COMMAND_RESULT.json"}
+        save()
+        print("NUMERIC_OPTIN_RESULT "+json.dumps(record,sort_keys=True),flush=True)
+    return 0 if record["complete"] else 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main(sys.argv[1],Path(sys.argv[2]).resolve()))

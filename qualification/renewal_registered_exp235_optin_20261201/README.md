@@ -3,7 +3,9 @@
 Status: **DRAFT / NOT COMPILED / NEW CONTROLS NOT RUN**. This branch is stacked
 on PR259 at `e1f7a4071de995290ab890af62d7127282ee7f5f`. It does not deploy,
 merge, call an original checkpoint, generate a private graph, or rerun an old
-attempt. No workflow is added or dispatched by this change.
+attempt. The phase-gated official preparation workflow first formats source only; a
+separate frozen commit and branch are required before any compilation or
+control execution. It does not run original checkpoints.
 
 ## Problem and exact boundary
 
@@ -180,3 +182,20 @@ here.
 - Real registered v2 owner execution, whole-byte readback and inverse.
 - Independent task quality, multiworld/fresh NDU, global Q147 optimality and
   production adoption. All corresponding authority flags remain false.
+
+## Official execution stages
+
+`run_official.py` verifies the exact checkout and all frozen source pins, then
+records each tool-install, format, build/test command with its full output,
+exit, waited-child CPU and wall time. An interrupted test stage keeps the
+executed count unknown until a complete nextest summary is present. Formatter
+output and complete source diffs are retained before any code is adopted.
+
+The format job has a ten-minute outer limit and runs no compiler or control.
+Its source result must be read back and committed before the independent
+control phase is frozen. The control job has a fifty-minute outer limit,
+single-job compilation, an 1800-second build-and-selected-test command, one
+test thread and zero retries. The root test binary is built with all features;
+only the four new tests and one directly affected v1 inverse execute. Test
+symbols are omitted to preserve the existing executable-size boundary, while
+assertions remain enabled. Normal full merge/release gates are not replaced.

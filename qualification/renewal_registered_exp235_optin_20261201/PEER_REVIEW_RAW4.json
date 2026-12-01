@@ -1,0 +1,35 @@
+{
+  "schema": "hepta.peer.static-review.v1",
+  "reviewer": "runtime_wsp",
+  "reviewed_repository": "TrillionniumFoundation/hepta-runtime",
+  "reviewed_commit": "ef25b4c200e8c46d80b024814939ad83583936ea",
+  "parent_review_blob": "5b2f149a361179da4576dd2614a07bd3d37f3ed4",
+  "result": "NO_P0_P1_FOUND_STATIC_CONDITIONAL_SCOPE_ONLY",
+  "reviewed_paths": [
+    "src/mcp/weight_semantic/complete_graph.rs",
+    "src/mcp/weight_semantic/complete_graph_tests.rs",
+    "qualification/renewal_registered_exp235_optin_20261201/PATCH_PROTOCOL.json",
+    "qualification/renewal_registered_exp235_optin_20261201/CONTROL_PLAN.json",
+    "qualification/renewal_registered_exp235_optin_20261201/README.md"
+  ],
+  "observations": [
+    "readout returns the already computed four-output array; no second head evaluation or sigmoid inversion.",
+    "Only v2 stores output.map(f64::to_bits) in private-generated nodes and hashes its four LE words in node generation order.",
+    "Successful v2 raw4_words_retained is 4*decision_nodes; v1 optional node and identity fields remain omitted.",
+    "The new zero-valued Work field changes the v1 ledger serialization; no claim is made that the complete v1 serialized graph object is byte-identical.",
+    "Existing source-content commitment includes the actual new optional node words for v2.",
+    "The focused existing public readout control adds raw4 equality checks without additional graph, DP or private inference calls."
+  ],
+  "limitations": [
+    "Static diff and preserved reviewed context only; not a compilation, numerical or actual generated-graph result.",
+    "No binary/owner/NumPy parity or production authority granted.",
+    "A later formatted snapshot must retain reviewed semantics and receive its own source identity."
+  ],
+  "execution": {
+    "controls": 0,
+    "private_inputs_read": 0,
+    "graph_calls": 0,
+    "head_calls": 0,
+    "dp_calls": 0
+  }
+}
