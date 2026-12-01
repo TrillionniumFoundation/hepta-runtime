@@ -1,0 +1,12 @@
+{
+  "schema": "hepta-postexecution-byte-reader-failure-v1",
+  "stage": "foreign raw response parse",
+  "error": "SyntaxError: Unexpected token d at JSON.parse of original MCP HTTP SSE body",
+  "cause": "Reader attempted JSON.parse on retained text/event-stream bytes; the original control and official independent reader had already authenticated the exact response.",
+  "changes_to_original_bytes": false,
+  "new_runtime_calls": 0,
+  "new_controls": 0,
+  "new_model_calls": 0,
+  "new_DP_calls": 0,
+  "remedy": "Read original SSE data field according to its retained transport framing, preserving the entire response unchanged."
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "hepta-public-completed-http-cold-actual-summary-v1",
+  "status": "COMPLETE_WITH_INDEPENDENT_READBACK",
+  "scope": "One completed synthetic F32 transaction reconciled after graceful process termination and deletion of its source file; retained session snapshot remained available.",
+  "source_commit": "ac688ca78b12dfe02037f81b1b6da4ae66cdc01a",
+  "protocol": {
+    "bytes": 14103,
+    "sha256": "2ffa23f4e7e987d2592a0c1fb62a531d8136842670fcd228390c2449dbca92b7"
+  },
+  "official": {
+    "run_id": 46573925223,
+    "job_id": 142391560861,
+    "attempt": 1,
+    "conclusion": "success",
+    "artifact_id": 15452116592,
+    "artifact": {
+      "bytes": 60384,
+      "sha256": "664501c3443585b9ef3a1147bb25f9888c4d9f9ebd9106499fba0e6a867928e8"
+    }
+  },
+  "independent_reader": {
+    "source": "663bf932ac7fc050ecf6b7a14e97e3b57d16dd66",
+    "run_id": 46574813794,
+    "job_id": 142394542688,
+    "attempt": 1,
+    "conclusion": "success",
+    "outer_members": 18,
+    "inner_members": 112,
+    "complete_decoded_objects": 131,
+    "base64_transport_frames": 169,
+    "new_runtime_calls": 0,
+    "new_controls": 0,
+    "new_original_science": 0,
+    "readback_self_cpu_seconds": 0.111964431,
+    "wall_before_final_receipt": 1.479769755999996
+  },
+  "unchanged_root_elf": {
+    "bytes": 29189264,
+    "sha256": "4d51ff7a1361b8dac765ff83e9488e36871aa0a8d3bdff716102b8ded086dfb8"
+  },
+  "root_rebuilds": 0,
+  "primary_planned_control_executions": 0,
+  "gates": {
+    "all_retained_bytes_unchanged": true,
+    "all_three_servers_reaped": true,
+    "complete_roundtrip_before_stop": true,
+    "duplicate_recovery_stable_artifact_identity": true,
+    "foreign_credential_refused_without_retained_change": true,
+    "full_candidate_bytes": true,
+    "full_inverse_bytes": true,
+    "original_completed_journal_reconciled": true,
+    "same_credential_new_process_authority_equal": true,
+    "source_path_still_absent": true
+  },
+  "work": {
+    "DP_calls": 0,
+    "credential_entropy_calls": 2,
+    "denials_observed": 1,
+    "full_model_calls": 0,
+    "graph_builds": 0,
+    "original_checkpoints": 0,
+    "original_graphs": 0,
+    "original_models": 0,
+    "public_f32_recoveries_attempted": 2,
+    "public_f32_recoveries_completed": 2,
+    "public_roundtrips_attempted": 1,
+    "public_roundtrips_completed": 1,
+    "public_small_readouts_source_bound_on_complete": 5,
+    "rpc_responses_completed": 12,
+    "rpc_submissions_attempted": 12,
+    "scientific_entropy_calls": 0,
+    "solver_calls": 0,
+    "tool_calls_attempted": 6,
+    "tool_calls_completed": 5
+  },
+  "server_processes": [
+    {
+      "label": "A_initial",
+      "pid": 2209,
+      "returncode": 0,
+      "reaped": true,
+      "cleanup_certain": true,
+      "phase": "reaped_and_ECHILD",
+      "waited_cpu_seconds": 0.083845
+    },
+    {
+      "label": "B_foreign",
+      "pid": 2227,
+      "returncode": 0,
+      "reaped": true,
+      "cleanup_certain": true,
+      "phase": "reaped_and_ECHILD",
+      "waited_cpu_seconds": 0.050624999999999996
+    },
+    {
+      "label": "A_cold",
+      "pid": 2232,
+      "returncode": 0,
+      "reaped": true,
+      "cleanup_certain": true,
+      "phase": "reaped_and_ECHILD",
+      "waited_cpu_seconds": 0.077608
+    }
+  ],
+  "original_fixture": {
+    "bytes": 240,
+    "sha256": "7cc61b2316aafb92104f7791324ed0b59ab3c1c58501b5d5d8da6ffa610ede1c"
+  },
+  "candidate": {
+    "artifact_id": "wa1_2942763abce25db28064adb418a4bcc145f61411f6ae7fce4038e1259f7451af",
+    "bytes": 240,
+    "sha256": "bb58d825cac28a240c8cab14247a2140a5e6c649eeafafb4b14b2a2f6a70b549"
+  },
+  "inverse": {
+    "artifact_id": "wa1_55f26f73bdf1945921d306fd51b4fb671982acfe6b5eb908df20d1a34799cebb",
+    "bytes": 240,
+    "sha256": "7cc61b2316aafb92104f7791324ed0b59ab3c1c58501b5d5d8da6ffa610ede1c"
+  },
+  "retained_before_after": {
+    "bytes": 2726,
+    "sha256": "85d24a2bfdcd69b7156da279246e0fa07b18bead074f2137d561f1a57c1fd264",
+    "byte_equal": true
+  },
+  "costs": {
+    "controller_self_cpu_seconds": 0.5272422210000001,
+    "controller_waited_external_inclusive_cpu_seconds": 0.5684149999999999,
+    "controller_wall_before_final_receipt": 4.5310637400000005,
+    "external_waited_owner_inclusive_cpu_seconds": 0.5125249999999999,
+    "external_wall_seconds": 0.6730261509999984,
+    "owner_own_cpu_before_final_receipt": 0.130375,
+    "worker_including_reaped_servers_cpu_seconds": 0.37229799999999996,
+    "worker_wall_seconds": 0.5240627459999985,
+    "interpretation": "Controller self and its complete waited external process are disjoint. External/owner/worker/server amounts are nested and are not added again. Independent reader cost is a separate transport/verification operation.",
+    "original_final_encoding_upload_cleanup_tail": "UNKNOWN",
+    "independent_readback_tail": "UNKNOWN",
+    "V8_byte_review_cpu": "NOT_MEASURED"
+  },
+  "claims": {
+    "completed_public_F32_http_cold_reconcile": true,
+    "original_source_file_absent": true,
+    "retained_session_required": true,
+    "same_test_credential_new_process": true,
+    "different_test_credential_precisely_refused": true,
+    "repeated_recovery_stable": true,
+    "original_guard_replayed": false,
+    "abrupt_crash": false,
+    "interrupted_publication_undo": false,
+    "fixed_b_cold_recovery": false,
+    "live_rollback": false,
+    "real_user_identity_attested": false,
+    "model_quality": false,
+    "production_adoption": false
+  },
+  "privacy": {
+    "original_models_or_user_credentials": 0,
+    "all_http_identity_fields": "New synthetic identities generated solely for this control.",
+    "credential_values": "Excluded, prepack-scanned, and deleted only after complete reap.",
+    "raw_control_evidence_modified": false,
+    "original_build_API_actor_bodies": "Not republished; only original whole hashes and safe transport projections retained."
+  }
+}
