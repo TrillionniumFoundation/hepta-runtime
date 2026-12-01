@@ -512,13 +512,24 @@ fn policy_roundtrip_moves_its_single_admission_into_the_retained_owner() {
 		.unwrap();
 	assert!(admission < owner && owner < retained && retained < execution);
 	let operation = compact_owner_body(source, "run_with_roots(");
+	let authentication = operation.find("authenticate(&mutfile,").unwrap();
 	let forward = operation
-		.find("weight_artifact::apply_with_roots(")
+		.find("weight_artifact::apply_policy_network_with_roots(")
 		.unwrap();
+	let capability = operation
+		.find("AdmittedNetworkPatch{params:patch}")
+		.unwrap();
+	assert_eq!(
+		operation
+			.matches("AdmittedNetworkPatch{params:patch}")
+			.count(),
+		1
+	);
+	assert!(!operation.contains("weight_artifact::apply_with_roots("));
 	let inverse = operation
 		.find("weight_artifact::restore_with_state(")
 		.unwrap();
-	assert!(forward < inverse);
+	assert!(authentication < forward && forward < capability && capability < inverse);
 }
 
 #[test]
