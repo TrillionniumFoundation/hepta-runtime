@@ -1,11 +1,12 @@
 {
   "schema": "hepta.research.fixed-b-interrupted-publication-source.v1",
-  "status": "SOURCE_FROZEN_FOR_REVIEW_NOT_BUILT_NOT_RUN",
+  "status": "SOURCE_R2_READY_FOR_REVIEW_FORMAT_ONLY_NOT_BUILT_NOT_RUN",
   "base_source": {
     "repository": "TrillionniumFoundation/hepta-runtime",
     "release_source": "72782bc224f14bf827adf6d6b06ae28bfe91282b",
     "stacked_parent": "7841cc321d77a35d45bb3d05986b5d815a474685",
-    "stacked_parent_tree": "588c45eb9531c5ed561c62ed26a76184e30a27f1"
+    "stacked_parent_tree": "588c45eb9531c5ed561c62ed26a76184e30a27f1",
+    "superseded_unexecuted_r1": "e59eccc51a9698ed6c4c5b313b257ea1c1e6ad11"
   },
   "change": "Default-off Linux research observer at actual native candidate rename/root-fsync point; no new source/owner/HTTP/MCP/math admission.",
   "feature": "research-fixed-b-publication-barrier",
@@ -29,12 +30,36 @@
       "sha256": "1eb54376ebe6be2fb60464cf9ceffc4f3d88cbaa7e0176301ba5db28729c64e7"
     },
     "src/mcp/weight_artifact_renewal_fixed_b_barrier.rs": {
-      "bytes": 13205,
-      "sha256": "4561866c077fe42be90fb4be97a768f21589078931aba061cfaf1dddeaeee549"
+      "bytes": 13366,
+      "sha256": "b20be0572d3a05584a2ae05bf7f531e1688eded7d42e547322079589a1dc2927"
     },
     "src/mcp/weight_artifact_renewal_fixed_b_barrier_tests.rs": {
-      "bytes": 3873,
-      "sha256": "83007c0e3fddab057f6629de4d6073207c029b4304ca04303f5233410caafa39"
+      "bytes": 4009,
+      "sha256": "cd03d15f1fbd21def6098d288082041d1a8167b3dc3ae21e4524b6184e3dc910"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/official/owned_build_process.py": {
+      "bytes": 12855,
+      "sha256": "c6dad149ae4529cd8d4dc11d2c08d21ad8343159480b4d237719e79a7a1d218d"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/claim_admission.py": {
+      "bytes": 3956,
+      "sha256": "e5c463bfcff8ca32c1daa6749a5aaaef31dc0918cf883d688434aa1ae484eb3c"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/publication_observer.py": {
+      "bytes": 12720,
+      "sha256": "34746a2ce0e4f45e6d02b90ebfd584ea8bef58f54da714b1137c092f3171863c"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/official/qualification_worker.py": {
+      "bytes": 13413,
+      "sha256": "0a2bbcd41a5b2e4c58a1419308655f333cba87a8376e4f809c474121a65c6316"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/official/launch_qualification.py": {
+      "bytes": 9393,
+      "sha256": "bc29018844a6245b66641386c226f5cc361e1e59f2f1aba8be1bae1655203d5f"
+    },
+    "qualification/renewal_fixed_b_interrupted_publication_20261201/official/format_only.py": {
+      "bytes": 4768,
+      "sha256": "d67b035f9d04225e7297adc7ec4a2b31afa684add3f6535f40b8295efa6e2335"
     }
   },
   "unchanged_context_sources": {
@@ -110,7 +135,7 @@
     }
   },
   "compiled_source_commitments": {
-    "barrier": "b20286d4ad1a66bf3c8782f2180408a9296e963017cfddc69c12ba0e596ef2d6",
+    "barrier": "47e52449dee592bea0ec2e934ac3a1e32740b7b328672acaf510767d6fd42479",
     "registered": "875132f3e162992720b1720e10db3187349f58bee3549634a0ebfe129e3dd0d4",
     "source_not_ELF_attestation": true,
     "encoding": "domain with NUL, then each full UTF8 source framed by 8-byte little-endian length in native include order"
@@ -178,24 +203,28 @@
   },
   "contract_files": {
     "README.md": {
-      "bytes": 8675,
-      "sha256": "1c37606d46a39be969b393c14ae4f60d72a2b0e41338b5e86dc6d9d89eab91a5"
+      "bytes": 6586,
+      "sha256": "89f3884001318f1b4ed4f0e35ecc8095463d29d63421c148fc7d62ad1c5b11b3"
     },
     "ORDERING_AND_SCOPE.md": {
-      "bytes": 6516,
-      "sha256": "c37e2136a9ad77faa5fc546ef0e0270a6e834fe75d22e3a6dcc594440270f242"
+      "bytes": 7604,
+      "sha256": "312dbd4b0d1e298a4da05c7e446669eddfc721765e141d029a46fee52a87e344"
     },
     "CONTROL_PLAN.json": {
-      "bytes": 3430,
-      "sha256": "177ea46f7e6204c54054f73ab969579e2069541570c2852b41a6b55714dd049e"
+      "bytes": 8956,
+      "sha256": "ecdfecadaba90d3a741002030070e3b2402296c7369810b83e113168e8cbd2cc"
     },
     "PRIVATE_EXECUTION_SPEC.json": {
-      "bytes": 10590,
-      "sha256": "72c89f2767491294b48f7735a8562b45b434aaf5f22674aa2dae27d9af0dbdaa"
+      "bytes": 11548,
+      "sha256": "963aea262350d4df5e309c8172991c90509a5a95de012f502307d93c4d96707f"
     },
     "ARM_TEMPLATE.json": {
       "bytes": 861,
-      "sha256": "b92e515c372b051e40c7f887d177ae335ff589abc06f36605e8fc68905442210"
+      "sha256": "92581ee30e7220b91cb91d13b22be31f133ba983ab7c5d171099513f4efffa66"
+    },
+    "CLAIM_INVENTORY.json": {
+      "bytes": 10349,
+      "sha256": "23bf4bc8cf005c0790f258b9195ce6f3f67f152e290bb2e9f593075697dd9465"
     }
   },
   "activity": {
@@ -209,12 +238,34 @@
     "artifact_publications": 0
   },
   "still_required": [
-    "independent source review",
-    "official formatting then final source freeze as needed",
-    "only the new three public controls and feature-mode builds",
-    "complete research ELF/build/source readback",
-    "private original delivery and exact new owner/harness implementation",
-    "final private execution manifest and root authorization"
+    "root/peer review of this minimal source correction and build owner",
+    "official format, source-only readback, fixed final compilation source",
+    "one cumulative release/test/three-controls/feature-off qualification",
+    "whole research ELF and archive/source/compiler independent readback",
+    "complete private HTTP lifecycle entry/owner and exact source delivery/request",
+    "root authorization of that exact private experiment"
   ],
-  "execution_permission": false
+  "execution_permission": false,
+  "selected_original_source": {
+    "protocol": {
+      "bytes": 412929,
+      "sha256": "adca7eed0c7dc63a5d884fc44f8e8431d7dae56eb44d0566d522eb8dae405d10"
+    },
+    "model": {
+      "bytes": 172526,
+      "sha256": "fd4e8104066879320811d8276eb96ff524fcb224f80aab4dd20dacb4a9d628e9"
+    },
+    "graph": {
+      "bytes": 15869,
+      "sha256": "bd762cfa909cdc42157185435caee15acb998b5421ac062305907e193e34ae09"
+    }
+  },
+  "selected_identity": {
+    "fit": 11,
+    "world": 62,
+    "gen_list_index": 0,
+    "profile": "renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2",
+    "method": "renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2"
+  },
+  "semantic_budget_correction": "R1 fit53 recompile withdrawn, zero execution; fit53 spent. Fixed fit11 is first registered-v2 only within the complete authorized-call inventory. No owner/state/ELF budget refresh."
 }

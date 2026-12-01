@@ -28,10 +28,12 @@ const CONFIG_CAP: u64 = 8192;
 const RECEIPT_CAP: usize = 16384;
 const PROTOCOL_SHA: &str =
 	"adca7eed0c7dc63a5d884fc44f8e8431d7dae56eb44d0566d522eb8dae405d10";
+// The completed fit53/v2 semantic budget is never refreshed by this observer.
+// Fixed fit11/GEN0 is selected by the complete scoped authorized-call inventory.
 const PARENT_SHA: &str =
-	"b412cd6743563caaa57d66399c46afdd7394bfd4fe4c964a84e221b3c23ffd24";
+	"fd4e8104066879320811d8276eb96ff524fcb224f80aab4dd20dacb4a9d628e9";
 const GRAPH_SHA: &str =
-	"34a32e555b406c9125bd274a969af280a4039744b86a177687c078bb909665a4";
+	"bd762cfa909cdc42157185435caee15acb998b5421ac062305907e193e34ae09";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

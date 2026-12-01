@@ -48,7 +48,9 @@ fn barrier_arm_rejects_scope_and_source_changes() {
 	changed.expected_method = compiler::method(compiler::NumericProfile::LegacyV1).into();
 	assert!(validate_arm(&changed, expected_state).is_err());
 	let mut changed = arm();
-	changed.original_gzip_sha256 = "03".repeat(32);
+	changed.original_gzip_sha256 =
+		"b412cd6743563caaa57d66399c46afdd7394bfd4fe4c964a84e221b3c23ffd24".into();
+	// A new state, owner or research executable does not refresh spent fit53.
 	assert!(validate_arm(&changed, expected_state).is_err());
 	let mut changed = arm();
 	changed.expected_registered_source_sha256 = "04".repeat(32);

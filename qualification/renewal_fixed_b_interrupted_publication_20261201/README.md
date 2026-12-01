@@ -1,146 +1,37 @@
-# Precise Fixed-B publication interruption — isolated research source
+# Fixed-B publication interruption: research source R2
 
-Status: **source prepared for review; not built, not run, not deployed**. No original
-checkpoint has been opened by this change. The private execution manifest is
-deliberately incomplete and cannot authorize a run.
+This is a default-off research observer and a bounded build/control harness. It has not built or executed an original transaction. R1 remains at e59eccc51a9698ed6c4c5b313b257ea1c1e6ad11; its fit53 private execution proposal is withdrawn because that source/method budget is already spent.
 
-## What is changed
+## One unused registered source, not a refreshed budget
 
-The opt-in Cargo feature `research-fixed-b-publication-barrier` adds one Linux
-observer to the actual Q147 publication path. The default feature set is unchanged.
-No MCP operation, HTTP credential rule, five-model allowlist, original protocol,
-source capsule constructor, optimizer, mathematical kernel, or inverse routine is
-changed. The only existing execution edits are the conditional module declaration
-and a conditional call after candidate publication.
+The native compiler's semantic attempt excludes owner, process, state directory and executable identity. The prior combined-v2 fit53/world48 transaction already completed 31/31. A fresh state or research ELF cannot authorize compiling it again. This revision selects the existing allowlisted **fit11, GEN ordinal0/world62**, and keeps the original v2 method, mathematics, source admission and radius.
 
-The call occurs after these original operations have returned successfully:
+CLAIM_INVENTORY.json enumerates this research session's authorized actual and UNKNOWN calls. The old Runtime242 UNKNOWN is a standalone exp diagnostic; the seen437 UNKNOWN is a Python NumPy2.1.3 diagnostic; the qiqian UNKNOWN is public environment observation. Their exact frozen callers do not contain the registered-v2 operation. Their UNKNOWN statuses remain. The five-graph numerical probe generated graphs but did not claim, optimize or register a candidate. The actual registered-v2 result has one submission and only the fit53 source identity.
 
-1. The complete original gzip is written to the reserved inverse stage. Its file,
-   directory and artifact-store directory are fsynced. Full readback is checked,
-   and the inverse reservation record is durably written.
-2. The candidate is validated against the original byte/radius transform, written
-   and fsynced, exclusively renamed to its final immutable artifact directory,
-   and the artifact-store directory is fsynced.
-3. The new observer authenticates the actual native claim, execution, certificate,
-   trial mapping, byte journal, inverse reservation and complete candidate.
-   Candidate outcome, inverse publication and completion must still be absent.
+This is a bounded trusted-controller accounting conclusion, not a search for every claim on every filesystem. The exact private request must pin this inventory. claim_admission.py checks the real prepare response against the complete fixed fit11 semantic and writes a create-only claim keyed by the native semantic ID before the sole submission. Failure/UNKNOWN retains that claim. No new nonce, credential, source rebuild or alternative fit is allowed after an unsuccessful attempt. No old journal is removed or imported.
 
-The observer is reached through the real registered Fixed-B compiler and existing
-opaque candidate type. It accepts no caller H, A, b, head, certificate or authority.
-It additionally requires credential-bound native authority and the exact original
-fit53 / GEN-index0 (world48) three-file identity. These conditions narrow the hook;
-they do not add a new production source admission.
+## Precise barrier
 
-A launch-only SHA256 environment value selects a private ARM.json at a fixed path
-under this new process's state directory. The config is an observation selector.
-It is **not** authentication, a model edit permission, a fresh numerical budget, a
-signed certificate, or a kill permission. The controller must independently bind
-the process, executable, actual HTTP credential and all original requests.
+The feature research-fixed-b-publication-barrier adds one Linux-only call after candidate exclusive rename and root fsync, before candidate outcome. It is absent from the unchanged default feature set. With no launch commitment it returns before runtime/file access.
 
-## Why the marker cannot race normal compensation
+When explicitly armed, the hook accepts only the fixed fit11 original protocol/model/graph and v2 profile, its own complete source commitment and the current registered/math commitments. It requires the real internal Fixed-B candidate and credential-bound authority, authenticates the native CLAIM/TRIAL/EXECUTION/CERTIFICATE and byte intent/seal/reservation/publication-intent, rechecks whole original and candidate bytes under the old byte relation, and requires all outcome/inverse/completion files absent.
 
-The critical failure is “marker visible, but the writer resumed after an I/O
-error.” To exclude it, every validation and serialization that may return an error
-precedes the marker write attempt. Once the marker writer is invoked, the observer
-awaits forever **whether that writer succeeds or fails**. It does not release the
-original store lock or retained transaction guards by returning to the publisher.
-The private execution specification requires an actual configured effect-owner
-fence; an unconfigured AdmissionPermit is never counted as that fence.
-There is no release file, sleep interval, countdown or automatic resume.
+After any marker write attempt it never returns, even on write/fsync/readback failure. Thus a visible marker cannot race a normal error return into compensation. Missing, partial or invalid marker is not a selected fault. The external controller must still independently authenticate the actual live owned pidfd, executable, actual HTTP source identity, both complete gzips and locks before SIGKILL. Marker content is not HTTP authentication or its own fsync proof.
 
-A complete valid marker therefore locates a still-live owned process at this
-native source point. Its native fsync claims refer to operations completed before
-the hook. The marker does not certify its own later fsync. The external controller
-must read and persist the complete marker and chain, verify its owned live pidfd,
-and record a kill intent before it may send the planned SIGKILL.
+publication_observer.py implements the bounded read-only marker/record/manifest/gzip/radius checks, original PID/start/boot/ELF matching, real lock probes and create-only kill intent followed by pidfd SIGKILL. It uses the existing wr1_ artifact IDs and pending inverse directory layout. No sleep chooses the fault phase. Recovery may start only after independent wait4 and P_ALL prove the writer and descendants reaped; foreign credentials must receive the exact native owner refusal.
 
-A missing, malformed, stale, mismatched or incomplete marker is **not a hit** and
-must never cause the experimental kill. The separately qualified owner still has
-to perform normal timeout/failure cleanup of its own processes. Such cleanup does
-not qualify the selected interruption point or permit a scientific retry.
+## Build and only three public controls
 
-## Existing evidence and the exact remaining gap
+CONTROL_PLAN.json separates a source-format pass from the one final qualification. The final qualification includes one research root release build, one all-feature library test build, the three exact new test names, and a default-feature root check that proves the observer feature is excluded. It repeats no old five-graph, primitive, numerical or inverse controls. The root release ELF is retained, not invoked.
 
-The source at 72782bc224f14bf827adf6d6b06ae28bfe91282b has a cfg(test) candidate-published
-barrier. Its manufactured lower byte-transaction test does perform a real SIGKILL,
-but uses fixture authority and a fixture proposal. It is not a real authenticated
-HTTP / registered Fixed-B execution.
+The complete qualification is supervised by one resource derivative of the already qualified P_ALL owner. The algorithm is unchanged; build-only resource ceilings are explicit. All setup, rustup/compiler work, both builds, three tests, feature-off check, cleanup and packaging/readback share one **2400 CPU-second /3300 wall-second** final admission. Worker between-command gates reserve space for finalization. CPU rlimits are per-process; this is not presented as an instantaneous hostile-process global quota. Actual whole measured overrun makes qualification fail. Nested command and owner costs are not added twice.
 
-The completed-public-F32 HTTP control is fully retained at Runtime commit
-7841cc321d77a35d45bb3d05986b5d815a474685, directory
-qualification/renewal_authenticated_cold_recovery_20261201/evidence/actual_20261201.
-It passed 10/10 checks using the old 4d51ff7a... release ELF. Its transaction had
-already completed and its inverse existed before a clean SIGTERM and restart.
-That evidence is valid for completed cold reconciliation; it says nothing about
-interrupted Fixed-B publication.
+The final archive retains both real ELFs, complete Cargo JSON and logs, full Git source archive, original source/lock/compiler identity, all three exact test outcomes and feature-off compiler features. Unknown cleanup forbids traversing worker output. Separate final encoding/upload/official cleanup tails remain UNKNOWN. No tests or builds have run in this source snapshot.
 
-This new feature will require a separately built and authenticated research ELF.
-Even a successful new experiment will qualify only that research build and the
-fixed original source/configuration it actually consumes. It cannot retroactively
-qualify the old 4d51 ELF, every model, abrupt machine power loss, a live model route,
-cross-user adoption, or trading quality.
+The official format and qualification workflows have unique separate branches. Do not create or reuse an execution branch before its exact source/plan is frozen; a failed/unknown run is not rerun. Formatting changes require new full source pins before compilation. No API credential is forwarded to compiler/test children.
 
-## Why a standalone integration test is insufficient here
+## Private lifecycle remains separately gated
 
-Reusing the smaller cfg(test) hook would exercise the already-tested lower byte
-path again. The existing fabricated Fixed-B source is not admitted by the
-production five-model capsule gate and is not a successful original full-graph
-compiler fixture. Giving it that power or calling fixture_identity an HTTP
-credential would change the question. The feature adds only the observation
-point needed to reach the exact real path. The three proposed public controls
-cover new source/config/future behavior; none substitutes for private-original
-HTTP evidence.
+PRIVATE_EXECUTION_SPEC.json contains the new fit11 identity and null runtime ELF, private delivery, private HTTP owner/entry and final request. The native observer and read-only/pidfd helpers are implemented; the full four-server private orchestration is not yet an executable sealed experiment. The scientific request remains blocked until that separate closure is complete and reviewed. A source-only prepare is not a model invocation; the one registered call, if later authorized, can compute at most the existing original native graph/envelope/cell/solver once. A solver abstention means no hit and no alternate attempt.
 
-## Frozen private execution specification
-
-PRIVATE_EXECUTION_SPEC.json fixes the ordered phases, three original whole-file
-pins, absence gates, kill condition, recovery-only suffix, budgets and disclosure
-rules. It contains no private locator, token, Library identifier or user-host name.
-The new research binary, full build artifact, private delivery and actual owner
-manifest remain null. No current script automatically launches the experiment.
-
-An initial unarmed same-credential process creates/authenticates the real retained
-source and obtains the real prepare response (no graph, head or solver). It exits
-and is fully reaped. Only then is the exact ARM config frozen and a new armed
-process launched under the same credential/config/state. This avoids guessing
-the semantic attempt or accepting a caller's authority claim.
-
-The armed process receives exactly one original roundtrip request. After a proven
-hit and targeted process death, the next processes only call recover: a different
-test credential must receive the native owner-specific refusal; the original
-credential must restore the complete original gzip, then repeat recovery
-idempotently. Source deletion is confined to the newly staged study copy after
-the killed writer is fully reaped and retained evidence is copied/authenticated.
-The original input archive and previous studies are preserved.
-
-The new lifecycle roundtrip is an explicitly distinct, separately authorized
-experiment. A new binary, token, state directory or nonce alone never resets an
-old semantic budget. Existing complete or UNKNOWN attempts are never migrated,
-edited, retried or used as empty-state admission.
-
-## Threat and durability boundary
-
-The controller owns a new private workspace, launch configuration, temporary
-test credentials and each process pidfd. The same-UID filesystem administrator
-and host kernel are trusted. The native marker is a source-bound in-process
-observation, not remote attestation against a malicious controller or same-UID
-writer. All file reads are bounded and private; names are fixed; no callback URL,
-arbitrary output destination or external publisher is accepted.
-
-The process kill must be observed through wait4 and the owned pidfd, including
-signal status and cleanup. No remaining writer may coexist with recovery.
-Filesystem fsync plus SIGKILL tests process-crash recovery on the observed
-filesystem, not loss of power, disk corruption or arbitrary filesystem behavior.
-The original checkpoint and live route are never overwritten: the candidate and
-inverse remain immutable research artifacts.
-
-## Qualification plan and pending items
-
-CONTROL_PLAN.json fixes three new public controls and feature-on/off compile
-checks. No old numerical experiment, five-graph check, 4+1 control set, completed
-F32 cold control, or release build is silently repeated. Full build/source/log
-and failure prefixes must be retained when qualification is authorized.
-
-Current counts: builds 0; new controls 0; original inputs decoded 0; graph/head/DP/
-solver calls 0; artifact publications 0; process kills 0. Neither this source
-snapshot nor its config schema grants execution permission.
+If eventually successful, the result would cover this new research binary and one fixed interrupted source transaction. It cannot retroactively prove abrupt recovery for old ELF4d51, arbitrary models, other fault phases, power loss, a missing retained store or another operator's state. Existing completed-public-F32 cold10/10, original v2 fit53 31/31 and five-graph parity keep their original scopes. No trading quality, fresh generalization, production adoption or live-pointer mutation is claimed.

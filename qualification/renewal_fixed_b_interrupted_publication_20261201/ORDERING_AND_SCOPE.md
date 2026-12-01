@@ -25,7 +25,7 @@ The hook independently verifies:
   source commitments.
 - Claim semantic SHA equals the expected original attempt; actual credential-bound
   authority equals the byte intent's authority; original protocol/model/graph
-  hashes match the frozen fit53 source.
+  hashes match the frozen fit11/GEN0 source.
 - Actual trial mapping equals the opaque candidate binding; execution and
   certificate full-byte hashes equal those retained in the binding.
 - Byte intent and seal exactly equal the native intent; candidate publication
@@ -109,3 +109,9 @@ This design deliberately does not cover loss before TRIAL mapping, during partia
 inverse reservation, before candidate fsync, power failure, arbitrary tampering,
 unsupported filesystems, or transferring another operator's journal. Those are
 separate stages and require their own narrowly specified evidence.
+
+## Scoped semantic budget, R2 correction
+
+The original fit53/world48 combined-v2 transaction is already spent. R1's proposed fresh-state recompilation of that source is withdrawn, not executed. The hook now selects the original allowlisted fit11/world62 source only. The complete authorized-call inventory excludes that v2 method from the still-UNKNOWN Runtime242 exp operator, seen437 Python diagnostic and qiqian environment code. Their status remains UNKNOWN; they do not turn into successful or absent calls.
+
+A fresh state, credential or research executable is not proof of an unused budget. The trusted parent controller's bounded authorized-call inventory and the real native prepare semantic must both pass. A create-only controller claim keyed by that semantic ID is retained before the sole roundtrip. Any selected-source ambiguous claim closes admission. No method rename or old journal deletion is used. The new source affects the first authorized fit11/v2 attempt, not a repeat of fit53. If the sole solver abstains, the barrier is not hit and no alternative is tried.
