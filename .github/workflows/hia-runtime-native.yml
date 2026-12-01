@@ -57,6 +57,8 @@ on:
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
+      - '.github/scripts/test_hia_native_binutils_custody.py'
+      - '.github/scripts/hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
@@ -171,6 +173,8 @@ on:
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
+      - '.github/scripts/test_hia_native_binutils_custody.py'
+      - '.github/scripts/hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
@@ -280,6 +284,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
 
   prepare:
     name: Fresh full compiler cold gate and all native images
@@ -290,6 +295,7 @@ jobs:
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
       prepared_sha256: ${{ steps.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ steps.prepare.outputs.prepared_source_sha256 }}
+      toolchain_sha256: ${{ steps.binutils.outputs.toolchain_sha256 }}
     steps:
       - name: Checkout exact runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -341,6 +347,16 @@ jobs:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
 
+      # Independent runners may carry different binutils package revisions.
+      # Capture one complete apt-authenticated package set before any native
+      # producer runs; downstream jobs install these same complete packages.
+      - name: Capture exact binutils packages and actual producer tool bytes
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py capture \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}"
+
       # The original 180+3 cold owner runs alone. Only after its complete
       # PASS receipt and ECHILD may the six unchanged source controls overlap
       # native image construction. Both lanes must finish successfully.
@@ -356,6 +372,27 @@ jobs:
             --source-transport "$RUNNER_TEMP/hia-native-prepared-source" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Bind complete tool packages to the exact prepared native artifact
+        id: binutils
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py seal \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
+            --prepared-sha256 "${{ steps.prepare.outputs.prepared_sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain every exact tool package and metadata byte, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Retain fresh cold and native build, including failures
         if: always()
@@ -428,6 +465,30 @@ jobs:
             tests
             qualification
             asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.prepare.outputs.toolchain_sha256 }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-native-${{ matrix.group }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -546,6 +607,7 @@ jobs:
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
       prepared_sha256: ${{ needs.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ needs.prepare.outputs.prepared_source_sha256 }}
+      toolchain_sha256: ${{ needs.prepare.outputs.toolchain_sha256 }}
     steps:
       - name: Install filesystem syscall trace observer
         run: |
@@ -572,6 +634,30 @@ jobs:
             tests
             qualification
             asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.prepare.outputs.toolchain_sha256 }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-native-collect-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -710,6 +796,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_state:
     name: Complete original state recipes
@@ -722,6 +809,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_services:
     name: Complete original services recipes
@@ -734,6 +822,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_json:
     name: Complete original json recipes
@@ -746,6 +835,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_config:
     name: Complete original config recipes
@@ -758,6 +848,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_system:
     name: Complete original system recipes
@@ -770,6 +861,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_batch:
     name: Complete original batch recipes
@@ -782,6 +874,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   original_storage:
     name: Complete original storage recipes
@@ -794,6 +887,7 @@ jobs:
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
   qualify:
     name: All native evidence and complete original Rust comparisons
@@ -823,6 +917,30 @@ jobs:
             tests
             qualification
             asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.toolchain_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-aggregate-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -952,3 +1070,4 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
+

@@ -21,6 +21,9 @@ on:
       prepared-source-sha256:
         required: true
         type: string
+      toolchain-sha256:
+        required: true
+        type: string
     outputs:
       sha256:
         description: Exact successful original shard seal
@@ -65,6 +68,30 @@ jobs:
             tests
             qualification
             asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ inputs.runtime-sha }}-${{ inputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ inputs.runtime-sha }}" \
+            --invocation "${{ inputs.invocation }}" \
+            --expected-sha256 "${{ inputs.toolchain-sha256 }}" \
+            --prepared-sha256 "${{ inputs.prepared-sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ inputs.runtime-sha }}-${{ inputs.invocation }}-original-${{ inputs.group }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -153,3 +180,4 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
+
