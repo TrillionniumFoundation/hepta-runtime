@@ -108,13 +108,28 @@ declared constraints. No constraint is silently weakened to obtain acceptance.
 | --- | --- | --- |
 | `range` | A selected output lies in the closed interval | Calibration, causality or behavior outside the supplied rows |
 | `complement` | Two selected outputs are in [0,1] and sum to one within tolerance | Monetary put-call parity; competing first-exit probabilities when surviving mass remains |
+| `first_exit_mass` | Three distinct unconditional first-up-exit, first-down-exit and survival outputs are each in [0,1] and sum to one within the declared tolerance | Whether those outputs represent the claimed first-passage law, a common horizon, or reset/refractory dynamics |
 | `terminal_q` | Belief is in [0,1], STOP=0, SUBMIT0=1−2p, SUBMIT1=2p−1 | Correct belief, correct terminal reward definition or optimal continuation values |
 | `preserve` | Selected output changes by at most the stated amount | Preservation on unobserved feature directions or whole-model capability |
 
 The `complement` DTO retains field names `call` and `put`; those names do not
 change its mathematical premise of mutually exclusive, exhaustive probability
 events. For an absorbing process, survival + first-up-exit + first-down-exit is
-one; the two exit probabilities alone generally do not sum to one. Expected
+one; the two exit probabilities alone generally do not sum to one. Use
+`first_exit_mass` with `call`, `put`, `survival` and `tolerance` for this
+three-way partition. Its absolute mass tolerance must be finite and in
+[0, 1e-6]. This is an admission policy; it is not a bound on arbitrary
+F32 model error. Combining it with `complement` on the same two exit
+columns is rejected before candidate publication, including when a supplied
+row happens to have zero surviving mass. Conditional exit probabilities and
+expected repeat/reset counts are different quantities and cannot be substituted.
+
+The authenticated checkpoint hash and complete request hash bind the exact
+tensor, columns and supplied evaluation rows used by these numerical checks.
+They do not authenticate the semantic meaning assigned to the outputs. A
+first-exit law, common origin/horizon and any reset transition still need a
+source-bound trajectory or generator evaluator. An accepted first-exit mass
+check must not be described as qualification of those unimplemented semantics. Expected
 monetary option payoffs require the appropriate put-call parity, not this check.
 
 All checks in this tool are finite-row checks. Analytic parameterization of a

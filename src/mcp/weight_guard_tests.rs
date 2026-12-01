@@ -267,6 +267,211 @@ fn complement_and_bounded_probabilities_are_distinct_from_primary_gain() {
 	);
 }
 
+fn first_exit_constraint() -> Constraint {
+	Constraint::FirstExitMass {
+		call: 0,
+		put: 1,
+		survival: 2,
+		tolerance: 1e-7,
+	}
+}
+
+#[test]
+fn first_exit_mass_preserves_survival_instead_of_forcing_complement() {
+	let constraints = vec![first_exit_constraint()];
+	for row in [
+		vec![0.0, 0.0, 1.0],
+		vec![0.25, 0.25, 0.5],
+		vec![1.0, 0.0, 0.0],
+		vec![0.0, 1.0, 0.0],
+	] {
+		let rows = vec![row];
+		assert!(check_constraints(&constraints, &rows, &rows)
+			.unwrap()
+			.is_empty());
+	}
+	let parent = vec![vec![0.25, 0.25, 0.5]];
+	for row in [
+		vec![0.0, 0.0, 0.0],
+		vec![1.0, 1.0, 0.0],
+		vec![0.5, 0.5, 0.5],
+		vec![0.25, 0.25, 0.25],
+		vec![-0.25, 0.75, 0.5],
+		vec![1.25, 0.0, -0.25],
+		vec![f64::NAN, 0.0, 1.0],
+		vec![f64::INFINITY, 0.0, 0.0],
+	] {
+		assert_eq!(
+			check_constraints(&constraints, &[row], &parent).unwrap(),
+			vec![0]
+		);
+	}
+	// Positive survival is ordinary: the legacy two-event constraint rejects it.
+	assert_eq!(
+		check_constraints(
+			&[Constraint::Complement {
+				call: 0,
+				put: 1,
+				tolerance: 1e-7
+			}],
+			&parent,
+			&parent,
+		)
+		.unwrap(),
+		vec![0]
+	);
+	// The bound permits ordinary F32 lowering error, while a zero tolerance
+	// still means exactly conserved represented outputs.
+	let rounded = vec![vec![
+		f64::from(0.1_f32),
+		f64::from(0.2_f32),
+		f64::from(0.7_f32),
+	]];
+	assert!(check_constraints(&constraints, &rounded, &rounded)
+		.unwrap()
+		.is_empty());
+	assert_eq!(
+		check_constraints(
+			&[Constraint::FirstExitMass {
+				call: 0,
+				put: 1,
+				survival: 2,
+				tolerance: 0.0,
+			}],
+			&rounded,
+			&rounded
+		)
+		.unwrap(),
+		vec![0]
+	);
+}
+
+#[test]
+fn first_exit_mass_schema_roundtrips_and_rejects_unknown_semantics() {
+	let value = json!({"kind":"first_exit_mass","call":0,"put":1,"survival":2,"tolerance":1e-7});
+	let decoded: Constraint = serde_json::from_value(value.clone()).unwrap();
+	assert_eq!(serde_json::to_value(decoded).unwrap(), value);
+	let mut forged = value;
+	forged["reset_counts_are_probabilities"] = json!(true);
+	assert!(serde_json::from_value::<Constraint>(forged).is_err());
+	let schema = serde_json::to_value(rmcp::schemars::schema_for!(GuardedPatchParams)).unwrap();
+	assert!(schema.to_string().contains("first_exit_mass"));
+}
+
+#[test]
+fn first_exit_mass_rejects_aliased_columns_and_invalid_tolerances() {
+	let rows = vec![vec![0.25, 0.25, 0.5]];
+	for (call, put, survival, tolerance) in [
+		(0, 0, 2, 1e-7),
+		(0, 1, 0, 1e-7),
+		(0, 1, 1, 1e-7),
+		(0, 1, 3, 1e-7),
+		(0, 1, 2, -1e-7),
+		(0, 1, 2, MAX_FIRST_EXIT_MASS_TOLERANCE.next_up()),
+		(0, 1, 2, 1.0),
+		(0, 1, 2, 1.01),
+		(0, 1, 2, f64::NAN),
+		(0, 1, 2, f64::INFINITY),
+	] {
+		assert!(check_constraints(
+			&[Constraint::FirstExitMass {
+				call,
+				put,
+				survival,
+				tolerance
+			}],
+			&rows,
+			&rows,
+		)
+		.is_err());
+	}
+}
+
+#[tokio::test]
+async fn first_exit_mass_quality_gain_cannot_create_probability_or_skip_recovery() {
+	let (temp, mut params, original) = fixture(&[0.25, 0.0, 0.25, 0.0, 0.5, 0.0], 2).await;
+	params.inputs = vec![vec![1.0, 0.0]];
+	params.patch.edits[0].replacement_hex = element(0.75);
+	params.objective = Objective::SquaredError {
+		targets: vec![vec![0.75, 0.25, 0.5]],
+	};
+	params.constraints = vec![first_exit_constraint()];
+	let rejected = run(&temp, params.clone()).await;
+	assert!(rejected["gain"].as_f64().unwrap() > 0.0);
+	assert_eq!(rejected["parent_constraint_violations"], json!([]));
+	assert_eq!(rejected["candidate_constraint_violations"], json!([0]));
+	assert_eq!(rejected["outcome"], "rejected_and_restored");
+	assert_eq!(
+		rejected["restoration"]["sha256"],
+		params.patch.expected_sha256
+	);
+	let recovered = tokio::fs::read(rejected["restoration"]["artifact_path"].as_str().unwrap())
+		.await
+		.unwrap();
+	assert_eq!(recovered, original);
+	assert_eq!(tokio::fs::read(&params.patch.path).await.unwrap(), original);
+}
+
+#[tokio::test]
+async fn first_exit_mass_accepts_a_joint_conservative_edit_and_repairs_invalid_parent() {
+	for parent_call in [0.25, 0.75] {
+		let (temp, mut params, original) =
+			fixture(&[parent_call, 0.0, 0.25, 0.0, 0.5, 0.0], 2).await;
+		params.inputs = vec![vec![1.0, 0.0]];
+		params.patch.edits[0].replacement_hex = element(0.375);
+		params.patch.edits.push(ExactElementEdit {
+			index: 4,
+			expected_hex: element(0.5),
+			replacement_hex: element(0.375),
+		});
+		params.objective = Objective::SquaredError {
+			targets: vec![vec![0.375, 0.25, 0.375]],
+		};
+		params.constraints = vec![first_exit_constraint()];
+		let accepted = run(&temp, params.clone()).await;
+		assert_eq!(accepted["outcome"], "accepted_on_supplied_rows");
+		assert_eq!(accepted["candidate_constraint_violations"], json!([]));
+		assert_eq!(
+			accepted["parent_constraint_violations"],
+			if parent_call == 0.25 {
+				json!([])
+			} else {
+				json!([0])
+			}
+		);
+		assert_eq!(tokio::fs::read(&params.patch.path).await.unwrap(), original);
+	}
+}
+
+#[tokio::test]
+async fn first_exit_mass_rejects_complement_alias_even_when_survival_is_zero() {
+	for (call, put) in [(0, 1), (1, 0)] {
+		let (temp, mut params, original) = fixture(&[0.5, 0.0, 0.5, 0.0, 0.0, 0.0], 2).await;
+		params.inputs = vec![vec![1.0, 0.0]];
+		params.objective = Objective::SquaredError {
+			targets: vec![vec![0.5, 0.5, 0.0]],
+		};
+		params.constraints = vec![
+			first_exit_constraint(),
+			Constraint::Complement {
+				call,
+				put,
+				tolerance: 1e-7,
+			},
+		];
+		let error = evaluate_with_roots(
+			params.clone(),
+			&[temp.path().to_owned()],
+			&temp.path().join("state"),
+		)
+		.await
+		.unwrap_err();
+		assert!(error.to_string().contains("cannot share its exit columns"));
+		assert!(!temp.path().join("state/weight-artifacts-v1").exists());
+		assert_eq!(tokio::fs::read(&params.patch.path).await.unwrap(), original);
+	}
+}
+
 #[tokio::test]
 async fn exact_update_budget_is_independent_of_score_and_rejects_before_publication() {
 	for radius in [0.0, 1.0_f64.next_down()] {
