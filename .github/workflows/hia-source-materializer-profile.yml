@@ -59,7 +59,7 @@ jobs:
           mapped_receipt = preparation.normalize_source(source, mapped, evidence)
           normalized_elapsed = time.monotonic() - started
           script = mapped / 'tests/hia_native/historical_public58/materialize.py'
-          command = ['/usr/bin/strace','-f','-qq','-ttt','-T','-e','trace=process',
+          command = ['/usr/bin/strace','-f','--seccomp-bpf','-qq','-ttt','-T','-s','4096','-e','trace=process',
                      '-o',str(evidence/'process.trace'),'--',sys.executable,'-I','-B',
                      '-m','cProfile','-o',str(evidence/'materializer.pstats'),str(script),
                      '--source',str(mapped),'--output',str(output)]
@@ -68,7 +68,13 @@ jobs:
               'source_pins':expected,'current_normalization_seconds':normalized_elapsed,
               'original_materializer_sha256':hashlib.sha256(script.read_bytes()).hexdigest(),
               'profiled_outer_python_process_only':True,
-              'descendant_process_timing_observer':'strace process syscalls only',
+              'descendant_process_timing_observer':'strace seccomp-filtered process syscalls only',
+              'diagnostic_revision':2,
+              'prior_diagnostic_run':46682428376,
+              'prior_diagnostic_timeout_seconds':780,
+              'ordinary_ptrace_all_syscall_stops_avoided_when_filter_active':True,
+              'requested_seccomp_filter_may_set_no_new_privileges':True,
+              'native_entry_context_equivalence_claimed':False,
               'diagnostic_job_seconds':900,'diagnostic_process_seconds':780,
               'production_gate_budget_changed':False,'native_or_rust_executed':False,
               'native_qualification':False,'original_unprofiled_gate_qualified':False})
