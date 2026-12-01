@@ -5,7 +5,20 @@ has no entry point and never authenticates or allocates a Colab runtime.
 """
 
 
+def _hepta_validate_resources(payload):
+    """Reject malformed resource payloads before any remote claim or child."""
+    for name, maximum in (("wall_seconds", 3600),
+                          ("max_artifact_bytes", 128 << 20),
+                          ("max_output_bytes", 128 << 20)):
+        value = payload.get(name)
+        if type(value) is not int or not 1 <= value <= maximum:
+            raise ValueError("invalid_resource_" + name)
+    if payload["max_output_bytes"] > payload["max_artifact_bytes"]:
+        raise ValueError("output_budget_exceeds_artifact_budget")
+
+
 def _hepta_main(payload):
+    _hepta_validate_resources(payload)
     import hashlib
     import json
     import os

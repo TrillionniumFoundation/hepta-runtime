@@ -1,0 +1,113 @@
+{
+  "schema": "hepta-colab-closed-resource-source-qualification-v1",
+  "source_commit": "30ec7cd96657644d10e25d3169537df2b2299594",
+  "source_tree": "679b5ecf62edba6f62b6af17953333b947c6d02e",
+  "source_pr": 219,
+  "status": "SOURCE_CONTROLS_PASS_INSTALLATION_NOT_RUN",
+  "closed_profiles": [
+    "legacy-600s-32m-v1",
+    "research-3600s-128m-v1"
+  ],
+  "offline_ci": {
+    "run": 46316483314,
+    "job": 141514421223,
+    "conclusion": "SUCCESS",
+    "decoded_log_bytes": 56188,
+    "decoded_log_sha256": "0b630d2d420e33985b6f351dea2e3f5981649aabdc770dd3abaa2a4b62168c74",
+    "suites": [
+      {
+        "name": "router",
+        "tests": 53,
+        "seconds": 2.175
+      },
+      {
+        "name": "colab",
+        "tests": 79,
+        "seconds": 6.749
+      },
+      {
+        "name": "kaggle",
+        "tests": 76,
+        "seconds": 1.108
+      }
+    ],
+    "total_tests": 208,
+    "new_controls": 17,
+    "actual_short_child_file_bytes": 34603008,
+    "scope": "Offline fake-provider state transitions plus an actual bounded local child writing one complete file; no real cloud allocation."
+  },
+  "complete_colab_release": {
+    "python_file_count": 14,
+    "python_bytes": 221365,
+    "source_files": {
+      "account_launcher.py": {
+        "bytes": 9050,
+        "sha256": "55a3cc7a5dced8da73b6047b360d0aafe45b3eb4add5784b2191eb54fc6478ce"
+      },
+      "authorize_colab.py": {
+        "bytes": 17919,
+        "sha256": "2d4a8013e1645c4c46c646a5e9c941e10ecd9e00cadd265499de74ff18a878a9"
+      },
+      "hepta_colab.py": {
+        "bytes": 48719,
+        "sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e"
+      },
+      "launch_authorization.py": {
+        "bytes": 2970,
+        "sha256": "67141c1be3cf7bf6015def09406c5661d294338352033844ce749d093230add8"
+      },
+      "manage_colab.py": {
+        "bytes": 44728,
+        "sha256": "d3b3c1b2d4c9b97c91fdea34597cf097cad71b353f239071f12f3ca200af2e46"
+      },
+      "release_dispatcher.py": {
+        "bytes": 21033,
+        "sha256": "0eeba60aa2e67edda47cf6cf1f6645848b0d399acb70cb3b1264ab4aeb0ceb99"
+      },
+      "remote_runner.py": {
+        "bytes": 11401,
+        "sha256": "e5c1ab1259a466772f91254f4ca2d87323083fab54ade944a795fe4eba73d9a7"
+      },
+      "resource_profiles.py": {
+        "bytes": 2591,
+        "sha256": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1"
+      },
+      "test_bind_ledger.py": {
+        "bytes": 3573,
+        "sha256": "8e1462d773c3e8f011e01e307fcd3984f038fc84fb9dccef8ead0d1b508949bd"
+      },
+      "test_cleanup_unstarted.py": {
+        "bytes": 11884,
+        "sha256": "f738e170f79a658fdf794b50ba1e4ec27f9c9f3b04a600590f0a87f59bdec0b4"
+      },
+      "test_release_dispatcher.py": {
+        "bytes": 23198,
+        "sha256": "a28aa37c8fdead7c219744c41f2120b0a37d6cad2afdbc6c1c01de12026f2e2b"
+      },
+      "test_remote_runner.py": {
+        "bytes": 2865,
+        "sha256": "da7dbf8c4064f232ce69251f7ee2089c53f087e6c62be83214781922ab47e775"
+      },
+      "test_resource_profiles.py": {
+        "bytes": 9808,
+        "sha256": "ed9de661908951bd90b67289826ad88dd6b3397c3f051b1ec2bd46bca4f551a5"
+      },
+      "test_scoped_profiles.py": {
+        "bytes": 11626,
+        "sha256": "2125f9cbe0764c130ca93dec0c975dd35e5d199ec8ef4a98c8d6b4ac0833d866"
+      }
+    }
+  },
+  "independent_reviews": {
+    "root": "Resource contracts, original208 log, runner, create/bind/scoped/router flow reviewed; no remaining source blocker.",
+    "runtime_agent": "Resource-chain static review; not deployment or actual allocation qualification."
+  },
+  "not_claimed": [
+    "Installed release identity",
+    "Current SDK/venv deployment qualification",
+    "Actual allocation or CPU/GPU inventory",
+    "Private fresh execution",
+    "Public-paper checkpoint download"
+  ],
+  "production_or_training_effects": 0
+}
