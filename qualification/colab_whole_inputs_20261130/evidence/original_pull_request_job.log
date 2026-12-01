@@ -1,0 +1,419 @@
+﻿2026-11-30T07:14:49.7589813Z Current runner version: '2.338.2'
+2026-11-30T07:14:49.7614106Z ##[group]Runner Image Provisioner
+2026-11-30T07:14:49.7614822Z Hosted Compute Agent
+2026-11-30T07:14:49.7615400Z Version: 20261111.635
+2026-11-30T07:14:49.7616202Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T07:14:49.7616836Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T07:14:49.7617420Z Worker ID: {a317bdfd-7e44-4e50-ad73-6b7e43b28242}
+2026-11-30T07:14:49.7618005Z Region: centralus
+2026-11-30T07:14:49.7618512Z Cloud: Azure
+2026-11-30T07:14:49.7619002Z ##[endgroup]
+2026-11-30T07:14:49.7620145Z ##[group]Operating System
+2026-11-30T07:14:49.7620771Z Ubuntu
+2026-11-30T07:14:49.7621207Z 24.04.5
+2026-11-30T07:14:49.7621670Z LTS
+2026-11-30T07:14:49.7622136Z ##[endgroup]
+2026-11-30T07:14:49.7622583Z ##[group]Runner Image
+2026-11-30T07:14:49.7623126Z Image: ubuntu-24.04
+2026-11-30T07:14:49.7623601Z Version: 20261122.23.1
+2026-11-30T07:14:49.7624692Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T07:14:49.7626026Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T07:14:49.7626899Z ##[endgroup]
+2026-11-30T07:14:49.7627804Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T07:14:49.7629372Z Contents: read
+2026-11-30T07:14:49.7629868Z Metadata: read
+2026-11-30T07:14:49.7630400Z ##[endgroup]
+2026-11-30T07:14:49.7632127Z Secret source: Actions
+2026-11-30T07:14:49.7632978Z Cache mode: write
+2026-11-30T07:14:49.7633632Z Prepare workflow directory
+2026-11-30T07:14:49.7914215Z Prepare all required actions
+2026-11-30T07:14:49.7967593Z Getting action download info
+2026-11-30T07:14:50.0188735Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T07:14:50.2374520Z Complete job name: offline-tests
+2026-11-30T07:14:50.3067522Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T07:14:50.3068310Z with:
+2026-11-30T07:14:50.3068699Z   persist-credentials: false
+2026-11-30T07:14:50.3069150Z   ref: a12c1cfda93278ddc17638e55e3d022f3d59f655
+2026-11-30T07:14:50.3069680Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T07:14:50.3072701Z   token: ***
+2026-11-30T07:14:50.3073054Z   ssh-strict: true
+2026-11-30T07:14:50.3073412Z   ssh-user: git
+2026-11-30T07:14:50.3073751Z   clean: true
+2026-11-30T07:14:50.3074113Z   sparse-checkout-cone-mode: true
+2026-11-30T07:14:50.3074545Z   fetch-depth: 1
+2026-11-30T07:14:50.3074892Z   fetch-tags: false
+2026-11-30T07:14:50.3075249Z   show-progress: true
+2026-11-30T07:14:50.3075615Z   lfs: false
+2026-11-30T07:14:50.3076084Z   submodules: false
+2026-11-30T07:14:50.3076444Z   set-safe-directory: true
+2026-11-30T07:14:50.3076845Z   allow-unsafe-pr-checkout: false
+2026-11-30T07:14:50.3077429Z ##[endgroup]
+2026-11-30T07:14:50.4951343Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T07:14:50.4953339Z ##[group]Getting Git version info
+2026-11-30T07:14:50.4954108Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T07:14:50.4954989Z [command]/usr/bin/git version
+2026-11-30T07:14:50.5008593Z git version 2.56.1
+2026-11-30T07:14:50.5027472Z ##[endgroup]
+2026-11-30T07:14:50.5039083Z Temporarily overriding HOME='/home/runner/work/_temp/0dfa4e06-62c1-4d03-8896-144420cc88ac' before making global git config changes
+2026-11-30T07:14:50.5040487Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T07:14:50.5043873Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T07:14:50.5085064Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T07:14:50.5088083Z ##[group]Determining repository object format
+2026-11-30T07:14:50.5089396Z ##[endgroup]
+2026-11-30T07:14:50.5090210Z ##[group]Initializing the repository
+2026-11-30T07:14:50.5093534Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T07:14:50.5172679Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T07:14:50.5173635Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T07:14:50.5174389Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T07:14:50.5175002Z hint: call:
+2026-11-30T07:14:50.5175379Z hint:
+2026-11-30T07:14:50.5176064Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T07:14:50.5176751Z hint:
+2026-11-30T07:14:50.5177487Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T07:14:50.5178396Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T07:14:50.5179361Z hint:
+2026-11-30T07:14:50.5179916Z hint: 	git branch -m <name>
+2026-11-30T07:14:50.5180553Z hint:
+2026-11-30T07:14:50.5181382Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T07:14:50.5185506Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T07:14:50.5189634Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T07:14:50.5235342Z ##[endgroup]
+2026-11-30T07:14:50.5236318Z ##[group]Disabling automatic garbage collection
+2026-11-30T07:14:50.5238386Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T07:14:50.5271272Z ##[endgroup]
+2026-11-30T07:14:50.5272657Z ##[group]Setting up auth
+2026-11-30T07:14:50.5273436Z Removing SSH command configuration
+2026-11-30T07:14:50.5276802Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T07:14:50.5327502Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T07:14:50.5639356Z Removing HTTP extra header
+2026-11-30T07:14:50.5644847Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T07:14:50.5693463Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T07:14:50.5950421Z Removing includeIf entries pointing to credentials config files
+2026-11-30T07:14:50.5955315Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T07:14:50.5993976Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T07:14:50.6199806Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T07:14:50.6241193Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:50.6278088Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:50.6314534Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:50.6351292Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:50.6387001Z ##[endgroup]
+2026-11-30T07:14:50.6387590Z ##[group]Fetching the repository
+2026-11-30T07:14:50.6392489Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin a12c1cfda93278ddc17638e55e3d022f3d59f655
+2026-11-30T07:14:52.7137103Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T07:14:52.7139224Z  * branch            a12c1cfda93278ddc17638e55e3d022f3d59f655 -> FETCH_HEAD
+2026-11-30T07:14:52.7144655Z [command]/usr/bin/git rev-parse --verify --quiet a12c1cfda93278ddc17638e55e3d022f3d59f655^{object}
+2026-11-30T07:14:52.7177834Z a12c1cfda93278ddc17638e55e3d022f3d59f655
+2026-11-30T07:14:52.7182141Z ##[endgroup]
+2026-11-30T07:14:52.7183448Z ##[group]Determining the checkout info
+2026-11-30T07:14:52.7184962Z ##[endgroup]
+2026-11-30T07:14:52.7186710Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T07:14:52.7250403Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T07:14:52.7290758Z ##[group]Checking out the ref
+2026-11-30T07:14:52.7292873Z [command]/usr/bin/git checkout --progress --force a12c1cfda93278ddc17638e55e3d022f3d59f655
+2026-11-30T07:14:53.2154598Z Note: switching to 'a12c1cfda93278ddc17638e55e3d022f3d59f655'.
+2026-11-30T07:14:53.2155927Z 
+2026-11-30T07:14:53.2156173Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T07:14:53.2156648Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T07:14:53.2157105Z state without impacting any branches by switching back to a branch.
+2026-11-30T07:14:53.2157362Z 
+2026-11-30T07:14:53.2157540Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T07:14:53.2157940Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T07:14:53.2158179Z 
+2026-11-30T07:14:53.2158288Z   git switch -c <new-branch-name>
+2026-11-30T07:14:53.2158472Z 
+2026-11-30T07:14:53.2158578Z Or undo this operation with:
+2026-11-30T07:14:53.2158728Z 
+2026-11-30T07:14:53.2158827Z   git switch -
+2026-11-30T07:14:53.2158954Z 
+2026-11-30T07:14:53.2159187Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T07:14:53.2159439Z 
+2026-11-30T07:14:53.2159953Z HEAD is now at a12c1cf cloud: bind complete private inputs to one Colab job without control-message chunking
+2026-11-30T07:14:53.2188933Z ##[endgroup]
+2026-11-30T07:14:53.2237066Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T07:14:53.2268953Z a12c1cfda93278ddc17638e55e3d022f3d59f655
+2026-11-30T07:14:53.2276091Z ##[group]Removing auth
+2026-11-30T07:14:53.2276489Z Removing SSH command configuration
+2026-11-30T07:14:53.2279282Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T07:14:53.2316131Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T07:14:53.2529397Z Removing HTTP extra header
+2026-11-30T07:14:53.2532697Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T07:14:53.2571244Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T07:14:53.2781880Z Removing includeIf entries pointing to credentials config files
+2026-11-30T07:14:53.2784033Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T07:14:53.2817091Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T07:14:53.2817852Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T07:14:53.2818281Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T07:14:53.2818609Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T07:14:53.2826155Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T07:14:53.2858070Z /home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:53.2871736Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-f3d80a43\-8378\-4aed\-81d9\-8a29e6df509a\.config
+2026-11-30T07:14:53.2911737Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T07:14:53.2941170Z /home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:53.2948742Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-f3d80a43\-8378\-4aed\-81d9\-8a29e6df509a\.config
+2026-11-30T07:14:53.2987018Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T07:14:53.3018564Z /github/runner_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:53.3023785Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-f3d80a43\-8378\-4aed\-81d9\-8a29e6df509a\.config
+2026-11-30T07:14:53.3063874Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T07:14:53.3093005Z /github/runner_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config
+2026-11-30T07:14:53.3099202Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-f3d80a43\-8378\-4aed\-81d9\-8a29e6df509a\.config
+2026-11-30T07:14:53.3138353Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T07:14:53.3345871Z Removing credentials config '/home/runner/work/_temp/git-credentials-f3d80a43-8378-4aed-81d9-8a29e6df509a.config'
+2026-11-30T07:14:53.3353889Z ##[endgroup]
+2026-11-30T07:14:53.3535165Z ##[group]Run python3 -B -m unittest discover -s . -p 'test_*.py' -v
+2026-11-30T07:14:53.3535948Z [36;1mpython3 -B -m unittest discover -s . -p 'test_*.py' -v[0m
+2026-11-30T07:14:53.3578121Z shell: /usr/bin/bash -e {0}
+2026-11-30T07:14:53.3578390Z ##[endgroup]
+2026-11-30T07:14:53.5329138Z test_account_quota_not_aggregated (test_hepta_compute.RouterTests.test_account_quota_not_aggregated) ... ok
+2026-11-30T07:14:53.5548486Z test_alias_reconfigured_to_different_authenticated_account_blocks_first_effect (test_hepta_compute.RouterTests.test_alias_reconfigured_to_different_authenticated_account_blocks_first_effect) ... ok
+2026-11-30T07:14:53.5783833Z test_any_run_intent_forbids_unstarted_cleanup (test_hepta_compute.RouterTests.test_any_run_intent_forbids_unstarted_cleanup) ... ok
+2026-11-30T07:14:53.5915014Z test_bad_utf8_and_artifact_names_rejected_without_provider_calls (test_hepta_compute.RouterTests.test_bad_utf8_and_artifact_names_rejected_without_provider_calls) ... ok
+2026-11-30T07:14:53.6312946Z test_claim_prevents_expiry_race_during_auth_with_stale_evaluation (test_hepta_compute.RouterTests.test_claim_prevents_expiry_race_during_auth_with_stale_evaluation) ... ok
+2026-11-30T07:14:53.6775351Z test_colab_logs_preserve_bytes_across_utf8_chunk_boundaries (test_hepta_compute.RouterTests.test_colab_logs_preserve_bytes_across_utf8_chunk_boundaries) ... ok
+2026-11-30T07:14:53.7280886Z test_colab_own_profile_job_result_and_release_exactly_once (test_hepta_compute.RouterTests.test_colab_own_profile_job_result_and_release_exactly_once) ... ok
+2026-11-30T07:14:53.7342854Z test_colab_static_contract_rejected_before_allocation (test_hepta_compute.RouterTests.test_colab_static_contract_rejected_before_allocation) ... ok
+2026-11-30T07:14:53.7700825Z test_collected_is_not_gpu_execution_proof (test_hepta_compute.RouterTests.test_collected_is_not_gpu_execution_proof) ... ok
+2026-11-30T07:14:53.8057346Z test_complete_kaggle_task_artifacts_checked_and_reservation_released (test_hepta_compute.RouterTests.test_complete_kaggle_task_artifacts_checked_and_reservation_released) ... ok
+2026-11-30T07:14:53.8792385Z test_concurrent_plans_reserve_distinct_accounts (test_hepta_compute.RouterTests.test_concurrent_plans_reserve_distinct_accounts) ... ok
+2026-11-30T07:14:53.9081996Z test_corrupt_artifact_not_claimed_collected (test_hepta_compute.RouterTests.test_corrupt_artifact_not_claimed_collected) ... ok
+2026-11-30T07:14:53.9342785Z test_crash_after_claim_can_inspect_and_resume_first_effect (test_hepta_compute.RouterTests.test_crash_after_claim_can_inspect_and_resume_first_effect) ... ok
+2026-11-30T07:14:54.3516729Z test_cross_process_account_lock_serializes (test_hepta_compute.RouterTests.test_cross_process_account_lock_serializes) ... ok
+2026-11-30T07:14:54.3782082Z test_expired_terminal_job_cannot_be_revived_by_stale_actor (test_hepta_compute.RouterTests.test_expired_terminal_job_cannot_be_revived_by_stale_actor) ... ok
+2026-11-30T07:14:54.4651663Z test_explicit_allocation_refusal_never_triggers_account_rotation (test_hepta_compute.RouterTests.test_explicit_allocation_refusal_never_triggers_account_rotation) ... ok
+2026-11-30T07:14:54.6904358Z test_incomplete_or_unknown_ownership_retains_reservation_until_original_proof_arrives (test_hepta_compute.RouterTests.test_incomplete_or_unknown_ownership_retains_reservation_until_original_proof_arrives) ... ok
+2026-11-30T07:14:54.7113661Z test_kaggle_logs_collect_all_utf8_pages_and_verify_snapshot (test_hepta_compute.RouterTests.test_kaggle_logs_collect_all_utf8_pages_and_verify_snapshot) ... ok
+2026-11-30T07:14:54.7377723Z test_kaggle_unknown_uses_durable_response_resume_without_submit_replay (test_hepta_compute.RouterTests.test_kaggle_unknown_uses_durable_response_resume_without_submit_replay) ... ok
+2026-11-30T07:14:54.8329185Z test_known_allocation_resumes_next_unstarted_stage_without_reallocating (test_hepta_compute.RouterTests.test_known_allocation_resumes_next_unstarted_stage_without_reallocating) ... ok
+2026-11-30T07:14:54.8592410Z test_legacy_completed_job_on_nonowned_runtime_retains_outputs_without_release (test_hepta_compute.RouterTests.test_legacy_completed_job_on_nonowned_runtime_retains_outputs_without_release) ... ok
+2026-11-30T07:14:54.8825540Z test_missing_local_ledger_does_not_prove_never_dispatched (test_hepta_compute.RouterTests.test_missing_local_ledger_does_not_prove_never_dispatched) ... ok
+2026-11-30T07:14:54.9124361Z test_new_unknown_observation_revokes_old_allocation_confirmation (test_hepta_compute.RouterTests.test_new_unknown_observation_revokes_old_allocation_confirmation) ... ok
+2026-11-30T07:14:54.9391535Z test_nonowned_runtime_with_uncertain_legacy_bind_never_cleans_or_drops_reservation (test_hepta_compute.RouterTests.test_nonowned_runtime_with_uncertain_legacy_bind_never_cleans_or_drops_reservation) ... ok
+2026-11-30T07:14:54.9600296Z test_old_key_with_different_intent_is_not_adopted_or_cancelled (test_hepta_compute.RouterTests.test_old_key_with_different_intent_is_not_adopted_or_cancelled) ... ok
+2026-11-30T07:14:54.9826720Z test_only_unexecuted_plans_expire (test_hepta_compute.RouterTests.test_only_unexecuted_plans_expire) ... ok
+2026-11-30T07:14:55.0123619Z test_original_local_submit_response_can_recover_queued_job_for_one_run (test_hepta_compute.RouterTests.test_original_local_submit_response_can_recover_queued_job_for_one_run) ... ok
+2026-11-30T07:14:55.0679741Z test_original_zero_attempt_nonowned_receipt_closes_lost_or_legacy_allocation (test_hepta_compute.RouterTests.test_original_zero_attempt_nonowned_receipt_closes_lost_or_legacy_allocation) ... ok
+2026-11-30T07:14:55.0895547Z test_plan_same_request_is_idempotent_and_binding_immutable (test_hepta_compute.RouterTests.test_plan_same_request_is_idempotent_and_binding_immutable) ... ok
+2026-11-30T07:14:55.1168506Z test_pre_effect_auth_failure_releases_claim_to_original_plan_lease (test_hepta_compute.RouterTests.test_pre_effect_auth_failure_releases_claim_to_original_plan_lease) ... ok
+2026-11-30T07:14:55.1568479Z test_queued_original_job_is_locally_cancelled_before_cleanup (test_hepta_compute.RouterTests.test_queued_original_job_is_locally_cancelled_before_cleanup) ... ok
+2026-11-30T07:14:55.1765180Z test_quota_never_overrides_ownership_or_old_allocation_guard (test_hepta_compute.RouterTests.test_quota_never_overrides_ownership_or_old_allocation_guard) ... ok
+2026-11-30T07:14:55.1802707Z test_receipts_do_not_cache_credentials_or_account_email (test_hepta_compute.RouterTests.test_receipts_do_not_cache_credentials_or_account_email) ... ok
+2026-11-30T07:14:55.2229303Z test_recovered_local_cancelled_job_never_creates_run_effect_and_can_close (test_hepta_compute.RouterTests.test_recovered_local_cancelled_job_never_creates_run_effect_and_can_close) ... ok
+2026-11-30T07:14:55.3372019Z test_retained_artifact_tamper_blocks_release_reconciliation_completion (test_hepta_compute.RouterTests.test_retained_artifact_tamper_blocks_release_reconciliation_completion) ... ok
+2026-11-30T07:14:55.3626736Z test_runtime_appearing_after_plan_is_rejected_without_binding_or_releasing_it (test_hepta_compute.RouterTests.test_runtime_appearing_after_plan_is_rejected_without_binding_or_releasing_it) ... ok
+2026-11-30T07:14:55.4048606Z test_self_consistent_fetch_cannot_override_prior_terminal_manifest (test_hepta_compute.RouterTests.test_self_consistent_fetch_cannot_override_prior_terminal_manifest) ... ok
+2026-11-30T07:14:55.4217168Z test_six_accounts_evaluated_concurrently (test_hepta_compute.RouterTests.test_six_accounts_evaluated_concurrently) ... ok
+2026-11-30T07:14:55.4456240Z test_source_snapshot_tampering_blocks_execution (test_hepta_compute.RouterTests.test_source_snapshot_tampering_blocks_execution) ... ok
+2026-11-30T07:14:55.5471435Z test_task_artifacts_cannot_overwrite_router_receipt_or_logs (test_hepta_compute.RouterTests.test_task_artifacts_cannot_overwrite_router_receipt_or_logs) ... ok
+2026-11-30T07:14:55.5870448Z test_uncertain_bind_only_resumes_after_original_binding_confirmed (test_hepta_compute.RouterTests.test_uncertain_bind_only_resumes_after_original_binding_confirmed) ... ok
+2026-11-30T07:14:55.6345898Z test_uncertain_release_reconciles_original_key_without_second_release (test_hepta_compute.RouterTests.test_uncertain_release_reconciles_original_key_without_second_release) ... ok
+2026-11-30T07:14:55.6834792Z test_unknown_cleanup_requires_original_release_and_never_dispatch_proof (test_hepta_compute.RouterTests.test_unknown_cleanup_requires_original_release_and_never_dispatch_proof) ... ok
+2026-11-30T07:14:55.7193373Z test_unknown_local_cancel_is_observed_not_reissued (test_hepta_compute.RouterTests.test_unknown_local_cancel_is_observed_not_reissued) ... ok
+2026-11-30T07:14:55.7550762Z test_unknown_submission_never_repeats_or_changes_account (test_hepta_compute.RouterTests.test_unknown_submission_never_repeats_or_changes_account) ... ok
+2026-11-30T07:14:55.8039207Z test_unstarted_failed_task_cleans_owned_resource_without_fake_result (test_hepta_compute.RouterTests.test_unstarted_failed_task_cleans_owned_resource_without_fake_result) ... ok
+2026-11-30T07:14:55.8281571Z test_allocation_resource_mismatch_never_binds_or_submits (test_resource_profiles.RouterResourceTests.test_allocation_resource_mismatch_never_binds_or_submits) ... ok
+2026-11-30T07:14:55.8776549Z test_bound_resource_mismatch_never_submits (test_resource_profiles.RouterResourceTests.test_bound_resource_mismatch_never_submits) ... ok
+2026-11-30T07:14:55.8826356Z test_closed_limits_and_cli_are_not_arbitrary_overrides (test_resource_profiles.RouterResourceTests.test_closed_limits_and_cli_are_not_arbitrary_overrides) ... ok
+2026-11-30T07:14:56.0465062Z test_complete_allocate_bind_submit_flow_carries_original_selector (test_resource_profiles.RouterResourceTests.test_complete_allocate_bind_submit_flow_carries_original_selector) ... ok
+2026-11-30T07:14:56.0661702Z test_default_intent_bytes_unchanged_and_resource_change_conflicts (test_resource_profiles.RouterResourceTests.test_default_intent_bytes_unchanged_and_resource_change_conflicts) ... ok
+2026-11-30T07:14:56.0707665Z test_router_expectation_equals_authoritative_provisioner_contract (test_resource_profiles.RouterResourceTests.test_router_expectation_equals_authoritative_provisioner_contract) ... ok
+2026-11-30T07:14:56.0859999Z test_selector_requires_explicit_colab_and_unsupported_install_refuses (test_resource_profiles.RouterResourceTests.test_selector_requires_explicit_colab_and_unsupported_install_refuses) ... ok
+2026-11-30T07:14:56.0860950Z 
+2026-11-30T07:14:56.0861085Z ----------------------------------------------------------------------
+2026-11-30T07:14:56.0861436Z Ran 53 tests in 2.592s
+2026-11-30T07:14:56.0861552Z 
+2026-11-30T07:14:56.0861614Z OK
+2026-11-30T07:14:56.1048697Z ##[group]Run python3 -B -m unittest discover -s . -p 'test_*.py' -v
+2026-11-30T07:14:56.1049101Z [36;1mpython3 -B -m unittest discover -s . -p 'test_*.py' -v[0m
+2026-11-30T07:14:56.1088030Z shell: /usr/bin/bash -e {0}
+2026-11-30T07:14:56.1088240Z ##[endgroup]
+2026-11-30T07:14:56.2396010Z test_bind_initializes_ledger_before_kernel_then_can_close_without_submit (test_bind_ledger.BindLedgerTests.test_bind_initializes_ledger_before_kernel_then_can_close_without_submit) ... ok
+2026-11-30T07:14:56.2451504Z test_ledger_initialization_failure_cannot_create_kernel_or_publish_profile (test_bind_ledger.BindLedgerTests.test_ledger_initialization_failure_cannot_create_kernel_or_publish_profile) ... ok
+2026-11-30T07:14:56.2582623Z test_rebind_cannot_recreate_a_missing_ledger_after_kernel_attempt (test_bind_ledger.BindLedgerTests.test_rebind_cannot_recreate_a_missing_ledger_after_kernel_attempt) ... ok
+2026-11-30T07:14:56.2632644Z test_bound_runtime_requires_original_ledger (test_cleanup_unstarted.CleanupTests.test_bound_runtime_requires_original_ledger) ... ok
+2026-11-30T07:14:56.2754625Z test_bound_without_job_can_close_and_record_evidence (test_cleanup_unstarted.CleanupTests.test_bound_without_job_can_close_and_record_evidence) ... ok
+2026-11-30T07:14:56.2849555Z test_close_never_bound_owned_runtime_with_empty_kernel_inventory (test_cleanup_unstarted.CleanupTests.test_close_never_bound_owned_runtime_with_empty_kernel_inventory) ... ok
+2026-11-30T07:14:56.2995148Z test_dispatched_terminal_job_is_not_unstarted (test_cleanup_unstarted.CleanupTests.test_dispatched_terminal_job_is_not_unstarted) ... ok
+2026-11-30T07:14:56.3117040Z test_foreign_busy_and_unknown_kernels_still_block (test_cleanup_unstarted.CleanupTests.test_foreign_busy_and_unknown_kernels_still_block) ... ok
+2026-11-30T07:14:56.3157342Z test_foreign_runtime_or_wrong_jobs_scope_still_block (test_cleanup_unstarted.CleanupTests.test_foreign_runtime_or_wrong_jobs_scope_still_block) ... ok
+2026-11-30T07:14:56.3248171Z test_inspect_key_distinguishes_missing_ledger_and_missing_job (test_cleanup_unstarted.CleanupTests.test_inspect_key_distinguishes_missing_ledger_and_missing_job) ... ok
+2026-11-30T07:14:56.3378904Z test_inspect_key_rejects_changed_runner (test_cleanup_unstarted.CleanupTests.test_inspect_key_rejects_changed_runner) ... ok
+2026-11-30T07:14:56.3491552Z test_inspect_key_rejects_same_key_under_different_profile (test_cleanup_unstarted.CleanupTests.test_inspect_key_rejects_same_key_under_different_profile) ... ok
+2026-11-30T07:14:56.3599702Z test_inspect_key_returns_original_intent_without_mutating_job (test_cleanup_unstarted.CleanupTests.test_inspect_key_returns_original_intent_without_mutating_job) ... ok
+2026-11-30T07:14:56.3694908Z test_inspect_missing_schema_is_error_not_absence (test_cleanup_unstarted.CleanupTests.test_inspect_missing_schema_is_error_not_absence) ... ok
+2026-11-30T07:14:56.3717853Z test_normal_release_still_requires_original_bound_jobs_scope (test_cleanup_unstarted.CleanupTests.test_normal_release_still_requires_original_bound_jobs_scope) ... ok
+2026-11-30T07:14:56.3877661Z test_queued_job_blocks_until_original_local_cancellation (test_cleanup_unstarted.CleanupTests.test_queued_job_blocks_until_original_local_cancellation) ... ok
+2026-11-30T07:14:56.4008854Z test_released_profile_blocks_new_submit_and_run_but_retains_reads (test_cleanup_unstarted.CleanupTests.test_released_profile_blocks_new_submit_and_run_but_retains_reads) ... ok
+2026-11-30T07:14:56.4127950Z test_uncertain_release_reconciles_without_resubmit_and_preserves_proof (test_cleanup_unstarted.CleanupTests.test_uncertain_release_reconciles_without_resubmit_and_preserves_proof) ... ok
+2026-11-30T07:14:56.4845557Z test_all_job_verbs_select_original_runner_and_preserve_argv (test_release_dispatcher.ReleaseDispatcherTests.test_all_job_verbs_select_original_runner_and_preserve_argv) ... ok
+2026-11-30T07:14:56.5134593Z test_ambiguous_ledger_identity_is_refused (test_release_dispatcher.ReleaseDispatcherTests.test_ambiguous_ledger_identity_is_refused) ... ok
+2026-11-30T07:14:56.5434246Z test_committed_wal_row_cannot_be_mistaken_for_an_absent_key (test_release_dispatcher.ReleaseDispatcherTests.test_committed_wal_row_cannot_be_mistaken_for_an_absent_key) ... ok
+2026-11-30T07:14:56.5649804Z test_corrupt_ledger_is_refused_without_repair (test_release_dispatcher.ReleaseDispatcherTests.test_corrupt_ledger_is_refused_without_repair) ... ok
+2026-11-30T07:14:56.8833467Z test_current_job_uses_current_release (test_release_dispatcher.ReleaseDispatcherTests.test_current_job_uses_current_release) ... ok
+2026-11-30T07:14:56.9052653Z test_duplicate_json_keys_are_refused (test_release_dispatcher.ReleaseDispatcherTests.test_duplicate_json_keys_are_refused) ... ok
+2026-11-30T07:14:56.9280844Z test_duplicate_or_mixed_cli_identities_are_refused (test_release_dispatcher.ReleaseDispatcherTests.test_duplicate_or_mixed_cli_identities_are_refused) ... ok
+2026-11-30T07:14:56.9568218Z test_environment_cannot_redirect_home_or_python_imports (test_release_dispatcher.ReleaseDispatcherTests.test_environment_cannot_redirect_home_or_python_imports) ... ok
+2026-11-30T07:14:57.4663208Z test_existing_bytecode_cannot_bypass_pinned_module_source (test_release_dispatcher.ReleaseDispatcherTests.test_existing_bytecode_cannot_bypass_pinned_module_source) ... ok
+2026-11-30T07:14:57.4886213Z test_fixed_account_state_and_profile_cannot_be_overridden (test_release_dispatcher.ReleaseDispatcherTests.test_fixed_account_state_and_profile_cannot_be_overridden) ... ok
+2026-11-30T07:14:57.5121244Z test_global_help_needs_no_private_configuration (test_release_dispatcher.ReleaseDispatcherTests.test_global_help_needs_no_private_configuration) ... ok
+2026-11-30T07:14:57.5358543Z test_interpreter_intermediate_untrusted_directory_is_refused (test_release_dispatcher.ReleaseDispatcherTests.test_interpreter_intermediate_untrusted_directory_is_refused) ... ok
+2026-11-30T07:14:57.5644072Z test_interpreter_symlink_chain_keeps_venv_argv (test_release_dispatcher.ReleaseDispatcherTests.test_interpreter_symlink_chain_keeps_venv_argv) ... ok
+2026-11-30T07:14:57.5853668Z test_ledger_auxiliary_symlink_is_refused (test_release_dispatcher.ReleaseDispatcherTests.test_ledger_auxiliary_symlink_is_refused) ... ok
+2026-11-30T07:14:57.6341518Z test_malformed_historical_key_cannot_be_mistaken_for_absence (test_release_dispatcher.ReleaseDispatcherTests.test_malformed_historical_key_cannot_be_mistaken_for_absence) ... ok
+2026-11-30T07:14:57.7188438Z test_manage_authorize_and_help_use_current_without_a_ledger (test_release_dispatcher.ReleaseDispatcherTests.test_manage_authorize_and_help_use_current_without_a_ledger) ... ok
+2026-11-30T07:14:57.7419007Z test_missing_events_table_is_not_a_valid_empty_ledger (test_release_dispatcher.ReleaseDispatcherTests.test_missing_events_table_is_not_a_valid_empty_ledger) ... ok
+2026-11-30T07:14:57.7651160Z test_missing_ledger_or_directory_is_not_proof_of_absence (test_release_dispatcher.ReleaseDispatcherTests.test_missing_ledger_or_directory_is_not_proof_of_absence) ... ok
+2026-11-30T07:14:57.7988862Z test_new_key_requires_existing_ledger_and_chooses_current_without_write (test_release_dispatcher.ReleaseDispatcherTests.test_new_key_requires_existing_ledger_and_chooses_current_without_write) ... ok
+2026-11-30T07:14:57.8439334Z test_new_resource_dependency_is_in_complete_release_hash_scope (test_release_dispatcher.ReleaseDispatcherTests.test_new_resource_dependency_is_in_complete_release_hash_scope) ... ok
+2026-11-30T07:14:58.4003763Z test_new_submission_creates_one_local_current_job_only (test_release_dispatcher.ReleaseDispatcherTests.test_new_submission_creates_one_local_current_job_only) ... ok
+2026-11-30T07:14:58.7527206Z test_old_key_inspection_keeps_runner_guard_in_fresh_process (test_release_dispatcher.ReleaseDispatcherTests.test_old_key_inspection_keeps_runner_guard_in_fresh_process) ... ok
+2026-11-30T07:14:59.3068173Z test_old_same_key_submit_runs_original_launcher_and_reuses_original_job (test_release_dispatcher.ReleaseDispatcherTests.test_old_same_key_submit_runs_original_launcher_and_reuses_original_job) ... ok
+2026-11-30T07:14:59.8818808Z test_old_submission_arriving_after_absence_lookup_is_not_replayed (test_release_dispatcher.ReleaseDispatcherTests.test_old_submission_arriving_after_absence_lookup_is_not_replayed) ... ok
+2026-11-30T07:15:00.7680542Z test_original_launcher_still_rejects_different_profile_before_provider (test_release_dispatcher.ReleaseDispatcherTests.test_original_launcher_still_rejects_different_profile_before_provider) ... ok
+2026-11-30T07:15:00.7943540Z test_release_map_requires_complete_unambiguous_runner_mapping (test_release_dispatcher.ReleaseDispatcherTests.test_release_map_requires_complete_unambiguous_runner_mapping) ... ok
+2026-11-30T07:15:00.8306462Z test_scoped_provision_key_is_forwarded_unchanged (test_release_dispatcher.ReleaseDispatcherTests.test_scoped_provision_key_is_forwarded_unchanged) ... ok
+2026-11-30T07:15:00.8739607Z test_selected_release_checks_every_required_module (test_release_dispatcher.ReleaseDispatcherTests.test_selected_release_checks_every_required_module) ... ok
+2026-11-30T07:15:00.8984863Z test_symlinked_release_or_module_is_refused (test_release_dispatcher.ReleaseDispatcherTests.test_symlinked_release_or_module_is_refused) ... ok
+2026-11-30T07:15:00.9199516Z test_two_aliases_cannot_share_a_jobs_root (test_release_dispatcher.ReleaseDispatcherTests.test_two_aliases_cannot_share_a_jobs_root) ... ok
+2026-11-30T07:15:01.2192074Z test_unknown_ack_same_key_keeps_original_attempt_and_release (test_release_dispatcher.ReleaseDispatcherTests.test_unknown_ack_same_key_keeps_original_attempt_and_release) ... ok
+2026-11-30T07:15:01.5600450Z test_unknown_job_id_refuses_but_verified_absent_key_can_be_inspected (test_release_dispatcher.ReleaseDispatcherTests.test_unknown_job_id_refuses_but_verified_absent_key_can_be_inspected) ... ok
+2026-11-30T07:15:01.6325257Z test_unknown_runner_never_falls_back_to_current (test_release_dispatcher.ReleaseDispatcherTests.test_unknown_runner_never_falls_back_to_current) ... ok
+2026-11-30T07:15:01.6573287Z test_unmanifested_source_or_sourceless_code_is_refused (test_release_dispatcher.ReleaseDispatcherTests.test_unmanifested_source_or_sourceless_code_is_refused) ... ok
+2026-11-30T07:15:01.6783614Z test_unsafe_config_and_ledger_permissions_are_refused (test_release_dispatcher.ReleaseDispatcherTests.test_unsafe_config_and_ledger_permissions_are_refused) ... ok
+2026-11-30T07:15:01.7083919Z test_unselected_current_corruption_does_not_replace_a_known_old_runner (test_release_dispatcher.ReleaseDispatcherTests.test_unselected_current_corruption_does_not_replace_a_known_old_runner) ... ok
+2026-11-30T07:15:01.7817917Z test_exact_output_limit_is_accepted (test_remote_runner.RemoteRunnerOutputTest.test_exact_output_limit_is_accepted) ... ok
+2026-11-30T07:15:01.8207527Z test_fast_stderr_over_limit_cannot_report_success (test_remote_runner.RemoteRunnerOutputTest.test_fast_stderr_over_limit_cannot_report_success) ... ok
+2026-11-30T07:15:01.8750323Z test_fast_stdout_over_limit_cannot_report_success (test_remote_runner.RemoteRunnerOutputTest.test_fast_stdout_over_limit_cannot_report_success) ... ok
+2026-11-30T07:15:01.8869613Z test_legacy_bind_has_unchanged_profile_fields (test_resource_profiles.BoundResourceTests.test_legacy_bind_has_unchanged_profile_fields) ... ok
+2026-11-30T07:15:01.9007672Z test_real_bind_and_scoped_run_match_original_resource_contract (test_resource_profiles.BoundResourceTests.test_real_bind_and_scoped_run_match_original_resource_contract) ... ok
+2026-11-30T07:15:02.0278532Z test_real_child_complete_file_above_legacy_limit_uses_new_bound (test_resource_profiles.RemoteResourceTests.test_real_child_complete_file_above_legacy_limit_uses_new_bound) ... ok
+2026-11-30T07:15:02.0280697Z test_resource_rejection_occurs_before_remote_claim (test_resource_profiles.RemoteResourceTests.test_resource_rejection_occurs_before_remote_claim) ... ok
+2026-11-30T07:15:02.0405157Z test_full_private_code_bytes_are_bound_without_new_input_channel (test_resource_profiles.ResourceContractTests.test_full_private_code_bytes_are_bound_without_new_input_channel) ... ok
+2026-11-30T07:15:02.0418466Z test_missing_new_contract_is_not_legacy_normalization (test_resource_profiles.ResourceContractTests.test_missing_new_contract_is_not_legacy_normalization) ... ok
+2026-11-30T07:15:02.0486254Z test_new_profile_is_durable_before_single_allocation_and_same_key_conflicts (test_resource_profiles.ResourceContractTests.test_new_profile_is_durable_before_single_allocation_and_same_key_conflicts) ... ok
+2026-11-30T07:15:02.0551500Z test_old_record_without_selector_keeps_original_intent_and_limits (test_resource_profiles.ResourceContractTests.test_old_record_without_selector_keeps_original_intent_and_limits) ... ok
+2026-11-30T07:15:02.0627596Z test_unknown_selector_and_tampered_contract_refuse_before_effect (test_resource_profiles.ResourceContractTests.test_unknown_selector_and_tampered_contract_refuse_before_effect) ... ok
+2026-11-30T07:15:02.0680607Z test_all_execution_verbs_keep_bound_identity (test_scoped_profiles.ScopedProfileTests.test_all_execution_verbs_keep_bound_identity) ... ok
+2026-11-30T07:15:02.0707302Z test_cross_account_and_legacy_path_cannot_be_adopted (test_scoped_profiles.ScopedProfileTests.test_cross_account_and_legacy_path_cannot_be_adopted) ... ok
+2026-11-30T07:15:02.0794979Z test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not (test_scoped_profiles.ScopedProfileTests.test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not) ... ok
+2026-11-30T07:15:02.0808041Z test_flag_does_not_adopt_session_or_authorize (test_scoped_profiles.ScopedProfileTests.test_flag_does_not_adopt_session_or_authorize) ... ok
+2026-11-30T07:15:02.0896879Z test_identity_override_full_and_abbreviated_options_blocked (test_scoped_profiles.ScopedProfileTests.test_identity_override_full_and_abbreviated_options_blocked) ... ok
+2026-11-30T07:15:02.0946531Z test_legacy_calls_preserve_fixed_profile_and_scoped_calls_forward (test_scoped_profiles.ScopedProfileTests.test_legacy_calls_preserve_fixed_profile_and_scoped_calls_forward) ... ok
+2026-11-30T07:15:02.0963903Z test_missing_mismatched_and_duplicate_key_rejected (test_scoped_profiles.ScopedProfileTests.test_missing_mismatched_and_duplicate_key_rejected) ... ok
+2026-11-30T07:15:02.1010005Z test_profile_content_change_and_unbound_execution_rejected (test_scoped_profiles.ScopedProfileTests.test_profile_content_change_and_unbound_execution_rejected) ... ok
+2026-11-30T07:15:02.1026245Z test_profile_directory_symlink_rejected (test_scoped_profiles.ScopedProfileTests.test_profile_directory_symlink_rejected) ... ok
+2026-11-30T07:15:02.1047053Z test_profile_is_deterministic_private_and_account_scoped (test_scoped_profiles.ScopedProfileTests.test_profile_is_deterministic_private_and_account_scoped) ... ok
+2026-11-30T07:15:02.1062156Z test_readiness_rejects_foreign_history (test_scoped_profiles.ScopedProfileTests.test_readiness_rejects_foreign_history) ... ok
+2026-11-30T07:15:02.1109562Z test_readiness_reports_unknown_without_rewriting_or_cloud_mutation (test_scoped_profiles.ScopedProfileTests.test_readiness_reports_unknown_without_rewriting_or_cloud_mutation) ... ok
+2026-11-30T07:15:02.1156840Z test_released_runtime_keeps_original_profile_for_retained_artifacts (test_scoped_profiles.ScopedProfileTests.test_released_runtime_keeps_original_profile_for_retained_artifacts) ... ok
+2026-11-30T07:15:02.1455065Z test_bad_remote_readback_is_unknown_and_never_resubmitted (test_whole_inputs.WholeInputControls.test_bad_remote_readback_is_unknown_and_never_resubmitted) ... ok
+2026-11-30T07:15:02.1606031Z test_changed_source_payload_alias_and_local_snapshot_reject (test_whole_inputs.WholeInputControls.test_changed_source_payload_alias_and_local_snapshot_reject) ... ok
+2026-11-30T07:15:02.1810762Z test_complete_large_object_claim_once_and_unchanged_control_limit (test_whole_inputs.WholeInputControls.test_complete_large_object_claim_once_and_unchanged_control_limit) ... ok
+2026-11-30T07:15:02.1988346Z test_ledger_input_change_cannot_inherit_the_original_payload (test_whole_inputs.WholeInputControls.test_ledger_input_change_cannot_inherit_the_original_payload) ... ok
+2026-11-30T07:15:02.2079288Z test_legacy_schema_migrates_without_identity_change_and_cli_keeps_once (test_whole_inputs.WholeInputControls.test_legacy_schema_migrates_without_identity_change_and_cli_keeps_once) ... ok
+2026-11-30T07:15:02.2138857Z test_remote_changed_object_stops_before_any_child (test_whole_inputs.WholeInputControls.test_remote_changed_object_stops_before_any_child) ... ok
+2026-11-30T07:15:02.3214523Z test_remote_whole_copy_to_actual_child_and_original_duplicate_guard (test_whole_inputs.WholeInputControls.test_remote_whole_copy_to_actual_child_and_original_duplicate_guard) ... ok
+2026-11-30T07:15:02.3215067Z 
+2026-11-30T07:15:02.3215206Z ----------------------------------------------------------------------
+2026-11-30T07:15:02.3215612Z Ran 86 tests in 6.098s
+2026-11-30T07:15:02.3215893Z 
+2026-11-30T07:15:02.3215980Z OK
+2026-11-30T07:15:02.3400411Z ##[group]Run python3 -B -m unittest discover -s tests -v
+2026-11-30T07:15:02.3400759Z [36;1mpython3 -B -m unittest discover -s tests -v[0m
+2026-11-30T07:15:02.3437919Z shell: /usr/bin/bash -e {0}
+2026-11-30T07:15:02.3438130Z ##[endgroup]
+2026-11-30T07:15:02.4412193Z test_artifact_budget_requires_integer_bytes (test_jobs.JobsTest.test_artifact_budget_requires_integer_bytes) ... ok
+2026-11-30T07:15:02.4639829Z test_cancel_ack_does_not_claim_stopped (test_jobs.JobsTest.test_cancel_ack_does_not_claim_stopped) ... ok
+2026-11-30T07:15:02.4725346Z test_changed_account_cannot_observe_or_cancel_job (test_jobs.JobsTest.test_changed_account_cannot_observe_or_cancel_job) ... ok
+2026-11-30T07:15:02.4811800Z test_changed_source_refuses_same_identity (test_jobs.JobsTest.test_changed_source_refuses_same_identity) ... ok
+2026-11-30T07:15:02.4816805Z test_credentials_redacted_but_auth_state_remains (test_jobs.JobsTest.test_credentials_redacted_but_auth_state_remains) ... ok
+2026-11-30T07:15:02.4901038Z test_deleted_and_recreated_notebook_ref_is_not_same_identity (test_jobs.JobsTest.test_deleted_and_recreated_notebook_ref_is_not_same_identity) ... ok
+2026-11-30T07:15:02.5027120Z test_durable_submit_response_recovers_exact_version_even_after_latest_changes (test_jobs.JobsTest.test_durable_submit_response_recovers_exact_version_even_after_latest_changes) ... ok
+2026-11-30T07:15:02.5124316Z test_event_orphan_is_preserved_after_crash (test_jobs.JobsTest.test_event_orphan_is_preserved_after_crash) ... ok
+2026-11-30T07:15:02.5209820Z test_exact_code_prefixed_ack_is_bound_without_changing_raw_receipt (test_jobs.JobsTest.test_exact_code_prefixed_ack_is_bound_without_changing_raw_receipt) ... ok
+2026-11-30T07:15:02.5342350Z test_incomplete_manifest_rejected_before_any_payload_download (test_jobs.JobsTest.test_incomplete_manifest_rejected_before_any_payload_download) ... ok
+2026-11-30T07:15:02.5385972Z test_incomplete_profile_enumeration_is_rejected_and_never_replayed (test_jobs.JobsTest.test_incomplete_profile_enumeration_is_rejected_and_never_replayed) ... ok
+2026-11-30T07:15:02.5487744Z test_ledger_events_never_persist_storage_url_capability (test_jobs.JobsTest.test_ledger_events_never_persist_storage_url_capability) ... ok
+2026-11-30T07:15:02.6299207Z test_lock_excludes_another_process (test_jobs.JobsTest.test_lock_excludes_another_process) ... ok
+2026-11-30T07:15:02.6483606Z test_log_cursors_detect_replacement (test_jobs.JobsTest.test_log_cursors_detect_replacement) ... ok
+2026-11-30T07:15:02.6579625Z test_lost_ack_stays_unknown_without_original_version_evidence (test_jobs.JobsTest.test_lost_ack_stays_unknown_without_original_version_evidence) ... ok
+2026-11-30T07:15:02.6724163Z test_manifest_does_not_override_http_length_mismatch (test_jobs.JobsTest.test_manifest_does_not_override_http_length_mismatch) ... ok
+2026-11-30T07:15:02.6904715Z test_manifest_requires_http_length_for_manifest_and_every_payload (test_jobs.JobsTest.test_manifest_requires_http_length_for_manifest_and_every_payload) ... ok
+2026-11-30T07:15:02.7056893Z test_manifest_verification_preserves_provider_size_conflicts (test_jobs.JobsTest.test_manifest_verification_preserves_provider_size_conflicts) ... ok
+2026-11-30T07:15:02.7129868Z test_mismatched_source_cannot_adopt_remote_run (test_jobs.JobsTest.test_mismatched_source_cannot_adopt_remote_run) ... ok
+2026-11-30T07:15:02.7211970Z test_new_reference_403_does_not_need_object_get_permission (test_jobs.JobsTest.test_new_reference_403_does_not_need_object_get_permission) ... ok
+2026-11-30T07:15:02.7296285Z test_old_post_dispatch_rejected_record_cannot_prove_rollback (test_jobs.JobsTest.test_old_post_dispatch_rejected_record_cannot_prove_rollback) ... ok
+2026-11-30T07:15:02.7300827Z test_prefixed_ack_rejects_query_fragment_encoding_extra_path_or_other_owner (test_jobs.JobsTest.test_prefixed_ack_rejects_query_fragment_encoding_extra_path_or_other_owner) ... ok
+2026-11-30T07:15:02.7777063Z test_prefixed_durable_ack_recovers_v1_after_latest_v2_without_replay (test_jobs.JobsTest.test_prefixed_durable_ack_recovers_v1_after_latest_v2_without_replay) ... ok
+2026-11-30T07:15:02.7857808Z test_private_notebook_identity_must_be_confirmed (test_jobs.JobsTest.test_private_notebook_identity_must_be_confirmed) ... ok
+2026-11-30T07:15:02.7902429Z test_profile_pagination_collision_on_later_page_prevents_write (test_jobs.JobsTest.test_profile_pagination_collision_on_later_page_prevents_write) ... ok
+2026-11-30T07:15:02.7994082Z test_profile_pagination_complete_before_save_and_nonce_persisted (test_jobs.JobsTest.test_profile_pagination_complete_before_save_and_nonce_persisted) ... ok
+2026-11-30T07:15:02.8034629Z test_profile_pagination_must_finish_and_cannot_loop (test_jobs.JobsTest.test_profile_pagination_must_finish_and_cannot_loop) ... ok
+2026-11-30T07:15:02.8218495Z test_publish_crash_recovery_uses_local_receipt_without_download (test_jobs.JobsTest.test_publish_crash_recovery_uses_local_receipt_without_download) ... ok
+2026-11-30T07:15:02.8427227Z test_recovered_artifacts_enforce_tighter_budget_before_hashing (test_jobs.JobsTest.test_recovered_artifacts_enforce_tighter_budget_before_hashing) ... ok
+2026-11-30T07:15:02.8944822Z test_recovered_publication_rejects_receipt_from_other_request (test_jobs.JobsTest.test_recovered_publication_rejects_receipt_from_other_request) ... ok
+2026-11-30T07:15:02.9080604Z test_remote_hash_mismatch_never_publishes (test_jobs.JobsTest.test_remote_hash_mismatch_never_publishes) ... ok
+2026-11-30T07:15:02.9163397Z test_repeated_submit_never_replays_remote_effect (test_jobs.JobsTest.test_repeated_submit_never_replays_remote_effect) ... ok
+2026-11-30T07:15:02.9334893Z test_retained_payload_growth_is_bounded_before_reading (test_jobs.JobsTest.test_retained_payload_growth_is_bounded_before_reading) ... ok
+2026-11-30T07:15:02.9508243Z test_reuse_performs_newly_requested_remote_manifest_check (test_jobs.JobsTest.test_reuse_performs_newly_requested_remote_manifest_check) ... ok
+2026-11-30T07:15:02.9662747Z test_reused_artifacts_enforce_tighter_budget_before_hashing (test_jobs.JobsTest.test_reused_artifacts_enforce_tighter_budget_before_hashing) ... ok
+2026-11-30T07:15:02.9751934Z test_same_source_later_version_cannot_be_claimed_as_original (test_jobs.JobsTest.test_same_source_later_version_cannot_be_claimed_as_original) ... ok
+2026-11-30T07:15:02.9824024Z test_sent_http_403_is_unknown_even_if_transport_legacy_flag_was_false (test_jobs.JobsTest.test_sent_http_403_is_unknown_even_if_transport_legacy_flag_was_false) ... ok
+2026-11-30T07:15:02.9920084Z test_status_pins_original_version_after_remote_latest_changes (test_jobs.JobsTest.test_status_pins_original_version_after_remote_latest_changes) ... ok
+2026-11-30T07:15:03.0034586Z test_traversal_rejected_before_downloading (test_jobs.JobsTest.test_traversal_rejected_before_downloading) ... ok
+2026-11-30T07:15:03.0123096Z test_unknown_not_found_remains_unknown (test_jobs.JobsTest.test_unknown_not_found_remains_unknown) ... ok
+2026-11-30T07:15:03.0258015Z test_untrusted_download_receipt_is_independently_hashed (test_jobs.JobsTest.test_untrusted_download_receipt_is_independently_hashed) ... ok
+2026-11-30T07:15:03.0415496Z test_verified_manifest_and_existing_download_reuse (test_jobs.JobsTest.test_verified_manifest_and_existing_download_reuse) ... ok
+2026-11-30T07:15:03.0519039Z test_version_is_never_used_as_session_id (test_jobs.JobsTest.test_version_is_never_used_as_session_id) ... ok
+2026-11-30T07:15:03.0659610Z test_wrong_provider_size_without_manifest_still_fails (test_jobs.JobsTest.test_wrong_provider_size_without_manifest_still_fails) ... ok
+2026-11-30T07:15:03.0660958Z test_authentication_failure_is_not_inventory_success (test_readiness.ReadinessTest.test_authentication_failure_is_not_inventory_success) ... ok
+2026-11-30T07:15:03.0684845Z test_blocked_readiness_cli_returns_nonzero_without_new_ledger (test_readiness.ReadinessTest.test_blocked_readiness_cli_returns_nonzero_without_new_ledger) ... ok
+2026-11-30T07:15:03.0686632Z test_complete_paginated_inventory_required_for_readiness (test_readiness.ReadinessTest.test_complete_paginated_inventory_required_for_readiness) ... ok
+2026-11-30T07:15:03.0688956Z test_foreign_owner_and_unstable_pages_remain_blocked (test_readiness.ReadinessTest.test_foreign_owner_and_unstable_pages_remain_blocked) ... ok
+2026-11-30T07:15:03.0690572Z test_private_placeholder_remains_blocked_with_diagnostic_receipt (test_readiness.ReadinessTest.test_private_placeholder_remains_blocked_with_diagnostic_receipt) ... ok
+2026-11-30T07:15:03.0709761Z test_readiness_does_not_create_a_request_or_cloud_object (test_readiness.ReadinessTest.test_readiness_does_not_create_a_request_or_cloud_object) ... ok
+2026-11-30T07:15:03.0757091Z test_submit_still_blocks_placeholder_and_never_dispatches (test_readiness.ReadinessTest.test_submit_still_blocks_placeholder_and_never_dispatches) ... ok
+2026-11-30T07:15:03.0758381Z test_call_cannot_inject_global_config_or_credentials (test_tool_contract.ToolContractTest.test_call_cannot_inject_global_config_or_credentials) ... ok
+2026-11-30T07:15:03.1793772Z test_stdin_call_preserves_host_expected_username (test_tool_contract.ToolContractTest.test_stdin_call_preserves_host_expected_username) ... ok
+2026-11-30T07:15:03.2601839Z test_stdin_capabilities_has_one_json_stdout_record (test_tool_contract.ToolContractTest.test_stdin_capabilities_has_one_json_stdout_record) ... ok
+2026-11-30T07:15:03.2603043Z test_submit_types_and_unknown_tool_are_rejected (test_tool_contract.ToolContractTest.test_submit_types_and_unknown_tool_are_rejected) ... ok
+2026-11-30T07:15:03.2604130Z test_api_redirect_has_no_follow_request (test_transport.TransportTest.test_api_redirect_has_no_follow_request) ... ok
+2026-11-30T07:15:03.2748589Z test_denied_permission_is_distinct_from_missing_required_permission (test_transport.TransportTest.test_denied_permission_is_distinct_from_missing_required_permission) ... ok
+2026-11-30T07:15:03.2762132Z test_download_keeps_raw_path_capability_only_for_internal_request (test_transport.TransportTest.test_download_keeps_raw_path_capability_only_for_internal_request) ... ok
+2026-11-30T07:15:03.2896066Z test_download_never_sends_credentials (test_transport.TransportTest.test_download_never_sends_credentials) ... ok
+2026-11-30T07:15:03.2905530Z test_download_receipt_records_verified_http_size (test_transport.TransportTest.test_download_receipt_records_verified_http_size) ... ok
+2026-11-30T07:15:03.2906649Z test_error_read_is_bounded_to_64_kib (test_transport.TransportTest.test_error_read_is_bounded_to_64_kib) ... ok
+2026-11-30T07:15:03.3034124Z test_expected_account_checked_before_any_business_rpc (test_transport.TransportTest.test_expected_account_checked_before_any_business_rpc) ... ok
+2026-11-30T07:15:03.3164339Z test_expected_account_guard_applies_to_cached_identity (test_transport.TransportTest.test_expected_account_guard_applies_to_cached_identity) ... ok
+2026-11-30T07:15:03.3295043Z test_expected_account_guard_does_not_break_matching_account (test_transport.TransportTest.test_expected_account_guard_does_not_break_matching_account) ... ok
+2026-11-30T07:15:03.3451839Z test_html_error_does_not_leak_upstream_body (test_transport.TransportTest.test_html_error_does_not_leak_upstream_body) ... ok
+2026-11-30T07:15:03.3452858Z test_jwe_in_storage_url_path_is_entirely_redacted (test_transport.TransportTest.test_jwe_in_storage_url_path_is_entirely_redacted) ... ok
+2026-11-30T07:15:03.3578859Z test_legacy_wrong_expected_account_stops_before_quota_probe (test_transport.TransportTest.test_legacy_wrong_expected_account_stops_before_quota_probe) ... ok
+2026-11-30T07:15:03.3591804Z test_partial_content_length_is_not_success (test_transport.TransportTest.test_partial_content_length_is_not_success) ... ok
+2026-11-30T07:15:03.3722261Z test_permission_diagnostic_excludes_secrets_echoed_in_body_headers_and_url (test_transport.TransportTest.test_permission_diagnostic_excludes_secrets_echoed_in_body_headers_and_url) ... ok
+2026-11-30T07:15:03.3851367Z test_read_only_403_does_not_claim_a_mutating_request_was_sent (test_transport.TransportTest.test_read_only_403_does_not_claim_a_mutating_request_was_sent) ... ok
+2026-11-30T07:15:03.4006239Z test_redirect_cannot_escape_storage_allowlist (test_transport.TransportTest.test_redirect_cannot_escape_storage_allowlist) ... ok
+2026-11-30T07:15:03.4010559Z test_required_http_content_length_must_be_present (test_transport.TransportTest.test_required_http_content_length_must_be_present) ... ok
+2026-11-30T07:15:03.4141101Z test_secret_disguised_as_permission_is_rejected (test_transport.TransportTest.test_secret_disguised_as_permission_is_rejected) ... ok
+2026-11-30T07:15:03.4271576Z test_secret_suffix_and_non_whitelisted_status_are_not_extracted (test_transport.TransportTest.test_secret_suffix_and_non_whitelisted_status_are_not_extracted) ... ok
+2026-11-30T07:15:03.4273091Z test_storage_paths_and_queries_are_redacted_without_relying_on_token_shape (test_transport.TransportTest.test_storage_paths_and_queries_are_redacted_without_relying_on_token_shape) ... ok
+2026-11-30T07:15:03.4274584Z test_url_rejects_cleartext_userinfo_and_hostname_suffix_spoofing (test_transport.TransportTest.test_url_rejects_cleartext_userinfo_and_hostname_suffix_spoofing) ... ok
+2026-11-30T07:15:03.4275337Z 
+2026-11-30T07:15:03.4275509Z ----------------------------------------------------------------------
+2026-11-30T07:15:03.4276084Z Ran 76 tests in 0.987s
+2026-11-30T07:15:03.4276229Z 
+2026-11-30T07:15:03.4276313Z OK
+2026-11-30T07:15:03.4567899Z Post job cleanup.
+2026-11-30T07:15:03.5258546Z [command]/usr/bin/git version
+2026-11-30T07:15:03.5324258Z git version 2.56.1
+2026-11-30T07:15:03.5354783Z Temporarily overriding HOME='/home/runner/work/_temp/e78cb05e-dc30-4a46-a846-28a1c2e496cb' before making global git config changes
+2026-11-30T07:15:03.5355948Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T07:15:03.5357473Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T07:15:03.5386913Z Removing SSH command configuration
+2026-11-30T07:15:03.5392055Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T07:15:03.5423220Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T07:15:03.5687948Z Removing HTTP extra header
+2026-11-30T07:15:03.5688651Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T07:15:03.5740669Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T07:15:03.5954761Z Removing includeIf entries pointing to credentials config files
+2026-11-30T07:15:03.5961389Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T07:15:03.6000315Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T07:15:03.6409320Z Cleaning up orphan processes

@@ -58,7 +58,7 @@ class ReleaseDispatcherTests(unittest.TestCase):
         for label in ("v4", "v5"):
             release = self.root / label
             release.mkdir(mode=0o700)
-            for name in dispatch.REQUIRED_MODULES:
+            for name in dispatch.REQUIRED_MODULES | {"resource_profiles.py"}:
                 shutil.copyfile(source / name, release / name)
             if label == "v4":
                 runner = release / "remote_runner.py"
@@ -80,6 +80,12 @@ class ReleaseDispatcherTests(unittest.TestCase):
                 "python_sha256": sha(python), "runner_sha256": sha(release / "remote_runner.py"),
                 "files": {p.relative_to(release).as_posix(): sha(p) for p in release.rglob("*.py")}}
         self.write_map()
+
+    def test_new_resource_dependency_is_in_complete_release_hash_scope(self):
+        self.mapping["releases"]["v5"]["files"]["resource_profiles.py"] = "0" * 64
+        self.write_map()
+        with self.assertRaises(dispatch.DispatchError):
+            self.plan(self.args_submit("new-resource-key"))
 
     def tearDown(self):
         try:
