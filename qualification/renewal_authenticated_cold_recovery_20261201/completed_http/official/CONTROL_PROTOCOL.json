@@ -1,0 +1,385 @@
+{
+  "calls": {
+    "DP_calls": 0,
+    "credential_entropy_calls": 2,
+    "foreign_denials": 1,
+    "maximum_server_launches": 3,
+    "original_H_or_encoder_calls": 0,
+    "original_checkpoints": 0,
+    "original_graphs": 0,
+    "public_tiny_readouts_on_complete": 5,
+    "readout_count_basis": "Pinned successful API paths: three in roundtrip, one per successful recover; incomplete calls retain UNKNOWN readout work, not zero.",
+    "recover_attempts_including_foreign": 3,
+    "roundtrip_attempts": 1,
+    "scientific_entropy_calls": 0,
+    "solver_calls": 0,
+    "successful_recoveries": 2,
+    "successful_tool_returns": 5,
+    "tool_submissions": 6,
+    "training_calls": 0
+  },
+  "date_utc": "2026-12-01",
+  "execution_environment": {
+    "actual_absolute_request": "Resolved create-only request is completely pinned and retained before the first fork.",
+    "execution_id": "wsp-20261201-public-f32-completed-cold-actions-4cbd-v1",
+    "external_subdirectory": "external_completed_http_once_v1",
+    "kind": "new_official_actions_completed_control_only",
+    "output_subdirectory": "actual_completed_http_once_v1",
+    "path_template": "RUNNER_TEMP/hepta-public-cold-actions-{official_run_id}-attempt1",
+    "primary_plan": "Original primary draft remains unexecuted after executor loss.",
+    "primary_plan_executions": 0,
+    "python": "CPython 3.12; exact ELF/version observed before launch",
+    "qualifier_scope": "This new environment is admitted only for the tiny public F32 lifecycle fixture; no original NumPy, graph, five-parent or live qualification.",
+    "rerun_policy": "Official run number 1 and run_attempt 1 only; never retry a failed/unknown control.",
+    "runner_label": "ubuntu-24.04",
+    "runtime_artifact_id": 15446321582,
+    "runtime_basename": "hepta-runtime",
+    "runtime_rebuilt": false,
+    "source_subdirectory": "source"
+  },
+  "execution_record": null,
+  "experiment": "One new public F32 completed transaction and authenticated cold-process reconciliation",
+  "failure_rule": "Any failure/UNKNOWN stops this control; no successor unless prior writer is proved reaped; no second roundtrip, no new journal, no automatic retry. Retain exact prefix and costs; unknown cleanup prohibits traversal/packaging.",
+  "fixture": {
+    "candidate": {
+      "bytes": 240,
+      "sha256": "bb58d825cac28a240c8cab14247a2140a5e6c649eeafafb4b14b2a2f6a70b549"
+    },
+    "fixed_guard": {
+      "bias": [
+        0.5,
+        -0.5
+      ],
+      "constraints": [],
+      "edits": [
+        {
+          "expected_hex": "0000803f",
+          "index": 0,
+          "replacement_hex": "00000040"
+        }
+      ],
+      "inputs": [
+        [
+          1,
+          2
+        ]
+      ],
+      "maximum_update_l2_norm": 1,
+      "minimum_gain": 0,
+      "objective": {
+        "kind": "squared_error",
+        "targets": [
+          [
+            2.5,
+            1.5
+          ]
+        ]
+      }
+    },
+    "layout": [
+      {
+        "dtype": "F32",
+        "name": "readout.weight",
+        "shape": [
+          2,
+          2
+        ],
+        "values": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "dtype": "F32",
+        "name": "readout.bias",
+        "shape": [
+          2
+        ],
+        "values": [
+          0.5,
+          -0.5
+        ]
+      },
+      {
+        "dtype": "F64",
+        "name": "physics",
+        "shape": [
+          1
+        ],
+        "values": [
+          0.25
+        ]
+      }
+    ],
+    "origin": "Existing public Rust fixture layout/values; this control has a new exact serialization, path, authority, journal and request.",
+    "original": {
+      "bytes": 240,
+      "sha256": "7cc61b2316aafb92104f7791324ed0b59ab3c1c58501b5d5d8da6ffa610ede1c"
+    },
+    "readout": {
+      "bias_payload_sha256": "deea3b24add66f9c401d38a758eb5cb664db0596a3113b5ceaf8c5e774faa321",
+      "bias_tensor": "readout.bias",
+      "columns": 2,
+      "outputs": 2,
+      "weight_payload_sha256": "a666c95f0822c64e01580063e9bb27c629d4d0534e3163a9611738599f97df2a",
+      "weight_tensor": "readout.weight"
+    }
+  },
+  "foreign_rejection": {
+    "any_error_is_not_sufficient": true,
+    "exact_phrase": "model session does not match its owner, current policy, schema or identity",
+    "mcp_is_error_required": true,
+    "phrase_occurrences": 1,
+    "same_request_policy_retained_bytes_and_later_A_success_required": true,
+    "source_function": "src/mcp/rea_model_session.rs::validate_manifest"
+  },
+  "identity": {
+    "caller_owner_json_allowed": false,
+    "controller_generation": "v4",
+    "effect_fence_required": true,
+    "generation_epoch": 1,
+    "generation_handoff_tested": false,
+    "header": "X-Hepta-Runtime-Token",
+    "old_stdio_attempt_migrated": false,
+    "retained_session_required": true,
+    "same_config_and_state_required": true,
+    "scope": "Verified private operator credential; not ChatGPT/human/account attestation",
+    "source_deletion": "Only this newly generated public fixture in the owned workspace",
+    "transport": "Actual release HTTP loopback MCP"
+  },
+  "independent_readback": null,
+  "planned_sequence": [
+    "A_initial initialize/open/prepare/unique roundtrip",
+    "complete candidate/inverse bytes verified",
+    "SIGTERM A after returned complete transaction, wait4 and ECHILD",
+    "delete only newly created workspace fixture",
+    "B_foreign initialize/recover must refuse, wait4 and ECHILD; retained contents and modes unchanged",
+    "A_cold new process with original token, original recover twice",
+    "whole inverse, authority and artifact identity plus unchanged retained inventory",
+    "stop/reap every writer, package original prefix excluding actual credential values"
+  ],
+  "prior_registered_actual": {
+    "commit": "9ec7bded050e9b75892e2a1ab5caa9e110ec2564",
+    "directory": "qualification/renewal_registered_v2_actual_20261201/evidence/actual_20261201",
+    "gates_passed": 31,
+    "scope": "Original checkpoint, same-live-stdio-owner recovery; new foreign stdio denied; not this cold HTTP experiment"
+  },
+  "resources": {
+    "archive_bytes": 33554432,
+    "archive_files": 512,
+    "evidence_file_bytes": 4194304,
+    "file_rlimit_bytes": 33554432,
+    "minimum_output_filesystem_available_bytes": 134217728,
+    "owner": "Unchanged qualified P_ALL supervisor, one worker group",
+    "owner_self_cpu_soft_hard": [
+      15,
+      485
+    ],
+    "per_process_address_space_bytes": 2147483648,
+    "retained_inventory_bytes": 8388608,
+    "retained_inventory_files": 256,
+    "scope": "Per-process hard limits are distinct from measured whole-completion gates. Shared counters are inclusive. No claim that RLIMIT_CPU alone enforces aggregate CPU; the whole owner must satisfy its actual final gate.",
+    "server_process_cpu_soft_hard": [
+      10,
+      12
+    ],
+    "supervisor_cleanup_wall_seconds": 15,
+    "supervisor_inherited_process_cpu_soft_hard": [
+      480,
+      485
+    ],
+    "supervisor_run_wall_seconds": 180,
+    "whole_owner_completion_cpu_max_seconds": 90,
+    "whole_owner_completion_wall_max_seconds": 210,
+    "worker_observed_cpu_budget": 45,
+    "worker_process_cpu_soft_hard": [
+      45,
+      50
+    ],
+    "worker_wall_budget_seconds": 150
+  },
+  "runtime": {
+    "bytes": 29189264,
+    "sha256": "4d51ff7a1361b8dac765ff83e9488e36871aa0a8d3bdff716102b8ded086dfb8"
+  },
+  "runtime_build": {
+    "already_completed": true,
+    "job_id": "142346427596",
+    "new_builds_authorized": 0,
+    "run_id": "46560497433"
+  },
+  "runtime_source_archive": {
+    "bytes": 78041454,
+    "sha256": "0894b8506cb2a667e1b354d912217eec8ef297be4e48b8944eb21161c7db9c00"
+  },
+  "runtime_source_commit": "72782bc224f14bf827adf6d6b06ae28bfe91282b",
+  "schema": "hepta-public-completed-http-cold-protocol-v1",
+  "scope_flags": {
+    "abrupt_crash_qualified": false,
+    "completed_public_f32_cold_reconcile_qualified": false,
+    "fixed_b_cold_recovery_qualified": false,
+    "interrupted_publication_undo_qualified": false,
+    "live_rollback_qualified": false,
+    "new_model_quality": false,
+    "old_31_gate_result_modified": false,
+    "production_adoption": false
+  },
+  "source_files": {
+    "cold_artifacts.py": {
+      "bytes": 5068,
+      "sha256": "b64465fd862521684c3bde4fe9de76c86deadb4aa652c4bbf47b55161fc30c8f"
+    },
+    "control_owner.py": {
+      "bytes": 6404,
+      "sha256": "a1674ee800efb94e2fcff3cab0ca213624d9c16a4a9d59e683e03698c381d72c"
+    },
+    "control_support.py": {
+      "bytes": 16119,
+      "sha256": "bdb6b9015ca05230fb8693caf26a79fd67ff48bc81f3a7bfe9372d0cc2483397"
+    },
+    "external_wait.py": {
+      "bytes": 3785,
+      "sha256": "0d64fc860cf6c970cf8cd2f1e24e9fd331f8782be89a03214129f6500d884a98"
+    },
+    "run_control.py": {
+      "bytes": 12686,
+      "sha256": "3924ff56f47788fbd4f597eee20e9551b3be09255a89a38ce6ba28d31aae447e"
+    },
+    "vendor/owned_process.py": {
+      "bytes": 12828,
+      "sha256": "1d7f22368b547c8bdf573502e53c019b8f64453de64394904d87de87dbfd9e1a"
+    }
+  },
+  "source_review_map": {
+    "src/main.rs": {
+      "bytes": 13835,
+      "reviewed_functions": [
+        "load_http_auth",
+        "require_http_auth",
+        "run_http_server"
+      ],
+      "sha256": "6aede5440ed57dea04bfb806072e8a998b3a8b593285b65ab62c78d8d2d46b77"
+    },
+    "src/mcp/rea_model_session.rs": {
+      "bytes": 27608,
+      "reviewed_functions": [
+        "Scope::current",
+        "load",
+        "validate_manifest"
+      ],
+      "sha256": "aaede50d3bbe61a06f3e2843e2f92604e98cde00a1b2b0d66b712d8e198ced9c"
+    },
+    "src/mcp/rea_model_session_weight.rs": {
+      "bytes": 17517,
+      "reviewed_functions": [
+        "admit",
+        "run_for_owner",
+        "SessionWeightOperation"
+      ],
+      "sha256": "7cc191e3afd3c1d2cead57075a7e1d3b604b58e9467381cdfe06c2619630f498"
+    },
+    "src/mcp/rea_model_session_weight_tests.rs": {
+      "bytes": 39379,
+      "reviewed_functions": [
+        "fixture",
+        "session_roundtrip_and_source_missing_original_intent_recovery"
+      ],
+      "sha256": "fcc7030e29c801824776ad7290d998aceace01a3e761cd2e5dd7c97244eb75f4"
+    },
+    "src/mcp/rea_model_session_weight_transaction.rs": {
+      "bytes": 11179,
+      "reviewed_functions": [
+        "prepare",
+        "execute",
+        "roundtrip"
+      ],
+      "sha256": "2ac005f6d6a8c9d0b21d7773f8954ff978ed76a47ed3763d46b11061f83e255f"
+    },
+    "src/mcp/runtime/caller_scope.rs": {
+      "bytes": 8967,
+      "reviewed_functions": [
+        "AuthenticatedOperatorScope::from_verified_token",
+        "SessionOwnerBinding::resolve"
+      ],
+      "sha256": "1db8a3f4235339d8a7aef6e247ddc8f42f4791a26efe4dd298490421b8ca1d9a"
+    },
+    "src/mcp/runtime/effect_owner_fence.rs": {
+      "bytes": 24059,
+      "reviewed_functions": [
+        "acquire_from_root",
+        "admit_new_effect"
+      ],
+      "sha256": "30115bd9eb36f8b42fdf6015471327f9b0d1903913df2f71e7b1b65e499fb52e"
+    },
+    "src/mcp/weight_artifact.rs": {
+      "bytes": 24201,
+      "reviewed_functions": [
+        "lock_store",
+        "restore_with_state"
+      ],
+      "sha256": "93fe5f0e48b5879b2b660b27cc9cf7fcfb17133859ab65481078539c5fcfa409"
+    },
+    "src/mcp/weight_artifact_f32_recovery_linux.rs": {
+      "bytes": 12353,
+      "reviewed_functions": [
+        "prepare",
+        "run_scoped"
+      ],
+      "sha256": "6bec497d185350e44bebf067477cb9e1de4bc39691f014a0efb8b2d8366b6fdc"
+    },
+    "src/mcp/weight_guard_journal.rs": {
+      "bytes": 35994,
+      "reviewed_functions": [
+        "evaluate_session_with_roots",
+        "cfg(test) failpoint"
+      ],
+      "sha256": "16bdbf3a0d800d8352cb1fdfb357506d6826f0db1ee2c3f30b3a138d4f0b6236"
+    },
+    "tests/rea_model_session_http.py": {
+      "bytes": 9988,
+      "reviewed_functions": [
+        "Client",
+        "public HTTP session-only cold metadata test"
+      ],
+      "sha256": "b6fb30835c26739b0982acd607763242d1db407d91083d53162dca0f1aee3818"
+    }
+  },
+  "status": "DRAFT_NO_EXECUTION",
+  "storage": {
+    "actual_output_basename": "actual_completed_http_once_v1",
+    "create_only": true,
+    "credentials_in_archive": false,
+    "external_output_basename": "external_completed_http_once_v1",
+    "old_data_removed": false,
+    "original_GitHub_API_bytes_uploaded": false,
+    "original_evidence_unchanged": true,
+    "private_raw_archive": false,
+    "public_artifact_scope": "Only this freshly generated public fixture, synthetic one-time test identity/authority and new loopback request bytes. No original models, user host/config/session/operator credentials or old artifact payloads.",
+    "raw_http_body_rewritten": false,
+    "real_credentials_used": false,
+    "root_selection": "The fixed Actions path template on its actual runner-temp filesystem; source/runtime/new control/external output are siblings. This is a new execution identity.",
+    "source_request_paths_frozen_before_launch": true,
+    "unknown_writers_allow_traversal": false
+  },
+  "success_gates": [
+    "Formal external owner exit0 and reaped",
+    "Qualified P_ALL owner cleanup true/ECHILD/group terminated",
+    "Worker COMPLETE and all_three_servers_reaped",
+    "Exact original/candidate/inverse full-byte pins",
+    "Original completed journal before SIGTERM",
+    "New valid foreign credential refused; retained inventory unchanged",
+    "New process with original verified credential; same session authority",
+    "Two explicit same-journal recoveries; same inverse artifact and no candidate republish",
+    "Source path stays absent; retained session/journal/artifact bytes unchanged",
+    "Original raw request/HTTP/owner receipts kept; no token in archive",
+    "All ZIP CRC/size/SHA and original disk bytes pass; later independent readback retained"
+  ],
+  "threat_model": [
+    "Cooperative authenticated runtime and controller in a trusted local process environment",
+    "Fresh private loopback credentials and new administrator-owned configuration/state",
+    "No hostile same-UID or kernel/filesystem adversary claim",
+    "Successful storage operations must retain bytes; no power-loss or storage-loss simulation"
+  ]
+}
