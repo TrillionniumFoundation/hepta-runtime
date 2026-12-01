@@ -1,0 +1,272 @@
+{
+  "DP_calls": 0,
+  "all_waited_child_cpu_seconds_prefix": 25.614072,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "direct_child_reaped": true,
+      "name": "checkout",
+      "pid": 2207,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "sha256": "a40bf1ae958c361a555d0a1e0daff727af3508e5bff2a3a485c90519a0454be1"
+      },
+      "timeout_seconds": 15,
+      "waited_cpu_seconds_prefix": 0.001395,
+      "wall_seconds": 0.038911025999997406
+    },
+    {
+      "argv": [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal",
+        "--component",
+        "rustfmt"
+      ],
+      "direct_child_reaped": true,
+      "name": "toolchain",
+      "pid": 2208,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 173,
+        "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"
+      },
+      "stdout": {
+        "bytes": 84,
+        "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"
+      },
+      "timeout_seconds": 240,
+      "waited_cpu_seconds_prefix": 6.509545,
+      "wall_seconds": 7.081276739
+    },
+    {
+      "argv": [
+        "rustc",
+        "+1.95.0",
+        "--version",
+        "--verbose"
+      ],
+      "direct_child_reaped": true,
+      "name": "rustc",
+      "pid": 2254,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 196,
+        "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+      },
+      "timeout_seconds": 15,
+      "waited_cpu_seconds_prefix": 0.010648000000000324,
+      "wall_seconds": 0.017060703999998594
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "--version"
+      ],
+      "direct_child_reaped": true,
+      "name": "cargo",
+      "pid": 2260,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 36,
+        "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"
+      },
+      "timeout_seconds": 15,
+      "waited_cpu_seconds_prefix": 0.00784899999999955,
+      "wall_seconds": 0.00887478199999947
+    },
+    {
+      "argv": [
+        "rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config",
+        "skip_children=true",
+        "qualification/renewal_combined_v2_graph_20261201/src/main.rs",
+        "--check"
+      ],
+      "direct_child_reaped": true,
+      "name": "format",
+      "pid": 2265,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 60,
+      "waited_cpu_seconds_prefix": 0.012230000000000407,
+      "wall_seconds": 0.018971495999998922
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff"
+      ],
+      "direct_child_reaped": true,
+      "name": "diff",
+      "pid": 2270,
+      "process_group_observed_absent": true,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 15,
+      "waited_cpu_seconds_prefix": 0.32051999999999936,
+      "wall_seconds": 0.3170749499999985
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "qualification/renewal_combined_v2_graph_20261201/Cargo.toml"
+      ],
+      "direct_child_reaped": true,
+      "name": "build",
+      "pid": 2283,
+      "process_group_observed_absent": true,
+      "returncode": 101,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 4565,
+        "sha256": "1944a61224da47504659bd36c95047a76a12fb23bcd7bc4a324da8c68072a5ee"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 900,
+      "waited_cpu_seconds_prefix": 18.751885,
+      "wall_seconds": 18.862435794000003
+    }
+  ],
+  "commands_cleanup_observed": true,
+  "complete": false,
+  "cost_scope": "After runner imports through artifact copying. Nested command/control CPU is included, not additive. Final receipt, print and uploader tail excluded.",
+  "driver_cpu_seconds": 0.040378651,
+  "error": {
+    "message": "required command failed: build",
+    "type": "RuntimeError"
+  },
+  "file_inventory": {
+    "build.stderr": {
+      "bytes": 4565,
+      "sha256": "1944a61224da47504659bd36c95047a76a12fb23bcd7bc4a324da8c68072a5ee"
+    },
+    "build.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 36,
+      "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"
+    },
+    "checkout.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "checkout.stdout": {
+      "bytes": 41,
+      "sha256": "a40bf1ae958c361a555d0a1e0daff727af3508e5bff2a3a485c90519a0454be1"
+    },
+    "diff.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "diff.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "failure.traceback": {
+      "bytes": 495,
+      "sha256": "b7e83741d82ffe7994562a3752bfdbfa206a8c991f6237bdd74b08f4890dcf2d"
+    },
+    "format.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 196,
+      "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+    },
+    "toolchain.stderr": {
+      "bytes": 173,
+      "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"
+    },
+    "toolchain.stdout": {
+      "bytes": 84,
+      "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"
+    }
+  },
+  "formatted_changed_files": [],
+  "hidden_or_head_calls": 0,
+  "mode": "build",
+  "old_controls_replayed": false,
+  "original_graph_calls": 0,
+  "original_inputs_opened": 0,
+  "production_adoption": false,
+  "public_owner_controls_completed": 0,
+  "public_owner_controls_requested": 0,
+  "schema": "hepta.combined-v2.official-qualification.v1",
+  "source_commit": "f2a122c333b49071b50effd95f98c30491a007c7",
+  "source_files_verified": 31,
+  "wall_seconds_before_final": 26.352676521
+}

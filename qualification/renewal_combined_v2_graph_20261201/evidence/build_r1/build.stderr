@@ -1,0 +1,101 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded hybrid-array v0.4.15
+  Downloaded cpufeatures v0.3.1
+  Downloaded autocfg v1.5.1
+  Downloaded cfg-if v1.0.5
+  Downloaded digest v0.11.3
+  Downloaded block-buffer v0.12.1
+  Downloaded anyhow v1.0.104
+  Downloaded const-oid v0.10.3
+  Downloaded serde_derive v1.0.229
+  Downloaded itoa v1.0.19
+  Downloaded num-traits v0.2.19
+  Downloaded serde_json v1.0.151
+  Downloaded num-bigint v0.5.1
+  Downloaded zmij v1.0.23
+  Downloaded unicode-ident v1.0.27
+  Downloaded typenum v1.20.1
+  Downloaded serde_core v1.0.229
+  Downloaded sha2 v0.11.0
+  Downloaded quote v1.0.47
+  Downloaded syn v3.0.10
+  Downloaded memchr v2.8.3
+  Downloaded num-integer v0.1.47
+  Downloaded crypto-common v0.2.2
+  Downloaded proc-macro2 v1.0.107
+  Downloaded serde v1.0.229
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling quote v1.0.47
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling syn v3.0.10
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling anyhow v1.0.104
+   Compiling serde v1.0.229
+   Compiling const-oid v0.10.3
+   Compiling serde_json v1.0.151
+   Compiling digest v0.11.3
+   Compiling serde_derive v1.0.229
+   Compiling num-integer v0.1.47
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling hepta-renewal-numpy-exp-compat v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_exp_compat_20261130)
+   Compiling cpufeatures v0.3.1
+   Compiling memchr v2.8.3
+   Compiling sha2 v0.11.0
+   Compiling hepta-renewal-exp235-terminal v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exp235_terminal_20261130)
+   Compiling num-bigint v0.5.1
+   Compiling hepta-numpy-tanh-compat v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_numpy_tanh_compat_20261129)
+   Compiling hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+   Compiling hepta-renewal-combined-v2-graph-probe v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_combined_v2_graph_20261201)
+error[E0277]: the trait bound `Array<u8, UInt<UInt<UInt<UInt<..., ...>, ...>, ...>, ...>>: LowerHex` is not satisfied
+  --> src/main.rs:48:18
+   |
+48 |     format!("{:x}", Sha256::digest(bytes))
+   |              ----   ^^^^^^^^^^^^^^^^^^^^^ the trait `LowerHex` is not implemented for `Array<u8, UInt<UInt<UInt<UInt<UInt<..., ...>, ...>, ...>, ...>, ...>>`
+   |              |
+   |              required by this formatting parameter
+   |
+   = help: the following other types implement trait `LowerHex`:
+             &T
+             &mut T
+             Saturating<T>
+             Wrapping<T>
+             i128
+             i16
+             i32
+             i64
+           and 11 others
+   = note: the full name for the type has been written to '/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_combined_v2_graph_20261201/target/release/deps/hepta_renewal_combined_v2_graph_probe-47a8c19571e91183.long-type-2528453149987729116.txt'
+   = note: consider using `--verbose` to print the full type name to the console
+
+error[E0277]: the trait bound `Array<u8, UInt<UInt<UInt<UInt<..., ...>, ...>, ...>, ...>>: LowerHex` is not satisfied
+  --> src/main.rs:70:18
+   |
+70 |     format!("{:x}", state.finalize())
+   |              ----   ^^^^^^^^^^^^^^^^ the trait `LowerHex` is not implemented for `Array<u8, UInt<UInt<UInt<UInt<UInt<..., ...>, ...>, ...>, ...>, ...>>`
+   |              |
+   |              required by this formatting parameter
+   |
+   = help: the following other types implement trait `LowerHex`:
+             &T
+             &mut T
+             Saturating<T>
+             Wrapping<T>
+             i128
+             i16
+             i32
+             i64
+           and 11 others
+   = note: the full name for the type has been written to '/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_combined_v2_graph_20261201/target/release/deps/hepta_renewal_combined_v2_graph_probe-47a8c19571e91183.long-type-2528453149987729116.txt'
+   = note: consider using `--verbose` to print the full type name to the console
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `hepta-renewal-combined-v2-graph-probe` (bin "hepta-renewal-combined-v2-graph-probe") due to 2 previous errors

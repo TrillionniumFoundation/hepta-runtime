@@ -44,8 +44,12 @@ struct Request {
 	cases: Vec<Case>,
 }
 
+fn hex(bytes: &[u8]) -> String {
+	bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn hash(bytes: &[u8]) -> String {
-	format!("{:x}", Sha256::digest(bytes))
+	hex(&Sha256::digest(bytes))
 }
 
 fn digest(text: &str) -> bool {
@@ -67,7 +71,7 @@ fn probe_source_sha256() -> String {
 		state.update((bytes.len() as u64).to_le_bytes());
 		state.update(bytes);
 	}
-	format!("{:x}", state.finalize())
+	hex(&state.finalize())
 }
 
 fn mxcsr() -> Result<u32> {
