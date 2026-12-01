@@ -1,0 +1,115 @@
+name: Fixed source materialization cost diagnostic
+on:
+  push:
+    branches: [hia-source-materializer-profile-20261201]
+    paths: [.github/workflows/hia-source-materializer-profile.yml]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read exact failing source freeze
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 15c447b41d497dbba753eb49ac10c2815a3d184c
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests
+            .github
+            qualification
+            asm
+      - name: Install process-only diagnostic observer
+        run: |
+          if ! test -x /usr/bin/strace; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y strace
+          fi
+      - name: Profile the unchanged original source materializer
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib, importlib.util, json, os, pstats, subprocess, sys, time
+          source = Path(os.environ['GITHUB_WORKSPACE']) / 'runtime'
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          evidence = temporary / 'hia-materializer-profile-evidence'
+          mapped = temporary / 'hia-materializer-profile-input'
+          output = temporary / 'hia-materializer-profile-output'
+          expected = {
+              '.github/scripts/hia_native_prepare.py': 'f0c98246960118e36c2946dd050ccb49351512df0f1cba17d2de8fdc190af2cb',
+              '.github/scripts/hia_native_archive.py': 'f673378e3bdc6320e94e9e526a920336e949d7dedf942f64c24eaad3033e62cc',
+              'scripts/hia_native_failure_evidence.py': '02b015f79de0f7ef258546e40a9153c98f26642d6b025056593e17d788c9f57f',
+          }
+          for name, digest in expected.items():
+              assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest, name
+          assert subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip() == '15c447b41d497dbba753eb49ac10c2815a3d184c'
+          sys.path.insert(0, str(source / '.github/scripts'))
+          import hia_native_prepare as preparation
+          import hia_native_archive as lifecycle
+          retention = lifecycle.load_retention(source)
+          started = time.monotonic()
+          mapped_receipt = preparation.normalize_source(source, mapped, evidence)
+          normalized_elapsed = time.monotonic() - started
+          script = mapped / 'tests/hia_native/historical_public58/materialize.py'
+          command = ['/usr/bin/strace','-f','--seccomp-bpf','-qq','-ttt','-T','-s','4096','-e','trace=process',
+                     '-o',str(evidence/'process.trace'),'--',sys.executable,'-I','-B',
+                     '-m','cProfile','-o',str(evidence/'materializer.pstats'),str(script),
+                     '--source',str(mapped),'--output',str(output)]
+          preparation.write_json(evidence/'DIAGNOSTIC-SCOPE.json', {
+              'source_commit':'15c447b41d497dbba753eb49ac10c2815a3d184c',
+              'source_pins':expected,'current_normalization_seconds':normalized_elapsed,
+              'original_materializer_sha256':hashlib.sha256(script.read_bytes()).hexdigest(),
+              'profiled_outer_python_process_only':True,
+              'descendant_process_timing_observer':'strace seccomp-filtered process syscalls only',
+              'diagnostic_revision':2,
+              'prior_diagnostic_run':46682428376,
+              'prior_diagnostic_timeout_seconds':780,
+              'ordinary_ptrace_all_syscall_stops_avoided_when_filter_active':True,
+              'requested_seccomp_filter_may_set_no_new_privileges':True,
+              'native_entry_context_equivalence_claimed':False,
+              'diagnostic_job_seconds':900,'diagnostic_process_seconds':780,
+              'production_gate_budget_changed':False,'native_or_rust_executed':False,
+              'native_qualification':False,'original_unprofiled_gate_qualified':False})
+          result = lifecycle.execute('profiled-materializer', command, evidence, 780, retention)
+          stats_path = evidence/'materializer.pstats'
+          if stats_path.is_file():
+              stats = pstats.Stats(str(stats_path))
+              rows = [{'file':key[0],'line':key[1],'function':key[2],
+                       'primitive_calls':value[0],'total_calls':value[1],
+                       'self_seconds':value[2],'cumulative_seconds':value[3]}
+                      for key,value in stats.stats.items()]
+              preparation.write_json(evidence/'profile-functions.json', {
+                  'total_self_seconds':stats.total_tt,'total_calls':stats.total_calls,
+                  'rows':sorted(rows,key=lambda row:row['self_seconds'],reverse=True),
+                  'profile_is_not_an_uninstrumented_performance_measurement':True})
+          preparation.verify_source_map(source, mapped, evidence)
+          result['scope']='fixed-source-only-diagnostic-not-qualification'
+          result['current_source_unchanged']=True
+          result['normalization_seconds']=normalized_elapsed
+          result['whole_runtime_replaced']=False
+          result['production_activated']=False
+          preparation.write_json(evidence/'DIAGNOSTIC-RESULT.json',result)
+          print(json.dumps({'diagnostic_complete':result['complete'],
+                            'wall_seconds':result['duration_ns']/1e9,
+                            'normalization_seconds':normalized_elapsed,
+                            'native_qualification':False},sort_keys=True))
+          raise SystemExit(0 if result['complete'] else 1)
+          PY
+      - name: Preserve complete diagnostic receipts and profile
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-materializer-profile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-materializer-profile-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
