@@ -328,6 +328,38 @@ class Backend:
                                             Accelerator[spec["accelerator"]], Shape[spec["shape"]])
         return value if isinstance(value, Assignment) else None
 
+    def confirm_allocation_absence(self, key, notebook_hash, spec, resource_sha256):
+        """Read scoped current absence; this never calls assign or unassign."""
+        from colab_cli.client import (Accelerator, Shape, Variant, GetAssignmentResponse,
+                                      uuid_to_web_safe_base64)
+        if self.account.get("status") != "authorized":
+            raise BootstrapError("ALLOCATION_ABSENCE_ACCOUNT_UNVERIFIED")
+        scope = absence_scope(key, self.account["account_email"], notebook_hash,
+                              spec, resource_sha256)
+        started = now()
+        notebook = uuid.UUID(notebook_hash)
+        value = self.client._get_assignment(notebook, Variant[spec["variant"]],
+                                            Accelerator[spec["accelerator"]], Shape[spec["shape"]])
+        if (not isinstance(value, GetAssignmentResponse)
+                or value.nbh != uuid_to_web_safe_base64(notebook)
+                or value.acc.casefold() != spec["accelerator"].casefold()
+                or value.variant.value != spec["variant"]):
+            raise BootstrapError("ALLOCATION_ABSENCE_NOT_CONFIRMED")
+        inventory = list(self.assignments())
+        count = self.client.get_consumption_user_info().assignments_count
+        if inventory or type(count) is not int or count != 0:
+            raise BootstrapError("ALLOCATION_ABSENCE_INVENTORY_CONFLICT")
+        # The SDK response echoes notebook/variant/accelerator, but not shape.
+        # Shape is bound to the original GET arguments; empty inventory is account-wide.
+        return {"schema": "colab-current-allocation-absence-v2", "scope": scope,
+                "scope_sha256": hashlib.sha256(canonical(scope)).hexdigest(),
+                "read_started_at": started, "observed_at": now(),
+                "response_type": "GetAssignmentResponse",
+                "notebook_identity_verified": True, "variant_accelerator_identity_verified": True,
+                "request_spec_bound": True, "shape_echo_available": False,
+                "account_identity_verified": True, "provider_read_count": 3,
+                "assignment_list_count": 0, "consumption_assignment_count": 0}
+
     def jupyter(self, assignment, method, route, body=None):
         import requests
         info = assignment.runtime_proxy_info
@@ -410,6 +442,117 @@ def select_resource(inventory, kind, accelerator="auto", shape="standard"):
             "eligibility_evidence": "public_runtime_specs_eligible_true"}
 
 
+def absence_scope(key, account_email, notebook_hash, spec, resource_sha256):
+    """Bind current absence to one original request, account and resource intent."""
+    if (type(key) is not str or not SAFE_KEY.fullmatch(key)
+            or type(account_email) is not str or not account_email.strip()
+            or type(notebook_hash) is not str
+            or str(uuid.UUID(notebook_hash)) != notebook_hash
+            or type(spec) is not dict or set(spec) != {"variant", "accelerator", "shape"}
+            or any(type(spec[k]) is not str for k in spec)
+            or spec["variant"] not in ("DEFAULT", "GPU", "TPU")
+            or spec["accelerator"] not in VALID_ACCELERATORS
+            or spec["shape"] not in ("STANDARD", "HIGH_RAM")
+            or type(resource_sha256) is not str
+            or not re.fullmatch(r"[0-9a-f]{64}", resource_sha256)):
+        raise BootstrapError("ALLOCATION_ABSENCE_SCOPE_INVALID")
+    return {"key": key, "notebook_hash": notebook_hash, "requested_spec": dict(spec),
+            "account_identity_sha256": hashlib.sha256(
+                ("colab:" + account_email.strip().casefold()).encode()).hexdigest(),
+            "resource_contract_sha256": resource_sha256}
+
+
+def absence_time(value):
+    if type(value) is not str:
+        raise BootstrapError("ALLOCATION_ABSENCE_TIME_INVALID")
+    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if result.tzinfo is None or result.utcoffset() is None:
+        raise BootstrapError("ALLOCATION_ABSENCE_TIME_INVALID")
+    return result.astimezone(timezone.utc)
+
+
+def validate_absence(evidence, scope, checked_at, maximum_age):
+    """The three reads are sequential observations, not an atomic provider snapshot."""
+    expected = {"schema", "scope", "scope_sha256", "read_started_at", "observed_at",
+                "response_type", "notebook_identity_verified",
+                "variant_accelerator_identity_verified", "request_spec_bound",
+                "shape_echo_available", "account_identity_verified",
+                "provider_read_count", "assignment_list_count",
+                "consumption_assignment_count"}
+    if (type(evidence) is not dict or set(evidence) != expected
+            or evidence["schema"] != "colab-current-allocation-absence-v2"
+            or canonical(evidence["scope"]) != canonical(scope)
+            or evidence["scope_sha256"] != hashlib.sha256(canonical(scope)).hexdigest()
+            or evidence["response_type"] != "GetAssignmentResponse"
+            or any(evidence[k] is not True for k in (
+                "notebook_identity_verified", "variant_accelerator_identity_verified",
+                "request_spec_bound", "account_identity_verified"))
+            or evidence["shape_echo_available"] is not False
+            or any(type(evidence[k]) is not int or evidence[k] != value for k, value in (
+                ("provider_read_count", 3), ("assignment_list_count", 0),
+                ("consumption_assignment_count", 0)))):
+        raise BootstrapError("ALLOCATION_ABSENCE_NOT_CONFIRMED")
+    started, observed = (absence_time(evidence[k]) for k in ("read_started_at", "observed_at"))
+    if not 0 <= (observed - started).total_seconds() <= 60:
+        raise BootstrapError("ALLOCATION_ABSENCE_READ_WINDOW_INVALID")
+    if not 0 <= (checked_at - observed).total_seconds() <= maximum_age:
+        raise BootstrapError("ALLOCATION_ABSENCE_EVIDENCE_STALE")
+    return started, observed
+
+
+def absence_record_eligible(record, phase):
+    return (record.get("phase") == phase
+            and record.get("owned_runtime") is False and record.get("owned_kernel") is False
+            and all(record.get(k) is None for k in (
+                "endpoint", "kernel_id", "server_session_id", "profile_path", "profile_hash"))
+            and type(record.get("runtime_submit_attempts")) is int
+            and record["runtime_submit_attempts"] == 1
+            and type(record.get("kernel_submit_attempts")) is int
+            and record["kernel_submit_attempts"] == 0
+            and type(record.get("release_submit_attempts", 0)) is int
+            and record.get("release_submit_attempts", 0) == 0)
+
+
+def validate_absence_retirement(record):
+    """A terminal label alone is insufficient; reread the full scoped proof."""
+    try:
+        if not absence_record_eligible(record, "allocation_absent"):
+            raise ValueError()
+        proof = record["allocation_reconciliation"]
+        proof_keys = {"schema", "reason", "original_phase", "original_error_code", "scope_sha256",
+                      "at", "historical_allocation_outcome", "current_allocation_absence_verified",
+                      "original_request_must_not_be_replayed", "atomic_provider_snapshot",
+                      "future_allocation_impossibility_proven", "age_gate_role"}
+        if (type(proof) is not dict or set(proof) != proof_keys
+                or proof["schema"] != "colab-current-absence-retirement-v2"
+                or proof["reason"] != "two_scoped_typed_absence_and_empty_account_inventory_observations"
+                or proof["original_phase"] != "allocation_unknown"
+                or proof["historical_allocation_outcome"] != "unknown"
+                or proof["current_allocation_absence_verified"] is not True
+                or proof["original_request_must_not_be_replayed"] is not True
+                or proof["atomic_provider_snapshot"] is not False
+                or proof["future_allocation_impossibility_proven"] is not False
+                or proof["age_gate_role"] != "stability_only"):
+            raise ValueError()
+        scope = absence_scope(record["key"], record["account_email"], record["notebook_hash"],
+                              record["requested_spec"], resources.from_record(record)["sha256"])
+        digest = hashlib.sha256(canonical(scope)).hexdigest()
+        checked_at = absence_time(proof["at"])
+        if not 300 <= (checked_at - absence_time(record["created_at"])).total_seconds() <= 366 * 86400:
+            raise ValueError()
+        saved = record["allocation_absence_observations"]
+        if (type(saved) is not dict or set(saved) != {"scope_sha256", "observations"}
+                or saved["scope_sha256"] != digest or proof["scope_sha256"] != digest
+                or type(saved["observations"]) is not list or len(saved["observations"]) != 2):
+            raise ValueError()
+        _, first = validate_absence(saved["observations"][0], scope, checked_at, 600)
+        started, second = validate_absence(saved["observations"][1], scope, checked_at, 60)
+        if not 2 <= (second - first).total_seconds() <= 600 or started < first:
+            raise ValueError()
+    except Exception:
+        raise BootstrapError("ALLOCATION_ABSENCE_RETIREMENT_INVALID") from None
+
+
 def public_record(record):
     keys = ("key", "phase", "account_email", "notebook_hash", "endpoint", "requested_spec",
             "actual_spec", "owned_runtime", "owned_kernel", "kernel_id", "client_session_id",
@@ -418,7 +561,8 @@ def public_record(record):
             "release_submit_attempts", "jobs_state_dir", "refusal_http_status", "refusal_source",
             "cleanup_reason", "never_dispatched", "cleanup_evidence",
             "jobs_ledger_initialized_before_kernel", "resource_contract",
-            "bound_resource_contract_sha256")
+            "bound_resource_contract_sha256", "allocation_absence_observations",
+            "allocation_reconciliation", "absence_observation_error")
     return {key: record[key] for key in keys if key in record}
 
 
@@ -433,8 +577,67 @@ class Manager:
         if record["account_email"].casefold() != self.backend.account["account_email"].casefold():
             raise BootstrapError("AUTH_ACCOUNT_MISMATCH")
         resources.from_record(record)
+        if record.get("phase") == "allocation_absent":
+            validate_absence_retirement(record)
         return record
 
+
+    def _reconcile_absent_allocation(self, record):
+        # Age is only a stability condition. Historical allocation success remains unknown.
+        if (not absence_record_eligible(record, "allocation_unknown")
+                or not hasattr(self.backend, "confirm_allocation_absence")):
+            return False
+        try:
+            checked_at = absence_time(now())
+            age = (checked_at - absence_time(record["created_at"])).total_seconds()
+            if not 300 <= age <= 366 * 86400:
+                return False
+            resource_sha256 = resources.from_record(record)["sha256"]
+            scope = absence_scope(record["key"], record["account_email"],
+                                  record["notebook_hash"], record["requested_spec"], resource_sha256)
+            evidence = self.backend.confirm_allocation_absence(
+                record["key"], record["notebook_hash"], record["requested_spec"], resource_sha256)
+            checked_at = absence_time(now())
+            started, observed = validate_absence(evidence, scope, checked_at, 60)
+        except Exception as exc:
+            record.pop("allocation_absence_observations", None)
+            code = getattr(exc, "code", "")
+            record["absence_observation_error"] = (code if type(code) is str
+                and re.fullmatch(r"[A-Z0-9_]{1,96}", code) else "ALLOCATION_ABSENCE_OBSERVATION_FAILED")
+            return False
+        prior = record.get("allocation_absence_observations")
+        observations = []
+        if (type(prior) is dict and set(prior) == {"scope_sha256", "observations"}
+                and prior["scope_sha256"] == evidence["scope_sha256"]
+                and type(prior["observations"]) is list and len(prior["observations"]) == 1):
+            first = prior["observations"][0]
+            try:
+                _, first_at = validate_absence(first, scope, checked_at, 600)
+                separation = (observed - first_at).total_seconds()
+                if not 0 <= separation <= 600 or started < first_at:
+                    raise BootstrapError("ALLOCATION_ABSENCE_OBSERVATIONS_NOT_ORDERED")
+                observations = [first] if separation < 2 else [first, evidence]
+            except (BootstrapError, ValueError, KeyError, TypeError):
+                pass
+        if not observations:
+            observations = [evidence]
+        record["allocation_absence_observations"] = {
+            "scope_sha256": evidence["scope_sha256"], "observations": observations}
+        record.pop("absence_observation_error", None)
+        if len(observations) != 2:
+            return False
+        record["allocation_reconciliation"] = {
+            "schema": "colab-current-absence-retirement-v2",
+            "reason": "two_scoped_typed_absence_and_empty_account_inventory_observations",
+            "original_phase": record["phase"], "original_error_code": record.get("error_code"),
+            "scope_sha256": evidence["scope_sha256"], "at": now(),
+            "historical_allocation_outcome": "unknown", "current_allocation_absence_verified": True,
+            "original_request_must_not_be_replayed": True, "atomic_provider_snapshot": False,
+            "future_allocation_impossibility_proven": False, "age_gate_role": "stability_only"}
+        record["phase"] = "allocation_absent"
+        record.pop("error_code", None)
+        validate_absence_retirement(record)
+        return True
 
     def readiness(self):
         """Report validated allocation blockers without issuing a cloud mutation."""
@@ -482,6 +685,8 @@ class Manager:
                 # Repeating create is never another allocation or kernel POST.
                 return self._reconcile(record)
             for previous in self.journal.records():
+                if previous.get("phase") == "allocation_absent":
+                    self._record(previous["key"])
                 if previous.get("phase") in ("admitted", "allocation_unknown", "release_unknown"):
                     raise BootstrapError("UNRESOLVED_ALLOCATION_BLOCKS_NEW_REQUEST")
             selection = select_resource(self.backend.inventory(), kind, accelerator, shape)
@@ -530,7 +735,7 @@ class Manager:
             return self._reconcile(self._record(key))
 
     def _reconcile(self, record):
-        if record["phase"] == "allocation_refused":
+        if record["phase"] in ("allocation_refused", "allocation_absent"):
             # Same-key retries preserve the explicit refusal and never reassign.
             # Historical allocation_unknown records have no such evidence and
             # intentionally continue through the original read-only reconcile.
@@ -543,8 +748,18 @@ class Manager:
                 self.journal.save(record)
             return public_record(record)
         if not record.get("endpoint") and record["runtime_submit_attempts"]:
-            assigned = self.backend.reconcile_assignment(record["notebook_hash"], record["requested_spec"])
+            try:
+                assigned = self.backend.reconcile_assignment(record["notebook_hash"], record["requested_spec"])
+            except Exception:
+                # An interrupted observation cannot retain a positive prior streak.
+                record.pop("allocation_absence_observations", None)
+                record["absence_observation_error"] = "ALLOCATION_ABSENCE_PREFLIGHT_FAILED"
+                self.journal.save(record)
+                raise
             if assigned is None:
+                if self._reconcile_absent_allocation(record):
+                    self.journal.save(record)
+                    return public_record(record)
                 record["phase"] = "allocation_unknown"
                 record["error_code"] = "ALLOCATION_NOT_OBSERVED_NO_RESUBMIT"
                 self.journal.save(record)
