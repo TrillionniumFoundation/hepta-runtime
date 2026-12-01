@@ -241,6 +241,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_cohort_patch",
 		"weight_cohort_restore",
 		"weight_guarded_linear_patch",
+		"weight_belief_semantic_roundtrip",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -353,6 +354,14 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				body.contains("weight_artifact::cohort::"),
 				"{name} must delegate to the retained cohort owner"
 			);
+		} else if name == "weight_belief_semantic_roundtrip" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_b49::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Belief qualification must delegate to its audited retained owner"
+			);
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -402,7 +411,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 55);
+	assert_eq!(actual.difference(&retained).count(), 56);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -441,6 +450,36 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 		.chars()
 		.filter(|value| !value.is_ascii_whitespace())
 		.collect()
+}
+
+#[test]
+fn belief_roundtrip_moves_its_single_admission_into_the_retained_owner() {
+	let source = include_str!("../weight_b49.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains(concat!(
+		"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+		"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+		"}else{None};"
+	)));
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_roots(");
+	let forward = operation
+		.find("weight_artifact::apply_with_roots(")
+		.unwrap();
+	let inverse = operation
+		.find("weight_artifact::restore_with_state(")
+		.unwrap();
+	assert!(forward < inverse);
 }
 
 #[test]

@@ -313,7 +313,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
-	"weight_b49_semantic_roundtrip",
+	"weight_belief_semantic_roundtrip",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3012,7 +3012,7 @@ impl OctofsServer {
 		),
 		description = "Derive at most 49 exact F64 Belief coefficient edits for the fixed renewal 85/48/4 endpoint model. Authenticates a complete lossless network overlay and embedded original checkpoint, exact integer L2 budget, compiled source identity and 1..128 public schedules. Reconstructs all positive-support full causal states, including charge words, up to 20000 per world and 131072 total under a 30-second cooperative numerical deadline. Requires unchanged selected STOP/continuation actions, strictly certified beneficial terminal changes, all-state gross noninferiority and strict uniform-cohort mean lower gain after an explicit declared edit cost. Plan is read-only. Roundtrip uses the existing immutable artifact owner and always produces and verifies the canonical inverse, for passing and failing candidates; a dropped waiter cannot cancel compensation. Explicit source, profile, full-coverage and recovery failures never qualify. Uses represented native raw nonnegative branch weights without normalization, with a fixed raw-table numerical posterior bound; no calibrated market law, distribution-free net gain, training, original-file overwrite, live activation, arbitrary checkpoint support or process-crash compensation claim."
 	)]
-	async fn weight_b49_semantic_roundtrip(
+	async fn weight_belief_semantic_roundtrip(
 		&self,
 		Parameters(params): Parameters<weight_b49::Params>,
 	) -> Result<String, String> {

@@ -1,6 +1,6 @@
 # Native F64 Belief edit with full causal-state validation
 
-`weight_b49_semantic_roundtrip` is a narrow fixed-architecture research gate for
+`weight_belief_semantic_roundtrip` is a narrow fixed-architecture research gate for
 `joint-policy-v1`, renewal, 85 inputs, 48 hidden units and four learned outputs.
 Only `network.w2[3]` and `network.b2[3]` may change: 49 binary64 coefficients.
 The first three outputs, hidden body, decoder, transition tables and every other

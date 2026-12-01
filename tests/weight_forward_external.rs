@@ -380,12 +380,12 @@ fn native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint() {
 		.as_array()
 		.unwrap()
 		.iter()
-		.any(|t| t["name"] == "weight_b49_semantic_roundtrip"));
-	let plan = server.call("weight_b49_semantic_roundtrip", request.clone());
+		.any(|t| t["name"] == "weight_belief_semantic_roundtrip"));
+	let plan = server.call("weight_belief_semantic_roundtrip", request.clone());
 	assert_eq!(plan["accepted"], true, "{plan}");
 	assert_eq!(plan["artifacts_published"], false);
 	request["operation"] = json!("roundtrip");
-	let passing = server.call("weight_b49_semantic_roundtrip", request.clone());
+	let passing = server.call("weight_belief_semantic_roundtrip", request.clone());
 	assert_eq!(passing["accepted"], true, "{passing}");
 	assert_eq!(passing["restored_original_bytes"], true);
 	assert_eq!(
@@ -395,7 +395,7 @@ fn native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint() {
 	candidate["network"]["b2"][3] = json!(-100.);
 	request["candidate_checkpoint_json"] = json!(candidate.to_string());
 	request["expected_candidate_checkpoint_sha256"] = json!(sha(candidate.to_string().as_bytes()));
-	let rejected = server.call("weight_b49_semantic_roundtrip", request);
+	let rejected = server.call("weight_belief_semantic_roundtrip", request);
 	assert_eq!(rejected["accepted"], false);
 	assert_eq!(rejected["quality"]["verdict"], "COUNTEREXAMPLE_REFUSED");
 	assert_eq!(rejected["restored_original_bytes"], true);

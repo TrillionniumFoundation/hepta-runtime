@@ -665,6 +665,23 @@ fn existing_wide_modes_symlinks_hardlinks_special_files_and_unknown_fields_fail_
 }
 
 #[test]
+fn every_declared_mcp_tool_has_admissible_canonical_audit_metadata() {
+	let source = include_str!("../server.rs");
+	let matcher =
+		regex::Regex::new(r"(?s)#\[tool\((.*?)\)\]\s*async fn\s+([a-zA-Z0-9_]+)\s*\(").unwrap();
+	let mut checked = 0;
+	for declaration in matcher.captures_iter(source) {
+		let name = declaration.get(2).unwrap().as_str();
+		assert!(
+			valid_tool(name),
+			"{name} cannot enter the durable request audit"
+		);
+		checked += 1;
+	}
+	assert!(checked > 100);
+}
+
+#[test]
 fn interrupted_private_staging_is_recovered_without_unsafe_hardlink_cleanup() {
 	let temporary = root();
 	let session = owner('8');
