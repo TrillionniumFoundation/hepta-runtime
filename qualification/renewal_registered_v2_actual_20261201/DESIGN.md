@@ -120,5 +120,4 @@ financial return, adoption or deployment. The separate6592-world confirmation
 failed all8 statistical and all4 empirical gates; numerical interoperability
 or a positive one-world certificate cannot reverse that quality result.
 
-Current state: DRAFT, no new Runtime ELF, no admitted five-graph prerequisite,
-no current owner identity frozen, no registered v2 request or execution.
+Current state: DRAFT. The separate five-graph actual and full readback are complete at Runtime9f1cbcf6ec05ea13541054952a0a39bd8dc74b3e; its exact prior pins are recorded. The unique root build is in progress. No root ELF/readback or current owner identity is frozen, and no registered v2 request or execution has occurred.
