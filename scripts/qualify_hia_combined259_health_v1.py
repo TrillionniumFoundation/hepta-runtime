@@ -21,7 +21,7 @@ import types
 import zlib
 
 DRIVER = 'scripts/qualify_hia_combined259_business_v2.py'
-DRIVER_PIN = dict(bytes=17041, sha256='354edad0b1b1d02ed515ef7b410ba1ef68d21083fa14cd28b27c29770d5f9334')
+DRIVER_PIN = dict(bytes=17041, sha256='0fd22745e874e3871682a79b48bdc1aec262073ca85b06beecdaaf96608daee7')
 CAPTURES = 'authoring/runtime_combined259_health_v1/CAPTURES.json'
 BODY = 'tests/hia_native/combined259_retained_routes/health.py'
 SESSION = 'tests/hia_native/combined259_retained_routes/run.py'

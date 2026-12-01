@@ -199,5 +199,42 @@ class CompleteReadSourceGeneration(unittest.TestCase):
         self.assertEqual(replaced, original)
 
 
+    def test_health_driver_changes_only_business_source_identity(self):
+        folder = ROOT / 'authoring/runtime_combined259_admission_v2'
+        original = (folder / 'original_health_driver.py').read_bytes()
+        self.assertEqual(len(original), 18226)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         '454cf4e6488af23e0f3e726ab1f840714937345b211b77c648282619bf91ddcf')
+        current = (ROOT / 'scripts/qualify_hia_combined259_health_v1.py').read_bytes()
+        business = (ROOT / 'scripts/qualify_hia_combined259_business_v2.py').read_bytes()
+        old = b'354edad0b1b1d02ed515ef7b410ba1ef68d21083fa14cd28b27c29770d5f9334'
+        new = hashlib.sha256(business).hexdigest().encode()
+        self.assertNotEqual(new, old)
+        self.assertEqual(original.count(old), 1)
+        self.assertEqual(current.count(new), 1)
+        self.assertEqual(current.replace(new, old, 1), original)
+        support = {'__file__': str(ROOT / 'scripts/qualify_hia_combined259_health_v1.py')}
+        exec(compile(current, support['__file__'], 'exec'), support)
+        self.assertEqual(support['DRIVER_PIN'], reader.pin(business))
+
+    def test_health_author_changes_only_health_driver_source_identity(self):
+        folder = ROOT / 'authoring/runtime_combined259_admission_v2'
+        original = (folder / 'original_health_author.py').read_bytes()
+        self.assertEqual(len(original), 9906)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         '20af9b0ab57ddd64cec0bdf0f7fd520d8c195b79e2249bdbdc15ea838378c6b9')
+        current = (ROOT / 'authoring/runtime_combined259_health_v1/author.py').read_bytes()
+        driver = (ROOT / 'scripts/qualify_hia_combined259_health_v1.py').read_bytes()
+        old = b'454cf4e6488af23e0f3e726ab1f840714937345b211b77c648282619bf91ddcf'
+        new = hashlib.sha256(driver).hexdigest().encode()
+        self.assertNotEqual(new, old)
+        self.assertEqual(original.count(old), 1)
+        self.assertEqual(current.count(new), 1)
+        self.assertEqual(current.replace(new, old, 1), original)
+        support = {'__file__': str(ROOT / 'authoring/runtime_combined259_health_v1/author.py')}
+        exec(compile(current, support['__file__'], 'exec'), support)
+        self.assertEqual(support['DRIVER_PIN'], reader.pin(driver))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -22,7 +22,7 @@ DRIVER = 'scripts/qualify_hia_combined259_health_v1.py'
 CAPTURES = BASE + '/CAPTURES.json'
 ORIGINAL_PIN = dict(bytes=9564, sha256='f414297cd5fa9443ae3bc0d111b71ba163a8a198137f2351327449d679c36e9b')
 TEMPLATE_PIN = dict(bytes=10764, sha256='f4cfc4c9a27b139adad7527d2df50520bffc5c2121fe7de0427260fe28402e04')
-DRIVER_PIN = dict(bytes=18226, sha256='454cf4e6488af23e0f3e726ab1f840714937345b211b77c648282619bf91ddcf')
+DRIVER_PIN = dict(bytes=18226, sha256='288fedb8f96bb5645d4e8de633667b7275cbe8387e4c8fdcaabd34828da580de')
 
 
 def require(value, message):
