@@ -34,6 +34,7 @@ import hia_native_shell_output_qualification as output_original
 import hia_native_shell_foreground_build as foreground_build
 import hia_native_shell_foreground_qualification as foreground_original
 from hia_native_build import HEPTA_COMMIT, HEPTA_TREE
+from hia_shell_check_schedule import ShellChecks
 
 
 def load_test(name: str):
@@ -51,6 +52,7 @@ def source_closure() -> dict[str, str]:
     result = q.sources()
     for name in (
         "scripts/qualify_hia_shell_process.py",
+        "scripts/hia_shell_check_schedule.py",
         "scripts/hia_native_shell_process_build.py",
         "scripts/hia_native_shell_process_reference.py",
         "scripts/hia_native_shell_process_qualification.py",
@@ -121,11 +123,10 @@ def run(args) -> dict:
     }
     q.save_report(output / "result.json", report)
     env = None
+    checks = None
 
     def check(name: str, argv: list[str], timeout: float = 180):
-        return q.record_check(output, report, name=name, command=argv,
-                              timeout=timeout, env=env,
-                              report_path=output / "result.json")
+        return checks.run(name, argv, timeout)
 
     def python_script(relative: str) -> list[str]:
         return [sys.executable, "-I", "-B", str(ROOT / relative)]
@@ -144,6 +145,18 @@ def run(args) -> dict:
         env = q.qualification_env()
         report["source_sha256"] = source_closure()
         report["inventory"] = q.inspect(ROOT)
+        checks = ShellChecks(output, report, q.record_check, q.save_report, env)
+        if not args.native_only:
+            rustc, cargo = args.rustc.resolve(strict=True), args.cargo.resolve(strict=True)
+            report["reference_tools"] = {
+                "rustc": {"path": str(rustc), "sha256": q.sha(rustc)},
+                "cargo": {"path": str(cargo), "sha256": q.sha(cargo)},
+            }
+            original_output = output / "shell-process-original"
+            reference_args = ["--runtime", str(ROOT), "--rustc", str(rustc), "--cargo", str(cargo)]
+            checks.submit("shell-process-original-build",
+                python_script("scripts/hia_native_shell_process_reference.py") + reference_args + [
+                    "--output", str(original_output)], timeout=900, phase="unchanged_original_rust_build")
         report["phase"] = "native_build"
         build_root = output / "build"
         check("shell-process-build", python_script("scripts/hia_native_shell_process_build.py") + [
@@ -167,6 +180,9 @@ def run(args) -> dict:
         outcome_manifest = build_root / "shell-outcome/manifest.json"
         report["modules"]["shell_outcome"] = {"manifest": str(outcome_manifest), "sha256": q.sha(outcome_manifest)}
         report["readers"]["outcome_build"] = outcome_build.read_evidence(outcome_manifest, source_root=ROOT)
+        outcome_output = output / "shell-outcome/native"
+        checks.submit("shell-outcome-native", python_script("tests/hia_native/shell_outcome_state.py") + [
+            "--native-manifest", str(outcome_manifest), "--output", str(outcome_output)], phase="native_suites")
         check("shell-output-build", python_script("scripts/hia_native_shell_output_build.py") + [
             "--hepta", str(hepta), "--build", str(build_root), "--source-root", str(ROOT)])
         output_manifest = build_root / "shell-output/manifest.json"
@@ -209,7 +225,6 @@ def run(args) -> dict:
         transport_output = output / "shell-process/transport"
         native_os_output = output / "shell-process/native-os"
         background_output = output / "shell-background-text/native"
-        outcome_output = output / "shell-outcome/native"
         output_io_output = output / "shell-output/native"
         check("shell-process-state", python_script("tests/hia_native/shell_process_state.py") + [
             "--native-manifest", str(process_manifest), "--output", str(state_output)])
@@ -221,8 +236,7 @@ def run(args) -> dict:
         check("shell-process-native-os", native_os_argv)
         check("shell-background-native", python_script("tests/hia_native/shell_background_text.py") + [
             "--native-manifest", str(background_manifest), "--output", str(background_output)])
-        check("shell-outcome-native", python_script("tests/hia_native/shell_outcome_state.py") + [
-            "--native-manifest", str(outcome_manifest), "--output", str(outcome_output)])
+        checks.collect("shell-outcome-native")
         check("shell-output-native", python_script("tests/hia_native/shell_output_io.py") + [
             "--native-manifest", str(output_manifest), "--outcome-manifest", str(outcome_manifest),
             "--output", str(output_io_output)])
@@ -252,16 +266,8 @@ def run(args) -> dict:
         original_result = None
         compared_output = None
         if not args.native_only:
-            rustc, cargo = args.rustc.resolve(strict=True), args.cargo.resolve(strict=True)
-            report["reference_tools"] = {
-                "rustc": {"path": str(rustc), "sha256": q.sha(rustc)},
-                "cargo": {"path": str(cargo), "sha256": q.sha(cargo)},
-            }
             report["phase"] = "unchanged_original_rust_build"
-            original_output = output / "shell-process-original"
-            reference_args = ["--runtime", str(ROOT), "--rustc", str(rustc), "--cargo", str(cargo)]
-            check("shell-process-original-build", python_script("scripts/hia_native_shell_process_reference.py") + reference_args + [
-                "--output", str(original_output)], timeout=900)
+            checks.collect("shell-process-original-build")
             original_result = original_output / "result.json"
             built_original = json.loads(original_result.read_text())
             original_executable = Path(built_original["executable"]["path"])
@@ -380,6 +386,13 @@ def run(args) -> dict:
         report["status"] = "FAIL"
         report["error"] = f"{type(exc).__name__}: {exc}"
         (output / "failure.txt").write_text(traceback.format_exc())
+    finally:
+        if checks is not None:
+            try:
+                checks.close()
+            except BaseException as exc:
+                report["status"] = "FAIL"
+                report["independent_check_error"] = f"{type(exc).__name__}: {exc}"
     report["elapsed_ns"] = time.monotonic_ns() - began
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
     # Readers return JSON data; path values are only artifact locations.
