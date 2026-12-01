@@ -3,6 +3,8 @@
 """Restore the fixed public249 generation before unchanged historical readers run.
 
 The complete current input universe and every displaced byte remain recoverable.
+Fixed, current-only qualification archives have sibling physical preimages so
+unchanged historical readers do not recursively copy evidence added later.
 This source-only projection does not qualify the combined259 executable or move
 historical execution results to a different product generation.
 """
@@ -17,13 +19,15 @@ import types
 
 BASE = "authoring/runtime_combined259_history_v1"
 PROFILE = BASE + "/PROFILE.json"
-PROFILE_PIN = {'bytes': 93573, 'sha256': '2a1613024f4b3e71afe7aabc24dcefb174aa77a864210009558257e039c701fb'}
+PROFILE_PIN = {'bytes': 93814, 'sha256': 'd71f22ef49b1b206005bead704f67617541015ed0af9025a0d0f5bf6044a31a3'}
 SELF = "scripts/project_combined259_history.py"
 BINDING = "native/runtime_mcp_sources.json"
 SUPPORT = "scripts/public_filebytes_build.py"
 JOINED = "tests/hia_native/historical_public58/joined_source_projection.py"
 INODE = "tests/hia_native/historical_public58/inode_source_projection.py"
 PREIMAGES = "tests/hia_native/historical_public58/combined259_source_preimages"
+QUALIFICATION_MANIFEST = BASE + "/QUALIFICATION_PREIMAGES.json"
+QUALIFICATION_SUFFIX = ".combined259-qualification-preimages"
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 
@@ -35,6 +39,12 @@ def require(value, message):
 
 def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def git_blob(raw):
+    digest = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0")
+    digest.update(raw)
+    return digest.hexdigest()
 
 
 def canonical(name):
@@ -76,6 +86,80 @@ def load(root, name, expected):
     return module
 
 
+def qualification_tree(files):
+    """Reconstruct the complete Git qualification tree, including entry modes."""
+    tree = {}
+    for name, row in sorted(files.items()):
+        require(canonical(name).startswith("qualification/")
+                and type(row["mode"]) is int and row["mode"] in (0o644, 0o755)
+                and type(row["git_blob"]) is str and len(row["git_blob"]) == 40
+                and all(c in "0123456789abcdef" for c in row["git_blob"]),
+                "invalid fixed qualification tree entry")
+        parts = name.split("/")[1:]
+        node = tree
+        for part in parts[:-1]:
+            child = node.setdefault(part, {})
+            require(type(child) is dict, "qualification tree file/directory collision")
+            node = child
+        require(parts[-1] not in node and "\0" not in parts[-1],
+                "duplicate qualification tree entry")
+        node[parts[-1]] = (row["mode"], row["git_blob"])
+
+    def digest(node):
+        entries = []
+        for name, value in node.items():
+            if type(value) is dict:
+                mode, oid, key = "40000", digest(value), (name + "/").encode()
+            else:
+                mode, oid = ("100755" if value[0] == 0o755 else "100644"), value[1]
+                key = name.encode()
+            entries.append((key, mode.encode() + b" " + name.encode() + b"\0" + bytes.fromhex(oid)))
+        raw = b"".join(row for _, row in sorted(entries))
+        return hashlib.sha1(b"tree " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+    return digest(tree)
+
+
+def qualification_authority(root, profile, retained):
+    spec = profile["qualification_preimages"]
+    require(spec["path"] == QUALIFICATION_MANIFEST, "qualification authority path changed")
+    raw, mode = regular(root, spec["path"])
+    require({**pin(raw), "mode": mode} == {k: spec[k] for k in ("bytes", "sha256", "mode")},
+            "fixed qualification preimage authority changed")
+    proof = json.loads(raw)
+    require(proof["schema"] == "hepta.runtime.combined259-qualification-preimages.v1"
+            and proof["retained_commit"] == profile["retained_commit"]
+            and proof["current_commit"] == profile["current_commit"]
+            and proof["retained_tree"] == "7ec3900b953ebf40d75066dc31190cebe2ac9628"
+            and all(proof[k] is False for k in FALSE_FLAGS),
+            "qualification source generations or execution claims changed")
+    old, added = proof["retained_files"], proof["current_only_files"]
+    require(not (set(old) & set(added)) and not (set(added) & set(retained["files"]))
+            and len(old) == proof["retained_count"] and len(added) == proof["current_only_count"]
+            and qualification_tree(old) == proof["retained_qualification_tree"]
+            and qualification_tree({**old, **added}) == proof["current_qualification_tree"],
+            "complete original qualification tree or current-only absence proof changed")
+    for row in added.values():
+        require(type(row["bytes"]) is int and row["bytes"] >= 0
+                and type(row["sha256"]) is str and len(row["sha256"]) == 64
+                and all(c in "0123456789abcdef" for c in row["sha256"]),
+                "invalid qualification byte authority")
+    require(sum(row["bytes"] for row in added.values()) == proof["current_only_bytes"],
+            "complete qualification byte count changed")
+    return added
+
+
+def qualification_rows(root, profile, retained, before):
+    # Sparse control sources retain their existing admission rules. Only present,
+    # exactly pinned files can move; unknown and untracked inputs stay in the view.
+    declared = qualification_authority(root, profile, retained)
+    selected = {name: declared[name] for name in sorted(set(declared) & set(before))}
+    require(all(before[name] == {k: row[k] for k in ("bytes", "sha256", "mode")}
+                for name, row in selected.items()),
+            "current-only qualification bytes or modes changed")
+    return selected
+
+
 def authority(root):
     require(root.is_dir() and root.resolve(strict=True) == root, "physical source root required")
     raw, mode = regular(root, PROFILE)
@@ -112,6 +196,7 @@ def authority(root):
     require(native == set(profile["current_native_sources"]), "complete current native inventory changed")
     for name, expected in profile["current_native_sources"].items():
         require(identity(root, name) == expected, "current native source changed: " + name)
+    qualification_authority(root, profile, retained)
     require(regular(root, SELF)[0] == Path(__file__).read_bytes(), "executing source projector differs")
     return profile, retained, support
 
@@ -151,7 +236,60 @@ def output_paths(source, output):
             "fresh independent output required")
     receipt = output.with_name(output.name + ".combined259-source.json")
     require(not receipt.exists() and not receipt.is_symlink(), "source receipt already exists")
-    return receipt
+    preimages = qualification_root(output)
+    require(not preimages.exists() and not preimages.is_symlink()
+            and not preimages.is_relative_to(source) and not source.is_relative_to(preimages),
+            "fresh independent qualification preimages required")
+    return receipt, preimages
+
+
+def qualification_root(output):
+    return output.with_name(output.name + QUALIFICATION_SUFFIX)
+
+
+def directory_identity(path):
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "physical qualification preimage directory required")
+    current = path.stat(follow_symlinks=False)
+    require(stat.S_ISDIR(current.st_mode), "qualification preimage directory changed")
+    return {key: getattr(current, key) for key in ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")}
+
+
+def qualification_snapshot(root):
+    directory_identity(root)
+    require(stat.S_IMODE(root.stat(follow_symlinks=False).st_mode) == 0o700,
+            "qualification preimage root permissions changed")
+    pending, directories, files = [root], {}, {}
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    while pending:
+        directory = pending.pop()
+        before = directory.stat(follow_symlinks=False)
+        require(stat.S_ISDIR(before.st_mode) and directory.resolve(strict=True) == directory,
+                "redirected qualification preimage directory")
+        directories[directory] = tuple(getattr(before, key) for key in fields)
+        with os.scandir(directory) as entries:
+            for entry in sorted(entries, key=lambda item: item.name):
+                path = Path(entry.path)
+                current = entry.stat(follow_symlinks=False)
+                if stat.S_ISDIR(current.st_mode):
+                    pending.append(path)
+                else:
+                    require(stat.S_ISREG(current.st_mode), "nonregular qualification preimage")
+                    name = path.relative_to(root).as_posix()
+                    raw, mode = regular(root, name)
+                    files[name] = {**pin(raw), "mode": mode, "git_blob": git_blob(raw)}
+    expected_directories = {root}
+    for name in files:
+        path = (root / name).parent
+        while path != root:
+            expected_directories.add(path)
+            path = path.parent
+    require(set(directories) == expected_directories, "unexpected empty qualification preimage directory")
+    for path, before in directories.items():
+        current = path.stat(follow_symlinks=False)
+        require(tuple(getattr(current, key) for key in fields) == before,
+                "qualification preimage directory changed during read")
+    return dict(sorted(files.items()))
 
 
 def write(root, name, raw, mode):
@@ -164,22 +302,33 @@ def write(root, name, raw, mode):
 
 def project(source, output):
     source, output = Path(source).absolute(), Path(output).absolute()
-    receipt_path = output_paths(source, output)
+    receipt_path, archive_root = output_paths(source, output)
     profile, retained, support = authority(source)
     changes = rows(source, profile, retained)
     before = snapshot(source, profile)
+    archives = qualification_rows(source, profile, retained, before)
+    require(not (set(changes) & set(archives)), "qualification preimage overlaps original source change")
     require(not any(name == PREIMAGES or name.startswith(PREIMAGES + "/") for name in before),
             "reserved physical preimage namespace already populated")
     expected = dict(before)
+    for name in archives:
+        expected.pop(name)
     for name, row in changes.items():
         require(before[name] == row["before"], "projection preimage changed")
         expected[PREIMAGES + "/" + name] = expected.pop(name)
         if row["after"] is not None:
             expected[name] = row["after"]
     output.mkdir(mode=0o700)
+    archive_root.mkdir(mode=0o700)
+    archive_identity = directory_identity(archive_root)
     for name, expected_before in sorted(before.items()):
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == expected_before, "source changed before projection")
+        if name in archives:
+            require(git_blob(raw) == archives[name]["git_blob"],
+                    "qualification preimage differs from fixed current Git tree")
+            write(archive_root, name, raw, mode)
+            continue
         if name in changes:
             write(output, PREIMAGES + "/" + name, raw, mode)
             row = changes[name]
@@ -188,7 +337,9 @@ def project(source, output):
             raw, mode = regular(source, row["fixture"])
             require({**pin(raw), "mode": mode} == row["after"], "fixed inverse fixture changed")
         write(output, name, raw, mode)
-    require(snapshot(source, profile) == before and snapshot(output, profile) == expected,
+    require(snapshot(source, profile) == before and snapshot(output, profile) == expected
+            and qualification_snapshot(archive_root) == archives
+            and directory_identity(archive_root) == archive_identity,
             "complete projection bytes or modes changed")
     support.verify_view(output, retained)
     original_check = support.original_source_check(output, retained)
@@ -198,6 +349,8 @@ def project(source, output):
                "status": "COMPLETE_SOURCE_PROJECTED", "authority": PROFILE_PIN,
                "source": str(source), "output": str(output), "preimages": PREIMAGES,
                "input_files": before, "projected_files": expected,
+               "qualification_preimages": {"root": str(archive_root), "root_identity": archive_identity,
+                                           "authority": profile["qualification_preimages"], "files": archives},
                "changed_paths": sorted(changes), "original_source_check": original_check,
                **{key: False for key in FALSE_FLAGS}}
     with receipt_path.open("x") as stream:
@@ -208,6 +361,8 @@ def project(source, output):
             "source_files": len(before), "projected_files": len(expected),
             "restored_sources": sum(row["after"] is not None for row in changes.values()),
             "relocated_native_sources": len(profile["relocated_native_sources"]),
+            "relocated_qualification_files": len(archives),
+            "relocated_qualification_bytes": sum(row["bytes"] for row in archives.values()),
             "original_source_check": original_check,
             "receipt": {"path": str(receipt_path), **pin(receipt_path.read_bytes())},
             **{key: False for key in FALSE_FLAGS}}
@@ -227,6 +382,16 @@ def verify(source, output):
             and receipt["changed_paths"] == sorted(changes), "projection receipt identity changed")
     require(all(receipt[k] is False for k in FALSE_FLAGS), "source receipt falsely claims execution")
     before, actual = snapshot(source, profile), snapshot(output, profile)
+    archives = qualification_rows(source, profile, retained, before)
+    archive_root = qualification_root(output)
+    archive_receipt = receipt["qualification_preimages"]
+    archive_identity = directory_identity(archive_root)
+    physical_archives = qualification_snapshot(archive_root)
+    require(archive_receipt["root"] == str(archive_root)
+            and archive_receipt["root_identity"] == archive_identity
+            and archive_receipt["authority"] == profile["qualification_preimages"]
+            and archive_receipt["files"] == physical_archives == archives,
+            "complete qualification preimage receipt or physical domain changed")
     inverse = dict(actual)
     saved_names = {PREIMAGES + "/" + name for name in changes}
     require({name for name in actual if name.startswith(PREIMAGES + "/")} == saved_names,
@@ -240,6 +405,11 @@ def verify(source, output):
         else:
             require(actual.get(name) == row["after"], "restored historical source changed")
         inverse[name] = inverse.pop(saved)
+    for name, row in archives.items():
+        require(name not in actual and not (output / name).exists()
+                and regular(archive_root, name) == regular(source, name),
+                "qualification preimage returned to old view or changed")
+        inverse[name] = {key: physical_archives[name][key] for key in ("bytes", "sha256", "mode")}
     require(inverse == before == receipt["input_files"] and actual == receipt["projected_files"],
             "complete source snapshot or inverse changed")
     support.verify_view(output, retained)
@@ -251,6 +421,8 @@ def verify(source, output):
             and support.original_source_check(output, retained) == expected_check,
             "original source check receipt or current execution changed")
     require(snapshot(source, profile) == before and snapshot(output, profile) == actual
+            and qualification_snapshot(archive_root) == physical_archives
+            and directory_identity(archive_root) == archive_identity
             and regular(path.parent, path.name)[0] == raw, "source or receipt changed during final read")
     return {"status": "COMPLETE_SOURCE_INVERSE_VERIFIED", "source_files": len(before),
             **{key: False for key in FALSE_FLAGS}}

@@ -4,6 +4,7 @@
 from contextlib import contextmanager
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "scripts/project_combined259_history.py"
@@ -34,8 +36,9 @@ class CombinedHistoryControls(unittest.TestCase):
         cls.source.mkdir()
         profile, retained, support = cls.reader.authority(ROOT)
         # Keep every declared product input and original control. The workflow's
-        # next step independently projects the complete live checkout, including
-        # all unrelated qualification archives, under the unchanged job budget.
+        # next step independently projects and physically preserves the complete
+        # live checkout under the unchanged job budget. Small real, pinned
+        # current-only archives exercise its separate inverse directory here.
         binding = json.loads((ROOT / cls.reader.BINDING).read_bytes())
         names = set(binding["sources"]) | set(retained["files"])
         names.update((cls.reader.BINDING, cls.reader.PROFILE, NAME,
@@ -53,13 +56,24 @@ class CombinedHistoryControls(unittest.TestCase):
         joined = json.loads((ROOT / "tests/hia_native/historical_public58/JOINED_SOURCE_PROFILE.json").read_bytes())
         for key in ("original_inputs", "controls", "files", "current_only", "carried_inputs"):
             names.update(joined[key])
+        cls.qualification_manifest = json.loads((ROOT / cls.reader.QUALIFICATION_MANIFEST).read_bytes())
+        archive_files = cls.qualification_manifest["current_only_files"]
+        cls.archives = sorted((name for name, row in archive_files.items() if row["bytes"]),
+                              key=lambda name: (archive_files[name]["bytes"], name))[:2]
+        names.update(cls.archives)
         for name in sorted(names):
             target = cls.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
             target.chmod((ROOT / name).stat().st_mode & 0o777)
+        cls.unknown_archive = "qualification/source-custody-controls/untracked-current-evidence.txt"
+        unknown = cls.source / cls.unknown_archive
+        unknown.parent.mkdir(parents=True)
+        unknown.write_bytes(b"untracked evidence must remain in the historical input view\n")
+        unknown.chmod(0o644)
         cls.output = cls.folder / "public249"
         cls.result = cls.reader.project(cls.source, cls.output)
+        cls.archive_root = cls.reader.qualification_root(cls.output)
         cls.profile = profile
         cls.receipt = cls.output.with_name(cls.output.name + ".combined259-source.json")
 
@@ -99,7 +113,8 @@ class CombinedHistoryControls(unittest.TestCase):
                 self.refused(self.reader.authority, self.source)
 
     def test_complete_profile_and_original_reader_are_bound(self):
-        for name in (self.reader.PROFILE, self.reader.JOINED, self.reader.INODE):
+        for name in (self.reader.PROFILE, self.reader.QUALIFICATION_MANIFEST,
+                     self.reader.JOINED, self.reader.INODE):
             path = self.source / name
             with self.subTest(name=name), self.changed(path, path.read_bytes() + b"\n"):
                 self.refused(self.reader.authority, self.source)
@@ -187,6 +202,155 @@ class CombinedHistoryControls(unittest.TestCase):
         finally:
             for path in paths:
                 path.unlink()
+
+    def test_qualification_preimages_prove_absence_and_preserve_physical_bytes(self):
+        proof = self.qualification_manifest
+        self.assertEqual(self.reader.qualification_tree(proof["retained_files"]),
+                         proof["retained_qualification_tree"])
+        self.assertEqual(self.reader.qualification_tree({**proof["retained_files"],
+                                                       **proof["current_only_files"]}),
+                         proof["current_qualification_tree"])
+        self.assertFalse(set(proof["retained_files"]) & set(proof["current_only_files"]))
+        self.assertEqual(self.archive_root.parent, self.output.parent)
+        self.assertFalse(self.archive_root.is_relative_to(self.output))
+        self.assertEqual(set(self.reader.qualification_snapshot(self.archive_root)), set(self.archives))
+        self.assertEqual(self.result["relocated_qualification_files"], len(self.archives))
+        for name in self.archives:
+            self.assertEqual(self.reader.regular(self.archive_root, name),
+                             self.reader.regular(self.source, name))
+            self.assertFalse((self.output / name).exists())
+
+    def test_qualification_input_and_preimage_bytes_and_modes_are_bound(self):
+        for root in (self.source, self.archive_root):
+            path = root / self.archives[0]
+            with self.subTest(root=str(root)), self.changed(path, path.read_bytes() + b"changed"):
+                self.refused(self.reader.verify, self.source, self.output)
+            with self.subTest(root=str(root)), self.changed(path, mode=0o600):
+                self.refused(self.reader.verify, self.source, self.output)
+
+    def test_missing_and_extra_qualification_preimages_are_refused(self):
+        path = self.archive_root / self.archives[0]
+        saved = self.folder / "removed-qualification-preimage"
+        try:
+            path.rename(saved)
+            self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            saved.rename(path)
+        extra = self.archive_root / "undeclared-preimage"
+        try:
+            extra.write_bytes(b"must not hide extra inputs")
+            self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            extra.unlink()
+        empty = self.archive_root / "undeclared-empty-directory"
+        try:
+            empty.mkdir()
+            self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            empty.rmdir()
+
+    def test_qualification_symlinks_and_hardlinks_are_refused(self):
+        path = self.archive_root / self.archives[0]
+        saved = self.folder / "original-qualification-preimage"
+        path.rename(saved)
+        try:
+            for kind in ("symbolic", "hard"):
+                try:
+                    if kind == "symbolic":
+                        path.symlink_to(saved)
+                    else:
+                        os.link(saved, path)
+                    with self.subTest(kind=kind):
+                        self.refused(self.reader.verify, self.source, self.output)
+                finally:
+                    path.unlink()
+        finally:
+            saved.rename(path)
+
+    def test_qualification_directory_and_receipt_rebinding_are_refused(self):
+        with self.changed(self.receipt, self.receipt.read_bytes()):
+            value = json.loads(self.receipt.read_bytes())
+            value["qualification_preimages"]["root"] = str(self.folder / "different-preimages")
+            self.receipt.write_text(json.dumps(value))
+            self.refused(self.reader.verify, self.source, self.output)
+        with self.changed(self.receipt, self.receipt.read_bytes()):
+            value = json.loads(self.receipt.read_bytes())
+            value["qualification_preimages"]["files"].pop(self.archives[0])
+            self.receipt.write_text(json.dumps(value))
+            self.refused(self.reader.verify, self.source, self.output)
+        saved = self.folder / "redirected-preimages"
+        self.archive_root.rename(saved)
+        try:
+            self.archive_root.symlink_to(saved, target_is_directory=True)
+            self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            self.archive_root.unlink()
+            saved.rename(self.archive_root)
+
+    def test_untracked_qualification_input_is_carried_and_cannot_be_forged_away(self):
+        name = self.unknown_archive
+        self.assertNotIn(name, self.qualification_manifest["current_only_files"])
+        self.assertEqual(self.reader.regular(self.source, name), self.reader.regular(self.output, name))
+        self.assertFalse((self.archive_root / name).exists())
+        path = self.output / name
+        saved = self.folder / "removed-untracked-qualification"
+        path.rename(saved)
+        try:
+            value = json.loads(self.receipt.read_bytes())
+            value["input_files"].pop(name)
+            value["projected_files"].pop(name)
+            with self.changed(self.receipt, json.dumps(value).encode()):
+                self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            saved.rename(path)
+
+    def test_qualification_return_to_original_view_is_refused(self):
+        name = self.archives[0]
+        path = self.output / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copyfile(self.source / name, path)
+            value = json.loads(self.receipt.read_bytes())
+            value["projected_files"][name] = self.reader.identity(self.output, name)
+            with self.changed(self.receipt, json.dumps(value).encode()):
+                self.refused(self.reader.verify, self.source, self.output)
+        finally:
+            path.unlink()
+
+    def test_qualification_is_rechecked_after_actual_original_source_execution(self):
+        original_load = self.reader.load
+        calls = []
+        path = self.archive_root / self.archives[0]
+
+        def load_then_tamper(root, name, expected):
+            module = original_load(root, name, expected)
+            if name == self.reader.SUPPORT:
+                original_check = module.original_source_check
+
+                def check_then_tamper(*args):
+                    result = original_check(*args)
+                    calls.append(result)
+                    path.write_bytes(path.read_bytes() + b"changed after real original execution")
+                    return result
+
+                module.original_source_check = check_then_tamper
+            return module
+
+        with self.changed(path, path.read_bytes()), mock.patch.object(self.reader, "load", load_then_tamper):
+            self.refused(self.reader.verify, self.source, self.output)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0]["unchanged_original_source_check_executed"])
+
+    def test_existing_qualification_sibling_is_never_overwritten(self):
+        output = self.folder / "fresh-output"
+        saved = self.reader.qualification_root(output)
+        try:
+            saved.write_bytes(b"owned by another operation")
+            self.refused(self.reader.project, self.source, output)
+            self.assertEqual(saved.read_bytes(), b"owned by another operation")
+            self.assertFalse(output.exists())
+        finally:
+            saved.unlink()
 
     def test_existing_nested_and_symlink_outputs_are_refused(self):
         self.refused(self.reader.project, self.source, self.output)
