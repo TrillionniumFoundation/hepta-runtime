@@ -1,0 +1,78 @@
+name: Read frozen native aggregate archive diagnostics
+on:
+  push:
+    branches: [hia-runtime-gate-artifact-diagnostics-20261201]
+    paths: ['.github/workflows/hia-gate-artifact-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact retained failed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15492357385 > "$RUNNER_TEMP/original-artifact.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15492357385/zip > "$RUNNER_TEMP/original-artifact.zip"
+      - name: Verify complete archive identity and read original diagnostics
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil, zipfile
+          root = Path(os.environ['RUNNER_TEMP'])
+          archive = root / 'original-artifact.zip'
+          metadata = json.loads((root / 'original-artifact.json').read_bytes())
+          digest = '7d2d346ce9098d40d7bbb7ccfbd47a60eaa78c3fc333e11ca13f201d3fb929a6'
+          assert metadata['id'] == 15492357385
+          assert metadata['workflow_run']['id'] == 46636846062
+          assert metadata['workflow_run']['head_sha'] == '5816391b2cbc133296eb1a8016a056bd355fc6c8'
+          assert metadata['size_in_bytes'] == archive.stat().st_size == 3152309700
+          assert metadata['digest'] == 'sha256:' + digest and metadata['expired'] is False
+          with archive.open('rb') as stream:
+              assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest
+          out = root / 'archive-diagnostics'
+          out.mkdir()
+          wanted = {'initial.json', 'manifest.json', 'diagnostics.json', 'tar.process.json', 'tar.stdout', 'tar.stderr'}
+          selected, files = {}, {}
+          with zipfile.ZipFile(archive) as zipped:
+              for item in zipped.infolist():
+                  assert item.filename not in files
+                  files[item.filename] = {'bytes': item.file_size, 'compressed_bytes': item.compress_size,
+                                          'crc32': item.CRC, 'compression': item.compress_type}
+                  if item.filename in wanted:
+                      assert item.file_size <= 16 << 20 and not item.is_dir()
+                      raw = zipped.read(item)
+                      assert len(raw) == item.file_size
+                      (out / item.filename).write_bytes(raw)
+                      selected[item.filename] = {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+          assert set(selected) == wanted, sorted(set(selected))
+          shutil.copyfile(root / 'original-artifact.json', out / 'original-artifact.json')
+          (out / 'ZIP_MEMBERS.json').write_text(json.dumps(files, sort_keys=True, indent=2) + '\n')
+          receipt = {
+              'schema': 'hepta.runtime.frozen-archive-diagnostic-export.v1',
+              'status': 'EXACT_ORIGINAL_DIAGNOSTICS_EXPORTED',
+              'original_run': 46636846062, 'original_job': 142643665801,
+              'original_artifact': 15492357385,
+              'original_head': '5816391b2cbc133296eb1a8016a056bd355fc6c8',
+              'complete_zip': {'bytes': archive.stat().st_size, 'sha256': digest},
+              'selected': selected, 'members': len(files),
+              'native_executions': 0, 'rust_executions': 0,
+              'original_source_or_evidence_modified': False,
+              'original_aggregate_failure_reclassified_as_pass': False}
+          (out / 'DIAGNOSTIC_EXPORT.json').write_text(json.dumps(receipt, sort_keys=True, indent=2) + '\n')
+          process = json.loads((out / 'tar.process.json').read_bytes())
+          print(json.dumps({'export': receipt, 'original_tar_process': process}, sort_keys=True))
+          PY
+      - name: Retain exact diagnostics and ZIP member metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frozen-581-aggregate-archive-diagnostics
+          path: ${{ runner.temp }}/archive-diagnostics/
+          compression-level: 1
+          retention-days: 14
+          if-no-files-found: error
