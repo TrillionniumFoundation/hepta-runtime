@@ -24,6 +24,7 @@ def load(name, path):
 READER = load('public271_source_control_reader', ROOT / 'scripts/hia_public271_admission.py')
 AUTHOR = load('public271_source_control_author', ROOT / BASE / 'author.py')
 CHECKOUT = load('public271_source_control_checkout', ROOT / BASE / 'checkout.py')
+BINDER = load('public271_source_control_binder', ROOT / BASE / 'bind_sources.py')
 BUSINESS = load('public271_source_control_business', ROOT / 'scripts/qualify_hia_public271_business.py')
 HEALTH = load('public271_source_control_health', ROOT / 'scripts/qualify_hia_public271_health.py')
 REA = load('public271_source_control_rea', ROOT / 'scripts/qualify_hia_public271_rea.py')
@@ -259,6 +260,33 @@ class Public271SourceAdmission(unittest.TestCase):
 
     def test_24_incomplete_fresh_original_reference_domain_refused(self):
         self.altered_original_replay(lambda rows: rows.pop(), 'omitted complete result records')
+
+
+    def test_25_workflow_uses_the_current_generation_binding_author(self):
+        generated, report = CHECKOUT.derive(ROOT, self.current_names())
+        current = 'runtime/authoring/rea_verify_admission/bind_sources.py'
+        original = 'runtime/authoring/public_filebytes_combined_v1/bind_sources.py'
+        self.assertIn(('python3 -I -B ' + current + ' \\\n').encode(), generated)
+        self.assertNotIn(('python3 -I -B ' + original + ' \\\n').encode(), generated)
+        self.assertIn(BINDER.SELF, report['selected_paths'])
+        self.assertIn(BINDER.ORIGINAL_BINDER, report['selected_paths'])
+        self.assertEqual(BINDER.pin((ROOT / BINDER.ORIGINAL_BINDER).read_bytes()),
+                         BINDER.ORIGINAL_BINDER_PIN)
+
+    def test_26_independent_binding_reproduces_the_complete_current_domain(self):
+        value = BINDER.generate(ROOT)
+        self.assertEqual(BINDER.encoded(value), (ROOT / CHECKOUT.BINDING).read_bytes())
+        self.assertEqual(set(value['sources']), set(self.current_names()))
+        self.assertEqual(len(value['sources']), 1865)
+        self.assertEqual(set(value['configured_filebytes_composition']['source_modes']),
+                         set(value['sources']))
+        self.assertEqual([value['current_layout'][key] for key in (
+            'direct_hia_members', 'descriptor_slots', 'expected_physical_containers',
+            'expected_runtime_hia_images')], [157, 109, 172, 271])
+        self.assertEqual(value['qualification']['combined_native_build'], 'NOT_RUN')
+        self.assertEqual(value['qualification']['combined_public_routes'], 'NOT_RUN')
+        self.assertFalse(value['public_rea_verify_extension']['current_fresh_build_qualified'])
+        self.assertFalse(value['public_rea_verify_extension']['current_public_routes_qualified'])
 
 
 if __name__ == '__main__':

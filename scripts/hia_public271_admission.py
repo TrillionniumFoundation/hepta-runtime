@@ -15,8 +15,8 @@ import struct
 import sys
 
 PROFILE = 'authoring/rea_verify_admission/GRAPH.json'
-PROFILE_BYTES = 105543
-PROFILE_SHA256 = '0bec23aa1be18e06494448df113b0bed8f443d1069754a5a3866fd74c9e14321'
+PROFILE_BYTES = 105773
+PROFILE_SHA256 = 'c27f790903656f38f9f6cf2f9deea031cb3e7b4369a83ed6660db952f2cfefb6'
 _SEQUENCE = 0
 
 

@@ -20,7 +20,7 @@ import types
 
 BASE = "authoring/runtime_combined259_history_v1"
 PROFILE = BASE + "/PROFILE.json"
-PROFILE_PIN = {'bytes': 95834, 'sha256': '6ffeb6f11a5cecaaabc95b1a02d6fce246ea702a05e59071c3b7e8583b536c64'}
+PROFILE_PIN = {'bytes': 95834, 'sha256': 'dab260440cb58b39db29b356769b2be97257860cec97d4f023a3869100cbc3f9'}
 SELF = "scripts/project_combined259_history.py"
 BINDING = "native/runtime_mcp_sources.json"
 SUPPORT = "scripts/public_filebytes_build.py"
@@ -206,7 +206,7 @@ def authority(root):
             "complete current product binding changed")
     binding = json.loads(binding_raw)
     modes = binding["configured_filebytes_composition"]["source_modes"]
-    require(len(binding["sources"]) == 1864 and set(modes) == set(binding["sources"]),
+    require(len(binding["sources"]) == 1865 and set(modes) == set(binding["sources"]),
             "complete current construction domain changed")
     for name, expected in binding["sources"].items():
         require(modes[name] in ("100644", "100755"), "unknown source mode")

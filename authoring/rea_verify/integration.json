@@ -2,8 +2,8 @@
   "changes": {
     ".github/workflows/hia-runtime-combined259.yml": {
       "after": {
-        "bytes": 159929,
-        "sha256": "f195e1a7717ac2cf3abf93c7f05c61e15fd72cb179e63efa6731fdaa0a39ccb0"
+        "bytes": 159981,
+        "sha256": "bcbb6186210a164de746d6b7b514d54fb0a8ffd124b46d6b7f59209e5f7295fc"
       },
       "before": {
         "bytes": 145441,
@@ -274,13 +274,23 @@
           "new": "\n  rea:\n    name: Actual public271 REA responses, lifecycle and filesystem\n    needs: build\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    # One complete REA domain consumes this same invocation build.\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}\n      HIA_EVENT_SHA: ${{ github.sha }}\n      HIA_BUILD_ARCHIVE_SHA256: ${{ needs.build.outputs.evidence_sha256 }}\n    steps:\n      - name: Checkout complete exact subject source\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: runtime\n          ref: ${{ env.HIA_SUBJECT_SHA }}\n          persist-credentials: false\n      - name: Install exact CPython 3.14.4 release bytes\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-public271-python\"\n          mkdir \"$HIA_PYTHON_ROOT\"\n          cd \"$HIA_PYTHON_ROOT\"\n          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \\\n            --output python-3.14.4-linux-24.04-x64.tar.gz \\\n            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz\n          printf '%s\\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256\n          sha256sum --check python-archive.sha256\n          sudo /usr/bin/python3 -I -B \"$GITHUB_WORKSPACE/runtime/scripts/hia_combined259_python_install_v2.py\" \\\n            --archive \"$HIA_PYTHON_ROOT/python-3.14.4-linux-24.04-x64.tar.gz\" \\\n            --output \"$HIA_PYTHON_ROOT/canonical-installation.json\"\n          echo 'HIA_REFERENCE_PYTHON=/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14' >> \"$GITHUB_ENV\"\n          echo 'LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.14.4/x64/lib' >> \"$GITHUB_ENV\"\n      - name: Install the original owned OpenSSH fixture prerequisites\n        shell: bash\n        run: |\n          set -euo pipefail\n          sudo apt-get update\n          sudo apt-get install --yes openssh-client openssh-server strace\n          sudo mkdir -p /run/sshd\n      - name: Install exact original Rust 1.95.0 oracle toolchain\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_REA_RUST_DOWNLOAD=\"$RUNNER_TEMP/hia-public271-rust-download\"\n          HIA_REA_RUST_ROOT=\"$RUNNER_TEMP/hia-public271-rust\"\n          mkdir \"$HIA_REA_RUST_DOWNLOAD\" \"$HIA_REA_RUST_ROOT\"\n          cd \"$HIA_REA_RUST_DOWNLOAD\"\n          components=(cargo rustc rust-std)\n          sizes=(10984780 80351960 29573972)\n          hashes=(e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382)\n          for i in 0 1 2; do\n            archive=\"${components[$i]}-1.95.0-x86_64-unknown-linux-gnu.tar.xz\"\n            curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 --output \"$archive\" \"https://static.rust-lang.org/dist/$archive\"\n            test \"$(wc -c < \"$archive\")\" -eq \"${sizes[$i]}\"\n            printf '%s  %s\\n' \"${hashes[$i]}\" \"$archive\" | sha256sum --check -\n            tar -xJf \"$archive\"\n            \"$HIA_REA_RUST_DOWNLOAD/${archive%.tar.xz}/install.sh\" --prefix=\"$HIA_REA_RUST_ROOT\" --disable-ldconfig\n          done\n          \"$HIA_REA_RUST_ROOT/bin/cargo\" --version\n          \"$HIA_REA_RUST_ROOT/bin/rustc\" --version\n          echo \"HIA_REA_RUST_ROOT=$HIA_REA_RUST_ROOT\" >> \"$GITHUB_ENV\"\n      - name: Restore this invocation's admitted native construction archive\n        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: ${{ needs.build.outputs.evidence_name }}\n          path: ${{ runner.temp }}/hia-public271-download\n      - name: Verify the complete archive and restore its original absolute build path\n        shell: bash\n        run: |\n          set -euo pipefail\n          cd \"$RUNNER_TEMP/hia-public271-download/hia-public271-archive\"\n          printf '%s  evidence.tar.gz\\n' \"$HIA_BUILD_ARCHIVE_SHA256\" | sha256sum --check -\n          sha256sum --check evidence.tar.gz.sha256\n          mkdir \"$RUNNER_TEMP/hia-public271\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-public271\"\n      - name: Construct the fresh original oracle and execute all REA public gates\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 022\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_public271_admission_sources.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_public271_rea.py \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --build \"$RUNNER_TEMP/hia-public271\" \\\n            --reference-python \"$HIA_REFERENCE_PYTHON\" \\\n            --cargo \"$HIA_REA_RUST_ROOT/bin/cargo\" \\\n            --rustc \"$HIA_REA_RUST_ROOT/bin/rustc\" \\\n            --subject-sha \"$HIA_SUBJECT_SHA\" \\\n            --observer-sha \"$HIA_OBSERVER_SHA\" \\\n            --event-sha \"$HIA_EVENT_SHA\" \\\n            --invocation \"${{ github.run_id }}-${{ github.run_attempt }}\" \\\n            --output \"$RUNNER_TEMP/hia-public271-rea\"\n      - name: Preserve complete REA and original oracle inputs and failure bytes\n        if: always()\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-public271-rea\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-public271-rea-archive\"\n          mkdir \"$HIA_ARCHIVE_ROOT\"\n          if [ -d \"$HIA_EVIDENCE_ROOT\" ]; then\n            sudo tar --format=pax --atime-preserve=system -C \"$HIA_EVIDENCE_ROOT\" -cf - . | gzip -1 > \"$HIA_ARCHIVE_ROOT/evidence.tar.gz\"\n            cd \"$HIA_ARCHIVE_ROOT\"\n            sha256sum evidence.tar.gz > evidence.tar.gz.sha256\n            sha256sum --check evidence.tar.gz.sha256\n          fi\n      - name: Retain the complete same-head REA observation\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-public271-rea-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/hia-public271-rea-archive/\n            ${{ runner.temp }}/hia-public271-rea/RESULT.json\n            ${{ runner.temp }}/hia-public271-rea/FAILURE.json\n            ${{ runner.temp }}/hia-public271-python/python-archive.sha256\n            ${{ runner.temp }}/hia-public271-python/canonical-installation.json\n          compression-level: 0\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n",
           "offset": 153102,
           "old": ""
+        },
+        {
+          "new": "            /authoring/rea_verify_admission/author.py\n            /authoring/rea_verify_admission/bind_sources.py\n",
+          "offset": 33520,
+          "old": "            /authoring/rea_verify_admission/author.py\n"
+        },
+        {
+          "new": "runtime/authoring/rea_verify_admission/bind_sources.py",
+          "offset": 137788,
+          "old": "runtime/authoring/public_filebytes_combined_v1/bind_sources.py"
         }
       ]
     },
     "authoring/public_filebytes_combined_v1/SOURCE_PATHS.json": {
       "after": {
-        "bytes": 124467,
-        "sha256": "9dbcde0e25f0d022c8b9cfee66557175d602c2c3b4241335c8c2039078b61cbc"
+        "bytes": 124521,
+        "sha256": "a5a986fd4b61bc840ee04c36bd44212d6e6e2ef946ba43718c04cc37eebba046"
       },
       "before": {
         "bytes": 117719,
@@ -365,6 +375,11 @@
         {
           "new": "    \"tests/hia_native/test_public271_admission_sources.py\",\n",
           "offset": 123915,
+          "old": ""
+        },
+        {
+          "new": "bind_sources.py\",\n    \"authoring/rea_verify_admission/",
+          "offset": 29084,
           "old": ""
         }
       ]

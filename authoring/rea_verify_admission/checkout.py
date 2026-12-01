@@ -148,6 +148,8 @@ def derive(root, names):
         ('name: Actual combined259 original health ', 'name: Actual public271 original health '),
         ('hia-combined259', 'hia-public271'),
         ('runtime/authoring/runtime_combined259_checkout_v1/author.py', 'runtime/' + AUTHOR),
+        ('runtime/authoring/public_filebytes_combined_v1/bind_sources.py',
+         'runtime/authoring/rea_verify_admission/bind_sources.py'),
         ('runtime/scripts/qualify_hia_combined259_build.py', 'runtime/scripts/qualify_hia_public271_build.py'),
         ('runtime/scripts/qualify_hia_combined259_business_v2.py', 'runtime/scripts/qualify_hia_public271_business.py'),
         ('runtime/scripts/qualify_hia_combined259_health_v1.py', 'runtime/scripts/qualify_hia_public271_health.py'),

@@ -520,6 +520,7 @@ jobs:
             /authoring/rea_verify_admission/GRAPH.json
             /authoring/rea_verify_admission/RECIPE.json
             /authoring/rea_verify_admission/author.py
+            /authoring/rea_verify_admission/bind_sources.py
             /authoring/rea_verify_admission/checkout.py
             /authoring/rea_verify_admission/originals/.github/workflows/hia-runtime-combined259.yml
             /authoring/rea_verify_admission/originals/scripts/hia_combined259_admission.py
@@ -1924,7 +1925,7 @@ jobs:
           python3 -I -B runtime/authoring/rea_verify_admission/checkout.py \
             --source "$GITHUB_WORKSPACE/runtime" --check-installed \
             --output "$RUNNER_TEMP/hia-public271-source-checkout.json"
-          python3 -I -B runtime/authoring/public_filebytes_combined_v1/bind_sources.py \
+          python3 -I -B runtime/authoring/rea_verify_admission/bind_sources.py \
             --source "$GITHUB_WORKSPACE/runtime" \
             --output "$RUNNER_TEMP/hia-public271-rebound-sources.json"
           cmp runtime/native/runtime_mcp_sources.json "$RUNNER_TEMP/hia-public271-rebound-sources.json"
