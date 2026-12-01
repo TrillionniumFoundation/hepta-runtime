@@ -18,7 +18,7 @@ const HEAD: usize = 49;
 const HEADS: usize = 3;
 
 /// Interpret supplied bits exactly; negative zero remains zero in the algebra.
-pub(super) fn units(bits: u64) -> Result<BigInt> {
+pub(in crate::mcp) fn units(bits: u64) -> Result<BigInt> {
 	let exponent = ((bits >> 52) & 0x7ff) as usize;
 	if exponent == 0x7ff {
 		bail!("certificate requires finite binary64 encodings");

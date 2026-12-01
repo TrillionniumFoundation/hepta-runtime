@@ -73,6 +73,7 @@ pub mod server;
 pub mod weight;
 pub mod weight_affine;
 pub mod weight_artifact;
+pub mod weight_b49;
 pub mod weight_bellman;
 pub mod weight_binary_choice;
 pub mod weight_certificate;

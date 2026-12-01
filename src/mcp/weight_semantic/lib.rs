@@ -28,6 +28,8 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
+pub mod b49;
+
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;
 const MAX_CHECKPOINT_BYTES: usize = 1024 * 1024;
@@ -126,7 +128,7 @@ pub struct State {
 	pub submitted: Option<u8>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Checkpoint {
 	schema: String,
@@ -147,7 +149,7 @@ struct Checkpoint {
 	_parameter_count: serde_json::Value,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Core {
 	kind: String,
@@ -162,7 +164,7 @@ struct Core {
 	_optimizer_constraint: serde_json::Value,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Table {
 	dt: f64,
@@ -170,7 +172,7 @@ struct Table {
 	matrix: Vec<Vec<f64>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Network {
 	w1: Vec<Vec<f64>>,
@@ -463,6 +465,14 @@ impl From<&State> for Key {
 }
 
 type MassCacheKey = (usize, Vec<(usize, u8)>);
+
+struct EncodedPrediction {
+	public_features: Vec<f64>,
+	mass: Vec<f64>,
+	bank: Vec<f64>,
+	hidden: Vec<f64>,
+	out: Vec<f64>,
+}
 
 struct Engine {
 	model: Checkpoint,
@@ -852,6 +862,44 @@ impl Engine {
 		Ok(values)
 	}
 
+	fn encode_prediction(&mut self, state: &State) -> Result<EncodedPrediction> {
+		let mass = self.mass(state)?;
+		let mut bank = Vec::with_capacity(9);
+		for horizon in [(state.tick + 1).min(6), (state.tick + 2).min(6), 6] {
+			let future = self.future(&mass, state.tick, horizon);
+			for threshold in [-0.5, 0., 0.5] {
+				bank.push(self.probability(&future, threshold));
+			}
+		}
+		let pubvec = public_features(&self.public, state);
+		let mut input = pubvec.clone();
+		input.extend(&mass);
+		input.extend(&bank);
+		ensure!(input.len() == 85, "feature width mismatch");
+		let n = &self.model.network;
+		let hidden: Vec<_> =
+			n.w1.iter()
+				.zip(&n.b1)
+				.map(|(w, b)| (dot(w, &input) + b).tanh())
+				.collect();
+		let out: Vec<_> =
+			n.w2.iter()
+				.zip(&n.b2)
+				.map(|(w, b)| dot(w, &hidden) + b)
+				.collect();
+		ensure!(
+			hidden.len() == H && hidden.iter().chain(&out).all(|x| x.is_finite()),
+			"nonfinite network result"
+		);
+		Ok(EncodedPrediction {
+			public_features: pubvec,
+			mass,
+			bank,
+			hidden,
+			out,
+		})
+	}
+
 	fn score(&mut self, trace: &Trace) -> Result<ReplayRow> {
 		ensure!(
 			trace.steps.len() <= 6,
@@ -875,34 +923,13 @@ impl Engine {
 			!state.terminal,
 			"replay requests must identify a decision state"
 		);
-		let mass = self.mass(&state)?;
-		let mut bank = Vec::with_capacity(9);
-		for horizon in [(state.tick + 1).min(6), (state.tick + 2).min(6), 6] {
-			let future = self.future(&mass, state.tick, horizon);
-			for threshold in [-0.5, 0., 0.5] {
-				bank.push(self.probability(&future, threshold));
-			}
-		}
-		let pubvec = public_features(&self.public, &state);
-		let mut input = pubvec.clone();
-		input.extend(&mass);
-		input.extend(&bank);
-		ensure!(input.len() == 85, "feature width mismatch");
-		let n = &self.model.network;
-		let mut hidden: Vec<_> =
-			n.w1.iter()
-				.zip(&n.b1)
-				.map(|(w, b)| (dot(w, &input) + b).tanh())
-				.collect();
-		let out: Vec<_> =
-			n.w2.iter()
-				.zip(&n.b2)
-				.map(|(w, b)| dot(w, &hidden) + b)
-				.collect();
-		ensure!(
-			hidden.len() == H && hidden.iter().chain(&out).all(|x| x.is_finite()),
-			"nonfinite network result"
-		);
+		let EncodedPrediction {
+			public_features: pubvec,
+			mass,
+			bank,
+			mut hidden,
+			out,
+		} = self.encode_prediction(&state)?;
 		let learned = sigmoid(out[3]);
 		hidden.push(1.);
 		let raw: Vec<u8> = hidden.iter().flat_map(|x| x.to_le_bytes()).collect();

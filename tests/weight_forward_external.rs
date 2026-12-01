@@ -261,6 +261,152 @@ fn native_first_exit_mass_is_exposed_and_enforced_through_mcp() {
 }
 
 #[test]
+fn native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint() {
+	let temp = tempfile::tempdir().unwrap();
+	let coordinates: Vec<f64> = (1..32)
+		.map(|i| -1. + i as f64 / 16.)
+		.chain([-1., 1.])
+		.collect();
+	let mut row = vec![0.; 33];
+	row[0] = 0.75;
+	row[30] = 0.25;
+	let model = json!({"schema":"joint-policy-v1","family":"renewal","fit":11,"public_dimensions":43,
+		"head_dimensions":[85,48,4],"n_grid":31,"coordinates":coordinates,"confusion":[[0.5,0.5],[0.5,0.5]],
+		"network":{"w1":vec![vec![0.;85];48],"b1":vec![0.;48],"w2":vec![vec![0.;48];4],"b2":[0.6,0.,0.,1.]},
+		"core":{"kind":"full_distribution_ctmc","tables":[{"dt":1.,"drive":0,"matrix":vec![row;33]}],
+			"generators":null,"raw":null,"physical":null,"optimizer_constraint":null},"nominal_raw":null,"parameter_count":4324,
+		"target":"sign(X_deadline6)>0, including early submit; learned belief is not privileged posterior",
+		"bank_semantics":"no-new-observation predictive state probability at next boundary, two boundaries and deadline6; thresholds normalized(-.5,0,.5), strict>; actual scheduled future drives and durations"});
+	let checkpoint_json = model.to_string();
+	let mut candidate = model.clone();
+	candidate["network"]["b2"][3] = json!(-1.);
+	let public = json!({"schema":"joint-current-at-due-fixed-deadline-v1","id":"native-mcp-b49-full-state","deadline":6,
+		"target_tick":6,"initial_budget":3,"duration":vec![1.;6],"drive":vec![0;6],"reliability":vec![1.;6],
+		"read_price":[0.11,0.17,0.13,0.07,0.19,0.03],"read_delay":vec![1;6],"latency_price":0.017,"repair_price":0.05,
+		"failure_probability":0.1,"prior_distance":0.375,"packets":vec!["unused";6],"packet_sha256":vec!["0".repeat(64);6]});
+	let public_json = public.to_string();
+	let mut parameters = vec![0_f64; 4324];
+	parameters[4320] = 0.6;
+	parameters[4323] = 1.;
+	let payload: Vec<_> = parameters.iter().flat_map(|x| x.to_le_bytes()).collect();
+	let mut header = serde_json::to_vec(&json!({"__metadata__":{
+		"schema":"hepta.fit53.lossless-network-overlay.v1","original_checkpoint_json":checkpoint_json,
+		"original_checkpoint_sha256":sha(checkpoint_json.as_bytes())},
+		"network.f64":{"dtype":"F64","shape":[4324],"data_offsets":[0,payload.len()]}}))
+	.unwrap();
+	while !header.len().is_multiple_of(8) {
+		header.push(b' ');
+	}
+	let mut original = (header.len() as u64).to_le_bytes().to_vec();
+	original.extend(header);
+	original.extend(payload);
+	let source = temp.path().join("full-network.safetensors");
+	std::fs::write(&source, &original).unwrap();
+	let config = temp.path().join("runtime.json");
+	std::fs::write(&config, serde_json::to_vec(&json!({
+		"state_dir":temp.path().join("controller-state"),"controller_workspace_roots":[temp.path()],
+		"hosts":{"unused":{"ssh_target":"unused.invalid","remote_state_dir":temp.path().join("unused-state"),"allow_execute":false}},
+		"weight_workers":{}
+	})).unwrap()).unwrap();
+	let sources: &[(&str, &[u8])] = &[
+		(
+			"src/mcp/weight_b49.rs",
+			include_bytes!("../src/mcp/weight_b49.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/b49.rs",
+			include_bytes!("../src/mcp/weight_semantic/b49.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/lib.rs",
+			include_bytes!("../src/mcp/weight_semantic/lib.rs"),
+		),
+		(
+			"src/mcp/weight_semantic.rs",
+			include_bytes!("../src/mcp/weight_semantic.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/target_contract.json",
+			include_bytes!("../src/mcp/weight_semantic/target_contract.json"),
+		),
+		(
+			"src/mcp/weight_certificate_exact.rs",
+			include_bytes!("../src/mcp/weight_certificate_exact.rs"),
+		),
+		(
+			"src/mcp/weight_tensor.rs",
+			include_bytes!("../src/mcp/weight_tensor.rs"),
+		),
+		(
+			"src/mcp/weight_artifact.rs",
+			include_bytes!("../src/mcp/weight_artifact.rs"),
+		),
+		(
+			"src/mcp/weight_forward.rs",
+			include_bytes!("../src/mcp/weight_forward.rs"),
+		),
+		(
+			"src/mcp/rea_files.rs",
+			include_bytes!("../src/mcp/rea_files.rs"),
+		),
+		(
+			"src/mcp/rea_model.rs",
+			include_bytes!("../src/mcp/rea_model.rs"),
+		),
+		("Cargo.lock", include_bytes!("../Cargo.lock")),
+	];
+	let mut identity = Sha256::new();
+	identity.update(b"hepta.b49-guard-source.v1\0");
+	for (path, bytes) in sources {
+		identity.update((path.len() as u64).to_le_bytes());
+		identity.update(path.as_bytes());
+		identity.update((bytes.len() as u64).to_le_bytes());
+		identity.update(bytes);
+	}
+	let pin: String = identity
+		.finalize()
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect();
+	let mut request = json!({"operation":"plan","profile":"hepta.joint-renewal.b49-full-state-guard.v1",
+		"expected_implementation_sha256":pin,"path":source,"expected_sha256":sha(&original),
+		"checkpoint_json":checkpoint_json,"expected_checkpoint_sha256":sha(checkpoint_json.as_bytes()),
+		"candidate_checkpoint_json":candidate.to_string(),"expected_candidate_checkpoint_sha256":sha(candidate.to_string().as_bytes()),
+		"worlds":[{"public_json":public_json,"expected_public_sha256":sha(public_json.as_bytes())}],
+		"maximum_update_l2_norm":200.,"declared_edit_cost":0.,"minimum_net_gain":0.});
+	let mut server = Mcp::start(&config);
+	let catalog = server.request("tools/list", json!({}));
+	assert!(catalog["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.any(|t| t["name"] == "weight_b49_semantic_roundtrip"));
+	let plan = server.call("weight_b49_semantic_roundtrip", request.clone());
+	assert_eq!(plan["accepted"], true, "{plan}");
+	assert_eq!(plan["artifacts_published"], false);
+	request["operation"] = json!("roundtrip");
+	let passing = server.call("weight_b49_semantic_roundtrip", request.clone());
+	assert_eq!(passing["accepted"], true, "{passing}");
+	assert_eq!(passing["restored_original_bytes"], true);
+	assert_eq!(
+		std::fs::read(passing["restoration"]["artifact_path"].as_str().unwrap()).unwrap(),
+		original
+	);
+	candidate["network"]["b2"][3] = json!(-100.);
+	request["candidate_checkpoint_json"] = json!(candidate.to_string());
+	request["expected_candidate_checkpoint_sha256"] = json!(sha(candidate.to_string().as_bytes()));
+	let rejected = server.call("weight_b49_semantic_roundtrip", request);
+	assert_eq!(rejected["accepted"], false);
+	assert_eq!(rejected["quality"]["verdict"], "COUNTEREXAMPLE_REFUSED");
+	assert_eq!(rejected["restored_original_bytes"], true);
+	assert_eq!(
+		std::fs::read(rejected["restoration"]["artifact_path"].as_str().unwrap()).unwrap(),
+		original
+	);
+	assert_eq!(std::fs::read(source).unwrap(), original);
+}
+
+#[test]
 #[ignore = "requires HEPTA_WEIGHT_TEST_PYTHON pointing to an existing CPU torch + safetensors environment"]
 fn native_linear_mcp_matches_real_pytorch_across_noop_patch_restore() {
 	let python =
