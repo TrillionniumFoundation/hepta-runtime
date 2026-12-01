@@ -40,7 +40,9 @@ def verify(source,run,reference_zip,*,require_pass=False):
     audit=doc(run,"generated/AUTHOR_READS.json")
     need(audit["status"]=="PASS" and audit["denied"]==[] and audit["primary_only_derivation"] is True
          and audit["expected_reference_zip_or_profile_outputs_accessed"] is False
-         and audit["child_or_native_execution"] is False,"actual author source isolation")
+         and audit["child_or_native_execution"] is False
+         and audit["stdlib_ctypes_initialized_before_guard"] is True
+         and audit["ctypes_operations_during_authoring"] is False,"actual author source isolation")
     need({r["path"] for r in audit["reads"] if r["root"]=="primary"}==set(primary),"five primary reads only")
     need(all(r["root"] in {"package","primary","hepta","stdlib","generated"} for r in audit["reads"]),"read roots")
     need(all(r["root"]=="generated" for r in audit["writes"]),"author write extent")

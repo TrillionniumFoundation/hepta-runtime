@@ -70,3 +70,9 @@ InitializeResult serializer, public metadata registration, current connection
 identity, transport tasks/cancellation, all 136 tool routes, production
 activation, or removal of the historical stack. Historical public80 and
 transport81 packages remain unchanged.
+
+## Revision 2: audited standard-library initialization
+
+The immutable v1 run 43805422440 stopped during pure source generation: Hepta imported `ctypes`, whose standard-library initialization opens the current Python process handle. The original author audit rejected that initialization before HIA compilation. `FAILURE_V1.json` binds the complete failed ZIP, all retained member hashes, and the original error.
+
+This revision initializes the standard-library module before installing the author audit. Every `ctypes.*`, `mmap.*`, and child-execution event remains forbidden during source derivation. The independent reader requires the initialization and no-author-native-operation flags. No source-derived field, writer function, native case, deadline, or comparison is changed. This repair has no target qualification until the fresh CI build and all nine whole-wire comparisons succeed.
