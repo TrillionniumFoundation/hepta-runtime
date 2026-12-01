@@ -1,0 +1,56 @@
+name: Combined v2 five graph observer qualification
+on:
+  push:
+    branches:
+      - 'research/wsp-combined-v2-five-format-20261201-4cbd'
+      - 'research/wsp-combined-v2-five-build-20261201-4cbd'
+permissions:
+  contents: read
+env:
+  EXPECTED_SOURCE: ${{ github.sha }}
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_TERM_COLOR: 'never'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  NUMEXPR_NUM_THREADS: '1'
+jobs:
+  format:
+    if: github.ref_name == 'research/wsp-combined-v2-five-format-20261201-4cbd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Format only the new observer
+        run: python3 -B qualification/renewal_combined_v2_graph_20261201/run_official.py format "$RUNNER_TEMP/combined-v2-format"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combined-v2-format
+          path: ${{ runner.temp }}/combined-v2-format
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  build:
+    if: github.ref_name == 'research/wsp-combined-v2-five-build-20261201-4cbd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Locked standalone build and only two new public owner controls
+        run: python3 -B qualification/renewal_combined_v2_graph_20261201/run_official.py build "$RUNNER_TEMP/combined-v2-build"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combined-v2-build
+          path: ${{ runner.temp }}/combined-v2-build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
