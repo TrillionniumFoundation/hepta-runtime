@@ -1,8 +1,8 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Explicit CPU qualification through the shipped MCP binary, with independently
-//! loaded safetensors and real PyTorch linear outputs. No package installation.
+//! Native MCP admission and optional independent PyTorch linear qualification.
+//! The first-exit test needs no Python, model service or remote host connection.
 
 #![cfg(all(feature = "remote-fs", target_os = "linux"))]
 
@@ -192,6 +192,72 @@ fn forward_artifact(server: &mut Mcp, id: &Value, inputs: &Value) -> Value {
 
 fn patch_args(path: &Path, digest: &str, replacement: &str) -> Value {
 	json!({"path":path,"expected_sha256":digest,"tensor_name":"weight","edits":[{"index":0,"expected_hex":"0000803f","replacement_hex":replacement}]})
+}
+
+#[test]
+fn native_first_exit_mass_is_exposed_and_enforced_through_mcp() {
+	let temp = tempfile::tempdir().unwrap();
+	let source = temp.path().join("three-masses.safetensors");
+	let mut header =
+		serde_json::to_vec(&json!({"weight":{"dtype":"F32","shape":[3,1],"data_offsets":[0,12]}}))
+			.unwrap();
+	while !header.len().is_multiple_of(8) {
+		header.push(b' ');
+	}
+	let mut original = (header.len() as u64).to_le_bytes().to_vec();
+	original.extend(header);
+	for mass in [0.25_f32, 0.25, 0.5] {
+		original.extend(mass.to_le_bytes());
+	}
+	std::fs::write(&source, &original).unwrap();
+	let digest = sha(&original);
+	let config = temp.path().join("runtime.json");
+	std::fs::write(
+		&config,
+		serde_json::to_vec(&json!({
+			"state_dir":temp.path().join("controller-state"),"controller_workspace_roots":[temp.path()],
+			"hosts":{"unused":{"ssh_target":"unused.invalid",
+				"remote_state_dir":temp.path().join("unused-state"),"allow_execute":false}},
+			"weight_workers":{}
+		}))
+		.unwrap(),
+	)
+	.unwrap();
+	let mut server = Mcp::start(&config);
+	let tools = server.request("tools/list", json!({}));
+	let guard = tools["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "weight_guarded_linear_patch")
+		.expect("native guarded edit tool must be discoverable");
+	assert!(guard["inputSchema"].to_string().contains("first_exit_mass"));
+	let request = json!({
+		"patch":{"path":source,"expected_sha256":digest,"tensor_name":"weight",
+			"edits":[{"index":0,"expected_hex":"0000803e","replacement_hex":"0000003f"},
+				{"index":1,"expected_hex":"0000803e","replacement_hex":"00000000"}]},
+		"inputs":[[1.0]],"objective":{"kind":"squared_error","targets":[[0.5,0.0,0.5]]},
+		"minimum_gain":0.0,"constraints":[{"kind":"first_exit_mass","call":0,"put":1,
+			"survival":2,"tolerance":1e-6}]
+	});
+	let accepted = server.call("weight_guarded_linear_patch", request.clone());
+	assert_eq!(accepted["outcome"], "accepted_on_supplied_rows");
+	assert!(accepted["gain"].as_f64().unwrap() > 0.0);
+	assert_eq!(accepted["production_eligible"], false);
+	let mut bad = request;
+	bad["patch"]["edits"] =
+		json!([{"index":0,"expected_hex":"0000803e","replacement_hex":"0000403f"}]);
+	bad["objective"]["targets"] = json!([[0.75, 0.25, 0.5]]);
+	let rejected = server.call("weight_guarded_linear_patch", bad);
+	assert!(rejected["gain"].as_f64().unwrap() > 0.0);
+	assert_eq!(rejected["outcome"], "rejected_and_restored");
+	assert_eq!(rejected["candidate_constraint_violations"], json!([0]));
+	assert_eq!(rejected["restoration"]["sha256"], digest);
+	assert_eq!(
+		std::fs::read(rejected["restoration"]["artifact_path"].as_str().unwrap()).unwrap(),
+		original
+	);
+	assert_eq!(std::fs::read(&source).unwrap(), original);
 }
 
 #[test]
