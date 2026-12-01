@@ -13,8 +13,8 @@
     "public_F32_completed_cold_qualified": false
   },
   "control_protocol": {
-    "bytes": 14075,
-    "sha256": "bafce1b546b3a7b428c3cd3af50f91afa76bf884dafa0ee86aa7a4ff9b4a8b9f"
+    "bytes": 14103,
+    "sha256": "2ffa23f4e7e987d2592a0c1fb62a531d8136842670fcd228390c2449dbca92b7"
   },
   "credential_rules": "Read-only GITHUB_TOKEN goes only to api.github.com. One approved HTTPS redirect follows without Authorization, no automatic redirects/proxies/retries. Signed URL text and token values are never retained or uploaded. Synthetic A/B runtime tokens remain controlled by the existing owner, and unknown writer trees are not traversed.",
   "date_utc": "2026-12-01",
@@ -135,8 +135,8 @@
       "sha256": "0d64fc860cf6c970cf8cd2f1e24e9fd331f8782be89a03214129f6500d884a98"
     },
     "qualification/renewal_authenticated_cold_recovery_20261201/completed_http/official/CONTROL_PROTOCOL.json": {
-      "bytes": 14075,
-      "sha256": "bafce1b546b3a7b428c3cd3af50f91afa76bf884dafa0ee86aa7a4ff9b4a8b9f"
+      "bytes": 14103,
+      "sha256": "2ffa23f4e7e987d2592a0c1fb62a531d8136842670fcd228390c2449dbca92b7"
     },
     "qualification/renewal_authenticated_cold_recovery_20261201/completed_http/official/artifact_admission.py": {
       "bytes": 12625,
@@ -166,6 +166,6 @@
     "Same original P_ALL lifecycle checks; nonzero or UNKNOWN stops and preserves eligible original prefix.",
     "Final qualification requires official terminal success and separately recovered original artifact; self-result alone cannot qualify."
   ],
-  "status": "DRAFT_NO_EXECUTION",
+  "status": "SEALED_FOR_ONE_OFFICIAL_PUBLIC_COLD_CONTROL",
   "threat_model": "Trusted same-repository Actions controller and credential authority. Authenticated API responses identify the original run/artifact; their raw bytes are retained only in private ephemeral job staging. Public response hashes and selected non-identity fields are explicit projections, not signed attestations or complete raw-response archives. New runtime processes receive no GitHub API credential."
 }
