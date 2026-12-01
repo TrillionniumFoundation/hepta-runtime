@@ -1,0 +1,21 @@
+[package]
+name = "hepta-strict-weight-gate"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "hepta_strict_weight_gate"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hepta-strict-weight-gate"
+path = "src/main.rs"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"
+
+[workspace]
