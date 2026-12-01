@@ -181,6 +181,13 @@ pub enum Request {
 		evidence: Box<crate::full_network::diagnostic::Evidence>,
 		include_component_plans: bool,
 	},
+	#[serde(rename = "compile_neuron_charge244_gpi")]
+	CompileNeuronCharge244Gpi {
+		baseline: crate::full_network::FullCheckpoint,
+		component: crate::full_network::FullCheckpoint,
+		anchor: crate::full_network::FullCheckpoint,
+		evidence: Box<crate::full_network::gpi::Evidence>,
+	},
 	Transact {
 		parent: Checkpoint,
 		anchor: Checkpoint,

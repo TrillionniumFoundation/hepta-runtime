@@ -31,6 +31,8 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
+#[path = "weight_program_gpi.rs"]
+mod gpi;
 #[path = "weight_program_store.rs"]
 mod store;
 const SCHEMA: &str = "hepta.weight.native-program-owner.v1";
@@ -220,6 +222,7 @@ fn implementation() -> Value {
 	"controller_files":{
 	 "src/mcp/weight_program.rs":core_json::sha(include_bytes!("weight_program.rs")),
 	 "src/mcp/weight_program_store.rs":core_json::sha(include_bytes!("weight_program_store.rs")),
+	 "src/mcp/weight_program_gpi.rs":core_json::sha(include_bytes!("weight_program_gpi.rs")),
 	 "src/mcp/server.rs":core_json::sha(include_bytes!("server.rs")),
 	 "src/mcp/rea_files.rs":core_json::sha(include_bytes!("rea_files.rs")),
 	 "src/mcp/rea_worker_transport.rs":core_json::sha(include_bytes!("rea_worker_transport.rs")),
@@ -990,6 +993,9 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 			None,
 		));
 	}
+	if schema == "hepta.weight.native-gpi-safe-action-certificate.v1" {
+		return gpi::checked(r, limits);
+	}
 	if schema == "hepta.weight.native-fixed-b-q-family-diagnostic.v1" {
 		return checked_diagnostic(r, limits);
 	}
@@ -1534,3 +1540,7 @@ mod scalenet_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_program_diagnostic_tests.rs"]
 mod diagnostic_tests;
+
+#[cfg(test)]
+#[path = "weight_program_gpi_tests.rs"]
+mod gpi_tests;

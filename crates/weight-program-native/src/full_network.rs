@@ -33,6 +33,9 @@ use serde_json::{json, Value};
 #[path = "full_network_diagnostic.rs"]
 pub mod diagnostic;
 
+#[path = "full_network_gpi.rs"]
+pub mod gpi;
+
 #[path = "full_network_gate.rs"]
 mod gate;
 #[path = "full_network_hidden.rs"]
