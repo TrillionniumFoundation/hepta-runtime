@@ -42,12 +42,12 @@
       ],
       "inputs": [
         [
-          1.0,
-          2.0
+          1,
+          2
         ]
       ],
-      "maximum_update_l2_norm": 1.0,
-      "minimum_gain": 0.0,
+      "maximum_update_l2_norm": 1,
+      "minimum_gain": 0,
       "objective": {
         "kind": "squared_error",
         "targets": [
@@ -108,6 +108,14 @@
       "weight_payload_sha256": "a666c95f0822c64e01580063e9bb27c629d4d0534e3163a9611738599f97df2a",
       "weight_tensor": "readout.weight"
     }
+  },
+  "foreign_rejection": {
+    "any_error_is_not_sufficient": true,
+    "exact_phrase": "model session does not match its owner, current policy, schema or identity",
+    "mcp_is_error_required": true,
+    "phrase_occurrences": 1,
+    "same_request_policy_retained_bytes_and_later_A_success_required": true,
+    "source_function": "src/mcp/rea_model_session.rs::validate_manifest"
   },
   "identity": {
     "caller_owner_json_allowed": false,
@@ -210,8 +218,8 @@
       "sha256": "a1674ee800efb94e2fcff3cab0ca213624d9c16a4a9d59e683e03698c381d72c"
     },
     "control_support.py": {
-      "bytes": 15698,
-      "sha256": "1de4d492b590036839ab2a1cb7547a91ec68deba60418e4737d47ff3c9e5de49"
+      "bytes": 16119,
+      "sha256": "bdb6b9015ca05230fb8693caf26a79fd67ff48bc81f3a7bfe9372d0cc2483397"
     },
     "external_wait.py": {
       "bytes": 3785,
@@ -235,6 +243,15 @@
         "run_http_server"
       ],
       "sha256": "6aede5440ed57dea04bfb806072e8a998b3a8b593285b65ab62c78d8d2d46b77"
+    },
+    "src/mcp/rea_model_session.rs": {
+      "bytes": 27608,
+      "reviewed_functions": [
+        "Scope::current",
+        "load",
+        "validate_manifest"
+      ],
+      "sha256": "aaede50d3bbe61a06f3e2843e2f92604e98cde00a1b2b0d66b712d8e198ced9c"
     },
     "src/mcp/rea_model_session_weight.rs": {
       "bytes": 17517,

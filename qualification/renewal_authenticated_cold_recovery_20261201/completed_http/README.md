@@ -31,6 +31,14 @@ share no in-memory MCP session. The server middleware independently authenticate
 the token in each HTTP request. The test holds the controller generation fixed;
 it does not qualify a v4-to-v11 administrative writer handoff.
 
+The foreign result must be an MCP error containing exactly one instance of the
+fixed release's `rea_model_session.rs::validate_manifest` scope-refusal phrase.
+An unknown tool, malformed input, missing journal or arbitrary error does not
+pass. Because the request, whole retained manifest and RuntimeConfig remain
+unchanged and the original credential subsequently succeeds, this checks the
+credential boundary rather than an unrelated refusal. Only hashes of the error
+are placed in an aggregate; the complete response remains in private evidence.
+
 ## Public fixture and computation
 
 The layout and values come from the existing public

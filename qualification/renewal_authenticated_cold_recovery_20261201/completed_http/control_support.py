@@ -14,6 +14,8 @@ import time
 import urllib.error
 import urllib.request
 
+FOREIGN_SESSION_SCOPE_ERROR = "model session does not match its owner, current policy, schema or identity"
+
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -188,8 +190,12 @@ class Client:
         require(len(text.encode()) <= 65536, "bounded tool result")
         if denied:
             require(result.get("isError") is True, "foreign credential was accepted")
+            require(text.count(FOREIGN_SESSION_SCOPE_ERROR) == 1,
+                    "foreign refusal was not the pinned native session scope boundary")
             self.work["denials_observed"] += 1
-            return dict(is_error=True, message_sha256=digest(text.encode()))
+            return dict(is_error=True, native_session_scope_refusal=True,
+                        message_sha256=digest(text.encode()),
+                        expected_source_phrase_sha256=digest(FOREIGN_SESSION_SCOPE_ERROR.encode()))
         require(not result.get("isError"), "tool refusal; full raw receipt retained")
         self.work["tool_calls_completed"] += 1
         return json.loads(text)

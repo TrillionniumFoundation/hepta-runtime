@@ -17,6 +17,15 @@
         ],
         "sha256": "6aede5440ed57dea04bfb806072e8a998b3a8b593285b65ab62c78d8d2d46b77"
       },
+      "src/mcp/rea_model_session.rs": {
+        "bytes": 27608,
+        "reviewed_functions": [
+          "Scope::current",
+          "load",
+          "validate_manifest"
+        ],
+        "sha256": "aaede50d3bbe61a06f3e2843e2f92604e98cde00a1b2b0d66b712d8e198ced9c"
+      },
       "src/mcp/rea_model_session_weight.rs": {
         "bytes": 17517,
         "reviewed_functions": [
@@ -195,6 +204,15 @@
     "production_source_change_for_initial_qualification": "none; prefer existing authenticated loopback HTTP with exact original ELF"
   },
   "repository": "TrillionniumFoundation/hepta-runtime",
+  "revision_r2": {
+    "R1_commit": "b6405c45f8a4bdad11f5ff30420effaa4a113de0",
+    "body_context": "Same request/config/retained bytes and later original-credential success also required",
+    "exact_phrase": "model session does not match its owner, current policy, schema or identity",
+    "executor_status": "unavailable; original complete source preserved in Git; only deterministic text revision here",
+    "new_control_executions": 0,
+    "reason": "Root review: any MCP error was insufficient to prove credential refusal",
+    "source_function": "src/mcp/rea_model_session.rs::validate_manifest"
+  },
   "schema": "hepta-authenticated-cold-recovery-source-review-v1",
   "separate_control_plane_reference": {
     "commit": "c2c4f6cf05e5179f0acd999e530532caad3cc696",
