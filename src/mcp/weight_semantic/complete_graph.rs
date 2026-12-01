@@ -69,6 +69,9 @@ pub struct DecisionNode {
 	pub state_bits_sha256: String,
 	pub hidden: Vec<f64>,
 	pub network_scores: [f64; 6],
+	/// Actual readout words, observed once. Legacy serialization omits this field.
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub raw4_f64_le_words: Option<[u64; 4]>,
 	pub legal: [bool; 6],
 	/// Indexed by terminal actions [0, 4, 5], from the supplied latent law.
 	pub terminal_payoffs: [f64; 3],
@@ -82,6 +85,7 @@ pub struct Work {
 	pub decision_nodes: usize,
 	pub hidden_forwards: usize,
 	pub head_forwards: usize,
+	pub raw4_words_retained: usize,
 	pub compatible_tanh_calls_attempted: usize,
 	pub compatible_tanh_calls_returned: usize,
 	pub compatible_tanh_fused_fma_returned: usize,
@@ -107,6 +111,8 @@ pub struct Identity {
 	pub content_sha256: String,
 	pub head_f64_le_sha256: String,
 	pub hidden_f64_le_sha256: String,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub raw4_f64_le_sha256: Option<String>,
 	pub scores_f64_le_sha256: String,
 	pub fit: u32,
 	pub score_arithmetic: &'static str,
@@ -197,7 +203,7 @@ fn readout(
 	state: &State,
 	profile: NumericProfile,
 	work: &mut Work,
-) -> Result<(Vec<f64>, [f64; 6])> {
+) -> Result<(Vec<f64>, [f64; 4], [f64; 6])> {
 	let mass = engine.mass(state)?;
 	let mut input = public_features(&engine.public, state);
 	input.extend(&mass);
@@ -251,11 +257,12 @@ fn readout(
 		"nonfinite complete graph readout"
 	);
 	if profile == NumericProfile::FusedTanhExp235V2 {
-		return Ok((hidden, numeric_profile::exp235_scores(output)?));
+		return Ok((hidden, output, numeric_profile::exp235_scores(output)?));
 	}
 	let belief = sigmoid(output[3]);
 	Ok((
 		hidden,
+		output,
 		[
 			0.,
 			output[0],
@@ -379,6 +386,7 @@ fn generate_with_cap(
 	let mut work = Work::default();
 	let mut hidden_hash = Sha256::new();
 	let mut scores_hash = Sha256::new();
+	let mut raw4_hash = Sha256::new();
 	while nodes.len() < states.len() {
 		engine.check_deadline()?;
 		let index = nodes.len();
@@ -388,7 +396,7 @@ fn generate_with_cap(
 			mask[0] && mask[4] && mask[5],
 			"fixed terminal legality contract"
 		);
-		let (hidden, scores) = readout(&mut engine, &state, profile, &mut work)?;
+		let (hidden, raw4, scores) = readout(&mut engine, &state, profile, &mut work)?;
 		work.hidden_forwards += 1;
 		work.head_forwards += 1;
 		// This helper integrates the declared latent law only. It never calls
@@ -467,11 +475,22 @@ fn generate_with_cap(
 		for value in scores {
 			scores_hash.update(value.to_le_bytes());
 		}
+		let raw4_f64_le_words = if profile == NumericProfile::FusedTanhExp235V2 {
+			let words = raw4.map(f64::to_bits);
+			for word in words {
+				raw4_hash.update(word.to_le_bytes());
+			}
+			work.raw4_words_retained += 4;
+			Some(words)
+		} else {
+			None
+		};
 		nodes.push(DecisionNode {
 			state_bits_sha256: sha(&state_bits(&state)),
 			state,
 			hidden,
 			network_scores: scores,
+			raw4_f64_le_words,
 			legal: mask,
 			terminal_payoffs,
 			fixed_terminal_action,
@@ -524,6 +543,8 @@ fn generate_with_cap(
 			content_sha256: sha(&content),
 			head_f64_le_sha256: sha(&head_bytes),
 			hidden_f64_le_sha256: hex(&hidden_hash.finalize()),
+			raw4_f64_le_sha256: (profile == NumericProfile::FusedTanhExp235V2)
+				.then(|| hex(&raw4_hash.finalize())),
 			scores_f64_le_sha256: hex(&scores_hash.finalize()),
 			fit: engine.model.fit,
 			score_arithmetic,

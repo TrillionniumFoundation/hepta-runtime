@@ -78,8 +78,8 @@
     },
     {
       "path": "src/mcp/weight_semantic/complete_graph.rs",
-      "bytes": 17565,
-      "sha256": "e1c8b8935cff48dcd69b31f4594ef2cec7ff94105c3bbd8855749714e6857759",
+      "bytes": 18326,
+      "sha256": "a7b857529abf7647178a3529ae019aeda5d48dddd0e153676f49c5e5d5acd73e",
       "base_present": true
     },
     {
@@ -192,8 +192,8 @@
     },
     {
       "path": "src/mcp/weight_semantic/complete_graph_tests.rs",
-      "bytes": 16796,
-      "sha256": "97f649891aa2fa97af8a213ab9ca980c6bc8c6bc30b569e17ea718b524ea7822",
+      "bytes": 17078,
+      "sha256": "55e223d74ab088d332ac3ab25a40612fd843fc01e88d3b5239b9843dbf9334e0",
       "base_present": true
     },
     {
@@ -261,5 +261,16 @@
     "real registered v2 whole owner/inverse readback",
     "independent task quality"
   ],
-  "production_adoption": false
+  "production_adoption": false,
+  "raw4_observation": {
+    "scope": "v2-only, actual readout output; no terminal inversion or extra head calculation",
+    "node_field": "raw4_f64_le_words",
+    "node_type": "Option<[u64;4]>, omitted in v1",
+    "identity_field": "raw4_f64_le_sha256",
+    "hash_order": "complete graph node order, four original u64 words per node, each little-endian",
+    "work_counter": "raw4_words_retained",
+    "success_count": "4 * decision_nodes for v2; zero for v1",
+    "additional_neural_calls": 0,
+    "generated_graph_parity_qualified": false
+  }
 }

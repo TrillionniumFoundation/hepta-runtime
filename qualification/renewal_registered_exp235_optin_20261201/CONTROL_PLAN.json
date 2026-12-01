@@ -12,13 +12,14 @@
     {
       "name": "exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
       "path": "src/mcp/weight_semantic/complete_graph_tests.rs",
-      "purpose": "Real full-head readout on five public bias cases; nonzero encoder and readout weights verify original selected fused tanh, legacy host tanh and all six trace words.",
+      "purpose": "Real full-head readout on five public bias cases; nonzero encoder and readout weights verify original selected fused tanh, legacy host tanh and all six trace words. Also checks the actual returned raw4 words with no repeated head call; graph serialization parity is reserved for the independent generated-graph probe.",
       "expected_public_readouts": 10,
       "expected_private_calls": 0,
       "expected_dp_calls": 0,
       "expected_compatible_tanh_calls": 240,
       "additional_tanh_reference_calls": 2,
-      "expected_fused_and_unfused_steps_each": 3840
+      "expected_fused_and_unfused_steps_each": 3840,
+      "raw4_observation_no_additional_readout": true
     },
     {
       "name": "exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",

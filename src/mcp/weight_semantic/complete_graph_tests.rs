@@ -440,8 +440,8 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
 			serde_json::from_str(&params.public_json).unwrap(),
 			Instant::now() + Duration::from_secs(30),
 		).unwrap();
-		let (legacy_h, legacy_scores) = readout(&mut engine, &initial(), NumericProfile::LegacyV1, &mut old_work).unwrap();
-		let (new_h, new_scores) = readout(&mut engine, &initial(), NumericProfile::FusedTanhExp235V2, &mut new_work).unwrap();
+		let (legacy_h, legacy_raw4, legacy_scores) = readout(&mut engine, &initial(), NumericProfile::LegacyV1, &mut old_work).unwrap();
+		let (new_h, new_raw4, new_scores) = readout(&mut engine, &initial(), NumericProfile::FusedTanhExp235V2, &mut new_work).unwrap();
 		assert_eq!(legacy_h[0].to_bits(), std::hint::black_box(0.7_f64).tanh().to_bits());
 		assert_eq!(legacy_h[1].to_bits(), std::hint::black_box(-0.7_f64).tanh().to_bits());
 		assert_eq!(new_h[0].to_bits(), positive.fused);
@@ -449,6 +449,10 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
 		assert_eq!(new_h[48].to_bits(), 1.0_f64.to_bits());
 		let mut expected_raw = raw;
 		expected_raw[0] = f64::from_bits(positive.fused) + raw[0];
+		assert_eq!(new_raw4.map(f64::to_bits), expected_raw.map(f64::to_bits));
+		let mut old_raw = raw;
+		old_raw[0] = legacy_h[0] + raw[0];
+		assert_eq!(legacy_raw4.map(f64::to_bits), old_raw.map(f64::to_bits));
 		let expected = trace(RawRow::from_words(expected_raw.map(f64::to_bits)).unwrap()).unwrap();
 		assert_eq!(new_scores.map(f64::to_bits).as_slice(), &expected.words()[13..19]);
 		let old_belief = super::super::sigmoid(belief_bias);
@@ -463,7 +467,7 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
 	assert_eq!(new_work.compatible_tanh_unfused_mul_add_returned, 3840);
 	println!("EXP235_OPTIN_READOUT_CONTROL {}", json!({
 		"public_synthetic_readouts":10,"private_checkpoint_calls":0,"graph_calls":0,"dp_calls":0,
-		"all_six_words_consumed":true,"qualified_tanh_calls":240,
+		"all_six_words_consumed":true,"actual_raw4_returned_without_second_readout":true,"qualified_tanh_calls":240,
 		"additional_public_tanh_reference_calls":2,"fused_fma_and_unfused_pairs_each":3840,
 		"original_encoder_or_raw4_parity_qualified":false
 	}));

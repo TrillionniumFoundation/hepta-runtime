@@ -46,12 +46,18 @@ that retained input, not qualification of this new registered source route.
    `RawRow` constructor and the existing `trace` function. The complete
    six-score vector is copied from trace words 13 through 18. No sigmoid,
    reciprocal, CALL or PUT arithmetic is duplicated in the consumer.
-5. The exact envelope, fixed-B policy cell, stored196 checker and initial
+5. The v2 node also retains the four already computed `u64` raw words as
+   `raw4_f64_le_words`, and the identity commits their node-order concatenation
+   of little-endian bytes as `raw4_f64_le_sha256`. This observation adds no
+   second head call and never inverts the terminal scores. V1 omits both optional
+   fields; the graph ledger records `raw4_words_retained = 4 * decision_nodes`
+   for a successful v2 graph and zero for v1.
+6. The exact envelope, fixed-B policy cell, stored196 checker and initial
    attainment consume this same opaque graph. The cell forbids mixing graph
    profiles within a cohort; attainment rehashes the selected graph profile.
    Stored checking continues to recompute only Q147 and to reuse the fixed
    terminal columns from this graph.
-6. The typed candidate reaches the existing canonical-gzip/radius and
+7. The typed candidate reaches the existing canonical-gzip/radius and
    mandatory complete-original inverse. Belief49 and all nonhead fields are
    still protected.
 
