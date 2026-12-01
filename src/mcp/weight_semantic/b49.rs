@@ -15,11 +15,11 @@ use serde_json::{json, Value};
 
 pub const PROFILE: &str = "hepta.joint-renewal.b49-full-state-guard.v1";
 pub const NETWORK_WORDS: usize = 4324;
-const MAX_WORLD_STATES: usize = 20_000;
-const MAX_TOTAL_STATES: usize = 131_072;
+pub(super) const MAX_WORLD_STATES: usize = 20_000;
+pub(super) const MAX_TOTAL_STATES: usize = 131_072;
 // Proven for the explicit admission range in docs/weight-runtime/B49_GUARD.md.
 // Six 33-state nonnegative matvecs and at most three successful observations.
-const POSTERIOR_ERROR: f64 = 4.547_473_508_864_641e-13; // 2^-41, rounded exactly.
+pub(super) const POSTERIOR_ERROR: f64 = 4.547_473_508_864_641e-13; // 2^-41, rounded exactly.
 const ROW_DEVIATION: f64 = 9.313_225_746_154_785e-10; // 2^-30, rounded exactly.
 
 pub struct Program {
@@ -29,7 +29,7 @@ pub struct Program {
 	pub after: Vec<f64>,
 }
 
-fn parameters(network: &Network) -> Vec<f64> {
+pub(super) fn parameters(network: &Network) -> Vec<f64> {
 	network
 		.w1
 		.iter()
@@ -94,7 +94,7 @@ pub fn admit(original: Value, candidate: Value) -> Result<Program> {
 	})
 }
 
-fn numerical_admission(model: &Checkpoint) -> Result<()> {
+pub(super) fn numerical_admission(model: &Checkpoint) -> Result<()> {
 	// The fixed error theorem assumes nearest-even operations and gradual
 	// underflow. Probe the worker thread without compiler-constant operands.
 	let one = std::hint::black_box(1.0_f64);
@@ -129,7 +129,7 @@ fn numerical_admission(model: &Checkpoint) -> Result<()> {
 	Ok(())
 }
 
-fn chosen(scores: &[f64; 6], mask: &[bool; 6]) -> usize {
+pub(super) fn chosen(scores: &[f64; 6], mask: &[bool; 6]) -> usize {
 	let mut best = 0;
 	for i in 1..6 {
 		if mask[i] && scores[i] > scores[best] {
@@ -139,13 +139,13 @@ fn chosen(scores: &[f64; 6], mask: &[bool; 6]) -> usize {
 	best
 }
 
-fn full_key(state: &State) -> Result<Vec<u8>> {
+pub(super) fn full_key(state: &State) -> Result<Vec<u8>> {
 	// All fields participate, notably charges, elapsed and the ordered history.
 	// serde_json round-trips binary64, so distinct finite charge words stay distinct.
 	Ok(serde_json::to_vec(state)?)
 }
 
-fn outcomes(
+pub(super) fn outcomes(
 	engine: &mut Engine,
 	state: &State,
 	action: usize,

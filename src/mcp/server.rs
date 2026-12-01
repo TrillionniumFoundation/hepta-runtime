@@ -44,6 +44,7 @@ use super::runtime;
 use super::weight_b49;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -314,6 +315,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
 	"weight_belief_semantic_roundtrip",
+	"weight_policy_semantic_roundtrip",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3017,6 +3019,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_b49::Params>,
 	) -> Result<String, String> {
 		weight_b49::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan or Validate a Native Full-Policy F64 Edit",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Derive exact F64 edits to the complete 4324-word network of the fixed renewal 85/48/4 endpoint model, protecting every physical table and other checkpoint field. Authenticates the complete lossless overlay, exact integer L2 displacement, compiled source and 1..128 public schedules. Reconstructs every positive-support full causal State including charge words; both actual networks execute internally on the same physical inputs. Allows changed STOP and continuation actions and negative one-step advantages only when a coupled full-policy value-difference enclosure, intersected with independent policy-value subtraction, proves all-state gross noninferiority and strict uniform-cohort mean lower gain after the declared edit cost. No caller graph, scores, hidden features or PASS verdict. At most 20000 states per world, 131072 total and a shared 30-second cooperative numerical cutoff. Plan is read-only; roundtrip uses the existing retained artifact owner and always verifies the canonical complete inverse, even for a passing candidate or dropped caller. Uses raw represented native edge masses and fee words with fees inside each weighted branch, plus a certified raw-table endpoint reward enclosure. Unresolved signs, incomplete coverage or recovery failures refuse. No external law authentication, market guarantee, independent holdout, live activation, original-file overwrite or process-crash compensation claim."
+	)]
+	async fn weight_policy_semantic_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_policy::Params>,
+	) -> Result<String, String> {
+		weight_policy::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
