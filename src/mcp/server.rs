@@ -4262,9 +4262,18 @@ impl ServerHandler for OctofsServer {
 		let native = if runtime::config::maybe_runtime_config()
 			.is_some_and(|config| config.hia_worker.is_some())
 		{
-			super::hia_wire_candidate::catalog().await.map_err(|_| {
-				ErrorData::internal_error("Installed HIA tool catalog unavailable", None)
-			})?
+			// RMCP signals request cancellation through the context token; it
+			// does not drop the handler. Dropping this catalog future cancels
+			// the retained helper owner without blocking this executor.
+			tokio::select! {
+				biased;
+				_ = context.ct.cancelled() => {
+					return Err(ErrorData::internal_error("HIA tool catalog request cancelled", None));
+				}
+				result = super::hia_wire_candidate::catalog() => result.map_err(|_| {
+					ErrorData::internal_error("Installed HIA tool catalog unavailable", None)
+				})?,
+			}
 		} else {
 			None
 		};
