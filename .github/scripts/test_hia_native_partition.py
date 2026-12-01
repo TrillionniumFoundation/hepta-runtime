@@ -275,7 +275,11 @@ complete historical native artifacts and cannot qualify the full collector.
                     {"kind": "reaped", "pid": 100, "returncode": 0, "at_ns": 2}],
                 "streams": {name: m.pin(folder / name) for name in ("worker.stdout", "worker.stderr")}}
             self.write(folder / "process-owner.json", owner)
-            self.write(folder / "initial.json", {"fixture_only": True})
+            initial = {key: copy.deepcopy(owner[key]) for key in ("schema", "command", "binding", "identity",
+                "job_timeout_minutes", "additional_qualification_seconds", "whole_runtime_replaced", "production_activated")}
+            initial.update(status="RUNNING", child_returncode=None, interrupted_signal=None,
+                           error=None, cleanup=None, events=[])
+            self.write(folder / "initial.json", initial)
             self.write(folder / "schedule.json", {"schema": "hepta.runtime.native-partition-schedule.v1",
                 "status": "COMPLETE", "plan": m.plan(group, tests), "receipts": receipts,
                 "historical_test_source_modified": False, "historical_pass_relabelled": False,
@@ -309,9 +313,24 @@ complete historical native artifacts and cannot qualify the full collector.
             lambda v: v["terminal_identity"]["historical"]["scripts/hia_native_pipeline.py"].update(sha256="0" * 64),
             lambda v: v["events"].pop(),
             lambda v: v["events"][1].update(returncode=False),
+            lambda v: v["events"][0].update(at_ns=True),
+            lambda v: v["events"][1].update(at_ns=2.0),
             lambda v: v["events"].append({"kind": "cleanup_signal", "pid": 100}),
             lambda v: v.update(command=v["command"] + ["--skip"]),
         ]
+        for index, edit in enumerate(controls):
+            with self.subTest(index=index):
+                value = copy.deepcopy(baseline); edit(value); self.write(path, value)
+                with self.assertRaises(ValueError): self.admit()
+        self.write(path, baseline)
+        self.admit()
+
+    def test_initial_owner_receipt_cannot_be_substituted(self):
+        path = self.owners / "view/initial.json"
+        baseline = json.loads(path.read_bytes())
+        controls = [lambda v: v["binding"].update(invocation="other"),
+                    lambda v: v.update(status="OWNED_PARTITION_COMPLETED"),
+                    lambda v: v.update(additional_qualification_seconds=False)]
         for index, edit in enumerate(controls):
             with self.subTest(index=index):
                 value = copy.deepcopy(baseline); edit(value); self.write(path, value)

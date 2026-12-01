@@ -359,6 +359,13 @@ def verify_owners(source, owners, shards, invocation, prepared_sha256):
             "current partition lacks actual quiescent successful ownership")
         preparation.require(owner["streams"] == {name: pin(folder / name) for name in ("worker.stdout", "worker.stderr")},
                             "current worker output bytes changed")
+        initial = {key: owner[key] for key in ("schema", "command", "binding", "identity",
+            "job_timeout_minutes", "additional_qualification_seconds", "whole_runtime_replaced", "production_activated")}
+        initial.update(status="RUNNING", child_returncode=None, interrupted_signal=None,
+                       error=None, cleanup=None, events=[])
+        preparation.require(json.dumps(json.loads((folder / "initial.json").read_bytes()), sort_keys=True,
+                            allow_nan=False) == json.dumps(initial, sort_keys=True, allow_nan=False),
+                            "current owner initial receipt differs from its terminal binding")
         part, seal = parts[group]
         report = json.loads((part / "shard-report.json").read_bytes())
         output = Path(report["checks"][0]["command"][-1]).parent
@@ -368,12 +375,14 @@ def verify_owners(source, owners, shards, invocation, prepared_sha256):
         started = [event for event in owner["events"] if event["kind"] == "started"]
         preparation.require(owner["command"] == command and len(started) == 1
             and started[0]["name"] == "worker" and started[0]["command"] == command
-            and type(started[0]["pid"]) is int and started[0]["pid"] > 0,
+            and type(started[0]["pid"]) is int and started[0]["pid"] > 0
+            and type(started[0]["at_ns"]) is int and started[0]["at_ns"] > 0,
             "current owner did not launch the exact source-bound worker")
         reaped = [event for event in owner["events"] if event["kind"] == "reaped"
                   and event["pid"] == started[0]["pid"]]
         preparation.require(len(reaped) == 1 and type(reaped[0]["returncode"]) is int
-            and reaped[0]["returncode"] == 0 and reaped[0]["at_ns"] >= started[0]["at_ns"]
+            and reaped[0]["returncode"] == 0 and type(reaped[0]["at_ns"]) is int
+            and reaped[0]["at_ns"] >= started[0]["at_ns"]
             and not any(event["kind"] in ("interrupted", "cleanup_signal") for event in owner["events"]),
             "current worker has no successful actual wait or required cleanup signals")
         result = json.loads((folder / "worker.stdout").read_bytes())

@@ -256,7 +256,11 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/scripts
-            scripts/hia_native_failure_evidence.py
+            scripts
+            native
+            tests/hia_native
+            tests/oracles
+            src
       - name: Verify complete streaming Unix archive preservation and cleanup
         env:
           HIA_ARCHIVE_REQUIRE_SOCKET: '1'

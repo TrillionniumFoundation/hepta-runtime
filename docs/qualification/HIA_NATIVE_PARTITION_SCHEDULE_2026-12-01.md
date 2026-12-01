@@ -80,3 +80,19 @@ component controls. Preparation's later 15 minute cancellation on
 `e282f177`, the earlier 180 second original filesystem reader timeout, and
 the full aggregate archive budget remain separate unresolved gates until
 their own exact-source executions complete.
+
+Independent review of the first six-file freeze found no additional DAG or
+ownership blocker. The subsequent reader hardening binds the complete
+`initial.json` document to the same terminal source/command/binding, and
+requires exact integer monotonic timestamps for actual start/reap events.
+The expanded suite passed 15 tests in 2.637 seconds, including initial-receipt
+substitution and boolean/float timestamp rejection. These are additional
+current-reader checks; the original historical collector is still mandatory.
+
+The first current CI at `15c447b4` passed all five actual archive controls in
+15.199 seconds, including the strengthened descendant test. Its new scheduler
+controls did not start because the archive job's sparse checkout omitted their
+source-owned test dependencies. The follow-up expands only that job's source
+checkout, retaining its five minute budget and all assertions. The exact
+workflow inverse was extended and the 17 preparation controls passed again in
+3.929 seconds. The original failed combined job remains failed.
