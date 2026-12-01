@@ -35,7 +35,12 @@ def originals(reference,package):
         yield index,row,canonical,body
 def check_source(package):
     manifest=json.loads((package/'package-manifest.json').read_bytes())
-    for name,value in manifest['files'].items():assert pin((package/name).read_bytes())==value,name
+    actual={str(path.relative_to(package)) for path in package.rglob('*') if path.is_file()}
+    assert actual==set(manifest['files'])|{'package-manifest.json'}
+    for name,value in manifest['files'].items():
+        relative=Path(name);assert not relative.is_absolute() and '..' not in relative.parts
+        path=package/relative;assert not path.is_symlink() and path.resolve()==path
+        assert pin(path.read_bytes())==value,name
     return pin((package/'package-manifest.json').read_bytes())
 
 def main(args):
