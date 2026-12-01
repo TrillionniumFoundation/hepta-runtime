@@ -1,6 +1,6 @@
 # Registered fixed-B fused-tanh/exp235 profile v2 — source draft
 
-Status: **DRAFT / NOT COMPILED / NEW CONTROLS NOT RUN**. This branch is stacked
+Status: **FORMATTED / NOT COMPILED / FIVE CONTROLS FROZEN, NOT RUN**. This branch is stacked
 on PR259 at `e1f7a4071de995290ab890af62d7127282ee7f5f`. It does not deploy,
 merge, call an original checkpoint, generate a private graph, or rerun an old
 attempt. The phase-gated official preparation workflow first formats source only; a
@@ -168,8 +168,8 @@ retained2157 comparisons are not rerun by this draft.
 Before this can be called compiled or qualified, the official Rust toolchain
 must format/check the changed root and standalone crates, build the actual
 root dependency closure, and run the selected controls. Full normal runtime
-gates remain required before merge/deployment. No such execution is claimed
-here.
+gates remain required before merge/deployment. Official formatting has completed once; root compilation and control results
+are not claimed here.
 
 ## Explicitly still open
 
@@ -199,3 +199,20 @@ test thread and zero retries. The root test binary is built with all features;
 only the four new tests and one directly affected v1 inverse execute. Test
 symbols are omitted to preserve the existing executable-size boundary, while
 assertions remain enabled. Normal full merge/release gates are not replaced.
+
+### Actual formatter readback
+
+Run `46550084728`, job `142310843490` completed successfully for source
+`5c496902c16aacc7956c414d6b93aebb6a28b1fc`. Nine Rust files changed only by
+rustfmt layout, braces, import order and trailing commas. The complete original
+log, result, source inventory and diff are retained in `evidence/format_r1/`.
+There were zero compilations or controls. The 180446-byte artifact's complete
+SHA is `f7184cfc3c70aaef6e35b5498312f07be201a6ba36686b5dfd6835293481fbc7`.
+
+The uploader's default hidden-directory filtering omitted one unchanged
+workflow file. The first local readback failed on that missing path and is
+retained by hash in provenance. The second readback verified all 46 ZIP members
+and 33 returned source files, then separately authenticated the unchanged
+workflow's original Git bytes against the emitted FILES inventory and the
+no-change result. It did not invent an archive member or rerun formatting.
+Future uploads explicitly include hidden files.

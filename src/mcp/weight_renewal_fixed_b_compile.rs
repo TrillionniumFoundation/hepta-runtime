@@ -28,7 +28,11 @@ pub(super) fn method(profile: NumericProfile) -> &'static str {
 	bridge::method(profile)
 }
 pub(super) fn profile_for_method(value: &Value) -> Result<NumericProfile> {
-	bridge::profile_for_method(value.as_str().ok_or_else(|| anyhow::anyhow!("fixed-B method"))?)
+	bridge::profile_for_method(
+		value
+			.as_str()
+			.ok_or_else(|| anyhow::anyhow!("fixed-B method"))?,
+	)
 }
 
 /// Retained source commitments remain valid for inverse recovery after code updates.
@@ -37,7 +41,8 @@ pub(super) fn validate_retained_numeric(value: &Value, profile: NumericProfile) 
 	if profile == NumericProfile::FusedTanhExp235V2 {
 		ensure!(
 			value["graph_profile"] == profile.graph_profile()
-				&& value["math_source_sha256"].as_str()
+				&& value["math_source_sha256"]
+					.as_str()
 					.is_some_and(crate::mcp::weight_config::valid_sha256)
 				&& value["math_source_not_executable_attestation"] == true
 				&& value["full_head_consumes_trace_six_words"] == true
@@ -49,7 +54,10 @@ pub(super) fn validate_retained_numeric(value: &Value, profile: NumericProfile) 
 			"retained exp235 terminal profile commitment"
 		);
 	} else {
-		ensure!(value.is_null(), "legacy attempt has no exp235 numeric binding");
+		ensure!(
+			value.is_null(),
+			"legacy attempt has no exp235 numeric binding"
+		);
 	}
 	Ok(())
 }
@@ -227,8 +235,10 @@ pub(super) fn compile_with_profile(
 		);
 		validate_retained_numeric(&candidate.evidence()["numeric_profile"], profile)?;
 		if profile == NumericProfile::FusedTanhExp235V2 {
-			ensure!(candidate.evidence()["numeric_profile"] == report["numeric_profile"],
-				"same complete terminal math source binding");
+			ensure!(
+				candidate.evidence()["numeric_profile"] == report["numeric_profile"],
+				"same complete terminal math source binding"
+			);
 		}
 		let evidence = serde_json::to_vec(candidate.evidence())?;
 		ensure!(

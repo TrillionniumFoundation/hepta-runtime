@@ -126,7 +126,10 @@ async fn fixed_b_registration_intent_requires_complete_scope_and_current_owner()
 	assert!(valid.validate(&foreign).is_err());
 }
 
-fn prepared_for_profile(authority: &Authority, profile: compiler::NumericProfile) -> model::Prepared {
+fn prepared_for_profile(
+	authority: &Authority,
+	profile: compiler::NumericProfile,
+) -> model::Prepared {
 	let mut value = prepared(authority);
 	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
 		let binding = &mut value.intent.original_source["native_fixed_b"];
@@ -226,15 +229,23 @@ async fn inverse_for_profile(profile: compiler::NumericProfile) {
 		compiler::NumericProfile::FusedTanhExp235V2 => compiler::NumericProfile::LegacyV1,
 	};
 	assert!(cohort::renewal_fixed_b::reconcile_profile(
-		&attempt, &authority, &state, Some(wrong_profile),
-	).await.is_err());
+		&attempt,
+		&authority,
+		&state,
+		Some(wrong_profile),
+	)
+	.await
+	.is_err());
 	// No Source/session is supplied to recovery. The inverse is validated before the optional proof.
 	let result = cohort::renewal_fixed_b::reconcile(&attempt, &authority, &state)
 		.await
 		.unwrap();
 	assert_eq!(result["method"], compiler::method(profile));
 	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
-		assert_eq!(result["numeric_profile"], binding(&intent)["numeric_profile"]);
+		assert_eq!(
+			result["numeric_profile"],
+			binding(&intent)["numeric_profile"]
+		);
 	}
 	assert_eq!(
 		result["trial"]["status"],

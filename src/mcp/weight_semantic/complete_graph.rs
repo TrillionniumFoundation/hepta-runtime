@@ -21,11 +21,11 @@
 //! payoff. Neither the legacy analytic-terminal teacher nor its quotient key
 //! participates. Hashes bind bytes but do not authenticate an external owner.
 
+use super::numeric_profile::{self, NumericProfile};
 use super::{
 	digest_ok, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
 	Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
 };
-use super::numeric_profile::{self, NumericProfile};
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -509,10 +509,11 @@ fn generate_with_cap(
 		source_hash.update((bytes.len() as u64).to_le_bytes());
 		source_hash.update(bytes);
 	}
-	let numeric_math_source_sha256 = (profile == NumericProfile::FusedTanhExp235V2)
-		.then(numeric_profile::math_source_sha256);
+	let numeric_math_source_sha256 =
+		(profile == NumericProfile::FusedTanhExp235V2).then(numeric_profile::math_source_sha256);
 	let mut source_hash_scope = vec![
-		"weight_semantic/lib.rs", "weight_semantic/complete_graph.rs",
+		"weight_semantic/lib.rs",
+		"weight_semantic/complete_graph.rs",
 	];
 	if let Some(math) = &numeric_math_source_sha256 {
 		source_hash.update((math.len() as u64).to_le_bytes());

@@ -72,8 +72,12 @@ pub(super) async fn run(
 	serde_json::to_writer(&mut super::BoundedRequest(0), &params)?;
 	let authority = Authority::current(owner, credential_bound)?;
 	let result = cohort::renewal_fixed_b::run(
-		params.profile.numeric(), params.operation, authority, admission,
-	).await?;
+		params.profile.numeric(),
+		params.operation,
+		authority,
+		admission,
+	)
+	.await?;
 	let text = serde_json::to_string(&result)?;
 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
 	ensure!(

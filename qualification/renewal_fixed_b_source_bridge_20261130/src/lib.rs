@@ -26,7 +26,8 @@ pub use mcp::{PreparedCertifiedCandidate, Source, authenticate, compile};
 
 pub use proposal::cell::envelope::core::numeric_profile::NumericProfile;
 pub const METHOD: &str = "renewal-gen0-fixed-b147-certified-candidate-v1";
-pub const FUSED_TANH_EXP235_METHOD: &str = "renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2";
+pub const FUSED_TANH_EXP235_METHOD: &str =
+	"renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2";
 
 pub fn method(profile: NumericProfile) -> &'static str {
 	match profile {

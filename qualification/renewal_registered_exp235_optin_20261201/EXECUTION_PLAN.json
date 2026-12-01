@@ -1,14 +1,14 @@
 {
   "schema": "hepta-registered-numeric-optin-execution-plan-v1",
-  "phase": "FROZEN_FORMAT_ONLY",
+  "phase": "FROZEN_FIVE_CONTROLS",
   "source_ancestor": "ef25b4c200e8c46d80b024814939ad83583936ea",
   "runner": {
-    "bytes": 10733,
-    "sha256": "a9432fb65a13cfac625b811610cfa04538338a4066a6772d3e223240e3e66dd7"
+    "bytes": 11276,
+    "sha256": "a742bedd39fdcdd5a7519b3e29107bcbde3bd05435560c5baf786279ca9b94c8"
   },
   "workflow": {
-    "bytes": 2126,
-    "sha256": "55cfd474f08f45366d421eef3c283776daea9cef7832e50422f4932c4d137602"
+    "bytes": 2200,
+    "sha256": "ca82bf2b9f20a9a72204dca2a328f9542a854a23bdf7f8fe014e208eaf154e74"
   },
   "format": {
     "runner_os": "ubuntu-24.04",
@@ -71,7 +71,7 @@
     "source_result_before_tests": "Full formatted source byte readback and a new fixed Git commit, no automatic continuation."
   },
   "controls": {
-    "not_authorized_by_this_format_phase": true,
+    "not_authorized_by_this_format_phase": false,
     "outer_wall_minutes": 50,
     "root_compilation": "cargo nextest run --locked --lib --all-features builds the actual root test binary and its real local dependencies",
     "compiler_jobs": 1,
@@ -80,7 +80,8 @@
     "retries": 0,
     "commands_scope": "Exactly four exp235_optin controls plus the single declared legacy inverse regression.",
     "root_build_and_selected_test_timeout_seconds": 1800,
-    "normal_merge_and_release_gates_replaced": false
+    "normal_merge_and_release_gates_replaced": false,
+    "frozen_after_formatted_source_readback": true
   },
   "cost": {
     "all_setup_commands_recorded": true,
@@ -100,5 +101,19 @@
   "original_checkpoint_calls": 0,
   "private_model_calls": 0,
   "DP_calls": 0,
-  "provider_calls": 0
+  "provider_calls": 0,
+  "format_completed": {
+    "source_commit": "5c496902c16aacc7956c414d6b93aebb6a28b1fc",
+    "run_id": 46550084728,
+    "job_id": 142310843490,
+    "artifact_id": 15439664129,
+    "artifact": {
+      "bytes": 180446,
+      "sha256": "f7184cfc3c70aaef6e35b5498312f07be201a6ba36686b5dfd6835293481fbc7"
+    },
+    "source_files_from_artifact": 33,
+    "unchanged_git_source_bridge": ".github/workflows/registered-numeric-optin-20261201.yml",
+    "compiler_calls": 0,
+    "controls": 0
+  }
 }

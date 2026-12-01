@@ -47,6 +47,7 @@ def alive(group):
 
 def main(mode, output):
     started, cpu = time.monotonic(), time.process_time()
+    all_children_before=resource.getrusage(resource.RUSAGE_CHILDREN)
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     record = dict(schema="hepta-registered-numeric-optin-official-controls-v1",
         mode=mode, source_commit=os.environ["EXPECTED_SOURCE"], complete=False,
@@ -181,7 +182,7 @@ def main(mode, output):
                     or not readout["actual_raw4_returned_without_second_readout"]
                     or any(readout[key] for key in ("private_checkpoint_calls","graph_calls","dp_calls"))):
                 raise ValueError("observed fixture scope differs")
-            record.update(public_controls_executed=5,new_controls_passed=4,
+            record.update(public_controls_executed=5,control_completion_unknown=False,new_controls_passed=4,
                 legacy_inverse_regressions_passed=1,public_readout_work=readout,
                 root_all_feature_test_binary_built=True)
         record["complete"]=True
@@ -191,8 +192,11 @@ def main(mode, output):
     finally:
         (output/"workspace.diff").write_bytes(subprocess.check_output(
             ["git","diff","--no-ext-diff"],cwd=ROOT))
+        all_children_after=resource.getrusage(resource.RUSAGE_CHILDREN)
         record.update(driver_cpu_seconds=time.process_time()-cpu,
-            wall_seconds_before_final_receipt=time.monotonic()-started)
+            all_waited_child_cpu_seconds=all_children_after.ru_utime+all_children_after.ru_stime-all_children_before.ru_utime-all_children_before.ru_stime,
+            wall_seconds_before_final_receipt=time.monotonic()-started,
+            inclusive_cost_scope="After Python imports through workspace diff; command costs are included, not additive. Final receipt encoding, printing and official uploader tail remain outside this interval.")
         record["artifacts"]={str(p.relative_to(output)):pin(p.read_bytes())
             for p in sorted(output.rglob("*")) if p.is_file() and p.name!="COMMAND_RESULT.json"}
         save()

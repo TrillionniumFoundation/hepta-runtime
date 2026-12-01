@@ -439,11 +439,30 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
 			serde_json::from_str(&params.checkpoint_json).unwrap(),
 			serde_json::from_str(&params.public_json).unwrap(),
 			Instant::now() + Duration::from_secs(30),
-		).unwrap();
-		let (legacy_h, legacy_raw4, legacy_scores) = readout(&mut engine, &initial(), NumericProfile::LegacyV1, &mut old_work).unwrap();
-		let (new_h, new_raw4, new_scores) = readout(&mut engine, &initial(), NumericProfile::FusedTanhExp235V2, &mut new_work).unwrap();
-		assert_eq!(legacy_h[0].to_bits(), std::hint::black_box(0.7_f64).tanh().to_bits());
-		assert_eq!(legacy_h[1].to_bits(), std::hint::black_box(-0.7_f64).tanh().to_bits());
+		)
+		.unwrap();
+		let (legacy_h, legacy_raw4, legacy_scores) = readout(
+			&mut engine,
+			&initial(),
+			NumericProfile::LegacyV1,
+			&mut old_work,
+		)
+		.unwrap();
+		let (new_h, new_raw4, new_scores) = readout(
+			&mut engine,
+			&initial(),
+			NumericProfile::FusedTanhExp235V2,
+			&mut new_work,
+		)
+		.unwrap();
+		assert_eq!(
+			legacy_h[0].to_bits(),
+			std::hint::black_box(0.7_f64).tanh().to_bits()
+		);
+		assert_eq!(
+			legacy_h[1].to_bits(),
+			std::hint::black_box(-0.7_f64).tanh().to_bits()
+		);
 		assert_eq!(new_h[0].to_bits(), positive.fused);
 		assert_eq!(new_h[1].to_bits(), negative.fused);
 		assert_eq!(new_h[48].to_bits(), 1.0_f64.to_bits());
@@ -454,23 +473,38 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
 		old_raw[0] = legacy_h[0] + raw[0];
 		assert_eq!(legacy_raw4.map(f64::to_bits), old_raw.map(f64::to_bits));
 		let expected = trace(RawRow::from_words(expected_raw.map(f64::to_bits)).unwrap()).unwrap();
-		assert_eq!(new_scores.map(f64::to_bits).as_slice(), &expected.words()[13..19]);
+		assert_eq!(
+			new_scores.map(f64::to_bits).as_slice(),
+			&expected.words()[13..19]
+		);
 		let old_belief = super::super::sigmoid(belief_bias);
-		assert_eq!(legacy_scores.map(f64::to_bits),
-			[0.0, legacy_h[0] + raw[0], raw[1], raw[2], 1.0 - 2.0 * old_belief, 2.0 * old_belief - 1.0]
-				.map(f64::to_bits));
+		assert_eq!(
+			legacy_scores.map(f64::to_bits),
+			[
+				0.0,
+				legacy_h[0] + raw[0],
+				raw[1],
+				raw[2],
+				1.0 - 2.0 * old_belief,
+				2.0 * old_belief - 1.0
+			]
+			.map(f64::to_bits)
+		);
 	}
 	assert_eq!(old_work.compatible_tanh_calls_attempted, 0);
 	assert_eq!(new_work.compatible_tanh_calls_attempted, 240);
 	assert_eq!(new_work.compatible_tanh_calls_returned, 240);
 	assert_eq!(new_work.compatible_tanh_fused_fma_returned, 3840);
 	assert_eq!(new_work.compatible_tanh_unfused_mul_add_returned, 3840);
-	println!("EXP235_OPTIN_READOUT_CONTROL {}", json!({
-		"public_synthetic_readouts":10,"private_checkpoint_calls":0,"graph_calls":0,"dp_calls":0,
-		"all_six_words_consumed":true,"actual_raw4_returned_without_second_readout":true,"qualified_tanh_calls":240,
-		"additional_public_tanh_reference_calls":2,"fused_fma_and_unfused_pairs_each":3840,
-		"original_encoder_or_raw4_parity_qualified":false
-	}));
+	println!(
+		"EXP235_OPTIN_READOUT_CONTROL {}",
+		json!({
+			"public_synthetic_readouts":10,"private_checkpoint_calls":0,"graph_calls":0,"dp_calls":0,
+			"all_six_words_consumed":true,"actual_raw4_returned_without_second_readout":true,"qualified_tanh_calls":240,
+			"additional_public_tanh_reference_calls":2,"fused_fma_and_unfused_pairs_each":3840,
+			"original_encoder_or_raw4_parity_qualified":false
+		})
+	);
 }
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -479,11 +513,15 @@ fn exp235_optin_bad_mode_refuses_before_source_parse_or_encoder() {
 	struct Restore(u32);
 	impl Drop for Restore {
 		fn drop(&mut self) {
-			unsafe { std::arch::asm!("ldmxcsr [{0}]", in(reg) &self.0, options(nostack, preserves_flags)); }
+			unsafe {
+				std::arch::asm!("ldmxcsr [{0}]", in(reg) &self.0, options(nostack, preserves_flags));
+			}
 		}
 	}
 	let mut original = 0_u32;
-	unsafe { std::arch::asm!("stmxcsr [{0}]", in(reg) &mut original, options(nostack, preserves_flags)); }
+	unsafe {
+		std::arch::asm!("stmxcsr [{0}]", in(reg) &mut original, options(nostack, preserves_flags));
+	}
 	let restore = Restore(original);
 	let invalid = original | (1 << 15);
 	let params = GraphParams {
@@ -493,7 +531,9 @@ fn exp235_optin_bad_mode_refuses_before_source_parse_or_encoder() {
 		public_json: "not a law".into(),
 		expected_public_sha256: "0".repeat(64),
 	};
-	unsafe { std::arch::asm!("ldmxcsr [{0}]", in(reg) &invalid, options(nostack, preserves_flags)); }
+	unsafe {
+		std::arch::asm!("ldmxcsr [{0}]", in(reg) &invalid, options(nostack, preserves_flags));
+	}
 	let error = generate(&params).unwrap_err().to_string();
 	drop(restore);
 	assert!(error.contains("NumericalMode"), "{error}");

@@ -19,7 +19,8 @@ use hepta_renewal_exp235_terminal::{self as terminal, RawRow};
 use sha2::{Digest, Sha256};
 
 pub const LEGACY_GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.v1";
-pub const FUSED_TANH_EXP235_GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.fused-tanh-exp235.v2";
+pub const FUSED_TANH_EXP235_GRAPH_PROFILE: &str =
+	"hepta.renewal.complete-fixed-b-source-graph.fused-tanh-exp235.v2";
 pub const FUSED_TANH_ENCODER_ARITHMETIC: &str =
 	"native-mass-bank-separate-products-numpy-2.3.5-pairwise85-plus-bias-compatible-tanh-fused-with-unfused-diagnostic";
 pub const EXP235_SCORE_ARITHMETIC: &str =
@@ -57,7 +58,9 @@ impl NumericProfile {
 /// No second sigmoid, subtraction, or fallback to host exp occurs here.
 pub(super) fn exp235_scores(raw: [f64; 4]) -> Result<[f64; 6]> {
 	let trace = terminal::trace(RawRow::from_words(raw.map(f64::to_bits))?)?;
-	Ok(std::array::from_fn(|i| f64::from_bits(trace.words()[13 + i])))
+	Ok(std::array::from_fn(|i| {
+		f64::from_bits(trace.words()[13 + i])
+	}))
 }
 
 /// Complete numerical source bodies and their local dependency manifests.
@@ -65,26 +68,54 @@ pub(super) fn exp235_scores(raw: [f64; 4]) -> Result<[f64; 6]> {
 pub fn math_sources() -> [(&'static str, &'static [u8]); 12] {
 	[
 		("src/mcp/weight_semantic/lib.rs", include_bytes!("lib.rs")),
-		("src/mcp/weight_semantic/complete_graph.rs", include_bytes!("complete_graph.rs")),
-		("src/mcp/weight_semantic/numeric_profile.rs", include_bytes!("numeric_profile.rs")),
-		("qualification/renewal_exp235_terminal_20261130/src/lib.rs",
-			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/src/lib.rs")),
-		("qualification/renewal_exp235_terminal_20261130/Cargo.toml",
-			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/Cargo.toml")),
-		("qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/lib.rs")),
-		("qualification/renewal_numpy_exp_compat_20261130/src/constants.rs",
-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/constants.rs")),
-		("qualification/renewal_numpy_exp_compat_20261130/Cargo.toml",
-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/Cargo.toml")),
-		("qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs",
-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs")),
-		("qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs",
-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs")),
-		("qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml",
-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml")),
-		("qualification/renewal_exact_envelope_20261129/Cargo.toml",
-			include_bytes!("../../../qualification/renewal_exact_envelope_20261129/Cargo.toml")),
+		(
+			"src/mcp/weight_semantic/complete_graph.rs",
+			include_bytes!("complete_graph.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/numeric_profile.rs",
+			include_bytes!("numeric_profile.rs"),
+		),
+		(
+			"qualification/renewal_exp235_terminal_20261130/src/lib.rs",
+			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/src/lib.rs"),
+		),
+		(
+			"qualification/renewal_exp235_terminal_20261130/Cargo.toml",
+			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/Cargo.toml"),
+		),
+		(
+			"qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
+			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/lib.rs"),
+		),
+		(
+			"qualification/renewal_numpy_exp_compat_20261130/src/constants.rs",
+			include_bytes!(
+				"../../../qualification/renewal_numpy_exp_compat_20261130/src/constants.rs"
+			),
+		),
+		(
+			"qualification/renewal_numpy_exp_compat_20261130/Cargo.toml",
+			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/Cargo.toml"),
+		),
+		(
+			"qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs",
+			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs"),
+		),
+		(
+			"qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs",
+			include_bytes!(
+				"../../../qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs"
+			),
+		),
+		(
+			"qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml",
+			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"),
+		),
+		(
+			"qualification/renewal_exact_envelope_20261129/Cargo.toml",
+			include_bytes!("../../../qualification/renewal_exact_envelope_20261129/Cargo.toml"),
+		),
 	]
 }
 pub fn math_source_sha256() -> String {
@@ -96,5 +127,9 @@ pub fn math_source_sha256() -> String {
 		digest.update((bytes.len() as u64).to_le_bytes());
 		digest.update(bytes);
 	}
-	digest.finalize().iter().map(|b| format!("{b:02x}")).collect()
+	digest
+		.finalize()
+		.iter()
+		.map(|b| format!("{b:02x}"))
+		.collect()
 }
