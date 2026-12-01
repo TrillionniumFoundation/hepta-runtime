@@ -5,7 +5,6 @@
 
 use super::*;
 use crate::mcp::hia_helper_process::tests::{assert_reaped, fixture, observed_pid, HANG};
-use rmcp::model::{ClientRequest, PingRequest};
 
 #[tokio::test(flavor = "current_thread")]
 async fn public_tools_list_cancels_original_native_owner_and_refuses_replaced_installation() {
@@ -66,20 +65,18 @@ async fn public_tools_list_cancels_original_native_owner_and_refuses_replaced_in
 			.is_err()
 	);
 	let pid = observed_pid(&fixture.pid).await;
-	// A real second MCP request succeeds on the same single-thread executor
-	// while the first request's actual native child remains blocked.
-	tokio::time::timeout(
-		Duration::from_millis(500),
-		client
-			.peer()
-			.send_request(ClientRequest::PingRequest(PingRequest {
-				method: Default::default(),
-				extensions: Default::default(),
-			})),
-	)
-	.await
-	.unwrap()
-	.unwrap();
+	// The 2026-07-28 protocol rejects legacy ping. Use its supported resource
+	// request to observe the same single-thread executor while the original
+	// catalog child is still blocked.
+	let resources = tokio::time::timeout(Duration::from_millis(500), client.list_resources(None))
+		.await
+		.unwrap()
+		.unwrap();
+	assert_eq!(resources.ttl_ms, Some(0));
+	assert_eq!(
+		resources.cache_scope,
+		Some(rmcp::model::CacheScope::Private)
+	);
 	tokio::fs::write(&fixture.path, b"replacement installation bytes")
 		.await
 		.unwrap();
