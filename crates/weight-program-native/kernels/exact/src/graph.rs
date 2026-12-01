@@ -19,6 +19,10 @@ use crate::integer::Integer;
 use crate::{Error, Result};
 use std::cmp::Ordering;
 
+#[path = "graph_gpi.rs"]
+mod gpi;
+pub use gpi::{GpiCompilation, GpiPolicySource, GpiWork};
+
 pub const MAX_STATES: usize = 20_000;
 pub const MAX_POLICIES: usize = 8;
 const MASS_DENOMINATOR: u64 = 50_000_000_000;

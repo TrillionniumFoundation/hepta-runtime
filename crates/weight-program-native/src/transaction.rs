@@ -112,6 +112,12 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::CompileNeuronCharge244Gpi {
+			baseline,
+			component,
+			anchor,
+			evidence,
+		} => crate::full_network::gpi::compile(baseline, component, anchor, *evidence),
 		Request::DiagnoseNeuronFixedBQFamily {
 			baseline,
 			current,
