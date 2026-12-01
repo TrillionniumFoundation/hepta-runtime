@@ -51,7 +51,7 @@ jobs:
                     'tar.stdout', 'tar.stderr', 'diagnostics/result.json',
                     'diagnostics/effect-fence-rust-kernel-compare.stdout',
                     'diagnostics/effect-fence-rust-kernel-compare.stderr'}
-          selected, members, cases, tar_names = {}, {}, {}, []
+          selected, members, cases, tar_names, binary = {}, {}, {}, [], None
           with zipfile.ZipFile(archive) as zipped:
               for item in zipped.infolist():
                   assert item.filename not in members
@@ -94,6 +94,21 @@ jobs:
                           if 'effect-fence' in normalized:
                               tar_names.append({'name': item.name, 'bytes': item.size,
                                                 'mode': item.mode, 'type': item.type.decode('ascii')})
+                          if normalized == 'effect-fence-rust-oracle/original/target/release/hia-effect-fence-reference':
+                              assert binary is None and item.isfile() and item.mode == 0o755
+                              assert item.size == 1230720
+                              stream = retained.extractfile(item)
+                              assert stream is not None
+                              raw = stream.read(item.size + 1)
+                              assert len(raw) == item.size
+                              assert hashlib.sha256(raw).hexdigest() == '886b535cd106dd7ad446b5393633ecb6b590c52bbb138d8d41a902aeb4696841'
+                              target = out / 'exact-original-reference.bin'
+                              with target.open('xb') as output:
+                                  output.write(raw)
+                              target.chmod(0o600)
+                              assert target.read_bytes() == raw
+                              binary = {'source': normalized, 'source_mode': item.mode,
+                                        'exported': target.name, 'exported_mode': 0o600, **pin(raw)}
                           if not (item.isfile() and 'effect-fence' in normalized
                                   and normalized.endswith('.json') and item.size <= 4 << 20):
                               continue
@@ -111,6 +126,7 @@ jobs:
                   assert reader.size == original_tar['bytes']
                   assert reader.digest.hexdigest() == original_tar['sha256']
               assert any(name.endswith('/owner_close_eio.json') for name in cases)
+              assert binary is not None
           shutil.copyfile(root / 'original-artifact.json', out / 'original-artifact.json')
           (out / 'ZIP_MEMBERS.json').write_text(json.dumps(members, sort_keys=True, indent=2) + '\n')
           (out / 'EFFECT_FENCE_TAR_MEMBERS.json').write_text(json.dumps(tar_names, sort_keys=True, indent=2) + '\n')
@@ -120,6 +136,7 @@ jobs:
                      'original_artifact': 15513870093, 'original_head': '93133549c5c45f7c0a1e965b7eaa615a5fb1548a',
                      'complete_zip': {'bytes': archive.stat().st_size, 'sha256': digest},
                      'complete_tar': original_tar, 'selected': selected, 'case_reports': cases,
+                     'reference_binary': binary,
                      'native_executions': 0, 'rust_executions': 0,
                      'original_source_or_evidence_modified': False,
                      'original_failure_reclassified_as_pass': False}
@@ -138,3 +155,4 @@ jobs:
           compression-level: 1
           retention-days: 14
           if-no-files-found: error
+
