@@ -1,0 +1,131 @@
+name: Read fixed original JSON kernel failure evidence
+on:
+  push:
+    branches: [hia-runtime-json-failure-readback-20261201]
+    paths: ['.github/workflows/hia-json-failure-readback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact retained original failure without executing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15513870093 > "$RUNNER_TEMP/original-artifact.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15513870093/zip > "$RUNNER_TEMP/original-artifact.zip"
+      - name: Verify complete ZIP and TAR bytes and retain kernel case reports
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, os, shutil, tarfile, zipfile
+          root = Path(os.environ['RUNNER_TEMP'])
+          archive = root / 'original-artifact.zip'
+          metadata = json.loads((root / 'original-artifact.json').read_bytes())
+          digest = '9bab78c8de2dfdcab7772c9a7de003ee84fdfd6c143ee4b7b2c9e1d59add7a11'
+          assert metadata['id'] == 15513870093
+          assert metadata['workflow_run']['id'] == 46681526616
+          assert metadata['workflow_run']['head_sha'] == '93133549c5c45f7c0a1e965b7eaa615a5fb1548a'
+          assert metadata['size_in_bytes'] == archive.stat().st_size == 1242042855
+          assert metadata['digest'] == 'sha256:' + digest and metadata['expired'] is False
+          with archive.open('rb') as stream:
+              assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest
+          out = root / 'json-failure-readback'
+          out.mkdir(mode=0o700)
+          (out / 'case-reports').mkdir()
+          def pin(raw):
+              return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+          class HashingReader:
+              def __init__(self, stream):
+                  self.stream, self.digest, self.size = stream, hashlib.sha256(), 0
+              def read(self, size=-1):
+                  raw = self.stream.read(size)
+                  self.digest.update(raw)
+                  self.size += len(raw)
+                  return raw
+          wanted = {'initial.json', 'manifest.json', 'diagnostics.json', 'tar.process.json',
+                    'tar.stdout', 'tar.stderr', 'diagnostics/result.json',
+                    'diagnostics/effect-fence-rust-kernel-compare.stdout',
+                    'diagnostics/effect-fence-rust-kernel-compare.stderr'}
+          selected, members, cases, tar_names = {}, {}, {}, []
+          with zipfile.ZipFile(archive) as zipped:
+              for item in zipped.infolist():
+                  assert item.filename not in members
+                  members[item.filename] = {'bytes': item.file_size, 'compressed_bytes': item.compress_size,
+                                            'crc32': item.CRC, 'compression': item.compress_type}
+                  if item.filename in wanted:
+                      assert item.file_size <= 16 << 20 and not item.is_dir()
+                      raw = zipped.read(item)
+                      assert len(raw) == item.file_size
+                      target = out / item.filename
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(raw)
+                      selected[item.filename] = pin(raw)
+              assert set(selected) == wanted
+              manifest = json.loads((out / 'manifest.json').read_bytes())
+              assert manifest['status'] == 'COMPLETE'
+              assert manifest['original_failure_reclassified_as_pass'] is False
+              for name in wanted:
+                  if name.startswith('diagnostics/'):
+                      original = manifest['diagnostics'][name.removeprefix('diagnostics/')]
+                      assert original['destination'] == name and original['copy'] == selected[name]
+              original_tar = manifest['archive']['archive']
+              assert original_tar['path'] == 'failure-evidence.tar'
+              assert manifest['archive']['complete'] is True
+              with zipped.open('failure-evidence.tar') as raw_tar:
+                  reader = HashingReader(raw_tar)
+                  with tarfile.open(fileobj=reader, mode='r|') as retained:
+                      for item in retained:
+                          normalized = str(PurePosixPath(item.name))
+                          assert not PurePosixPath(item.name).is_absolute() and '..' not in PurePosixPath(item.name).parts
+                          if 'effect-fence' in normalized:
+                              tar_names.append({'name': item.name, 'bytes': item.size,
+                                                'mode': item.mode, 'type': item.type.decode('ascii')})
+                          if not (item.isfile() and 'effect-fence' in normalized
+                                  and normalized.endswith('.json') and item.size <= 4 << 20):
+                              continue
+                          stream = retained.extractfile(item)
+                          assert stream is not None
+                          raw = stream.read((4 << 20) + 1)
+                          assert len(raw) == item.size
+                          assert sum(row['bytes'] for row in cases.values()) + len(raw) <= 64 << 20
+                          assert normalized not in cases
+                          name = f"{len(cases):04d}.json"
+                          (out / 'case-reports' / name).write_bytes(raw)
+                          cases[normalized] = {'exported': 'case-reports/' + name, **pin(raw)}
+                  while reader.read(1 << 20):
+                      pass
+                  assert reader.size == original_tar['bytes']
+                  assert reader.digest.hexdigest() == original_tar['sha256']
+              assert any(name.endswith('/owner_close_eio.json') for name in cases)
+          shutil.copyfile(root / 'original-artifact.json', out / 'original-artifact.json')
+          (out / 'ZIP_MEMBERS.json').write_text(json.dumps(members, sort_keys=True, indent=2) + '\n')
+          (out / 'EFFECT_FENCE_TAR_MEMBERS.json').write_text(json.dumps(tar_names, sort_keys=True, indent=2) + '\n')
+          receipt = {'schema': 'hepta.runtime.fixed-json-failure-readback.v1',
+                     'status': 'EXACT_ORIGINAL_DIAGNOSTICS_EXPORTED',
+                     'original_run': 46681526616, 'original_job': 142793626140,
+                     'original_artifact': 15513870093, 'original_head': '93133549c5c45f7c0a1e965b7eaa615a5fb1548a',
+                     'complete_zip': {'bytes': archive.stat().st_size, 'sha256': digest},
+                     'complete_tar': original_tar, 'selected': selected, 'case_reports': cases,
+                     'native_executions': 0, 'rust_executions': 0,
+                     'original_source_or_evidence_modified': False,
+                     'original_failure_reclassified_as_pass': False}
+          (out / 'READBACK.json').write_text(json.dumps(receipt, sort_keys=True, indent=2) + '\n')
+          focus = {name: json.loads((out / row['exported']).read_bytes())
+                   for name, row in cases.items() if name.endswith('/owner_close_eio.json')}
+          print(json.dumps({'status': receipt['status'], 'case_reports': len(cases),
+                            'original_owner_close_eio': focus}, sort_keys=True))
+          PY
+      - name: Retain exact reports with original failure unchanged
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixed-931-original-json-failure-readback
+          path: ${{ runner.temp }}/json-failure-readback/
+          compression-level: 1
+          retention-days: 14
+          if-no-files-found: error
