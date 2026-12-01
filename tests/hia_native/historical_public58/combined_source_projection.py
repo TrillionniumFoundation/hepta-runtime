@@ -33,7 +33,24 @@ WORKFLOWS = (
     ".github/workflows/hia-public-current.yml",
     ".github/workflows/hia-runtime-native.yml",
     ".github/workflows/hia-runtime-original-shard.yml",
+    ".github/workflows/hia-runtime-shell-process.yml",
+    ".github/workflows/hia-runtime-shell.yml",
+    ".github/workflows/hia-local-text-body-native.yml",
 )
+FOLLOWUP_WORKFLOW_ORIGINALS = {
+    ".github/workflows/hia-runtime-shell-process.yml": {
+        "bytes": 6704, "sha256": "d5fb86d87b33125dfc4612ec4b4312b66963602a03410b22448f2256506a09a8",
+        "git_blob": "a70ad33fa4067375d25ee2cc6a5283bfa85eb2d1",
+    },
+    ".github/workflows/hia-runtime-shell.yml": {
+        "bytes": 3907, "sha256": "4abe0e8533892c91ea064abd58dc880162514032fb5e475a3daaf3a0ed976343",
+        "git_blob": "7f018499a05f4355a686dcbc76db97893413bc61",
+    },
+    ".github/workflows/hia-local-text-body-native.yml": {
+        "bytes": 5855, "sha256": "8ff149397b6b9b19c01c5034949337323f3782745712978b41625c24f45a88ec",
+        "git_blob": "3e427dc501d54594b5462dbd678ea3fbb37c399f",
+    },
+}
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 
@@ -85,13 +102,27 @@ def workflow_source_bytes(name, original):
     """Only select the new source boundary; preserve every original test body."""
     old = JOINED.as_posix().encode()
     new = SELF.as_posix().encode()
-    if name.endswith("hia-runtime-original-shard.yml"):
+    if name.endswith("hia-runtime-original-shard.yml") or name in FOLLOWUP_WORKFLOW_ORIGINALS:
         old = (PREFIX / "materialize.py").as_posix().encode()
         require(original.count(old) == 1, "original shard source entry changed")
         current = original.replace(old, new, 1)
         anchor = b'--output "$RUNNER_TEMP/hia-historical-public58" >'
         require(current.count(anchor) == 1, "original shard output entry changed")
-        return current.replace(anchor, anchor[:-2] + b' --target historical >', 1)
+        current = current.replace(anchor, anchor[:-2] + b' --target historical >', 1)
+        if name.endswith("hia-runtime-shell-process.yml"):
+            anchor = b'"$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py'
+            require(current.count(anchor) == 1, "original shell failure collector entry changed")
+            current = current.replace(anchor,
+                b'"$GITHUB_WORKSPACE/runtime/scripts/hia_native_failure_evidence.py"', 1)
+        elif name in FOLLOWUP_WORKFLOW_ORIGINALS:
+            anchor = b"            qualification\n"
+            require(current.count(anchor) == 1, "original focused source checkout changed")
+            current = current.replace(anchor, anchor + b"            docs/qualification\n", 1)
+            anchor = ("      - '" + name + "'\n").encode()
+            require(current.count(anchor) == 2, "original focused workflow path filters changed")
+            current = current.replace(anchor,
+                anchor + b"      - 'tests/hia_native/historical_public58/**'\n")
+        return current
     require(original.count(old) >= 1, "original joined source entry missing")
     current = original.replace(old, new)
     if name.endswith("hia-historical-source-custody.yml"):
@@ -123,7 +154,10 @@ def workflow_bytes(name, original):
             if line.rstrip().endswith(old_suffix):
                 lines.append(line.replace(old_suffix, new_suffix))
         return b"".join(lines)
-    if name.endswith("hia-runtime-original-shard.yml"):
+    if name in FOLLOWUP_WORKFLOW_ORIGINALS:
+        stem = "hia-historical-public58"
+        artifact = (Path(name).stem + "-source-custody-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}")
+    elif name.endswith("hia-runtime-original-shard.yml"):
         stem = "hia-historical-public58"
         artifact = "hia-original-source-custody-${{ inputs.runtime-sha }}-${{ inputs.invocation }}-${{ inputs.group }}"
     else:
@@ -193,7 +227,9 @@ def admit(source):
     inode = load_reader(source, (PREFIX / "inode_source_projection.py").as_posix())
     for name in WORKFLOWS:
         old, old_mode = regular(source, FIXTURES / name)
-        require(joined.pin(old) == authority["files"][name]["joined"] and old_mode == 0o644,
+        expected = (FOLLOWUP_WORKFLOW_ORIGINALS[name] if name in FOLLOWUP_WORKFLOW_ORIGINALS
+                    else authority["files"][name]["joined"])
+        require(joined.pin(old) == expected and old_mode == 0o644,
                 "complete original workflow preimage changed: " + name)
         require(regular(source, name) == (workflow_bytes(name, old), old_mode),
                 "combined qualification workflow changed: " + name)

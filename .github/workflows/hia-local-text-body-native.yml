@@ -10,6 +10,7 @@ on:
       - 'scripts/hia_native_build.py'
       - 'scripts/hia_native_loader.py'
       - '.github/workflows/hia-local-text-body-native.yml'
+      - 'tests/hia_native/historical_public58/**'
   pull_request:
     paths:
       - 'tests/hia_native/local_text_body/**'
@@ -18,6 +19,7 @@ on:
       - 'scripts/hia_native_build.py'
       - 'scripts/hia_native_loader.py'
       - '.github/workflows/hia-local-text-body-native.yml'
+      - 'tests/hia_native/historical_public58/**'
   workflow_dispatch:
 
 permissions:
@@ -53,10 +55,11 @@ jobs:
             .github
             vendor
             qualification
+            docs/qualification
             asm
       - name: Materialize explicit historical qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/tests/hia_native/historical_public58/combined_source_projection.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" --target historical > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
       - name: Checkout fixed HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -131,4 +134,15 @@ jobs:
           path: ${{ runner.temp }}/hia-local-text-body/
           include-hidden-files: true
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Retain complete current-to-original source custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-local-text-body-native-source-custody-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-historical-public58.combined-joined.combined-projection.json
+            ${{ runner.temp }}/hia-historical-public58.joined-source-chain.json
+          if-no-files-found: error
           retention-days: 14
