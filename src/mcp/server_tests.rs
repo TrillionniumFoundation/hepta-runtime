@@ -39,6 +39,9 @@ use tokio::sync::Mutex;
 
 use super::OctofsServer;
 
+#[path = "server_runtime_inventory_tests.rs"]
+mod runtime_inventory_tests;
+
 /// Minimal client that records unsolicited `resources/updated` pushes and Claude
 /// Code channel messages.
 #[derive(Clone, Debug)]
