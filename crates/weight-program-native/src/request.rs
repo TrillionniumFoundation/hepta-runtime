@@ -173,6 +173,14 @@ pub enum Request {
 		anchor: crate::full_network::FullCheckpoint,
 		summary: Box<crate::full_network::planner::ConditionalQ147>,
 	},
+	#[serde(rename = "diagnose_neuron_charge244_fixed_b_q_family")]
+	DiagnoseNeuronFixedBQFamily {
+		baseline: crate::full_network::FullCheckpoint,
+		current: crate::full_network::FullCheckpoint,
+		anchor: crate::full_network::FullCheckpoint,
+		evidence: Box<crate::full_network::diagnostic::Evidence>,
+		include_component_plans: bool,
+	},
 	Transact {
 		parent: Checkpoint,
 		anchor: Checkpoint,

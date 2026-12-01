@@ -22,7 +22,9 @@ mod graph;
 pub mod integer;
 pub mod wire;
 
-pub use graph::{decode_word, Dyadic, Edge, ExactValue, Graph, Node, MAX_POLICIES, MAX_STATES};
+pub use graph::{
+	decode_word, Dyadic, Edge, ExactValue, Graph, Maximum, Node, MAX_POLICIES, MAX_STATES,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {

@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+//! Admitted finite dyadic DAGs, policy values and restricted Bellman maxima.
+
 use crate::integer::Integer;
 use crate::{Error, Result};
 use std::cmp::Ordering;
@@ -100,6 +102,16 @@ pub struct Node {
 pub struct ExactValue {
 	integer: Integer,
 	scale: usize,
+}
+
+/// A certificate for the supplied action sets, not for an unspecified neural family.
+/// Every allowed action is evaluated exactly; ties retain their complete mask and
+/// the witness policy chooses the lowest action index.
+#[derive(Clone, Debug)]
+pub struct Maximum {
+	pub values: Vec<ExactValue>,
+	pub actions: Vec<u8>,
+	pub optimal_masks: Vec<u8>,
 }
 
 impl ExactValue {
@@ -246,41 +258,107 @@ impl Graph {
 		Ok(())
 	}
 
-	pub fn evaluate(&self, actions: &[u8]) -> Result<Vec<ExactValue>> {
-		self.validate_actions(actions)?;
-		let mut values: Vec<_> = self
-			.nodes
+	fn zero_values(&self) -> Vec<ExactValue> {
+		self.nodes
 			.iter()
 			.map(|node| ExactValue {
 				integer: Integer::zero(),
 				scale: scale(node.tick),
 			})
-			.collect();
+			.collect()
+	}
+
+	// Both callers have already admitted the complete legal action selection.
+	// Sharing this operation preserves the original policy evaluation arithmetic.
+	fn action_integer(
+		&self,
+		index: usize,
+		action: usize,
+		values: &[ExactValue],
+	) -> Result<Integer> {
+		let node = &self.nodes[index];
+		if TERMINAL_ACTIONS.contains(&action) {
+			return decode_word(node.terminal_words[action])?.at_scale(scale(node.tick));
+		}
+		let mut sum = Integer::zero();
+		for edge in &node.edges[action - 1] {
+			let probability = decode_word(edge.probability_word)?;
+			let fee = decode_word(edge.fee_word)?.at_scale(scale(node.tick + 1))?;
+			let child_less_fee = values[edge.after].integer.checked_sub(&fee)?;
+			let shift = usize::try_from(probability.exponent + 1074)
+				.map_err(|_| Error::Invalid("probability shift"))?;
+			if shift > 1022 {
+				return Err(Error::Invalid("unreduced probability exponent"));
+			}
+			let term = child_less_fee
+				.checked_mul_u64(probability.mantissa)?
+				.checked_shl(shift)?;
+			sum = sum.checked_add(&term)?;
+		}
+		Ok(sum)
+	}
+
+	pub fn evaluate(&self, actions: &[u8]) -> Result<Vec<ExactValue>> {
+		self.validate_actions(actions)?;
+		let mut values = self.zero_values();
 		for &index in self.order.iter().rev() {
-			let node = &self.nodes[index];
-			let action = usize::from(actions[index]);
-			let integer = if TERMINAL_ACTIONS.contains(&action) {
-				decode_word(node.terminal_words[action])?.at_scale(scale(node.tick))?
-			} else {
-				let mut sum = Integer::zero();
-				for edge in &node.edges[action - 1] {
-					let probability = decode_word(edge.probability_word)?;
-					let fee = decode_word(edge.fee_word)?.at_scale(scale(node.tick + 1))?;
-					let child_less_fee = values[edge.after].integer.checked_sub(&fee)?;
-					let shift = usize::try_from(probability.exponent + 1074)
-						.map_err(|_| Error::Invalid("probability shift"))?;
-					if shift > 1022 {
-						return Err(Error::Invalid("unreduced probability exponent"));
-					}
-					let term = child_less_fee
-						.checked_mul_u64(probability.mantissa)?
-						.checked_shl(shift)?;
-					sum = sum.checked_add(&term)?;
-				}
-				sum
-			};
-			values[index].integer = integer;
+			values[index].integer =
+				self.action_integer(index, usize::from(actions[index]), &values)?;
 		}
 		Ok(values)
 	}
+
+	/// Maximize over nonempty subsets of each node's admitted legal actions.
+	/// Nonnegative stored edge weights make this an upper bound for every policy
+	/// whose actions belong to these sets, including randomized mixtures. The
+	/// caller must separately prove that its neural family is contained in them.
+	pub fn maximize(&self, allowed_masks: &[u8]) -> Result<Maximum> {
+		if allowed_masks.len() != self.nodes.len() {
+			return Err(Error::Invalid("complete restricted action masks required"));
+		}
+		for (node, &mask) in self.nodes.iter().zip(allowed_masks) {
+			if mask == 0 || mask & !node.mask != 0 {
+				return Err(Error::Invalid(
+					"nonempty legal restricted action mask required",
+				));
+			}
+		}
+		let mut values = self.zero_values();
+		let mut actions = vec![0; self.nodes.len()];
+		let mut optimal_masks = vec![0; self.nodes.len()];
+		for &index in self.order.iter().rev() {
+			let allowed = allowed_masks[index];
+			let first = allowed.trailing_zeros() as usize;
+			let mut best = self.action_integer(index, first, &values)?;
+			let mut selected = first;
+			let mut ties = 1u8 << first;
+			for action in first + 1..6 {
+				if allowed & (1 << action) == 0 {
+					continue;
+				}
+				let candidate = self.action_integer(index, action, &values)?;
+				match candidate.cmp(&best) {
+					Ordering::Greater => {
+						best = candidate;
+						selected = action;
+						ties = 1 << action;
+					}
+					Ordering::Equal => ties |= 1 << action,
+					Ordering::Less => {}
+				}
+			}
+			values[index].integer = best;
+			actions[index] = selected as u8;
+			optimal_masks[index] = ties;
+		}
+		Ok(Maximum {
+			values,
+			actions,
+			optimal_masks,
+		})
+	}
 }
+
+#[cfg(test)]
+#[path = "graph_tests.rs"]
+mod graph_tests;

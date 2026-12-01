@@ -45,11 +45,29 @@ fn sum49(products: &[f64; 49]) -> f64 {
 	result += products[48];
 	0. + result
 }
+/// Only internally computed readouts may supply terminal winners to diagnostics.
+pub(crate) struct NativeReadout {
+	pub(crate) actions: Vec<u8>,
+	pub(crate) terminal_actions: Vec<u8>,
+	pub(crate) terminal_score_words: Vec<[u64; 3]>,
+	pub(crate) belief_logit_words: Vec<u64>,
+	pub(crate) trace_sha256: String,
+}
+
 pub fn head_actions(
 	head: &Parameter,
 	hidden: &[[f64; 49]],
 	graph: &Graph,
 ) -> Result<(Vec<u8>, String)> {
+	let readout = head_readout(head, hidden, graph)?;
+	Ok((readout.actions, readout.trace_sha256))
+}
+
+pub(crate) fn head_readout(
+	head: &Parameter,
+	hidden: &[[f64; 49]],
+	graph: &Graph,
+) -> Result<NativeReadout> {
 	ensure!(
 		head.storage() == Storage::F64
 			&& head.shape() == (4, 49)
@@ -57,6 +75,9 @@ pub fn head_actions(
 		"complete F64 readout contract"
 	);
 	let mut actions = Vec::with_capacity(hidden.len());
+	let mut terminal_actions = Vec::with_capacity(hidden.len());
+	let mut terminal_score_words = Vec::with_capacity(hidden.len());
+	let mut belief_logit_words = Vec::with_capacity(hidden.len());
 	let mut trace = Vec::with_capacity(hidden.len() * 10 * 8);
 	for (index, row) in hidden.iter().enumerate() {
 		let mut logits = [0.; 4];
@@ -79,6 +100,10 @@ pub fn head_actions(
 			f64::from_bits(record.score5),
 		];
 		let mask = graph.action_mask(index)?;
+		ensure!(
+			scores.iter().all(|s| s.is_finite()),
+			"finite native action scores required"
+		);
 		let mut selected = 0usize;
 		ensure!(mask & 1 != 0, "STOP is required");
 		for action in 1..6 {
@@ -87,17 +112,33 @@ pub fn head_actions(
 			}
 		}
 		actions.push(selected as u8);
+		let mut terminal = 0usize;
+		for action in [4, 5] {
+			if mask & (1 << action) != 0 && scores[action] > scores[terminal] {
+				terminal = action;
+			}
+		}
+		terminal_actions.push(terminal as u8);
+		terminal_score_words.push([
+			scores[0].to_bits(),
+			scores[4].to_bits(),
+			scores[5].to_bits(),
+		]);
+		belief_logit_words.push(logits[3].to_bits());
 		for value in logits.iter().chain(scores.iter()) {
 			trace.extend(value.to_le_bytes());
 		}
 	}
-	Ok((
+	Ok(NativeReadout {
 		actions,
-		encoding::framed_sha(
+		terminal_actions,
+		terminal_score_words,
+		belief_logit_words,
+		trace_sha256: encoding::framed_sha(
 			"hepta.weight.frozen-hidden.logits4-scores6.f64-le.v1",
 			&[&trace],
 		),
-	))
+	})
 }
 fn floats32(rows: &[Vec<String>]) -> Result<Vec<Vec<f32>>> {
 	rows.iter()
