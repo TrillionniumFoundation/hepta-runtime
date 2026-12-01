@@ -536,6 +536,8 @@ fn inventory_overflow_refuses_the_whole_result_instead_of_silent_partial() {
 	let error = job_inventory_response(&records).unwrap_err().to_string();
 	assert!(error.contains("No partial inventory returned"));
 	assert!(error.contains("host filter"));
+	assert!(error.contains("process_list_page"));
+	assert!(error.contains("including pending pages"));
 }
 
 #[test]

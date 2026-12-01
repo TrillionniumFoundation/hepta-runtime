@@ -17,6 +17,17 @@ FOLDER = 'session-workdir'
 SOURCE = '1dedf337f8dc5e59c363ee5ade616a9f494f97a264617f91d2d634a0280fa218'
 IMAGE = '687ae923d53c39b261b1d6095cf6a544d649fce51dc3ac15bb496c299a9da750'
 ELF = 'f391cc53a8cf45b7cae2569b5121a9e7b8cbeced5dea619fd76a2177f229fe98'
+# The ready-worker retirement fix changes the shared ELF prefix even when a
+# session fixture does not use the IO owner. Keep the original fixture identity
+# and admit the new prefix only with its exact source and native packer image.
+# Both pairs reproduce from the pinned B3; neither is a wildcard for later packers.
+FIXTURE_PACKERS = {
+    '4367179d1c4776853d5c9542db6582b24be2c59c76ac8d1c347d6373cb297d5a': (
+        '5cefb7cefc27ae1d1bddbdeefca2721f00ff6235fa85132744e2fe3e1048889e', ELF),
+    '60c081c08f4f1be4a2585f49ce3f6dffa1a50707df9e0b8383a0396b61589f63': (
+        '0d5e04c20dcf341a26ddebde92a361038fcdd3eb6436f8b22f546d25b7786925',
+        'b1eb032b025ffafed802db48ca8f9a1437ab19ed93f0816a7ef26c4d2cd70700'),
+}
 PROOF = '821f622ba622bc803c5fe6e121325466e3c5feab1b7f3e692a9e23c5b9d68fb5'
 WORK_BYTES = (16 << 20) + 64
 OWNER = ('native/session_workdir.hepta', 'native/session_workdir_composition.json',
@@ -46,6 +57,13 @@ def require(ok, message):
 
 def exact(actual, expected, message):
     require(json_bytes(actual) == json_bytes(expected), message)
+
+
+def fixture_elf_identity(packer_source_sha256, packer_image_sha256):
+    profile = FIXTURE_PACKERS.get(packer_source_sha256)
+    require(profile is not None, 'fixture packer source is not qualified')
+    require(packer_image_sha256 == profile[0], 'fixture packer native image differs')
+    return profile[1]
 
 
 def object_at(path):
@@ -174,7 +192,8 @@ def build_evidence(root, bundle_path, hepta, *, reference_root=None):
     require(images[1] == image, 'fixture uses a different state image')
     require(fixture.get('executable') == 'native-local-read.elf', 'fixture executable path differs')
     elf = artifact(fixture_path.parent / fixture['executable']); layout = embedded_images(elf, profile, images)
-    require(sha(elf) == ELF and fixture['executable_sha256'] == ELF, 'fixture ELF differs')
+    expected_elf = fixture_elf_identity(sha(packer), fixture['packer']['image_sha256'])
+    require(sha(elf) == expected_elf and fixture['executable_sha256'] == expected_elf, 'fixture ELF differs')
     exact(fixture['inspection'], inspect_elf(elf), 'fixture ELF inspection differs')
     exact(fixture['packing'], {'owner': 'HIA', 'input_unchanged': True,
         'buffer_canaries_unchanged': True, 'packer_image_sha256': fixture['packer']['image_sha256']},
@@ -186,7 +205,7 @@ def build_evidence(root, bundle_path, hepta, *, reference_root=None):
         require(fixture.get(name) is False, 'fixture dependencies or scope changed')
     return {'schema': 'hepta.runtime.session-build-evidence.v1', 'source_pins': pins,
         'bundle_sha256': sha(read(bundle_path)), 'source_sha256': SOURCE, 'image_sha256': IMAGE,
-        'executable_sha256': ELF, 'compiler_sha256': sha(compiler), 'source_profile': profile,
+        'executable_sha256': expected_elf, 'compiler_sha256': sha(compiler), 'source_profile': profile,
         'embedded_table': layout, 'artifact_sha256': artifacts, 'production_activated': False}
 
 
@@ -383,7 +402,8 @@ def qualification_evidence(root, output, report, completed):
     controls = object_at(folder / 'controls/result.json')
     exact(summaries['test_session_evidence.py'], controls, 'actual controls summary differs')
     expected = {'schema': 'hepta.runtime.session-evidence-controls.v1', 'status': 'PASS',
-        'accepted': 2, 'refusals': 15, 'source_pins': source_pins(root),
+        'accepted': 2, 'refusals': 15, 'fixture_packer_profiles': {'accepted': 2, 'refusals': 3},
+        'source_pins': source_pins(root),
         'baseline_sha256': sha(json_bytes(native)), 'native_calls_added': 0, 'rust_calls_added': 0,
         'production_activated': False, 'whole_runtime_replaced': False}
     exact({key: controls.get(key) for key in expected}, expected, 'complete controls differ')
