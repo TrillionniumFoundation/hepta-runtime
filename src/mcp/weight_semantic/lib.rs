@@ -31,6 +31,7 @@ use std::time::{Duration, Instant};
 pub mod b49;
 pub mod policy;
 mod policy_interval;
+mod policy_normalized;
 
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;

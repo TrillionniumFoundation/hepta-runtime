@@ -83,6 +83,32 @@ impl Band {
 		)
 	}
 
+	/// Interval multiplication; retain the original point-mass arithmetic exactly.
+	pub fn multiply(self, other: Self) -> Result<Self> {
+		if other.lo == other.hi && other.lo >= 0. {
+			return self.scale(other.lo);
+		}
+		if self.lo == self.hi && self.lo >= 0. {
+			return other.scale(self.lo);
+		}
+		let products = [
+			self.lo * other.lo,
+			self.lo * other.hi,
+			self.hi * other.lo,
+			self.hi * other.hi,
+		];
+		Self::checked(
+			products
+				.into_iter()
+				.fold(f64::INFINITY, f64::min)
+				.next_down(),
+			products
+				.into_iter()
+				.fold(f64::NEG_INFINITY, f64::max)
+				.next_up(),
+		)
+	}
+
 	pub fn divide(self, denominator: f64) -> Result<Self> {
 		ensure!(
 			denominator.is_finite() && denominator > 0.,

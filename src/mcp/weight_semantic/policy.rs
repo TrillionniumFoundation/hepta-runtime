@@ -9,10 +9,12 @@
 //! Its finite disclosed domain is not an authenticated external environment.
 
 use super::policy_interval::Band;
+use super::policy_normalized::NormalizedLaw;
 use super::*;
 use serde_json::{json, Value};
 
 pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
+pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
 pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 
 pub struct Program {
@@ -62,7 +64,7 @@ pub fn admit(original: Value, candidate: Value) -> Result<Program> {
 }
 
 struct Edge {
-	mass: f64,
+	mass: Band,
 	next: usize,
 	fee: f64,
 }
@@ -75,6 +77,7 @@ struct Node {
 	before_action: usize,
 	after_action: usize,
 	endpoint: f64,
+	endpoint_band: Band,
 	positive_reward: Band,
 }
 
@@ -99,10 +102,16 @@ fn nodes(
 	public: Public,
 	deadline: Instant,
 	remaining: usize,
-) -> Result<Vec<Node>> {
+	normalized_requested: bool,
+) -> Result<(Vec<Node>, Option<NormalizedLaw>)> {
 	let mut engine = Engine::new(program.model.clone(), public.clone(), deadline)?;
 	let mut proposed = Engine::new(program.candidate.clone(), public, deadline)?;
 	b49::numerical_admission(&engine.model)?;
+	let normalized = if normalized_requested {
+		Some(NormalizedLaw::new(&engine.model)?)
+	} else {
+		None
+	};
 	let limit = remaining.min(b49::MAX_WORLD_STATES);
 	let mut states = vec![initial()];
 	let mut index = HashMap::from([(b49::full_key(&states[0])?, 0_usize)]);
@@ -121,7 +130,15 @@ fn nodes(
 			if !mask[action] {
 				continue;
 			}
-			for (mass, completion) in b49::outcomes(&mut engine, &state, action)? {
+			let outcomes = b49::outcomes(&mut engine, &state, action)?;
+			let probabilities = match normalized {
+				Some(law) => law.branches(&engine.public, &state, action, &outcomes)?,
+				None => outcomes
+					.iter()
+					.map(|(mass, _)| Band::point(*mass))
+					.collect(),
+			};
+			for ((mass, completion), probability) in outcomes.into_iter().zip(probabilities) {
 				if mass == 0. {
 					continue;
 				}
@@ -148,7 +165,7 @@ fn nodes(
 					target
 				};
 				rows[action - 1].push(Edge {
-					mass,
+					mass: probability,
 					next: target,
 					fee,
 				});
@@ -185,12 +202,14 @@ fn nodes(
 		let before_action = b49::chosen(&before_scores, &mask);
 		let after_action = b49::chosen(&after_scores, &mask);
 		let endpoint = before.bank[7];
-		let positive_reward = Band::checked(
-			(endpoint - b49::POSTERIOR_ERROR).next_down(),
-			(endpoint + b49::POSTERIOR_ERROR).next_up(),
-		)?
-		.scale(2.)?
-		.sub(Band::point(1.))?;
+		let endpoint_band = match normalized {
+			Some(law) => law.endpoint(&engine.public, &state, endpoint)?,
+			None => Band::checked(
+				(endpoint - b49::POSTERIOR_ERROR).next_down(),
+				(endpoint + b49::POSTERIOR_ERROR).next_up(),
+			)?,
+		};
+		let positive_reward = endpoint_band.scale(2.)?.sub(Band::point(1.))?;
 		result.push(Node {
 			state,
 			edges,
@@ -199,10 +218,11 @@ fn nodes(
 			before_action,
 			after_action,
 			endpoint,
+			endpoint_band,
 			positive_reward,
 		});
 	}
-	Ok(result)
+	Ok((result, normalized))
 }
 
 fn terminal(action: usize) -> bool {
@@ -241,7 +261,7 @@ fn q_value(node: &Node, action: usize, values: &[Band]) -> Result<Band> {
 		result = result.add(
 			values[edge.next]
 				.sub(Band::point(edge.fee))?
-				.scale(edge.mass)?,
+				.multiply(edge.mass)?,
 		)?;
 	}
 	Ok(result)
@@ -250,7 +270,7 @@ fn q_value(node: &Node, action: usize, values: &[Band]) -> Result<Band> {
 fn weighted_delta(node: &Node, action: usize, deltas: &[Band]) -> Result<Band> {
 	let mut result = Band::point(0.);
 	for edge in &node.edges[action - 1] {
-		result = result.add(deltas[edge.next].scale(edge.mass)?)?;
+		result = result.add(deltas[edge.next].multiply(edge.mass)?)?;
 	}
 	Ok(result)
 }
@@ -261,6 +281,7 @@ fn compare_world(
 	pin: &str,
 	deadline: Instant,
 	remaining: usize,
+	normalized_requested: bool,
 ) -> Result<Value> {
 	ensure!(
 		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == pin,
@@ -268,7 +289,7 @@ fn compare_world(
 	);
 	let public: Public = serde_json::from_str(public_json).context("public task schema")?;
 	let id = public.id.clone();
-	let nodes = nodes(program, public, deadline, remaining)?;
+	let (nodes, normalized) = nodes(program, public, deadline, remaining, normalized_requested)?;
 	let n = nodes.len();
 	let mut order: Vec<_> = (0..n).collect();
 	order.sort_by_key(|i| std::cmp::Reverse((nodes[*i].state.tick, *i)));
@@ -358,16 +379,24 @@ fn compare_world(
 			"candidate_action":node.after_action,"baseline_scores":node.before_scores,"candidate_scores":node.after_scores,
 			"native_endpoint_belief":node.endpoint,"baseline_value":baseline[i],"candidate_value":candidate[i],
 			"one_step_advantage":advantage[i],"independent_delta":independent[i],"coupled_delta":coupled[i],"joint_delta":joint[i]});
+		if normalized.is_some() {
+			result["counterexample_or_unresolved_state"]["normalized_endpoint_belief"] =
+				json!(node.endpoint_band);
+		}
+	}
+	if let Some(law) = normalized {
+		result["evaluated_law"] = law.report();
 	}
 	Ok(result)
 }
 
-pub fn compare(
+fn compare_law(
 	program: &Program,
 	worlds: &[(String, String)],
 	edit_cost: f64,
 	minimum_gain: f64,
 	deadline: Instant,
+	normalized_requested: bool,
 ) -> Result<Value> {
 	ensure!(
 		!worlds.is_empty() && worlds.len() <= 128,
@@ -392,6 +421,7 @@ pub fn compare(
 			pin,
 			deadline,
 			b49::MAX_TOTAL_STATES - checked,
+			normalized_requested,
 		)?;
 		checked += result["states_enumerated"]
 			.as_u64()
@@ -409,19 +439,18 @@ pub fn compare(
 		}
 		rows.push(result);
 		if !accepted {
-			return Ok(
-				json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
-				"worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
-				"complete_requested_cohort_evaluated":rows.len()==worlds.len(),
-				"full_requested_cohort_qualified":false,"all_state_gross_noninferiority":false,"worlds":rows}),
-			);
+			let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
+                "worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
+                "complete_requested_cohort_evaluated":rows.len()==worlds.len(),
+                "full_requested_cohort_qualified":false,"all_state_gross_noninferiority":false,"worlds":rows});
+			label_law(&mut result, normalized_requested);
+			return Ok(result);
 		}
 	}
 	let mean = sum.divide(worlds.len() as f64)?;
 	let net = mean.sub(Band::point(edit_cost))?;
 	let accepted = net.lo > minimum_gain;
-	Ok(
-		json!({"accepted":accepted,"verdict":if accepted {"FIXED_COHORT_POLICY_VALUE_GAIN_QUALIFIED"} else {"NO_STRICT_VALUE_GAIN"},
+	let mut result = json!({"accepted":accepted,"verdict":if accepted {"FIXED_COHORT_POLICY_VALUE_GAIN_QUALIFIED"} else {"NO_STRICT_VALUE_GAIN"},
 		"worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
 		"complete_requested_cohort_evaluated":true,"full_requested_cohort_qualified":accepted,
 		"all_state_gross_noninferiority":true,"uniform_cohort_mean_gross_gain":mean,
@@ -432,6 +461,42 @@ pub fn compare(
 		"terminal_law":"exact arithmetic of stored raw tables; normalization only at completed observations; shared posterior enclosure",
 		"coverage":"all positive-support complete causal States for supplied schedules, including exact charge words",
 		"proof":"coupled full-policy Delta intersected with independent candidate-minus-baseline value bands",
-		"external_environment_authenticated":false,"market_noninferiority":false,"worlds":rows}),
-	)
+		"external_environment_authenticated":false,"market_noninferiority":false,"worlds":rows});
+	label_law(&mut result, normalized_requested);
+	Ok(result)
+}
+
+fn label_law(result: &mut Value, normalized: bool) {
+	if normalized {
+		result["branch_law"] = json!("exact row-normalized stored T/C, exact complements of stored failure/reliability, interval enclosure; fixed native positive support");
+		result["terminal_law"] = json!("exact normalized-law endpoint conditional on complete successful history; shared posterior enclosure");
+		result["policy_feature_law"] = json!(
+			"unchanged native raw-table physical encoder and actual baseline/candidate networks"
+		);
+		result["fee_law"] = json!("exact represented successor.charges minus state.charges word; inside each weighted branch");
+		result["branch_absolute_error_bound"] = json!(super::policy_normalized::BRANCH_ERROR);
+		result["external_environment_authenticated"] = json!(false);
+		result["market_noninferiority"] = json!(false);
+		result["zero_support_extended"] = json!(false);
+	}
+}
+
+pub fn compare(
+	program: &Program,
+	worlds: &[(String, String)],
+	edit_cost: f64,
+	minimum_gain: f64,
+	deadline: Instant,
+) -> Result<Value> {
+	compare_law(program, worlds, edit_cost, minimum_gain, deadline, false)
+}
+
+pub fn compare_normalized(
+	program: &Program,
+	worlds: &[(String, String)],
+	edit_cost: f64,
+	minimum_gain: f64,
+	deadline: Instant,
+) -> Result<Value> {
+	compare_law(program, worlds, edit_cost, minimum_gain, deadline, true)
 }

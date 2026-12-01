@@ -406,8 +406,7 @@ fn native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint() {
 	assert_eq!(std::fs::read(source).unwrap(), original);
 }
 
-#[test]
-fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers() {
+fn full_policy_guard_fixture(profile: &str) {
 	let temp = tempfile::tempdir().unwrap();
 	let coordinates: Vec<f64> = (1..32)
 		.map(|i| -1. + i as f64 / 16.)
@@ -470,6 +469,10 @@ fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers(
 			include_bytes!("../src/mcp/weight_semantic/policy_interval.rs"),
 		),
 		(
+			"src/mcp/weight_semantic/policy_normalized.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_normalized.rs"),
+		),
+		(
 			"src/mcp/weight_policy.rs",
 			include_bytes!("../src/mcp/weight_policy.rs"),
 		),
@@ -528,7 +531,7 @@ fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers(
 		.iter()
 		.map(|b| format!("{b:02x}"))
 		.collect();
-	let mut request = json!({"operation":"plan","profile":"hepta.joint-renewal.full-policy-delta-guard.v1",
+	let mut request = json!({"operation":"plan","profile":profile,
 		"expected_implementation_sha256":pin,"path":source,"expected_sha256":sha(&original),
 		"checkpoint_json":checkpoint_json,"expected_checkpoint_sha256":sha(checkpoint_json.as_bytes()),
 		"candidate_checkpoint_json":candidate.to_string(),"expected_candidate_checkpoint_sha256":sha(candidate.to_string().as_bytes()),
@@ -542,6 +545,7 @@ fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers(
 		.iter()
 		.any(|t| t["name"] == "weight_policy_semantic_roundtrip"));
 	let plan = server.call("weight_policy_semantic_roundtrip", request.clone());
+	assert_eq!(plan["profile"], profile);
 	assert_eq!(plan["accepted"], true, "{plan}");
 	assert_eq!(plan["artifacts_published"], false);
 	request["operation"] = json!("roundtrip");
@@ -579,6 +583,16 @@ fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers(
 		original
 	);
 	assert_eq!(std::fs::read(source).unwrap(), original);
+}
+
+#[test]
+fn native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers() {
+	full_policy_guard_fixture("hepta.joint-renewal.full-policy-delta-guard.v1");
+}
+
+#[test]
+fn native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction() {
+	full_policy_guard_fixture("hepta.joint-renewal.normalized-policy-delta-guard.v1");
 }
 
 #[test]

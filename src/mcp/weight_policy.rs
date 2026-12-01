@@ -62,7 +62,8 @@ pub struct PublicSchedule {
 #[serde(deny_unknown_fields)]
 pub struct Params {
 	pub operation: Operation,
-	/// Exactly hepta.joint-renewal.full-policy-delta-guard.v1.
+	/// Exactly hepta.joint-renewal.full-policy-delta-guard.v1 (raw) or
+	/// hepta.joint-renewal.normalized-policy-delta-guard.v1 (row-normalized law).
 	pub profile: String,
 	/// SHA256 of the fixed ordered compiled-source identity described in POLICY_DELTA_GUARD.md.
 	pub expected_implementation_sha256: String,
@@ -92,6 +93,10 @@ const SOURCES: &[(&str, &[u8])] = &[
 	(
 		"src/mcp/weight_semantic/policy_interval.rs",
 		include_bytes!("weight_semantic/policy_interval.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_normalized.rs",
+		include_bytes!("weight_semantic/policy_normalized.rs"),
 	),
 	(
 		"src/mcp/weight_policy.rs",
@@ -166,7 +171,10 @@ fn prepare(params: &Params) -> Result<(policy::Program, Vec<ExactElementEdit>, V
 		"full-policy request exceeds 3 MiB"
 	);
 	ensure!(
-		params.profile == policy::PROFILE,
+		matches!(
+			params.profile.as_str(),
+			policy::PROFILE | policy::NORMALIZED_PROFILE
+		),
 		"unsupported full-policy semantic profile"
 	);
 	for value in [
@@ -345,9 +353,16 @@ async fn compare(program: policy::Program, params: &Params, deadline: Instant) -
 		.collect();
 	let cost = params.declared_edit_cost;
 	let minimum = params.minimum_net_gain;
-	tokio::task::spawn_blocking(move || policy::compare(&program, &worlds, cost, minimum, deadline))
-		.await
-		.context("full-policy numerical worker failed")?
+	let normalized = params.profile == policy::NORMALIZED_PROFILE;
+	tokio::task::spawn_blocking(move || {
+		if normalized {
+			policy::compare_normalized(&program, &worlds, cost, minimum, deadline)
+		} else {
+			policy::compare(&program, &worlds, cost, minimum, deadline)
+		}
+	})
+	.await
+	.context("full-policy numerical worker failed")?
 }
 
 async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Result<Value> {
@@ -381,7 +396,7 @@ async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Resu
 		"canonical_patch_sha256":sha(&serde_json::to_vec(&patch)?),
 		"exact_edit_preview":patch.edits.iter().take(16).collect::<Vec<_>>(),
 		"preview_truncated":patch.edits.len()>16});
-	let mut result = json!({"schema":"hepta.weight.policy-semantic-guard.v1","profile":policy::PROFILE,
+	let mut result = json!({"schema":"hepta.weight.policy-semantic-guard.v1","profile":params.profile,
 		"implementation_sha256":implementation_sha256(),"request_sha256":sha(&serde_json::to_vec(&params)?),
 		"checkpoint_sha256":params.expected_checkpoint_sha256,"candidate_checkpoint_sha256":params.expected_candidate_checkpoint_sha256,
 		"source_sha256":params.expected_sha256,"budget":budget,"derived_patch":plan,

@@ -405,3 +405,83 @@ async fn dense_parameter_program_has_bounded_preview_and_complete_typed_inverse(
 	}
 	assert!(weight_semantic::encode_result(&roundtrip).unwrap().len() < 65536);
 }
+
+#[tokio::test]
+async fn normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries() {
+	// These stored row masses differ. Exact row normalization restores the
+	// identity transition and 3/4 decoder; no empirical error fit is used.
+	for failure in [0., 0.125, 1.] {
+		let temp = tempfile::tempdir().unwrap();
+		let (mut original, mut candidate, mut public) = model_and_public();
+		let epsilon = 2_f64.powi(-42);
+		for row in 0..33 {
+			original["core"]["tables"][0]["matrix"][row][row] = json!(1. + epsilon);
+		}
+		original["confusion"] = json!([
+			[0.75 * (1. + epsilon), 0.25 * (1. + epsilon)],
+			[0.25 * (1. - epsilon), 0.75 * (1. - epsilon)]
+		]);
+		candidate["core"] = original["core"].clone();
+		candidate["confusion"] = original["confusion"].clone();
+		// Discrete tied posteriors stay a bitwise STOP under the raw encoder.
+		// Non-tied histories still select the same correct terminal direction.
+		candidate["network"]["w2"][3][1] = json!(2_f64.powi(-20));
+		public["failure_probability"] = json!(failure);
+		let mut request = params(temp.path(), original, candidate, public);
+		request.profile = policy::NORMALIZED_PROFILE.into();
+		let source = tokio::fs::read(&request.path).await.unwrap();
+		let result = run_with_roots(
+			request,
+			&[temp.path().to_path_buf()],
+			&temp.path().join("state"),
+		)
+		.await
+		.unwrap();
+		assert_eq!(result["profile"], policy::NORMALIZED_PROFILE);
+		assert_eq!(result["accepted"], failure < 1., "{result}");
+		let world = &result["quality"]["worlds"][0];
+		let expected = (1. - failure) * 0.5 - 0.125;
+		assert!(
+			world["root_gross_gain"]["lo"].as_f64().unwrap() <= expected,
+			"{world}"
+		);
+		assert!(
+			world["root_gross_gain"]["hi"].as_f64().unwrap() >= expected,
+			"{world}"
+		);
+		assert!(world["root_one_step_advantage"]["hi"].as_f64().unwrap() < 0.);
+		assert!(world["evaluated_law"]["C_min_lower"].as_f64().unwrap() < 1.);
+		assert!(world["evaluated_law"]["C_max_upper"].as_f64().unwrap() > 1.);
+		assert_eq!(world["evaluated_law"]["zero_support_extended"], false);
+		if failure < 1. {
+			assert_eq!(result["quality"]["all_state_gross_noninferiority"], true);
+		} else {
+			assert_eq!(world["reason"], "CERTIFIED_NEGATIVE_POLICY_VALUE");
+		}
+		assert_eq!(result["restored_original_bytes"], true);
+		assert_eq!(
+			tokio::fs::read(result["restoration"]["artifact_path"].as_str().unwrap())
+				.await
+				.unwrap(),
+			source
+		);
+		assert_eq!(
+			tokio::fs::read(temp.path().join("network.safetensors"))
+				.await
+				.unwrap(),
+			source
+		);
+	}
+}
+
+#[test]
+fn numerical_certificates_and_unknown_laws_are_not_caller_parameters() {
+	let temp = tempfile::tempdir().unwrap();
+	let mut request = fixture(temp.path());
+	request.profile = "hepta.joint-renewal.caller-supplied-law".into();
+	assert!(prepare(&request).is_err());
+	request.profile = policy::NORMALIZED_PROFILE.into();
+	let mut supplied = serde_json::to_value(&request).unwrap();
+	supplied["branch_absolute_error_bound"] = json!(0.);
+	assert!(serde_json::from_value::<Params>(supplied).is_err());
+}
