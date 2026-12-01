@@ -1,0 +1,23 @@
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==6 and get(w,112)==23:
+        put(w,8,106)
+        if reserve(w,1,192)==0:
+            return pending_grow(o,w)
+        return prepare_rea_verify(s,o,w)
+    return retained_rea_verify_prepare(s,o,w,phase)
+
+def after_tool(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if get(w,112)==23:
+        if get(w,8)!=6 or get(w,48)!=24:
+            return INVALID
+        if code==CANCELLED:
+            if size!=0:
+                return INVALID
+            put(w,152,0)
+            return finish(o,w,0,0,0,0)
+        if code!=32 or size<32:
+            return INVALID
+        at=region(w,1)
+        if get(w,at)!=MESSAGE or get(w,at+8)>2 or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+            return INVALID
+    return retained_rea_verify_after_tool(s,o,w,code,size)

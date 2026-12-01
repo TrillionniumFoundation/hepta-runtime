@@ -4,7 +4,7 @@ import hashlib,json,struct,time
 SHA=lambda raw:hashlib.sha256(raw).hexdigest()
 def write(path,value):path.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
 
-def pack(out,native,physical,configuration,images,view_images,view_slots,execute,source_root,*,create_images,body_images,authority_images,batch_images,extract_images,ssh_images=None):
+def pack(out,native,physical,configuration,images,view_images,view_slots,execute,source_root,*,create_images,body_images,authority_images,batch_images,extract_images,ssh_images=None,rea_images=None):
     from hia_native_loader import NativeModule
     processes=[execute(out,'relocations',['readelf','-r',str(out/'bridge.o')],30)]
     if b'There are no relocations' not in (out/'relocations.stdout').read_bytes():
@@ -53,7 +53,36 @@ def pack(out,native,physical,configuration,images,view_images,view_slots,execute
     if ssh_images is not None:
         if len(ssh_images)!=6:raise ValueError('private generic SSH table differs')
         for slot,image in enumerate(ssh_images):patches.append((1,256+symbols['runtime_ssh_images']+slot*8,indices[image]))
+    rea_table = None
+    if rea_images is not None:
+        from rea_verify_build import RUNTIME_IMAGE_ORDER
+        if len(rea_images) != len(RUNTIME_IMAGE_ORDER) or len(rea_images) != 13:
+            raise ValueError('private REA table differs')
+        if len(set(rea_images)) != 13 or any(image not in indices for image in rea_images):
+            raise ValueError('private REA images are not distinct admitted physical images')
+        if images.get(108) != rea_images[0]:
+            raise ValueError('REA owned descriptor 108 and table body identity differ')
+        table_at = 256 + symbols['runtime_rea_verify_images']
+        descriptor_at = 256 + symbols['grow_fixture_images'] + 108 * 8
+        if (table_at % 8 or table_at < 256 or table_at + 13 * 8 > 256 + text[5]
+                or prefix[table_at:table_at + 13 * 8] != bytes(13 * 8)
+                or prefix[descriptor_at:descriptor_at + 8] != bytes(8)):
+            raise ValueError('private REA table or descriptor placeholder is not the exact zero RX table')
+        for slot, image in enumerate(rea_images):
+            at = table_at + slot * 8
+            if any(at < previous + (8 if kind == 1 else 4) and previous < at + 8
+                   for kind, previous, index in patches):
+                raise ValueError('private REA patch overlaps an existing image binding')
+            patches.append((1, at, indices[image]))
+        rea_table = {'table_offset': table_at, 'descriptor108_offset': descriptor_at,
+                     'image_order': list(RUNTIME_IMAGE_ORDER),
+                     'physical_indices': [indices[image] for image in rea_images],
+                     'initial_table_bytes_zero': True, 'descriptor108_matches_body': True}
     raw_images=[image.read_bytes() for image in ordered]
+    if rea_table is not None:
+        rea_table['images'] = [{'role': role, 'path': str(image),
+            'bytes': len(raw_images[indices[image]]), 'sha256': SHA(raw_images[indices[image]])}
+            for role, image in zip(rea_table['image_order'], rea_images, strict=True)]
     packed_input=(b'HIAIMG02'+struct.pack('<4Q',len(prefix),len(ordered),len(patches),0)+prefix
         +b''.join(struct.pack('<Q',len(image)) for image in raw_images)
         +b''.join(struct.pack('<3Q',*row) for row in patches)+b''.join(raw_images))
@@ -76,9 +105,15 @@ def pack(out,native,physical,configuration,images,view_images,view_slots,execute
     if code!=32 or raw_output[:32]!=b'HIAIMR02'+struct.pack('<3Q',0,len(expected),0) or raw_output[32:]!=expected:
         raise ValueError('actual HIA image pack differs from fixed source-linked layout: '+str(code))
     elf=raw_output[32:]
+    if rea_table is not None:
+        if struct.unpack_from('<Q', elf, rea_table['table_offset'])[0] != struct.unpack_from('<Q', elf, rea_table['descriptor108_offset'])[0]:
+            raise ValueError('actual packed REA body table and descriptor address differ')
+        rea_table['actual_addresses'] = list(struct.unpack_from('<13Q', elf, rea_table['table_offset']))
     pack_receipt={'fresh_compile':True,'elapsed_seconds':time.monotonic()-before,'manifest':str(packer),'manifest_sha256':SHA(packer.read_bytes()),
         'input_bytes':len(packed_input),'input_sha256':SHA(packed_input),'output_bytes':len(raw_output),'output_sha256':SHA(raw_output),
         'actual_return':code,'output_capacity':capacity,'workspace_capacity':workcap,'prefix_text_offset':256,
         'fixed_patches':patches,'image_offsets':positions,'image_sources':[str(image) for image in ordered]}
+    if rea_table is not None:
+        pack_receipt['rea_verify_table'] = rea_table
     write(out/'pack.receipt.json',pack_receipt)
     return elf,link,pack_receipt,processes

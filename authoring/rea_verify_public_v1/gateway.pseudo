@@ -1,0 +1,136 @@
+def after_params(s: readbuf, o: mutbuf, w: mutbuf, code: u64, size: u64) -> u32:
+    at = region(w, 1)
+    if get(w, 48) != 0 or code != 256 or valid_params(w, at, size) == False:
+        return INVALID
+    if get(w, at + 8) == 1:
+        return finish(o, w, 2, at + 256, size - 256)
+    if reserve(w, 2, size) == 0:
+        return pending_grow(o, w)
+    copy_range(w, w, region(w, 2), at, size)
+    put(w, 96, get(w, at + 56))
+    put(w, 232, size)
+    return prepare(s, o, w, 2)
+
+def after_fence(s: readbuf, o: mutbuf, w: mutbuf, code: u64, size: u64, closing: bool) -> u32:
+    if closing:
+        return INVALID
+    at = region(w, 1)
+    if get(w, 48) != 1 or code != size or size < 32:
+        return INVALID
+    if get(w, at) != MESSAGE or get(w, at + 8) > 1 or get(w, at + 16) != 0 or get(w, at + 24) != size - 32:
+        return INVALID
+    if get(w, at + 8) == 1:
+        return finish(o, w, 1, at + 32, size - 32)
+    if size < 40 or get(w, at + 32) != CONFIG_IDENTITY:
+        return INVALID
+    if reserve(w, 3, size - 32) == 0:
+        return pending_grow(o, w)
+    copy_range(w, w, region(w, 3), at + 32, size - 32)
+    put(w, 200, size - 32)
+    return prepare(s, o, w, 3)
+
+def after_context(s: readbuf, o: mutbuf, w: mutbuf, code: u64, size: u64) -> u32:
+    at = region(w, 1)
+    if get(w, 48) != 2 or code != size or size < 64:
+        return INVALID
+    if get(w, at) != MESSAGE or get(w, at + 8) != 0 or get(w, at + 16) != 0 or get(w, at + 24) != size - 32:
+        return INVALID
+    if get(w, at + 32) != ROOTS or get(w, at + 40) != 1 or get(w, at + 56) != size - 64:
+        return INVALID
+    count = get(w, at + 48)
+    cursor = at + 64
+    end = at + size
+    i = 0
+    while i < count:
+        if cursor > end or end - cursor < 8:
+            return INVALID
+        amount = get(w, cursor)
+        cursor = cursor + 8
+        if amount > end - cursor:
+            return INVALID
+        cursor = cursor + amount
+        i = i + 1
+    if cursor != end:
+        return INVALID
+    if reserve(w, 4, size - 32) == 0:
+        return pending_grow(o, w)
+    copy_range(w, w, region(w, 4), at + 32, size - 32)
+    put(w, 104, count)
+    put(w, 112, size - 64)
+    return prepare(s, o, w, 4)
+
+def after_current(s: readbuf, o: mutbuf, w: mutbuf, code: u64, size: u64) -> u32:
+    if get(w, 48) != 3:
+        return INVALID
+    if code == CANCELLED:
+        if size != 0:
+            return INVALID
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != 32 or size < 32:
+        return INVALID
+    if get(w, at) != BODY_RESULT or get(w, at + 8) > 1 or get(w, at + 16) != 0 or get(w, at + 24) != size - 32:
+        return INVALID
+    return finish(o, w, get(w, at + 8), at + 32, size - 32)
+
+def prepare(s: readbuf, o: mutbuf, w: mutbuf, phase: u64) -> u32:
+    if phase < 1 or phase > 4:
+        return INVALID
+    put(w, 8, 100 + phase)
+    return prepare_initial(s, o, w, phase)
+
+def prepare_initial(s: readbuf, o: mutbuf, w: mutbuf, phase: u64) -> u32:
+    amount = 24
+    output = 64
+    if phase == 1:
+        count = get(w, 72)
+        if count > MAXIMUM - 24:
+            return request_grow(o, w, 3, 0)
+        amount = 24 + count
+        output = 256
+    if phase == 3:
+        amount = get(w, 200)
+    if phase == 4:
+        path_size = get(w, 96)
+        roots_size = get(w, 112)
+        if path_size > MAXIMUM - 32 or roots_size > MAXIMUM - 32 - path_size:
+            return request_grow(o, w, 3, 0)
+        amount = 32 + path_size + roots_size
+    if reserve(w, 0, amount) == 0 or reserve(w, 1, output) == 0:
+        return pending_grow(o, w)
+    at = region(w, 0)
+    if phase == 1:
+        put(w, at, PARAMS_REQUEST)
+        put(w, at + 8, amount - 24)
+        put(w, at + 16, 1)
+        copy_range(w, s, at + 24, 48, amount - 24)
+    if phase == 2:
+        put(w, at, CONFIG_REQUEST)
+        put(w, at + 8, 16)
+        put(w, at + 16, 0)
+    if phase == 3:
+        copy_range(w, w, at, region(w, 3), amount)
+    if phase == 4:
+        put(w, at, FILE_REQUEST)
+        put(w, at + 8, 1)
+        put(w, at + 16, get(w, 96))
+        put(w, at + 24, get(w, 104))
+        copy_range(w, w, at + 32, region(w, 2) + 256, get(w, 96))
+        copy_range(w, w, at + 32 + get(w, 96), region(w, 4) + 32, get(w, 112))
+    return child(w, phase - 1, amount, phase)
+
+def valid_params(w: readbuf, at: u64, size: u64) -> bool:
+    if size < 256 or load(w, at) != PARAMS_RESULT or load(w, at + 8) > 1:
+        return False
+    i = 24
+    while i < 256:
+        if i != 56 and i != 72 and load(w, at + i) != 0:
+            return False
+        i = i + 8
+    if load(w, at + 8) == 0:
+        if load(w, at + 16) != 1 or load(w, at + 56) != size - 256 or load(w, at + 72) != 0:
+            return False
+    else:
+        if load(w, at + 16) != 0 or load(w, at + 56) != 0 or load(w, at + 72) != size - 256:
+            return False
+    return True

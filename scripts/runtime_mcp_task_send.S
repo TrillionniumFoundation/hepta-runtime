@@ -201,6 +201,7 @@ pump_tick:
     call pump_service_read
     call pump_service_health
     call pump_service_ssh
+    call pump_service_rea_verify
     call pump_deliver_context_cancellation
     call pump_claim_responses
     call pump_send_progress

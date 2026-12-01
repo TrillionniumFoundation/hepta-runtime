@@ -1,0 +1,136 @@
+{
+  "complete_byte_inverse": true,
+  "edits": [
+    {
+      "after": "\"\"\"Reproduce explicitly derived REA observers over all unchanged original observers.",
+      "after_identity": {
+        "bytes": 6509,
+        "git_blob": "42232225884d588a7fa6a3f6add482c163cc3a11",
+        "sha256": "ebfc2867d707944542e18aa98c4bc94364d774ace2b205b85a226554399f37cd"
+      },
+      "before": "\"\"\"Reproduce explicitly derived combined259 observers from complete originals.",
+      "before_identity": {
+        "bytes": 6503,
+        "git_blob": "9394e6abcd196aa05923c2a185535bc3bf725000",
+        "sha256": "e9ec797be1566a9d89274ca2059ea8b25c66c820e67f491944d1b56c5b03cd48"
+      },
+      "offset": 0
+    },
+    {
+      "after": "import hashlib\nimport importlib.util\n",
+      "after_identity": {
+        "bytes": 6531,
+        "git_blob": "1f051f618592800fd321f838f506f5d7bf660fbc",
+        "sha256": "cdc6dca89e4af5b88f4bee123c666cdd6530fbcd60816443d820528e441ff4ab"
+      },
+      "before": "import hashlib\n",
+      "before_identity": {
+        "bytes": 6509,
+        "git_blob": "42232225884d588a7fa6a3f6add482c163cc3a11",
+        "sha256": "ebfc2867d707944542e18aa98c4bc94364d774ace2b205b85a226554399f37cd"
+      },
+      "offset": 295
+    },
+    {
+      "after": "RECIPE_BYTES = 16257\nRECIPE_SHA256 = '623770400cf891b6b4a08e3bbec6b781fc0161374d0f72d3d3769fc0e09e7e45'",
+      "after_identity": {
+        "bytes": 6531,
+        "git_blob": "77d0ff09283c49772c854c657c237db7f9641ee3",
+        "sha256": "7d79465ed11137466ca279f74a8937d34567603c4f02ca748d90688ad96b6e1e"
+      },
+      "before": "RECIPE_BYTES = 20581\nRECIPE_SHA256 = 'f6b151306f035b1f0037893504089f10c630158b14e7ff6e2da678a440572c3d'",
+      "before_identity": {
+        "bytes": 6531,
+        "git_blob": "1f051f618592800fd321f838f506f5d7bf660fbc",
+        "sha256": "cdc6dca89e4af5b88f4bee123c666cdd6530fbcd60816443d820528e441ff4ab"
+      },
+      "offset": 406
+    },
+    {
+      "after": "hepta.runtime.rea-verify.observer-author.v1",
+      "after_identity": {
+        "bytes": 6530,
+        "git_blob": "39c17068e0edb97f5b74351469badc3ee10e90df",
+        "sha256": "a41866984d0c3a73dd4e0a54281ee84e50f064de8195187838e9267b6e695de7"
+      },
+      "before": "hepta.runtime.combined259.observer-author.v2",
+      "before_identity": {
+        "bytes": 6531,
+        "git_blob": "77d0ff09283c49772c854c657c237db7f9641ee3",
+        "sha256": "7d79465ed11137466ca279f74a8937d34567603c4f02ca748d90688ad96b6e1e"
+      },
+      "offset": 2209
+    },
+    {
+      "after": "hepta.runtime.rea-verify.observer-reproduction.v1",
+      "after_identity": {
+        "bytes": 6529,
+        "git_blob": "74839fcb543675cb91d72107a564673361e1546b",
+        "sha256": "232b4aa83d1f3c0b08cdb0ab392ce245054439d62f719cc0a4f9c0a4df3973e2"
+      },
+      "before": "hepta.runtime.combined259.observer-reproduction.v2",
+      "before_identity": {
+        "bytes": 6530,
+        "git_blob": "39c17068e0edb97f5b74351469badc3ee10e90df",
+        "sha256": "a41866984d0c3a73dd4e0a54281ee84e50f064de8195187838e9267b6e695de7"
+      },
+      "offset": 4902
+    },
+    {
+      "after": "def produce(source, *, compare=False):\n    previous_author_path = source / 'authoring/runtime_combined259_qualification_v2/author.py'\n    previous_author_raw = read(source, 'authoring/runtime_combined259_qualification_v2/author.py')\n    require(len(previous_author_raw) == 6503 and hashlib.sha256(previous_author_raw).hexdigest() ==\n            'e9ec797be1566a9d89274ca2059ea8b25c66c820e67f491944d1b56c5b03cd48',\n            'complete unchanged predecessor observer author differs')\n    previous_spec = importlib.util.spec_from_file_location('_rea_previous_observer_author', previous_author_path)\n    previous = importlib.util.module_from_spec(previous_spec)\n    previous_spec.loader.exec_module(previous)\n    previous_outputs, previous_report = previous.produce(source, compare=True)\n    require(len(previous_outputs) == 17 and previous_report['status'] == 'PASS'\n            and previous_report['original_sources_unchanged']\n            and previous_report['installed_outputs_compared'],\n            'unchanged predecessor observer author failed')\n",
+      "after_identity": {
+        "bytes": 7540,
+        "git_blob": "cf50e4202c7b0ddc743933a30c5318171e7b54e1",
+        "sha256": "2d9394046bc97a0680229866e90031c72f057e043877a52441d88f4e90599139"
+      },
+      "before": "def produce(source, *, compare=False):\n",
+      "before_identity": {
+        "bytes": 6529,
+        "git_blob": "74839fcb543675cb91d72107a564673361e1546b",
+        "sha256": "232b4aa83d1f3c0b08cdb0ab392ce245054439d62f719cc0a4f9c0a4df3973e2"
+      },
+      "offset": 1927
+    },
+    {
+      "after": "    require(read(HERE, 'RECIPE.json') == raw, 'observer recipe changed during generation')\n    require(read(source, 'authoring/runtime_combined259_qualification_v2/author.py') == previous_author_raw,\n            'unchanged predecessor observer author changed')\n",
+      "after_identity": {
+        "bytes": 7710,
+        "git_blob": "d3118a41f915d01ee7d0d6165d56c192d7dadc96",
+        "sha256": "d28f5099a526a0b54f914ebaf7cde09e8faacabe7bea7424a24c507f097ab22c"
+      },
+      "before": "    require(read(HERE, 'RECIPE.json') == raw, 'observer recipe changed during generation')\n",
+      "before_identity": {
+        "bytes": 7540,
+        "git_blob": "cf50e4202c7b0ddc743933a30c5318171e7b54e1",
+        "sha256": "2d9394046bc97a0680229866e90031c72f057e043877a52441d88f4e90599139"
+      },
+      "offset": 5789
+    },
+    {
+      "after": "recipe=pin(raw), predecessor_commit=recipe['predecessor_commit'],\n                         previous_observer_reproduction=previous_report,",
+      "after_identity": {
+        "bytes": 7783,
+        "git_blob": "6282bf0e050c1d1b3ec99e735d3f21c74c4e1379",
+        "sha256": "34bb72b4f0a62953354274ba7c295a61c96460a604631a5c2c0a407a4a80cc8d"
+      },
+      "before": "recipe=pin(raw), predecessor_commit=recipe['predecessor_commit'],",
+      "before_identity": {
+        "bytes": 7710,
+        "git_blob": "d3118a41f915d01ee7d0d6165d56c192d7dadc96",
+        "sha256": "d28f5099a526a0b54f914ebaf7cde09e8faacabe7bea7424a24c507f097ab22c"
+      },
+      "offset": 6175
+    }
+  ],
+  "input": {
+    "bytes": 6503,
+    "git_blob": "9394e6abcd196aa05923c2a185535bc3bf725000",
+    "sha256": "e9ec797be1566a9d89274ca2059ea8b25c66c820e67f491944d1b56c5b03cd48"
+  },
+  "output": {
+    "bytes": 7783,
+    "git_blob": "6282bf0e050c1d1b3ec99e735d3f21c74c4e1379",
+    "sha256": "34bb72b4f0a62953354274ba7c295a61c96460a604631a5c2c0a407a4a80cc8d"
+  },
+  "schema": "hepta.runtime.rea-verify-observer-author.exact-delta.v1"
+}

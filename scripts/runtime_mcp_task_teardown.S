@@ -87,6 +87,8 @@ pump_drop_handler_next:
 pump_handlers_retired:
     call pump_read_clear_idle
     call pump_health_clear_idle
+    call pump_rea_verify_clear_idle
+    mov qword ptr [r15+RG_REA_WAKE],0
     cmp qword ptr [r15+504],0
     jne public_span_fail
     mov qword ptr [r15+496],0

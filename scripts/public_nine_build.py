@@ -24,10 +24,14 @@ from text_editor_create_private_pack import pack
 from runtime_ssh_generic_source import generic_owner_source, SOURCES as GENERIC_SSH_SOURCES, EXTENSION as GENERIC_SSH_EXTENSION
 from public_filebytes_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base, reproduce_sources as reproduce_combined_sources
 from public_full_catalog_build import source_paths as catalog_source_paths, build_image as build_catalog_image
+from rea_verify_build import (DIRECT_MEMBERS as REA_DIRECT_MEMBERS, RUNTIME_IMAGE_ORDER as REA_IMAGE_ORDER,
+    source_paths as rea_source_paths, constants as rea_constants, build_images as rea_build_images)
+from rea_verify_source_reproduction import source_paths as rea_reproduction_source_paths, reproduce_sources as reproduce_rea_sources
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 BASE = 'scripts/config_mcp_grow_adapter.S'
 BOUNDARIES = [
+    'scripts/runtime_mcp_rea_verify_bridge.S',
     'scripts/text_publication_callable.S',
     'scripts/publication_worker.S',
     'scripts/runtime_publication_body_bridge.S',
@@ -35,6 +39,7 @@ BOUNDARIES = [
     'scripts/runtime_publication_scope_bridge.S',
     'scripts/runtime_extract_wait.S',
     'scripts/runtime_mcp_task_storage.S',
+    'scripts/runtime_mcp_task_rea_verify.S',
     'scripts/runtime_mcp_task_extract.S',
     'scripts/runtime_mcp_task_publication.S',
     'scripts/runtime_mcp_task_ssh.S',
@@ -134,7 +139,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_current_filebytes_frontend', 'history.v1'),
+    ('mcp', 'rea_verify_public_frontend', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),
@@ -256,6 +261,9 @@ MEMBERS = [
     ('rf_sha', 'binary_codec', 'standard'),
     ('rf_manager', 'effect_fence_manager', 'standard'),
 ]
+# Retain the old five fence images as the final physical members.
+MEMBERS[-5:-5] = list(REA_DIRECT_MEMBERS)
+REA_CAPABILITIES = ('rea_fd', 'rea_flow_cap', 'rea_body', 'rea_sha')
 FENCE = ['rf_owner', 'rf_fs', 'rf_json', 'rf_sha', 'rf_manager']
 CONFIG = ['owner', 'fs', 'json', 'validation', 'identity', 'config_mcp',
           'execution', 'execution_json', 'execution_core', 'value', 'publication',
@@ -346,6 +354,7 @@ EXTRA.extend(['rea_profiles_gateway','rea_profiles_value'])
 EXTRA.append('binary_upload_params')
 EXTRA.extend(['binary_patch_inode_params', 'inode_gateway', 'inode_selector'])
 EXTRA.extend(['file_gateway', 'file_info_params', 'binary_read_params', 'file_transport_call', 'file_transport_policy', 'file_transport_result', None])
+EXTRA.extend(['rea_gateway', 'rea_params', 'rea_roots', 'rea_body'])
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
@@ -361,7 +370,8 @@ def source_check(root: Path) -> dict:
     required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root),
                 *GENERIC_SSH_SOURCES, GENERIC_SSH_EXTENSION,
                 'native/runtime_mcp_image_packer.hepta',
-                *('native/' + source + '.hepta' for _, source, _ in MEMBERS)}
+                *('native/' + source + '.hepta' for _, source, _ in MEMBERS),
+                *rea_source_paths(root), *rea_reproduction_source_paths(root)}
     if not required <= binding['sources'].keys():
         raise ValueError('public source-closure omits an actual build input')
     for name, expected in binding['sources'].items():
@@ -407,7 +417,7 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
                   + '\n'.join((root / name).read_text() for name in BOUNDARIES) + '\n' + fixed)
     source = generic_owner_source(root) + '\n' + source
     source = ('.equ PM_FIXED_PUBLICATION_TRACE,' + str(int(private_publication_trace)) + '\n'
-              + '.equ RUNTIME_LOCK_WAKE_HOOK,1\n' + read_constants(root) + source)
+              + '.equ RUNTIME_LOCK_WAKE_HOOK,1\n' + read_constants(root) + rea_constants(root) + source)
     for name in re.findall(r'^\.global ([A-Za-z_][A-Za-z_0-9]*)$', source, re.M):
         if name == '_start':
             continue
@@ -454,7 +464,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     folder = output / name
     folder.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
-    composed_author = reproduce_combined_sources(root, hepta, folder)
+    composed_author = reproduce_rea_sources(root, hepta, folder)
     members, images, processes = [], {}, []
     for member, source, profile in MEMBERS:
         reused = manifests is not None and member in manifests
@@ -488,6 +498,10 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     read_images, read_build = read_build_images(root, build, folder)
     images.update(read_images)
     images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
+    rea_images, rea_build = rea_build_images(root, build, folder)
+    if tuple(rea_images) != REA_CAPABILITIES or set(rea_images) & set(images):
+        raise ValueError('REA capability identities or construction order differ')
+    images.update(rea_images)
     assembly = adapter_source(root, private_fixture=private_fixture,
                               private_pump_fixture=private_pump_fixture,
                               private_pump_trace=private_pump_trace,
@@ -532,9 +546,12 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     physical = {}
     for slot, image in extra.items():
         physical.setdefault(image, []).append('grow_image_' + str(slot))
+    physical.setdefault(images['bellman_port'], []).append('capability_bellman_port')
+    for member in REA_CAPABILITIES:
+        physical.setdefault(images[member], []).append('capability_' + member)
     for member, source, profile in MEMBERS:
         physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 4 or len(MEMBERS) != 154
+    if (len(physical) != len(MEMBERS) + 8 or len(MEMBERS) != 165
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
     elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
@@ -544,7 +561,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                                     authority_images=[images[n] for n in ('authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader')],
                                     batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],
                                     extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')],
-                                    ssh_images=[images[n] for n in ('ssh_child','ssh_admission','ssh_core','ssh_io','ssh_future','ssh_file_adapter')])
+                                    ssh_images=[images[n] for n in ('ssh_child','ssh_admission','ssh_core','ssh_io','ssh_future','ssh_file_adapter')],
+                                    rea_images=[images[n] for n in REA_IMAGE_ORDER])
     processes.extend(steps)
     binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')
     write_new(binary, elf, 0o500)
@@ -563,7 +581,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     manifest = folder / 'manifest.json'
     result = {'schema': 'hepta.runtime.public-task-batch-extract-build.v1', 'status': 'PASS',
               'members': members, 'physical_images': len(physical),
-              'runtime_hia_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'],
+              'runtime_hia_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'] + rea_build['runtime_hia_images'],
+              'runtime_mechanical_images': rea_build['runtime_mechanical_images'],
+              'runtime_total_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'] + rea_build['runtime_total_images'],
+              'rea_verify_capabilities': rea_build,
+              'rea_verify_image_order': list(REA_IMAGE_ORDER),
               'combined_author_reproduction': composed_author,
               'public_io_dependencies': read_build,
               'public_read_dependencies': read_build['read'],
@@ -646,7 +668,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'jobs_audit_native_syscalls_integrated': True,
               'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
               'binary_write_lifecycle_qualified': False,
-              'private_slots': 105, 'private_work_high': 14912, 'private_output_high': 14920,
+              'private_slots': 109, 'private_work_high': 15168, 'private_output_high': 15176,
+              'rea_verify_slots': [105,106,107,108], 'rea_verify_public_selector': 24,
+              'rea_verify_node_active_offset': 3896, 'rea_verify_node_storage_offset': 3904,
+              'rea_verify_owned_storage_bytes': 4096, 'rea_verify_wake_fd_offset': 15184,
+              'rea_verify_public_route_registered': True, 'rea_verify_public_route_qualified': False,
               'file_gateway_slots': [98,99,100,101,102,103,104],
               'file_frontend_selector': 23, 'file_selection_config_query': 20,
               'file_transport_config_queries': [17,19],
@@ -682,11 +708,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'json_nesting_depth_policy': 128, 'result_publication_grows': True,
               'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
               'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'rea_verify_evidence', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
               'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'source_registered_route_count': 22,
-              'source_unregistered_route_count': 114,
+              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'rea_verify_evidence', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'source_registered_route_count': 23,
+              'source_unregistered_route_count': 113,
               'filesystem_sdk_semantic_qualification': 'NOT_RUN',
               'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
               'public_text_editor_route_registered_in_candidate_source': True,
