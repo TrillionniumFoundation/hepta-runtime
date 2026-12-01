@@ -1,0 +1,154 @@
+{
+  "current_workflow_qualified": false,
+  "files": {
+    ".github/workflows/hia-historical-source-custody.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "python3 -I -B .github/scripts/hia_native_prepare.py retained",
+          "old": "python3 -I -B tests/hia_native/historical_public58/workflow_source_projection.py"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3107,
+        "git_blob": "251cc77c096d29368444ddf68a083b2ea0e1da5f",
+        "sha256": "4ceee84312de1de811b0772b4638514064d69da692ee197492fd4e84f3580913"
+      }
+    },
+    ".github/workflows/hia-history99-inspect.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3951,
+        "git_blob": "3f01baacdd6faddd1c9c84d42566b281072fb6ca",
+        "sha256": "9a12f7d027f0dee30ffe42dca48e2dec8df8c9bfc5cd5d8cadd76f358b7a28d4"
+      }
+    },
+    ".github/workflows/hia-history99-pending-controls.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 6901,
+        "git_blob": "c3f1219ee7cc3fa5b66b2ada91d4f74621e4a062",
+        "sha256": "cce91c77ea368d5b24a7554c9a571e7e6b678c2fb71e3e07952fbaf8dfa39df3"
+      }
+    },
+    ".github/workflows/hia-local-text-body-native.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 5855,
+        "git_blob": "3e427dc501d54594b5462dbd678ea3fbb37c399f",
+        "sha256": "8ff149397b6b9b19c01c5034949337323f3782745712978b41625c24f45a88ec"
+      }
+    },
+    ".github/workflows/hia-public-current.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "candidate/.github/scripts/hia_native_prepare.py retained",
+          "old": "candidate/tests/hia_native/historical_public58/workflow_source_projection.py"
+        }
+      ],
+      "historical_input": {
+        "bytes": 7968,
+        "git_blob": "fdda1c2d514c3ac4ced6b7d1998a745d5e1e1ef2",
+        "sha256": "dde7e6a58454673523d6cbfd3bc19c7b81009ee2d70aed93cf38aacec05f768b"
+      }
+    },
+    ".github/workflows/hia-runtime-native.yml": {
+      "edits": [
+        {
+          "count": 4,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        },
+        {
+          "count": 2,
+          "current": "      - '.github/workflows/hia-runtime-native.yml'\n      - '.github/scripts/hia_native_prepare*'\n      - '.github/scripts/test_hia_native_prepare.py'\n",
+          "old": "      - '.github/workflows/hia-runtime-native.yml'\n"
+        },
+        {
+          "count": 1,
+          "current": "  prepare:\n    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    outputs:\n      # Successful producers keep this output across failed-job retries.\n      invocation: ${{ github.run_id }}-${{ github.run_attempt }}\n      prepared_sha256: ${{ steps.prepare.outputs.prepared_sha256 }}\n    steps:\n      - name: Checkout exact runtime source\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: runtime\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n          persist-credentials: false\n          sparse-checkout: |\n            native\n            scripts\n            authoring\n            runtime_support\n            src\n            vendor\n            tests/hia_native\n            tests/oracles\n            .github\n\n            tests\n            qualification\n            asm\n      - name: Check current preparation source mapping and process ownership\n        run: python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v\n\n      - name: Materialize explicit historical public58 qualification source\n",
+          "old": "  prepare:\n    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    outputs:\n      # Successful producers keep this output across failed-job retries.\n      invocation: ${{ github.run_id }}-${{ github.run_attempt }}\n      prepared_sha256: ${{ steps.prepare.outputs.prepared_sha256 }}\n    steps:\n      - name: Checkout exact runtime source\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: runtime\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n          persist-credentials: false\n          sparse-checkout: |\n            native\n            scripts\n            authoring\n            runtime_support\n            src\n            vendor\n            tests/hia_native\n            tests/oracles\n            .github\n\n            tests\n            qualification\n            asm\n      - name: Materialize explicit historical public58 qualification source\n"
+        },
+        {
+          "count": 1,
+          "current": "      # The original 180+3 cold owner runs alone. Only after its complete\n      # PASS receipt and ECHILD may the six unchanged source controls overlap\n      # native image construction. Both lanes must finish successfully.\n      - name: Replay full cold gate, all source controls and all native images\n        id: prepare\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_prepare.py prepare \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --qualification-source \"$HIA_QUALIFICATION_SOURCE\" \\\n            --hepta \"$GITHUB_WORKSPACE/compiler\" \\\n            --output \"$RUNNER_TEMP/hia-runtime-native\" \\\n            --evidence \"$RUNNER_TEMP/hia-runtime-native-preparation\" \\\n            --invocation \"${{ github.run_id }}-${{ github.run_attempt }}\" \\\n            --github-output \"$GITHUB_OUTPUT\"\n",
+          "old": "      - name: Verify source coverage and evidence snapshot controls\n        run: |\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/tests/hia_native/test_migration_target.py\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/tests/hia_native/test_evidence_snapshot.py\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/tests/hia_native/test_native_pipeline.py\n          python3 -I -B runtime/tests/hia_native/test_public_routes_projection.py\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/tests/hia_native/test_batch_recipe_routing.py\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/tests/hia_native/test_shell_process_spawn_capture.py\n\n      - name: Replay full cold gate and seal all native build artifacts\n        id: prepare\n        run: |\n          python3 -I -B \"$HIA_QUALIFICATION_SOURCE\"/scripts/hia_native_pipeline.py prepare \\\n            --hepta \"$GITHUB_WORKSPACE/compiler\" \\\n            --output \"$RUNNER_TEMP/hia-runtime-native\" \\\n            --invocation \"${{ github.run_id }}-${{ github.run_attempt }}\" \\\n            --github-output \"$GITHUB_OUTPUT\"\n"
+        },
+        {
+          "count": 1,
+          "current": "      - name: Retain current scheduling and historical input mapping evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-native-preparation-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/hia-runtime-native-preparation/\n            ${{ runner.temp }}/hia-historical-public58.preparation-evidence/\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n\n  native:\n",
+          "old": "  native:\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 33371,
+        "git_blob": "8f3fe74f12b87effdbaab768166c46093adf5477",
+        "sha256": "eb1e77d1512dbc119f093ca09d66d94f71f4aa20072eeee563c888fdac90beda"
+      }
+    },
+    ".github/workflows/hia-runtime-original-shard.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 5315,
+        "git_blob": "e515af7de969f7f12b33e306ac17544803e98023",
+        "sha256": "054f6ef46076efa7bba728764847b0337abb66fbac9def57491f460beff91d28"
+      }
+    },
+    ".github/workflows/hia-runtime-shell-process.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 6611,
+        "git_blob": "42c74a66fd140022cecad855c0442d050009ff54",
+        "sha256": "13743bb76b9341b153e37a86b346e5c9077f7b2c213ebc3c63a0e783a1e7121d"
+      }
+    },
+    ".github/workflows/hia-runtime-shell.yml": {
+      "edits": [
+        {
+          "count": 1,
+          "current": "runtime/.github/scripts/hia_native_prepare.py materialize --source",
+          "old": "runtime/tests/hia_native/historical_public58/materialize.py --source"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3907,
+        "git_blob": "7f018499a05f4355a686dcbc76db97893413bc61",
+        "sha256": "4abe0e8533892c91ea064abd58dc880162514032fb5e475a3daaf3a0ed976343"
+      }
+    }
+  },
+  "historical_pass_relabelled": false,
+  "schema": "hepta.runtime.native-preparation-historical-input-map.v1",
+  "scope": "Only historical admission inputs; current workflows require independent controls and live CI."
+}

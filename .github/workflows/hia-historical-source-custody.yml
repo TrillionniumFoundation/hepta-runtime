@@ -57,7 +57,7 @@ jobs:
             qualification
       - name: Restore exact public207, public190 and writer175 source boundaries
         run: |
-          python3 -I -B tests/hia_native/historical_public58/workflow_source_projection.py \
+          python3 -I -B .github/scripts/hia_native_prepare.py retained \
             --source "$GITHUB_WORKSPACE" \
             --output "$RUNNER_TEMP/hia-retained-writer"
       - name: Check writer source closure and refusal controls

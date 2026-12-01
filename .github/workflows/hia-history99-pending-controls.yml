@@ -64,7 +64,7 @@ jobs:
       - name: Materialize exact original historical source
         run: |
           test "$(git -C runtime rev-parse HEAD)" = 99d107c062a6eb3f226dd82b05283aeecbd3c495
-          timeout --signal=KILL 180s python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$PROOF/logs/materialize.stdout" 2> "$PROOF/logs/materialize.stderr"
+          timeout --signal=KILL 180s python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$PROOF/logs/materialize.stdout" 2> "$PROOF/logs/materialize.stderr"
       - name: Download immutable original failure and complete input indices
         env:
           GH_TOKEN: ${{ github.token }}
