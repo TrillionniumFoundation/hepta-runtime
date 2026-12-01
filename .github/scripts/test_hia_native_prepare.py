@@ -139,6 +139,19 @@ class HistoricalInputControls(unittest.TestCase):
                             b"    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n")
                 self.assertEqual(current.count(envelope), 1)
                 current = current.replace(envelope, envelope.replace(b"20\n", b"15\n"))
+                system = (b"  native:\n"
+                          b"    name: Complete native partition (${{ matrix.group }})\n"
+                          b"    needs: prepare\n    runs-on: ubuntu-24.04\n"
+                          b"    timeout-minutes: ${{ matrix.group == 'system' && 20 || 15 }}\n")
+                self.assertEqual(current.count(system), 1)
+                current = current.replace(system, system.replace(
+                    b"${{ matrix.group == 'system' && 20 || 15 }}", b"15"))
+                collect = (b"  native_collect:\n"
+                           b"    name: Admit every native partition and seal original inputs\n"
+                           b"    needs: [prepare, native]\n    runs-on: ubuntu-24.04\n"
+                           b"    timeout-minutes: 20\n")
+                self.assertEqual(current.count(collect), 1)
+                current = current.replace(collect, collect.replace(b"20\n", b"15\n"))
             self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
                              re.findall(rb"timeout-minutes: [0-9]+", old), name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
@@ -162,7 +175,13 @@ class HistoricalInputControls(unittest.TestCase):
         path = self.source / ".github/workflows/hia-runtime-native.yml"
         original = path.read_bytes()
         for before, after in ((b"timeout-minutes: 20", b"timeout-minutes: 21"),
-                              (b"timeout-minutes: 15", b"timeout-minutes: 16")):
+                              (b"20 || 15", b"20 || 16"),
+                              (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20",
+                               b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 21"),
+                              (b"matrix.group == 'system' && 20 || 15",
+                               b"matrix.group == 'system' && 21 || 15"),
+                              (b"matrix.group == 'system' && 20 || 15",
+                               b"matrix.group == 'config' && 20 || 15")):
             with self.subTest(budget=before):
                 self.assertIn(before, original)
                 path.write_bytes(original.replace(before, after, 1))

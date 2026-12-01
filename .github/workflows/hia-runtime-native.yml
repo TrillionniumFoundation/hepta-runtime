@@ -235,7 +235,11 @@ concurrency:
 # Preparation includes complete historical materialization plus the cold/build/transport
 # lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job
 # envelope so the unchanged inner qualification owners can finish and retain evidence.
-# Native partitions retain 15 minutes; original groups run independently.
+# The system partition observed 814s of unchanged suites after 80s of setup;
+# its old 15-minute envelope cancelled a successful shard during complete upload.
+# Only that partition receives 20 minutes for evidence retention and cleanup.
+# All other native partitions retain 15 minutes; original groups run independently.
+# Collection retains the full aggregate in its own 20-minute evidence envelope.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
@@ -358,7 +362,7 @@ jobs:
     name: Complete native partition (${{ matrix.group }})
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.group == 'system' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -477,7 +481,7 @@ jobs:
     name: Admit every native partition and seal original inputs
     needs: [prepare, native]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}

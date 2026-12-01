@@ -238,3 +238,47 @@ performance correction on the declared fixture. It does not qualify the
 candidate's original runtime recipes or replace exact-candidate CI.
 The machine-readable receipt is retained alongside this document in
 `hia-runtime-archive-benchmark-20261201.json`.
+
+## System partition evidence window
+
+On exact source `27f5642e3f700cfc4a424435399b11e0367e0c28`, PR native run
+`46686883230`, system job `142794235329` started at
+2026-12-01T16:20:25.6285543Z. Setup, full prepared-source admission and downloads
+finished before the unchanged shard started at 16:21:45.3751308Z. All 56 declared
+checks passed at 16:35:19.2759501Z, after 813.901 seconds. The original 900-second
+job envelope left about 6 seconds for the complete 6,243-file evidence upload;
+it cancelled that upload at 16:35:25.0989944Z after 25,165,824 bytes. That job and
+its missing retained artifact remain **CANCELLED**, and its downstream gates
+remain skipped. The successful shard message alone is not workflow admission.
+
+The system matrix row now receives a 1,200-second outer job envelope, preserving
+all other rows at 900 seconds. The observed setup plus execution consumed
+893.647 seconds, leaving about 306 seconds for the complete upload, cleanup and
+the existing 120-second failure-archive owner where needed. No inner suite,
+stream, child-process, cold compiler or archive deadline is changed, and all
+56 suites and every retained evidence file remain required. This scheduling
+change requires a fresh complete workflow result; it transfers no prior pass.
+The exact inverse workflow mapping still reconstructs the complete original
+33,371-byte input, and controls reject an extra minute or applying this
+allowance to another partition.
+
+## Complete native collection evidence window
+
+The push run `46686860043` collection job `142802383267` started at
+2026-12-01T16:31:34.0950823Z. It admitted all 11 shard artifacts, completed all
+226 native checks at 16:39:43.7138365Z and sealed all 81 original recipes as
+`ORIGINAL_NATIVE_READY` at 16:45:39.4054736Z. The complete 87,316-file upload
+started next and reached 436,207,616 bytes before the original 900-second job
+container cancelled it at 16:46:33.6784672Z. This remained a **CANCELLED**
+collection with every original comparison job skipped; neither intermediate
+status is promoted to an end-to-end pass.
+
+The existing collection job now has a 1,200-second outer envelope. Its observed
+setup, complete admission and original-input seal consumed 845.310 seconds,
+leaving approximately 355 seconds for retaining every evidence file and cleanup.
+The already retained build and 11 partition ZIPs total 834,821,313 bytes; the
+interrupted aggregate upload had transferred roughly 10 MB/s after enumeration.
+This supports a complete upload window without removing members or controls.
+All inner native checks, original recipes and the 120-second failure-archive
+owner retain their original limits. The fixed historical workflow pin is
+unchanged and the source mapping rejects any further budget or partition edit.
