@@ -1,0 +1,121 @@
+{
+  "complete_byte_inverse": true,
+  "edits": [
+    {
+      "after": "\"\"\"Build the current REA public HIA stdio executable from one source checkout.\n\nThe graph has 165 direct HIA members, the unchanged eight-member shared worker,\n93 original native I/O instances, four additional full-catalog HIA images and\none lowered HIA SHA image. Three native mechanical images complete the REA\nboundary. Every dependency is built from its admitted source generation.\nHistorical graph qualifications retain their complete frozen source views.\n\"\"\"\n",
+      "after_identity": {
+        "bytes": 11742,
+        "sha256": "7aa5bb9f52f0a0cb74773a0036c1cf24fdbc470e3c059ffcc3f328e0b56c584b"
+      },
+      "before": "\"\"\"Build the current fixed public HIA stdio executable from one source checkout.\n\nThe default build includes 154 direct HIA members, the exact eight-member\nshared worker capability, and ninety-three native I/O dependency image instances plus four additional\nfull-catalog HIA images inside the retained-catalog capability. It needs no existing worker or public binary. The\nprevious 58/91/102 graph qualifications keep their explicit frozen source views.\n\"\"\"\n",
+      "before_identity": {
+        "bytes": 11734,
+        "sha256": "c525841b46c9fc659822aa7068e623047620db73a33dcb12bd257492d76a04a2"
+      },
+      "offset": 0
+    },
+    {
+      "after": "schema=\"hepta.runtime.public-rea-verify.build.v1\"",
+      "after_identity": {
+        "bytes": 11733,
+        "sha256": "e81c8b72ff99c1cb9b58d8e2965e6f44c965b64d147bc5cd94b06b95bf9cc8fe"
+      },
+      "before": "schema=\"hepta.runtime.public259-filebytes-joined.build.v1\"",
+      "before_identity": {
+        "bytes": 11742,
+        "sha256": "7aa5bb9f52f0a0cb74773a0036c1cf24fdbc470e3c059ffcc3f328e0b56c584b"
+      },
+      "offset": 3715
+    },
+    {
+      "after": "require(len(MEMBERS) == 165 and len(EXTRA) == 109, \"Fixed REA graph count changed.\")",
+      "after_identity": {
+        "bytes": 11728,
+        "sha256": "3f6b4f48d921a24c6819f8b74fd805f5a0551f3c12752b28b65cdc87f7583007"
+      },
+      "before": "require(len(MEMBERS) == 154 and len(EXTRA) == 105, \"Fixed combined graph count changed.\")",
+      "before_identity": {
+        "bytes": 11733,
+        "sha256": "e81c8b72ff99c1cb9b58d8e2965e6f44c965b64d147bc5cd94b06b95bf9cc8fe"
+      },
+      "offset": 4326
+    },
+    {
+      "after": "and EXTRA[98:105] == ['file_gateway', 'file_info_params', 'binary_read_params', 'file_transport_call', 'file_transport_policy', 'file_transport_result', None]\n                and EXTRA[105:109] == ['rea_gateway', 'rea_params', 'rea_roots', 'rea_body'],",
+      "after_identity": {
+        "bytes": 11824,
+        "sha256": "45fc6dbfda379d73aafce95663ac586243be3d9b9787a17b9e473e65a54023b9"
+      },
+      "before": "and EXTRA[98:] == ['file_gateway', 'file_info_params', 'binary_read_params', 'file_transport_call', 'file_transport_policy', 'file_transport_result', None],",
+      "before_identity": {
+        "bytes": 11728,
+        "sha256": "3f6b4f48d921a24c6819f8b74fd805f5a0551f3c12752b28b65cdc87f7583007"
+      },
+      "offset": 5663
+    },
+    {
+      "after": "require(md[\"physical_images\"] == 173 and len(md[\"members\"]) == 165 and md[\"runtime_hia_images\"] == 271\n                and md[\"private_slots\"] == 109 and md[\"runtime_mechanical_images\"] == 3\n                and md[\"runtime_total_images\"] == 274 and md[\"source_unregistered_route_count\"] == 113,\n                \"REA physical, HIA, mechanical or registered-route extent changed.\")",
+      "after_identity": {
+        "bytes": 12041,
+        "sha256": "4ebf56ca4015e34fa714ed1d620bc8bdf07659c0baa1710ed691eb3c052224ff"
+      },
+      "before": "require(md[\"physical_images\"] == 158 and len(md[\"members\"]) == 154 and md[\"runtime_hia_images\"] == 259,\n                \"Combined physical or HIA count changed.\")",
+      "before_identity": {
+        "bytes": 11824,
+        "sha256": "45fc6dbfda379d73aafce95663ac586243be3d9b9787a17b9e473e65a54023b9"
+      },
+      "offset": 7718
+    },
+    {
+      "after": "require(fresh == 165 - len(reuse), \"Direct member compile/reuse count changed.\")",
+      "after_identity": {
+        "bytes": 12041,
+        "sha256": "2db5a410102030f34096a6a6357430455d3b4ef1d8b50b985c249a97ca54928e"
+      },
+      "before": "require(fresh == 154 - len(reuse), \"Direct member compile/reuse count changed.\")",
+      "before_identity": {
+        "bytes": 12041,
+        "sha256": "4ebf56ca4015e34fa714ed1d620bc8bdf07659c0baa1710ed691eb3c052224ff"
+      },
+      "offset": 8181
+    },
+    {
+      "after": "report.update(status=\"NATIVE_BUILD_PASS\", physical_images=173, runtime_hia_images=271,\n            runtime_mechanical_images=3, runtime_total_images=274,\n            direct_hia_members=165, packed_hia_members=8, manifest=str(manifest),",
+      "after_identity": {
+        "bytes": 12108,
+        "sha256": "675669cb1727d529b424793baddedc4b540f348ddcc6bd69a5918531ad98c6fb"
+      },
+      "before": "report.update(status=\"NATIVE_BUILD_PASS\", physical_images=158, runtime_hia_images=259,\n            direct_hia_members=154, packed_hia_members=8, manifest=str(manifest),",
+      "before_identity": {
+        "bytes": 12041,
+        "sha256": "2db5a410102030f34096a6a6357430455d3b4ef1d8b50b985c249a97ca54928e"
+      },
+      "offset": 8419
+    },
+    {
+      "after": "configured_file_public_qualified=False, generic_ssh_lifecycle_qualified=False,\n            rea_verify_slots=[105,106,107,108], rea_verify_config_query=16,\n            rea_verify_native_integrated=True, rea_verify_public_qualified=False,\n            rea_verify_async_qualified=False, source_registered_route_count=23,\n            source_unregistered_route_count=113, original_catalog_route_count=136,",
+      "after_identity": {
+        "bytes": 12429,
+        "sha256": "8eea149a755cf9919b9cf6776bcebafb1e2577e6025f7699be9875328ac79ed6"
+      },
+      "before": "configured_file_public_qualified=False, generic_ssh_lifecycle_qualified=False,",
+      "before_identity": {
+        "bytes": 12108,
+        "sha256": "675669cb1727d529b424793baddedc4b540f348ddcc6bd69a5918531ad98c6fb"
+      },
+      "offset": 11009
+    }
+  ],
+  "input": {
+    "bytes": 11734,
+    "sha256": "c525841b46c9fc659822aa7068e623047620db73a33dcb12bd257492d76a04a2"
+  },
+  "native_build_executed": false,
+  "original_version_and_budgets_unchanged": true,
+  "output": {
+    "bytes": 12429,
+    "sha256": "8eea149a755cf9919b9cf6776bcebafb1e2577e6025f7699be9875328ac79ed6"
+  },
+  "path": "scripts/hia_native_runtime_mcp_build.py",
+  "schema": "hepta.runtime.rea-verify-main-builder.exact-delta.v1"
+}

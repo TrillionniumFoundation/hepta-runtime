@@ -1,0 +1,99 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<40 or read64(s,0)!=REQUEST:
+        return INVALID
+    kind=read64(s,8)
+    diag=read64(s,16)
+    number=read64(s,24)
+    rootlen=read64(s,32)
+    if rootlen!=length(s)-40:
+        return INVALID
+    if kind==2:
+        if diag!=0 or number!=0 or rootlen!=0:
+            return INVALID
+        diag=19
+    else:
+        if kind!=1 or diag<1 or diag>18:
+            return INVALID
+        if diag!=11 and rootlen!=0:
+            return INVALID
+        if diag==11 or diag==12 or diag==13 or diag==14 or diag==17 or diag==18:
+            if number<1 or number>4095:
+                return INVALID
+        else:
+            if number!=0:
+                return INVALID
+    if length(w)<6432:
+        return growth(o,1,6432)
+    initialize(w)
+    if diag==17 or diag==18:
+        row=0
+        if number<134:
+            row=get(w,number*8)
+        at=row&4294967295
+        size=row>>32
+        figures=digits(number)
+        if row==0:
+            row=get(w,134*8)
+            at=row&4294967295
+            size=(row>>32)+figures
+        total=size+11+figures+1
+        if length(o)<32+total:
+            return growth(o,2,32+total)
+        put(o,0,RESULT)
+        put(o,8,1)
+        put(o,16,0)
+        put(o,24,total)
+        if number>=134 or get(w,number*8)==0:
+            literal=get(w,134*8)
+            count=literal>>32
+            copy_range(o,w,32,literal&4294967295,count)
+            decimal(o,32+count,number)
+        else:
+            copy_range(o,w,32,at,size)
+        literal=get(w,135*8)
+        copy_range(o,w,32+size,literal&4294967295,literal>>32)
+        end=decimal(o,32+size+11,number)
+        store(o,end,41)
+        return end+1
+    row=get(w,(136+diag)*8)
+    at=row&4294967295
+    size=row>>32
+    if rootlen>MAXIMUM-32-size:
+        return growth(o,3,0)
+    total=size+rootlen
+    if length(o)<32+total:
+        return growth(o,2,32+total)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,0)
+    put(o,24,total)
+    copy_range(o,w,32,at,size)
+    if rootlen!=0:
+        copy_range(o,s,32+size,40,rootlen)
+    return 32+total
+
+def growth(o:mutbuf,kind:u64,needed:u64) -> u32:
+    if length(o)<32:
+        return 4294967294
+    put(o,0,GROWTH)
+    put(o,8,kind)
+    put(o,16,needed)
+    put(o,24,0)
+    return 4294967248
+
+def digits(value:u64) -> u64:
+    n=1
+    while value>=10:
+        value=value//10
+        n=n+1
+    return n
+
+def decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    size=digits(value)
+    end=at+size
+    current=end
+    while current>at:
+        current=current-1
+        store(o,current,48+value%10)
+        value=value//10
+    return end
