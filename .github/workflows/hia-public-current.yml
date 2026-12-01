@@ -40,7 +40,7 @@ jobs:
             docs/qualification
       - name: Restore the complete retained public126 source without changing current inputs
         run: |
-          python3 -I -B candidate/tests/hia_native/historical_public58/joined_source_projection.py \
+          python3 -I -B candidate/tests/hia_native/historical_public58/combined_source_projection.py \
             --source "$GITHUB_WORKSPACE/candidate" \
             --output "$RUNNER_TEMP/publication-retained126" \
             --target profile
@@ -78,6 +78,7 @@ jobs:
           name: public190-retained126-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/publication-retained126.joined-source-chain.json
+            ${{ runner.temp }}/publication-retained126.combined-joined.combined-projection.json
             ${{ runner.temp }}/publication-retained126.joined-product249.joined-product249-receipt.json
             ${{ runner.temp }}/publication-retained126.joined-inode207.inode-source-custody.json
             ${{ runner.temp }}/publication-retained126.joined-inode207.inode-source-files.json
