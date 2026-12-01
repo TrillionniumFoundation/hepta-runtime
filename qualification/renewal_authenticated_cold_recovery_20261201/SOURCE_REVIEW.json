@@ -1,0 +1,402 @@
+{
+  "actual_root_elf": {
+    "bytes": 29189264,
+    "executed_in_this_review": false,
+    "sha256": "4d51ff7a1361b8dac765ff83e9488e36871aa0a8d3bdff716102b8ded086dfb8"
+  },
+  "concrete_next_control": {
+    "new_controls_executed": 0,
+    "path": "completed_http",
+    "reviewed_release_sources": {
+      "src/main.rs": {
+        "bytes": 13835,
+        "reviewed_functions": [
+          "load_http_auth",
+          "require_http_auth",
+          "run_http_server"
+        ],
+        "sha256": "6aede5440ed57dea04bfb806072e8a998b3a8b593285b65ab62c78d8d2d46b77"
+      },
+      "src/mcp/rea_model_session_weight.rs": {
+        "bytes": 17517,
+        "reviewed_functions": [
+          "admit",
+          "run_for_owner",
+          "SessionWeightOperation"
+        ],
+        "sha256": "7cc191e3afd3c1d2cead57075a7e1d3b604b58e9467381cdfe06c2619630f498"
+      },
+      "src/mcp/rea_model_session_weight_tests.rs": {
+        "bytes": 39379,
+        "reviewed_functions": [
+          "fixture",
+          "session_roundtrip_and_source_missing_original_intent_recovery"
+        ],
+        "sha256": "fcc7030e29c801824776ad7290d998aceace01a3e761cd2e5dd7c97244eb75f4"
+      },
+      "src/mcp/rea_model_session_weight_transaction.rs": {
+        "bytes": 11179,
+        "reviewed_functions": [
+          "prepare",
+          "execute",
+          "roundtrip"
+        ],
+        "sha256": "2ac005f6d6a8c9d0b21d7773f8954ff978ed76a47ed3763d46b11061f83e255f"
+      },
+      "src/mcp/runtime/caller_scope.rs": {
+        "bytes": 8967,
+        "reviewed_functions": [
+          "AuthenticatedOperatorScope::from_verified_token",
+          "SessionOwnerBinding::resolve"
+        ],
+        "sha256": "1db8a3f4235339d8a7aef6e247ddc8f42f4791a26efe4dd298490421b8ca1d9a"
+      },
+      "src/mcp/runtime/effect_owner_fence.rs": {
+        "bytes": 24059,
+        "reviewed_functions": [
+          "acquire_from_root",
+          "admit_new_effect"
+        ],
+        "sha256": "30115bd9eb36f8b42fdf6015471327f9b0d1903913df2f71e7b1b65e499fb52e"
+      },
+      "src/mcp/weight_artifact.rs": {
+        "bytes": 24201,
+        "reviewed_functions": [
+          "lock_store",
+          "restore_with_state"
+        ],
+        "sha256": "93fe5f0e48b5879b2b660b27cc9cf7fcfb17133859ab65481078539c5fcfa409"
+      },
+      "src/mcp/weight_artifact_f32_recovery_linux.rs": {
+        "bytes": 12353,
+        "reviewed_functions": [
+          "prepare",
+          "run_scoped"
+        ],
+        "sha256": "6bec497d185350e44bebf067477cb9e1de4bc39691f014a0efb8b2d8366b6fdc"
+      },
+      "src/mcp/weight_guard_journal.rs": {
+        "bytes": 35994,
+        "reviewed_functions": [
+          "evaluate_session_with_roots",
+          "cfg(test) failpoint"
+        ],
+        "sha256": "16bdbf3a0d800d8352cb1fdfb357506d6826f0db1ee2c3f30b3a138d4f0b6236"
+      },
+      "tests/rea_model_session_http.py": {
+        "bytes": 9988,
+        "reviewed_functions": [
+          "Client",
+          "public HTTP session-only cold metadata test"
+        ],
+        "sha256": "b6fb30835c26739b0982acd607763242d1db407d91083d53162dca0f1aee3818"
+      }
+    },
+    "scope": "Completed public F32 artifact via actual same-credential new HTTP process; not interrupted publication or Fixed-B cold recovery",
+    "status": "DRAFT_NO_EXECUTION"
+  },
+  "cost_scope": {
+    "new_DP": 0,
+    "new_controls": 0,
+    "new_graph_builds": 0,
+    "new_head_evaluations": 0,
+    "new_model_calls": 0,
+    "new_original_checkpoint_decodes": 0,
+    "new_solver_calls": 0,
+    "provider_calls": 0,
+    "signals_sent": 0,
+    "source_reading_and_metadata_cost": "not separately measured; not claimed zero"
+  },
+  "date_utc": "2026-12-01",
+  "findings": [
+    {
+      "basis": [
+        "src/mcp/server.rs",
+        "src/mcp/runtime/caller_scope.rs",
+        "src/mcp/rea_model_session_renewal_trial.rs"
+      ],
+      "conclusion": "New default stdio owner intentionally cannot inherit an existing attempt.",
+      "id": "F01"
+    },
+    {
+      "actual_cold_recovery_qualified": false,
+      "basis": [
+        "src/main.rs",
+        "src/mcp/runtime/caller_scope.rs"
+      ],
+      "conclusion": "Same verified HTTP operator credential yields stable owner across sessions/processes; this is operator-credential scope, not a human/account identity.",
+      "id": "F02"
+    },
+    {
+      "basis": [
+        "src/mcp/weight_artifact_renewal_q147.rs",
+        "src/mcp/weight_artifact_renewal_q147_store.rs"
+      ],
+      "conclusion": "A complete reserved inverse and explicit non-replaying compensation already exist.",
+      "id": "F03"
+    },
+    {
+      "basis": [
+        "src/mcp/runtime/request_results.rs",
+        "src/mcp/runtime/effect_owner_fence.rs",
+        "src/mcp/weight_artifact_renewal_q147_model.rs"
+      ],
+      "conclusion": "Current full RuntimeConfig, roots/state, method, byte-verifier compatibility and effect-fence admission remain required.",
+      "id": "F04"
+    },
+    {
+      "basis": [
+        "src/mcp/weight_artifact_renewal_q147_tests.rs"
+      ],
+      "conclusion": "Existing SIGKILL fixture fixes the test owner directly; it does not qualify actual transport continuity.",
+      "id": "F05"
+    },
+    {
+      "basis": [
+        "src/mcp/weight_artifact_renewal_q147.rs"
+      ],
+      "conclusion": "Private inverse-artifact publication never changes a live pointer. A future live rollback needs independent writer handoff and target CAS.",
+      "id": "F06",
+      "separate_control_plane_diff_applies_as_design_constraint_only": true
+    }
+  ],
+  "live_pointer_modified": false,
+  "prior_actual": {
+    "commit": "9ec7bded050e9b75892e2a1ab5caa9e110ec2564",
+    "does_not_support": [
+      "SIGKILL original transaction",
+      "authenticated new-process recovery",
+      "live model activation",
+      "new quality claim"
+    ],
+    "gates_true": 31,
+    "original_transaction_runs_in_this_review": 0,
+    "path": "qualification/renewal_registered_v2_actual_20261201/evidence/actual_20261201",
+    "supports": [
+      "same-live-owner source-deleted reconcile",
+      "full original inverse bytes",
+      "foreign stdio owner refusal"
+    ]
+  },
+  "production_adoption": false,
+  "q147_two_module_implementation_sha256": "427e5bccea6af4caa49d15dc3df295f23526ae0c50ab1361524fa2a45c847c04",
+  "qualified": false,
+  "recommendation": {
+    "forbidden_shortcuts": [
+      "request-supplied owner",
+      "journal authority rewriting",
+      "retroactive conversion of old stdio attempt",
+      "new prepare or roundtrip during recovery",
+      "current-fence bypass",
+      "quality or activation granted by inverse",
+      "fixture authority string presented as authenticated transport"
+    ],
+    "new_test_scope": "joined real authentication / authority / owned crash / retained bytes",
+    "production_source_change_for_initial_qualification": "none; prefer existing authenticated loopback HTTP with exact original ELF"
+  },
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "schema": "hepta-authenticated-cold-recovery-source-review-v1",
+  "separate_control_plane_reference": {
+    "commit": "c2c4f6cf05e5179f0acd999e530532caad3cc696",
+    "files": [
+      "codex-rs/hepta-control-plane/src/module_runtime.rs",
+      "codex-rs/hepta-control-plane/src/module_runtime_retention_tests.rs"
+    ],
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "scope": "two-file diff only; regression evidence is not writer-handoff evidence; not Runtime checkpoint qualification"
+  },
+  "source_archive": {
+    "bytes": 78041454,
+    "scope": "previously independently read-back actual root build archive",
+    "sha256": "0894b8506cb2a667e1b354d912217eec8ef297be4e48b8944eb21161c7db9c00"
+  },
+  "source_commit": "72782bc224f14bf827adf6d6b06ae28bfe91282b",
+  "source_files": {
+    "src/main.rs": {
+      "bytes": 13835,
+      "read_scope": [
+        "load_http_auth",
+        "require_http_auth",
+        "parse_loopback_http_bind",
+        "run_http_server",
+        "run transport dispatch"
+      ],
+      "sha256": "6aede5440ed57dea04bfb806072e8a998b3a8b593285b65ab62c78d8d2d46b77"
+    },
+    "src/main_http_tests.rs": {
+      "bytes": 5170,
+      "read_scope": [
+        "full file; no execution"
+      ],
+      "sha256": "d7c548c5bc9a3bfda1f8f1f143701a5f3c8fa17b6be1b21c4f4c43102115319f"
+    },
+    "src/mcp/rea_model_session.rs": {
+      "bytes": 27608,
+      "read_scope": [
+        "Scope::current",
+        "authority components"
+      ],
+      "sha256": "aaede50d3bbe61a06f3e2843e2f92604e98cde00a1b2b0d66b712d8e198ced9c"
+    },
+    "src/mcp/rea_model_session_renewal_fixed_b.rs": {
+      "bytes": 3355,
+      "read_scope": [
+        "full file"
+      ],
+      "sha256": "3845b8f59ed8a8ffa13063395296d208d8cc05841c786ba9f1a9680148b27627"
+    },
+    "src/mcp/rea_model_session_renewal_trial.rs": {
+      "bytes": 10455,
+      "read_scope": [
+        "Authority::current/revalidate/revalidate_source",
+        "nonserialized Authority and cfg(test) fixture_identity"
+      ],
+      "sha256": "027a6b329607a4d743d41f93c0330a7c278b4767516dcbfafec54c78b1faa2ac"
+    },
+    "src/mcp/rea_model_session_weight.rs": {
+      "bytes": 17517,
+      "read_scope": [
+        "run dispatch to Renewal profiles"
+      ],
+      "sha256": "7cc191e3afd3c1d2cead57075a7e1d3b604b58e9467381cdfe06c2619630f498"
+    },
+    "src/mcp/runtime/caller_scope.rs": {
+      "bytes": 8967,
+      "read_scope": [
+        "full file"
+      ],
+      "sha256": "1db8a3f4235339d8a7aef6e247ddc8f42f4791a26efe4dd298490421b8ca1d9a"
+    },
+    "src/mcp/runtime/caller_scope_tests.rs": {
+      "bytes": 5897,
+      "read_scope": [
+        "full file; no execution"
+      ],
+      "sha256": "77ccf054de81a644a3dc1245fffd7ce840853137205f33d93ab7c023088af950"
+    },
+    "src/mcp/runtime/effect_owner_fence.rs": {
+      "bytes": 24059,
+      "read_scope": [
+        "admission records/private file checks",
+        "acquire_from_root",
+        "run_fence_acquisition",
+        "admit_new_effect"
+      ],
+      "sha256": "30115bd9eb36f8b42fdf6015471327f9b0d1903913df2f71e7b1b65e499fb52e"
+    },
+    "src/mcp/runtime/request_results.rs": {
+      "bytes": 48434,
+      "read_scope": [
+        "policy_binding_for",
+        "cached_policy_binding",
+        "policy_binding"
+      ],
+      "sha256": "f1003ad4de7448d601d0536d3a7c4f0d72790e732e8301d6c36349035ca3c439"
+    },
+    "src/mcp/runtime/search_jobs.rs": {
+      "bytes": 30156,
+      "read_scope": [
+        "new_owner_id"
+      ],
+      "sha256": "d24a8e03a636cc0ed570fed36ea4d4505c285ddc3e963053c2496f683c127537"
+    },
+    "src/mcp/server.rs": {
+      "bytes": 214245,
+      "read_scope": [
+        "OctofsServer::with_root",
+        "rea_model_session_weight"
+      ],
+      "sha256": "3ace688b11f12b2c23c66c185d863358d01bae33a13dcb70a5eea1efefd8946a"
+    },
+    "src/mcp/weight_artifact.rs": {
+      "bytes": 24201,
+      "read_scope": [
+        "store_root",
+        "private_directory",
+        "verify_private_directory",
+        "lock_store"
+      ],
+      "sha256": "93fe5f0e48b5879b2b660b27cc9cf7fcfb17133859ab65481078539c5fcfa409"
+    },
+    "src/mcp/weight_artifact_cohort.rs": {
+      "bytes": 28902,
+      "read_scope": [
+        "write_record",
+        "journal_directory",
+        "retained_transaction",
+        "owner_guards_from_admission"
+      ],
+      "sha256": "3f2d00d8799acbeb0970a92ab868462d4a6a39321f6ee6c37913135b0cbae74e"
+    },
+    "src/mcp/weight_artifact_renewal_fixed_b.rs": {
+      "bytes": 14761,
+      "read_scope": [
+        "full file"
+      ],
+      "sha256": "de769152394d40ca3ebcf49343e29441487d85d49bb532ea04807024f6753337"
+    },
+    "src/mcp/weight_artifact_renewal_fixed_b_tests.rs": {
+      "bytes": 7533,
+      "read_scope": [
+        "full file; no execution"
+      ],
+      "sha256": "39a771e5ebb0eb81710940957e4784c13a01f0ecc80d27c8df2a2bba5b29095a"
+    },
+    "src/mcp/weight_artifact_renewal_q147.rs": {
+      "bytes": 16478,
+      "read_scope": [
+        "full file"
+      ],
+      "sha256": "a30ee79848f0d092ab9a4a37013feb89da71d81abca9948f07a87df698f46a9a"
+    },
+    "src/mcp/weight_artifact_renewal_q147_model.rs": {
+      "bytes": 10403,
+      "read_scope": [
+        "TrialIntent::validate",
+        "identity and artifact binding"
+      ],
+      "sha256": "c516b77b3e3ff05aa3539a5f8871c65c54e6f4396434a9555c473bdb6f6c60a6"
+    },
+    "src/mcp/weight_artifact_renewal_q147_store.rs": {
+      "bytes": 11398,
+      "read_scope": [
+        "full file"
+      ],
+      "sha256": "8e3c5c706c4d72d72d321a367eea99a4953e38065de11506934c3edc073e6f84"
+    },
+    "src/mcp/weight_artifact_renewal_q147_tests.rs": {
+      "bytes": 16292,
+      "read_scope": [
+        "SIGKILL/full-quota/foreign/ACK recovery",
+        "process_fixture_entry",
+        "candidate damage/missing inverse/cancellation"
+      ],
+      "sha256": "401ddf150de580fc31d18a23c579576008754e6f58311f777dd339b7799c86b5"
+    },
+    "src/mcp/weight_renewal_fixed_b_compile.rs": {
+      "bytes": 13290,
+      "read_scope": [
+        "profile_for_method",
+        "validate_retained_numeric",
+        "numeric_binding",
+        "implementation"
+      ],
+      "sha256": "e32c6b241c89f85c584357656278131b203da380bea3701df51c0998cf83fb9d"
+    },
+    "src/mcp/weight_renewal_q147.rs": {
+      "bytes": 12259,
+      "read_scope": [
+        "implementation source commitment and cold verifier equality"
+      ],
+      "sha256": "34ad09324e541422c639a0ea26840630268978a3926e49d31a6ac26745c0b6b0"
+    },
+    "src/mcp/weight_renewal_q147_norm.rs": {
+      "bytes": 5544,
+      "read_scope": [
+        "whole-file hash for implementation commitment; arithmetic not rereviewed"
+      ],
+      "sha256": "ea564c891015ebc99f3fd43bf744915268047a685e12a83f2c1e60de0d5d3ef2"
+    }
+  },
+  "status": "SOURCE_ONLY_DESIGN_NOT_EXECUTED"
+}
