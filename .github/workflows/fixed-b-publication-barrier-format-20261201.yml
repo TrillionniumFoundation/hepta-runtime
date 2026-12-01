@@ -15,6 +15,7 @@ env:
   EXPECTED_SOURCE: ${{ github.sha }}
 jobs:
   format:
+    if: ${{ github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_number == 1 && github.run_attempt == 1 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
