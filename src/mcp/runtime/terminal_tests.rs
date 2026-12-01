@@ -98,6 +98,8 @@ fn record() -> TerminalRecord {
 		remote_state_dir: "/private/state".into(),
 		job_dir: "/private/state/terminals/dpty-existing".into(),
 		request: json!({"env":{"SECRET":"credential"}}),
+		created_unix_ms: None,
+		source_identity: None,
 	}
 }
 
@@ -212,4 +214,66 @@ fn close_acknowledgement_never_infers_exit_from_absent_owner() {
 		assert_eq!(result["audit_recorded"], false);
 		assert_eq!(result["automatic_retry"], false);
 	}
+}
+
+#[test]
+fn terminal_inventory_preserves_old_unknown_times_and_keeps_private_fields_out() {
+	let original = record();
+	let mut bytes: Value = serde_json::to_value(&original).unwrap();
+	bytes.as_object_mut().unwrap().remove("created_unix_ms");
+	bytes.as_object_mut().unwrap().remove("source_identity");
+	let mut old: TerminalRecord = serde_json::from_value(bytes).unwrap();
+	old.request = json!({"executable":"/PRIVATE_EXECUTABLE", "args":["PRIVATE_ARG"], "cwd":"/PRIVATE_CWD", "env":{"SECRET_KEY":"SECRET_VALUE"}});
+	let private = inventory_row(&old, false).unwrap();
+	assert!(private["created_unix_ms"].is_null());
+	assert!(private["created_time_basis"].is_null());
+	assert!(private.get("launch_metadata").is_none());
+	assert!(!private.to_string().contains("PRIVATE_"));
+	let metadata = inventory_row(&old, true).unwrap();
+	assert_eq!(metadata["launch_metadata"]["args"], json!(["PRIVATE_ARG"]));
+	assert!(metadata["launch_metadata"]["source_identity"].is_null());
+	for secret in [
+		"SECRET_KEY",
+		"SECRET_VALUE",
+		"pinned-target",
+		"/private/state",
+	] {
+		assert!(!metadata.to_string().contains(secret));
+	}
+	old.created_unix_ms = Some(1234);
+	old.source_identity = Some(PtySourceIdentity {
+		repository: Some("repo".into()),
+		revision: "commit-sha".into(),
+		dirty: Some(true),
+	});
+	let metadata = inventory_row(&old, true).unwrap();
+	assert_eq!(metadata["created_unix_ms"], 1234);
+	assert_eq!(metadata["created_time_basis"], "controller_launch_intent");
+	assert_eq!(
+		metadata["launch_metadata"]["source_identity"]["revision"],
+		"commit-sha"
+	);
+	assert_eq!(
+		metadata["launch_metadata"]["source_identity_verified"],
+		false
+	);
+}
+
+#[test]
+fn terminal_retry_binds_source_claim_without_changing_remote_request_or_old_records() {
+	let mut original = record();
+	assert!(validate_start_retry(&original, &original.request, &None).is_ok());
+	let claim = Some(PtySourceIdentity {
+		repository: None,
+		revision: "revision-a".into(),
+		dirty: None,
+	});
+	assert!(validate_start_retry(&original, &original.request, &claim).is_err());
+	original.source_identity = claim.clone();
+	assert!(validate_start_retry(&original, &original.request, &claim).is_ok());
+	assert!(validate_start_retry(&original, &original.request, &None).is_err());
+	let mut changed = claim.clone().unwrap();
+	changed.revision = "revision-b".into();
+	assert!(validate_start_retry(&original, &original.request, &Some(changed)).is_err());
+	assert!(validate_start_retry(&original, &json!({"different":"command"}), &claim).is_err());
 }

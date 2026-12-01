@@ -4798,7 +4798,7 @@ fn job_inventory_rows_response(records: &[InventoryRow]) -> Result<String> {
 	]))?;
 	if wire.len() > MAX_INVENTORY_WIRE_BYTES {
 		bail!(
-			"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned."
+			"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned."
 		);
 	}
 	Ok(text)
@@ -4823,7 +4823,7 @@ fn job_inventory_response(records: &[JobRecord]) -> Result<String> {
 	]))?;
 	if wire.len() > MAX_INVENTORY_WIRE_BYTES {
 		bail!(
-			"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned."
+			"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned."
 		);
 	}
 	Ok(text)
