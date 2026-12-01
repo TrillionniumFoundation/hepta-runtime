@@ -1,7 +1,8 @@
 # Copyright 2026 Muvon Un Limited
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""New raw4 frame limits; inherited child lifecycle, no external-owner qualification."""
+"""Raw4 frame with P_ALL empty-child gate; independently qualified owner scope."""
+import errno
 import gzip
 import hashlib
 import io
@@ -107,7 +108,14 @@ def native_once(executable, request, directory, claim, wall_seconds=5):
         raise ValueError("fixed wall cap and default SIGCHLD required")
     if len(list(Path("/proc/self/task").iterdir())) != 1:
         raise ValueError("single-thread native child owner required")
-    if Path("/proc/self/task/"+str(os.getpid())+"/children").read_text().strip():
+    try:
+        os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    except ChildProcessError as exc:
+        if exc.errno != errno.ECHILD:
+            raise
+    else:
+        # None means a LIVE child; a returned record means WAITABLE. Neither
+        # permits a new scientific child under this exclusive-owner contract.
         raise ValueError("native owner must have no other children")
     directory = Path(directory)
     directory.mkdir(mode=0o700, exist_ok=False)

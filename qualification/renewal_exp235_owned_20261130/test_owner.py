@@ -90,6 +90,7 @@ def control(parent, kind):
     if kind == "normal_whole_cost":
         assert done.returncode == 0 and final["public_owner_qualified"]
         result = json.loads((output / "attempt/RESULT.json").read_bytes())
+        assert result["new_native_empty_child_gate_and_lifecycle_exercised"] is True
         assert result["child_waited_cpu"] >= 0.02
         assert process["scientific_cpu_seconds"] + 0.002 >= result["science_cpu_lower"]
         assert final["whole_cost"]["cpu_seconds"] >= process["scientific_cpu_seconds"]

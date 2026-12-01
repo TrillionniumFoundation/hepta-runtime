@@ -1,5 +1,6 @@
-"""Single-owner Linux process group; no model logic or retry authority."""
+"""P_ALL-compatible owned group; independent qualification, no retry authority."""
 import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -46,16 +47,19 @@ def write(path, value):
     return dict(bytes=len(raw), sha256=digest(raw))
 
 
-def children():
-    raw = Path("/proc/self/task/" + str(os.getpid()) + "/children").read_text()
-    result = [int(x) for x in raw.split()]
-    if len(result) > 32:
-        raise RuntimeError("unexpected owned descendant count")
-    return result
+def no_children():
+    """Only ECHILD proves empty. LIVE and WAITABLE are both nonempty."""
+    try:
+        os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    except ChildProcessError as exc:
+        if exc.errno != errno.ECHILD:
+            raise
+        return True
+    return False
 
 
 def become_subreaper():
-    if children() or len(list(Path("/proc/self/task").iterdir())) != 1:
+    if not no_children() or len(list(Path("/proc/self/task").iterdir())) != 1:
         raise RuntimeError("fresh single-thread owner with no children required")
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(36, 1, 0, 0, 0) != 0:
@@ -90,9 +94,10 @@ def science_costs(waited, wall, complete):
 def supervise(argv, directory, provenance, environment=None, run_wall=540, cleanup_wall=30):
     """Only a fresh curated launcher calls this. Smaller bounds are for controls.
 
-    Descendants must retain the science group. The unreaped leader anchors PGID
-    while killing/draining descendants. After leader reap, this function never
-    sends a process-group signal. It is not a sandbox for hostile children.
+    Descendants must retain the science group. Signal the group exactly once while
+    its leader is unreaped. After pidfd termination, reap the leader, then drain
+    waitable same-group orphans until ECHILD. Never signal the group after leader
+    reap. LIVE at the deadline is UNKNOWN. Not a sandbox for hostile children.
     """
     if not 0 < run_wall <= 540 or not 0 < cleanup_wall <= 30:
         raise ValueError("fixed upper wall bounds")
@@ -181,37 +186,50 @@ def supervise(argv, directory, provenance, environment=None, run_wall=540, clean
                     os.killpg(pid, signal.SIGKILL)
                 else:
                     signal.pidfd_send_signal(pidfd, signal.SIGKILL)
-                while time.monotonic() < deadline:
-                    current = children()
-                    unexpected = [p for p in current if p != pid and os.getpgid(p) != pid]
-                    if unexpected:
-                        raise RuntimeError("descendant escaped the reviewed group contract")
-                    for child in current:
-                        if child == pid:
-                            continue
-                        got, child_status, usage = os.wait4(child, os.WNOHANG)
-                        if got:
-                            orphan_receipts.append(dict(pid=got, **decode_status(child_status),
-                                user_cpu=usage.ru_utime, system_cpu=usage.ru_stime))
-                    # With the leader retained, a sole remaining direct child
-                    # implies no live orphan subtree remains under this subreaper.
-                    if children() == [pid] and poller.poll(0):
-                        if terminal_observed_wall is None:
-                            terminal_observed_wall = time.monotonic()
-                        got, status, usage = os.wait4(pid, 0)
-                        reaped = got == pid
-                        leader_usage = dict(user_cpu=usage.ru_utime,
-                            system_cpu=usage.ru_stime, max_rss_kib=usage.ru_maxrss)
-                        break
+                # killpg above is the only mutating group signal; leader is still
+                # unreaped. P_ALL cannot enumerate around a retained zombie leader.
+                while time.monotonic() < deadline and not poller.poll(0):
                     poller.poll(10)
-                if reaped and not children():
-                    if group_confirmed:
-                        try:
-                            os.killpg(pid, 0)
-                        except ProcessLookupError:
-                            cleanup_certain = True
-                    else:
+                if not poller.poll(0):
+                    raise RuntimeError("leader termination not observed")
+                if terminal_observed_wall is None:
+                    terminal_observed_wall = time.monotonic()
+                got, status, usage = os.wait4(pid, 0)
+                reaped = got == pid
+                if not reaped:
+                    raise RuntimeError("owned leader terminal wait4 missing")
+                leader_usage = dict(user_cpu=usage.ru_utime,
+                    system_cpu=usage.ru_stime, max_rss_kib=usage.ru_maxrss)
+                while time.monotonic() < deadline:
+                    try:
+                        observed = os.waitid(os.P_ALL, 0,
+                            os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                    except ChildProcessError as exc:
+                        if exc.errno != errno.ECHILD:
+                            raise
                         cleanup_certain = True
+                        break
+                    if observed is None:
+                        # Some child is still LIVE, not an empty child set.
+                        select.select([], [], [], 0.01)
+                        continue
+                    child = observed.si_pid
+                    if child == pid or not group_confirmed or os.getpgid(child) != pid:
+                        raise RuntimeError("unexpected or escaped waitable descendant")
+                    if len(orphan_receipts) >= 32:
+                        raise RuntimeError("owned descendant receipt cap")
+                    got, child_status, child_usage = os.wait4(child, 0)
+                    if got != child:
+                        raise RuntimeError("waitable descendant terminal wait4 missing")
+                    orphan_receipts.append(dict(pid=got, **decode_status(child_status),
+                        user_cpu=child_usage.ru_utime, system_cpu=child_usage.ru_stime))
+                if cleanup_certain and group_confirmed:
+                    try:
+                        os.killpg(pid, 0)  # read-only; never signal a reused PGID
+                    except ProcessLookupError:
+                        pass
+                    else:
+                        cleanup_certain = False
                 if not cleanup_certain:
                     raise RuntimeError("owned group termination not established")
             except BaseException:

@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Only public process controls; no NumPy, model or numerical executable."""
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import resource
 import signal
+import sys
 import time
 
 
@@ -25,28 +27,37 @@ def execute(config, study_protocol_sha256):
     if protocol["scope"] != "PUBLIC_OWNER_ONLY_NO_NUMERICS" or protocol["status"] != "PUBLIC_CONTROL_ONLY":
         raise ValueError("public control only")
     root = Path(config["output"]); root.mkdir(mode=0o700)
+    if protocol["control"] == "normal_whole_cost":
+        source = Path(config["source_root"]) / "vendor/native_once.py"
+        spec = importlib.util.spec_from_file_location("_public_new_native_owner", source)
+        native = importlib.util.module_from_spec(spec); spec.loader.exec_module(native)
+        code = (b"import os,time,json\nend=time.process_time()+0.03\n"
+                b"while time.process_time()<end: pass\n"
+                b"print(json.dumps(dict(pid=os.getpid(),pgid=os.getpgrp())),flush=True)\n")
+        receipt = native.native_once(sys.executable, code, root / "public_native",
+            dict(scope=protocol["scope"], no_arithmetic_executable=True), wall_seconds=5)
+        if receipt["complete"] is not True:
+            raise RuntimeError("public new-native-helper process did not complete")
+        observed = json.loads((root / "public_native/NATIVE.bin").read_bytes())
+        save(root / "PREFIX.json", dict(leader=os.getpid(), descendant=observed["pid"],
+            pgid=os.getpgrp(), descendant_pgid=observed["pgid"], scope=protocol["scope"],
+            numerical_calls=0, work_returned=True))
+        own, waited = resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN)
+        result = dict(schema="hepta.exp235.public-owner-result.v1", study_protocol_sha256=study_protocol_sha256,
+            scope=protocol["scope"], complete_diagnostic=True, numerical_calls=0,
+            child_waited_cpu=receipt["waited_child_cpu_seconds"],
+            science_cpu_lower=own.ru_utime + own.ru_stime + waited.ru_utime + waited.ru_stime,
+            new_native_empty_child_gate_and_lifecycle_exercised=True)
+        save(root / "RESULT.json", result)
+        return result
+    if protocol["control"] != "timeout_descendant":
+        raise ValueError("two fixed public controls")
     child = os.fork()
     if child == 0:
-        if protocol["control"] == "timeout_descendant":
-            while True:
-                signal.pause()
-        deadline = time.process_time() + 0.03
-        while time.process_time() < deadline:
-            pass
-        os._exit(0)
+        while True:
+            signal.pause()
     save(root / "PREFIX.json", dict(leader=os.getpid(), descendant=child,
         pgid=os.getpgrp(), scope=protocol["scope"], numerical_calls=0,
         descendant_pgid=os.getpgid(child), work_returned=True))
-    if protocol["control"] == "timeout_descendant":
-        while True:
-            signal.pause()
-    got, status, usage = os.wait4(child, 0)
-    if got != child or not os.WIFEXITED(status) or os.WEXITSTATUS(status) != 0:
-        raise RuntimeError("public descendant wait")
-    own = resource.getrusage(resource.RUSAGE_SELF)
-    result = dict(schema="hepta.exp235.public-owner-result.v1", study_protocol_sha256=study_protocol_sha256,
-        scope=protocol["scope"], complete_diagnostic=True, numerical_calls=0,
-        child_waited_cpu=usage.ru_utime + usage.ru_stime,
-        science_cpu_lower=own.ru_utime + own.ru_stime + usage.ru_utime + usage.ru_stime)
-    save(root / "RESULT.json", result)
-    return result
+    while True:
+        signal.pause()

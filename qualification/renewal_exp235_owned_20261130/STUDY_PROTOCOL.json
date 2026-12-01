@@ -45,8 +45,8 @@
   "old_kaggle437": "DISTINCT_UNKNOWN_NO_PROVIDER_CALL",
   "original_strict_five_graph_passes": 0,
   "pending": [
-    "Root source review before two public owner controls",
-    "Two new public normal/timeout-descendant process controls only",
+    "Root static review of the P_ALL-compatible source before either new public control",
+    "Two new public normal/timeout-descendant process controls on current primary; zero NumPy/exp/model",
     "New actual host process capability and complete numeric capsule",
     "Final metadata seal and one new original request approved by root"
   ],
@@ -60,6 +60,21 @@
       "sha256": "1d1a3b0b1f702e2959483055e4a91ec4c52a401a2a59ceebb00a9d5afce364ec"
     },
     "profile": null
+  },
+  "process_compatibility": {
+    "new_native_helper": {
+      "bytes": 9590,
+      "sha256": "a9df45a96b65a97246b8eb3146869320346edcdaef554b7f661621a395d4b7c9"
+    },
+    "new_supervisor": {
+      "bytes": 12828,
+      "sha256": "1d7f22368b547c8bdf573502e53c019b8f64453de64394904d87de87dbfd9e1a"
+    },
+    "old_native_helper_sha256": "0bab0fe552f717af78ce73e9e4689258122665a15a019233ebfce8203398c147",
+    "old_supervisor_sha256": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a",
+    "prior_controls_executed": false,
+    "prior_draft": "d49583720b7b9f9d4f52c2498c2d0d783273776c",
+    "reason": "Current primary has neither legacy PID children path nor thread-self children path. New code uses real waitid(P_ALL,WEXITED|WNOHANG|WNOWAIT), only ECHILD proves empty. No guard removal."
   },
   "program": "run_study.py",
   "promotion": false,
@@ -78,16 +93,16 @@
       "sha256": "f94fd376f5d6ba12825c1badd7bf5e9e729c09800e0a847553011b724376982e"
     },
     "owner.py": {
-      "bytes": 12456,
-      "sha256": "bbd92a9d09bd90f3a6d11df427df650dfb7bae1b1f7f2936ccbdaf25a66086ad"
+      "bytes": 12473,
+      "sha256": "e19e0d9ecb1d2aeebdcb9e940ab59782a3997b8cf56a6bd5b9dfe7d2f0667a74"
     },
     "run_study.py": {
       "bytes": 9216,
       "sha256": "31388c4c6930590d466cef9476a8be617be55591bec8d79ca2e45155bdd51402"
     },
     "vendor/native_once.py": {
-      "bytes": 9329,
-      "sha256": "0bab0fe552f717af78ce73e9e4689258122665a15a019233ebfce8203398c147"
+      "bytes": 9590,
+      "sha256": "a9df45a96b65a97246b8eb3146869320346edcdaef554b7f661621a395d4b7c9"
     },
     "vendor/numeric.py": {
       "bytes": 2117,
@@ -98,8 +113,8 @@
       "sha256": "2b9d05e1e51a78b23ee3d41540a72aa3875f539e0d61a3c0c55f142006a43034"
     },
     "vendor/owned_process.py": {
-      "bytes": 11896,
-      "sha256": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+      "bytes": 12828,
+      "sha256": "1d7f22368b547c8bdf573502e53c019b8f64453de64394904d87de87dbfd9e1a"
     },
     "vendor/retained_inputs.py": {
       "bytes": 9594,

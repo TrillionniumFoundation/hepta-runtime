@@ -8,9 +8,16 @@ does not run H, a readout, graph construction, DP, a solver, edits or a quality 
 `owner.py REQUEST REQUEST_SHA OWNER_PROTOCOL_SHA` admits the complete ten-file
 source closure and immutable request. The interpreter invocation preserves a venv;
 only its resolved ELF bytes are compared. A new owned directory and durable claim
-precede the one science fork. The unchanged8757 group supervisor retains its leader
-until descendants are drained, records actual wait4 CPU, and never signals a PGID
-after reaping its anchor. This remains a cooperative-source contract, not a sandbox
+precede the one science fork. The new P_ALL-compatible supervisor derives from
+8757 but has a new source identity and requires its own two controls. Its fresh
+owner gate accepts only ECHILD: LIVE/None and WAITABLE both refuse. It kills the
+group once while the leader is unreaped, observes pidfd termination, reaps the
+leader, then drains same-group waitable orphans by P_ALL/WNOWAIT and wait4 until
+ECHILD. It never sends a mutating group signal after leader reap. LIVE through the
+deadline, unexpected group, missing wait or close failure remains UNKNOWN. The
+inner native helper only changes its initial empty-child test to this ECHILD rule;
+its known-PID wait4/kill lifecycle and arithmetic executable are unchanged.
+This remains a cooperative-source contract, not a sandbox
 against escaping or hostile processes, kernel hangs or hardware failures.
 
 The inherited CPU hard limit must permit the supervisor's original480/485 setting.
@@ -40,14 +47,16 @@ Final receipt and stdout are followed by the exit budget gate, so a receipt Bool
 alone is not execution qualification. Archive limits are256 files,4MiB each,
 16MiB decoded and17MiB ZIP. Original execution requires64MiB free before dispatch.
 
-Two new controls are written but have not run: a normal child that waits its real
-short descendant and verifies whole CPU; and a timeout with a real same-group
+Two new controls are written but have not run: a normal child that uses the new
+native helper with a public Python no-numerics short descendant, waits it and
+verifies whole CPU; and a timeout with a real same-group
 grandchild that must be killed, adopted and reaped before its closed prefix archive
 is read. Both use a dummy public worker and zero numerical operations. Existing
 primitive4, terminal2 and comparator2 controls are not rerun. A test watchdog
 failure is UNKNOWN cleanup, preserves returned stream prefixes, and stops the
-second control. These controls do not establish host `/proc` availability or a
-NumPy capsule for the actual study.
+second control. They will run on the current primary environment where both
+legacy children paths are absent, after static review. They do not establish a
+NumPy capsule or original-input parity for the actual study.
 
 Both protocols remain `DRAFT_NOT_EXECUTABLE`. The profile pin is deliberately null
 until an independent current capsule is authenticated. The new execution needs

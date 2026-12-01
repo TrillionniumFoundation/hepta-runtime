@@ -1,7 +1,7 @@
 # Copyright 2026 Muvon Un Limited
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""New retained2157 owner; unchanged group supervisor, independent whole limits."""
+"""Retained2157 owner with independently qualified P_ALL process compatibility."""
 import argparse
 import hashlib
 import importlib.util
@@ -14,7 +14,7 @@ import stat
 import sys
 import time
 
-PROCESS_SHA = "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+PROCESS_SHA = "1d7f22368b547c8bdf573502e53c019b8f64453de64394904d87de87dbfd9e1a"
 ACTUAL = "ORIGINAL_RETAINED2157_NEW_PROFILE"
 PUBLIC = "PUBLIC_OWNER_ONLY_NO_NUMERICS"
 SOURCES = {"owner.py", "entry.py", "artifacts.py", "run_study.py",
@@ -83,7 +83,7 @@ def admit(request_path, request_sha, owner_sha):
     for name, expected in owner["source_files"].items():
         read(here / name, expected, 131072)
     if owner["source_files"]["vendor/owned_process.py"]["sha256"] != PROCESS_SHA:
-        raise ValueError("unchanged group supervisor")
+        raise ValueError("fixed new P_ALL group supervisor")
     request_raw = read(request_path, cap=65536)
     if sha(request_raw) != request_sha:
         raise ValueError("immutable request pin")
@@ -213,7 +213,7 @@ def main():
         quality=False, promotion=False, no_automatic_retry=True,
         qualification_requires="Final exit0 plus immutable complete archive and this new source/profile; receipt Boolean alone is insufficient. Final receipt/print are included in the post-write exit budget gate.")
     archive.put(root / "OWNER_FINAL.json", archive.encoded(final))
-    print(json.dumps(dict(complete_diagnostic_qualified=normal, new_original2157_parity_qualified=parity)))
+    print(json.dumps(dict(complete_diagnostic_qualified=normal, new_original2157_parity_qualified=parity)), flush=True)
     if normal:
         budget()
     return 0 if normal else 1
