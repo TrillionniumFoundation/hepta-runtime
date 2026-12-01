@@ -25,6 +25,9 @@ use anyhow::ensure;
 mod artifact;
 #[path = "weight_artifact_renewal_fixed_b_model.rs"]
 mod fixed_b;
+#[cfg(all(feature = "research-fixed-b-publication-barrier", target_os = "linux"))]
+#[path = "weight_artifact_renewal_fixed_b_barrier.rs"]
+mod publication_barrier;
 #[path = "weight_artifact_renewal_q147_model.rs"]
 mod model;
 

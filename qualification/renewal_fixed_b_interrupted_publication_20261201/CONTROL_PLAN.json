@@ -1,0 +1,102 @@
+{
+  "schema": "hepta.research.fixed-b-publication-barrier-controls.v1",
+  "status": "SOURCE_FROZEN_FOR_REVIEW_NOT_RUN",
+  "scope": "Only the new observer's scope/refusal/no-resume behavior; no HTTP/original-source qualification.",
+  "run_counts": {
+    "builds": 0,
+    "tests": 0,
+    "original_inputs": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "dp_calls": 0,
+    "publication": 0,
+    "kills": 0
+  },
+  "toolchain": "Rust 1.95.0",
+  "controls": [
+    {
+      "name": "mcp::weight_artifact::cohort::renewal_q147::publication_barrier::tests::barrier_arm_rejects_scope_and_source_changes",
+      "meaning": "Actual Arm validation accepts its compiled source and rejects changed original model, method, registered/barrier source and escaping state/execution selectors.",
+      "uses_original_array": false
+    },
+    {
+      "name": "mcp::weight_artifact::cohort::renewal_q147::publication_barrier::tests::barrier_marker_success_and_io_error_both_hold_without_return",
+      "meaning": "Poll the actual post-marker future with successful and failed writers. Both invoke their writer once and remain Pending on subsequent polls; no timing or process-kill claim.",
+      "uses_original_array": false
+    },
+    {
+      "name": "mcp::weight_artifact::cohort::renewal_q147::publication_barrier::tests::barrier_disarmed_does_not_open_files_or_require_runtime",
+      "meaning": "Actual hook returns before runtime/file access when launch digest is absent, even given an invalid placeholder intent and nonexistent public paths.",
+      "uses_original_array": false
+    }
+  ],
+  "future_official_commands": [
+    [
+      "cargo",
+      "+1.95.0",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "test",
+      "--locked",
+      "--lib",
+      "--all-features",
+      "--no-run",
+      "--message-format=json"
+    ],
+    [
+      "<whole-authenticated test ELF>",
+      "<each complete test name>",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "check",
+      "--locked",
+      "--lib",
+      "--no-default-features"
+    ]
+  ],
+  "isolation": "One real process per exact test, retries 0; launch arming variable absent. Resolve the unique actual test ELF from Cargo JSON; never use it as the runtime service.",
+  "known_affected_release_paths": [
+    "Cargo.toml feature/source commitment",
+    "Q147 conditional module/call only"
+  ],
+  "old_controls_to_repeat": [],
+  "no_automatic_workflow_or_build_in_this_snapshot": true,
+  "proposed_build_resource_limit": {
+    "cpu_seconds": 1200,
+    "wall_seconds": 1800,
+    "parallel_build_jobs": 1,
+    "automatic_retry": false
+  },
+  "qualification_requires": [
+    "final source freeze after official formatting if needed",
+    "original complete command log and waited process status",
+    "unique test ELF full SHA and Cargo/compiler/source tree",
+    "three exact test names and results, no filtered old test counted",
+    "feature-off check result",
+    "all original failure prefixes"
+  ],
+  "future_research_release_command": [
+    "cargo",
+    "+1.95.0",
+    "build",
+    "--locked",
+    "--release",
+    "--bin",
+    "hepta-runtime",
+    "--features",
+    "research-fixed-b-publication-barrier",
+    "--message-format=json"
+  ],
+  "future_release_scope": "One new research root ELF, no deployment; no numerical or old qualification re-execution."
+}

@@ -363,6 +363,10 @@ pub(super) async fn publish(
 	.await?;
 	rename_exclusive(&pending, &root.join(&expected.artifact_id)).await?;
 	tokio::fs::File::open(root).await?.sync_all().await?;
+	#[cfg(all(feature = "research-fixed-b-publication-barrier", target_os = "linux"))]
+	if !inverse && intent.certified_fixed_b_consumed() {
+		publication_barrier::after_candidate_fsync(root, journal, intent).await?;
+	}
 	test_boundary(if inverse {
 		"inverse-published"
 	} else {

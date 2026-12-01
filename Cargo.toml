@@ -30,6 +30,8 @@ required-features = ["remote-fs"]
 [features]
 default = ["remote-fs"]
 remote-fs = ["dep:russh", "dep:russh-sftp"]
+# Isolated lifecycle research only; never part of the default release profile.
+research-fixed-b-publication-barrier = []
 
 # Enable static linking
 [profile.release]
