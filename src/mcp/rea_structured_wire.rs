@@ -11,6 +11,7 @@ use rmcp::model::{CallToolResult, ServerResult};
 use serde::{ser::SerializeMap, Deserialize, Serialize, Serializer};
 use serde_json::{value::RawValue, Value};
 use std::{
+	future::Future,
 	io,
 	pin::Pin,
 	task::{Context, Poll},
@@ -141,8 +142,6 @@ struct StructuredField<'a> {
 }
 
 fn rewrite(frame: &mut Vec<u8>, limit: usize) -> io::Result<()> {
-	#[cfg(target_os = "linux")]
-	super::hia_wire_candidate::rewrite_reply(frame, limit)?;
 	let replacement = (|| {
 		let envelope: Frame<'_> = serde_json::from_slice(frame).ok()?;
 		let result = envelope.result?;
@@ -180,6 +179,8 @@ fn rewrite(frame: &mut Vec<u8>, limit: usize) -> io::Result<()> {
 	Ok(())
 }
 
+type PendingRewrite = Pin<Box<dyn Future<Output = io::Result<Vec<u8>>> + Send>>;
+
 /// One bounded JSON-RPC line is collected only until its first newline.
 /// Larger unrelated SDK lines pass through without a second unbounded copy.
 /// Accepted bytes stay owned across a cancelled send and are drained before
@@ -191,6 +192,10 @@ pub(crate) struct StructuredWriter<W> {
 	written: usize,
 	passthrough: bool,
 	limit: usize,
+	// Accepted bytes stay with this writer across cancelled flush futures. The
+	// native child runs outside poll_write, with its own cancellation/reap owner.
+	rewriting: Option<PendingRewrite>,
+	failure: Option<(io::ErrorKind, String)>,
 }
 
 impl<W> StructuredWriter<W> {
@@ -209,12 +214,33 @@ impl<W> StructuredWriter<W> {
 			written: 0,
 			passthrough: false,
 			limit,
+			rewriting: None,
+			failure: None,
 		}
 	}
 }
 
 impl<W: AsyncWrite + Unpin> StructuredWriter<W> {
 	fn drain(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+		if let Some((kind, message)) = &self.failure {
+			return Poll::Ready(Err(io::Error::new(*kind, message.clone())));
+		}
+		if let Some(rewriting) = self.rewriting.as_mut() {
+			let result = match rewriting.as_mut().poll(cx) {
+				Poll::Pending => return Poll::Pending,
+				Poll::Ready(result) => result,
+			};
+			self.rewriting = None;
+			self.pending = match result {
+				Ok(frame) => frame,
+				Err(error) => {
+					// Bytes were already accepted. A later flush must not erase the
+					// native failure and falsely report that those bytes were sent.
+					self.failure = Some((error.kind(), error.to_string()));
+					return Poll::Ready(Err(error));
+				}
+			};
+		}
 		while self.written < self.pending.len() {
 			let count =
 				match Pin::new(&mut self.inner).poll_write(cx, &self.pending[self.written..]) {
@@ -276,6 +302,17 @@ impl<W: AsyncWrite + Unpin> AsyncWrite for StructuredWriter<W> {
 			this.line.extend_from_slice(&bytes[..count]);
 			if bytes[count - 1] == b'\n' {
 				this.pending = std::mem::take(&mut this.line);
+				#[cfg(target_os = "linux")]
+				if super::hia_wire_candidate::needs_reply_rewrite(&this.pending) {
+					let mut frame = std::mem::take(&mut this.pending);
+					let limit = this.limit;
+					this.rewriting = Some(Box::pin(async move {
+						super::hia_wire_candidate::rewrite_reply(&mut frame, limit).await?;
+						rewrite(&mut frame, limit)?;
+						Ok(frame)
+					}));
+					return Poll::Ready(Ok(count));
+				}
 				if let Err(error) = rewrite(&mut this.pending, this.limit) {
 					this.pending.clear();
 					return Poll::Ready(Err(error));
@@ -317,3 +354,7 @@ impl<W: AsyncWrite + Unpin> AsyncWrite for StructuredWriter<W> {
 #[cfg(test)]
 #[path = "rea_structured_wire_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+#[path = "rea_structured_wire_native_tests.rs"]
+mod native_tests;

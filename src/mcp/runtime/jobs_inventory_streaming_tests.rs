@@ -275,6 +275,10 @@ fn inventory_keeps_the_exact_one_mib_wire_boundary_and_whole_result_refusal() {
 	value.launch_state.push('x');
 	std::fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
 	assert_same_refusal(root.path(), None, "No partial inventory returned");
+	assert!(projected_response(root.path(), None)
+		.unwrap_err()
+		.to_string()
+		.contains("process_list_page"));
 }
 
 #[test]

@@ -3209,13 +3209,16 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state."
+		description = "List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state."
 	)]
 	async fn process_list(
 		&self,
 		Parameters(params): Parameters<runtime::jobs::ProcessListParams>,
 	) -> Result<String, String> {
-		runtime::jobs::list_jobs(params).map_err(|error| error.to_string())
+		tokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))
+			.await
+			.map_err(|_| "Durable job inventory worker unavailable".to_string())?
+			.map_err(|error| error.to_string())
 	}
 
 	#[tool(
@@ -3716,7 +3719,7 @@ impl OctofsServer {
 			idempotent_hint = false,
 			open_world_hint = true
 		),
-		description = "Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped."
+		description = "Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped."
 	)]
 	async fn pty_start(
 		&self,
@@ -3792,7 +3795,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host."
+		description = "Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash."
 	)]
 	async fn pty_list(
 		&self,
@@ -4259,7 +4262,7 @@ impl ServerHandler for OctofsServer {
 		let native = if runtime::config::maybe_runtime_config()
 			.is_some_and(|config| config.hia_worker.is_some())
 		{
-			super::hia_wire_candidate::catalog().map_err(|_| {
+			super::hia_wire_candidate::catalog().await.map_err(|_| {
 				ErrorData::internal_error("Installed HIA tool catalog unavailable", None)
 			})?
 		} else {

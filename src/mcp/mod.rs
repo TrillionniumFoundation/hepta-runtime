@@ -22,6 +22,8 @@ use std::sync::OnceLock;
 
 pub mod fs;
 mod hia_contract;
+#[cfg(target_os = "linux")]
+mod hia_helper_process;
 pub mod hia_provider;
 #[cfg(target_os = "linux")]
 mod hia_request_prepare;
