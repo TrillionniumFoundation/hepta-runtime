@@ -3,6 +3,7 @@
 """Exercise the actual source inverse and retain all original joined controls."""
 from contextlib import contextmanager
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -351,6 +352,78 @@ class CombinedHistoryControls(unittest.TestCase):
             self.assertFalse(output.exists())
         finally:
             saved.unlink()
+
+    def test_large_archive_copy_checks_complete_bytes_modes_and_inverse(self):
+        with tempfile.TemporaryDirectory(prefix="large-complete-inverse-", dir=self.folder) as temporary:
+            root = Path(temporary)
+            source, output = root / "source", root / "preimages"
+            source.mkdir(mode=0o700)
+            output.mkdir(mode=0o700)
+            contents, rows = {}, {}
+            for index in range(4):
+                name = "archive-" + str(index)
+                raw = bytes([index]) + bytes(range(256)) * 8193
+                mode = 0o755 if index % 2 else 0o644
+                (source / name).write_bytes(raw)
+                (source / name).chmod(mode)
+                contents[name] = raw
+                rows[name] = dict(bytes=len(raw), mode=mode,
+                                 sha256=hashlib.sha256(raw).hexdigest(),
+                                 git_blob=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+            self.reader.independent_files(source, rows,
+                lambda name: self.reader.copy_qualification(source, output, name, rows[name]))
+            self.assertEqual(self.reader.qualification_snapshot(output), rows)
+            self.reader.independent_files(source, rows,
+                lambda name: self.reader.equal_qualification(source, output, name))
+            for name, raw in contents.items():
+                self.assertEqual((output / name).read_bytes(), raw)
+                self.refused(self.reader.copy_qualification, source, output, name, rows[name])
+                self.assertEqual((output / name).read_bytes(), raw)
+            damaged = output / "archive-1"
+            with self.changed(damaged, contents["archive-1"][:-1] + b"X"):
+                self.refused(self.reader.independent_files, source, rows,
+                             lambda name: self.reader.equal_qualification(source, output, name))
+            with self.changed(damaged, mode=0o600):
+                self.refused(self.reader.independent_files, source, rows,
+                             lambda name: self.reader.equal_qualification(source, output, name))
+
+    def test_large_archive_source_links_and_wrong_pins_are_refused(self):
+        with tempfile.TemporaryDirectory(prefix="large-source-refusals-", dir=self.folder) as temporary:
+            root = Path(temporary)
+            source, output = root / "source", root / "preimages"
+            source.mkdir(mode=0o700)
+            output.mkdir(mode=0o700)
+            raw = b"complete actual source" * 100000
+            for name in ("first", "second"):
+                (source / name).write_bytes(raw)
+                (source / name).chmod(0o644)
+            rows = {name: self.reader.qualification_identity(source, name) for name in ("first", "second")}
+            before_fds = sorted(os.listdir("/proc/self/fd"))
+            link = root / "hardlink"
+            os.link(source / "second", link)
+            try:
+                self.refused(self.reader.independent_files, source, rows,
+                    lambda name: self.reader.copy_qualification(source, output, name, rows[name]))
+            finally:
+                link.unlink()
+            self.assertEqual(sorted(os.listdir("/proc/self/fd")), before_fds)
+            for path in output.iterdir():
+                path.unlink()
+            with self.changed(source / "second", raw[:-1] + b"X"):
+                self.refused(self.reader.independent_files, source, rows,
+                    lambda name: self.reader.copy_qualification(source, output, name, rows[name]))
+            self.assertEqual(sorted(os.listdir("/proc/self/fd")), before_fds)
+            for path in output.iterdir():
+                path.unlink()
+            saved = root / "saved-source"
+            (source / "second").rename(saved)
+            try:
+                (source / "second").symlink_to(saved)
+                self.refused(self.reader.independent_files, source, rows,
+                    lambda name: self.reader.copy_qualification(source, output, name, rows[name]))
+            finally:
+                (source / "second").unlink()
+                saved.rename(source / "second")
 
     def test_existing_nested_and_symlink_outputs_are_refused(self):
         self.refused(self.reader.project, self.source, self.output)

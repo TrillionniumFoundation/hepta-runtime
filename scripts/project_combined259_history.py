@@ -10,6 +10,7 @@ historical execution results to a different product generation.
 """
 from pathlib import Path
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -28,6 +29,8 @@ INODE = "tests/hia_native/historical_public58/inode_source_projection.py"
 PREIMAGES = "tests/hia_native/historical_public58/combined259_source_preimages"
 QUALIFICATION_MANIFEST = BASE + "/QUALIFICATION_PREIMAGES.json"
 QUALIFICATION_SUFFIX = ".combined259-qualification-preimages"
+LARGE_FILE = 1024 * 1024
+LARGE_WORKERS = 4
 FALSE_FLAGS = ("native_or_rust_executed", "historical_pass_relabelled",
                "whole_runtime_replaced", "production_activated", "old_path_removed")
 
@@ -75,6 +78,32 @@ def regular(root, name):
 def identity(root, name):
     raw, mode = regular(root, name)
     return {**pin(raw), "mode": mode}
+
+
+def independent_files(root, names, operation):
+    """Schedule only large, independent files concurrently; keep all reads.
+
+    The size observation only schedules work. Each operation still opens its
+    own no-follow descriptor and validates the complete original byte/identity
+    contract. Small source files remain serial, and results retain name order.
+    A failing operation is propagated after every submitted reader is joined.
+    """
+    names = sorted(names)
+    large = {name for name in names
+             if (root / canonical(name)).stat(follow_symlinks=False).st_size >= LARGE_FILE}
+    result = {name: operation(name) for name in names if name not in large}
+    ordered = sorted(large)
+    if len(ordered) < 2:
+        result.update((name, operation(name)) for name in ordered)
+    else:
+        with ThreadPoolExecutor(max_workers=LARGE_WORKERS) as workers:
+            result.update(zip(ordered, workers.map(operation, ordered)))
+    return {name: result[name] for name in names}
+
+
+def qualification_identity(root, name):
+    raw, mode = regular(root, name)
+    return {**pin(raw), "mode": mode, "git_blob": git_blob(raw)}
 
 
 def load(root, name, expected):
@@ -225,7 +254,7 @@ def rows(root, profile, retained):
 def snapshot(root, profile):
     inode = load(root, INODE, profile["readers"][INODE])
     names = set(inode.file_names(root)) | set(profile["external_inputs"])
-    return {name: identity(root, name) for name in sorted(names)}
+    return independent_files(root, names, lambda name: identity(root, name))
 
 
 def output_paths(source, output):
@@ -259,7 +288,7 @@ def qualification_snapshot(root):
     directory_identity(root)
     require(stat.S_IMODE(root.stat(follow_symlinks=False).st_mode) == 0o700,
             "qualification preimage root permissions changed")
-    pending, directories, files = [root], {}, {}
+    pending, directories, names = [root], {}, set()
     fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
     while pending:
         directory = pending.pop()
@@ -276,8 +305,8 @@ def qualification_snapshot(root):
                 else:
                     require(stat.S_ISREG(current.st_mode), "nonregular qualification preimage")
                     name = path.relative_to(root).as_posix()
-                    raw, mode = regular(root, name)
-                    files[name] = {**pin(raw), "mode": mode, "git_blob": git_blob(raw)}
+                    names.add(name)
+    files = independent_files(root, names, lambda name: qualification_identity(root, name))
     expected_directories = {root}
     for name in files:
         path = (root / name).parent
@@ -298,6 +327,18 @@ def write(root, name, raw, mode):
     with path.open("xb") as stream:
         stream.write(raw)
         os.fchmod(stream.fileno(), mode)
+
+
+def copy_qualification(source, output, name, expected):
+    raw, mode = regular(source, name)
+    require({**pin(raw), "mode": mode, "git_blob": git_blob(raw)} == expected,
+            "qualification preimage differs from fixed current Git tree")
+    write(output, name, raw, mode)
+
+
+def equal_qualification(source, output, name):
+    require(regular(output, name) == regular(source, name),
+            "qualification preimage physical bytes or mode changed")
 
 
 def project(source, output):
@@ -321,14 +362,13 @@ def project(source, output):
     output.mkdir(mode=0o700)
     archive_root.mkdir(mode=0o700)
     archive_identity = directory_identity(archive_root)
+    independent_files(source, archives,
+                      lambda name: copy_qualification(source, archive_root, name, archives[name]))
     for name, expected_before in sorted(before.items()):
+        if name in archives:
+            continue
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == expected_before, "source changed before projection")
-        if name in archives:
-            require(git_blob(raw) == archives[name]["git_blob"],
-                    "qualification preimage differs from fixed current Git tree")
-            write(archive_root, name, raw, mode)
-            continue
         if name in changes:
             write(output, PREIMAGES + "/" + name, raw, mode)
             row = changes[name]
@@ -406,10 +446,11 @@ def verify(source, output):
             require(actual.get(name) == row["after"], "restored historical source changed")
         inverse[name] = inverse.pop(saved)
     for name, row in archives.items():
-        require(name not in actual and not (output / name).exists()
-                and regular(archive_root, name) == regular(source, name),
+        require(name not in actual and not (output / name).exists(),
                 "qualification preimage returned to old view or changed")
         inverse[name] = {key: physical_archives[name][key] for key in ("bytes", "sha256", "mode")}
+    independent_files(source, archives,
+                      lambda name: equal_qualification(source, archive_root, name))
     require(inverse == before == receipt["input_files"] and actual == receipt["projected_files"],
             "complete source snapshot or inverse changed")
     support.verify_view(output, retained)
