@@ -391,6 +391,428 @@ fn header(intent: &Intent) -> Result<Vec<u8>> {
 	 "max_output_bytes":MAX_REPORT
 	}))?)
 }
+// These checks validate a compiled worker's report structure and authority scope;
+// they do not re-evaluate its graph or authenticate the supplied physical source.
+fn diagnostic_exact(value: &Value) -> Result<std::cmp::Ordering> {
+	let object = value
+		.as_object()
+		.context("diagnostic exact scalar missing")?;
+	let coefficient = value["coefficient_hex"]
+		.as_str()
+		.context("diagnostic exact coefficient missing")?;
+	let exponent = value["exponent"]
+		.as_i64()
+		.context("diagnostic exact exponent missing")?;
+	ensure!(
+		object.len() == 2 && i32::try_from(exponent).is_ok(),
+		"diagnostic exact scalar shape"
+	);
+	if coefficient == "0" {
+		ensure!(exponent == 0, "diagnostic exact zero is not canonical");
+		return Ok(std::cmp::Ordering::Equal);
+	}
+	let magnitude = coefficient.strip_prefix('-').unwrap_or(coefficient);
+	ensure!(
+		!magnitude.is_empty()
+			&& magnitude.len() <= 2048
+			&& !magnitude.starts_with('0')
+			&& magnitude
+				.bytes()
+				.all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+			&& magnitude
+				.as_bytes()
+				.last()
+				.is_some_and(|c| b"13579bdf".contains(c)),
+		"diagnostic exact coefficient is not canonical"
+	);
+	Ok(if coefficient.starts_with('-') {
+		std::cmp::Ordering::Less
+	} else {
+		std::cmp::Ordering::Greater
+	})
+}
+
+fn diagnostic_budget(value: &Value) -> Result<bool> {
+	ensure!(
+		value["head_mode"] == "anchor_q147_half_norm"
+			&& value["structure_mode"] == "anchor_charge_column_norm"
+			&& value["head_budget_compared_without_sqrt"] == true
+			&& value["structural_cost_is_separately_accounted"] == true,
+		"diagnostic budget scope differs from the original anchor"
+	);
+	for field in [
+		"head_anchor_squared_distance",
+		"structure_anchor_squared_distance",
+		"combined_anchor_squared_distance",
+		"head_budget_squared",
+		"structure_budget_squared",
+	] {
+		ensure!(
+			diagnostic_exact(&value[field])? != std::cmp::Ordering::Less,
+			"negative diagnostic budget scalar"
+		);
+	}
+	let head = value["head_budget_pass"]
+		.as_bool()
+		.context("diagnostic head budget marker missing")?;
+	let structure = value["structure_budget_pass"]
+		.as_bool()
+		.context("diagnostic structure budget marker missing")?;
+	Ok(head && structure)
+}
+
+fn diagnostic_word(word: &Value) -> Result<()> {
+	let text = word.as_str().context("diagnostic F64 word missing")?;
+	ensure!(
+		text.len() == 16
+			&& text
+				.bytes()
+				.all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+			&& core_json::f64_word(text)?.is_finite(),
+		"diagnostic F64 word is not finite canonical hex"
+	);
+	Ok(())
+}
+
+fn diagnostic_comparison(
+	value: &Value,
+	n: usize,
+	root: usize,
+) -> Result<(std::cmp::Ordering, usize)> {
+	let order = match value["root_relation_to_baseline"].as_str() {
+		Some("below") => std::cmp::Ordering::Less,
+		Some("equal") => std::cmp::Ordering::Equal,
+		Some("above") => std::cmp::Ordering::Greater,
+		_ => anyhow::bail!("diagnostic root relation missing"),
+	};
+	ensure!(
+		diagnostic_exact(&value["root_difference_from_baseline"])? == order,
+		"diagnostic root sign mismatch"
+	);
+	let below = value["below_baseline_state_indices"]
+		.as_array()
+		.context("diagnostic below-floor indices missing")?;
+	let mut previous = None;
+	let mut root_below = false;
+	for item in below {
+		let i = item
+			.as_u64()
+			.context("diagnostic state index is not unsigned")?;
+		ensure!(
+			i < n as u64 && previous.is_none_or(|p| p < i),
+			"diagnostic state indices not unique and ordered"
+		);
+		root_below |= i == root as u64;
+		previous = Some(i);
+	}
+	let above = value["above_baseline_states"]
+		.as_u64()
+		.context("diagnostic above-floor count missing")?;
+	let equal = value["equal_baseline_states"]
+		.as_u64()
+		.context("diagnostic equal-floor count missing")?;
+	ensure!(
+		above <= n as u64
+			&& equal <= n as u64
+			&& below.len() <= n
+			&& above + equal + below.len() as u64 == n as u64
+			&& root_below == (order == std::cmp::Ordering::Less)
+			&& (order != std::cmp::Ordering::Equal || equal > 0)
+			&& (order != std::cmp::Ordering::Greater || above > 0),
+		"diagnostic comparison counts inconsistent"
+	);
+	let witness = &value["first_below_baseline_exact_witness"];
+	if below.is_empty() {
+		ensure!(
+			witness.is_null(),
+			"unexpected diagnostic below-floor witness"
+		);
+	} else {
+		ensure!(
+			witness["state_index"] == below[0],
+			"diagnostic first witness index mismatch"
+		);
+		digest(
+			witness["state_id"]
+				.as_str()
+				.context("diagnostic witness state identity missing")?,
+		)?;
+		diagnostic_exact(&witness["value"])?;
+		diagnostic_exact(&witness["baseline_floor"])?;
+		ensure!(
+			diagnostic_exact(&witness["difference"])? == std::cmp::Ordering::Less,
+			"diagnostic witness is not below floor"
+		);
+	}
+	Ok((order, below.len()))
+}
+
+fn checked_diagnostic(r: &Value, limits: &Value) -> Result<(String, Value, Option<Vec<u8>>)> {
+	ensure!(
+		r["status"] == "CERTIFICATE_COMPUTED"
+			&& r["same_complete_trunk_verified"] == true
+			&& r["feature_binding_domain"] == "hepta.weight.native-fixed-b-q-family.x85.v1"
+			&& r["does_not_exclude_belief_or_representation_edits"] == true
+			&& r["source_parameter_writes"] == 0
+			&& r.get("accepted").is_none()
+			&& r.get("final_checkpoint_hex").is_none(),
+		"diagnostic report exceeds its certificate-only contract"
+	);
+	for flag in [
+		"shared_q147_realizability_proved",
+		"feature_origin_authenticated_here",
+		"graph_generation_or_law_proved_here",
+		"independent_new_world_evidence",
+		"source_modified",
+		"automatic_rollback_executed",
+		"durable_receipt",
+		"live_pointer_changed",
+		"production_eligible",
+	] {
+		ensure!(
+			r[flag] == false,
+			"diagnostic claims unsupported authority: {flag}"
+		);
+	}
+	ensure!(r["q_family_scope"] == "all finite Q-only policies with fixed stored non-Q scores, legal masks and dynamics; the relaxation drops all shared-head, parameter and norm restrictions", "diagnostic Q-family scope changed");
+	let profile = &r["numeric_profile"];
+	let mxcsr = profile["mxcsr_control"]
+		.as_u64()
+		.context("diagnostic numeric profile missing")?;
+	ensure!(
+		mxcsr <= u32::MAX as u64 && mxcsr & 0xe040 == 0,
+		"diagnostic numerical control profile differs"
+	);
+	for field in [
+		"separated_word",
+		"fused_word",
+		"underflow_word",
+		"tiny_add_word",
+	] {
+		diagnostic_word(&profile[field])?;
+	}
+	for field in [
+		"baseline_checkpoint_sha256",
+		"current_checkpoint_sha256",
+		"original_anchor_checkpoint_sha256",
+		"fixed_noneditable_model_semantics_sha256",
+		"graph_sha256",
+		"state_order_sha256",
+		"feature_sha256",
+		"feature_binding_sha256",
+		"native_hidden_f64_le_sha256",
+		"baseline_logit_score_trace_sha256",
+		"current_logit_score_trace_sha256",
+		"baseline_value_trace_sha256",
+		"current_value_trace_sha256",
+		"upper_value_trace_sha256",
+	] {
+		digest(
+			r[field]
+				.as_str()
+				.with_context(|| format!("diagnostic binding missing: {field}"))?,
+		)?;
+	}
+	ensure!(
+		diagnostic_budget(&r["baseline_budget"])? && diagnostic_budget(&r["current_budget"])?,
+		"diagnostic admitted model exceeds original budgets"
+	);
+	let n = r["states"]
+		.as_u64()
+		.context("diagnostic state count missing")?;
+	ensure!(
+		n > 0 && n <= hepta_weight_program_native::forward::MAX_STATES as u64,
+		"diagnostic state extent"
+	);
+	let root = r["initial_state_index"]
+		.as_u64()
+		.context("diagnostic root missing")?;
+	ensure!(root < n, "diagnostic root outside graph");
+	let n = usize::try_from(n)?;
+	let root = usize::try_from(root)?;
+	for field in [
+		"baseline_actions",
+		"current_actions",
+		"current_terminal_winners",
+		"allowed_action_masks",
+		"upper_values",
+		"upper_witness_policy",
+		"upper_optimal_tie_masks",
+		"current_belief_logit_words",
+		"current_terminal_score_words_order_0_4_5",
+	] {
+		ensure!(
+			r[field].as_array().is_some_and(|v| v.len() == n),
+			"diagnostic array extent: {field}"
+		);
+	}
+	let mut action_evaluations = 0u64;
+	for i in 0..n {
+		let action = |field: &str| -> Result<u64> {
+			let a = r[field][i]
+				.as_u64()
+				.context("diagnostic action is not unsigned")?;
+			ensure!(a <= 5, "diagnostic action outside domain");
+			Ok(a)
+		};
+		action("baseline_actions")?;
+		let current = action("current_actions")?;
+		let terminal = action("current_terminal_winners")?;
+		let witness = action("upper_witness_policy")?;
+		let mask = r["allowed_action_masks"][i]
+			.as_u64()
+			.context("diagnostic action mask missing")?;
+		let ties = r["upper_optimal_tie_masks"][i]
+			.as_u64()
+			.context("diagnostic tie mask missing")?;
+		ensure!(
+			[0, 4, 5].contains(&terminal)
+				&& mask <= 0x3f
+				&& mask & 0x31 == 1 << terminal
+				&& mask & (1 << current) != 0
+				&& ties > 0 && ties & !mask == 0
+				&& u64::from(ties.trailing_zeros()) == witness,
+			"diagnostic relaxation or first-index witness inconsistent"
+		);
+		action_evaluations += u64::from(mask.count_ones());
+		diagnostic_exact(&r["upper_values"][i])?;
+		let scores = r["current_terminal_score_words_order_0_4_5"][i]
+			.as_array()
+			.context("diagnostic terminal scores missing")?;
+		ensure!(scores.len() == 3, "diagnostic terminal-score extent");
+		for word in scores
+			.iter()
+			.chain(std::iter::once(&r["current_belief_logit_words"][i]))
+		{
+			diagnostic_word(word)?;
+		}
+	}
+	diagnostic_exact(&r["baseline_root_value"])?;
+	diagnostic_exact(&r["current_root_value"])?;
+	diagnostic_comparison(&r["current_vs_baseline"], n, root)?;
+	let (root_order, below_count) = diagnostic_comparison(&r["upper_vs_baseline"], n, root)?;
+	ensure!(
+		r["q_only_root_floor_impossible"] == (root_order == std::cmp::Ordering::Less)
+			&& r["q_only_strict_root_improvement_over_baseline_impossible"]
+				== (root_order != std::cmp::Ordering::Greater)
+			&& r["q_only_all_state_baseline_floor_impossible"] == (below_count != 0),
+		"diagnostic root and all-state conclusions inconsistent"
+	);
+	let plans = r["component_plans"]
+		.as_array()
+		.context("diagnostic component plans missing")?;
+	ensure!(
+		plans.is_empty() || plans.len() == 2,
+		"diagnostic component-plan extent"
+	);
+	let mut candidates = Vec::new();
+	for (i, plan) in plans.iter().enumerate() {
+		let (name, q, b) = if i == 0 {
+			(
+				"BASELINE_Q_CURRENT_B",
+				&r["baseline_checkpoint_sha256"],
+				&r["current_checkpoint_sha256"],
+			)
+		} else {
+			(
+				"CURRENT_Q_BASELINE_B",
+				&r["current_checkpoint_sha256"],
+				&r["baseline_checkpoint_sha256"],
+			)
+		};
+		ensure!(
+			plan["name"] == name
+				&& plan["operation"] == "copy_exact_q147_and_b49_words"
+				&& plan["q_source_sha256"] == *q
+				&& plan["b_source_sha256"] == *b
+				&& plan["complete_model_serialize_readmit_words_verified"] == true
+				&& plan["all_nonhead_words_and_semantics_preserved"] == true
+				&& plan["candidate_hidden_or_head_forwards"] == 0
+				&& plan["candidate_policy_evaluations"] == 0
+				&& plan["quality_verified"] == false
+				&& plan["accepted"] == false
+				&& plan["outcome"]
+					== "proposal_only_requires_actual_native_transaction_quality_gate",
+			"diagnostic component escaped proposal-only scope"
+		);
+		let center = plan["baseline_head_is_original_anchor"]
+			.as_bool()
+			.context("component anchor relation missing")?;
+		let pass = diagnostic_budget(&plan["original_anchor_budget"])?;
+		ensure!(
+			plan["original_anchor_budget_pass"] == pass
+				&& plan["orthogonal_zero_anchor_subset_theorem_applies"] == center
+				&& (!center || pass),
+			"diagnostic component budget claim inconsistent"
+		);
+		for field in [
+			"head_q_anchor_squared_distance",
+			"head_b_anchor_squared_distance",
+		] {
+			ensure!(
+				diagnostic_exact(&plan[field])? != std::cmp::Ordering::Less,
+				"negative component cost"
+			);
+		}
+		digest(
+			plan["candidate_head_f64_le_sha256"]
+				.as_str()
+				.context("component head identity missing")?,
+		)?;
+		let sha = plan["candidate_checkpoint_sha256"]
+			.as_str()
+			.context("component checkpoint identity missing")?;
+		digest(sha)?;
+		let encoded = plan["candidate_checkpoint_hex"]
+			.as_str()
+			.context("component checkpoint bytes missing")?;
+		ensure!(!encoded.is_empty(), "empty component checkpoint");
+		let bytes = core_json::unhex(encoded, MAX_REPORT / 2)?;
+		ensure!(
+			core_json::sha(&bytes) == sha,
+			"component complete checkpoint digest mismatch"
+		);
+		candidates.push(json!({"name":name,"candidate_checkpoint_sha256":sha,"original_anchor_budget_pass":pass,"quality_verified":false,"accepted":false}));
+	}
+	let work = &r["work"];
+	for (field, expected) in [
+		("hidden_forward_rows", n as u64),
+		("head_forward_rows", 2 * n as u64),
+		("exact_policy_evaluations", 2),
+		("exact_restricted_maximizations", 1),
+		("restricted_bellman_action_evaluations", action_evaluations),
+		("private_candidate_materializations", plans.len() as u64),
+		("gradient_steps", 0),
+		("optimizer_steps", 0),
+		("new_worlds", 0),
+	] {
+		ensure!(
+			work[field].as_u64() == Some(expected),
+			"diagnostic work count mismatch: {field}"
+		);
+	}
+	Ok((
+		"COMPLETED_CERTIFICATE".into(),
+		json!({
+			"worker_report_validated":true,"program_accepted":false,"certificate_kind":"fixed_b_whole_q_family",
+			"baseline_checkpoint_sha256":r["baseline_checkpoint_sha256"],"current_checkpoint_sha256":r["current_checkpoint_sha256"],
+			"original_anchor_checkpoint_sha256":r["original_anchor_checkpoint_sha256"],
+			"graph_sha256":r["graph_sha256"],"state_order_sha256":r["state_order_sha256"],
+			"feature_binding_sha256":r["feature_binding_sha256"],"states":n,"initial_state_index":root,
+			"baseline_root_value":r["baseline_root_value"],"current_root_value":r["current_root_value"],"upper_root_value":r["upper_values"][root],
+			"root_relation_to_baseline":r["upper_vs_baseline"]["root_relation_to_baseline"],"upper_below_baseline_states":below_count,
+			"q_only_root_floor_impossible":r["q_only_root_floor_impossible"],
+			"q_only_strict_root_improvement_over_baseline_impossible":r["q_only_strict_root_improvement_over_baseline_impossible"],
+			"q_only_all_state_baseline_floor_impossible":r["q_only_all_state_baseline_floor_impossible"],
+			"shared_q147_realizability_proved":false,"does_not_exclude_belief_or_representation_edits":true,
+			"feature_origin_authenticated_here":false,"graph_generation_or_law_proved_here":false,"independent_new_world_evidence":false,
+			"automatic_rollback_executed":false,"component_plans":candidates,"work":work,
+			"post_read_guard_applied":true,"reported_limits":limits
+		}),
+		None,
+	))
+}
+
 fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Option<Vec<u8>>)> {
 	let mut unsigned = reply.clone();
 	let reply_digest = unsigned
@@ -567,6 +989,9 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 			}),
 			None,
 		));
+	}
+	if schema == "hepta.weight.native-fixed-b-q-family-diagnostic.v1" {
+		return checked_diagnostic(r, limits);
 	}
 	if schema == "hepta.weight.native-inspection.v1" {
 		return Ok((
@@ -1105,3 +1530,7 @@ mod full_family_tests;
 #[cfg(test)]
 #[path = "weight_program_scalenet_tests.rs"]
 mod scalenet_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_program_diagnostic_tests.rs"]
+mod diagnostic_tests;

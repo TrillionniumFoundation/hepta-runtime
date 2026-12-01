@@ -112,6 +112,19 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::DiagnoseNeuronFixedBQFamily {
+			baseline,
+			current,
+			anchor,
+			evidence,
+			include_component_plans,
+		} => crate::full_network::diagnostic::diagnose(
+			baseline,
+			current,
+			anchor,
+			*evidence,
+			include_component_plans,
+		),
 		Request::InspectScaleNet3264 { checkpoint } => crate::scalenet::inspect(checkpoint),
 		Request::TransactScaleNet3264 {
 			parent,

@@ -30,6 +30,9 @@ use hepta_wisa_typed_qualification::{rounding, Parameter, Program, Runtime, Stor
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+#[path = "full_network_diagnostic.rs"]
+pub mod diagnostic;
+
 #[path = "full_network_gate.rs"]
 mod gate;
 #[path = "full_network_hidden.rs"]
