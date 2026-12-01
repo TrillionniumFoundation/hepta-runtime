@@ -289,11 +289,11 @@ class Owner:
             self.interrupted = signum
             self.events.append({"kind": "interrupted", "signal": signum, "at_ns": time.monotonic_ns()})
 
-    def launch(self, name, command, evidence):
+    def launch(self, name, command, evidence, *, cwd=None, env=None):
         require(not self.interrupted, "preparation interrupted before child launch")
         with (evidence / (name + ".stdout")).open("xb") as stdout, (evidence / (name + ".stderr")).open("xb") as stderr:
             child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-                                     start_new_session=True)
+                                     start_new_session=True, cwd=cwd, env=env)
         self.processes[child.pid] = child
         # This direct child cannot be reaped or have its PID reused before our
         # first tick. Hold its kernel identity even if /proc observation fails.
