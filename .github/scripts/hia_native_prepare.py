@@ -161,7 +161,9 @@ def historical_products(source):
                 "complete current production forward replay differs: " + name)
         restored[name] = previous
     return restored, {"relation": pin(raw), "source_pair": "frozen-current-544f9b8" if frozen else "retained-6a4b29a",
-                      "current_product_source_commit": relation["current_product_source_commit"],
+                      "current_product_source_commit": relation["current_product_source_commit"] if frozen
+                      else relation["historical_input_commit"],
+                      "relation_current_product_source_commit": relation["current_product_source_commit"],
                       "historical_input_commit": relation["historical_input_commit"],
                       "current_files": actual,
                       "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
@@ -204,7 +206,7 @@ def normalize_source(source, output, evidence):
             "production input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v2",
+        "schema": "hepta.runtime.native-preparation-source-map.v3",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -223,7 +225,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v2"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v3"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True

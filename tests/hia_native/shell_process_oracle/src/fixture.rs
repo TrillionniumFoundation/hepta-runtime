@@ -38,6 +38,34 @@ use crate::mcp::McpToolCall;
 
 const EVENT_SCHEMA: &str = "hepta.runtime.shell-process-fixture-event.v1";
 
+async fn with_poll_errno<F: std::future::Future>(future: F, value: Option<i32>) -> F::Output {
+	let Some(value) = value else {
+		return future.await;
+	};
+	let mut future = std::pin::pin!(future);
+	std::future::poll_fn(|context| {
+		// The explicit fixture input follows this future across Tokio workers.
+		// A fresh process alone does not promise zero thread-local libc errno.
+		struct RestoreErrno(*mut libc::c_int, libc::c_int);
+		impl Drop for RestoreErrno {
+			fn drop(&mut self) {
+				// SAFETY: the pointer belongs to this same synchronous thread poll.
+				unsafe { *self.0 = self.1 };
+			}
+		}
+		// SAFETY: libc returns this thread's errno cell. The guard restores it
+		// before returning to the executor, including during unwinding.
+		let _restore = unsafe {
+			let cell = libc::__errno_location();
+			let guard = RestoreErrno(cell, *cell);
+			*cell = value;
+			guard
+		};
+		std::future::Future::poll(future.as_mut(), context)
+	})
+	.await
+}
+
 enum Input {
 	Line(std::result::Result<String, String>),
 	Eof,
@@ -356,6 +384,15 @@ pub async fn run() -> Result<()> {
 	if first.get("op").and_then(Value::as_str) != Some("execute") {
 		bail!("first fixture request must be execute");
 	}
+	let fixture_poll_errno = match first.get("fixture_poll_errno") {
+		None => None,
+		Some(value) => Some(
+			value
+				.as_i64()
+				.filter(|value| (0..=4095).contains(value))
+				.ok_or_else(|| anyhow!("fixture_poll_errno must be an integer in 0..4095"))? as i32,
+		),
+	};
 	let command = match (first.get("command"), first.get("command_hex")) {
 		(Some(Value::String(text)), None) => text.clone(),
 		(None, Some(Value::String(encoded))) => String::from_utf8(unhex(encoded)?)?,
@@ -404,6 +441,7 @@ pub async fn run() -> Result<()> {
 	emitter.emit(json!({
 		"event":"started","command_hex":hex(command.as_bytes()),"cwd_hex":hex(&cwd),
 		"timeout_ms":timeout_ms,"capture_dir":capture_dir.to_string_lossy(),
+		"fixture_poll_errno":fixture_poll_errno,
 		"owner_entry":"unchanged execute_with_timeout",
 		"request_context":"complete original request_ctx; original ViewCache type only",
 		"stdin_reader":"detached std::thread; no Tokio blocking stdin"
@@ -437,10 +475,13 @@ pub async fn run() -> Result<()> {
 	let mut caller = tokio::spawn(async move {
 		let cache = Arc::new(crate::mcp::fs::delta::ViewCache::default());
 		crate::mcp::request_ctx::with_request_context(cache, async move {
-			let result = shell::fixture_execute(
-				&call,
-				Duration::from_millis(timeout_ms),
-				Some(on_background),
+			let result = with_poll_errno(
+				shell::fixture_execute(
+					&call,
+					Duration::from_millis(timeout_ms),
+					Some(on_background),
+				),
+				fixture_poll_errno,
 			)
 			.await;
 			(result, crate::mcp::request_ctx::drain_hints())

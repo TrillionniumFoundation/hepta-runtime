@@ -384,6 +384,8 @@ def run_original(prepared: dict, executable: Path) -> dict:
     if ready.exists():
         ready.unlink()
     request = {"op": "execute", "command": bytes.fromhex(prepared["command_hex"]).decode("utf-8"), "cwd_hex": prepared["cwd_hex"], "timeout_ms": prepared["timeout_ms"], "capture_dir": str(retained)}
+    if "fixture_poll_errno" in case:
+        request["fixture_poll_errno"] = case["fixture_poll_errno"]
     argv = [str(executable), "--fixture"]
     process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=prepared["directory"], env=prepared["environment"], start_new_session=True)
     assert process.stdin is not None and process.stdout is not None and process.stderr is not None

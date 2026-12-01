@@ -60,7 +60,7 @@ def specs() -> list[dict]:
         {"name": "overlong_segment_inserts_current_directory_attempt", "body": "printf selected", "env": {"PATH": "x" * 5000 + ":/bin"}, "setup": "cwd_marker_sh", "stdout_hex": b"cwd-search:selected".hex(), "stderr_hex": ""},
         {"name": "overlong_final_preserves_access_denied", "body": "printf unreachable", "env": {"PATH": "denied:" + "x" * 5000}, "setup": "denied_sh", "spawn_errno": 13},
         {"name": "overlong_final_preserves_not_found", "body": "printf unreachable", "env": {"PATH": "missing:" + "x" * 5000}, "spawn_errno": 2},
-        {"name": "all_overlong_path_fresh_errno_zero", "body": ":", "env": {"PATH": "x" * 5000}, "gate": False, "spawn_errno": 0, "compatibility_scope": "Observed fresh original fixture process on GNU libc 2.43; arbitrary pre-existing libc errno is not represented by this owner."},
+        {"name": "all_overlong_path_fresh_errno_zero", "body": ":", "env": {"PATH": "x" * 5000}, "gate": False, "spawn_errno": 0, "fixture_poll_errno": 0, "compatibility_scope": "Explicit zero libc errno at each original owner future poll; arbitrary pre-existing libc errno is outside this case's declared input."},
         {"name": "symlink_loop_is_fatal", "body": "printf unreachable", "env": {"PATH": "loop:/bin"}, "setup": "loop_sh", "spawn_errno": 40},
         {"name": "enoexec_script_fallback", "body": "printf requested-command", "env": {"PATH": "text:/bin"}, "setup": "text_sh", "stdout_hex": b"fallback:-c".hex(), "stderr_hex": "", "exit_code": 9},
         {"name": "missing_cwd", "body": "printf unreachable", "cwd": "missing", "spawn_errno": 2},

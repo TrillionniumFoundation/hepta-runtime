@@ -153,6 +153,8 @@ class HistoricalInputControls(unittest.TestCase):
     def test_complete_product_pair_unknown_and_mixed_inputs_are_refused(self):
         restored, relation = prepare.historical_products(self.source)
         self.assertEqual(relation["source_pair"], "retained-6a4b29a")
+        self.assertEqual(relation["current_product_source_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
+        self.assertEqual(relation["relation_current_product_source_commit"], "544f9b8fbea31129151d8503cb3d91e8b0d7ee75")
         self.assertFalse(relation["current_product_qualified"])
         self.assertFalse(relation["production_activated"])
         self.assertEqual(set(restored), {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
@@ -172,6 +174,8 @@ class HistoricalInputControls(unittest.TestCase):
             target.write_bytes(raw)
         restored, relation = prepare.historical_products(self.source)
         self.assertEqual(relation["source_pair"], "frozen-current-544f9b8")
+        self.assertEqual(relation["current_product_source_commit"], "544f9b8fbea31129151d8503cb3d91e8b0d7ee75")
+        self.assertEqual(relation["relation_current_product_source_commit"], relation["current_product_source_commit"])
         output, evidence = self.base / "historical-input", self.base / "mapping"
         prepare.normalize_source(self.source, output, evidence)
         prepare.verify_source_map(self.source, output, evidence)

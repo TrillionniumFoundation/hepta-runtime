@@ -270,6 +270,11 @@ def run(args) -> dict:
                 raise ValueError("fresh original Rust build was not independently admitted")
             report["fresh_original_rust_build_qualified"] = True
 
+            check("shell-process-original-errno-controls", python_script("tests/hia_native/shell_process_errno_controls.py") + [
+                "--oracle-executable", str(original_executable),
+                "--expected-oracle-sha256", built_original["executable"]["sha256"],
+                "--output", str(output / "shell-process/original-errno-controls")], timeout=30)
+
             report["phase"] = "real_original_process_comparison"
             compared_output = output / "shell-process/original-os"
             check("shell-process-original-os", python_script("scripts/hia_native_shell_process_qualification.py") + [
