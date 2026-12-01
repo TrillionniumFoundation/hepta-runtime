@@ -20,6 +20,28 @@ def replace(path, raw):
     os.replace(temporary, path)
 
 
+def fixture_packer_profiles():
+    original_source = '4367179d1c4776853d5c9542db6582b24be2c59c76ac8d1c347d6373cb297d5a'
+    original_image = '5cefb7cefc27ae1d1bddbdeefca2721f00ff6235fa85132744e2fe3e1048889e'
+    current_source = '60c081c08f4f1be4a2585f49ce3f6dffa1a50707df9e0b8383a0396b61589f63'
+    current_image = '0d5e04c20dcf341a26ddebde92a361038fcdd3eb6436f8b22f546d25b7786925'
+    q.exact(q.fixture_elf_identity(original_source, original_image),
+        'f391cc53a8cf45b7cae2569b5121a9e7b8cbeced5dea619fd76a2177f229fe98',
+        'original fixture identity changed')
+    q.exact(q.fixture_elf_identity(current_source, current_image),
+        'b1eb032b025ffafed802db48ca8f9a1437ab19ed93f0816a7ef26c4d2cd70700',
+        'ready-worker retirement fixture identity changed')
+    for source, image in ((original_source, current_image), (current_source, original_image),
+                          ('0' * 64, current_image)):
+        try:
+            q.fixture_elf_identity(source, image)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('unqualified source/image pair was admitted')
+    return {'accepted': 2, 'refusals': 3}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path, default=ROOT)
@@ -32,6 +54,7 @@ def main():
     parser.add_argument('--recorded-output', type=Path)
     args = parser.parse_args()
     started = time.monotonic()
+    profiles = fixture_packer_profiles()
     root, ref = args.runtime.resolve(strict=True), args.reference.resolve(strict=True)
     bundle, corpus, stdout = (p.resolve(strict=True) for p in (args.bundle, args.corpus, args.stdout))
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False, mode=0o700)
@@ -116,6 +139,7 @@ def main():
             baseline, 'evidence controls changed immutable original bytes')
     report = {'schema': 'hepta.runtime.session-evidence-controls.v1', 'status': 'PASS',
         'accepted': 2, 'refusals': len(refusals), 'controls': refusals,
+        'fixture_packer_profiles': profiles,
         'source_pins': q.source_pins(root, ref), 'baseline_sha256': q.sha(q.json_bytes(baseline)),
         'native_calls_added': 0, 'rust_calls_added': 0, 'elapsed_seconds': time.monotonic() - started,
         'production_activated': False, 'whole_runtime_replaced': False}

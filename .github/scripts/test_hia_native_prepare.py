@@ -1,0 +1,381 @@
+"""Real current scheduling, process-ownership and historical-input controls."""
+from pathlib import Path
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+LAUNCHER = ROOT / ".github/scripts/hia_native_prepare.py"
+spec = importlib.util.spec_from_file_location("hia_current_prepare", LAUNCHER)
+prepare = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(prepare)
+
+FIXTURE = r'''
+from pathlib import Path
+import hashlib,json,os,signal,subprocess,sys,time
+root=Path(sys.argv[1]); action=sys.argv[2]; mode=sys.argv[3]
+def wait(name):
+    limit=time.monotonic()+8
+    while not (root/name).exists():
+        if time.monotonic()>limit: raise RuntimeError('fixture event missing: '+name)
+        time.sleep(.005)
+def ready(complete):
+    owner={'schema':'hepta.hia.selfhost-process-owner.v1','status':'OWNED_PROCESS_COMPLETED',
+        'returncode':0,'qualification_seconds':180,'cleanup_seconds':3,
+        'subreaper_enabled':True,'exit_observed_before_deadline':True,
+        'timed_out':False,'event_overflow':False,'interrupted_signals':[],
+        'cleanup':{'attempted':True,'complete':complete,'leader_reaped':complete,
+                   'observed_echild':complete,'deadline_exceeded':False,
+                   'remaining_direct_children':[] if complete else [999999], 'errors':[]}}
+    owner_raw=json.dumps(owner,sort_keys=True).encode()
+    folder=root/'native/compiler-cold.cold'; folder.mkdir(parents=True,exist_ok=True)
+    (folder/'process-owner.json').write_bytes(owner_raw)
+    report={'status':'COLD_SELFHOST_REPLAY_PASS','returncode':0,
+        'qualification_wall_limit_seconds':180,'cleanup_wall_limit_seconds':3,
+        'process_owner':dict(owner,receipt_sha256=hashlib.sha256(owner_raw).hexdigest(),supervisor_returncode=0)}
+    (root/'native/compiler-cold.json').write_text(json.dumps(report))
+if action=='producer':
+    if mode=='prepare-failure': sys.exit(23)
+    if mode in ('missing-cold','transport-missing-cold'): sys.exit(0)
+    if mode=='observation-failure':
+        signal.signal(signal.SIGTERM,signal.SIG_IGN)
+        (root/'producer.pid').write_text(str(os.getpid()))
+        while True: time.sleep(.02)
+    if mode=='cancel':
+        signal.signal(signal.SIGTERM,signal.SIG_IGN)
+        child=subprocess.Popen([sys.executable,'-I','-B',__file__,str(root),'descendant',mode],start_new_session=True)
+        (root/'producer.pid').write_text(str(os.getpid()))
+        while True: time.sleep(.02)
+    ready(False); (root/'cold-pending').touch(); wait('release-cold')
+    ready(True); (root/'cold-reaped').touch()
+    wait('guard-1'); (root/'native-done').touch()
+elif action=='descendant':
+    signal.signal(signal.SIGTERM,signal.SIG_IGN)
+    (root/'descendant.pid').write_text(str(os.getpid()))
+    while True: time.sleep(.02)
+elif action=='transport':
+    assert all((root/('guard-'+str(i))).exists() for i in range(1,7))
+    (root/'transport-ran').touch()
+    if mode=='transport-failure': sys.exit(17)
+else:
+    number=int(action)
+    if number==1 and mode in ('success','guard-failure'):
+        assert (root/'cold-reaped').exists(), 'guard ran before cold cleanup'
+        assert not (root/'native-done').exists(), 'guard did not overlap native work'
+    (root/('guard-'+str(number))).touch()
+    if mode=='guard-failure' and number==3: sys.exit(9)
+'''
+
+HARNESS = '''
+from pathlib import Path
+import importlib.util,sys,time
+spec=importlib.util.spec_from_file_location('current_prepare',sys.argv[1])
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+root=Path(sys.argv[2]); mode=sys.argv[3]
+if mode=='observation-failure':
+    def broken_observer():
+        deadline=time.monotonic()+3
+        while not (root/'producer.pid').exists():
+            if time.monotonic()>deadline: raise RuntimeError('fixture child not ready')
+            time.sleep(.005)
+        raise PermissionError('controlled proc observation failure')
+    module.proc_table=broken_observer
+base=[sys.executable,'-I','-B',str(root/'fixture.py'),str(root)]
+guards=[('control-'+str(i),base+[str(i),mode]) for i in range(1,7)]
+raise SystemExit(module.supervise(base+['producer',mode],guards,
+    lambda:module.cold_owner_ready(root/'native'),root/'evidence',{'fixture_only':True},
+    source_transport=base+['transport',mode] if mode.startswith('transport-') else None))
+'''
+
+
+class HistoricalInputControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-current-prepare-source-")
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.source = self.base / "source"
+        mapping = json.loads((ROOT / prepare.MAP).read_bytes())
+        product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
+        for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+                     *product["files"]]:
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        (self.source / "native").mkdir()
+        (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
+
+    def test_complete_inverse_keeps_original_budgets_and_all_six_controls(self):
+        original = prepare.historical_workflows(ROOT)
+        native = original[".github/workflows/hia-runtime-native.yml"]
+        self.assertEqual(prepare.pin(native), {
+            "bytes": 33371, "git_blob": "8f3fe74f12b87effdbaab768166c46093adf5477",
+            "sha256": "eb1e77d1512dbc119f093ca09d66d94f71f4aa20072eeee563c888fdac90beda"})
+        block = native.decode().split("      - name: Verify source coverage and evidence snapshot controls\n", 1)[1]
+        block = block.split("      - name:", 1)[0]
+        self.assertEqual(tuple(re.findall(r"/tests/hia_native/(test_[a-z_]+\.py)", block)), prepare.CONTROL_NAMES)
+        for name, old in original.items():
+            current = (ROOT / name).read_bytes()
+            self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
+                             re.findall(rb"timeout-minutes: [0-9]+", old), name)
+        self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
+                      (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
+
+    def test_mapping_retains_all_bytes_and_modes_without_execution_claim(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "historical-input", self.base / "mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertTrue(receipt["historical_admission_only"])
+        self.assertFalse(receipt["current_workflow_qualified"])
+        self.assertFalse(receipt["historical_pass_relabelled"])
+        self.assertEqual((output / "native/fixture.hepta").read_bytes(),
+                         (self.source / "native/fixture.hepta").read_bytes())
+        self.assertNotEqual((output / ".github/workflows/hia-runtime-native.yml").read_bytes(),
+                            (self.source / ".github/workflows/hia-runtime-native.yml").read_bytes())
+
+    def test_unknown_workflow_edit_is_refused(self):
+        path = self.source / ".github/workflows/hia-runtime-native.yml"
+        path.write_bytes(path.read_bytes().replace(b"timeout-minutes: 15", b"timeout-minutes: 16", 1))
+        with self.assertRaisesRegex(ValueError, "workflow.*differs"):
+            prepare.historical_workflows(self.source)
+
+    def test_complete_product_pair_unknown_and_mixed_inputs_are_refused(self):
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(relation["source_pair"], "retained-6a4b29a")
+        self.assertFalse(relation["current_product_qualified"])
+        self.assertFalse(relation["production_activated"])
+        self.assertEqual(set(restored), {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
+        target = self.source / "src/mcp/runtime/jobs.rs"
+        target.write_bytes(target.read_bytes() + b"\n// unreviewed current source\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_frozen_product_pair_restores_the_complete_original_bytes(self):
+        product = json.loads((self.source / prepare.PRODUCT_MAP).read_bytes())
+        for name, row in product["files"].items():
+            target = self.source / name
+            raw = target.read_bytes()
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777}, row["current"])
+            target.write_bytes(raw)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(relation["source_pair"], "frozen-current-544f9b8")
+        output, evidence = self.base / "historical-input", self.base / "mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        prepare.verify_source_map(self.source, output, evidence)
+        for name, previous in restored.items():
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertNotEqual((self.source / name).read_bytes(), previous)
+        (self.source / "src/mcp/runtime/jobs.rs").write_bytes(restored["src/mcp/runtime/jobs.rs"])
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_product_and_self_described_current_pin_cannot_change_together(self):
+        map_path = self.source / prepare.PRODUCT_MAP
+        product = json.loads(map_path.read_bytes())
+        for name, row in product["files"].items():
+            target = self.source / name
+            raw = target.read_bytes()
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            target.write_bytes(raw)
+        target = self.source / "src/mcp/runtime/jobs.rs"
+        original = target.read_bytes()
+        changed = original + b"\n// unknown product code is not the frozen Git source\n"
+        target.write_bytes(changed)
+        row = product["files"]["src/mcp/runtime/jobs.rs"]
+        row["current"] = {**prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        row["edits"].append({"historical": original.decode(), "current": changed.decode(), "count": 1})
+        map_path.write_text(json.dumps(product))
+        self.assertEqual(product["current_product_source_commit"], "544f9b8fbea31129151d8503cb3d91e8b0d7ee75")
+        with self.assertRaisesRegex(ValueError, "complete frozen production input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_current_source_mode_and_historical_extra_file_are_refused(self):
+        output, evidence = self.base / "historical-input", self.base / "mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = self.source / "native/fixture.hepta"
+        mode = path.stat().st_mode & 0o777
+        path.chmod(0o600 if mode != 0o600 else 0o644)
+        with self.assertRaisesRegex(ValueError, "inventory changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.chmod(mode)
+        (output / "native/unbound.hepta").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "inventory changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+    def test_source_alias_and_relabelled_mapping_are_refused(self):
+        alias = self.base / "alias"
+        alias.symlink_to(self.source, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "ordinary current source"):
+            prepare.normalize_source(alias, self.base / "out", self.base / "evidence")
+        output, evidence = self.base / "historical-input", self.base / "mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["current_workflow_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "scope or identity"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class CurrentProcessControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-current-prepare-process-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / "fixture.py").write_text(FIXTURE)
+        (self.root / "harness.py").write_text(HARNESS)
+        self.child = None
+        self.pidfds = []
+        self.addCleanup(self.cleanup)
+
+    def cleanup(self):
+        if self.child is not None and self.child.poll() is None:
+            self.child.send_signal(signal.SIGTERM)
+            try:
+                self.child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.child.kill()
+                self.child.wait(timeout=3)
+        for descriptor in self.pidfds:
+            try:
+                signal.pidfd_send_signal(descriptor, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            os.close(descriptor)
+
+    def start(self, mode):
+        self.child = subprocess.Popen([sys.executable, "-I", "-B", str(self.root / "harness.py"),
+                                       str(LAUNCHER), str(self.root), mode], stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, start_new_session=True)
+
+    def wait_file(self, name):
+        deadline = time.monotonic() + 8
+        while not (self.root / name).exists():
+            if self.child.poll() is not None or time.monotonic() >= deadline:
+                stdout, stderr = self.child.communicate(timeout=3)
+                self.fail("missing fixture " + name + ": " + repr((stdout, stderr)))
+            time.sleep(0.01)
+
+    def finish(self, expected):
+        stdout, stderr = self.child.communicate(timeout=10)
+        self.assertEqual(self.child.returncode, expected, repr((stdout, stderr)))
+        result = json.loads((self.root / "evidence/preparation-result.json").read_bytes())
+        self.assertTrue(result["cleanup"]["complete"], result)
+        self.assertTrue(result["cleanup"]["observed_echild"])
+        self.assertEqual(result["cleanup"]["remaining_children"], [])
+        self.assertLess(result["cleanup"]["elapsed_seconds"], 3)
+        return result
+
+    def release_cold(self):
+        self.wait_file("cold-pending")
+        self.assertIsNone(prepare.cold_owner_ready(self.root / "native"))
+        time.sleep(0.08)
+        self.assertFalse((self.root / "guard-1").exists(), "source controls overlapped unreaped cold owner")
+        (self.root / "release-cold").touch()
+
+    def test_unreaped_cold_is_exclusive_then_all_six_controls_overlap_images(self):
+        self.start("success")
+        self.release_cold()
+        result = self.finish(0)
+        self.assertEqual(result["status"], "CURRENT_PREPARATION_PASS")
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertEqual([row["returncode"] for row in result["guards"]], [0] * 6)
+        self.assertTrue((self.root / "native-done").exists())
+        self.assertGreaterEqual(result["guards"][0]["started_at_ns"], result["cold_barrier"]["observed_at_ns"])
+
+    def test_prepare_failure_retains_every_control_and_never_passes(self):
+        self.start("prepare-failure")
+        result = self.finish(1)
+        self.assertEqual(result["prepare_returncode"], 23)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertTrue(result["failed_producer_cleanup"]["complete"])
+
+    def test_successful_process_without_original_cold_receipt_is_refused(self):
+        self.start("missing-cold")
+        result = self.finish(1)
+        self.assertEqual(result["prepare_returncode"], 0)
+        self.assertIsNone(result["cold_barrier"])
+        self.assertEqual(len(result["guards"]), 6)
+
+    def test_failed_control_preserves_other_controls_and_rejects_success(self):
+        self.start("guard-failure")
+        self.release_cold()
+        result = self.finish(1)
+        self.assertEqual(result["prepare_returncode"], 0)
+        self.assertEqual([row["returncode"] for row in result["guards"]], [0, 0, 9, 0, 0, 0])
+        self.assertEqual(result["status"], "FAIL")
+
+    def test_source_transport_runs_after_all_original_controls(self):
+        self.start("transport-success")
+        self.release_cold()
+        result = self.finish(0)
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertEqual(result["source_transport"]["returncode"], 0)
+        self.assertGreaterEqual(result["source_transport"]["started_at_ns"], result["guards"][-1]["finished_at_ns"])
+        self.assertTrue((self.root / "transport-ran").exists())
+
+    def test_source_transport_failure_cannot_publish_a_success(self):
+        self.start("transport-failure")
+        self.release_cold()
+        result = self.finish(1)
+        self.assertEqual(result["source_transport"]["returncode"], 17)
+        self.assertEqual(result["status"], "FAIL")
+
+    def test_missing_cold_never_launches_transport_or_waits_for_it(self):
+        self.start("transport-missing-cold")
+        result = self.finish(1)
+        self.assertIsNone(result["cold_barrier"])
+        self.assertIsNone(result["source_transport"])
+        self.assertEqual(len(result["guards"]), 6)
+        self.assertFalse((self.root / "transport-ran").exists())
+
+    def test_cancellation_reaps_term_ignoring_descendant_in_another_session(self):
+        self.start("cancel")
+        for name in ("producer.pid", "descendant.pid"):
+            self.wait_file(name)
+            self.pidfds.append(os.pidfd_open(int((self.root / name).read_text())))
+        self.child.send_signal(signal.SIGTERM)
+        result = self.finish(128 + signal.SIGTERM)
+        self.assertEqual(result["interrupted_signal"], signal.SIGTERM)
+        self.assertEqual(result["guards"], [])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertTrue(any(row.get("signal") == signal.SIGKILL for row in result["events"]))
+        for descriptor in self.pidfds:
+            with self.assertRaises(ProcessLookupError):
+                signal.pidfd_send_signal(descriptor, 0)
+
+    def test_observation_failure_still_reaps_direct_child_and_retains_failed_receipt(self):
+        self.start("observation-failure")
+        self.wait_file("producer.pid")
+        descriptor = os.pidfd_open(int((self.root / "producer.pid").read_text()))
+        self.pidfds.append(descriptor)
+        stdout, stderr = self.child.communicate(timeout=10)
+        self.assertEqual(self.child.returncode, 1, repr((stdout, stderr)))
+        result = json.loads((self.root / "evidence/preparation-result.json").read_bytes())
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["error"]["type"], "PermissionError")
+        self.assertFalse(result["cleanup"]["complete"])
+        self.assertTrue(result["cleanup"]["observed_echild"])
+        self.assertTrue(any("controlled proc observation failure" in error for error in result["cleanup"]["errors"]))
+        self.assertTrue(any(row.get("signal") == signal.SIGKILL for row in result["events"]))
+        with self.assertRaises(ProcessLookupError):
+            signal.pidfd_send_signal(descriptor, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

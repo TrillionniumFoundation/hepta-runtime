@@ -54,6 +54,10 @@ on:
       - 'scripts/compare_hia_runtime_rust.py'
       - 'tests/hia_native/**'
       - '.github/workflows/hia-runtime-native.yml'
+      - '.github/scripts/hia_native_prepare*'
+      - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
       - '.github/workflows/hia-migration-target.yml'
       - '.github/workflows/hia-runtime-bellman.yml'
@@ -158,6 +162,10 @@ on:
       - 'scripts/compare_hia_runtime_rust.py'
       - 'tests/hia_native/**'
       - '.github/workflows/hia-runtime-native.yml'
+      - '.github/scripts/hia_native_prepare*'
+      - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
       - '.github/workflows/hia-migration-target.yml'
       - '.github/workflows/hia-runtime-bellman.yml'
@@ -235,6 +243,7 @@ jobs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
       prepared_sha256: ${{ steps.prepare.outputs.prepared_sha256 }}
+      prepared_source_sha256: ${{ steps.prepare.outputs.prepared_source_sha256 }}
     steps:
       - name: Checkout exact runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -256,9 +265,14 @@ jobs:
             tests
             qualification
             asm
+      - name: Check current preparation source mapping and process ownership
+        run: |
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
+
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -281,21 +295,19 @@ jobs:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
 
-      - name: Verify source coverage and evidence snapshot controls
-        run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_migration_target.py
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_evidence_snapshot.py
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_native_pipeline.py
-          python3 -I -B runtime/tests/hia_native/test_public_routes_projection.py
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_batch_recipe_routing.py
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/test_shell_process_spawn_capture.py
-
-      - name: Replay full cold gate and seal all native build artifacts
+      # The original 180+3 cold owner runs alone. Only after its complete
+      # PASS receipt and ECHILD may the six unchanged source controls overlap
+      # native image construction. Both lanes must finish successfully.
+      - name: Replay full cold gate, all source controls and all native images
         id: prepare
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py prepare \
+          python3 -I -B runtime/.github/scripts/hia_native_prepare.py prepare \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --qualification-source "$HIA_QUALIFICATION_SOURCE" \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
+            --evidence "$RUNNER_TEMP/hia-runtime-native-preparation" \
+            --source-transport "$RUNNER_TEMP/hia-native-prepared-source" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
             --github-output "$GITHUB_OUTPUT"
 
@@ -308,6 +320,31 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
+
+      - name: Retain this invocation's complete prepared source
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Retain current scheduling and historical input mapping evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-preparation-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-runtime-native-preparation/
+            ${{ runner.temp }}/hia-historical-public58.preparation-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
 
   native:
     name: Complete native partition (${{ matrix.group }})
@@ -345,9 +382,21 @@ jobs:
             tests
             qualification
             asm
-      - name: Materialize explicit historical public58 qualification source
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.prepare.outputs.prepared_source_sha256 }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -396,6 +445,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
       - name: Stage failure diagnostics and archive untouched fixtures
         if: ${{ always() && steps.shard.outcome != 'success' }}
@@ -413,6 +463,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
   native_collect:
     name: Admit every native partition and seal original inputs
@@ -422,6 +473,8 @@ jobs:
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
+      prepared_sha256: ${{ needs.prepare.outputs.prepared_sha256 }}
+      prepared_source_sha256: ${{ needs.prepare.outputs.prepared_source_sha256 }}
     steps:
       - name: Install filesystem syscall trace observer
         run: |
@@ -448,9 +501,21 @@ jobs:
             tests
             qualification
             asm
-      - name: Materialize explicit historical public58 qualification source
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.prepare.outputs.prepared_source_sha256 }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -514,6 +579,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
       - name: Capture native collection failure diagnostics
         if: ${{ always() && steps.original_inputs.outcome != 'success' }}
@@ -531,6 +597,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
   original_bytes:
     name: Complete original bytes recipes
@@ -541,6 +608,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_state:
     name: Complete original state recipes
@@ -551,6 +620,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_services:
     name: Complete original services recipes
@@ -561,6 +632,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_json:
     name: Complete original json recipes
@@ -571,6 +644,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_config:
     name: Complete original config recipes
@@ -581,6 +656,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_system:
     name: Complete original system recipes
@@ -591,6 +668,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_batch:
     name: Complete original batch recipes
@@ -601,6 +680,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   original_storage:
     name: Complete original storage recipes
@@ -611,6 +692,8 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
 
   qualify:
     name: All native evidence and complete original Rust comparisons
@@ -640,9 +723,21 @@ jobs:
             tests
             qualification
             asm
-      - name: Materialize explicit historical public58 qualification source
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.prepared_source_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -737,6 +832,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
       - name: Stage failure diagnostics and archive untouched fixtures
         if: failure()
@@ -753,3 +849,4 @@ jobs:
           path: ${{ runner.temp }}/hia-native-failure-evidence/
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1

@@ -1,0 +1,646 @@
+"""Schedule unchanged native qualification work after the original cold owner.
+
+The workflow inverse below supplies historical admission inputs only. It does
+not qualify this launcher or the current workflows: their controls and actual
+CI execution are separate evidence. No frozen reader, deadline or assertion is
+replaced. Scheduling logs live outside the native build's sealed inventory.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+
+SELF = ".github/scripts/hia_native_prepare.py"
+MAP = ".github/scripts/hia_native_prepare_projection.json"
+PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
+PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
+                   "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
+PREFIX = "tests/hia_native/historical_public58/"
+DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
+               "vendor", "runtime_support", "qualification")
+ROOT_FILES = ("Cargo.toml", "Cargo.lock", "rustfmt.toml", "README.md", "AGENTS.md")
+CONTROL_NAMES = (
+    "test_migration_target.py", "test_evidence_snapshot.py", "test_native_pipeline.py",
+    "test_public_routes_projection.py", "test_batch_recipe_routing.py",
+    "test_shell_process_spawn_capture.py",
+)
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def regular(root, name):
+    relative = Path(name)
+    require(not relative.is_absolute() and ".." not in relative.parts, "ordinary relative source path required")
+    path = root / relative
+    require(path.resolve(strict=True) == path and not path.is_symlink()
+            and stat.S_ISREG(path.stat().st_mode), "ordinary source file required: " + str(name))
+    return path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+
+
+def file_names(root):
+    names = set()
+    for name in DIRECTORIES:
+        folder = root / name
+        if not folder.exists():
+            continue
+        require(folder.resolve(strict=True) == folder and folder.is_dir(), "ordinary source directory required")
+        for path in folder.rglob("*"):
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            require(not path.is_symlink(), "source mapping refuses symbolic links")
+            if not path.is_dir():
+                names.add(path.relative_to(root).as_posix())
+    names.update(name for name in ROOT_FILES if (root / name).exists())
+    return sorted(names)
+
+
+def snapshot(root):
+    result = {}
+    for name in file_names(root):
+        raw, mode = regular(root, name)
+        result[name] = {**pin(raw), "mode": mode}
+    return result
+
+
+def write_json(path, value, *, exclusive=True):
+    with path.open("x" if exclusive else "w") as stream:
+        json.dump(value, stream, sort_keys=True, indent=2)
+        stream.write("\n")
+
+
+def historical_workflows(source):
+    raw, _ = regular(source, MAP)
+    mapping = json.loads(raw)
+    require(mapping["schema"] == "hepta.runtime.native-preparation-historical-input-map.v1"
+            and mapping["historical_pass_relabelled"] is False
+            and mapping["current_workflow_qualified"] is False, "historical-input mapping scope changed")
+    restored = {}
+    for name, record in mapping["files"].items():
+        require(name.startswith(".github/workflows/") and name.endswith(".yml"),
+                "only declared current workflow inputs may be mapped")
+        current, _ = regular(source, name)
+        previous = current
+        for edit in reversed(record["edits"]):
+            old, new = edit["old"].encode(), edit["current"].encode()
+            require(new and previous.count(new) == edit["count"] and edit["count"] > 0,
+                    "current workflow edit differs: " + name)
+            previous = previous.replace(new, old)
+        require(pin(previous) == record["historical_input"], "complete historical workflow input differs: " + name)
+        replay = previous
+        for edit in record["edits"]:
+            old, new = edit["old"].encode(), edit["current"].encode()
+            require(old and replay.count(old) == edit["count"], "ambiguous workflow forward edit: " + name)
+            replay = replay.replace(old, new)
+        require(replay == current, "current workflow forward replay differs: " + name)
+        restored[name] = previous
+    require(".github/workflows/hia-runtime-native.yml" in restored, "native workflow mapping is missing")
+    return restored
+
+
+def historical_products(source):
+    """Map the two reviewed product preimages without qualifying their behavior.
+
+    A later product freeze needs a new explicit relation. Mixed, partial, or
+    unrecognized source pairs cannot fall back to the retained historical pair.
+    """
+    raw, _ = regular(source, PRODUCT_MAP)
+    require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "544f9b8fbea31129151d8503cb3d91e8b0d7ee75"
+            and relation["historical_input_commit"] == "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62"
+            and relation["historical_admission_only"] is True
+            and all(relation[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                        "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"},
+            "production input relation scope changed")
+    restored, actual = {}, {}
+    for name, row in relation["files"].items():
+        current, mode = regular(source, name)
+        actual[name] = {**pin(current), "mode": mode}
+    frozen = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(frozen or retained, "production source pair differs from both complete frozen input relations")
+    for name, row in relation["files"].items():
+        current, mode = regular(source, name)
+        require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
+        previous = current
+        if frozen:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and previous.count(after) == edit["count"] and edit["count"] > 0,
+                        "production complete inverse differs: " + name)
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": mode} == row["historical_input"],
+                "complete historical production input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and replay.count(before) == edit["count"] and edit["count"] > 0,
+                    "production complete forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
+                "complete current production forward replay differs: " + name)
+        restored[name] = previous
+    return restored, {"relation": pin(raw), "source_pair": "frozen-current-544f9b8" if frozen else "retained-6a4b29a",
+                      "current_product_source_commit": relation["current_product_source_commit"],
+                      "historical_input_commit": relation["historical_input_commit"],
+                      "current_files": actual,
+                      "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+                      "historical_admission_only": True, "current_product_qualified": False,
+                      "historical_pass_relabelled": False, "production_activated": False}
+
+
+def normalize_source(source, output, evidence):
+    """Copy all selected bytes; map the declared workflow and frozen product inputs."""
+    source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
+    require(source.resolve(strict=True) == source and source.is_dir(), "ordinary current source required")
+    require(output.parent.resolve(strict=True) == output.parent and not output.exists()
+            and not output.is_symlink() and not output.is_relative_to(source)
+            and not source.is_relative_to(output), "fresh independent historical-input root required")
+    require(evidence.parent.resolve(strict=True) == evidence.parent and not evidence.exists()
+            and not evidence.is_symlink() and not evidence.is_relative_to(source)
+            and not evidence.is_relative_to(output), "fresh independent source evidence required")
+    require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
+    workflows = historical_workflows(source)
+    products, product_relation = historical_products(source)
+    restore = {**workflows, **products}
+    before = snapshot(source)
+    expected = dict(before)
+    for name, raw in restore.items():
+        expected[name] = {**pin(raw), "mode": before[name]["mode"]}
+    output.mkdir(mode=0o700)
+    evidence.mkdir(mode=0o700)
+    for name, identity in before.items():
+        raw, mode = regular(source, name)
+        require({**pin(raw), "mode": mode} == identity, "current source changed before copy: " + name)
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(restore.get(name, raw))
+        target.chmod(mode)
+    require(snapshot(output) == expected, "complete historical-input source bytes or modes differ")
+    require(snapshot(source) == before, "current source changed during historical-input mapping")
+    require(historical_workflows(source) == workflows, "workflow inverse changed at terminal readback")
+    require(historical_products(source) == (products, product_relation),
+            "production input relation changed at terminal readback")
+    write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
+    receipt = {
+        "schema": "hepta.runtime.native-preparation-source-map.v2",
+        "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
+        "source": str(source), "historical_input": str(output),
+        "current_launcher": before[SELF], "current_mapping": before[MAP],
+        "current_workflows": {name: before[name] for name in workflows},
+        "historical_workflows": {name: expected[name] for name in workflows},
+        "product_input_relation": product_relation,
+        "source_inventory": pin((evidence / "source-files.json").read_bytes()),
+        "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
+        "historical_admission_only": True, "current_workflow_qualified": False,
+        "historical_pass_relabelled": False, "native_or_rust_executed": False,
+    }
+    write_json(evidence / "source-map.json", receipt)
+    return receipt
+
+
+def verify_source_map(source, historical_input, evidence):
+    receipt = json.loads((evidence / "source-map.json").read_bytes())
+    inventory_raw = (evidence / "source-files.json").read_bytes()
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v2"
+            and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
+            and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
+            and receipt["historical_admission_only"] is True
+            and all(receipt[key] is False for key in ("current_workflow_qualified", "historical_pass_relabelled",
+                                                     "native_or_rust_executed")), "source-map scope or identity differs")
+    require(receipt["source_inventory"] == pin(inventory_raw), "source-map inventory bytes changed")
+    inventory = json.loads(inventory_raw)
+    current = snapshot(source)
+    expected = dict(current)
+    workflows = historical_workflows(source)
+    products, product_relation = historical_products(source)
+    restore = {**workflows, **products}
+    for name, raw in restore.items():
+        expected[name] = {**pin(raw), "mode": current[name]["mode"]}
+    require(inventory == {"current_files": current, "historical_input_files": expected}
+            and snapshot(historical_input) == expected, "source-map complete inventory changed")
+    require(receipt["source_files"] == len(current) and receipt["current_launcher"] == current[SELF]
+            and receipt["current_mapping"] == current[MAP]
+            and receipt["current_workflows"] == {name: current[name] for name in workflows}
+            and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
+            and receipt["product_input_relation"] == product_relation,
+            "source-map current identity changed")
+    return receipt
+
+
+def proc_table():
+    result = {}
+    for path in Path("/proc").iterdir():
+        if not path.name.isdigit():
+            continue
+        try:
+            raw = (path / "stat").read_text()
+            tail = raw[raw.rfind(")") + 2:].split()
+            result[int(path.name)] = {"ppid": int(tail[1]), "start_ticks": int(tail[19])}
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return result
+
+
+class Owner:
+    """Linux subreaper with pidfd-scoped cancellation, including new sessions."""
+
+    def __init__(self):
+        require(sys.platform == "linux" and hasattr(os, "pidfd_open")
+                and hasattr(signal, "pidfd_send_signal"), "Linux pidfd process ownership is required")
+        libc = ctypes.CDLL(None, use_errno=True)
+        require(libc.prctl(36, 1, 0, 0, 0) == 0, "cannot enable child subreaper")
+        self.processes = {}
+        self.direct_pidfds = {}
+        self.live = {}
+        self.events = []
+        self.interrupted = None
+        self.observed_echild = False
+        self.next_observation = 0.0
+        self.handlers = {}
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            self.handlers[signum] = signal.signal(signum, self.on_signal)
+
+    def on_signal(self, signum, _frame):
+        if self.interrupted is None:
+            self.interrupted = signum
+            self.events.append({"kind": "interrupted", "signal": signum, "at_ns": time.monotonic_ns()})
+
+    def launch(self, name, command, evidence):
+        require(not self.interrupted, "preparation interrupted before child launch")
+        with (evidence / (name + ".stdout")).open("xb") as stdout, (evidence / (name + ".stderr")).open("xb") as stderr:
+            child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                                     start_new_session=True)
+        self.processes[child.pid] = child
+        # This direct child cannot be reaped or have its PID reused before our
+        # first tick. Hold its kernel identity even if /proc observation fails.
+        self.direct_pidfds[child.pid] = os.pidfd_open(child.pid)
+        self.observed_echild = False
+        self.events.append({"kind": "started", "name": name, "pid": child.pid, "command": list(command),
+                            "at_ns": time.monotonic_ns()})
+        return child
+
+    def observe(self):
+        table = proc_table()
+        owned = {os.getpid()}
+        while True:
+            more = {pid for pid, row in table.items() if row["ppid"] in owned} - owned
+            if not more:
+                break
+            owned.update(more)
+        owned.discard(os.getpid())
+        for key, descriptor in list(self.live.items()):
+            if key[0] not in table or table[key[0]]["start_ticks"] != key[1]:
+                os.close(descriptor)
+                del self.live[key]
+        for pid in owned:
+            key = (pid, table[pid]["start_ticks"])
+            if key in self.live:
+                continue
+            descriptor = None
+            try:
+                descriptor = os.pidfd_open(pid)
+                raw = (Path("/proc") / str(pid) / "stat").read_text()
+                start = int(raw[raw.rfind(")") + 2:].split()[19])
+                if start != key[1]:
+                    os.close(descriptor)
+                    continue
+                self.live[key] = descriptor
+            except (FileNotFoundError, ProcessLookupError):
+                if descriptor is not None:
+                    # A pidfd opened immediately before process exit still belongs
+                    # to that process; close it without targeting a reused PID.
+                    if descriptor not in self.live.values():
+                        os.close(descriptor)
+        return owned
+
+    def reap(self):
+        while True:
+            try:
+                pid, status = os.waitpid(-1, os.WNOHANG)
+            except ChildProcessError:
+                self.observed_echild = True
+                return
+            if pid == 0:
+                self.observed_echild = False
+                return
+            code = os.waitstatus_to_exitcode(status)
+            if pid in self.processes:
+                self.processes[pid].returncode = code
+            self.events.append({"kind": "reaped", "pid": pid, "returncode": code,
+                                "at_ns": time.monotonic_ns()})
+
+    def tick(self):
+        self.reap()
+        if time.monotonic() >= self.next_observation:
+            self.observe()
+            self.next_observation = time.monotonic() + 0.2
+
+    def cleanup(self):
+        started = time.monotonic()
+        errors = []
+        sent = set()
+        remaining = None
+        def failed(error):
+            message = type(error).__name__ + ": " + str(error)
+            if message not in errors:
+                errors.append(message)
+        while time.monotonic() - started < 3:
+            try:
+                self.reap()
+            except BaseException as error:
+                failed(error)
+            if self.observed_echild:
+                break
+            try:
+                remaining = sorted(self.observe())
+            except BaseException as error:
+                failed(error)
+                remaining = None
+            signum = signal.SIGTERM if time.monotonic() - started < 0.25 else signal.SIGKILL
+            known = {(pid, None): fd for pid, fd in self.direct_pidfds.items()}
+            known.update(self.live)
+            for key, descriptor in list(known.items()):
+                if (key, signum) in sent:
+                    continue
+                try:
+                    signal.pidfd_send_signal(descriptor, signum)
+                    sent.add((key, signum))
+                    self.events.append({"kind": "cleanup_signal", "pid": key[0], "start_ticks": key[1],
+                                        "signal": signum, "at_ns": time.monotonic_ns()})
+                except ProcessLookupError:
+                    pass
+                except OSError as error:
+                    failed(error)
+            time.sleep(0.02)
+        try:
+            self.reap()
+        except BaseException as error:
+            failed(error)
+        try:
+            remaining = sorted(self.observe())
+        except BaseException as error:
+            failed(error)
+            remaining = None
+        return {"complete": self.observed_echild and not errors, "observed_echild": self.observed_echild,
+                "elapsed_seconds": time.monotonic() - started, "cleanup_seconds": 3,
+                "remaining_children": remaining, "errors": errors}
+
+    def close(self):
+        try:
+            for descriptor in (*self.live.values(), *self.direct_pidfds.values()):
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+            self.live.clear()
+            self.direct_pidfds.clear()
+        finally:
+            for signum, handler in self.handlers.items():
+                signal.signal(signum, handler)
+
+
+def cold_owner_ready(output):
+    """A scheduling barrier only; the unchanged producer still validates cold."""
+    report_path = output / "compiler-cold.json"
+    owner_path = output / "compiler-cold.cold/process-owner.json"
+    try:
+        raw, _ = regular(output, report_path.name)
+        owner_raw, _ = regular(output, "compiler-cold.cold/process-owner.json")
+        report, owner = json.loads(raw), json.loads(owner_raw)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    embedded = report.get("process_owner", {})
+    cleanup = owner.get("cleanup", {})
+    if not (report.get("status") == "COLD_SELFHOST_REPLAY_PASS" and report.get("returncode") == 0
+            and report.get("qualification_wall_limit_seconds") == 180
+            and report.get("cleanup_wall_limit_seconds") == 3
+            and embedded.get("receipt_sha256") == hashlib.sha256(owner_raw).hexdigest()
+            and embedded.get("supervisor_returncode") == 0
+            and {k: v for k, v in embedded.items() if k not in ("receipt_sha256", "supervisor_returncode")} == owner
+            and owner.get("schema") == "hepta.hia.selfhost-process-owner.v1"
+            and owner.get("status") == "OWNED_PROCESS_COMPLETED" and owner.get("returncode") == 0
+            and owner.get("qualification_seconds") == 180 and owner.get("cleanup_seconds") == 3
+            and owner.get("subreaper_enabled") is True and owner.get("exit_observed_before_deadline") is True
+            and owner.get("timed_out") is False and owner.get("event_overflow") is False
+            and owner.get("interrupted_signals") == []
+            and all(cleanup.get(key) is True for key in ("attempted", "complete", "leader_reaped", "observed_echild"))
+            and cleanup.get("deadline_exceeded") is False and cleanup.get("remaining_direct_children") == []
+            and cleanup.get("errors") == []):
+        return None
+    return {"report": pin(raw), "owner": pin(owner_raw), "observed_at_ns": time.monotonic_ns()}
+
+
+def supervise(prepare_command, guards, barrier, evidence, metadata, *, source_transport=None):
+    """Run every guard serially after cold cleanup, overlapping image construction."""
+    evidence.mkdir(mode=0o700, parents=False, exist_ok=False)
+    owner = Owner()
+    result = {"schema": "hepta.runtime.native-preparation.v1", "status": "RUNNING", **metadata,
+              "prepare_command": list(prepare_command), "guards": [], "cold_barrier": None,
+              "source_transport": None,
+              "historical_pass_relabelled": False, "started_at_ns": time.monotonic_ns()}
+    current = None
+    prepare = None
+    transport = None
+    error = None
+    try:
+        prepare = owner.launch("prepare", prepare_command, evidence)
+        next_guard = 0
+        while True:
+            owner.tick()
+            if owner.interrupted:
+                raise InterruptedError("current preparation was cancelled")
+            if result["cold_barrier"] is None:
+                result["cold_barrier"] = barrier()
+            # If the producer has failed, the original controls still run in
+            # sequence for complete diagnostics. Success never follows this path.
+            if result["cold_barrier"] is None and prepare.returncode is not None and next_guard == 0:
+                result["failed_producer_cleanup"] = owner.cleanup()
+                require(result["failed_producer_cleanup"]["complete"],
+                        "failed producer still owns descendants before source controls")
+            may_check = result["cold_barrier"] is not None or prepare.returncode is not None
+            if current is not None and current.returncode is not None:
+                result["guards"][-1]["returncode"] = current.returncode
+                result["guards"][-1]["finished_at_ns"] = time.monotonic_ns()
+                current = None
+            if may_check and current is None and next_guard < len(guards):
+                name, command = guards[next_guard]
+                current = owner.launch("control-" + str(next_guard + 1), command, evidence)
+                result["guards"].append({"name": name, "command": list(command), "pid": current.pid,
+                                          "started_at_ns": time.monotonic_ns(), "returncode": None})
+                next_guard += 1
+            controls_done = current is None and next_guard == len(guards)
+            if (source_transport is not None and transport is None and controls_done
+                    and result["cold_barrier"] is not None
+                    and all(row["returncode"] == 0 for row in result["guards"])
+                    and prepare.returncode in (None, 0)):
+                transport = owner.launch("source-transport", source_transport, evidence)
+                result["source_transport"] = {"command": list(source_transport), "pid": transport.pid,
+                    "started_at_ns": time.monotonic_ns(), "returncode": None}
+            if transport is not None and transport.returncode is not None and result["source_transport"]["returncode"] is None:
+                result["source_transport"].update(returncode=transport.returncode, finished_at_ns=time.monotonic_ns())
+            transport_done = source_transport is None or (transport is not None and transport.returncode is not None)
+            producer_failed = prepare.returncode not in (None, 0) or any(row["returncode"] not in (None, 0) for row in result["guards"])
+            missing_cold = prepare.returncode is not None and result["cold_barrier"] is None
+            if prepare.returncode is not None and controls_done and (transport_done or producer_failed or missing_cold):
+                break
+            time.sleep(0.02)
+        require(result["cold_barrier"] is not None, "original complete cold owner did not pass")
+        require(prepare.returncode == 0, "original native preparation failed")
+        require(all(row["returncode"] == 0 for row in result["guards"]), "original source controls failed")
+        require(source_transport is None or (transport is not None and transport.returncode == 0),
+                "complete source transport packing failed")
+        require(owner.observed_echild, "preparation left an owned descendant after command completion")
+    except BaseException as caught:
+        error = caught
+        result["error"] = {"type": type(caught).__name__, "message": str(caught)}
+    finally:
+        try:
+            result["cleanup"] = owner.cleanup()
+            result["interrupted_signal"] = owner.interrupted
+            result["prepare_returncode"] = prepare.returncode if prepare else None
+            result["events"] = owner.events
+            result["finished_at_ns"] = time.monotonic_ns()
+            result["status"] = "CURRENT_PREPARATION_PASS" if error is None and result["cleanup"]["complete"] else "FAIL"
+            write_json(evidence / "preparation-result.json", result)
+        finally:
+            owner.close()
+    if result["interrupted_signal"]:
+        return 128 + result["interrupted_signal"]
+    return 0 if result["status"] == "CURRENT_PREPARATION_PASS" else 1
+
+
+def mapped_paths(output):
+    return output.with_name(output.name + ".preparation-input"), output.with_name(output.name + ".preparation-evidence")
+
+
+def materialize(args):
+    source, output = args.source.absolute(), args.output.absolute()
+    historical_input, evidence = mapped_paths(output)
+    receipt = normalize_source(source, historical_input, evidence)
+    script = "materialize.py" if args.action == "materialize" else "workflow_source_projection.py"
+    command = [sys.executable, "-I", "-B", str(historical_input / PREFIX / script),
+               "--source", str(historical_input), "--output", str(output)]
+    owner = Owner()
+    child = None
+    error = None
+    try:
+        child = owner.launch("historical-reader", command, evidence)
+        while child.returncode is None:
+            owner.tick()
+            if owner.interrupted:
+                raise InterruptedError("historical input materialization was cancelled")
+            time.sleep(0.02)
+        require(child.returncode == 0, "unchanged historical reader failed; see historical-reader.stderr")
+        require(owner.observed_echild, "historical reader left an owned descendant")
+        verify_source_map(source, historical_input, evidence)
+    except BaseException as caught:
+        error = caught
+    finally:
+        try:
+            cleanup = owner.cleanup()
+            write_json(evidence / "historical-reader-result.json", {
+                "command": command, "returncode": child.returncode if child else None,
+                "cleanup": cleanup, "interrupted_signal": owner.interrupted, "events": owner.events,
+                "status": "PASS" if error is None and cleanup["complete"] else "FAIL",
+                "current_workflow_qualified": False, "historical_pass_relabelled": False,
+                "error": str(error) if error else None,
+            })
+            interrupted = owner.interrupted
+        finally:
+            owner.close()
+    if interrupted:
+        return 128 + interrupted
+    require(error is None and cleanup["complete"], "historical materialization failed: " + str(error))
+    value = json.loads((evidence / "historical-reader.stdout").read_bytes())
+    value["current_preparation_historical_input_mapping"] = receipt
+    print(json.dumps(value, sort_keys=True))
+    return 0
+
+
+def prepare(args):
+    source, qualification = args.source.absolute(), args.qualification_source.absolute()
+    historical_input, source_evidence = mapped_paths(qualification)
+    source_map = verify_source_map(source, historical_input, source_evidence)
+    head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True,
+                          stdout=subprocess.PIPE, text=True).stdout.strip()
+    command = [sys.executable, "-I", "-B", str(qualification / "scripts/hia_native_pipeline.py"), "prepare",
+               "--hepta", str(args.hepta.absolute()), "--output", str(args.output.absolute()),
+               "--invocation", args.invocation, "--github-output", str(args.github_output.absolute())]
+    guards = [(name, [sys.executable, "-I", "-B", str(
+        (historical_input if name == "test_public_routes_projection.py" else qualification)
+        / "tests/hia_native" / name)]) for name in CONTROL_NAMES]
+    metadata = {"current_source_head": head, "invocation": args.invocation,
+                "current_launcher": source_map["current_launcher"],
+                "current_workflows": source_map["current_workflows"],
+                "historical_input_mapping": pin((source_evidence / "source-map.json").read_bytes()),
+                "qualification_source": str(qualification),
+                "cold_original_seconds": 180, "cold_original_cleanup_seconds": 3,
+                "current_workflow_qualified_by_source_mapping": False}
+    transport_command = [sys.executable, "-I", "-B", str(source / ".github/scripts/hia_native_prepare_transport.py"),
+                         "pack", "--source", str(source), "--qualification-source", str(qualification),
+                         "--output", str(args.source_transport.absolute())]
+    code = supervise(command, guards, lambda: cold_owner_ready(args.output.absolute()),
+                     args.evidence.absolute(), metadata, source_transport=transport_command)
+    if code == 0:
+        try:
+            verify_source_map(source, historical_input, source_evidence)
+            terminal_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True,
+                                           stdout=subprocess.PIPE, text=True).stdout.strip()
+            require(terminal_head == head, "current source HEAD changed during preparation")
+            import importlib.util
+            path = source / ".github/scripts/hia_native_prepare_transport.py"
+            spec = importlib.util.spec_from_file_location("hia_prepared_source_transport", path)
+            transport = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(transport)
+            transport.seal(args, sys.modules[__name__], head)
+        except BaseException as error:
+            receipt = json.loads((args.evidence / "preparation-result.json").read_bytes())
+            receipt.update(status="FAIL", terminal_source_error=str(error))
+            write_json(args.evidence / "preparation-result.json", receipt, exclusive=False)
+            code = 1
+    print(json.dumps({"status": "PASS" if code == 0 else "FAIL", "returncode": code,
+                      "current_source_head": head, "evidence": str(args.evidence)}, sort_keys=True))
+    return code
+
+
+def main():
+    require(sys.flags.isolated == 1 and sys.flags.optimize == 0 and sys.dont_write_bytecode,
+            "current preparation requires -I -B and enabled assertions")
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("materialize", "retained"):
+        command = commands.add_parser(name)
+        command.add_argument("--source", type=Path, required=True)
+        command.add_argument("--output", type=Path, required=True)
+    command = commands.add_parser("prepare")
+    for option in ("source", "qualification-source", "hepta", "output", "evidence", "github-output", "source-transport"):
+        command.add_argument("--" + option, type=Path, required=True)
+    command.add_argument("--invocation", required=True)
+    args = parser.parse_args()
+    return prepare(args) if args.action == "prepare" else materialize(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -51,7 +51,7 @@ jobs:
       - name: Materialize only the exact original qualification source
         run: |
           test "$(git -C runtime rev-parse HEAD)" = 99d107c062a6eb3f226dd82b05283aeecbd3c495
-          timeout --signal=KILL 180s python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/history99-inspection/logs/materialize.stdout" 2> "$RUNNER_TEMP/history99-inspection/logs/materialize.stderr"
+          timeout --signal=KILL 180s python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/history99-inspection/logs/materialize.stdout" 2> "$RUNNER_TEMP/history99-inspection/logs/materialize.stderr"
       - name: Download the complete immutable first read index
         env:
           GH_TOKEN: ${{ github.token }}

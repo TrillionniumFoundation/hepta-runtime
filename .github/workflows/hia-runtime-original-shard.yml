@@ -15,6 +15,12 @@ on:
       native-sha256:
         required: true
         type: string
+      prepared-sha256:
+        required: true
+        type: string
+      prepared-source-sha256:
+        required: true
+        type: string
     outputs:
       sha256:
         description: Exact successful original shard seal
@@ -59,9 +65,21 @@ jobs:
             tests
             qualification
             asm
-      - name: Materialize explicit historical public58 qualification source
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ inputs.runtime-sha }}-${{ inputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
         run: |
-          python3 -I -B runtime/tests/hia_native/historical_public58/materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ inputs.invocation }}" \
+            --expected-sha256 "${{ inputs.prepared-source-sha256 }}" \
+            --prepared-sha256 "${{ inputs.prepared-sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -116,6 +134,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1
 
       - name: Capture original failure bytes without live Cargo caches
         if: ${{ always() && steps.shard.outcome != 'success' }}
@@ -133,3 +152,4 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+          compression-level: 1

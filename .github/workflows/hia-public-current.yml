@@ -39,7 +39,7 @@ jobs:
             .github
       - name: Restore exact public207, public190 and writer175 source boundaries
         run: |
-          python3 -I -B candidate/tests/hia_native/historical_public58/workflow_source_projection.py \
+          python3 -I -B candidate/.github/scripts/hia_native_prepare.py retained \
             --source "$GITHUB_WORKSPACE/candidate" \
             --output "$RUNNER_TEMP/publication-retained-writer"
       - name: Restore the complete retained public126 source without changing current inputs
