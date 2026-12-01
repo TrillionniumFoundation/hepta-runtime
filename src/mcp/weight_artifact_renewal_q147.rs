@@ -25,11 +25,11 @@ use anyhow::ensure;
 mod artifact;
 #[path = "weight_artifact_renewal_fixed_b_model.rs"]
 mod fixed_b;
+#[path = "weight_artifact_renewal_q147_model.rs"]
+mod model;
 #[cfg(all(feature = "research-fixed-b-publication-barrier", target_os = "linux"))]
 #[path = "weight_artifact_renewal_fixed_b_barrier.rs"]
 mod publication_barrier;
-#[path = "weight_artifact_renewal_q147_model.rs"]
-mod model;
 
 fn budget() -> Value {
 	json!({"schema":"hepta.renewal.q147.research-budget.v1","preparation_seconds":60,
