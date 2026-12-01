@@ -1,0 +1,181 @@
+{
+  "actual_independent_full_frame_readback": {
+    "actual_digest_ack_bindings": 613,
+    "actual_numeric_ack_bindings": 148,
+    "canonical_digests": 613,
+    "cases": 1583,
+    "controls": 78,
+    "elapsed": 7.426743459189311,
+    "frames": 31151,
+    "lanes": 4,
+    "observations": 1587,
+    "original_five_segment_bytes": 7118127961,
+    "original_five_segment_sha256": "bcf56f481ea1bd5725574f0266e36e36d424dce899a59133147a92e3ec79bb6b",
+    "public_qualified": false,
+    "rejections": 992,
+    "scope": "complete original general verify_record frames, exact native full text and native canonical SHA receipt binding",
+    "state": "PASS",
+    "successes": 591,
+    "unique_json_parser_qualified": false,
+    "whole_runtime_qualified": false
+  },
+  "actual_native": {
+    "calls": 31151,
+    "capture": {
+      "chunk_bytes": 4096,
+      "closed": true,
+      "encoded_bytes": 464736112,
+      "encoded_sha256": "6e2a7d5c198fd9a417422d50740011cf0611498eda16510ef2d1c3982e0e3cf1",
+      "logical_bytes": 11991529274,
+      "max_span": 13943296,
+      "original_frame_readback_required": true,
+      "patches": 221545,
+      "schema": "hepta.qa.complete-frame-preimages.v1",
+      "writes": 186906
+    },
+    "controls": 78,
+    "elapsed": 12.76963865896687,
+    "native_seconds": {
+      "canonical": 1.144810755,
+      "decode": 0.496903464,
+      "finish": 0.200782534,
+      "js": 0.018668656,
+      "numeric": 0.185097853,
+      "sha": 0.0463183,
+      "verify": 1.188329349
+    },
+    "numeric_calls": 4094,
+    "observations": 1587,
+    "primary_cases": 1583,
+    "primary_errors": 992,
+    "primary_success": 591,
+    "public_qualified": false,
+    "scope": "pure original general verify_record and selected actual canonical/SHA continuations",
+    "state": "PASS",
+    "tasks_fds_unchanged": true,
+    "unique_json_parser_qualified": false,
+    "whole_runtime_qualified": false
+  },
+  "actual_original_reference": {
+    "adopted": [],
+    "budget": 120,
+    "cases": 1583,
+    "cases_bytes": 6195616,
+    "cases_sha256": "85890a7cec16871f0da1a37bb93b2b03f94686ee22363e0adcc47860983139a2",
+    "commands": [
+      {
+        "elapsed": 0.0032115080393850803,
+        "label": "profile-canonical",
+        "remaining_budget": 119.99758290406317,
+        "returncode": 0,
+        "rows": 74
+      },
+      {
+        "elapsed": 0.06372090708464384,
+        "label": "semantic-canonical",
+        "remaining_budget": 119.95575766591355,
+        "returncode": 0,
+        "rows": 1535
+      },
+      {
+        "elapsed": 0.06368411798030138,
+        "label": "verify",
+        "remaining_budget": 119.8435881419573,
+        "returncode": 0,
+        "rows": 1583
+      }
+    ],
+    "elapsed": 0.3476798110641539,
+    "errors": 992,
+    "native_verifier_qualified": false,
+    "original_only": true,
+    "original_sources_unchanged": true,
+    "source_files": 5502,
+    "source_identity_unchanged": true,
+    "state": "PASS",
+    "success": 591
+  },
+  "base_commit": "1dec355716920e278b4f32eb8003984d14a7b7ef",
+  "legacy_removal_authorized_by_qualification": false,
+  "owned_general_dispatch_qualified": false,
+  "public_qualified": false,
+  "pure_general_verify_qualified": true,
+  "schema": "hepta.runtime.general-rea-evidence-verify-qualified.v1",
+  "selected_profile_canonical_qualified": true,
+  "sources": [
+    {
+      "bytes": 7854,
+      "mode": 420,
+      "path": "scripts/author_rea_evidence_verify.py",
+      "sha256": "ac336173b4292b498431ce253390eb5f556c3056fffa1a73cfc2ff1e81791d6f"
+    },
+    {
+      "bytes": 24178,
+      "mode": 420,
+      "path": "scripts/rea_evidence_verify_source.py.txt",
+      "sha256": "268b17c6c5d68da38237e972810db8f78cafe1fa880c51c73a22f1c200889862"
+    },
+    {
+      "bytes": 13000,
+      "mode": 420,
+      "path": "scripts/rea_evidence_verify_tables.json",
+      "sha256": "018315d1d9844652b776f863e221da8b34d6682bb6232bb1507412423e2fc689"
+    },
+    {
+      "bytes": 3234,
+      "mode": 420,
+      "path": "scripts/author_rea_evidence_canonical.py",
+      "sha256": "4c1e2f034b7a3084e6ce48fb65bb415c4bc78e67caded0c7716b977309ae981f"
+    },
+    {
+      "bytes": 5090,
+      "mode": 420,
+      "path": "scripts/rea_evidence_canonical_source.py.txt",
+      "sha256": "007e9d5cb6f4924ab2a776cfcb026d0f8503d81a10a56ec49c480cc66b0bfddd"
+    },
+    {
+      "bytes": 12661,
+      "mode": 420,
+      "path": "scripts/rea_evidence_verify_cases.py",
+      "sha256": "f7479d49bcfbb1bca32408ac7c96f92b754fe14671e223ab3a57ee3778b69cb8"
+    },
+    {
+      "bytes": 23153,
+      "mode": 420,
+      "path": "scripts/qualify_rea_evidence_verify.py",
+      "sha256": "eb3489f459dd70a0d0231567759b9847ca9ecd7e1ec0eb9cd92eb804dcfb4258"
+    },
+    {
+      "bytes": 283847,
+      "mode": 420,
+      "path": "native/rea_evidence_verify.hepta",
+      "sha256": "9cee06a2e532d7d869291db16414c05b86ab57ad712643efe08a1f93878cf5c4"
+    },
+    {
+      "bytes": 4469,
+      "mode": 420,
+      "path": "native/rea_evidence_verify_composition.json",
+      "sha256": "0433367fbcbc3ed17ab7c5c2447f2848b915f9a2ab6402c08fd6a1d895d1bfd1"
+    },
+    {
+      "bytes": 120014,
+      "mode": 420,
+      "path": "native/rea_evidence_canonical.hepta",
+      "sha256": "4ed7fd760aa87da2044301fd182547fb1db35a2038e4bb07316058ae10e66822"
+    },
+    {
+      "bytes": 5626,
+      "mode": 420,
+      "path": "native/rea_evidence_canonical_composition.json",
+      "sha256": "928d9bc399147f3e5dc186faa50ebc37747e7bb05effca6333a12e6794ff7d2b"
+    },
+    {
+      "bytes": 7560,
+      "mode": 420,
+      "path": "docs/rea-evidence-verify-native.md",
+      "sha256": "bfe8c675f703c9b3147a3143298c4879c026b82caeba8ff7362dc6d5fe6d38ce"
+    }
+  ],
+  "unique_json_parser_qualified": false,
+  "whole_runtime_qualified": false
+}

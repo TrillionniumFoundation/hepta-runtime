@@ -52,15 +52,25 @@ pump_accept:
     cmp eax,0xffffffdf
     jne public_span_fail
     mov rax,[r15+512+18*64+24]
+    cmp rax,106
+    je pump_accept_rea_verify_wait
     cmp rax,59
     je pump_accept_extract_wait
     cmp rax,73
     je pump_accept_read_wait
     cmp rax,83
     je pump_accept_health_wait
+    cmp rax,98
+    je pump_accept_ssh_wait
     cmp rax,64
     jne public_span_fail
     mov qword ptr [rbp+PN_P_ACTIVE],1
+    jmp pump_accept_frontend_returned
+pump_accept_rea_verify_wait:
+    mov qword ptr [rbp+PN_RV_ACTIVE],1
+    jmp pump_accept_frontend_returned
+pump_accept_ssh_wait:
+    mov qword ptr [rbp+PN_SSH_ACTIVE],1
     jmp pump_accept_frontend_returned
 pump_accept_health_wait:
     mov qword ptr [rbp+PN_H_ACTIVE],1
@@ -124,6 +134,10 @@ pump_handle_frontend:
     call pump_waiting_kind
     test eax,eax
     jz pump_handle_settled_frontend
+    cmp eax,6
+    je pump_handle_rea_verify_wait
+    cmp eax,5
+    je pump_handle_ssh_wait
     cmp eax,4
     je pump_handle_health_wait
     cmp eax,3
@@ -132,6 +146,14 @@ pump_handle_frontend:
     je pump_handle_publication_wait
     mov rdi,rbp
     call pump_extract_pending
+    jmp pump_frontend_done
+pump_handle_rea_verify_wait:
+    mov rdi,rbp
+    call pump_rea_verify_pending
+    jmp pump_frontend_done
+pump_handle_ssh_wait:
+    mov rdi,rbp
+    call pump_ssh_pending
     jmp pump_frontend_done
 pump_handle_health_wait:
     mov rdi,rbp

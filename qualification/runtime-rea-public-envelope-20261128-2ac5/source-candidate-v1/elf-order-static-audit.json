@@ -1,0 +1,1563 @@
+{
+  "constructor_fixed_values": [
+    "operation inspect_elf_notes",
+    "provider rea-elf-notes/REA ELF note parser/1",
+    "subject format elf and mapped architecture",
+    "analysis_profile null",
+    "raw_result null",
+    "confidence observed",
+    "authority shipped-artifact",
+    "environment null",
+    "relationship_coverage null",
+    "evidence_links empty",
+    "locations artifact-path then file-offset-range"
+  ],
+  "finding": "Annotated orders can be fixed per admitted object profile, but report validation and fresh Evidence construction alone do not establish response-order admission",
+  "native_behavioral_qualification": false,
+  "profiles": [
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "evidence_id",
+        "subject",
+        "provider",
+        "analysis_profile",
+        "predicate_type",
+        "operation",
+        "parameters",
+        "caller_input_path",
+        "raw_result",
+        "normalized_result",
+        "confidence",
+        "authority",
+        "environment",
+        "limitations",
+        "relationship_coverage",
+        "locations",
+        "evidence_links"
+      ],
+      "profile": "evidence",
+      "required": [
+        "evidence_id",
+        "subject",
+        "provider",
+        "analysis_profile",
+        "predicate_type",
+        "operation",
+        "parameters",
+        "raw_result",
+        "normalized_result",
+        "confidence",
+        "authority",
+        "environment",
+        "limitations",
+        "relationship_coverage",
+        "locations",
+        "evidence_links"
+      ],
+      "schema": {
+        "$id": "urn:rea:tool-output:sha256:8fa191d70ee7b2f890bdf9c174d64180d8f7a556467683cd421dee88eec270fb",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "analysis_profile": {
+            "$ref": "#/$defs/__schema7"
+          },
+          "authority": {
+            "$ref": "#/$defs/__schema18"
+          },
+          "caller_input_path": {
+            "$ref": "#/$defs/__schema12"
+          },
+          "confidence": {
+            "$ref": "#/$defs/__schema17"
+          },
+          "environment": {
+            "$ref": "#/$defs/__schema19"
+          },
+          "evidence_id": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "evidence_links": {
+            "$ref": "#/$defs/__schema34"
+          },
+          "limitations": {
+            "$ref": "#/$defs/__schema20"
+          },
+          "locations": {
+            "$ref": "#/$defs/__schema33"
+          },
+          "normalized_result": {
+            "$ref": "#/$defs/__schema14"
+          },
+          "operation": {
+            "$ref": "#/$defs/__schema11"
+          },
+          "parameters": {
+            "$ref": "#/$defs/__schema9"
+          },
+          "predicate_type": {
+            "$ref": "#/$defs/__schema10"
+          },
+          "provider": {
+            "$ref": "#/$defs/__schema6"
+          },
+          "raw_result": {
+            "$ref": "#/$defs/__schema13"
+          },
+          "relationship_coverage": {
+            "$ref": "#/$defs/__schema21"
+          },
+          "subject": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "subject",
+          "provider",
+          "analysis_profile",
+          "predicate_type",
+          "operation",
+          "parameters",
+          "raw_result",
+          "normalized_result",
+          "confidence",
+          "authority",
+          "environment",
+          "limitations",
+          "relationship_coverage",
+          "locations",
+          "evidence_links"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "evidence_id",
+          "subject",
+          "provider",
+          "analysis_profile",
+          "predicate_type",
+          "operation",
+          "parameters",
+          "caller_input_path",
+          "raw_result",
+          "normalized_result",
+          "confidence",
+          "authority",
+          "environment",
+          "limitations",
+          "relationship_coverage",
+          "locations",
+          "evidence_links"
+        ]
+      },
+      "schema_pointer": "",
+      "value_paths": [
+        ""
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "name",
+        "digest",
+        "local_path",
+        "format",
+        "architecture"
+      ],
+      "profile": "subject",
+      "required": [
+        "name",
+        "digest",
+        "local_path",
+        "format",
+        "architecture"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "x86",
+                  "x86_64",
+                  "arm",
+                  "arm64",
+                  "arm64_32",
+                  "mips",
+                  "riscv",
+                  "powerpc",
+                  "hexagon"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digest": {
+            "$ref": "#/$defs/__schema3"
+          },
+          "format": {
+            "enum": [
+              "hopper",
+              "analysis-database",
+              "mach-o",
+              "elf",
+              "pe",
+              "dos-mz",
+              "dos-com",
+              "zip",
+              "ipa",
+              "apk",
+              "msix",
+              "appx",
+              "hap",
+              "hsp",
+              "app-pack",
+              "asar",
+              "godot-pck",
+              "dmg",
+              "pkg",
+              "plist",
+              "javascript",
+              "source-map",
+              "directory",
+              "file",
+              "unknown",
+              "mach-o-universal",
+              "javascript-bundle",
+              "entitlements",
+              "pyinstaller",
+              "node-sea"
+            ],
+            "type": "string"
+          },
+          "local_path": {
+            "$ref": "#/$defs/__schema5"
+          },
+          "name": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "required": [
+          "name",
+          "digest",
+          "local_path",
+          "format",
+          "architecture"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "name",
+          "digest",
+          "local_path",
+          "format",
+          "architecture"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema1/anyOf/0/oneOf/0",
+      "value_paths": [
+        "/subject"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "sha256"
+      ],
+      "profile": "subject-digest",
+      "required": [
+        "sha256"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "required": [
+          "sha256"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "sha256"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema3",
+      "value_paths": [
+        "/subject/digest"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "id",
+        "name",
+        "version"
+      ],
+      "profile": "provider",
+      "required": [
+        "id",
+        "name",
+        "version"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "id",
+          "name",
+          "version"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema6",
+      "value_paths": [
+        "/provider"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "artifact",
+        "format",
+        "byte_order",
+        "machine",
+        "type",
+        "type_name",
+        "tables",
+        "entries",
+        "coverage",
+        "limitations"
+      ],
+      "profile": "report",
+      "required": [
+        "artifact",
+        "format",
+        "byte_order",
+        "machine",
+        "type",
+        "type_name",
+        "tables",
+        "entries",
+        "coverage",
+        "limitations"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact": {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "$ref": "#/$defs/__schema15"
+              },
+              "path": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "sha256": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "bytes"
+            ],
+            "type": "object",
+            "x-hepta-object-order": [
+              "path",
+              "sha256",
+              "bytes"
+            ]
+          },
+          "byte_order": {
+            "enum": [
+              "little",
+              "big"
+            ],
+            "type": "string"
+          },
+          "coverage": {
+            "additionalProperties": false,
+            "properties": {
+              "examined_entries": {
+                "$ref": "#/$defs/__schema15"
+              },
+              "examined_tables": {
+                "$ref": "#/$defs/__schema15"
+              },
+              "status": {
+                "const": "complete",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "examined_tables",
+              "examined_entries"
+            ],
+            "type": "object",
+            "x-hepta-object-order": [
+              "status",
+              "examined_tables",
+              "examined_entries"
+            ]
+          },
+          "entries": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "descriptor": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bytes": {
+                      "$ref": "#/$defs/__schema15"
+                    },
+                    "hex": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[0-9a-f]*$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "location": {
+                      "$ref": "#/$defs/__schema16"
+                    },
+                    "sha256": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  },
+                  "required": [
+                    "location",
+                    "bytes",
+                    "sha256",
+                    "hex"
+                  ],
+                  "type": "object",
+                  "x-hepta-object-order": [
+                    "location",
+                    "bytes",
+                    "sha256",
+                    "hex"
+                  ]
+                },
+                "descsz": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "gnu": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "abi_tag": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "major": {
+                                  "$ref": "#/$defs/__schema15"
+                                },
+                                "minor": {
+                                  "$ref": "#/$defs/__schema15"
+                                },
+                                "os": {
+                                  "$ref": "#/$defs/__schema15"
+                                },
+                                "os_name": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "subminor": {
+                                  "$ref": "#/$defs/__schema15"
+                                }
+                              },
+                              "required": [
+                                "os",
+                                "os_name",
+                                "major",
+                                "minor",
+                                "subminor"
+                              ],
+                              "type": "object",
+                              "x-hepta-object-order": [
+                                "os",
+                                "os_name",
+                                "major",
+                                "minor",
+                                "subminor"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "build_id_hex": {
+                          "anyOf": [
+                            {
+                              "pattern": "^[0-9a-f]*$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "gold_version": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "build_id_hex",
+                        "abi_tag",
+                        "gold_version"
+                      ],
+                      "type": "object",
+                      "x-hepta-object-order": [
+                        "build_id_hex",
+                        "abi_tag",
+                        "gold_version"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "index": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "location": {
+                  "$ref": "#/$defs/__schema16"
+                },
+                "namesz": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "owner": {
+                  "type": "string"
+                },
+                "owner_bytes_hex": {
+                  "pattern": "^[0-9a-f]*$",
+                  "type": "string"
+                },
+                "table_index": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "table_kind": {
+                  "enum": [
+                    "program",
+                    "section"
+                  ],
+                  "type": "string"
+                },
+                "type": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "type_name": {
+                  "enum": [
+                    "gnu_abi_tag",
+                    "gnu_hwcap",
+                    "gnu_build_id",
+                    "gnu_gold_version",
+                    "gnu_property",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "table_kind",
+                "table_index",
+                "location",
+                "namesz",
+                "descsz",
+                "type",
+                "type_name",
+                "owner",
+                "owner_bytes_hex",
+                "descriptor",
+                "gnu"
+              ],
+              "type": "object",
+              "x-hepta-object-order": [
+                "index",
+                "table_kind",
+                "table_index",
+                "location",
+                "namesz",
+                "descsz",
+                "type",
+                "type_name",
+                "owner",
+                "owner_bytes_hex",
+                "descriptor",
+                "gnu"
+              ]
+            },
+            "type": "array"
+          },
+          "format": {
+            "enum": [
+              "elf32",
+              "elf64"
+            ],
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "machine": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "tables": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "alignment": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "index": {
+                  "$ref": "#/$defs/__schema15"
+                },
+                "kind": {
+                  "enum": [
+                    "program",
+                    "section"
+                  ],
+                  "type": "string"
+                },
+                "location": {
+                  "$ref": "#/$defs/__schema16"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "index",
+                "name",
+                "location",
+                "alignment"
+              ],
+              "type": "object",
+              "x-hepta-object-order": [
+                "kind",
+                "index",
+                "name",
+                "location",
+                "alignment"
+              ]
+            },
+            "type": "array"
+          },
+          "type": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "type_name": {
+            "enum": [
+              "relocatable",
+              "executable",
+              "shared",
+              "core",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact",
+          "format",
+          "byte_order",
+          "machine",
+          "type",
+          "type_name",
+          "tables",
+          "entries",
+          "coverage",
+          "limitations"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "artifact",
+          "format",
+          "byte_order",
+          "machine",
+          "type",
+          "type_name",
+          "tables",
+          "entries",
+          "coverage",
+          "limitations"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14",
+      "value_paths": [
+        "/normalized_result"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "profile": "artifact",
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "path",
+          "sha256",
+          "bytes"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/artifact",
+      "value_paths": [
+        "/normalized_result/artifact"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "kind",
+        "index",
+        "name",
+        "location",
+        "alignment"
+      ],
+      "profile": "table",
+      "required": [
+        "kind",
+        "index",
+        "name",
+        "location",
+        "alignment"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "alignment": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "index": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "kind": {
+            "enum": [
+              "program",
+              "section"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/$defs/__schema16"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "index",
+          "name",
+          "location",
+          "alignment"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "kind",
+          "index",
+          "name",
+          "location",
+          "alignment"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/tables/items",
+      "value_paths": [
+        "/normalized_result/tables/<index>"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "offset",
+        "bytes"
+      ],
+      "profile": "location",
+      "required": [
+        "offset",
+        "bytes"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "offset": {
+            "$ref": "#/$defs/__schema15"
+          }
+        },
+        "required": [
+          "offset",
+          "bytes"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "offset",
+          "bytes"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema16",
+      "value_paths": [
+        "/normalized_result/tables/<index>/location",
+        "/normalized_result/entries/<index>/location",
+        "/normalized_result/entries/<index>/descriptor/location"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "index",
+        "table_kind",
+        "table_index",
+        "location",
+        "namesz",
+        "descsz",
+        "type",
+        "type_name",
+        "owner",
+        "owner_bytes_hex",
+        "descriptor",
+        "gnu"
+      ],
+      "profile": "entry",
+      "required": [
+        "index",
+        "table_kind",
+        "table_index",
+        "location",
+        "namesz",
+        "descsz",
+        "type",
+        "type_name",
+        "owner",
+        "owner_bytes_hex",
+        "descriptor",
+        "gnu"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "descriptor": {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "$ref": "#/$defs/__schema15"
+              },
+              "hex": {
+                "anyOf": [
+                  {
+                    "pattern": "^[0-9a-f]*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "location": {
+                "$ref": "#/$defs/__schema16"
+              },
+              "sha256": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "required": [
+              "location",
+              "bytes",
+              "sha256",
+              "hex"
+            ],
+            "type": "object",
+            "x-hepta-object-order": [
+              "location",
+              "bytes",
+              "sha256",
+              "hex"
+            ]
+          },
+          "descsz": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "gnu": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "abi_tag": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "major": {
+                            "$ref": "#/$defs/__schema15"
+                          },
+                          "minor": {
+                            "$ref": "#/$defs/__schema15"
+                          },
+                          "os": {
+                            "$ref": "#/$defs/__schema15"
+                          },
+                          "os_name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "subminor": {
+                            "$ref": "#/$defs/__schema15"
+                          }
+                        },
+                        "required": [
+                          "os",
+                          "os_name",
+                          "major",
+                          "minor",
+                          "subminor"
+                        ],
+                        "type": "object",
+                        "x-hepta-object-order": [
+                          "os",
+                          "os_name",
+                          "major",
+                          "minor",
+                          "subminor"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "build_id_hex": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[0-9a-f]*$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gold_version": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "build_id_hex",
+                  "abi_tag",
+                  "gold_version"
+                ],
+                "type": "object",
+                "x-hepta-object-order": [
+                  "build_id_hex",
+                  "abi_tag",
+                  "gold_version"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "index": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "location": {
+            "$ref": "#/$defs/__schema16"
+          },
+          "namesz": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "owner_bytes_hex": {
+            "pattern": "^[0-9a-f]*$",
+            "type": "string"
+          },
+          "table_index": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "table_kind": {
+            "enum": [
+              "program",
+              "section"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "type_name": {
+            "enum": [
+              "gnu_abi_tag",
+              "gnu_hwcap",
+              "gnu_build_id",
+              "gnu_gold_version",
+              "gnu_property",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "table_kind",
+          "table_index",
+          "location",
+          "namesz",
+          "descsz",
+          "type",
+          "type_name",
+          "owner",
+          "owner_bytes_hex",
+          "descriptor",
+          "gnu"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "index",
+          "table_kind",
+          "table_index",
+          "location",
+          "namesz",
+          "descsz",
+          "type",
+          "type_name",
+          "owner",
+          "owner_bytes_hex",
+          "descriptor",
+          "gnu"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/entries/items",
+      "value_paths": [
+        "/normalized_result/entries/<index>"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "location",
+        "bytes",
+        "sha256",
+        "hex"
+      ],
+      "profile": "descriptor",
+      "required": [
+        "location",
+        "bytes",
+        "sha256",
+        "hex"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "hex": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/$defs/__schema16"
+          },
+          "sha256": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "required": [
+          "location",
+          "bytes",
+          "sha256",
+          "hex"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "location",
+          "bytes",
+          "sha256",
+          "hex"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/entries/items/properties/descriptor",
+      "value_paths": [
+        "/normalized_result/entries/<index>/descriptor"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "build_id_hex",
+        "abi_tag",
+        "gold_version"
+      ],
+      "profile": "gnu",
+      "required": [
+        "build_id_hex",
+        "abi_tag",
+        "gold_version"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "abi_tag": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "major": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "minor": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "os": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "os_name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "subminor": {
+                    "$ref": "#/$defs/__schema15"
+                  }
+                },
+                "required": [
+                  "os",
+                  "os_name",
+                  "major",
+                  "minor",
+                  "subminor"
+                ],
+                "type": "object",
+                "x-hepta-object-order": [
+                  "os",
+                  "os_name",
+                  "major",
+                  "minor",
+                  "subminor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "build_id_hex": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gold_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "build_id_hex",
+          "abi_tag",
+          "gold_version"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "build_id_hex",
+          "abi_tag",
+          "gold_version"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/entries/items/properties/gnu/anyOf/0",
+      "value_paths": [
+        "/normalized_result/entries/<index>/gnu"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "os",
+        "os_name",
+        "major",
+        "minor",
+        "subminor"
+      ],
+      "profile": "abi-tag",
+      "required": [
+        "os",
+        "os_name",
+        "major",
+        "minor",
+        "subminor"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "major": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "minor": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "os": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "os_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subminor": {
+            "$ref": "#/$defs/__schema15"
+          }
+        },
+        "required": [
+          "os",
+          "os_name",
+          "major",
+          "minor",
+          "subminor"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "os",
+          "os_name",
+          "major",
+          "minor",
+          "subminor"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/entries/items/properties/gnu/anyOf/0/properties/abi_tag/anyOf/0",
+      "value_paths": [
+        "/normalized_result/entries/<index>/gnu/abi_tag"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "status",
+        "examined_tables",
+        "examined_entries"
+      ],
+      "profile": "coverage",
+      "required": [
+        "status",
+        "examined_tables",
+        "examined_entries"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "examined_entries": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "examined_tables": {
+            "$ref": "#/$defs/__schema15"
+          },
+          "status": {
+            "const": "complete",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "examined_tables",
+          "examined_entries"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "status",
+          "examined_tables",
+          "examined_entries"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema14/properties/coverage",
+      "value_paths": [
+        "/normalized_result/coverage"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "kind",
+        "path"
+      ],
+      "profile": "artifact-path-location",
+      "required": [
+        "kind",
+        "path"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "artifact-path",
+            "type": "string"
+          },
+          "path": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "path"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "kind",
+          "path"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema33/items/oneOf/2",
+      "value_paths": [
+        "/locations/<index> where kind=artifact-path"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "declared_order": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "profile": "file-range-location",
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "file-offset-range",
+            "type": "string"
+          },
+          "start": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "x-hepta-object-order": [
+          "kind",
+          "start",
+          "end"
+        ]
+      },
+      "schema_pointer": "/$defs/__schema33/items/oneOf/4",
+      "value_paths": [
+        "/locations/<index> where kind=file-offset-range"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "authority": "RecordOrder::keys ELF special case fixed(...,true)",
+      "declared_order": [
+        "path",
+        "max_file_bytes",
+        "max_entries"
+      ],
+      "profile": "parameters",
+      "required": [
+        "path",
+        "max_file_bytes",
+        "max_entries"
+      ],
+      "value_paths": [
+        "/parameters"
+      ]
+    }
+  ],
+  "public_qualified": false,
+  "root_created_field_count": 16,
+  "root_optional_absent_field": "caller_input_path",
+  "scope": "Only fresh native inspect_elf_notes Evidence created by the qualified report/appender pipeline; no general/imported/APK/bundle qualification",
+  "shape_semantics": [
+    "shape_base recursively validates every ordinary object property, required fields, additionalProperties, type/const/enum and numeric bounds before a schema is applicable",
+    "Arrays are checked for type, minItems/maxItems and prefixItems only; items candidates are carried through locate to a visited element. Do not add an eager full-array type scan",
+    "ObjectOrder::keys is called for objects; scalar array elements do not create independent object-order calls",
+    "Numbers use original serde_json::Number.as_f64, finite/fract checks and f64 bounds. u64 storage parsing is not equivalent",
+    "pattern and minLength are absent from the original shape implementation and must not become new admission checks",
+    "oneOf requires a unique shape; anyOf may carry multiple candidates, whose applicable object orders must be identical",
+    "Known producer parameters are a required exact fixed field set only at /parameters; the frozen generic object schema alone has no authoritative nonempty order",
+    "Actual object identity, record operation and NativeTool provenance remain required",
+    "Unknown/extra object fields, missing required shape fields, enum/type/bound mismatches and ambiguous orders retain the original failures at the original visited path",
+    "Generator buffering, part flush and overflow/error precedence must follow the original response encoder; this audit does not authorize an eager error reordering"
+  ],
+  "sources": {
+    "inspect_elf_notes.ordered.json": {
+      "bytes": 13130,
+      "sha256": "715902558c25ce896311b8e889bdaf2505a339ccfb5f0808755ebcf605e58955"
+    },
+    "rea_response_order.rs": {
+      "bytes": 22583,
+      "sha256": "d92259030202dd3df3cfe4ebb616f9ef94235946c481cd810e3e8abf178e9e08"
+    }
+  },
+  "state": "STATIC_SOURCE_AUDIT_COMPLETE",
+  "unproven_by_report_admission": [
+    "normalized_result required ten fields and extra-field refusal",
+    "format and byte_order enums",
+    "machine/type/index/alignment/namesz/descsz etc integer u32 domain",
+    "table name/kind/index/alignment shape",
+    "entry type_name/owner/descriptor/gnu/abi_tag shape",
+    "coverage status complete and examined_tables shape",
+    "report limitations array presence/type"
+  ],
+  "whole_runtime_qualified": false
+}

@@ -1,0 +1,59 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Explicit HIA lowering of the sealed inflate function, preserving fallback.
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) != IMAGE_BYTES + 16:
+        return 4294967295
+    if read64(i, 0) != FRAME_MAGIC or read64(i, 8) != IMAGE_BYTES:
+        return 4294967295
+    if length(w) < 1184 or length(o) < IMAGE_BYTES + CODE_BYTES:
+        return 4294967294
+    sha_init(w)
+    append_image(i, w)
+    sha_final(w)
+    if image_digest_matches(w) == 0 or original_prologue_matches(i) == 0:
+        return 4294967295
+    copy_range(o, i, 0, 16, IMAGE_BYTES)
+    generate_code(o)
+    write32(o, IMAGE_BYTES + READ_BLOCK_CALL + 1, READ_BLOCK_OFFSET - (IMAGE_BYTES + READ_BLOCK_CALL + 5))
+    write32(o, IMAGE_BYTES + STORED_CALL + 1, STORED_OFFSET - (IMAGE_BYTES + STORED_CALL + 5))
+    write32(o, IMAGE_BYTES + CHECKSUM_CALL + 1, CHECKSUM_OFFSET - (IMAGE_BYTES + CHECKSUM_CALL + 5))
+    copy_range(o, i, IMAGE_BYTES + FALLBACK_PROLOGUE, 16 + FUNCTION_OFFSET, 11)
+    write32(o, IMAGE_BYTES + FALLBACK_JUMP + 1, FUNCTION_OFFSET + 11 - (IMAGE_BYTES + FALLBACK_JUMP + 5))
+    store(o, FUNCTION_OFFSET, 233)
+    write32(o, FUNCTION_OFFSET + 1, IMAGE_BYTES - FUNCTION_OFFSET - 5)
+    j = 5
+    while j < 11:
+        store(o, FUNCTION_OFFSET + j, 144)
+        j = j + 1
+    return IMAGE_BYTES + CODE_BYTES
+
+def append_image(i:readbuf, w:mutbuf) -> u64:
+    at = 0
+    while at + 64 <= IMAGE_BYTES:
+        copy_range(w, i, 1112, 16 + at, 64)
+        sha_compress(w)
+        at = at + 64
+    remaining = IMAGE_BYTES - at
+    if remaining > 0:
+        copy_range(w, i, 1112, 16 + at, remaining)
+    put(w, 1088, IMAGE_BYTES)
+    put(w, 1096, remaining)
+    return 0
+
+def read64(i:readbuf, at:u64) -> u64:
+    value = 0
+    j = 0
+    while j < 8:
+        value = value | (byte(i, at + j) << (j * 8))
+        j = j + 1
+    return value
+
+def write32(w:mutbuf, at:u64, value:u64) -> u64:
+    j = 0
+    while j < 4:
+        store(w, at + j, value & 255)
+        value = value >> 8
+        j = j + 1
+    return 0

@@ -1,0 +1,253 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<32 or length(s)>160:
+        return INVALID
+    if read(s,0)!=REQUEST or read(s,8)!=1 or read(s,24)!=0:
+        return INVALID
+    namesize=read(s,16)
+    if namesize==0 or namesize>128 or length(s)!=32+namesize:
+        return INVALID
+    i=0
+    while i<namesize:
+        b=byte(s,32+i)
+        if (b<48 or b>57) and (b<65 or b>90) and (b<97 or b>122) and b!=46 and b!=95 and b!=45 and b!=64:
+            return INVALID
+        i=i+1
+    if length(w)<WORK:
+        return growth(o,1,WORK)
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+    if get(w,0)!=STATE or get(w,8)>9:
+        return INVALID
+    if get(w,8)==0:
+        put(w,24,length(s))
+        copy_range(w,s,INPUT,0,length(s))
+        copy_range(w,s,NAME,32,namesize)
+        store(w,NAME+namesize,46)
+        store(w,NAME+namesize+1,106)
+        store(w,NAME+namesize+2,115)
+        store(w,NAME+namesize+3,111)
+        store(w,NAME+namesize+4,110)
+        store(w,NAME+namesize+5,0)
+        put(w,32,0)
+        put(w,40,0)
+        put(w,48,0)
+        put(w,56,0)
+        put(w,64,0)
+        put(w,72,namesize)
+        put(w,8,1)
+        return issue(w,1,0,PRE,88,NAME,namesize+5)
+    if get(w,24)!=length(s) or equal(s,0,w,INPUT,length(s))==False:
+        put(w,8,99)
+        return INVALID
+    if get(w,8)!=9:
+        if equal(w,256,w,384,64)==False or get(w,344)!=0:
+            put(w,8,99)
+            return INVALID
+        if get(w,320)==0:
+            return PENDING
+        if get(w,320)!=get(w,264):
+            put(w,8,99)
+            return INVALID
+        result=get(w,328)
+        error=get(w,336)
+        phase=get(w,8)
+        if phase==1:
+            if error!=0:
+                fail(w,1,error)
+            elif regular(w,PRE)==False:
+                fail(w,2,0)
+            else:
+                put(w,8,2)
+                return issue(w,2,1,NAME,namesize+5,OPEN_FLAGS,0)
+        elif phase==2:
+            if error!=0:
+                fail(w,3,error)
+            elif result!=0:
+                put(w,8,99)
+                return INVALID
+            else:
+                put(w,32,1)
+                put(w,8,3)
+                return issue(w,3,1,OPENED,88,0,0)
+        elif phase==3:
+            if error!=0:
+                fail(w,9,error)
+            elif regular(w,OPENED)==False or get(w,OPENED+40)>MAXIMUM:
+                fail(w,4,0)
+            elif get(w,OPENED+32)!=1 or get(w,OPENED+24)!=get(w,OPENED+80) or get(w,PRE)!=get(w,OPENED) or get(w,PRE+8)!=get(w,OPENED+8):
+                fail(w,5,0)
+            else:
+                put(w,8,4)
+                return read_next(w)
+        elif phase==4:
+            if error==4:
+                return read_next(w)
+            if error!=0:
+                fail(w,9,error)
+            elif result>get(w,296):
+                put(w,8,99)
+                return INVALID
+            elif result==0:
+                put(w,8,5)
+                return issue(w,3,1,AFTER,88,0,0)
+            else:
+                total=get(w,56)+result
+                put(w,56,total)
+                if total>MAXIMUM:
+                    fail(w,6,0)
+                else:
+                    return read_next(w)
+        elif phase==5:
+            if error!=0:
+                fail(w,9,error)
+            else:
+                put(w,8,6)
+                return issue(w,1,0,CURRENT,88,NAME,namesize+5)
+        elif phase==6:
+            if error!=0:
+                fail(w,9,error)
+            elif equal(w,OPENED,w,AFTER,80)==False or equal(w,AFTER,w,CURRENT,80)==False:
+                fail(w,10,0)
+            else:
+                put(w,SNAPSHOT,RECORD_REQUEST)
+                put(w,SNAPSHOT+8,1)
+                put(w,SNAPSHOT+16,111)
+                put(w,SNAPSHOT+24,0)
+                put(w,SNAPSHOT+32,get(w,56))
+                put(w,8,7)
+                return issue(w,100,0,SNAPSHOT,40+get(w,56),CANON,CANON_CAP)
+        elif phase==7:
+            if error!=0:
+                put(w,8,99)
+                return INVALID
+            if result==INVALID:
+                fail(w,7,0)
+            elif result>=REFUSAL_EDGE or result>CANON_CAP:
+                fail(w,11,0)
+            elif record_id(w,CANON,result,namesize)==False:
+                fail(w,8,0)
+            else:
+                put(w,64,result)
+                fail(w,0,0)
+        elif phase==8:
+            put(w,32,0)
+            put(w,8,9)
+        else:
+            put(w,8,99)
+            return INVALID
+    if get(w,8)==8:
+        return issue(w,5,1,0,0,0,0)
+    if get(w,8)!=9:
+        put(w,8,99)
+        return INVALID
+    size=get(w,64)
+    if get(w,40)!=0:
+        size=0
+    if length(o)<32+size:
+        return growth(o,2,32+size)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,40))
+    put(o,16,get(w,48))
+    put(o,24,size)
+    if size!=0:
+        copy_range(o,w,32,CANON,size)
+    put(w,8,0)
+    return 32+size
+
+def equal(a:readbuf,aa:u64,b:readbuf,bb:u64,size:u64) -> bool:
+    i=0
+    while i<size:
+        if byte(a,aa+i)!=byte(b,bb+i):
+            return False
+        i=i+1
+    return True
+
+def regular(w:mutbuf,at:u64) -> bool:
+    return (get(w,at+16)&61440)==32768
+
+def growth(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROWTH_MAGIC)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return GROWTH
+
+def issue(w:mutbuf,kind:u64,slot:u64,span:u64,count:u64,arg:u64,capacity:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==18446744073709551615:
+        put(w,8,99)
+        return INVALID
+    sequence=sequence+1
+    put(w,16,sequence)
+    put(w,256,ACTION)
+    put(w,264,sequence)
+    put(w,272,kind)
+    put(w,280,slot)
+    put(w,288,span)
+    put(w,296,count)
+    put(w,304,arg)
+    put(w,312,capacity)
+    put(w,320,0)
+    put(w,328,0)
+    put(w,336,0)
+    put(w,344,0)
+    copy_range(w,w,384,256,64)
+    return PENDING
+
+def fail(w:mutbuf,diagnostic:u64,error:u64) -> u64:
+    put(w,40,diagnostic)
+    put(w,48,error)
+    if get(w,32)==1:
+        put(w,8,8)
+    else:
+        put(w,8,9)
+    return 0
+
+def read_next(w:mutbuf) -> u32:
+    total=get(w,56)
+    remain=MAXIMUM+1-total
+    if remain>65536:
+        remain=65536
+    return issue(w,4,1,SNAPSHOT+40+total,remain,0,0)
+
+def literal(s:readbuf,at:u64,size:u64,which:u64) -> bool:
+    count=literal_size(which)
+    if at>size or count>size-at:
+        return False
+    i=0
+    while i<count:
+        if byte(s,at+i)!=literal_byte(which,i):
+            return False
+        i=i+1
+    return True
+
+def record_id(w:mutbuf,at:u64,size:u64,namesize:u64) -> bool:
+    if literal(w,at,at+size,1)==False:
+        return False
+    pos=at+literal_size(1)
+    if literal(w,pos,at+size,2):
+        pos=pos+literal_size(2)
+    elif literal(w,pos,at+size,3):
+        pos=pos+literal_size(3)
+    else:
+        return False
+    if literal(w,pos,at+size,4)==False:
+        return False
+    pos=pos+literal_size(4)
+    if literal(w,pos,at+size,5):
+        pos=pos+literal_size(5)
+    elif literal(w,pos,at+size,6):
+        pos=pos+literal_size(6)
+    else:
+        return False
+    if literal(w,pos,at+size,7)==False:
+        return False
+    pos=pos+literal_size(7)
+    if pos>at+size or namesize+1>at+size-pos:
+        return False
+    if equal(w,pos,w,INPUT+32,namesize)==False or byte(w,pos+namesize)!=34:
+        return False
+    return True

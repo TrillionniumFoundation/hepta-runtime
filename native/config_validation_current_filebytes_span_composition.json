@@ -1,0 +1,786 @@
+{
+  "aliases": {
+    "field": "f8",
+    "first": "f10",
+    "next": "f11",
+    "number": "f9",
+    "present": "f17",
+    "put": "f77",
+    "retained_schema_init": "f110",
+    "retained_validate_ghidra": "f111",
+    "schema_init": "f71",
+    "validate_ghidra": "f44"
+  },
+  "author": {
+    "bytes": 28342,
+    "sha256": "6c0d171e00b25fd139e0a18254b045fabe2b2687e5812c94f0481dd2f644fd75"
+  },
+  "blocks": 1174,
+  "changed_filebytes_functions": [
+    "f43",
+    "f44",
+    "f71"
+  ],
+  "compiler_commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+  "compiler_inputs": {
+    "hepta/__init__.py": {
+      "bytes": 93,
+      "git_blob": "e6552fb9c70e53bf50f4887bfc1cbaa1ee0c7d5e",
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/__init__.py"
+    },
+    "hepta/artifact_publication.py": {
+      "bytes": 6374,
+      "git_blob": "67b4a06babb2098f71f130a72aff362790117a78",
+      "sha256": "09e17b2982a990706e8ee2ee23d3c009b1d2753261c5da2cf76927529122360d",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/artifact_publication.py"
+    },
+    "hepta/hia_agent_assembly.py": {
+      "bytes": 15216,
+      "git_blob": "aa4462d5ee8cd29df1a9cd9762e1edcb6dd00a3f",
+      "sha256": "e37095496bf159ad573a31214d4d73e916648b4f0664edb541014f54681fbc03",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_agent_assembly.py"
+    },
+    "hepta/hia_capability_flow.py": {
+      "bytes": 3064,
+      "git_blob": "145fa7b3a79531f9db65527d60677cc5831ddb25",
+      "sha256": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_capability_flow.py"
+    },
+    "hepta/hia_core_admission_native.py": {
+      "bytes": 3395,
+      "git_blob": "9fd2c4f1c21e7299088ce5f4652d59683da08b36",
+      "sha256": "6e1d39ce90531645f7e5db1324b7de9e909fdd2f595188d734b2799333dade7c",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_core_admission_native.py"
+    },
+    "hepta/hia_function_shape_native.py": {
+      "bytes": 3974,
+      "git_blob": "17552169e6926ee31e4ebb56be20ea5aaebdf07a",
+      "sha256": "c13520b9aa18f0fb52167e0d35f4cf67e5c57cf5b3156c881847141eb32b3bed",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_function_shape_native.py"
+    },
+    "hepta/hia_instruction_policy_native.py": {
+      "bytes": 3257,
+      "git_blob": "0661c7dfeb093c5b1fded258a2addaaf077a9c88",
+      "sha256": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_instruction_policy_native.py"
+    },
+    "hepta/hia_json_canonical_native.py": {
+      "bytes": 3569,
+      "git_blob": "73a81b3cee1ed9b5b31e16419689394acd19d633",
+      "sha256": "78c595b1cc59f6bb4c9afb371b116264a7afe623debb2d1f8172ee9da16b165d",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_json_canonical_native.py"
+    },
+    "hepta/hia_json_decode.py": {
+      "bytes": 2342,
+      "git_blob": "ccbb2db08fed3088fb4dc8c79ed5b44c2bdd6500",
+      "sha256": "7abc295b7a64502f71e410dce8903a917d431527b3fb627958cd08e3b23f43d4",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_json_decode.py"
+    },
+    "hepta/hia_json_decode_native.py": {
+      "bytes": 6764,
+      "git_blob": "f67656b83e27e5aad6fdf5bcbfd0dd978dff7d67",
+      "sha256": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_json_decode_native.py"
+    },
+    "hepta/hia_json_preflight.py": {
+      "bytes": 9696,
+      "git_blob": "53da30b76d3fd5c07dd7aece3363994ee4ae41a7",
+      "sha256": "a416fd10b755bbc0ae106e57076a940ee9c4732bd6a156ccf6bd50872d7b6f30",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_json_preflight.py"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 8717,
+      "git_blob": "4a25f5ac7b7be12d58aa5df88beb6ddf1c59ee31",
+      "sha256": "22c2223521276c9654207177c88315d81232e16813bb73a7d9fdfbccdf63c676",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_json_preflight_native.py"
+    },
+    "hepta/hia_machine_x64.py": {
+      "bytes": 15167,
+      "git_blob": "18c19c5424406c246ce7ca979a83d91581b839e1",
+      "sha256": "545b1f8a1a302cb70d30e6432af2b565c9a787454f5286c467fe1a7f0bbaa121",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_machine_x64.py"
+    },
+    "hepta/hia_opcodes.py": {
+      "bytes": 20723,
+      "git_blob": "eb2d086258503e6e4e9b5aa16ccb059eebe1d4b3",
+      "sha256": "05d09dad1057b9a929389ac80de1fddf533652e63160434ace41818c22f0289b",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_opcodes.py"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 45247,
+      "git_blob": "5d0027f4453759e4156a3496e64215c441a727e4",
+      "sha256": "76a222745e13fe29825a661be206243f137ada7b57292b07ab7513a40146fb92",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_program.py"
+    },
+    "hepta/hia_program_shape_native.py": {
+      "bytes": 2704,
+      "git_blob": "9225668cc917645cc3b11f8306fbabf8812637b3",
+      "sha256": "e69825796cea37b008f585d589f597cd40efa74e42ba4d8ea6dfecb8a1cffb0a",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_program_shape_native.py"
+    },
+    "hepta/hia_program_tools.py": {
+      "bytes": 22889,
+      "git_blob": "ff9eae40d474b8b74ceb90177863e211100e80bc",
+      "sha256": "273106e522628b1218b928a641d86400936c8a11bf98317f5ffc9577671e8b5d",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_program_tools.py"
+    },
+    "hepta/hia_schema.py": {
+      "bytes": 5652,
+      "git_blob": "28a7de9d1317a720f09e066427631b957bfdf16b",
+      "sha256": "b6bd0864fbe2a90e8f2f705da1d81c8b1afae001d8608f54f8f1fca477cdf253",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_schema.py"
+    },
+    "hepta/hia_sha256_native.py": {
+      "bytes": 2312,
+      "git_blob": "2ef1b301edd4ba5982ae0a914fa72e17f98acbba",
+      "sha256": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/hepta/hia_sha256_native.py"
+    },
+    "tools/generate_hia_selfhost.py": {
+      "bytes": 86483,
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/generate_hia_selfhost.py"
+    },
+    "tools/hia_selfhost_chain_elf.py": {
+      "bytes": 6721,
+      "git_blob": "227764f9febde969b2e1fda68932924926252667",
+      "sha256": "b928ce29d26ecf24c390b70c924ee57957550f20696e1537657364a084421f00",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_chain_elf.py"
+    },
+    "tools/hia_selfhost_cli.py": {
+      "bytes": 4124,
+      "git_blob": "3c395f9a44754c4bf4709e91e9efabb3c0fb082c",
+      "sha256": "bad278f878746841f284a290bcaef473b309b4eb13ef126f81e7de0c88c6d02f",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_cli.py"
+    },
+    "tools/hia_selfhost_effects.py": {
+      "bytes": 13948,
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_effects.py"
+    },
+    "tools/hia_selfhost_exports.py": {
+      "bytes": 6932,
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_exports.py"
+    },
+    "tools/hia_selfhost_keywords.py": {
+      "bytes": 14062,
+      "git_blob": "4387f62dfba97afdab0405f4e19d7ff8d98fac40",
+      "sha256": "bdf6d9f8747ff0ae037e6b28b59dee38dbab91fedf30c443e2d09ea88f468bd7",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_keywords.py"
+    },
+    "tools/hia_selfhost_limits.py": {
+      "bytes": 1853,
+      "git_blob": "5705a617e63d0e5f65766ab85b7588f7b9b73d66",
+      "sha256": "e232997b64253b8f8150785b8947f78d91dfe93a0b41537edc54eaeede52a055",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_limits.py"
+    },
+    "tools/hia_selfhost_multi_results.py": {
+      "bytes": 21747,
+      "git_blob": "1dac7fb2fb0985076288e9ca6a8fd62a8bc081dc",
+      "sha256": "59163d4a11bc7fdf21ce4cee3bda75ffce5c0de371ac58d1e65fa7f87673274f",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_multi_results.py"
+    },
+    "tools/hia_selfhost_names.py": {
+      "bytes": 45863,
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_names.py"
+    },
+    "tools/hia_selfhost_owned_elf.py": {
+      "bytes": 7494,
+      "git_blob": "01e8d83ecb086f7ab6ea1dc6949711aa645eca3d",
+      "sha256": "7faa48f93664b3804d250d29dd6bd7a7c0b58b13e6c9849445b3ab19ac09f0ff",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_owned_elf.py"
+    },
+    "tools/hia_selfhost_returned_loans.py": {
+      "bytes": 11401,
+      "git_blob": "5d72d7c407d4aeb59947fb2ee68b4e42b3514dcb",
+      "sha256": "2c71acbaf736dc5a01d9fc7c12cab40c451bc1f5ae686c2def30521ac0136ddb",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_returned_loans.py"
+    },
+    "tools/hia_selfhost_signed.py": {
+      "bytes": 3642,
+      "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_signed.py"
+    },
+    "tools/hia_selfhost_traps.py": {
+      "bytes": 10231,
+      "git_blob": "a81df7502219caa20923b8a04cf304f4add479a9",
+      "sha256": "9f13ce716c8a7018f53e0586a568b322384be83c8199175af597692723ee67c0",
+      "source_url": "https://github.com/TrillionniumFoundation/Hepta/blob/d3e2c90173cf733e42b299d0c4274df4b593a12f/tools/hia_selfhost_traps.py"
+    }
+  },
+  "constant_changes": [
+    {
+      "after": 8064,
+      "before": 3968,
+      "block": "b67",
+      "function": "f43",
+      "output": "v717"
+    }
+  ],
+  "current_ghidra_revision_3_4_policy": true,
+  "current_original": {
+    "bytes": 410970,
+    "sha256": "937c32bd8b99e6353e5aea181630889ac1444ba0ccf8062dfcd3753832aa8e94"
+  },
+  "current_rea_instructions": true,
+  "filebytes_original": {
+    "bytes": 444318,
+    "sha256": "95843692fec33acb157c6cf4cd2ba8b63acaa242912b8f1563acf13c5aaf51f5"
+  },
+  "functions": 112,
+  "generated_functions": [
+    "f44",
+    "f71"
+  ],
+  "host_fields": 21,
+  "inverse_views": {
+    "current": {
+      "functions_with_explicit_preimages": 8,
+      "original_document": {
+        "module": "runtime_config_regex_validation_growing",
+        "schema": "hepta.hia.program.v8"
+      },
+      "original_source": {
+        "bytes": 410970,
+        "sha256": "937c32bd8b99e6353e5aea181630889ac1444ba0ccf8062dfcd3753832aa8e94"
+      },
+      "role": "current",
+      "unchanged_exact_function_count": 88,
+      "whole_original_source_inverse_exact": true
+    },
+    "filebytes": {
+      "functions_with_explicit_preimages": 3,
+      "original_document": {
+        "module": "config_validation_native_files_span",
+        "schema": "hepta.hia.program.v8"
+      },
+      "original_source": {
+        "bytes": 444318,
+        "sha256": "95843692fec33acb157c6cf4cd2ba8b63acaa242912b8f1563acf13c5aaf51f5"
+      },
+      "role": "filebytes",
+      "unchanged_exact_function_count": 107,
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "kind": "validation",
+  "native_compiled": false,
+  "native_executed": false,
+  "native_files_last": true,
+  "native_files_named_only": true,
+  "native_jobs_first": true,
+  "operations": 7947,
+  "original_filebytes_refusals_preserved": true,
+  "original_inputs": [
+    {
+      "bytes": 10613,
+      "git_blob": "92eb987075a6ead17931c41c513062e35e007c78",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "authoring/public_publication_v1/source_support.py",
+      "role": "current",
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    {
+      "bytes": 44204,
+      "git_blob": "9f55a2703fd123dde794e950a6b492e0541a8e59",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "scripts/public_nine_build.py",
+      "role": "current",
+      "sha256": "6ab24bf48a1e92ea94bd4373b08292b9f3a70333b4e55d4551f112fec42efe79"
+    },
+    {
+      "bytes": 11302,
+      "git_blob": "bb1979ddf2b6da6994b12ed11e9a981363381452",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "scripts/hia_native_runtime_mcp_build.py",
+      "role": "current",
+      "sha256": "e55c3b99ea5218349777fff3646f7aa00e7473d33e8aff90dd9ebdd115844ef5"
+    },
+    {
+      "bytes": 408067,
+      "git_blob": "3cbbb513db79ae5bdce45f3bb0c62e68ba68e755",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_rea_profiles_owner_span.hepta",
+      "role": "current",
+      "sha256": "e45c67c5e0f1af9d57f91457cd5f23f2cf5352921ded1bc918597fa7303da39e"
+    },
+    {
+      "bytes": 9308,
+      "git_blob": "f1867fdb0f84ac4feb88f79cda66cbb155404c84",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_rea_profiles_owner_composition.json",
+      "role": "current",
+      "sha256": "7f9b9e73b00cdab9cc4323ed2c06d74001fa5d174e2215329d193c055b1200ac"
+    },
+    {
+      "bytes": 237850,
+      "git_blob": "d95c00a262ecdd59da34efa5ee81622665011000",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_json_span_rea.hepta",
+      "role": "current",
+      "sha256": "ace597420cd04be87ae0a7a933c020bc1bca06938cfd560662057c1e0794a530"
+    },
+    {
+      "bytes": 5556,
+      "git_blob": "419d728f7d10809a1efc4a7ecaf6a7b837de2871",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_json_span_rea_composition.json",
+      "role": "current",
+      "sha256": "7d193f1c2038f0b5028a77bd8c259e4d51c734730cba157f475fecd6e08bfabe"
+    },
+    {
+      "bytes": 175003,
+      "git_blob": "1d6be3aee802502b93f7a20b50fd1e71c61c2ee9",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_identity_rea.hepta",
+      "role": "current",
+      "sha256": "85d83510290b84243f03e45c22707d4403672bd9de764fcfd7923b5a30e2f0e6"
+    },
+    {
+      "bytes": 5560,
+      "git_blob": "552b98b2c59750b69dc5faea8b8589a27b0bc9a3",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_identity_rea_composition.json",
+      "role": "current",
+      "sha256": "f2cda9a605ee23d5aa831be234f1466b3a9a8e479d765a2b090790c211d96cbe"
+    },
+    {
+      "bytes": 410970,
+      "git_blob": "215d0a2549a7ada1ad9ada7fcdb76e8d3d68eb49",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_validation_span_rea.hepta",
+      "role": "current",
+      "sha256": "937c32bd8b99e6353e5aea181630889ac1444ba0ccf8062dfcd3753832aa8e94"
+    },
+    {
+      "bytes": 12195,
+      "git_blob": "d510ceb645dea43ab011923f848525f14519065d",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/config_validation_span_rea_composition.json",
+      "role": "current",
+      "sha256": "d2bdae44777f5f29f96988216b1c75affea2018a637af607a42fc92ac63f42cc"
+    },
+    {
+      "bytes": 412902,
+      "git_blob": "3a7bb537dc5cbe73298ec76fad54fb28c1956c2d",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/public_inode_frontend.hepta",
+      "role": "current",
+      "sha256": "cdf3f9c997c05222a3e3d49af4c8b04c4d8735eeed336c4782fb3c405eb645e7"
+    },
+    {
+      "bytes": 12535,
+      "git_blob": "6cd7ee40f7ad123c09a22a344112fa2e918dbf1a",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "native/public_inode_frontend_composition.json",
+      "role": "current",
+      "sha256": "b293267384777f0a1f16d4afdc2ece1c455eb7c5e4aa1f243b345663b471c7f2"
+    },
+    {
+      "bytes": 322,
+      "git_blob": "bc1e38b333aa77b919826259fd7905bf43906ab3",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "authoring/rea_profiles/schema_delta.pseudo",
+      "role": "current",
+      "sha256": "2829e3ca486effce07cc75b8f4a4f3eee771d52c92e9f8903e84f4d9f5094eb0"
+    },
+    {
+      "bytes": 540,
+      "git_blob": "9741210e09406e360ee19051238fb10ff161fb03",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "authoring/rea_profiles/ghidra_delta.pseudo",
+      "role": "current",
+      "sha256": "ecd593408bcf51d0b296175386439ce8c2ae58a5762ad44d266a5bf9ea55673a"
+    },
+    {
+      "bytes": 7217,
+      "git_blob": "6d5c9515316a8e5c50129282cccb92b5ce6b7e0e",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "authoring/rea_profiles/author_schema.py",
+      "role": "current",
+      "sha256": "bd2d8e0595798cc83b9a547df3eed922a41fa096b5bc01c3fb06f514771113c1"
+    },
+    {
+      "bytes": 6084,
+      "git_blob": "219068003290f5db92c95973a563da791cdc9ed6",
+      "head": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+      "path": "authoring/public_read/config_target.pseudo",
+      "role": "current",
+      "sha256": "e65d781804be891a62d74672f381052853b700dc74beba8ecc005167082ddeae"
+    },
+    {
+      "bytes": 10613,
+      "git_blob": "92eb987075a6ead17931c41c513062e35e007c78",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/public_publication_v1/source_support.py",
+      "role": "filebytes",
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    {
+      "bytes": 39739,
+      "git_blob": "fa0d3f07f68f7bfdc9201f30d352c495d575e586",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "scripts/public_nine_build.py",
+      "role": "filebytes",
+      "sha256": "ca7283a24031abf3da070cca09660aae311e3b54ca987ccec4549680f8387a16"
+    },
+    {
+      "bytes": 9379,
+      "git_blob": "bb5bca5e6372f25654e935ddd0502c3801d67550",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "scripts/hia_native_runtime_mcp_build.py",
+      "role": "filebytes",
+      "sha256": "7e8cfc50dddc53da89258fd74bc64a9749c602364b645f5130baa5dfc8f7f276"
+    },
+    {
+      "bytes": 364565,
+      "git_blob": "c67ab918a246a64748a2cb44ebfa54d6cec5faf7",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_transport_files_owner_span.hepta",
+      "role": "filebytes",
+      "sha256": "fc5c95e6497fafe9c766f4944ea93891edbaf77d2e78d39d1e62ec3e370a67de"
+    },
+    {
+      "bytes": 14647,
+      "git_blob": "9bdff53722c166c9a81e2f27a45d4248ce727c5d",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_transport_files_owner_span_composition.json",
+      "role": "filebytes",
+      "sha256": "cd681acb462ba469bb1986f4e7653e52a45d2e2983e863f73dd8db9a73e90fcc"
+    },
+    {
+      "bytes": 13691,
+      "git_blob": "874e5c7a9a5dbc0783bbede37bb3b395afc01438",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_transport_jobs_owner_span_composition.json",
+      "role": "filebytes",
+      "sha256": "e913887a4ad621e2612a80bc0f5ab8c8f9b88bbfd1974719d503b9075ce9f8ad"
+    },
+    {
+      "bytes": 17432,
+      "git_blob": "a089f5058e86681464759d44feb517dc0d868230",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_validation_native_jobs_span_composition.json",
+      "role": "filebytes",
+      "sha256": "9c55b79050114f44249b16953dea2b3d157599b8693b3a0a20f5a3d7ea9da504"
+    },
+    {
+      "bytes": 247544,
+      "git_blob": "4d8437e3e7b9a7e7ce1eca397f2bd65ad21b3bc4",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_json_native_files_span.hepta",
+      "role": "filebytes",
+      "sha256": "bb056923e059815d7291c9e07c4a787557448c9ae3293dcd9f695d34b983faa1"
+    },
+    {
+      "bytes": 10103,
+      "git_blob": "74a7c321bfbbd4a2311ae86b21d64568539d88b1",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_json_native_files_span_composition.json",
+      "role": "filebytes",
+      "sha256": "ba13205d8f0d2b91f60bf00874e6aa63916e38a1c52a7fb609ceb263e6abe985"
+    },
+    {
+      "bytes": 185001,
+      "git_blob": "da37d0854e5c92225779085da2c05872b8f63416",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_identity_native_files.hepta",
+      "role": "filebytes",
+      "sha256": "662880f6341b629b339430e8b12fa4c7d8d11a9d336ca07d2044c48723cb9ad5"
+    },
+    {
+      "bytes": 10331,
+      "git_blob": "ed75c6c86d203ec1631598090639f0ebc6797a96",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_identity_native_files_composition.json",
+      "role": "filebytes",
+      "sha256": "a287ef238672ebdca8cecc7d2bb5d70537b9a8c3288e3082f345a2205f1f781b"
+    },
+    {
+      "bytes": 444318,
+      "git_blob": "03ca971e1da68a6fbefb0e7a1c8117d602152812",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_validation_native_files_span.hepta",
+      "role": "filebytes",
+      "sha256": "95843692fec33acb157c6cf4cd2ba8b63acaa242912b8f1563acf13c5aaf51f5"
+    },
+    {
+      "bytes": 19813,
+      "git_blob": "2a4eb31d2e2df33b1fd7d514ccd447554a3a2137",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/config_validation_native_files_span_composition.json",
+      "role": "filebytes",
+      "sha256": "7c2be370c6e41d7700c5cb50cba02fc235716bc443c5c05f1dd23d5f2f52c0c9"
+    },
+    {
+      "bytes": 398339,
+      "git_blob": "e5b493988251c2311cb03f6186b683188966028c",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/runtime_mcp_filebytes.hepta",
+      "role": "filebytes",
+      "sha256": "b3c54719e223da83d970c70331c6d6de919b7b148425271b537ae64816ecbeda"
+    },
+    {
+      "bytes": 143120,
+      "git_blob": "05362e860c7b28ee3f7a320653e7fb65e4bbfef1",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "native/runtime_mcp_filebytes_composition.json",
+      "role": "filebytes",
+      "sha256": "2712d534785ba6a8a6750be96c76606f1e615302007d0ed012dc94872a3a2d7f"
+    },
+    {
+      "bytes": 8738,
+      "git_blob": "9b59ca0c4e0be12bc92f1eb43cd2242dddadb6a0",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_jobs_v1/author.py",
+      "role": "filebytes",
+      "sha256": "b21fe41f519fe7a8f8afc5c62a19c674d5afa7932127dbc2639d32cc9935fcd2"
+    },
+    {
+      "bytes": 2713,
+      "git_blob": "6d29f031ff08865de03fe6404a8fb99062d50584",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_jobs_v1/validation.pseudo",
+      "role": "filebytes",
+      "sha256": "87cb8e3cbda001dbd3e50031a7a8c686e0ef57bb0905af51f39a9af4771cfab7"
+    },
+    {
+      "bytes": 5855,
+      "git_blob": "fc6e37ccc464d1dc4c8052befe62844c65e094e5",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_jobs_v1/owner.py",
+      "role": "filebytes",
+      "sha256": "14f0c120211bbc5c81902a0066a6d35fdba0e28cc4759e2470d8fd894a00dfe4"
+    },
+    {
+      "bytes": 2393,
+      "git_blob": "32d0697be096a8556b991dfa5047cd9b5c901a3d",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_jobs_v1/owner.pseudo",
+      "role": "filebytes",
+      "sha256": "a6cbef8c6755b7c38826ec2710e8600a2f073558fba899405fc38d652e420f3e"
+    },
+    {
+      "bytes": 10593,
+      "git_blob": "224ac37e7dee2948bb315310c8c478007521d4d1",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_files_v1/author.py",
+      "role": "filebytes",
+      "sha256": "dcf6e4253e982514be97f81132df373e0dd316814c2b2fbb0f7f04e37ce00ab3"
+    },
+    {
+      "bytes": 842,
+      "git_blob": "6332fb8477965d42363b3c9f7bf82695b719a760",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_files_v1/validation.pseudo",
+      "role": "filebytes",
+      "sha256": "8c8aa849d1c6fccf9d7d846e644a8b003dc57ef080d7d8ba385523d16d530a55"
+    },
+    {
+      "bytes": 1797,
+      "git_blob": "bf02da9335be1508eaa40905d8d38051e3d2a0fd",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_native_files_v1/owner.pseudo",
+      "role": "filebytes",
+      "sha256": "7a5d79f53dd3e5fc0427bd4cf68c3b7a7b223938c4b762068c1e971029e5b732"
+    },
+    {
+      "bytes": 4862,
+      "git_blob": "5257c9dc35ff3d3a0552912ba5f79c3f49000bf4",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_transport_v1/author.py",
+      "role": "filebytes",
+      "sha256": "224b01497eefc225c423b0fe22c51691ddd562ba60b09ae8eb755b524f50b77c"
+    },
+    {
+      "bytes": 4339,
+      "git_blob": "f140c2c80b2f3d2222ad7492173da0d5cf3adf93",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/config_transport_v1/transport.pseudo",
+      "role": "filebytes",
+      "sha256": "ee2ed7d2de01f1ab1fa09805eeb6970d2184272ee8388e8f9cad7f464902cd85"
+    },
+    {
+      "bytes": 12282,
+      "git_blob": "dadc4568c558db54742e1f0eb34bbeb6fe5f8363",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/public_file_frontend_v1/author.py",
+      "role": "filebytes",
+      "sha256": "1a654965bfec43159e4a9dac63c7f709f7ed8e3d8b5136ca8cc7776b4e4d5788"
+    },
+    {
+      "bytes": 2227,
+      "git_blob": "e3d0eb775da59e8dc14a5856380aeee166265e12",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/public_file_frontend_v1/frontend.pseudo",
+      "role": "filebytes",
+      "sha256": "6d61a5f3df63aadac91894aec439fc6d8a5421aa4a4c136ee7367026c41e3182"
+    },
+    {
+      "bytes": 5381,
+      "git_blob": "70e6d56d80fa6cf7735d9e6d5eb67ebfa60a7431",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/public_filebytes_v3/author.py",
+      "role": "filebytes",
+      "sha256": "bfb9886684da023cd5ede30974896bb0762554d5829713517f17d46809719dba"
+    },
+    {
+      "bytes": 11031,
+      "git_blob": "eea513d3e7c7b3c377243f8e840213bf5da60b85",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/public_filebytes_v3/gateway.pseudo",
+      "role": "filebytes",
+      "sha256": "3a2314b7ce0b050534f53800bfebf9dc88dd623380ce7cd66e9e810d6e93fd35"
+    },
+    {
+      "bytes": 12851,
+      "git_blob": "2a11f4827b5062342052b4dca5e7dccb2a17e6e0",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/file_transport_v3/policy.pseudo",
+      "role": "filebytes",
+      "sha256": "a2a013a31134dc64123460c1542575f6164214eb57833a9c7d43f1c73b392929"
+    },
+    {
+      "bytes": 17157,
+      "git_blob": "2ddb965b591db31e18a93092610c5cea16e45af7",
+      "head": "9ebe0f5281eb44559b3ec30b0bfdf184df71ef4d",
+      "path": "authoring/file_transport_call_v1/call.pseudo",
+      "role": "filebytes",
+      "sha256": "3fc94676d3f4ece064922f16931674621b19936f90edabaa4f0c45cd1fde675c"
+    }
+  ],
+  "original_json_positional_guard_unchanged": true,
+  "original_manifest": {
+    "bytes": 14564,
+    "sha256": "94234586fe8caffe9ff13868e60cd901cd5c908c881e2e4a15bc3535e9c16f8c"
+  },
+  "positional_host_maximum": 20,
+  "public_route_qualified": false,
+  "retained_exact_functions": {
+    "f0": "2083e04a6947f1c2e00e12d36ae4c1f368270aa0b561348e9e7c4daf1689681f",
+    "f1": "a0b44acb49d2569c87b562ba44dccce4af032b20c5976b679a95092179b96984",
+    "f10": "a6eee8a1b16097c111ca0ed4891173af2e5c6f90c97806cb4dee72387d1836b5",
+    "f100": "180375664a2b71fdaad133c5202116ecf42210a553f87bf930ea367d9c130d65",
+    "f101": "b9be2839f810ebfea48c229846e329fa1439fd11c83be204d65791871b5d67fd",
+    "f102": "0caf86451bd80a589ee3b0f7d4ede4682a60139ef9ee5f47abe158c4c8337f25",
+    "f103": "f94134a18f8e0f3f3f31940991938374af1da9f94a0d836228db6c3088b108a1",
+    "f104": "27abcd500add26eb50943cb3489aedb0605861a63717837fd1f8367eaea509cf",
+    "f105": "08ec6e0aa6c86f71a38a8e57451aef1c90a3a79905fa2d245f3b3bd570aa3c71",
+    "f106": "60db8f29c6fbac42d4502dbe77e175a15e28febd51f6a6a53e417473123bb995",
+    "f107": "f1f284ebccee8e3806cc93ae1d4868e69c71bf06ac304ae56fd05c466b7b510c",
+    "f108": "5ce469063f81a8c3ec2db23ca04fc0284d30f5c8a323cb5d4b4fc890a0dd22a6",
+    "f109": "827c05bf03038b390cd491602889fbbb8039eb6c8db7c4122ca58e71d7d91f87",
+    "f11": "3b84b3c0043a5de34f265598c02e112dadb5db9c934eb0f7fcd0a2e0095be904",
+    "f110": "763136cbd14fda29e3ed779737a97a012abac5f6f3b73a1069ae32bf3995ec72",
+    "f111": "673b941ae50ae578646a91fc5a06ac3196a0d2cdd26ee39aa66599a83edd5eee",
+    "f12": "3bef03d0687bfbc700720a807f6b3910fdfa376ee1f3509a3d498ab01b6136f6",
+    "f13": "d44d1d0c3eb5fed38611c65d9cf0f9b9c3da955dd0cc43fcc89f3880769b82c7",
+    "f14": "b17a763eec4651a0d342a34993e5ea414ea4049df2179184cf35aaff4dc23a1b",
+    "f15": "0f08925ee09889048c2a058faadf0305186d67cab4b65fa19aaaded18ae55e57",
+    "f16": "ee660cad5f767c64e86fdbbdd0eabd53041b6940dd43fe7ec7d101fd5c184115",
+    "f17": "1e052a1135390921703db57318ba5c47606afef7cb89bb161f8a508d1aab90b9",
+    "f18": "2b8fab8c5c68c970b4a706c6c3366791ba5533f852688ac3da6a5ec3824f8094",
+    "f19": "64f9ef65e575ef2b131f90aab62bda7ec6ba66c26ba8112f6dd6db3b731abdee",
+    "f2": "d9a5c18c1612710f6b54c783010506baacf77ad3848f929bc57df127d9e88b63",
+    "f20": "2778ea46ef8da2c8485a68c73318afd35e1b183fde50603ca1eaca17396b1357",
+    "f21": "f28bf1f93730a1ada6785f732e6bbbe962ea95034df0816f9e66b38c730d9794",
+    "f22": "db6751b7c506f24d0953d1c2e638afef994337f0a79ffed2833ba66f4e3793dc",
+    "f23": "9694025bf520f3d83e9c160cf550a41db37e0f8792cae7775107f931acf9d0d4",
+    "f24": "d890fb7178e92e3165be3443a38b32b9ea61b13294e354f81b67e00e55d0b4c3",
+    "f25": "8dc6413501bae795ad456613d244530681f7bb51412987318c251c49b80302b6",
+    "f26": "0c6d75a813c0c43cd0db98a9fc0245b5a3a702a56b18e57b36381faf993873e7",
+    "f27": "18cbfac84f6bfccd44d00dfc745b02d06c9fdeef299b4de1ed3b4af199716cd4",
+    "f28": "975ae964d61df9e6e09e472602169953c5dc3251d6236cd266b8c0f4ea523621",
+    "f29": "c24ad687183cae6152b177d471d16994c2dbf1f7fd6936492547ce72ab678214",
+    "f3": "22e532de8d0a26b4cea27e30afc71881db18d3e56411c0da6d465270b70db5ea",
+    "f30": "e74e400304d4767b3a3de6e4d69b03e068af57315bbdf6a69885091e5c6d5ad2",
+    "f31": "96e0f6c37ba2712a6dbb47fe46eb4a5bf0a125a0bda5e689e340240de4bdfa6d",
+    "f32": "7f50c71530e9d3433731f2e64be95b4fdde7d836116709fc3101635227d193e7",
+    "f33": "1c301f83be95874c1ce21cd7d3d5e250ed4e3b2005c7770aaee554285ebaafec",
+    "f34": "d7eeba8e9cd87963b3facfae002e49e8ba11e9d878649995383289746a11eff7",
+    "f35": "47bb8b312de64694f6d003b6c6ddaf784927d6a878073fe8ad4da17233f4b9ff",
+    "f36": "09604351bccfe34f99ecbd651488703922b0dd08646ef4e92877d0865ecfa817",
+    "f37": "f91884f25e312a79bc36f9ebd5d79d47b56d80384d170ebc62bdc9ef1089b610",
+    "f38": "9b827d5c15eea0a6d0b9e2c7227d0fe1cc89818fb8467e8a189b17bf6eb1007a",
+    "f39": "747baf01adf509dd6a328dea453bfdbf8e1c2d2365a70c4629ab3e3a604b1e5b",
+    "f4": "d28061917c2e74965c16205ed2beef57c975782e991e9cf6d58fdf815629977c",
+    "f40": "24d57fdb6db454d517a1a1ffdcd94fc465c62c04d08fe70cc6cb3f93d171d0ca",
+    "f41": "3558fb72703c79616f5547f9df79443aef5173ec6e660bf3bac6cc2c89b07e97",
+    "f42": "fba89d201c0047d3857b7381ad1d0617ce18202366836692e5b7805702addf4d",
+    "f43": "c229fd9297995140300c5f02aae03bc405a5c1ae5ba27ae33724d00a63317ad4",
+    "f45": "887a805e1e614bd5e7aa669baf62bd60d2084ce833ea9f0b30db54af41ba3a9a",
+    "f46": "4e04c623868e7e138d1edf7e3d426b2c4f9eab9253d965d9d301e293c40531ba",
+    "f47": "2914e1f459df56a2c32df9aef32491dfc8f9f6dd6880a2f8b60371b9d761313b",
+    "f48": "531e248a17d4b0a17043499c140db09c9dd168cebf874050d4636dc06a495316",
+    "f49": "59b2bd187600b580580628d7eb04fc47fb61a1dbbee40471f820de467c8d5d34",
+    "f5": "e22b7a5721d3bc994e58d296e9d95afbe1d6d9f5845d188fa37a707a428ebf92",
+    "f50": "246ced625d7cb84653db519c9bc9451c34abe1c8175963e8e7c466029cade97e",
+    "f51": "d880760bd373230c6cec6101db3e19cb0a6f3feb8ecee03162f142824381feb8",
+    "f52": "729cdbb044ddc03a2dcca348142d07a6bdd26f587d660364cb5c269603607b0e",
+    "f53": "8b963cf8df3bfef41698049089e3d45ba6d65abda2fd67acc39bd9fa5ce0aa70",
+    "f54": "501ffcbac0897ecf9701ed3f8e0b8c4ded7a9e77180830d388d6ab4d662aeb1b",
+    "f55": "74ebe938bf7d41647b036b20d693752088b76e971a6611ebffc0a5ada9b68331",
+    "f56": "0b3af46c5f6143d6506ebd147d5eb719055d46e8e077ea6d0f034c20b8141304",
+    "f57": "a3d1b67acfa24e0bc30a158c89bc31cc3bcc9917fdfb21c2a52399b97ae8c788",
+    "f58": "0df2f03a3e0d2ef399b6b826e25ecf8ccc6bc707fc96d6a77317cd57d47c90a2",
+    "f59": "4b70be20bca629ba1ebaaaa0dca868905b064e98c184b1f821f419cff92f3cc5",
+    "f6": "f875bb5134758c2d00565cc2ac3e345ad4d10e0e59610a9a1275a01e3d4e25b8",
+    "f60": "1acd1992284e4ddf6c3f11db26eb3ff234ec1a1212b8d481261577f38e66459b",
+    "f61": "0cde39b3c0b5a0525c281f2bc1cfa480ba6afb070408e3d1278aec6a114fc0d0",
+    "f62": "7ed70f44cd3c4e33623b446bd377f05ef8d48d4d1a80f12ec1be19c0c2f81127",
+    "f63": "384dcc6d09b78e1c3c1b4e8fc2620685163be2c2b184ed262d61933c11a1c590",
+    "f64": "551382ecaafba302fd1cd997c1e343ee17144ef684e4a571e688fde5ecd46249",
+    "f65": "ab3e2220e8095a94935207867b51199411076c8d9d4e1f7391c722d3962839b7",
+    "f66": "1050634e5e217e50d492ecf25623d82c49ca2788e5d077f92075be120d6ae6b7",
+    "f67": "2d65d2b35068a1f1ee422e146e39db8a190c5b81fc816b0cb651f112799e82e2",
+    "f68": "5caf4d36c769adf69c37bd1ebf8fbc6aaf6619d0c293fbd31681bfe1736a294a",
+    "f69": "aad06af1dd31b84b12fb4b586cf3907a62129cbdf63e035906801c05dc947a34",
+    "f7": "729df1319a553e6cef18b58267b8b3482e04accd046079bdd4bc104f7c5e397d",
+    "f70": "0fa0125b3ae1cc5ae9e9e84b9bb1b938183dc7d5ffe11981c88515e55a7c6746",
+    "f72": "71f21c4fb198f8684acac33378cbdea56bb722b81d0e377b6923c44158255447",
+    "f73": "7d3e52b515aa837b013058e614d297007c62a7503b1b8b850f7b6bd086fec094",
+    "f74": "4cf3b99812728d32932a319d54cdb5ed3670a6d9a5f26552a5be1902582d72c1",
+    "f75": "bb4b9f8e7c9ab1858ab4be7a750982d53ea0190f5fc8733f7153b4f5459a15b1",
+    "f76": "eb6613d63ef1439169557e2f1cb0db1ac08a6c66756114a067de420ebf6addce",
+    "f77": "98675eb75e15ed85e0c8d29184e657b57d19fff868d5e668a673a2fd82733d83",
+    "f78": "ea355e1d3ad9a65f70cc8143ca7d682d46210e4489338d2b40acc80518c9f9ee",
+    "f79": "e65fca9434a35c93c7cd2ef1e8ddb47f24d003d3f2d52bad6eeef3be5995b35a",
+    "f8": "c26b37bd8f725aa7a64022d20cb7b73e115688b17f7284de4942707ab05d79a3",
+    "f80": "875ccabfc587667e616b01703d07ce9cb3904bd4b0227fbfc357982ea24f1737",
+    "f81": "d90e30837a93810cf230864f9dbb452cab9392070879fc9abd376d895c67af01",
+    "f82": "71b4d3f15092fa2c371c0a4790ef7ead8d3092955c4628bf8edd4d6c9af70cfa",
+    "f83": "33a74bba0f35fa00e5c195afd4ab353c756c0ab26283ae083a93524b2d5d2c1c",
+    "f84": "e47e1f1e63410f60e59e09b725fd48958399478a146c62ce2f9392bdbb0fa23a",
+    "f85": "85f2a5dadd58d9d31a235861aabb43150a5b86ec031dfe5e8349799f9a14f8fa",
+    "f86": "fe269886c9323e91412c155666d8186dffb6987907a6905bc09a742992a9fd52",
+    "f87": "bc20917eb0c16fba3046e0a5aba046a70ede91a67b1042691816cf0e3c1db8e6",
+    "f88": "f38b13d45150ea22a356f2d3d92609873685c24b1bc0f68f7bf9ec47834fef46",
+    "f89": "7844a3fd39d2ab209af4453b0c9fcc3b32217c4d246016447cf84f88ff7a6d53",
+    "f9": "4d0980f2879dae241f02940903d14b7aa52c54208dce48d89f76d8e21ad7bd40",
+    "f90": "2f93d571cb60968d557036a7b4876422991f38fe54d9ffecffa2a36d54f3137b",
+    "f91": "092c20abd4402d42f6ac628aba72d12a071527f0a942b02d1a94c8478df6d15e",
+    "f92": "1635cc70ed5fd13127a4bd6d989a62661bbd033235a3f810f654c7f6032e0fe1",
+    "f93": "e9b2bffadaa450a53082a570bdee5cb45535b898872501fb174042efdbe03f24",
+    "f94": "c5cd3dcb5c1b5f1f20f45a11ac3ab77039f38baa317de983396a9f781917ff37",
+    "f95": "28d539054301e2b75bead3e84d8137add01bf733f8093cbd44de63bdbdf341fd",
+    "f96": "ed725f9eff974ffbd5d1c915bd4bf2e53e42cbb170e3adbf1f2606c55c5c37cc",
+    "f97": "7a2e0bb6f2b14770787795ee92afc32a3e1606b2825add454209b9f32228898b",
+    "f98": "27358370fbb876bde41dc40c8455bd35fee3045785c5c30a4a646baecfd9ce4b",
+    "f99": "4f98e303dfca74562cdd3e72d0484982c8dab26b4852cb6962e6c5583548ead0"
+  },
+  "schema": "hepta.runtime.current-filebytes-config-schema.author.v1",
+  "source": {
+    "bytes": 446272,
+    "sha256": "6719da646c82c76aa97ca682f080ccd956dd65cd74db568ccca9b78672ab07f7"
+  },
+  "source_authoring_only": true,
+  "whole_runtime_qualified": false
+}

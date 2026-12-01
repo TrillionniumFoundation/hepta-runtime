@@ -1,0 +1,278 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Private fresh ELF Evidence finalization. The report and Input are already
+# admitted, and the arena is the exact output of the bound native appender.
+# General verify_record, imported records, and non-ELF producers are outside
+# this specialized callee; no public verifier qualification is asserted.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) < 80 or length(o) < 128 or length(w) < 77920:
+        return 4294967294
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    status = admit(i, w)
+    if status == 0:
+        op = load(i, 16)
+        if op == 1:
+            status = subject_digest(i, w)
+        elif op == 2:
+            write_identity(i, w)
+        elif op == 3:
+            status = verify_fresh(i, w)
+        else:
+            status = compare_identity(i, w)
+    put(o, 16, status)
+    put(o, 24, load(i, 24))
+    put(o, 32, load(i, 32))
+    put(o, 40, load(i, 40))
+    put(o, 48, load(i, 48))
+    put(o, 56, error_text(o, status))
+    return 128
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def node_valid(w:mutbuf, node:u64, used:u64) -> u64:
+    return choose(node >= 77824 and node <= used and used - node >= 96 and (node & 7) == 0, 1, 0)
+
+def resolve(w:mutbuf, node:u64, used:u64) -> u64:
+    count = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 0
+        if get(w, node) != 8:
+            return node
+        node = get(w, node + 24)
+        count = count + 1
+    return 0
+
+def key_is(w:mutbuf, node:u64, size:u64, first:u64, second:u64, third:u64, used:u64) -> u64:
+    if node_valid(w, node, used) == 0 or get(w, node + 48) != size:
+        return 0
+    at = get(w, node + 40)
+    if at > used or size > used - at:
+        return 0
+    pos = 0
+    word = first
+    while pos < size:
+        if pos == 8:
+            word = second
+        if pos == 16:
+            word = third
+        if byte(w, at + pos) != (word & 255):
+            return 0
+        word = word >> 8
+        pos = pos + 1
+    return 1
+
+def field(w:mutbuf, object:u64, key:u64, used:u64) -> u64:
+    object = resolve(w, object, used)
+    if object == 0 or get(w, object) != 6:
+        return 0
+    node = get(w, object + 24)
+    count = 0
+    found = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 0
+        if key_kind(w, node, used) == key:
+            found = resolve(w, node, used)
+        node = get(w, node + 16)
+        count = count + 1
+    return found
+
+def admit(i:readbuf, w:mutbuf) -> u64:
+    if load(i, 0) != REQUEST or load(i, 8) != 1 or load(i, 16) < 1 or load(i, 16) > 4 or load(i, 72) != 0:
+        return 254
+    expected = 80
+    if load(i, 16) == 2 or load(i, 16) == 4:
+        expected = 112
+    if length(i) != expected:
+        return 254
+    used = load(i, 32)
+    root = load(i, 24)
+    if get(w, 0) != STATE or get(w, 40) != 4 or get(w, 416) != 0 or get(w, 312) != used or used > length(w):
+        return 255
+    if get(w, 336) != root or node_valid(w, root, used) == 0:
+        return 255
+    if get(w, root) != 6 or get(w, root + 8) != 0 or get(w, root + 16) != 0:
+        return 255
+    identity = load(i, 40)
+    report = load(i, 56)
+    limits = load(i, 64)
+    if field(w, root, 1, used) != identity or field(w, root, 2, used) != report or field(w, root, 3, used) != limits:
+        return 255
+    if node_valid(w, identity, used) == 0 or node_valid(w, report, used) == 0 or node_valid(w, limits, used) == 0:
+        return 255
+    if get(w, identity) != 4 or get(w, report) != 6 or get(w, limits) != 5:
+        return 255
+    if get(w, identity + 8) != root or get(w, report + 8) != root or get(w, limits + 8) != root:
+        return 255
+    at = load(i, 48)
+    if get(w, identity + 56) != at or get(w, identity + 64) != 67 or at > used or 67 > used - at:
+        return 255
+    return 0
+
+def subject_digest(i:readbuf, w:mutbuf) -> u64:
+    used = load(i, 32)
+    subject = field(w, load(i, 24), 4, used)
+    digest = field(w, subject, 5, used)
+    node = field(w, digest, 6, used)
+    if node == 0 or get(w, node) != 4:
+        return 255
+    at = get(w, node + 56)
+    size = get(w, node + 64)
+    if at > used or size > used - at:
+        return 255
+    if size == 0:
+        return 1
+    if size != 64:
+        return 2
+    count = 0
+    while count < size:
+        if lower_hex(byte(w, at + count)) == 0:
+            return 2
+        count = count + 1
+    return 0
+
+def lower_hex(ch:u64) -> u64:
+    return choose((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 102), 1, 0)
+
+def hex_digit(ch:u64) -> u64:
+    if ch < 10:
+        return 48 + ch
+    return 87 + ch
+
+def write_identity(i:readbuf, w:mutbuf) -> u64:
+    at = load(i, 48)
+    store(w, at, 101)
+    store(w, at + 1, 118)
+    store(w, at + 2, 95)
+    count = 0
+    while count < 32:
+        ch = byte(i, 80 + count)
+        store(w, at + 3 + count * 2, hex_digit(ch >> 4))
+        store(w, at + 4 + count * 2, hex_digit(ch & 15))
+        count = count + 1
+    return 0
+
+def verify_fresh(i:readbuf, w:mutbuf) -> u64:
+    at = load(i, 48)
+    if byte(w, at) != 101 or byte(w, at + 1) != 118 or byte(w, at + 2) != 95:
+        return 255
+    count = 0
+    while count < 64:
+        if lower_hex(byte(w, at + 3 + count)) == 0:
+            return 255
+        count = count + 1
+    status = subject_digest(i, w)
+    if status != 0:
+        return status
+    used = load(i, 32)
+    node = get(w, load(i, 64) + 24)
+    count = 0
+    while node != 0:
+        if node_valid(w, node, used) == 0 or count >= (used >> 6):
+            return 255
+        member = resolve(w, node, used)
+        if member == 0:
+            return 255
+        if get(w, member) != 4:
+            return 3
+        node = get(w, node + 16)
+        count = count + 1
+    return 0
+
+def compare_identity(i:readbuf, w:mutbuf) -> u64:
+    at = load(i, 48)
+    if byte(w, at) != 101 or byte(w, at + 1) != 118 or byte(w, at + 2) != 95:
+        return 4
+    count = 0
+    while count < 32:
+        ch = byte(i, 80 + count)
+        if byte(w, at + 3 + count * 2) != hex_digit(ch >> 4) or byte(w, at + 4 + count * 2) != hex_digit(ch & 15):
+            return 4
+        count = count + 1
+    return 0
+
+def key_kind(w:mutbuf, node:u64, used:u64) -> u64:
+    if key_is(w, node, 11, 7305804402280461925, 6580575, 0, used) == 1:
+        return 1
+    if key_is(w, node, 17, 8820700510885670766, 7815279607919109221, 116, used) == 1:
+        return 2
+    if key_is(w, node, 11, 7598805623893748076, 7564911, 0, used) == 1:
+        return 3
+    if key_is(w, node, 7, 32760384526120307, 0, 0, used) == 1:
+        return 4
+    if key_is(w, node, 6, 128038971337060, 0, 0, used) == 1:
+        return 5
+    if key_is(w, node, 6, 59602106411123, 0, 0, used) == 1:
+        return 6
+    return 0
+
+def error_text(o:mutbuf, status:u64) -> u64:
+    if status == 1:
+        put(o, 64, 3347409710270805363)
+        put(o, 72, 7142768611116017779)
+        put(o, 80, 7305437230006169185)
+        store(o, 88, 32)
+        store(o, 89, 101)
+        store(o, 90, 109)
+        store(o, 91, 112)
+        store(o, 92, 116)
+        store(o, 93, 121)
+        return 30
+    if status == 2:
+        put(o, 64, 2334106421097295465)
+        put(o, 72, 8314035730082393964)
+        put(o, 80, 3833175991255244901)
+        put(o, 88, 8391162025545572406)
+        store(o, 96, 32)
+        store(o, 97, 115)
+        store(o, 98, 104)
+        store(o, 99, 97)
+        store(o, 100, 112)
+        store(o, 101, 101)
+        return 38
+    if status == 3:
+        put(o, 64, 7956016061205081966)
+        put(o, 72, 7954874720940531815)
+        put(o, 80, 8388356080507315555)
+        store(o, 88, 97)
+        store(o, 89, 116)
+        store(o, 90, 105)
+        store(o, 91, 111)
+        store(o, 92, 110)
+        return 29
+    if status == 4:
+        put(o, 64, 7020378939277264210)
+        put(o, 72, 7451597148730782830)
+        put(o, 80, 7886763289872724837)
+        put(o, 88, 7955934336382104673)
+        put(o, 96, 2334956330750930019)
+        put(o, 104, 7957695015158572402)
+        put(o, 112, 8534149080449378419)
+        store(o, 120, 101)
+        store(o, 121, 114)
+        store(o, 122, 97)
+        store(o, 123, 103)
+        store(o, 124, 101)
+        store(o, 125, 41)
+        return 62
+    return 0

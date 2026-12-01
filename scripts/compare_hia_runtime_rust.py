@@ -473,7 +473,7 @@ def check_input_pins(output: Path, report: dict) -> None:
         if report["service_original_fixture_retirement"] != actual:
             raise ValueError("service original fixture retirement differs")
     if "session_workdir" in report.get("original_rust_comparisons", {}):
-        import hia_native_session_qualification as session_qualification
+        import hia_native_session_recipe as session_qualification
         rustc = Path(report["rust_compiler"]["invocation_path"])
         actual = session_qualification.retained_original(ROOT, output, report, rustc, completed_test_summary)
         if report["original_rust_comparisons"]["session_workdir"] != actual:
@@ -2013,7 +2013,7 @@ def compare_file_lock_service(output: Path, report: dict, rustc: Path) -> dict:
 
 
 def compare_session_workdir(output: Path, report: dict, rustc: Path) -> dict:
-    import hia_native_session_qualification as q
+    import hia_native_session_recipe as q
     return q.compare_original(ROOT, output, report, rustc, completed_test_summary,
                               record_check, qualification_env())
 

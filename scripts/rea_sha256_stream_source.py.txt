@@ -1,0 +1,42 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Development author input. The generated HIA performs all streaming SHA work.
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    size = length(i)
+    if size < 24:
+        return 4294967295
+    if read64(i, 0) != REQUEST_MAGIC or read64(i, 16) != 0:
+        return 4294967295
+    operation = read64(i, 8)
+    if operation < 1 or operation > 3:
+        return 4294967295
+    count = 0
+    if operation == 1:
+        if size != 24:
+            return 4294967295
+    else:
+        if size < 152:
+            return 4294967295
+        if operation == 3 and size != 152:
+            return 4294967295
+        count = size - 152
+        if count > 65536:
+            return 4294967293
+        if valid_state(i) == 0:
+            return 4294967295
+        total = read64(i, 32)
+        if count > 2305843009213693951 - total:
+            return 4294967293
+    needed = choose(operation == 3, 32, 128)
+    if length(o) < needed or length(w) < 1184:
+        return 4294967294
+    initialize(w)
+    if operation != 1:
+        import_state(i, w)
+    if operation == 2:
+        append(i, w, 152, count)
+    if operation == 3:
+        finalize(w)
+        return digest(w, o, 32)
+    return export_state(w, o)

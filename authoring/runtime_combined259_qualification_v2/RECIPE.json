@@ -1,0 +1,405 @@
+{
+  "schema": "hepta.runtime.combined259.observer-author.v2",
+  "predecessor_commit": "0bf0c48a19ddbf53f5784da008ef475d4c82b4bb",
+  "original_gates_modified": false,
+  "business_bodies_changed": false,
+  "historical_pass_transferred": false,
+  "prefix": "# Derived combined259 observer v2; full original bytes and business AST are retained by its normal source recipe.\n# Historical execution results are not transferred to this new graph.\n",
+  "files": [
+    {
+      "original": "tests/hia_native/public_read_default/catalog_component.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_component.py",
+      "target": "tests/hia_native/combined259_public_read/catalog_component.py",
+      "original_identity": {
+        "bytes": 2905,
+        "sha256": "110cfadc4689bf4a9eb1d9b43328919e6bdbd52eccd18d22bf76547b9caf901f",
+        "git_blob": "91a1a69eb146fa5a00c25a2d3e81978fb49a6037"
+      },
+      "generated_identity": {
+        "bytes": 3101,
+        "sha256": "195c53e410d39a18c4391eea1485c415c17b6e15633a933282d1a7697288129b",
+        "git_blob": "e4160f7daa4ebd4882eba90e9eef1cd319792c73"
+      },
+      "edits": [
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-full-catalog.exact-complete-suite.v1",
+          "after": "hepta.runtime.combined259.public-full-catalog.exact-complete-suite.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_read_default/catalog_wire.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/catalog_wire.py",
+      "target": "tests/hia_native/combined259_public_read/catalog_wire.py",
+      "original_identity": {
+        "bytes": 6690,
+        "sha256": "063fa48933e369dc87bae2a3a5cca3b8cd2aedee66f8762277dfa3257cdc0600",
+        "git_blob": "96e20e992cefd4e8d7fcbf76da8d0934619ef235"
+      },
+      "generated_identity": {
+        "bytes": 6874,
+        "sha256": "2a953c583ca007fb8262bc9dfca713f017965d570f7364d7f598159cde9eae52",
+        "git_blob": "d09e3232a1fb3b08837b46cbfe14beb026b0949a"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_read_default/common.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/common.py",
+      "target": "tests/hia_native/combined259_public_read/common.py",
+      "original_identity": {
+        "bytes": 2589,
+        "sha256": "af1a75387773a11c6dfefc9dddac21a660ead81c3dc3c9d885e835208fc1b8ba",
+        "git_blob": "ea8fb7f3e4e1bab40dd623d33cde808108d2659e"
+      },
+      "generated_identity": {
+        "bytes": 2660,
+        "sha256": "a37c19d1a0220b593b1c926edda3b6fff0186cb839bdc2eb3816bd887391def4",
+        "git_blob": "862957eeb872db0c0cd2c7f67c05616480170c15"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    if (document[\"physical_images\"]!=130 or document[\"runtime_hia_images\"]!=162\n            or len(document[\"members\"])!=127):\n        raise ValueError(\"qualified public read/catalog graph differs\")\n",
+          "after": "    from hia_combined259_admission import admit_build\n    admit_build(ROOT, manifest)\n"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_read_default/lifecycle.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/lifecycle.py",
+      "target": "tests/hia_native/combined259_public_read/lifecycle.py",
+      "original_identity": {
+        "bytes": 14089,
+        "sha256": "68b2946f064d91f2573054735924aa9517d64504dc83bfe0e2f8f20e315b1aa4",
+        "git_blob": "998e36fc2979398813538a7f95e0b55396cbea54"
+      },
+      "generated_identity": {
+        "bytes": 14273,
+        "sha256": "6a2d1431d5cb3e333761190b306b3e98de0f51e28c072ec94046cad352ccb008",
+        "git_blob": "38ffe81d80d5c168b4c0b6d1ce7fdb77d3480f8e"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_read_default/network.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/network.py",
+      "target": "tests/hia_native/combined259_public_read/network.py",
+      "original_identity": {
+        "bytes": 11938,
+        "sha256": "da049714a11d7be0f1828fb3cca0c643f0a659b6b2d7a48ac7cf3f62b4e5408b",
+        "git_blob": "56b17805f0aac0b8da62a942cdf57b85ce5d0ac1"
+      },
+      "generated_identity": {
+        "bytes": 12122,
+        "sha256": "5116f4acf25482aa2bf6015ded21d4cab8e7e71c7d4234ba0ae499ce76647f1f",
+        "git_blob": "5ba76838fc9b636999b2fc58a2a35e211e6fdcd2"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_read_default/run.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_read_default/run.py",
+      "target": "tests/hia_native/combined259_public_read/run.py",
+      "original_identity": {
+        "bytes": 6665,
+        "sha256": "10824fff3a8767e05e9708984fe01bfff39be7eb92d53d3741f371d67142fd05",
+        "git_blob": "4fe93f99ccfbb2d5b4113efd665dbd2330f30702"
+      },
+      "generated_identity": {
+        "bytes": 6861,
+        "sha256": "4870cc84a46c3b6efd6fa15e3e2b78e3ea3f9a85a6a73e3839f3add350a08a3d",
+        "git_blob": "05cd3f9bfd56ac9a98ca2b50bbe48c28e605ab08"
+      },
+      "edits": [
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-read.default-qualification.v1",
+          "after": "hepta.runtime.combined259.public-read.default-qualification.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public190_retained_routes/health.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/health.py",
+      "target": "tests/hia_native/combined259_retained_routes/health.py",
+      "original_identity": {
+        "bytes": 17176,
+        "sha256": "e2dc92c31e13024d64178f65763f291afa33e49df6007701861c0a81a9d65a1f",
+        "git_blob": "ea977bf49acd20ad3ade08f26766be0473953fb4"
+      },
+      "generated_identity": {
+        "bytes": 17338,
+        "sha256": "68d1dfe59f016e88a531bdac290aceb36c57090445bed9bef61abb7b32693b93",
+        "git_blob": "9ffc556a00db301f8deb0ff79f42827b8247f6de"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": " require(md['status']=='PASS' and md['physical_images']==144 and md['runtime_hia_images']==190 and len(md['members'])==140,'complete current190 graph required')\n",
+          "after": " sys.path.insert(0, str(source / 'scripts'))\n from hia_combined259_admission import admit_build\n admit_build(source, manifest)\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-host-health.business.v1",
+          "after": "hepta.runtime.combined259.public-host-health.business.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public190_retained_routes/lifecycle.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/lifecycle.py",
+      "target": "tests/hia_native/combined259_retained_routes/lifecycle.py",
+      "original_identity": {
+        "bytes": 15094,
+        "sha256": "7e31c81a46c89c4be8f143362e381b5d9c26b833a734996fb3995d3eaa2faa2c",
+        "git_blob": "2a7c3333e900b144dc105b1c3afc845758ffad72"
+      },
+      "generated_identity": {
+        "bytes": 15345,
+        "sha256": "42bec2c9589de5abd3b56f2b097e9998ab642759b7df7e6ba3a839249e490868",
+        "git_blob": "20142a7e9a787eefe7cf0e95caf62cc9101ea140"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    require(document['physical_images']==144 and document['runtime_hia_images']==190 and\n            pin(elf)=={'bytes':document['elf_bytes'],'sha256':document['elf_sha256']},'exact public I/O graph required')\n",
+          "after": "    sys.path.insert(0, str(source / 'scripts'))\n    from hia_combined259_admission import admit_build\n    admit_build(source, manifest)\n    require(pin(elf)=={'bytes':document['elf_bytes'],'sha256':document['elf_sha256']},'exact complete combined259 ELF required')\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-binary-write.lifecycle.v1",
+          "after": "hepta.runtime.combined259.public-binary-write.lifecycle.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public190_retained_routes/run.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public190_retained_routes/run.py",
+      "target": "tests/hia_native/combined259_retained_routes/run.py",
+      "original_identity": {
+        "bytes": 19800,
+        "sha256": "907974dd9ad11804711981d465476263fe5cff6a701ada218f1ee327be9bc9d6",
+        "git_blob": "bb1b7630960dd3a1996cbaefb1995faf5d2e7c0c"
+      },
+      "generated_identity": {
+        "bytes": 19933,
+        "sha256": "592babeb95fd2f9931a8bcd5d4041c6e00ffff25f0d5e3e55de97a57833863d3",
+        "git_blob": "741fb204d1f986d8ffb6f2089a576062dc4b99ab"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    require(document['status']=='PASS' and document['physical_images']==144 and\n            document['runtime_hia_images']==190 and len(document['members'])==140,'exact new complete graph required')\n",
+          "after": "    sys.path.insert(0, str(source / 'scripts'))\n    from hia_combined259_admission import admit_build\n    admit_build(source, manifest)\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-binary-write.business.v1",
+          "after": "hepta.runtime.combined259.public-binary-write.business.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/body_pump_loader.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/body_pump_loader.py",
+      "target": "tests/hia_native/combined259_public_upload/body_pump_loader.py",
+      "original_identity": {
+        "bytes": 3095,
+        "sha256": "29ba2612716d2f965efddd5bce713f7a49587c7079a7d9361bf9192b2bc1dd85",
+        "git_blob": "0e448463886dc220719b2b759a99c495b8d10594"
+      },
+      "generated_identity": {
+        "bytes": 3279,
+        "sha256": "bb669f63ebce23e45664b34ea79adf1318d9bfc33bbbb923b039baf894849d29",
+        "git_blob": "6e3a89023e10eba501b30bbc485d5108fc2697a3"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/graph_pump_loader.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/graph_pump_loader.py",
+      "target": "tests/hia_native/combined259_public_upload/graph_pump_loader.py",
+      "original_identity": {
+        "bytes": 4485,
+        "sha256": "44a252c08cbf3a777585c589bd42539a8692eb83e425e47c6a0aab4b7e2a532f",
+        "git_blob": "10cb00ad9206b93eb9a20b1d9e68f0c1279935b1"
+      },
+      "generated_identity": {
+        "bytes": 4669,
+        "sha256": "6c0e85f7f80a137fb0d321b373cae4a9659c0b2f2ce9ec1a55e8ab226b5a79ab",
+        "git_blob": "1e195972a6e6d6555dca56b7223ccbd6852258f3"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/metadata_pump_loader.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/metadata_pump_loader.py",
+      "target": "tests/hia_native/combined259_public_upload/metadata_pump_loader.py",
+      "original_identity": {
+        "bytes": 3919,
+        "sha256": "8d2cfb3ea7efbeb0935c05d5ae2c7c3373a6cef7ee57acb7b4e59fbe0ff5f7df",
+        "git_blob": "b8c0bf90d64d7027b7173972d343631746fdcfaf"
+      },
+      "generated_identity": {
+        "bytes": 4103,
+        "sha256": "1cab54d45846da750f9af0fb360f0a2bc3d2cd5935ea4715a58646e260b2ce25",
+        "git_blob": "8b7b3f80730d1cc82b6c1691849e0fd83729863d"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/parent_pump_loader.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/parent_pump_loader.py",
+      "target": "tests/hia_native/combined259_public_upload/parent_pump_loader.py",
+      "original_identity": {
+        "bytes": 2867,
+        "sha256": "22771e20a23d10c33afb8e7484632bcfbb985e6824b9903144ae0f69e26fb549",
+        "git_blob": "f97bf977ce01030d417308d08366e2af47335d05"
+      },
+      "generated_identity": {
+        "bytes": 3051,
+        "sha256": "91746326a5ffcd380f82ad89a1dc863e959d22b20ecefcc7672a75c4ebed78d7",
+        "git_blob": "dca0ec5798388422557b96957ada7f2f1a3ebd99"
+      },
+      "edits": []
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/public_business.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_business.py",
+      "target": "tests/hia_native/combined259_public_upload/public_business.py",
+      "original_identity": {
+        "bytes": 28329,
+        "sha256": "c27f953c71e20c9e981776772c356ebebe80733aac6f0978d7e828bb84c7c13b",
+        "git_blob": "19532dc70dbfa186f7e1afcd42591b2b0e288789"
+      },
+      "generated_identity": {
+        "bytes": 27926,
+        "sha256": "472e9d957895760039ee9566593aefb27b4be71b11edcca0ad509f897e6d2823",
+        "git_blob": "3bf8e5e73fe705959464b6be722bf37df5bda485"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    require(md['status'] == 'PASS' and md['physical_images'] == 145 and md['runtime_hia_images'] == 207\n            and len(md['members']) == 141 and md['extra_table'][94] == 'binary_upload_params', 'complete public207 graph')\n    require(all(md[name] is False for name in ['private_instance_fixture', 'private_task_pump_fixture',\n                'private_task_pump_trace', 'actual_fixture_private_selectors']), 'default public carrier required')\n    binary = manifest.parent / md['elf']\n    require(PIN(binary) == dict(bytes=md['elf_bytes'], sha256=md['elf_sha256']), 'complete executable identity')\n    required = {'mcp': '9549c8370d79ffe28dc53696c915e39c0a9065aa050911403b5231b4c4bb9fcb',\n                'read_gateway': '0e720bca0f73b8f45af21d8a3566463d5c9b530fe1368142082f14859de6e247',\n                'read_wire': 'fd7afaa324355ee4b2017d57f08ed0c8cc7601a22e731a97970c65299cfe813b',\n                'binary_upload_params': '888a89b97a9e0337b31ad6b5cd77b18e601b25dcd086944be095c98c35baedef'}\n    for name, expected in required.items():\n        require(next(row for row in md['members'] if row['name'] == name)['source_sha256'] == expected,\n                'qualified public upload source: ' + name)\n",
+          "after": "    sys.path.insert(0, str(root / 'scripts'))\n    from hia_combined259_admission import admit_build\n    admit_build(root, manifest)\n    require(all(md[name] is False for name in ['private_instance_fixture', 'private_task_pump_fixture',\n                'private_task_pump_trace', 'actual_fixture_private_selectors']), 'default public carrier required')\n    require(md['extra_table'][94] == 'binary_upload_params', 'retained upload descriptor differs')\n    binary = manifest.parent / md['elf']\n    require(PIN(binary) == dict(bytes=md['elf_bytes'], sha256=md['elf_sha256']), 'complete executable identity')\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-binary-upload.business.v1",
+          "after": "hepta.runtime.combined259.public-binary-upload.business.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/public_lifecycle.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_lifecycle.py",
+      "target": "tests/hia_native/combined259_public_upload/public_lifecycle.py",
+      "original_identity": {
+        "bytes": 15967,
+        "sha256": "c6d3628e0f18da6d0ba2e23dc35a04fc834cb5b22bc3a2c6ec2d1599794e0c31",
+        "git_blob": "51ede09c36a479ec96a7c105ff22633b4d8555c0"
+      },
+      "generated_identity": {
+        "bytes": 16184,
+        "sha256": "03205658320e827e79eff2b56b4aaf92aa5d53a3d126a3ca3f6e6627aea4c3a4",
+        "git_blob": "88e49e76b28f523ada8efbbd1c635f1073ee77ea"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    require(document['physical_images']==145 and document['runtime_hia_images']==207 and len(document['members'])==141 and\n            pin(elf)=={'bytes':document['elf_bytes'],'sha256':document['elf_sha256']},'exact public I/O graph required')\n",
+          "after": "    sys.path.insert(0, str(source / 'scripts'))\n    from hia_combined259_admission import admit_build\n    admit_build(source, manifest)\n    require(pin(elf)=={'bytes':document['elf_bytes'],'sha256':document['elf_sha256']},'exact complete combined259 ELF required')\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-binary-upload.lifecycle.v1",
+          "after": "hepta.runtime.combined259.public-binary-upload.lifecycle.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/public_session.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/public_session.py",
+      "target": "tests/hia_native/combined259_public_upload/public_session.py",
+      "original_identity": {
+        "bytes": 19800,
+        "sha256": "907974dd9ad11804711981d465476263fe5cff6a701ada218f1ee327be9bc9d6",
+        "git_blob": "bb1b7630960dd3a1996cbaefb1995faf5d2e7c0c"
+      },
+      "generated_identity": {
+        "bytes": 19933,
+        "sha256": "592babeb95fd2f9931a8bcd5d4041c6e00ffff25f0d5e3e55de97a57833863d3",
+        "git_blob": "741fb204d1f986d8ffb6f2089a576062dc4b99ab"
+      },
+      "edits": [
+        {
+          "role": "generation_admission",
+          "count": 1,
+          "before": "    require(document['status']=='PASS' and document['physical_images']==144 and\n            document['runtime_hia_images']==190 and len(document['members'])==140,'exact new complete graph required')\n",
+          "after": "    sys.path.insert(0, str(source / 'scripts'))\n    from hia_combined259_admission import admit_build\n    admit_build(source, manifest)\n"
+        },
+        {
+          "role": "report_namespace",
+          "count": 1,
+          "before": "hepta.runtime.public-binary-write.business.v1",
+          "after": "hepta.runtime.combined259.public-binary-write.business.v2"
+        }
+      ]
+    },
+    {
+      "original": "tests/hia_native/public_binary_upload/qualify_body.py",
+      "retained": "authoring/runtime_combined259_qualification_v2/originals/public_binary_upload/qualify_body.py",
+      "target": "tests/hia_native/combined259_public_upload/qualify_body.py",
+      "original_identity": {
+        "bytes": 16836,
+        "sha256": "43022f9d038f67479ad47cf7dc54cea541c99d87bd646095d58a03a5942fd388",
+        "git_blob": "89bea64e8a4a7a6e08302e4a837714fc942fc525"
+      },
+      "generated_identity": {
+        "bytes": 17020,
+        "sha256": "ef2f96916ae55b23243bf5adaf70b147798fc568cae078b59b45b1af00004c5c",
+        "git_blob": "f83e803b01d0d6b0a259b2bb6ca326801708a4c2"
+      },
+      "edits": []
+    }
+  ],
+  "generation_admission_authority": {
+    "path": "scripts/hia_combined259_admission.py",
+    "bytes": 34931,
+    "sha256": "d51e6616a74a030a61f880dc58ac6bf0f05e62d3867e7c4b42d7475e7cece45e",
+    "graph": "authoring/runtime_combined259_qualification_v1/GRAPH.json",
+    "graph_sha256": "9510d1a7f0cea5fd765352f0005bef1f31668e8e3390b0857edfe0139ca37ae7"
+  },
+  "unavailable_prior_v1": {
+    "exact_restoration_claimed": false,
+    "manifest": {
+      "bytes": 15472,
+      "sha256": "1d9ef814a5b7f56f077f57efbe7e36b36e9266390ba5ce147eb974eb9fbc0362"
+    },
+    "source_archive": {
+      "bytes": 121862,
+      "sha256": "bc7eb628dbb2696708d3cff0edd66b458cdebd5ad63d954fedd748288bc23b08"
+    },
+    "recipe": {
+      "bytes": 18205,
+      "sha256": "fbe56f889847f2baf3041755ad09306a3d59c2d62ec522119d62887604087e97",
+      "git_blob": "1930522727f7cef9fc40be3601dccad8011097a3"
+    },
+    "old_records_preserved": true
+  }
+}

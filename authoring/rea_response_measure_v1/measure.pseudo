@@ -1,0 +1,562 @@
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 1152 or length(o) < 256:
+        return CAPACITY
+    if load(w, 0) != REQUEST or load(w, 16) == 0:
+        return INVALID
+    if length(i) < ARENA or load(i, 0) != ARENA_STATE or load(i, 40) != 4 or load(i, 416) != 0:
+        return INVALID
+    if load(w, 24) != load(i, 336) or load(w, 32) != load(i, 312):
+        return INVALID
+    op = load(w, 8)
+    seq = load(w, 16)
+    if op == 1:
+        if seq != 1 or get(w, 0) != 0:
+            return INVALID
+        root = load(w, 24)
+        used = load(w, 32)
+        ackcap = load(w, 88)
+        if used > length(i) or used < ARENA or ackcap < 128 or ackcap > length(w) - 1024 or (ackcap & 7) != 0:
+            return INVALID
+        if load(w, 56) < 1 or load(w, 56) > 2 or load(w, 64) > 1:
+            return INVALID
+        fill_range(w, 128, 896, 0)
+        set(w, 0, STATE)
+        set(w, 8, seq)
+        set(w, 16, 0)
+        set(w, 24, root)
+        set(w, 32, used)
+        set(w, 40, length(i))
+        set(w, 48, load(w, 48))
+        set(w, 56, load(w, 56))
+        set(w, 64, load(w, 64))
+        set(w, 72, ackcap)
+        set(w, 80, 1024 + ackcap)
+        set(w, 88, 1024 + ackcap)
+        set(w, 112, root)
+        envelope = ERROR_ENVELOPE
+        if get(w, 56) == 2:
+            envelope = SUCCESS_ENVELOPE
+        if get(w, 64) != 0:
+            envelope = envelope + META_SIZE
+        set(w, 128, envelope)
+        set(w, 136, envelope)
+        if node_ok(i, w, root) == 0:
+            return INVALID
+        return publish(o, w)
+    if get(w, 0) != STATE or seq != get(w, 8) + 1 or length(i) != get(w, 40):
+        return INVALID
+    if load(w, 24) != get(w, 24) or load(w, 32) != get(w, 32):
+        return INVALID
+    if op == 2:
+        if get(w, 16) == 10 or get(w, 16) == 11 or get(w, 16) >= 30:
+            return INVALID
+        budget = load(w, 72)
+        if budget == 0 or budget > 65536:
+            return INVALID
+        set(w, 8, seq)
+        set(w, 104, 0)
+        while budget != 0 and get(w, 16) != 10 and get(w, 16) != 11 and get(w, 16) < 30 and get(w, 104) == 0:
+            step(i, w)
+            budget = budget - 1
+        return publish(o, w)
+    if op == 3:
+        if get(w, 16) != 10:
+            return INVALID
+        answer = acknowledge_order(i, w)
+        if answer == 0:
+            return INVALID
+        if answer == 1:
+            set(w, 8, seq)
+        return publish(o, w)
+    if op == 4:
+        if get(w, 16) != 11:
+            return INVALID
+        if acknowledge_number(w) == 0:
+            return INVALID
+        set(w, 8, seq)
+        return publish(o, w)
+    return INVALID
+
+def get(w:mutbuf, at:u64) -> u64:
+    return load(w, 128 + at)
+
+def set(w:mutbuf, at:u64, value:u64) -> u64:
+    put(w, 128 + at, value)
+    return 0
+
+def fail(w:mutbuf, diagnostic:u64) -> u64:
+    set(w, 16, 32)
+    set(w, 96, diagnostic)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    used = get(w, 32)
+    if node < ARENA or node > used or used - node < 96 or (node & 7) != 0:
+        return 0
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    remaining = get(w, 32) // 96
+    while remaining != 0:
+        if node_ok(i, w, node) == 0:
+            return 0
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        remaining = remaining - 1
+    return 0
+
+def publish(o:mutbuf, w:mutbuf) -> u32:
+    fill_range(o, 0, 256, 0)
+    put(o, 0, RESPONSE)
+    phase = get(w, 16)
+    status = 0
+    if phase == 10:
+        status = 1
+    elif phase == 11:
+        status = 2
+    elif phase == 30:
+        status = 3
+    elif phase == 31:
+        status = 4
+    elif phase == 32:
+        status = 5
+    if get(w, 104) != 0:
+        status = 6
+    put(o, 8, status)
+    put(o, 16, get(w, 8))
+    put(o, 24, get(w, 104))
+    put(o, 32, get(w, 128))
+    put(o, 40, get(w, 136))
+    put(o, 48, get(w, 144))
+    put(o, 56, get(w, 152))
+    put(o, 64, get(w, 208))
+    put(o, 72, get(w, 216))
+    put(o, 80, get(w, 112))
+    put(o, 88, get(w, 224))
+    put(o, 96, get(w, 232))
+    put(o, 104, get(w, 120))
+    put(o, 112, get(w, 24))
+    put(o, 120, get(w, 32))
+    put(o, 128, get(w, 96))
+    put(o, 136, get(w, 160))
+    put(o, 144, get(w, 168))
+    put(o, 152, get(w, 176))
+    put(o, 160, get(w, 184))
+    put(o, 168, get(w, 192))
+    put(o, 176, get(w, 200))
+    return 256
+
+def append(w:mutbuf, bytes:u64, units:u64, extra:u64) -> u64:
+    before = get(w, 160)
+    value = before + bytes
+    if value < before:
+        return fail(w, 1)
+    set(w, 160, value)
+    before = get(w, 168)
+    value = before + units
+    if value < before:
+        return fail(w, 2)
+    set(w, 168, value)
+    before = get(w, 176)
+    value = before + extra
+    if value < before:
+        return fail(w, 3)
+    set(w, 176, value)
+    return 0
+
+def measure_buffer(w:mutbuf) -> u64:
+    bytes = get(w, 184)
+    units = get(w, 192)
+    extra = get(w, 200)
+    value = get(w, 144) + bytes
+    if value < get(w, 144):
+        return fail(w, 4)
+    set(w, 144, value)
+    value = get(w, 152) + units
+    if value < get(w, 152):
+        return fail(w, 5)
+    set(w, 152, value)
+    more = get(w, 56) * bytes + extra
+    value = get(w, 128) + more
+    if value < get(w, 128):
+        return fail(w, 6)
+    set(w, 128, value)
+    more = get(w, 56) * units + extra
+    value = get(w, 136) + more
+    if value < get(w, 136):
+        return fail(w, 7)
+    set(w, 136, value)
+    set(w, 216, get(w, 216) + 1)
+    if get(w, 128) > get(w, 48) or get(w, 136) > STRING_LIMIT:
+        set(w, 16, 31)
+        set(w, 96, choose(get(w, 136) > STRING_LIMIT, 2, 1))
+        return 0
+    set(w, 184, 0)
+    set(w, 192, 0)
+    set(w, 200, 0)
+    return 1
+
+def part(w:mutbuf, bytes:u64, units:u64, extra:u64) -> u64:
+    set(w, 208, get(w, 208) + 1)
+    if get(w, 192) + units > 65536 and get(w, 184) != 0:
+        if measure_buffer(w) == 0:
+            return 0
+    set(w, 184, get(w, 184) + bytes)
+    set(w, 192, get(w, 192) + units)
+    set(w, 200, get(w, 200) + extra)
+    return 1
+
+def flush(w:mutbuf) -> u64:
+    if get(w, 160) == 0:
+        return 1
+    if part(w, get(w, 160), get(w, 168), get(w, 176)) == 0:
+        return 0
+    set(w, 160, 0)
+    set(w, 168, 0)
+    set(w, 176, 0)
+    return 1
+
+def ensure_frame(w:mutbuf, count:u64) -> u64:
+    if count > (18446744073709551615 - 64) // 8:
+        fail(w, 8)
+        return 0
+    needed = 64 + count * 8
+    if get(w, 88) > 18446744073709551615 - needed:
+        fail(w, 8)
+        return 0
+    needed = get(w, 88) + needed
+    if needed > length(w):
+        set(w, 104, needed)
+        return 0
+    return 1
+
+def frame(w:mutbuf, node:u64, kind:u64, count:u64) -> u64:
+    at = get(w, 88)
+    fill_range(w, at, 64 + count * 8, 0)
+    put(w, at, get(w, 120))
+    put(w, at + 8, at)
+    put(w, at + 16, node)
+    put(w, at + 24, kind)
+    put(w, at + 48, count)
+    set(w, 120, at)
+    set(w, 88, at + 64 + count * 8)
+    return at
+
+def enter(i:readbuf, w:mutbuf) -> u64:
+    node = resolve(i, w, get(w, 112))
+    if node == 0:
+        return fail(w, 9)
+    kind = load(i, node)
+    if kind == 0 or kind == 1 or kind == 2:
+        count = choose(kind == 1, 5, 4)
+        append(w, count, count, 0)
+        set(w, 16, 1)
+        return 0
+    if kind == 3:
+        at = load(i, node + 56)
+        size = load(i, node + 64)
+        if at > get(w, 32) or size > get(w, 32) - at or size == 0 or size > 32:
+            return fail(w, 10)
+        set(w, 224, at)
+        set(w, 232, size)
+        set(w, 16, 11)
+        return 0
+    if kind == 4:
+        return string_begin(i, w, node, 0)
+    if kind == 5:
+        if ensure_frame(w, 0) == 0:
+            return 0
+        current = frame(w, node, 5, 0)
+        put(w, current + 32, load(i, node + 24))
+        append(w, 1, 1, 0)
+        set(w, 16, 1)
+        return 0
+    if kind == 6:
+        set(w, 112, node)
+        set(w, 16, 10)
+        return 0
+    return fail(w, 11)
+
+def acknowledge_order(i:readbuf, w:mutbuf) -> u64:
+    size = load(w, 80)
+    if size < 64 or size > get(w, 72) or load(w, 1024) != ORDER_REPLY:
+        return 0
+    if load(w, 1040) != get(w, 112) or load(w, 1056) != get(w, 24) or load(w, 1064) != get(w, 32):
+        return 0
+    if load(w, 1072) != get(w, 8) or load(w, 1080) != 0:
+        return 0
+    count = load(w, 1048)
+    if count > (size - 64) // 8 or size != 64 + count * 8:
+        return 0
+    diagnostic = load(w, 1032)
+    if diagnostic != 0:
+        if count != 0:
+            return 0
+        fail(w, 256 + diagnostic)
+        return 1
+    object = get(w, 112)
+    at = load(i, object + 24)
+    observed = 0
+    while at != 0:
+        if node_ok(i, w, at) == 0 or observed >= count:
+            return 0
+        if load(i, at + 8) != object:
+            return 0
+        found = 0
+        index = 0
+        while index < count:
+            if load(w, 1088 + index * 8) == at:
+                found = found + 1
+            index = index + 1
+        if found != 1:
+            return 0
+        observed = observed + 1
+        at = load(i, at + 16)
+    if observed != count:
+        return 0
+    if enumeration(i, w, count) == 0:
+        fail(w, 17)
+        return 1
+    if ensure_frame(w, count) == 0:
+        return 2
+    current = frame(w, object, 6, count)
+    index = 0
+    while index < count:
+        put(w, current + 64 + index * 8, load(w, 1088 + index * 8))
+        index = index + 1
+    append(w, 1, 1, 0)
+    set(w, 104, 0)
+    set(w, 16, 1)
+    return 1
+
+def acknowledge_number(w:mutbuf) -> u64:
+    if load(w, 80) != 128 or get(w, 72) < 128 or load(w, 1024) != NUMBER_REPLY:
+        return 0
+    if load(w, 1032) != 0 or load(w, 1040) < 2 or load(w, 1040) > 3:
+        return 0
+    size = load(w, 1048)
+    if size == 0 or size > 32 or load(w, 1064) != 0 or load(w, 1072) != 0 or load(w, 1080) != 0:
+        return 0
+    if ((load(w, 1056) >> 52) & 2047) == 2047:
+        return 0
+    index = 0
+    while index < size:
+        ch = byte(w, 1088 + index)
+        if (ch < 48 or ch > 57) and ch != 45 and ch != 43 and ch != 46 and ch != 101:
+            return 0
+        index = index + 1
+    append(w, size, size, 0)
+    set(w, 16, 1)
+    return 1
+
+def next_value(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 120)
+    if at == 0:
+        if flush(w) == 0:
+            return 0
+        if get(w, 184) != 0:
+            if measure_buffer(w) == 0:
+                return 0
+        set(w, 16, 30)
+        return 0
+    kind = load(w, at + 24)
+    child = 0
+    if kind == 5:
+        child = load(w, at + 32)
+    else:
+        index = load(w, at + 32)
+        if index < load(w, at + 48):
+            child = load(w, at + 64 + index * 8)
+    if child == 0:
+        append(w, 1, 1, 0)
+        set(w, 120, load(w, at))
+        set(w, 88, load(w, at + 8))
+        set(w, 16, 1)
+        return 0
+    if node_ok(i, w, child) == 0:
+        return fail(w, 12)
+    if load(w, at + 40) != 0:
+        append(w, 1, 1, 0)
+    put(w, at + 40, load(w, at + 40) + 1)
+    put(w, at + 56, child)
+    if kind == 5:
+        put(w, at + 32, load(i, child + 16))
+    else:
+        put(w, at + 32, load(w, at + 32) + 1)
+    set(w, 112, child)
+    set(w, 16, 0)
+    if kind == 6:
+        string_begin(i, w, child, 1)
+    return 0
+
+def string_begin(i:readbuf, w:mutbuf, node:u64, key:u64) -> u64:
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if key != 0:
+        at = load(i, node + 40)
+        size = load(i, node + 48)
+    if at > get(w, 32) or size > get(w, 32) - at:
+        return fail(w, 13)
+    set(w, 224, at)
+    set(w, 232, size)
+    set(w, 240, 0)
+    set(w, 248, key)
+    set(w, 256, 0)
+    set(w, 264, 0)
+    set(w, 272, 0)
+    set(w, 280, 0)
+    set(w, 16, 20)
+    return 0
+
+def scalar(i:readbuf, w:mutbuf) -> u64:
+    pos = get(w, 240)
+    size = get(w, 232)
+    if pos == size:
+        return 0
+    at = get(w, 224) + pos
+    ch = byte(i, at)
+    bytes = 1
+    units = 1
+    if ch >= 128:
+        if ch < 194 or ch > 244:
+            fail(w, 14)
+            return 0
+        bytes = 2
+        if ch >= 224:
+            bytes = 3
+        if ch >= 240:
+            bytes = 4
+            units = 2
+        if bytes > size - pos:
+            fail(w, 14)
+            return 0
+        index = 1
+        while index < bytes:
+            next = byte(i, at + index)
+            if next < 128 or next > 191:
+                fail(w, 14)
+                return 0
+            index = index + 1
+    if get(w, 256) + units > 8192:
+        return 0
+    set(w, 256, get(w, 256) + units)
+    set(w, 240, pos + bytes)
+    extra = 0
+    rendered_bytes = bytes
+    rendered_units = units
+    if ch == 34 or ch == 92:
+        rendered_bytes = 2
+        rendered_units = 2
+        extra = 2
+    elif ch < 32:
+        rendered_bytes = 6
+        rendered_units = 6
+        if ch == 8 or ch == 9 or ch == 10 or ch == 12 or ch == 13:
+            rendered_bytes = 2
+            rendered_units = 2
+        extra = 1
+    set(w, 264, get(w, 264) + rendered_bytes)
+    set(w, 272, get(w, 272) + rendered_units)
+    set(w, 280, get(w, 280) + extra)
+    return 1
+
+def string_done(w:mutbuf) -> u64:
+    if get(w, 248) != 0:
+        append(w, 1, 1, 0)
+        set(w, 16, 0)
+    else:
+        set(w, 16, 1)
+    return 0
+
+def string_step(i:readbuf, w:mutbuf) -> u64:
+    phase = get(w, 16)
+    if phase == 20:
+        if get(w, 240) == get(w, 232):
+            append(w, get(w, 264) + 2, get(w, 272) + 2, get(w, 280) + 2)
+            return string_done(w)
+        if scalar(i, w) == 0 and get(w, 16) != 32:
+            set(w, 16, 21)
+        return 0
+    if phase == 21:
+        if flush(w) == 0:
+            return 0
+        if part(w, 1, 1, 1) == 0:
+            return 0
+        set(w, 16, 22)
+        return 0
+    if phase == 22:
+        if get(w, 264) != 0:
+            if part(w, get(w, 264), get(w, 272), get(w, 280)) == 0:
+                return 0
+        set(w, 256, 0)
+        set(w, 264, 0)
+        set(w, 272, 0)
+        set(w, 280, 0)
+        set(w, 16, choose(get(w, 240) == get(w, 232), 24, 23))
+        return 0
+    if phase == 23:
+        if get(w, 240) == get(w, 232):
+            set(w, 16, 22)
+        else:
+            if scalar(i, w) == 0 and get(w, 16) != 32:
+                set(w, 16, 22)
+        return 0
+    if phase == 24:
+        if part(w, 1, 1, 1) == 0:
+            return 0
+        return string_done(w)
+    return fail(w, 15)
+
+def step(i:readbuf, w:mutbuf) -> u64:
+    phase = get(w, 16)
+    if phase == 0:
+        return enter(i, w)
+    if phase == 1:
+        if get(w, 168) >= 16384:
+            if flush(w) == 0:
+                return 0
+        set(w, 16, 2)
+        return 0
+    if phase == 2:
+        return next_value(i, w)
+    if phase >= 20 and phase <= 24:
+        return string_step(i, w)
+    return fail(w, 16)
+
+def array_index(i:readbuf, w:mutbuf, node:u64) -> u64:
+    at = load(i, node + 40)
+    size = load(i, node + 48)
+    if at > get(w, 32) or size > get(w, 32) - at or size == 0 or size > 10:
+        return 4294967295
+    if size > 1 and byte(i, at) == 48:
+        return 4294967295
+    count = 0
+    value = 0
+    while count < size:
+        ch = byte(i, at + count)
+        if ch < 48 or ch > 57:
+            return 4294967295
+        value = value * 10 + ch - 48
+        count = count + 1
+    if value >= 4294967295:
+        return 4294967295
+    return value
+
+def enumeration(i:readbuf, w:mutbuf, count:u64) -> u64:
+    index = 0
+    ordinary = 0
+    prior = 0
+    any_index = 0
+    while index < count:
+        node = load(w, 1088 + index * 8)
+        value = array_index(i, w, node)
+        if value == 4294967295:
+            ordinary = 1
+        else:
+            if ordinary != 0 or (any_index != 0 and value <= prior):
+                return 0
+            prior = value
+            any_index = 1
+        index = index + 1
+    return 1

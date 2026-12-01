@@ -87,6 +87,9 @@ pump_drop_handler_next:
 pump_handlers_retired:
     call pump_read_clear_idle
     call pump_health_clear_idle
+    call pump_rea_verify_clear_idle
+    cmp qword ptr [r15+504],0
+    jne public_span_fail
     mov qword ptr [r15+496],0
     mov qword ptr [r15+472],0
     mov qword ptr [r15+480],0
@@ -131,6 +134,7 @@ pump_finish_runtime:
     test rax,rax
     jnz public_span_fail
     call pump_publication_close
+    call pump_ssh_close
 pump_reap_workers:
     call pump_service_worker
     mov rdi,[r12+PM_PORT]
@@ -153,6 +157,24 @@ pump_reap_publication:
     call pump_wait
     jmp pump_reap_publication
 pump_publication_retired:
+pump_reap_ssh:
+    call pump_ssh_destroy
+    test eax,eax
+    jz pump_ssh_retired
+    cmp eax,1
+    jne public_span_fail
+    call pump_wait
+    jmp pump_reap_ssh
+pump_ssh_retired:
+prv_reap_blocking:
+    call runtime_rea_verify_workers_close
+    test rax,rax
+    jz prv_blocking_retired
+    cmp rax,1
+    jne public_span_fail
+    call pump_wait
+    jmp prv_reap_blocking
+prv_blocking_retired:
     call pump_close_read
     call pump_close_health
     lea rdi,[r12+PM_JOBS_AUDIT_HUB]

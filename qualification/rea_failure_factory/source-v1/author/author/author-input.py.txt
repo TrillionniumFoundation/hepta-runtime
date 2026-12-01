@@ -1,0 +1,2033 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Pure original Failure construction; no filesystem, process, network or descriptors.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 4096 or length(o) < 256:
+        return CAPACITY
+    if get(w, 0) != REQUEST or get(w, 8) < 1 or get(w, 8) > 2:
+        return INVALID
+    mode = get(w, 24)
+    if mode < 1 or mode > 3 or get(w, 88) > 4294967295:
+        return INVALID
+    n = get(w, 56)
+    if n > length(w) - 4096 or get(w, 64) > length(w) - 4096 - n:
+        return CAPACITY
+    n = n + get(w, 64)
+    if get(w, 72) > length(w) - 4096 - n:
+        return CAPACITY
+    n = n + get(w, 72)
+    base = 4096 + n
+    if base > 18446744073709551608:
+        return INVALID
+    base = (base + 7) & 18446744073709551608
+    if get(w, 104) != base or base > length(w):
+        return CAPACITY
+    at = 112
+    while at < 256:
+        if byte(w, at) != 0:
+            return INVALID
+        at = at + 1
+    at = 4096 + n
+    while at < base:
+        if byte(w, at) != 0:
+            return INVALID
+        at = at + 1
+    if length(i) == 0:
+        if mode == 2 or get(w, 32) != 0 or get(w, 40) != 0 or get(w, 48) != 0 or get(w, 96) != 0:
+            return INVALID
+    else:
+        if length(i) < 77920 or load(i, 0) != ARENA_STATE or load(i, 40) != 4 or load(i, 416) != 0:
+            return INVALID
+        if get(w, 32) != load(i, 336) or get(w, 48) != load(i, 312) or get(w, 48) < 77920 or get(w, 48) > length(i):
+            return INVALID
+    if mode == 1:
+        if get(w, 40) != 0 or get(w, 72) != 0 or get(w, 80) != 0 or get(w, 88) != 0:
+            return INVALID
+    elif mode == 2:
+        if get(w, 40) == 0 or get(w, 56) != 0 or get(w, 64) != 0:
+            return INVALID
+    elif get(w, 40) != 0 or get(w, 64) != 0 or get(w, 72) != 0 or get(w, 80) != 0 or get(w, 88) != 0:
+        return INVALID
+    if get(w, 8) == 1:
+        if get(w, 16) != 1 or get(w, 256) != 0:
+            return INVALID
+        if utf8(w, 4096, get(w, 56)) == 0 or utf8(w, 4096 + get(w, 56), get(w, 64)) == 0:
+            return INVALID
+        if utf8(w, 4096 + get(w, 56) + get(w, 64), get(w, 72)) == 0:
+            return INVALID
+        fill_range(w, 256, 3840, 0)
+        put(w, 256, CONTEXT)
+        put(w, 264, 1)
+        put(w, 288, get(w, 32))
+        put(w, 296, get(w, 40))
+        put(w, 304, get(w, 48))
+        put(w, 496, base)
+        at = 24
+        while at <= 104:
+            put(w, 704 + at - 24, get(w, at))
+            at = at + 8
+        if get(w, 40) != 0 and resolve(i, w, get(w, 40)) == 0:
+            return INVALID
+        if get(w, 96) != 0 and resolve(i, w, get(w, 96)) == 0:
+            return INVALID
+        select_failure(i, w)
+        seed_failure(w)
+    else:
+        if get(w, 256) != CONTEXT or get(w, 264) == 18446744073709551615 or get(w, 16) != get(w, 264) + 1:
+            return INVALID
+        if get(w, 272) == 3 or get(w, 328) != 0:
+            return INVALID
+        at = 24
+        while at <= 104:
+            if get(w, at) != get(w, 704 + at - 24):
+                return INVALID
+            at = at + 8
+        put(w, 264, get(w, 16))
+    if get(w, 328) != 0:
+        return INVALID
+    if length(w) < get(w, 496):
+        put(w, 272, 2)
+        return reply(o, w, 2, 0)
+    if get(w, 272) == 2:
+        put(w, 272, 0)
+    return render(i, o, w)
+
+def utf8(w:mutbuf, at:u64, size:u64) -> u64:
+    end = at + size
+    while at < end:
+        c = byte(w, at)
+        if c < 128:
+            at = at + 1
+        else:
+            count = 0
+            minimum = 0
+            value = 0
+            if c >= 194 and c <= 223:
+                count = 1
+                minimum = 128
+                value = c & 31
+            elif c >= 224 and c <= 239:
+                count = 2
+                minimum = 2048
+                value = c & 15
+            elif c >= 240 and c <= 244:
+                count = 3
+                minimum = 65536
+                value = c & 7
+            else:
+                return 0
+            if count >= end - at:
+                return 0
+            at = at + 1
+            while count != 0:
+                c = byte(w, at)
+                if c < 128 or c > 191:
+                    return 0
+                value = (value << 6) | (c & 63)
+                at = at + 1
+                count = count - 1
+            if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+                return 0
+    return 1
+
+def select_failure(i:readbuf, w:mutbuf) -> u64:
+    mode = get(w, 24)
+    if mode == 1:
+        put(w, 432, 1)
+        return 0
+    if mode == 3:
+        put(w, 432, 2)
+        return 0
+    root = get(w, 296)
+    message = field(i, w, root, L_MESSAGE)
+    if message != 0 and load(i, message) == 4:
+        put(w, 408, message)
+    k = field(i, w, root, L_KIND)
+    flavor = 1
+    if equals(i, w, k, L_FORMAT) != 0:
+        flavor = 3
+    elif equals(i, w, k, L_UNSUPPORTED) != 0:
+        flavor = 4
+    elif equals(i, w, k, L_ENTRY_BUDGET) != 0:
+        flavor = 5
+    elif equals(i, w, k, L_TEXT_BUDGET) != 0:
+        flavor = 6
+    elif equals(i, w, k, L_SECTION_NAMES_BUDGET) != 0:
+        flavor = 7
+        minimum = field(i, w, root, L_MINIMUM_REQUIRED_BYTES)
+        if minimum != 0 and load(i, minimum) == 4:
+            put(w, 416, minimum)
+        put(w, 800, minimum_within_maximum(i, w))
+    put(w, 432, flavor)
+    return 0
+
+def minimum_within_maximum(i:readbuf, w:mutbuf) -> u64:
+    node = get(w, 416)
+    if node == 0:
+        return 1
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0 or size == 0:
+        return 0
+    end = at + size
+    if byte(i, at) == 43:
+        at = at + 1
+    if at == end:
+        return 0
+    value = 0
+    while at < end:
+        digit = byte(i, at)
+        if digit < 48 or digit > 57:
+            return 0
+        digit = digit - 48
+        if value > 53687091 or (value == 53687091 and digit > 2):
+            return 0
+        value = value * 10 + digit
+        at = at + 1
+    return 1
+
+def add(w:mutbuf, k:u64, x:u64, y:u64, escape:u64) -> u64:
+    count = get(w, 440)
+    if count >= 96:
+        return bad(w)
+    at = 1024 + count * 32
+    put(w, at, k)
+    put(w, at + 8, x)
+    put(w, at + 16, y)
+    put(w, at + 24, escape)
+    put(w, 440, count + 1)
+    return 0
+
+def add_literal(w:mutbuf, name:u64) -> u64:
+    return add(w, 1, name, 0, 0)
+
+def add_argument(w:mutbuf, which:u64) -> u64:
+    at = 4096
+    size = get(w, 56)
+    if which == 2:
+        at = at + size
+        size = get(w, 64)
+    elif which == 3:
+        at = at + size + get(w, 64)
+        size = get(w, 72)
+    return add(w, 2, at, size, 1)
+
+def add_message(w:mutbuf) -> u64:
+    node = get(w, 408)
+    if node == 0:
+        return add(w, 1, L_PARSER_DEFAULT, 0, 1)
+    return add(w, 3, node, 0, 1)
+
+def add_minimum(w:mutbuf) -> u64:
+    node = get(w, 416)
+    if node == 0:
+        return add(w, 1, L_ZERO, 0, 1)
+    return add(w, 3, node, 0, 1)
+
+def add_partial(w:mutbuf) -> u64:
+    if get(w, 96) != 0:
+        add_literal(w, L_PARTIAL_FIELD)
+        add(w, 5, get(w, 96), 0, 0)
+    return 0
+
+def add_unsigned(w:mutbuf, value:u64) -> u64:
+    return add(w, 4, value, 0, 0)
+
+def queue_workspace(w:mutbuf, at:u64, size:u64, escape:u64) -> u64:
+    if at > length(w) or size > length(w) - at:
+        return bad(w)
+    put(w, 552, 3)
+    put(w, 560, at)
+    put(w, 576, size)
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def queue_unsigned(w:mutbuf, value:u64) -> u64:
+    end = 916
+    at = end
+    if value == 0:
+        at = at - 1
+        store(w, at, 48)
+    else:
+        while value != 0:
+            at = at - 1
+            store(w, at, 48 + value % 10)
+            value = value // 10
+    return queue_workspace(w, at, end - at, 0)
+
+def push(i:readbuf, w:mutbuf, node:u64) -> u64:
+    depth = get(w, 480)
+    base = get(w, 104)
+    if base > 18446744073709551551 or depth > ((18446744073709551615 - base - 64) >> 6):
+        return bad(w)
+    required = base + (depth + 1) * 64
+    if required > length(w):
+        put(w, 496, required)
+        put(w, 272, 2)
+        return 0
+    resolved = resolve(i, w, node)
+    if resolved == 0 or load(i, resolved) > 6:
+        return bad(w)
+    at = base + depth * 64
+    fill_range(w, at, 64, 0)
+    put(w, at, node)
+    put(w, at + 8, resolved)
+    put(w, at + 48, load(i, resolved))
+    put(w, 480, depth + 1)
+    return 1
+
+def scalar_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    node = get(w, at + 8)
+    k = get(w, at + 48)
+    stage = get(w, at + 24)
+    if k < 3:
+        pop(w)
+        name = L_NULL
+        if k == 1:
+            name = L_FALSE
+        if k == 2:
+            name = L_TRUE
+        return queue_literal(w, name, 0)
+    if k == 3:
+        pop(w)
+        return queue_span(i, w, load(i, node + 56), load(i, node + 64), 0)
+    if stage == 0:
+        put(w, at + 24, 1)
+        return queue_literal(w, L_QUOTE, 0)
+    if stage == 1:
+        put(w, at + 24, 2)
+        return queue_span(i, w, load(i, node + 56), load(i, node + 64), 1)
+    pop(w)
+    return queue_literal(w, L_QUOTE, 0)
+
+def object_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    stage = get(w, at + 24)
+    if stage == 0:
+        put(w, at + 24, 10)
+        put(w, at + 32, load(i, get(w, at + 8) + 24))
+        return queue_literal(w, L_OBJECT_OPEN, 0)
+    if stage == 10:
+        child = get(w, at + 32)
+        if child == 0:
+            pop(w)
+            return queue_literal(w, L_OBJECT_CLOSE, 0)
+        if node_ok(i, w, child) == 0:
+            return 0
+        put(w, at + 32, load(i, child + 16))
+        put(w, at + 40, child)
+        if get(w, at + 56) != 0:
+            put(w, at + 24, 11)
+            return queue_literal(w, L_COMMA, 0)
+        put(w, at + 24, 12)
+        return queue_literal(w, L_QUOTE, 0)
+    if stage == 11:
+        put(w, at + 24, 12)
+        return queue_literal(w, L_QUOTE, 0)
+    child = get(w, at + 40)
+    if stage == 12:
+        put(w, at + 24, 13)
+        return queue_span(i, w, load(i, child + 40), load(i, child + 48), 1)
+    if stage == 13:
+        put(w, at + 24, 14)
+        return queue_literal(w, L_QUOTE_COLON, 0)
+    if push(i, w, child) == 0:
+        return 0
+    put(w, at + 24, 10)
+    put(w, at + 56, 1)
+    return 0
+
+def array_piece(i:readbuf, w:mutbuf, at:u64) -> u64:
+    stage = get(w, at + 24)
+    if stage == 0:
+        put(w, at + 24, 20)
+        put(w, at + 32, load(i, get(w, at + 8) + 24))
+        return queue_literal(w, L_ARRAY_OPEN, 0)
+    child = get(w, at + 32)
+    if child == 0:
+        pop(w)
+        return queue_literal(w, L_ARRAY_CLOSE, 0)
+    if node_ok(i, w, child) == 0:
+        return 0
+    if stage == 20 and get(w, at + 56) != 0:
+        put(w, at + 24, 21)
+        return queue_literal(w, L_COMMA, 0)
+    if push(i, w, child) == 0:
+        return 0
+    put(w, at + 24, 20)
+    put(w, at + 32, load(i, child + 16))
+    put(w, at + 56, 1)
+    return 0
+
+def walk_piece(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 104) + (get(w, 480) - 1) * 64
+    k = get(w, at + 48)
+    if k < 5:
+        return scalar_piece(i, w, at)
+    if k == 5:
+        return array_piece(i, w, at)
+    return object_piece(i, w, at)
+
+def next_piece(i:readbuf, w:mutbuf) -> u64:
+    steps = 0
+    while steps < 4096 and get(w, 272) == 0 and get(w, 328) == 0:
+        cursor = get(w, 448)
+        if cursor == get(w, 440):
+            put(w, 272, 3)
+            return 0
+        at = 1024 + cursor * 32
+        k = get(w, at)
+        x = get(w, at + 8)
+        y = get(w, at + 16)
+        escape = get(w, at + 24)
+        if k == 5:
+            if get(w, 824) == 0:
+                if push(i, w, x) == 0:
+                    return 0
+                put(w, 824, 1)
+            if get(w, 480) != 0:
+                if walk_piece(i, w) != 0:
+                    return 1
+            else:
+                put(w, 824, 0)
+                put(w, 448, cursor + 1)
+        else:
+            put(w, 448, cursor + 1)
+            if k == 1:
+                return queue_literal(w, x, escape)
+            if k == 2:
+                return queue_workspace(w, x, y, escape)
+            if k == 3:
+                return queue_span(i, w, load(i, x + 56), load(i, x + 64), escape)
+            if k == 4:
+                return queue_unsigned(w, x)
+            return bad(w)
+        steps = steps + 1
+    return 0
+
+def reply(o:mutbuf, w:mutbuf, phase:u64, amount:u64) -> u32:
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, phase)
+    put(o, 16, get(w, 264))
+    put(o, 24, get(w, 24))
+    put(o, 32, get(w, 432))
+    put(o, 40, amount)
+    put(o, 48, get(w, 496))
+    put(o, 56, get(w, 424))
+    put(o, 64, get(w, 288))
+    put(o, 72, get(w, 304))
+    put(o, 80, get(w, 96))
+    return 128 + amount
+
+def render(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    capacity = length(o) - 128
+    if capacity > 65536:
+        capacity = 65536
+    put(w, 960, 0)
+    running = 1
+    while running != 0 and get(w, 328) == 0 and get(w, 272) == 0 and capacity - get(w, 960) >= 7:
+        if get(w, 552) == 0:
+            if next_piece(i, w) == 0:
+                running = 0
+        if running != 0:
+            if emit_piece(i, o, w, capacity) == 0:
+                running = 0
+    if get(w, 328) != 0:
+        return INVALID
+    amount = get(w, 960)
+    phase = 3
+    if get(w, 272) == 2:
+        phase = 2
+    if get(w, 272) == 3:
+        phase = 0
+    result = reply(o, w, phase, amount)
+    put(w, 424, get(w, 424) + amount)
+    return result
+
+
+def seed_output(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_1)
+    if get(w, 24) == 1:
+        add_argument(w, 1)
+    else:
+        add_literal(w, L_FIXED_2)
+    add_literal(w, L_QUOTE)
+    add_partial(w)
+    add_literal(w, L_FIXED_3)
+    if get(w, 24) == 1:
+        add_argument(w, 2)
+    else:
+        add_literal(w, L_FIXED_4)
+    add_literal(w, L_FIXED_5)
+    return 0
+
+def seed_cancelled(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_6)
+    add_argument(w, 1)
+    add_literal(w, L_QUOTE)
+    add_partial(w)
+    add_literal(w, L_FIXED_7)
+    return 0
+
+def seed_format(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_8)
+    add_message(w)
+    add_literal(w, L_FIXED_9)
+    add_partial(w)
+    add_literal(w, L_FIXED_10)
+    return 0
+
+def seed_unsupported(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_11)
+    add_partial(w)
+    add_literal(w, L_FIXED_12)
+    add_argument(w, 3)
+    add_literal(w, L_FIXED_13)
+    add_message(w)
+    add_literal(w, L_FIXED_14)
+    add_argument(w, 3)
+    add_literal(w, L_FIXED_15)
+    add_message(w)
+    add_literal(w, L_FIXED_16)
+    return 0
+
+def seed_resource(w:mutbuf) -> u64:
+    add_literal(w, L_FIXED_17)
+    add_partial(w)
+    add_literal(w, L_FIXED_3)
+    add_message(w)
+    add_literal(w, L_FIXED_18)
+    if get(w, 432) == 7:
+        add_literal(w, L_FIXED_19)
+        add_unsigned(w, get(w, 80))
+        add_literal(w, L_FIXED_20)
+        add_minimum(w)
+        add_literal(w, L_FIXED_21)
+    else:
+        add_literal(w, L_FIXED_22)
+        add_unsigned(w, get(w, 88))
+        add_literal(w, L_FIXED_23)
+        add_unsigned(w, get(w, 80))
+        add_literal(w, L_OBJECT_CLOSE)
+    add_literal(w, L_FIXED_24)
+    if get(w, 432) == 5:
+        add_literal(w, L_FIXED_25)
+    else:
+        add_literal(w, L_FIXED_26)
+    add_literal(w, L_FIXED_27)
+    add_message(w)
+    add_literal(w, L_FIXED_28)
+    if get(w, 432) == 5:
+        if get(w, 88) >= 256:
+            add_literal(w, L_FIXED_29)
+        else:
+            add_literal(w, L_FIXED_30)
+            add_unsigned(w, get(w, 88))
+            add_literal(w, L_FIXED_31)
+    elif get(w, 432) == 6:
+        add_literal(w, L_FIXED_32)
+    elif get(w, 800) != 0:
+        add_literal(w, L_FIXED_33)
+        add_minimum(w)
+        add_literal(w, L_FIXED_34)
+    else:
+        add_literal(w, L_FIXED_35)
+        add_minimum(w)
+        add_literal(w, L_FIXED_36)
+    add_literal(w, L_FIXED_37)
+    return 0
+
+def seed_failure(w:mutbuf) -> u64:
+    flavor = get(w, 432)
+    if flavor == 1:
+        return seed_output(w)
+    if flavor == 2:
+        return seed_cancelled(w)
+    if flavor == 3:
+        return seed_format(w)
+    if flavor == 4:
+        return seed_unsupported(w)
+    return seed_resource(w)
+
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def bad(w:mutbuf) -> u64:
+    put(w, 328, 1)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if node < 77824 or node > get(w, 304) or get(w, 304) - node < 96 or (node & 7) != 0:
+        return bad(w)
+    return 1
+
+def span(i:readbuf, w:mutbuf, at:u64, size:u64) -> u64:
+    if at > get(w, 304) or size > get(w, 304) - at:
+        return bad(w)
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 304) >> 6):
+            return bad(w)
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        count = count + 1
+    return 0
+
+def key_name(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    at = load(i, node + 40)
+    size = load(i, node + 48)
+    if span(i, w, at, size) == 0 or size != literal_len(name):
+        return 0
+    index = 0
+    while index < size:
+        if byte(i, at + index) != literal_byte(name, index):
+            return 0
+        index = index + 1
+    return 1
+
+def member(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 6:
+        return 0
+    node = load(i, node + 24)
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 304) >> 6):
+            return bad(w)
+        if key_name(i, w, node, name) != 0:
+            return node
+        node = load(i, node + 16)
+        count = count + 1
+    return 0
+
+def field(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    return resolve(i, w, member(i, w, node, name))
+
+def equals(i:readbuf, w:mutbuf, node:u64, name:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 4:
+        return 0
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0 or size != literal_len(name):
+        return 0
+    index = 0
+    while index < size:
+        if byte(i, at + index) != literal_byte(name, index):
+            return 0
+        index = index + 1
+    return 1
+
+def queue_literal(w:mutbuf, name:u64, escape:u64) -> u64:
+    put(w, 552, 1)
+    put(w, 560, name)
+    put(w, 576, literal_len(name))
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def queue_span(i:readbuf, w:mutbuf, at:u64, size:u64, escape:u64) -> u64:
+    if span(i, w, at, size) == 0:
+        return 0
+    put(w, 552, 2)
+    put(w, 560, at)
+    put(w, 576, size)
+    put(w, 584, escape)
+    put(w, 592, 0)
+    return 1
+
+def escaped_byte(o:mutbuf, at:u64, ch:u64, level:u64) -> u64:
+    if level == 0 or (ch >= 32 and ch != 34 and ch != 92):
+        store(o, at, ch)
+        return 1
+    if ch == 34 or ch == 92:
+        store(o, at, 92)
+        if level == 1:
+            store(o, at + 1, ch)
+            return 2
+        store(o, at + 1, 92)
+        store(o, at + 2, 92)
+        store(o, at + 3, ch)
+        return 4
+    store(o, at, 92)
+    extra = 0
+    if level == 2:
+        store(o, at + 1, 92)
+        extra = 1
+    if ch == 8 or ch == 9 or ch == 10 or ch == 12 or ch == 13:
+        escaped = 98
+        if ch == 9:
+            escaped = 116
+        if ch == 10:
+            escaped = 110
+        if ch == 12:
+            escaped = 102
+        if ch == 13:
+            escaped = 114
+        store(o, at + 1 + extra, escaped)
+        return 2 + extra
+    store(o, at + 1 + extra, 117)
+    store(o, at + 2 + extra, 48)
+    store(o, at + 3 + extra, 48)
+    store(o, at + 4 + extra, hex_digit(ch >> 4))
+    store(o, at + 5 + extra, hex_digit(ch & 15))
+    return 6 + extra
+
+def emit_piece(i:readbuf, o:mutbuf, w:mutbuf, capacity:u64) -> u64:
+    position = get(w, 592)
+    amount = get(w, 576)
+    written = get(w, 960)
+    while position < amount and capacity - written >= 7:
+        ch = 0
+        if get(w, 552) == 1:
+            ch = literal_byte(get(w, 560), position)
+        elif get(w, 552) == 2:
+            ch = byte(i, get(w, 560) + position)
+        else:
+            ch = byte(w, get(w, 560) + position)
+        written = written + escaped_byte(o, 128 + written, ch, get(w, 584))
+        position = position + 1
+    put(w, 592, position)
+    put(w, 960, written)
+    if position == amount:
+        put(w, 552, 0)
+        return 1
+    return 0
+
+def hex_digit(n:u64) -> u64:
+    if n < 10:
+        return n + 48
+    return n + 87
+
+def pop(w:mutbuf) -> u64:
+    if get(w, 480) == 0:
+        return bad(w)
+    put(w, 480, get(w, 480) - 1)
+    return 0
+
+def literal_record(name:u64) -> u64:
+    if name == 0 or name > 58:
+        return 0
+    if name < 30:
+        if name < 15:
+            if name < 8:
+                if name < 4:
+                    if name < 2:
+                        return 1
+                    else:
+                        if name < 3:
+                            return 4294967297
+                        else:
+                            return 8589934593
+                else:
+                    if name < 6:
+                        if name < 5:
+                            return 12884901900
+                        else:
+                            return 64424509445
+                    else:
+                        if name < 7:
+                            return 85899346003
+                        else:
+                            return 442381631886
+            else:
+                if name < 11:
+                    if name < 9:
+                        return 2151778615399
+                    else:
+                        if name < 10:
+                            return 2594160246793
+                        else:
+                            return 2632814952460
+                else:
+                    if name < 13:
+                        if name < 12:
+                            return 2684354560058
+                        else:
+                            return 2933462663170
+                    else:
+                        if name < 14:
+                            return 2942052597913
+                        else:
+                            return 3599182594153
+        else:
+            if name < 22:
+                if name < 18:
+                    if name < 16:
+                        return 4050154160148
+                    else:
+                        if name < 17:
+                            return 4136053506066
+                        else:
+                            return 4213362917393
+                else:
+                    if name < 20:
+                        if name < 19:
+                            return 4286377361435
+                        else:
+                            return 4402341478402
+                    else:
+                        if name < 21:
+                            return 4410931413007
+                        else:
+                            return 4475355922450
+            else:
+                if name < 26:
+                    if name < 24:
+                        if name < 23:
+                            return 4552665333773
+                        else:
+                            return 4608499908616
+                    else:
+                        if name < 25:
+                            return 4642859646982
+                        else:
+                            return 4668629450766
+                else:
+                    if name < 28:
+                        if name < 27:
+                            return 4728758992923
+                        else:
+                            return 4844723109989
+                    else:
+                        if name < 29:
+                            return 5278514806795
+                        else:
+                            return 5325759447064
+    else:
+        if name < 44:
+            if name < 37:
+                if name < 33:
+                    if name < 31:
+                        return 5428838662226
+                    else:
+                        if name < 32:
+                            return 5781025980771
+                        else:
+                            return 7305739370529
+                else:
+                    if name < 35:
+                        if name < 34:
+                            return 7447473291321
+                        else:
+                            return 7692286427185
+                    else:
+                        if name < 36:
+                            return 7902739824745
+                        else:
+                            return 8353711390741
+            else:
+                if name < 40:
+                    if name < 38:
+                        return 8443905703990
+                    else:
+                        if name < 39:
+                            return 8675833938280
+                        else:
+                            return 10222022164568
+                else:
+                    if name < 42:
+                        if name < 41:
+                            return 10599979286688
+                        else:
+                            return 11287174053974
+                    else:
+                        if name < 43:
+                            return 11656541241421
+                        else:
+                            return 11987253723142
+        else:
+            if name < 51:
+                if name < 47:
+                    if name < 45:
+                        return 12013023526916
+                    else:
+                        if name < 46:
+                            return 12030203396103
+                        else:
+                            return 12060268167190
+                else:
+                    if name < 49:
+                        if name < 48:
+                            return 12154757447684
+                        else:
+                            return 12171937316865
+                    else:
+                        if name < 50:
+                            return 12176232284161
+                        else:
+                            return 12180527251479
+            else:
+                if name < 55:
+                    if name < 53:
+                        if name < 52:
+                            return 12279311499287
+                        else:
+                            return 12378095747073
+                    else:
+                        if name < 54:
+                            return 12382390714370
+                        else:
+                            return 12390980648980
+                else:
+                    if name < 57:
+                        if name < 56:
+                            return 12476879994891
+                        else:
+                            return 12524124635140
+                    else:
+                        if name < 58:
+                            return 12541304504331
+                        else:
+                            return 12588549144577
+
+def literal_len(name:u64) -> u64:
+    return literal_record(name) & 4294967295
+
+def literal_byte(name:u64, position:u64) -> u64:
+    record = literal_record(name)
+    if position >= (record & 4294967295):
+        return 0
+    at = (record >> 32) + position
+    return (literal_word(at >> 3) >> ((at & 7) * 8)) & 255
+
+def literal_word(index:u64) -> u64:
+    if index < 48:
+        return literal_word_0(index)
+    if index < 96:
+        return literal_word_1(index)
+    if index < 144:
+        return literal_word_2(index)
+    if index < 192:
+        return literal_word_3(index)
+    if index < 240:
+        return literal_word_4(index)
+    if index < 288:
+        return literal_word_5(index)
+    if index < 336:
+        return literal_word_6(index)
+    if index < 367:
+        return literal_word_7(index)
+    return 0
+
+def literal_word_0(index:u64) -> u64:
+    if index < 24:
+        if index < 12:
+            if index < 6:
+                if index < 3:
+                    if index < 1:
+                        return 8751185043426925405
+                    else:
+                        if index < 2:
+                            return 7382637183908536927
+                        else:
+                            return 7017490557751749729
+                else:
+                    if index < 4:
+                        return 4189044135810262388
+                    else:
+                        if index < 5:
+                            return 7598827541045470498
+                        else:
+                            return 8461253666972593775
+            else:
+                if index < 9:
+                    if index < 7:
+                        return 7237112124628166002
+                    else:
+                        if index < 8:
+                            return 7310026594540200549
+                        else:
+                            return 8025244577178936417
+                else:
+                    if index < 10:
+                        return 2462380979846673525
+                    else:
+                        if index < 11:
+                            return 2482447019473659236
+                        else:
+                            return 7021786302599297850
+        else:
+            if index < 18:
+                if index < 15:
+                    if index < 13:
+                        return 9016833323505248628
+                    else:
+                        if index < 14:
+                            return 7449362198107595308
+                        else:
+                            return 7809644454863315557
+                else:
+                    if index < 16:
+                        return 8101528367782261625
+                    else:
+                        if index < 17:
+                            return 7955925896783754357
+                        else:
+                            return 4836917008596230518
+            else:
+                if index < 21:
+                    if index < 19:
+                        return 7307218077998081384
+                    else:
+                        if index < 20:
+                            return 7954884667833999648
+                        else:
+                            return 8367798532893078388
+                else:
+                    if index < 22:
+                        return 7955997313365735794
+                    else:
+                        if index < 23:
+                            return 8026370501778350638
+                        else:
+                            return 2484643539165799798
+    else:
+        if index < 36:
+            if index < 30:
+                if index < 27:
+                    if index < 25:
+                        return 7575681442578852203
+                    else:
+                        if index < 26:
+                            return 7592915467022398318
+                        else:
+                            return 7957688328213852270
+                else:
+                    if index < 28:
+                        return 2462380979543700084
+                    else:
+                        if index < 29:
+                            return 8028075772644520047
+                        else:
+                            return 8102941552394510958
+            else:
+                if index < 33:
+                    if index < 31:
+                        return 6874301063876600677
+                    else:
+                        if index < 32:
+                            return 3205756388776374126
+                        else:
+                            return 7019251881023468066
+                else:
+                    if index < 34:
+                        return 2484643538981054836
+                    else:
+                        if index < 35:
+                            return 4189032028197643105
+                        else:
+                            return 7526676492745789986
+        else:
+            if index < 42:
+                if index < 39:
+                    if index < 37:
+                        return 8241987967223341157
+                    else:
+                        if index < 38:
+                            return 8391737100187231333
+                        else:
+                            return 2333266364265100064
+                else:
+                    if index < 40:
+                        return 8439826293584851567
+                    else:
+                        if index < 41:
+                            return 8245921732064928115
+                        else:
+                            return 8386658464741353760
+            else:
+                if index < 45:
+                    if index < 43:
+                        return 8390045986833851743
+                    else:
+                        if index < 44:
+                            return 8439858303390675813
+                        else:
+                            return 5783551148043430259
+                else:
+                    if index < 46:
+                        return 7307218077881360672
+                    else:
+                        if index < 47:
+                            return 7453295074141627168
+                        else:
+                            return 2334379873476373792
+
+def literal_word_1(index:u64) -> u64:
+    if index < 72:
+        if index < 60:
+            if index < 54:
+                if index < 51:
+                    if index < 49:
+                        return 7142757823131251827
+                    else:
+                        if index < 50:
+                            return 7813586423061965921
+                        else:
+                            return 2318918897181142899
+                else:
+                    if index < 52:
+                        return 2338603393875078979
+                    else:
+                        if index < 53:
+                            return 8391166443842267252
+                        else:
+                            return 7236270204636914789
+            else:
+                if index < 57:
+                    if index < 55:
+                        return 2336916755951135859
+                    else:
+                        if index < 56:
+                            return 4908974692979991922
+                        else:
+                            return 7309940829633519727
+                else:
+                    if index < 58:
+                        return 7307218078148945264
+                    else:
+                        if index < 59:
+                            return 7453001534317425952
+                        else:
+                            return 3345167788760130661
+        else:
+            if index < 66:
+                if index < 63:
+                    if index < 61:
+                        return 8247328358496238882
+                    else:
+                        if index < 62:
+                            return 7366237959523295609
+                        else:
+                            return 7143407737466219617
+                else:
+                    if index < 64:
+                        return 2484142492273177697
+                    else:
+                        if index < 65:
+                            return 8102104868274381370
+                        else:
+                            return 7022342603780944495
+            else:
+                if index < 69:
+                    if index < 67:
+                        return 7143320485456340850
+                    else:
+                        if index < 68:
+                            return 7959305549527737455
+                        else:
+                            return 7310593918082512243
+                else:
+                    if index < 70:
+                        return 8387223622006366052
+                    else:
+                        if index < 71:
+                            return 7593478425543846946
+                        else:
+                            return 8101732167314469740
+    else:
+        if index < 84:
+            if index < 78:
+                if index < 75:
+                    if index < 73:
+                        return 2481042943442514533
+                    else:
+                        if index < 74:
+                            return 7162254423478575674
+                        else:
+                            return 8029460079158058868
+                else:
+                    if index < 76:
+                        return 7021149392022496628
+                    else:
+                        if index < 77:
+                            return 2462380626664384628
+                        else:
+                            return 4189032028364170610
+            else:
+                if index < 81:
+                    if index < 79:
+                        return 8315172280552202786
+                    else:
+                        if index < 80:
+                            return 6134529561836609907
+                        else:
+                            return 8390891584458421102
+                else:
+                    if index < 82:
+                        return 7306934683317593189
+                    else:
+                        if index < 83:
+                            return 7955925892594016372
+                        else:
+                            return 7810754082232430707
+        else:
+            if index < 90:
+                if index < 87:
+                    if index < 85:
+                        return 2338324182295535462
+                    else:
+                        if index < 86:
+                            return 2462380618074322017
+                        else:
+                            return 8386099861059888498
+                else:
+                    if index < 88:
+                        return 6999292260503154537
+                    else:
+                        if index < 89:
+                            return 2466321603649696867
+                        else:
+                            return 6998721791185937747
+            else:
+                if index < 93:
+                    if index < 91:
+                        return 2338605601487156256
+                    else:
+                        if index < 92:
+                            return 7310593918082512243
+                        else:
+                            return 7595448454384590948
+                else:
+                    if index < 94:
+                        return 8386109761144168563
+                    else:
+                        if index < 95:
+                            return 7142834830620651369
+                        else:
+                            return 7953674037013475176
+
+def literal_word_2(index:u64) -> u64:
+    if index < 120:
+        if index < 108:
+            if index < 102:
+                if index < 99:
+                    if index < 97:
+                        return 7598805615236902688
+                    else:
+                        if index < 98:
+                            return 8030041785346584175
+                        else:
+                            return 7526676505849066610
+                else:
+                    if index < 100:
+                        return 8390891584273653861
+                    else:
+                        if index < 101:
+                            return 7306934683317593189
+                        else:
+                            return 8386104319403237492
+            else:
+                if index < 105:
+                    if index < 103:
+                        return 8387235372148269614
+                    else:
+                        if index < 104:
+                            return 4189022119589411186
+                        else:
+                            return 2484717494106612070
+                else:
+                    if index < 106:
+                        return 8751179515808735587
+                    else:
+                        if index < 107:
+                            return 8462109104396188194
+                        else:
+                            return 8317708034392810354
+        else:
+            if index < 114:
+                if index < 111:
+                    if index < 109:
+                        return 3180232304440210036
+                    else:
+                        if index < 110:
+                            return 2466321564810830626
+                        else:
+                            return 7305808869231650162
+                else:
+                    if index < 112:
+                        return 7021802808146879327
+                    else:
+                        if index < 113:
+                            return 7306002068453748329
+                        else:
+                            return 8879447494449783156
+            else:
+                if index < 117:
+                    if index < 115:
+                        return 7598805615236902690
+                    else:
+                        if index < 116:
+                            return 8317701157525024367
+                        else:
+                            return 7380385350002369904
+                else:
+                    if index < 118:
+                        return 2459655226080063071
+                    else:
+                        if index < 119:
+                            return 8390891584273654316
+                        else:
+                            return 8388356080511444069
+    else:
+        if index < 132:
+            if index < 126:
+                if index < 123:
+                    if index < 121:
+                        return 8674334352156009075
+                    else:
+                        if index < 122:
+                            return 8746658315522106975
+                        else:
+                            return 8317701260206892404
+                else:
+                    if index < 124:
+                        return 7380385350002369904
+                    else:
+                        if index < 125:
+                            return 2462469975847169631
+                        else:
+                            return 6876281318845344109
+            else:
+                if index < 129:
+                    if index < 127:
+                        return 7234314173708068210
+                    else:
+                        if index < 128:
+                            return 4189037482990985823
+                        else:
+                            return 8674334352160399906
+                else:
+                    if index < 130:
+                        return 8315168227310069087
+                    else:
+                        if index < 131:
+                            return 6879355552161085986
+                        else:
+                            return 8392847542444648806
+        else:
+            if index < 138:
+                if index < 135:
+                    if index < 133:
+                        return 7309942718524978021
+                    else:
+                        if index < 134:
+                            return 4189022081204449139
+                        else:
+                            return 8388345051102667554
+                else:
+                    if index < 136:
+                        return 2484142492373839225
+                    else:
+                        if index < 137:
+                            return 7022083123460582525
+                        else:
+                            return 2462380626664383847
+            else:
+                if index < 141:
+                    if index < 139:
+                        return 8386099861059888498
+                    else:
+                        if index < 140:
+                            return 6999292260503154537
+                        else:
+                            return 2466321603649696867
+                else:
+                    if index < 142:
+                        return 7449355556930021460
+                    else:
+                        if index < 143:
+                            return 7234299854336630885
+                        else:
+                            return 3833161852761940083
+
+def literal_word_3(index:u64) -> u64:
+    if index < 168:
+        if index < 156:
+            if index < 150:
+                if index < 147:
+                    if index < 145:
+                        return 2340027325789580598
+                    else:
+                        if index < 146:
+                            return 7089075026782351214
+                        else:
+                            return 7596562555642865004
+                else:
+                    if index < 148:
+                        return 2338328528881215342
+                    else:
+                        if index < 149:
+                            return 8028075772644520047
+                        else:
+                            return 8390317583334711406
+            else:
+                if index < 153:
+                    if index < 151:
+                        return 7162249965381630835
+                    else:
+                        if index < 152:
+                            return 7809643570069053556
+                        else:
+                            return 7598824232762631532
+                else:
+                    if index < 154:
+                        return 8224184447564734822
+                    else:
+                        if index < 155:
+                            return 2466321603650347365
+                        else:
+                            return 7020303014240543058
+        else:
+            if index < 162:
+                if index < 159:
+                    if index < 157:
+                        return 7307497714779250552
+                    else:
+                        if index < 158:
+                            return 2334402202625450099
+                        else:
+                            return 7308327840455487264
+                else:
+                    if index < 160:
+                        return 7020393977046135907
+                    else:
+                        if index < 161:
+                            return 8390875847730752620
+                        else:
+                            return 8367753478723954281
+            else:
+                if index < 165:
+                    if index < 163:
+                        return 8388356080507315560
+                    else:
+                        if index < 164:
+                            return 2334386829831399712
+                        else:
+                            return 8299415468249997667
+                else:
+                    if index < 166:
+                        return 2334102057442962533
+                    else:
+                        if index < 167:
+                            return 8389754345653301102
+                        else:
+                            return 7306919375752165746
+    else:
+        if index < 180:
+            if index < 174:
+                if index < 171:
+                    if index < 169:
+                        return 5495834540189691508
+                    else:
+                        if index < 170:
+                            return 8367799658414481478
+                        else:
+                            return 8314040874496718949
+                else:
+                    if index < 172:
+                        return 8295740938855132264
+                    else:
+                        if index < 173:
+                            return 7450208747888992611
+                        else:
+                            return 7234320770520872037
+            else:
+                if index < 177:
+                    if index < 175:
+                        return 2334386829831791136
+                    else:
+                        if index < 176:
+                            return 7234316419774375009
+                        else:
+                            return 7791338850041555232
+                else:
+                    if index < 178:
+                        return 7813780986489433701
+                    else:
+                        if index < 179:
+                            return 7237112413330371445
+                        else:
+                            return 7598807758655218789
+        else:
+            if index < 186:
+                if index < 183:
+                    if index < 181:
+                        return 8315172552236363375
+                    else:
+                        if index < 182:
+                            return 7594793423135271200
+                        else:
+                            return 8028911400105829752
+                else:
+                    if index < 184:
+                        return 6278068893549224311
+                    else:
+                        if index < 185:
+                            return 7308533445992084079
+                        else:
+                            return 7883951509421059949
+            else:
+                if index < 189:
+                    if index < 187:
+                        return 7525067614288311401
+                    else:
+                        if index < 188:
+                            return 7791337742258500197
+                        else:
+                            return 6998642695319678313
+                else:
+                    if index < 190:
+                        return 8388346163243279470
+                    else:
+                        if index < 191:
+                            return 8027701985651093353
+                        else:
+                            return 8245929725128635507
+
+def literal_word_4(index:u64) -> u64:
+    if index < 216:
+        if index < 204:
+            if index < 198:
+                if index < 195:
+                    if index < 193:
+                        return 8390045716401365113
+                    else:
+                        if index < 194:
+                            return 7575166119600812576
+                        else:
+                            return 7162249964844756596
+                else:
+                    if index < 196:
+                        return 7307218417350680692
+                    else:
+                        if index < 197:
+                            return 7308339910637985906
+                        else:
+                            return 8391737100187231604
+            else:
+                if index < 201:
+                    if index < 199:
+                        return 2336921154002450208
+                    else:
+                        if index < 200:
+                            return 8028911400105896052
+                        else:
+                            return 7527520922005037431
+                else:
+                    if index < 202:
+                        return 2338601207764905573
+                    else:
+                        if index < 203:
+                            return 7311156825135870576
+                        else:
+                            return 7308814865185120371
+        else:
+            if index < 210:
+                if index < 207:
+                    if index < 205:
+                        return 8314330046993359973
+                    else:
+                        if index < 206:
+                            return 7957695015159231077
+                        else:
+                            return 8386095514551197742
+                else:
+                    if index < 208:
+                        return 2334386829830614633
+                    else:
+                        if index < 209:
+                            return 7306930285074148981
+                        else:
+                            return 8315181416903221348
+            else:
+                if index < 213:
+                    if index < 211:
+                        return 2338331831396868212
+                    else:
+                        if index < 212:
+                            return 7308604917384833140
+                        else:
+                            return 7593440806281770784
+                else:
+                    if index < 214:
+                        return 7376747074494162291
+                    else:
+                        if index < 215:
+                            return 7310601558543395945
+                        else:
+                            return 2338600898448859251
+    else:
+        if index < 228:
+            if index < 222:
+                if index < 219:
+                    if index < 217:
+                        return 7070687099495736684
+                    else:
+                        if index < 218:
+                            return 2337214414352381049
+                        else:
+                            return 7526676561600013409
+                else:
+                    if index < 220:
+                        return 7305808869231632485
+                    else:
+                        if index < 221:
+                            return 7162240872689328416
+                        else:
+                            return 5065499686310601839
+            else:
+                if index < 225:
+                    if index < 223:
+                        return 7957695015191671584
+                    else:
+                        if index < 224:
+                            return 6065912627578629664
+                        else:
+                            return 7165919078633203048
+                else:
+                    if index < 226:
+                        return 7306000111222464613
+                    else:
+                        if index < 227:
+                            return 5495834535845457763
+                        else:
+                            return 8028075781017247814
+        else:
+            if index < 234:
+                if index < 231:
+                    if index < 229:
+                        return 2338324151995867246
+                    else:
+                        if index < 230:
+                            return 2334397779128968562
+                        else:
+                            return 2318354787771965984
+                else:
+                    if index < 232:
+                        return 7526676497393738337
+                    else:
+                        if index < 233:
+                            return 7021786302599164777
+                        else:
+                            return 3828186296458635636
+            else:
+                if index < 237:
+                    if index < 235:
+                        return 3616734855002863155
+                    else:
+                        if index < 236:
+                            return 7020303014258369069
+                        else:
+                            return 8295695854924032376
+                else:
+                    if index < 238:
+                        return 7953674101168893029
+                    else:
+                        if index < 239:
+                            return 8583972384458762528
+                        else:
+                            return 7886682973983503465
+
+def literal_word_5(index:u64) -> u64:
+    if index < 264:
+        if index < 252:
+            if index < 246:
+                if index < 243:
+                    if index < 241:
+                        return 7310222295852412001
+                    else:
+                        if index < 242:
+                            return 7020598821456016483
+                        else:
+                            return 7308324466015102317
+                else:
+                    if index < 244:
+                        return 8387235372148269614
+                    else:
+                        if index < 245:
+                            return 4189022119589411186
+                        else:
+                            return 5495936794957209958
+            else:
+                if index < 249:
+                    if index < 247:
+                        return 8243112832212082758
+                    else:
+                        if index < 248:
+                            return 7308905094058439200
+                        else:
+                            return 7741253591647723620
+                else:
+                    if index < 250:
+                        return 7593462736201674606
+                    else:
+                        if index < 251:
+                            return 8099004988362225004
+                        else:
+                            return 8386111998637860210
+        else:
+            if index < 258:
+                if index < 255:
+                    if index < 253:
+                        return 2462480682026168169
+                    else:
+                        if index < 254:
+                            return 2478500838183757165
+                        else:
+                            return 8320800952261091898
+                else:
+                    if index < 256:
+                        return 8247626271654179689
+                    else:
+                        if index < 257:
+                            return 8439867065126643054
+                        else:
+                            return 7809911787572523630
+            else:
+                if index < 261:
+                    if index < 259:
+                        return 8389209344368058469
+                    else:
+                        if index < 260:
+                            return 8241622976874815534
+                        else:
+                            return 8031153365580800357
+                else:
+                    if index < 262:
+                        return 8223683344817217650
+                    else:
+                        if index < 263:
+                            return 7526676574417548901
+                        else:
+                            return 8390891584273653861
+    else:
+        if index < 276:
+            if index < 270:
+                if index < 267:
+                    if index < 265:
+                        return 7593478425543730277
+                    else:
+                        if index < 266:
+                            return 7309453736063759212
+                        else:
+                            return 7526676505849066593
+                else:
+                    if index < 268:
+                        return 7953753193177227365
+                    else:
+                        if index < 269:
+                            return 8462656715650000231
+                        else:
+                            return 7935469438780076901
+            else:
+                if index < 273:
+                    if index < 271:
+                        return 7162254444797654127
+                    else:
+                        if index < 272:
+                            return 8295753058166793588
+                        else:
+                            return 2463016432873726837
+                else:
+                    if index < 274:
+                        return 7594306392181318188
+                    else:
+                        if index < 275:
+                            return 8879447473025283169
+                        else:
+                            return 2481042943442641186
+        else:
+            if index < 282:
+                if index < 279:
+                    if index < 277:
+                        return 8320800952261091898
+                    else:
+                        if index < 278:
+                            return 8247626271654179689
+                        else:
+                            return 8439867065126643054
+                else:
+                    if index < 280:
+                        return 7809911787572523630
+                    else:
+                        if index < 281:
+                            return 8389209344368058469
+                        else:
+                            return 8241622976874815534
+            else:
+                if index < 285:
+                    if index < 283:
+                        return 8031153365580800357
+                    else:
+                        if index < 284:
+                            return 8223683344817217650
+                        else:
+                            return 7526676574417548901
+                else:
+                    if index < 286:
+                        return 8390891584273653861
+                    else:
+                        if index < 287:
+                            return 7593478425543730277
+                        else:
+                            return 7309453736063759212
+
+def literal_word_6(index:u64) -> u64:
+    if index < 312:
+        if index < 300:
+            if index < 294:
+                if index < 291:
+                    if index < 289:
+                        return 7526676505849066593
+                    else:
+                        if index < 290:
+                            return 7953753193177227365
+                        else:
+                            return 8462656715650000231
+                else:
+                    if index < 292:
+                        return 7935469438780076901
+                    else:
+                        if index < 293:
+                            return 7162254444797654127
+                        else:
+                            return 8295753058166793588
+            else:
+                if index < 297:
+                    if index < 295:
+                        return 2463016432873726837
+                    else:
+                        if index < 296:
+                            return 8751185004989656189
+                        else:
+                            return 7018360988708397665
+                else:
+                    if index < 298:
+                        return 7017490558153487212
+                    else:
+                        if index < 299:
+                            return 4189044135810262388
+                        else:
+                            return 7812730931309011746
+        else:
+            if index < 306:
+                if index < 303:
+                    if index < 301:
+                        return 7237112124628165733
+                    else:
+                        if index < 302:
+                            return 7164771135596929637
+                        else:
+                            return 2462380910858497125
+                else:
+                    if index < 304:
+                        return 2482447019473659236
+                    else:
+                        if index < 305:
+                            return 7953749933107084090
+                        else:
+                            return 7885630471204401269
+            else:
+                if index < 309:
+                    if index < 307:
+                        return 2462380915404663920
+                    else:
+                        if index < 308:
+                            return 8028075772644520047
+                        else:
+                            return 7863896815299076718
+                else:
+                    if index < 310:
+                        return 4189022098098975589
+                    else:
+                        if index < 311:
+                            return 7598550502702203170
+                        else:
+                            return 7017488324301889651
+    else:
+        if index < 324:
+            if index < 318:
+                if index < 315:
+                    if index < 313:
+                        return 3342908339765207918
+                    else:
+                        if index < 314:
+                            return 7575182607847281440
+                        else:
+                            return 2336921123719028852
+                else:
+                    if index < 316:
+                        return 7018141077943445623
+                    else:
+                        if index < 317:
+                            return 7309942718123112804
+                        else:
+                            return 8028075772493456749
+            else:
+                if index < 321:
+                    if index < 319:
+                        return 8386653731818185326
+                    else:
+                        if index < 320:
+                            return 7944668850739375977
+                        else:
+                            return 8583987786514263137
+                else:
+                    if index < 322:
+                        return 7305804385079030625
+                    else:
+                        if index < 323:
+                            return 8382078715091577964
+                        else:
+                            return 6998721815798641249
+        else:
+            if index < 330:
+                if index < 327:
+                    if index < 325:
+                        return 7307221376583688551
+                    else:
+                        if index < 326:
+                            return 3348818167403257966
+                        else:
+                            return 8247328358496238882
+                else:
+                    if index < 328:
+                        return 8375044276054286713
+                    else:
+                        if index < 329:
+                            return 7017490558153487730
+                        else:
+                            return 4189044135810262388
+            else:
+                if index < 333:
+                    if index < 331:
+                        return 7235433442201987362
+                    else:
+                        if index < 332:
+                            return 3180232334623271263
+                        else:
+                            return 2466321564810830626
+                else:
+                    if index < 334:
+                        return 6873734845486755433
+                    else:
+                        if index < 335:
+                            return 2482736174187242866
+                        else:
+                            return 7811882181195997740
+
+def literal_word_7(index:u64) -> u64:
+    if index < 351:
+        if index < 343:
+            if index < 339:
+                if index < 337:
+                    return 8319108533500650099
+                else:
+                    if index < 338:
+                        return 2484679924669179253
+                    else:
+                        return 2478500838183757165
+            else:
+                if index < 341:
+                    if index < 340:
+                        return 8386107273212207674
+                    else:
+                        return 8386107274002309736
+                else:
+                    if index < 342:
+                        return 7018141085425541736
+                    else:
+                        return 7955927849807802227
+        else:
+            if index < 347:
+                if index < 345:
+                    if index < 344:
+                        return 8027208270704566646
+                    else:
+                        return 3196848897437822322
+                else:
+                    if index < 346:
+                        return 7598805615236902690
+                    else:
+                        return 8317701157525024367
+            else:
+                if index < 349:
+                    if index < 348:
+                        return 7380385350002369904
+                    else:
+                        return 7359571620659162719
+                else:
+                    if index < 350:
+                        return 7956008364321632879
+                    else:
+                        return 7306916068917079396
+    else:
+        if index < 359:
+            if index < 355:
+                if index < 353:
+                    if index < 352:
+                        return 6876281318845344109
+                    else:
+                        return 7234314173708068210
+                else:
+                    if index < 354:
+                        return 8461827629458743903
+                    else:
+                        return 2325630118891711596
+            else:
+                if index < 357:
+                    if index < 356:
+                        return 8241992077508112238
+                    else:
+                        return 7811882119909762419
+                else:
+                    if index < 358:
+                        return 8241992085137155173
+                    else:
+                        return 8314330317710256500
+        else:
+            if index < 363:
+                if index < 361:
+                    if index < 360:
+                        return 7957695015159231077
+                    else:
+                        return 7162257475920607778
+                else:
+                    if index < 362:
+                        return 7881702179028822388
+                    else:
+                        return 7306919375756292965
+            else:
+                if index < 365:
+                    if index < 364:
+                        return 8458428003995972724
+                    else:
+                        return 7310875414600443748
+                else:
+                    if index < 366:
+                        return 8245933071047814773
+                    else:
+                        return 811885940

@@ -1,0 +1,157 @@
+{
+  "mechanical_predecessor": {
+    "author": {
+      "bytes": 10098,
+      "git_blob": "c77e5f3813fd7f23502ca755f2c25ca1b2c4c11a",
+      "mode": "100644",
+      "sha256": "270ce81cd5e7687aac049228918ddcf46d81003f262a6a11a2eeaa76c265acec"
+    },
+    "delta": {
+      "bytes": 53845,
+      "git_blob": "62e53828194f6263791531faeb1c9efebcf8fa06",
+      "mode": "100644",
+      "sha256": "4c21fd14fbbe7f27ea6a1dd5923fdaf617bd88601cedf8eda3f50b491b08e600"
+    }
+  },
+  "new_state": {
+    "all_other_awaits_active": false,
+    "new_ssh_active": false,
+    "new_ssh_context": false,
+    "owner": "retained read WAIT",
+    "settled_selection_slots": [
+      [
+        98,
+        99
+      ],
+      [
+        98,
+        100
+      ]
+    ]
+  },
+  "original_deadlines_changed": false,
+  "original_test_bodies_changed": false,
+  "products": [
+    {
+      "edits": [
+        {
+          "after": "    cmp qword ptr [rbp+PN_SSH_ACTIVE],1\n    ja public_span_fail\n    cmp qword ptr [r15+504],0\n",
+          "after_identity": {
+            "bytes": 11900,
+            "git_blob": "131f4dd92256aafd64ffd2fa10d7c17227554f09",
+            "mode": "100644",
+            "sha256": "75923de52e7817b233ccb406fac29968f18d1e4643b114e6a8c1ef7cd745b17e"
+          },
+          "before": "    cmp qword ptr [rbp+PN_SSH_ACTIVE],1\n    jne public_span_fail\n    cmp qword ptr [r15+504],0\n",
+          "before_identity": {
+            "bytes": 11901,
+            "git_blob": "2b1743945d9eae27e8a7e2ca35c1f89441ecd79f",
+            "mode": "100644",
+            "sha256": "d81e484341b1de227607aef7c6ab63cd44048270b74034065a4b7900db64e47b"
+          },
+          "offset": 3152
+        },
+        {
+          "after": "    mov rax,[rbp+PN_SSH_CONTEXT]\n    cmp qword ptr [rbp+PN_SSH_ACTIVE],1\n    je pssh_restore_active_context\n    /* Selection can finish before the retained read owns its WAIT. The\n     * same request still owns its settled selector/parameter mappings. */\n    test rax,rax\n    jnz public_span_fail\n    cmp qword ptr [rbp+PN_R_ACTIVE],1\n    jne public_span_fail\n    mov rax,[rbp+PN_X_ACTIVE]\n    or rax,[rbp+PN_P_ACTIVE]\n    or rax,[rbp+PN_H_ACTIVE]\n    jnz public_span_fail\n    mov rax,[rbp+PN_SSH_WORKMAP]\n    cmp rax,[rbp+PN_SSH_OUTMAP]\n    jne public_span_fail\n    movabs rdx,0xc00000000 /* selector98 plus file_info parameters99 */\n    cmp rax,rdx\n    je pssh_restore_rows\n    movabs rdx,0x1400000000 /* selector98 plus binary_read parameters100 */\n    cmp rax,rdx\n    jne public_span_fail\n    jmp pssh_restore_rows\npssh_restore_active_context:\n    test rax,rax\n    jz public_span_fail\n    mov rdx,[r15+400]\n    mov rdx,[rdx+224]\n    cmp [rax+8],rdx\n    jne public_span_fail\npssh_restore_rows:\n    mov r13,[r15+8]\n",
+          "after_identity": {
+            "bytes": 12734,
+            "git_blob": "2fa3cb8119a4bb6a6d9ec5c575eaec3ecf4a8493",
+            "mode": "100644",
+            "sha256": "df82898dcd0626aced73dd2f1012b0e105e028cfdb0eee585bc1f923d40fa187"
+          },
+          "before": "    mov rax,[rbp+PN_SSH_CONTEXT]\n    test rax,rax\n    jz public_span_fail\n    mov rdx,[r15+400]\n    mov rdx,[rdx+224]\n    cmp [rax+8],rdx\n    jne public_span_fail\n    mov r13,[r15+8]\n",
+          "before_identity": {
+            "bytes": 11900,
+            "git_blob": "131f4dd92256aafd64ffd2fa10d7c17227554f09",
+            "mode": "100644",
+            "sha256": "75923de52e7817b233ccb406fac29968f18d1e4643b114e6a8c1ef7cd745b17e"
+          },
+          "offset": 3400
+        },
+        {
+          "after": "    lea rsi,[rbp+rax+PN_SSH_CONTINUATIONS]\n    cmp qword ptr [rbp+PN_SSH_ACTIVE],0\n    jne pssh_restore_copy_continuation\n    mov rax,[rsi]\n    or rax,[rsi+8]\n    jnz public_span_fail\npssh_restore_copy_continuation:\n    mov rdi,r14\n    mov ecx,8\n    rep movsq\n",
+          "after_identity": {
+            "bytes": 12907,
+            "git_blob": "d086587886f71ec3d28b0030be412d2d028ce69f",
+            "mode": "100644",
+            "sha256": "83a36c8991fd804cdd38fb4d3b54e9cc69b7779e3d284106498f52c820c44e4c"
+          },
+          "before": "    lea rsi,[rbp+rax+PN_SSH_CONTINUATIONS]\n    mov rdi,r14\n    mov ecx,8\n    rep movsq\n",
+          "before_identity": {
+            "bytes": 12734,
+            "git_blob": "2fa3cb8119a4bb6a6d9ec5c575eaec3ecf4a8493",
+            "mode": "100644",
+            "sha256": "df82898dcd0626aced73dd2f1012b0e105e028cfdb0eee585bc1f923d40fa187"
+          },
+          "offset": 4931
+        }
+      ],
+      "input": {
+        "bytes": 11901,
+        "git_blob": "2b1743945d9eae27e8a7e2ca35c1f89441ecd79f",
+        "mode": "100644",
+        "sha256": "d81e484341b1de227607aef7c6ab63cd44048270b74034065a4b7900db64e47b"
+      },
+      "output": {
+        "bytes": 12907,
+        "git_blob": "d086587886f71ec3d28b0030be412d2d028ce69f",
+        "mode": "100644",
+        "sha256": "83a36c8991fd804cdd38fb4d3b54e9cc69b7779e3d284106498f52c820c44e4c"
+      },
+      "path": "scripts/runtime_mcp_task_ssh.S"
+    },
+    {
+      "edits": [
+        {
+          "after": "        '--current-source',views['current'],'--filebytes-source',views['filebytes'],'--output',mechanical)",
+          "after_identity": {
+            "bytes": 7073,
+            "git_blob": "3c0d4054947c8ed09ee5addd9649eb0fcdd79950",
+            "mode": "100644",
+            "sha256": "f344bfc0664b9f02e0d4bdf917af5d3b14a418f6b5ee196b16738cdcb4b24bf2"
+          },
+          "before": "        '--current-source',views['current'],'--filebytes-source',views['filebytes'],'--source',root,'--output',mechanical)",
+          "before_identity": {
+            "bytes": 7089,
+            "git_blob": "6db55e7d8c295eefc3d1599c531cb4c639f9e197",
+            "mode": "100644",
+            "sha256": "a4cb8bc71793cd62a7a7a71e4a652e18ff3df8528ecb2f8406555d4d8415ad70"
+          },
+          "offset": 5611
+        },
+        {
+          "after": "    fallback=output/'read-fallback'\n    run('read-fallback',root/'authoring/runtime_read_fallback_v1/author.py',\n        '--mechanical',mechanical,'--source',root,'--output',fallback)\n    compare(mechanical,[name for name in mechanical_names if name!='scripts/runtime_mcp_task_ssh.S'])\n    compare(fallback,['scripts/runtime_mcp_task_ssh.S','authoring/public_filebytes_combined_v1/rebuild_all.py'])\n    if len(products)!=27:raise ValueError('combined authored product extent differs')",
+          "after_identity": {
+            "bytes": 7431,
+            "git_blob": "39405b59936155397b69c4f55243cccca7a3c1ef",
+            "mode": "100644",
+            "sha256": "2a481ccc0c7a3f9c51738159f993f6a230b5db9e2bbefb55e52c83046d7c4955"
+          },
+          "before": "    compare(mechanical,mechanical_names)\n    if len(products)!=26:raise ValueError('combined authored product extent differs')",
+          "before_identity": {
+            "bytes": 7073,
+            "git_blob": "3c0d4054947c8ed09ee5addd9649eb0fcdd79950",
+            "mode": "100644",
+            "sha256": "f344bfc0664b9f02e0d4bdf917af5d3b14a418f6b5ee196b16738cdcb4b24bf2"
+          },
+          "offset": 5942
+        }
+      ],
+      "input": {
+        "bytes": 7089,
+        "git_blob": "6db55e7d8c295eefc3d1599c531cb4c639f9e197",
+        "mode": "100644",
+        "sha256": "a4cb8bc71793cd62a7a7a71e4a652e18ff3df8528ecb2f8406555d4d8415ad70"
+      },
+      "output": {
+        "bytes": 7431,
+        "git_blob": "39405b59936155397b69c4f55243cccca7a3c1ef",
+        "mode": "100644",
+        "sha256": "2a481ccc0c7a3f9c51738159f993f6a230b5db9e2bbefb55e52c83046d7c4955"
+      },
+      "path": "authoring/public_filebytes_combined_v1/rebuild_all.py"
+    }
+  ],
+  "schema": "hepta.runtime.read-fallback-restore-author.v1",
+  "subject_parent": "b02794824b88218b2a4fb4edd2a33f7b050fb466"
+}

@@ -1,0 +1,845 @@
+{
+  "changes": {
+    ".github/workflows/hia-runtime-combined259.yml": {
+      "after": {
+        "bytes": 159981,
+        "sha256": "bcbb6186210a164de746d6b7b514d54fb0a8ffd124b46d6b7f59209e5f7295fc"
+      },
+      "before": {
+        "bytes": 145441,
+        "sha256": "324e934c88bcb09b84c3db28335845d783c54b70cf2ca1ac57490260e90b49c3"
+      },
+      "edits": [
+        {
+          "new": "name: HIA public271 actual native construction and retained public business\n",
+          "offset": 0,
+          "old": "name: HIA combined259 actual native construction and retained public business\n"
+        },
+        {
+          "new": "    name: Fresh public271 graph and complete actual build admission\n",
+          "offset": 553,
+          "old": "    name: Fresh combined259 graph and complete actual build admission\n"
+        },
+        {
+          "new": "            /Cargo.lock\n",
+          "offset": 1792,
+          "old": ""
+        },
+        {
+          "new": "            /authoring/rea_verify/README.md\n            /authoring/rea_verify/author_engine.py\n            /authoring/rea_verify/author_error.py\n            /authoring/rea_verify/author_flow.py\n            /authoring/rea_verify/author_frontend.py\n            /authoring/rea_verify/author_gateway.py\n            /authoring/rea_verify/author_params.py\n            /authoring/rea_verify/author_roots.py\n            /authoring/rea_verify/build_core.py\n            /authoring/rea_verify/build_original_oracle.py\n            /authoring/rea_verify/error.pseudo\n            /authoring/rea_verify/flow.pseudo\n            /authoring/rea_verify/frontend.pseudo\n            /authoring/rea_verify/gateway.pseudo\n            /authoring/rea_verify/integration.json\n            /authoring/rea_verify/original_oracle.Cargo.lock\n            /authoring/rea_verify/original_oracle.Cargo.toml\n            /authoring/rea_verify/original_oracle.rs\n            /authoring/rea_verify/original_runtime_mcp_sources.json\n            /authoring/rea_verify/params.pseudo\n            /authoring/rea_verify/qualify_gateway.py\n            /authoring/rea_verify/qualify_original.py\n            /authoring/rea_verify/qualify_params_roots.py\n            /authoring/rea_verify/roots.pseudo\n            /authoring/rea_verify_admission/GRAPH.json\n            /authoring/rea_verify_admission/RECIPE.json\n            /authoring/rea_verify_admission/author.py\n            /authoring/rea_verify_admission/checkout.py\n            /authoring/rea_verify_admission/originals/.github/workflows/hia-runtime-combined259.yml\n            /authoring/rea_verify_admission/originals/scripts/hia_combined259_admission.py\n            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_build.py\n            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_business_v2.py\n            /authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_health_v1.py\n            /authoring/rea_verify_admission/originals/tests/hia_native/test_read_fallback_restore.py\n",
+          "offset": 32156,
+          "old": ""
+        },
+        {
+          "new": "            /native/public_rea_verify_engine_packer.hepta\n            /native/public_rea_verify_engine_packer_composition.json\n            /native/public_rea_verify_error.hepta\n            /native/public_rea_verify_error_composition.json\n            /native/public_rea_verify_flow.hepta\n            /native/public_rea_verify_flow_composition.json\n            /native/public_rea_verify_frontend.hepta\n            /native/public_rea_verify_frontend_composition.json\n            /native/public_rea_verify_gateway.hepta\n            /native/public_rea_verify_gateway_composition.json\n            /native/public_rea_verify_params.hepta\n            /native/public_rea_verify_params_composition.json\n            /native/public_rea_verify_roots.hepta\n            /native/public_rea_verify_roots_composition.json\n",
+          "offset": 50880,
+          "old": ""
+        },
+        {
+          "new": "            /native/rea_descriptor_packer.hepta\n            /native/rea_evidence_canonical.hepta\n            /native/rea_evidence_verify.hepta\n            /native/rea_evidence_verify_flow.hepta\n            /native/rea_evidence_verify_flow_composition.json\n            /native/rea_file_actor.hepta\n            /native/rea_js_number.hepta\n",
+          "offset": 52714,
+          "old": ""
+        },
+        {
+          "new": "            /native/rea_sha256_stream.hepta\n            /native/rea_sha256_stream_lowering.hepta\n            /native/rea_unique_json.hepta\n            /native/rea_value_finish.hepta\n",
+          "offset": 53152,
+          "old": ""
+        },
+        {
+          "new": "            /qualification/rea_public_verify_filesystem_v1/MANIFEST.json\n            /qualification/rea_public_verify_filesystem_v1/complete-evidence.tar.gz\n            /qualification/rea_public_verify_filesystem_v1/retained-development-failures.tar.gz\n            /qualification/rea_public_verify_native_v1/MANIFEST.json\n            /qualification/rea_public_verify_native_v1/captured-files.json\n            /qualification/rea_public_verify_native_v1/complete-public-lifecycle-evidence.tar.gz\n            /qualification/rea_public_verify_native_v1/core-manifest.json\n            /qualification/rea_public_verify_native_v1/development-build.json\n            /qualification/rea_public_verify_native_v1/lifecycle-result.json\n            /qualification/rea_public_verify_native_v1/public-result.json\n            /qualification/rea_public_verify_original_v1/MANIFEST.json\n            /qualification/rea_public_verify_original_v1/native-results.jsonl.gz\n            /qualification/rea_public_verify_original_v1/original-build-manifest.json\n            /qualification/rea_public_verify_original_v1/original-build.stderr\n            /qualification/rea_public_verify_original_v1/original-build.stdout\n            /qualification/rea_public_verify_original_v1/original-requests.jsonl.gz\n            /qualification/rea_public_verify_original_v1/original-results.jsonl.gz\n            /qualification/rea_public_verify_original_v1/original.stderr\n            /qualification/rea_public_verify_original_v1/parameter-complete-frames.bin.gz\n            /qualification/rea_public_verify_original_v1/parameter-results.json\n            /qualification/rea_public_verify_original_v1/result.json\n            /qualification/rea_public_verify_original_v1/toolchain-download.json\n",
+          "offset": 75392,
+          "old": ""
+        },
+        {
+          "new": "            /scripts/hia_public271_admission.py\n",
+          "offset": 124256,
+          "old": ""
+        },
+        {
+          "new": "            /scripts/public_rea_verify_build.py\n",
+          "offset": 125273,
+          "old": ""
+        },
+        {
+          "new": "            /scripts/qualify_hia_public271_build.py\n            /scripts/qualify_hia_public271_business.py\n            /scripts/qualify_hia_public271_health.py\n            /scripts/qualify_hia_public271_rea.py\n            /scripts/rea_public_verify_code.json\n            /scripts/rea_public_verify_engine.S\n",
+          "offset": 125672,
+          "old": ""
+        },
+        {
+          "new": "            /scripts/runtime_mcp_task_rea_verify.S\n",
+          "offset": 127266,
+          "old": ""
+        },
+        {
+          "new": "            /scripts/runtime_rea_verify_body_bridge.S\n            /scripts/runtime_rea_verify_worker.S\n",
+          "offset": 127999,
+          "old": ""
+        },
+        {
+          "new": "            /src/mcp/rea_evidence.rs\n            /src/mcp/rea_evidence_creation.rs\n            /src/mcp/rea_evidence_stream.rs\n            /src/mcp/rea_files.rs\n",
+          "offset": 129265,
+          "old": ""
+        },
+        {
+          "new": "            /src/mcp/server.rs\n",
+          "offset": 129518,
+          "old": ""
+        },
+        {
+          "new": "            /tests/hia_native/public271_public_read/catalog_component.py\n            /tests/hia_native/public271_public_read/catalog_wire.py\n            /tests/hia_native/public271_public_read/common.py\n            /tests/hia_native/public271_public_read/lifecycle.py\n            /tests/hia_native/public271_public_read/network.py\n            /tests/hia_native/public271_public_read/run.py\n            /tests/hia_native/public271_public_upload/body_pump_loader.py\n            /tests/hia_native/public271_public_upload/graph_pump_loader.py\n            /tests/hia_native/public271_public_upload/metadata_pump_loader.py\n            /tests/hia_native/public271_public_upload/parent_pump_loader.py\n            /tests/hia_native/public271_public_upload/public_business.py\n            /tests/hia_native/public271_public_upload/public_lifecycle.py\n            /tests/hia_native/public271_public_upload/public_session.py\n            /tests/hia_native/public271_public_upload/qualify_body.py\n            /tests/hia_native/public271_read_fallback_restore.py\n            /tests/hia_native/public271_retained_routes/health.py\n            /tests/hia_native/public271_retained_routes/lifecycle.py\n            /tests/hia_native/public271_retained_routes/run.py\n",
+          "offset": 133148,
+          "old": ""
+        },
+        {
+          "new": "            /tests/hia_native/rea_verify_core.py\n            /tests/hia_native/rea_verify_corpus.py\n            /tests/hia_native/rea_verify_filesystem.py\n            /tests/hia_native/rea_verify_lifecycle.py\n            /tests/hia_native/rea_verify_public.py\n",
+          "offset": 135793,
+          "old": ""
+        },
+        {
+          "new": "            /tests/hia_native/test_public271_admission_sources.py\n",
+          "offset": 136808,
+          "old": ""
+        },
+        {
+          "new": "          python3 -I -B runtime/authoring/rea_verify_admission/checkout.py \\\n",
+          "offset": 137487,
+          "old": "          python3 -I -B runtime/authoring/runtime_combined259_checkout_v1/author.py \\\n"
+        },
+        {
+          "new": "            --output \"$RUNNER_TEMP/hia-public271-source-checkout.json\"\n",
+          "offset": 137633,
+          "old": "            --output \"$RUNNER_TEMP/hia-combined259-source-checkout.json\"\n"
+        },
+        {
+          "new": "            --output \"$RUNNER_TEMP/hia-public271-rebound-sources.json\"\n          cmp runtime/native/runtime_mcp_sources.json \"$RUNNER_TEMP/hia-public271-rebound-sources.json\"\n",
+          "offset": 137844,
+          "old": "            --output \"$RUNNER_TEMP/hia-combined259-rebound-sources.json\"\n          cmp runtime/native/runtime_mcp_sources.json \"$RUNNER_TEMP/hia-combined259-rebound-sources.json\"\n"
+        },
+        {
+          "new": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-public271-python\"\n",
+          "offset": 138445,
+          "old": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-combined259-python\"\n"
+        },
+        {
+          "new": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_public271_admission_sources.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_public271_build.py \\\n",
+          "offset": 139432,
+          "old": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_combined259_build.py \\\n"
+        },
+        {
+          "new": "            --output \"$RUNNER_TEMP/hia-public271\"\n",
+          "offset": 139993,
+          "old": "            --output \"$RUNNER_TEMP/hia-combined259\"\n"
+        },
+        {
+          "new": "          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-public271-archive\"\n",
+          "offset": 140226,
+          "old": "          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-combined259-archive\"\n"
+        },
+        {
+          "new": "          if [ -d \"$RUNNER_TEMP/hia-public271\" ]; then\n            tar --format=pax --atime-preserve=system -C \"$RUNNER_TEMP/hia-public271\" -cf - . | gzip -1 > \"$HIA_ARCHIVE_ROOT/evidence.tar.gz\"\n",
+          "offset": 140326,
+          "old": "          if [ -d \"$RUNNER_TEMP/hia-combined259\" ]; then\n            tar --format=pax --atime-preserve=system -C \"$RUNNER_TEMP/hia-combined259\" -cf - . | gzip -1 > \"$HIA_ARCHIVE_ROOT/evidence.tar.gz\"\n"
+        },
+        {
+          "new": "            echo \"evidence_name=hia-public271-build-${HIA_SUBJECT_SHA}-${{ github.run_id }}-${{ github.run_attempt }}\" >> \"$GITHUB_OUTPUT\"\n",
+          "offset": 140673,
+          "old": "            echo \"evidence_name=hia-combined259-build-${HIA_SUBJECT_SHA}-${{ github.run_id }}-${{ github.run_attempt }}\" >> \"$GITHUB_OUTPUT\"\n"
+        },
+        {
+          "new": "          name: hia-public271-build-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+          "offset": 141088,
+          "old": "          name: hia-combined259-build-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n"
+        },
+        {
+          "new": "            ${{ runner.temp }}/hia-public271-archive/\n            ${{ runner.temp }}/hia-public271/RESULT.json\n            ${{ runner.temp }}/hia-public271/FAILURE.json\n            ${{ runner.temp }}/hia-public271/build.stdout\n            ${{ runner.temp }}/hia-public271/build.stderr\n            ${{ runner.temp }}/hia-public271-python/python-archive.sha256\n            ${{ runner.temp }}/hia-public271-source-checkout.json\n",
+          "offset": 141216,
+          "old": "            ${{ runner.temp }}/hia-combined259-archive/\n            ${{ runner.temp }}/hia-combined259/RESULT.json\n            ${{ runner.temp }}/hia-combined259/FAILURE.json\n            ${{ runner.temp }}/hia-combined259/build.stdout\n            ${{ runner.temp }}/hia-combined259/build.stderr\n            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256\n            ${{ runner.temp }}/hia-combined259-source-checkout.json\n"
+        },
+        {
+          "new": "    name: Actual public271 retained public ${{ matrix.lane }} bodies and lifecycle\n",
+          "offset": 141786,
+          "old": "    name: Actual combined259 retained public ${{ matrix.lane }} bodies and lifecycle\n"
+        },
+        {
+          "new": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-public271-python\"\n",
+          "offset": 142684,
+          "old": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-combined259-python\"\n"
+        },
+        {
+          "new": "          path: ${{ runner.temp }}/hia-public271-download\n",
+          "offset": 144250,
+          "old": "          path: ${{ runner.temp }}/hia-combined259-download\n"
+        },
+        {
+          "new": "          cd \"$RUNNER_TEMP/hia-public271-download/hia-public271-archive\"\n",
+          "offset": 144458,
+          "old": "          cd \"$RUNNER_TEMP/hia-combined259-download/hia-combined259-archive\"\n"
+        },
+        {
+          "new": "          mkdir \"$RUNNER_TEMP/hia-public271\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-public271\"\n",
+          "offset": 144673,
+          "old": "          mkdir \"$RUNNER_TEMP/hia-combined259\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-combined259\"\n"
+        },
+        {
+          "new": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_public271_admission_sources.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_public271_business.py \\\n",
+          "offset": 145082,
+          "old": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_combined259_business_v2.py \\\n"
+        },
+        {
+          "new": "            --build \"$RUNNER_TEMP/hia-public271\" \\\n",
+          "offset": 145326,
+          "old": "            --build \"$RUNNER_TEMP/hia-combined259\" \\\n"
+        },
+        {
+          "new": "            --output \"$RUNNER_TEMP/hia-public271-business-${{ matrix.lane }}\"\n",
+          "offset": 145691,
+          "old": "            --output \"$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}\"\n"
+        },
+        {
+          "new": "          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-public271-business-${{ matrix.lane }}\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-public271-business-archive\"\n",
+          "offset": 145934,
+          "old": "          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-combined259-business-archive\"\n"
+        },
+        {
+          "new": "          name: hia-public271-business-${{ matrix.lane }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+          "offset": 146656,
+          "old": "          name: hia-combined259-business-${{ matrix.lane }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n"
+        },
+        {
+          "new": "            ${{ runner.temp }}/hia-public271-business-archive/\n            ${{ runner.temp }}/hia-public271-business-${{ matrix.lane }}/RESULT.json\n            ${{ runner.temp }}/hia-public271-business-${{ matrix.lane }}/FAILURE.json\n            ${{ runner.temp }}/hia-public271-python/python-archive.sha256\n            ${{ runner.temp }}/hia-public271-python/canonical-installation.json\n",
+          "offset": 146806,
+          "old": "            ${{ runner.temp }}/hia-combined259-business-archive/\n            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/RESULT.json\n            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/FAILURE.json\n            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256\n            ${{ runner.temp }}/hia-combined259-python/canonical-installation.json\n"
+        },
+        {
+          "new": "    name: Actual public271 original health ${{ matrix.transport }} transport and lifecycle\n",
+          "offset": 147337,
+          "old": "    name: Actual combined259 original health ${{ matrix.transport }} transport and lifecycle\n"
+        },
+        {
+          "new": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-public271-python\"\n",
+          "offset": 148248,
+          "old": "          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-combined259-python\"\n"
+        },
+        {
+          "new": "          path: ${{ runner.temp }}/hia-public271-download\n",
+          "offset": 149814,
+          "old": "          path: ${{ runner.temp }}/hia-combined259-download\n"
+        },
+        {
+          "new": "          cd \"$RUNNER_TEMP/hia-public271-download/hia-public271-archive\"\n",
+          "offset": 150022,
+          "old": "          cd \"$RUNNER_TEMP/hia-combined259-download/hia-combined259-archive\"\n"
+        },
+        {
+          "new": "          mkdir \"$RUNNER_TEMP/hia-public271\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-public271\"\n",
+          "offset": 150237,
+          "old": "          mkdir \"$RUNNER_TEMP/hia-combined259\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-combined259\"\n"
+        },
+        {
+          "new": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_public271_admission_sources.py\n",
+          "offset": 150640,
+          "old": ""
+        },
+        {
+          "new": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/public271_read_fallback_restore.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_public271_health.py \\\n",
+          "offset": 150844,
+          "old": "          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_read_fallback_restore.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_combined259_health_v1.py \\\n"
+        },
+        {
+          "new": "            --build \"$RUNNER_TEMP/hia-public271\" \\\n",
+          "offset": 151085,
+          "old": "            --build \"$RUNNER_TEMP/hia-combined259\" \\\n"
+        },
+        {
+          "new": "            --output \"$RUNNER_TEMP/hia-public271-health-${{ matrix.transport }}\"\n",
+          "offset": 151460,
+          "old": "            --output \"$RUNNER_TEMP/hia-combined259-health-${{ matrix.transport }}\"\n"
+        },
+        {
+          "new": "          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-public271-health-${{ matrix.transport }}\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-public271-health-archive\"\n",
+          "offset": 151704,
+          "old": "          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-combined259-health-${{ matrix.transport }}\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-combined259-health-archive\"\n"
+        },
+        {
+          "new": "          name: hia-public271-health-${{ matrix.transport }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n",
+          "offset": 152425,
+          "old": "          name: hia-combined259-health-${{ matrix.transport }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n"
+        },
+        {
+          "new": "            ${{ runner.temp }}/hia-public271-health-archive/\n            ${{ runner.temp }}/hia-public271-health-${{ matrix.transport }}/RESULT.json\n            ${{ runner.temp }}/hia-public271-health-${{ matrix.transport }}/FAILURE.json\n            ${{ runner.temp }}/hia-public271-python/python-archive.sha256\n            ${{ runner.temp }}/hia-public271-python/canonical-installation.json\n",
+          "offset": 152578,
+          "old": "            ${{ runner.temp }}/hia-combined259-health-archive/\n            ${{ runner.temp }}/hia-combined259-health-${{ matrix.transport }}/RESULT.json\n            ${{ runner.temp }}/hia-combined259-health-${{ matrix.transport }}/FAILURE.json\n            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256\n            ${{ runner.temp }}/hia-combined259-python/canonical-installation.json\n"
+        },
+        {
+          "new": "\n  rea:\n    name: Actual public271 REA responses, lifecycle and filesystem\n    needs: build\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    # One complete REA domain consumes this same invocation build.\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}\n      HIA_EVENT_SHA: ${{ github.sha }}\n      HIA_BUILD_ARCHIVE_SHA256: ${{ needs.build.outputs.evidence_sha256 }}\n    steps:\n      - name: Checkout complete exact subject source\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: runtime\n          ref: ${{ env.HIA_SUBJECT_SHA }}\n          persist-credentials: false\n      - name: Install exact CPython 3.14.4 release bytes\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-public271-python\"\n          mkdir \"$HIA_PYTHON_ROOT\"\n          cd \"$HIA_PYTHON_ROOT\"\n          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \\\n            --output python-3.14.4-linux-24.04-x64.tar.gz \\\n            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz\n          printf '%s\\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256\n          sha256sum --check python-archive.sha256\n          sudo /usr/bin/python3 -I -B \"$GITHUB_WORKSPACE/runtime/scripts/hia_combined259_python_install_v2.py\" \\\n            --archive \"$HIA_PYTHON_ROOT/python-3.14.4-linux-24.04-x64.tar.gz\" \\\n            --output \"$HIA_PYTHON_ROOT/canonical-installation.json\"\n          echo 'HIA_REFERENCE_PYTHON=/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14' >> \"$GITHUB_ENV\"\n          echo 'LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.14.4/x64/lib' >> \"$GITHUB_ENV\"\n      - name: Install the original owned OpenSSH fixture prerequisites\n        shell: bash\n        run: |\n          set -euo pipefail\n          sudo apt-get update\n          sudo apt-get install --yes openssh-client openssh-server strace\n          sudo mkdir -p /run/sshd\n      - name: Install exact original Rust 1.95.0 oracle toolchain\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_REA_RUST_DOWNLOAD=\"$RUNNER_TEMP/hia-public271-rust-download\"\n          HIA_REA_RUST_ROOT=\"$RUNNER_TEMP/hia-public271-rust\"\n          mkdir \"$HIA_REA_RUST_DOWNLOAD\" \"$HIA_REA_RUST_ROOT\"\n          cd \"$HIA_REA_RUST_DOWNLOAD\"\n          components=(cargo rustc rust-std)\n          sizes=(10984780 80351960 29573972)\n          hashes=(e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425 8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15 047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382)\n          for i in 0 1 2; do\n            archive=\"${components[$i]}-1.95.0-x86_64-unknown-linux-gnu.tar.xz\"\n            curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 --output \"$archive\" \"https://static.rust-lang.org/dist/$archive\"\n            test \"$(wc -c < \"$archive\")\" -eq \"${sizes[$i]}\"\n            printf '%s  %s\\n' \"${hashes[$i]}\" \"$archive\" | sha256sum --check -\n            tar -xJf \"$archive\"\n            \"$HIA_REA_RUST_DOWNLOAD/${archive%.tar.xz}/install.sh\" --prefix=\"$HIA_REA_RUST_ROOT\" --disable-ldconfig\n          done\n          \"$HIA_REA_RUST_ROOT/bin/cargo\" --version\n          \"$HIA_REA_RUST_ROOT/bin/rustc\" --version\n          echo \"HIA_REA_RUST_ROOT=$HIA_REA_RUST_ROOT\" >> \"$GITHUB_ENV\"\n      - name: Restore this invocation's admitted native construction archive\n        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: ${{ needs.build.outputs.evidence_name }}\n          path: ${{ runner.temp }}/hia-public271-download\n      - name: Verify the complete archive and restore its original absolute build path\n        shell: bash\n        run: |\n          set -euo pipefail\n          cd \"$RUNNER_TEMP/hia-public271-download/hia-public271-archive\"\n          printf '%s  evidence.tar.gz\\n' \"$HIA_BUILD_ARCHIVE_SHA256\" | sha256sum --check -\n          sha256sum --check evidence.tar.gz.sha256\n          mkdir \"$RUNNER_TEMP/hia-public271\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-public271\"\n      - name: Construct the fresh original oracle and execute all REA public gates\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 022\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/tests/hia_native/test_public271_admission_sources.py\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_public271_rea.py \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --build \"$RUNNER_TEMP/hia-public271\" \\\n            --reference-python \"$HIA_REFERENCE_PYTHON\" \\\n            --cargo \"$HIA_REA_RUST_ROOT/bin/cargo\" \\\n            --rustc \"$HIA_REA_RUST_ROOT/bin/rustc\" \\\n            --subject-sha \"$HIA_SUBJECT_SHA\" \\\n            --observer-sha \"$HIA_OBSERVER_SHA\" \\\n            --event-sha \"$HIA_EVENT_SHA\" \\\n            --invocation \"${{ github.run_id }}-${{ github.run_attempt }}\" \\\n            --output \"$RUNNER_TEMP/hia-public271-rea\"\n      - name: Preserve complete REA and original oracle inputs and failure bytes\n        if: always()\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-public271-rea\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-public271-rea-archive\"\n          mkdir \"$HIA_ARCHIVE_ROOT\"\n          if [ -d \"$HIA_EVIDENCE_ROOT\" ]; then\n            sudo tar --format=pax --atime-preserve=system -C \"$HIA_EVIDENCE_ROOT\" -cf - . | gzip -1 > \"$HIA_ARCHIVE_ROOT/evidence.tar.gz\"\n            cd \"$HIA_ARCHIVE_ROOT\"\n            sha256sum evidence.tar.gz > evidence.tar.gz.sha256\n            sha256sum --check evidence.tar.gz.sha256\n          fi\n      - name: Retain the complete same-head REA observation\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-public271-rea-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/hia-public271-rea-archive/\n            ${{ runner.temp }}/hia-public271-rea/RESULT.json\n            ${{ runner.temp }}/hia-public271-rea/FAILURE.json\n            ${{ runner.temp }}/hia-public271-python/python-archive.sha256\n            ${{ runner.temp }}/hia-public271-python/canonical-installation.json\n          compression-level: 0\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n",
+          "offset": 153102,
+          "old": ""
+        },
+        {
+          "new": "            /authoring/rea_verify_admission/author.py\n            /authoring/rea_verify_admission/bind_sources.py\n",
+          "offset": 33520,
+          "old": "            /authoring/rea_verify_admission/author.py\n"
+        },
+        {
+          "new": "runtime/authoring/rea_verify_admission/bind_sources.py",
+          "offset": 137788,
+          "old": "runtime/authoring/public_filebytes_combined_v1/bind_sources.py"
+        }
+      ]
+    },
+    "authoring/public_filebytes_combined_v1/SOURCE_PATHS.json": {
+      "after": {
+        "bytes": 124521,
+        "sha256": "a5a986fd4b61bc840ee04c36bd44212d6e6e2ef946ba43718c04cc37eebba046"
+      },
+      "before": {
+        "bytes": 117719,
+        "sha256": "740614a42e9145e2341c60022c88173edb0570bb03cc9b199c0a5dbc9801bcb5"
+      },
+      "edits": [
+        {
+          "new": "    \"Cargo.lock\",\n",
+          "offset": 68,
+          "old": ""
+        },
+        {
+          "new": "    \"authoring/rea_verify/README.md\",\n    \"authoring/rea_verify/author_engine.py\",\n    \"authoring/rea_verify/author_error.py\",\n    \"authoring/rea_verify/author_flow.py\",\n    \"authoring/rea_verify/author_frontend.py\",\n    \"authoring/rea_verify/author_gateway.py\",\n    \"authoring/rea_verify/author_params.py\",\n    \"authoring/rea_verify/author_roots.py\",\n    \"authoring/rea_verify/build_core.py\",\n    \"authoring/rea_verify/build_original_oracle.py\",\n    \"authoring/rea_verify/error.pseudo\",\n    \"authoring/rea_verify/flow.pseudo\",\n    \"authoring/rea_verify/frontend.pseudo\",\n    \"authoring/rea_verify/gateway.pseudo\",\n    \"authoring/rea_verify/integration.json\",\n    \"authoring/rea_verify/original_oracle.Cargo.lock\",\n    \"authoring/rea_verify/original_oracle.Cargo.toml\",\n    \"authoring/rea_verify/original_oracle.rs\",\n    \"authoring/rea_verify/original_runtime_mcp_sources.json\",\n    \"authoring/rea_verify/params.pseudo\",\n    \"authoring/rea_verify/qualify_gateway.py\",\n    \"authoring/rea_verify/qualify_original.py\",\n    \"authoring/rea_verify/qualify_params_roots.py\",\n    \"authoring/rea_verify/roots.pseudo\",\n    \"authoring/rea_verify_admission/GRAPH.json\",\n    \"authoring/rea_verify_admission/RECIPE.json\",\n    \"authoring/rea_verify_admission/author.py\",\n    \"authoring/rea_verify_admission/checkout.py\",\n    \"authoring/rea_verify_admission/originals/.github/workflows/hia-runtime-combined259.yml\",\n    \"authoring/rea_verify_admission/originals/scripts/hia_combined259_admission.py\",\n    \"authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_build.py\",\n    \"authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_business_v2.py\",\n    \"authoring/rea_verify_admission/originals/scripts/qualify_hia_combined259_health_v1.py\",\n    \"authoring/rea_verify_admission/originals/tests/hia_native/test_read_fallback_restore.py\",\n",
+          "offset": 27792,
+          "old": ""
+        },
+        {
+          "new": "    \"native/public_rea_verify_engine_packer.hepta\",\n    \"native/public_rea_verify_engine_packer_composition.json\",\n    \"native/public_rea_verify_error.hepta\",\n    \"native/public_rea_verify_error_composition.json\",\n    \"native/public_rea_verify_flow.hepta\",\n    \"native/public_rea_verify_flow_composition.json\",\n    \"native/public_rea_verify_frontend.hepta\",\n    \"native/public_rea_verify_frontend_composition.json\",\n    \"native/public_rea_verify_gateway.hepta\",\n    \"native/public_rea_verify_gateway_composition.json\",\n    \"native/public_rea_verify_params.hepta\",\n    \"native/public_rea_verify_params_composition.json\",\n    \"native/public_rea_verify_roots.hepta\",\n    \"native/public_rea_verify_roots_composition.json\",\n",
+          "offset": 44548,
+          "old": ""
+        },
+        {
+          "new": "    \"native/rea_descriptor_packer.hepta\",\n    \"native/rea_evidence_canonical.hepta\",\n    \"native/rea_evidence_verify.hepta\",\n    \"native/rea_evidence_verify_flow.hepta\",\n    \"native/rea_evidence_verify_flow_composition.json\",\n    \"native/rea_file_actor.hepta\",\n    \"native/rea_js_number.hepta\",\n",
+          "offset": 46184,
+          "old": ""
+        },
+        {
+          "new": "    \"native/rea_sha256_stream.hepta\",\n    \"native/rea_sha256_stream_lowering.hepta\",\n    \"native/rea_unique_json.hepta\",\n    \"native/rea_value_finish.hepta\",\n",
+          "offset": 46568,
+          "old": ""
+        },
+        {
+          "new": "    \"qualification/rea_public_verify_filesystem_v1/MANIFEST.json\",\n    \"qualification/rea_public_verify_filesystem_v1/complete-evidence.tar.gz\",\n    \"qualification/rea_public_verify_filesystem_v1/retained-development-failures.tar.gz\",\n    \"qualification/rea_public_verify_native_v1/MANIFEST.json\",\n    \"qualification/rea_public_verify_native_v1/captured-files.json\",\n    \"qualification/rea_public_verify_native_v1/complete-public-lifecycle-evidence.tar.gz\",\n    \"qualification/rea_public_verify_native_v1/core-manifest.json\",\n    \"qualification/rea_public_verify_native_v1/development-build.json\",\n    \"qualification/rea_public_verify_native_v1/lifecycle-result.json\",\n    \"qualification/rea_public_verify_native_v1/public-result.json\",\n    \"qualification/rea_public_verify_original_v1/MANIFEST.json\",\n    \"qualification/rea_public_verify_original_v1/native-results.jsonl.gz\",\n    \"qualification/rea_public_verify_original_v1/original-build-manifest.json\",\n    \"qualification/rea_public_verify_original_v1/original-build.stderr\",\n    \"qualification/rea_public_verify_original_v1/original-build.stdout\",\n    \"qualification/rea_public_verify_original_v1/original-requests.jsonl.gz\",\n    \"qualification/rea_public_verify_original_v1/original-results.jsonl.gz\",\n    \"qualification/rea_public_verify_original_v1/original.stderr\",\n    \"qualification/rea_public_verify_original_v1/parameter-complete-frames.bin.gz\",\n    \"qualification/rea_public_verify_original_v1/parameter-results.json\",\n    \"qualification/rea_public_verify_original_v1/result.json\",\n    \"qualification/rea_public_verify_original_v1/toolchain-download.json\",\n",
+          "offset": 66915,
+          "old": ""
+        },
+        {
+          "new": "    \"scripts/hia_public271_admission.py\",\n",
+          "offset": 112629,
+          "old": ""
+        },
+        {
+          "new": "    \"scripts/public_rea_verify_build.py\",\n",
+          "offset": 113526,
+          "old": ""
+        },
+        {
+          "new": "    \"scripts/qualify_hia_public271_build.py\",\n    \"scripts/qualify_hia_public271_business.py\",\n    \"scripts/qualify_hia_public271_health.py\",\n    \"scripts/qualify_hia_public271_rea.py\",\n    \"scripts/rea_public_verify_code.json\",\n    \"scripts/rea_public_verify_engine.S\",\n",
+          "offset": 113877,
+          "old": ""
+        },
+        {
+          "new": "    \"scripts/runtime_mcp_task_rea_verify.S\",\n",
+          "offset": 115285,
+          "old": ""
+        },
+        {
+          "new": "    \"scripts/runtime_rea_verify_body_bridge.S\",\n    \"scripts/runtime_rea_verify_worker.S\",\n",
+          "offset": 115928,
+          "old": ""
+        },
+        {
+          "new": "    \"src/mcp/rea_evidence.rs\",\n    \"src/mcp/rea_evidence_creation.rs\",\n    \"src/mcp/rea_evidence_stream.rs\",\n    \"src/mcp/rea_files.rs\",\n",
+          "offset": 117038,
+          "old": ""
+        },
+        {
+          "new": "    \"src/mcp/server.rs\",\n",
+          "offset": 117255,
+          "old": ""
+        },
+        {
+          "new": "    \"tests/hia_native/public271_public_read/catalog_component.py\",\n    \"tests/hia_native/public271_public_read/catalog_wire.py\",\n    \"tests/hia_native/public271_public_read/common.py\",\n    \"tests/hia_native/public271_public_read/lifecycle.py\",\n    \"tests/hia_native/public271_public_read/network.py\",\n    \"tests/hia_native/public271_public_read/run.py\",\n    \"tests/hia_native/public271_public_upload/body_pump_loader.py\",\n    \"tests/hia_native/public271_public_upload/graph_pump_loader.py\",\n    \"tests/hia_native/public271_public_upload/metadata_pump_loader.py\",\n    \"tests/hia_native/public271_public_upload/parent_pump_loader.py\",\n    \"tests/hia_native/public271_public_upload/public_business.py\",\n    \"tests/hia_native/public271_public_upload/public_lifecycle.py\",\n    \"tests/hia_native/public271_public_upload/public_session.py\",\n    \"tests/hia_native/public271_public_upload/qualify_body.py\",\n    \"tests/hia_native/public271_read_fallback_restore.py\",\n    \"tests/hia_native/public271_retained_routes/health.py\",\n    \"tests/hia_native/public271_retained_routes/lifecycle.py\",\n    \"tests/hia_native/public271_retained_routes/run.py\",\n",
+          "offset": 120585,
+          "old": ""
+        },
+        {
+          "new": "    \"tests/hia_native/rea_verify_core.py\",\n    \"tests/hia_native/rea_verify_corpus.py\",\n    \"tests/hia_native/rea_verify_filesystem.py\",\n    \"tests/hia_native/rea_verify_lifecycle.py\",\n    \"tests/hia_native/rea_verify_public.py\",\n",
+          "offset": 123002,
+          "old": ""
+        },
+        {
+          "new": "    \"tests/hia_native/test_public271_admission_sources.py\",\n",
+          "offset": 123915,
+          "old": ""
+        },
+        {
+          "new": "bind_sources.py\",\n    \"authoring/rea_verify_admission/",
+          "offset": 29084,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "after": {
+        "bytes": 11917,
+        "sha256": "f55127b008f7044a5ccaa0f8ac1c25612ed8daac86b7f2871246fe53b9c67d81"
+      },
+      "before": {
+        "bytes": 11734,
+        "sha256": "c525841b46c9fc659822aa7068e623047620db73a33dcb12bd257492d76a04a2"
+      },
+      "edits": [
+        {
+          "new": "The default build includes 157 direct HIA members and nine read-only REA HIA dependencies, the exact eight-member\n",
+          "offset": 82,
+          "old": "The default build includes 154 direct HIA members, the exact eight-member\n"
+        },
+        {
+          "new": "    report = dict(schema=\"hepta.runtime.public271-rea-verify.build.v1\", status=\"RUNNING\",\n",
+          "offset": 3729,
+          "old": "    report = dict(schema=\"hepta.runtime.public259-filebytes-joined.build.v1\", status=\"RUNNING\",\n"
+        },
+        {
+          "new": "        require(len(MEMBERS) == 157 and len(EXTRA) == 109, \"Fixed combined graph count changed.\")\n",
+          "offset": 4353,
+          "old": "        require(len(MEMBERS) == 154 and len(EXTRA) == 105, \"Fixed combined graph count changed.\")\n"
+        },
+        {
+          "new": "                and EXTRA[98:105] == ['file_gateway', 'file_info_params', 'binary_read_params', 'file_transport_call', 'file_transport_policy', 'file_transport_result', None]\n                and EXTRA[105:] == ['rea_verify_params', 'rea_verify_gateway', 'rea_verify_roots', None],\n                \"Fixed Batch/SDK/REA descriptor bindings changed.\")\n",
+          "offset": 5687,
+          "old": "                and EXTRA[98:] == ['file_gateway', 'file_info_params', 'binary_read_params', 'file_transport_call', 'file_transport_policy', 'file_transport_result', None],\n                \"Fixed Batch/SDK descriptor bindings changed.\")\n"
+        },
+        {
+          "new": "        require(md[\"physical_images\"] == 172 and len(md[\"members\"]) == 157 and md[\"runtime_hia_images\"] == 271,\n",
+          "offset": 7766,
+          "old": "        require(md[\"physical_images\"] == 158 and len(md[\"members\"]) == 154 and md[\"runtime_hia_images\"] == 259,\n"
+        },
+        {
+          "new": "        require(fresh == 157 - len(reuse), \"Direct member compile/reuse count changed.\")\n",
+          "offset": 8012,
+          "old": "        require(fresh == 154 - len(reuse), \"Direct member compile/reuse count changed.\")\n"
+        },
+        {
+          "new": "        report.update(status=\"NATIVE_BUILD_PASS\", physical_images=172, runtime_hia_images=271,\n            direct_hia_members=157, packed_hia_members=8, rea_verify_additional_hia_members=9, manifest=str(manifest),\n",
+          "offset": 8250,
+          "old": "        report.update(status=\"NATIVE_BUILD_PASS\", physical_images=158, runtime_hia_images=259,\n            direct_hia_members=154, packed_hia_members=8, manifest=str(manifest),\n"
+        }
+      ]
+    },
+    "scripts/public_nine_build.py": {
+      "after": {
+        "bytes": 47827,
+        "sha256": "8850a153e01ed39bdc270d143a5f314138a13a79c2e8d8cbf2684dcfb50ec91b"
+      },
+      "before": {
+        "bytes": 46489,
+        "sha256": "a0e258b4b8a993e616ab7ee18d826ea6010aa52f0938abf8ac0ed18c1114d751"
+      },
+      "edits": [
+        {
+          "new": "",
+          "offset": 737,
+          "old": "from text_editor_create_private_pack import pack\n"
+        },
+        {
+          "new": "from public_filebytes_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base\nfrom public_rea_verify_build import (source_paths as rea_source_paths, constants as rea_constants,\n    build_images as rea_build_images, reproduce_sources as reproduce_combined_sources,\n    private_fixture_source as rea_private_fixture_source, pack, TABLE as REA_TABLE)\n",
+          "offset": 865,
+          "old": "from public_filebytes_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base, reproduce_sources as reproduce_combined_sources\n"
+        },
+        {
+          "new": "    'scripts/runtime_mcp_task_rea_verify.S',\n",
+          "offset": 1826,
+          "old": ""
+        },
+        {
+          "new": "    'scripts/runtime_rea_verify_body_bridge.S',\n    'scripts/runtime_rea_verify_worker.S',\n",
+          "offset": 2920,
+          "old": ""
+        },
+        {
+          "new": "    ('mcp', 'public_rea_verify_frontend', 'history.v1'),\n",
+          "offset": 6773,
+          "old": "    ('mcp', 'public_current_filebytes_frontend', 'history.v1'),\n"
+        },
+        {
+          "new": "    ('rea_verify_params', 'public_rea_verify_params', 'history.v1'),\n    ('rea_verify_gateway', 'public_rea_verify_gateway', 'history.v1'),\n    ('rea_verify_roots', 'public_rea_verify_roots', 'history.v1'),\n",
+          "offset": 13548,
+          "old": ""
+        },
+        {
+          "new": "EXTRA.extend(['rea_verify_params', 'rea_verify_gateway', 'rea_verify_roots', None])\n",
+          "offset": 17219,
+          "old": ""
+        },
+        {
+          "new": "                *GENERIC_SSH_SOURCES, GENERIC_SSH_EXTENSION, *rea_source_paths(root),\n",
+          "offset": 17975,
+          "old": "                *GENERIC_SSH_SOURCES, GENERIC_SSH_EXTENSION,\n"
+        },
+        {
+          "new": "        transport = '\\n'.join(rea_private_fixture_source(root, name) for name in FIXTURE_BOUNDARIES)\n",
+          "offset": 19734,
+          "old": "        transport = '\\n'.join((root / name).read_text() for name in FIXTURE_BOUNDARIES)\n"
+        },
+        {
+          "new": "              + '.equ RUNTIME_LOCK_WAKE_HOOK,1\\n' + read_constants(root) + rea_constants(root) + source)\n",
+          "offset": 21208,
+          "old": "              + '.equ RUNTIME_LOCK_WAKE_HOOK,1\\n' + read_constants(root) + source)\n"
+        },
+        {
+          "new": "    rea_images, rea_build = rea_build_images(root, build, folder,\n        {row['name']: row['manifest'] for row in members})\n    images.update(rea_images)\n",
+          "offset": 26139,
+          "old": ""
+        },
+        {
+          "new": "    for role in REA_TABLE:\n        physical.setdefault(images['rea_verify_' + role], []).append('rea_verify_' + role)\n",
+          "offset": 28973,
+          "old": ""
+        },
+        {
+          "new": "    if (len(physical) != len(MEMBERS) + 15 or len(MEMBERS) != 157\n",
+          "offset": 29210,
+          "old": "    if (len(physical) != len(MEMBERS) + 4 or len(MEMBERS) != 154\n"
+        },
+        {
+          "new": "                                    ssh_images=[images[n] for n in ('ssh_child','ssh_admission','ssh_core','ssh_io','ssh_future','ssh_file_adapter')],\n                                    rea_verify_images=[images['rea_verify_' + role] for role in REA_TABLE])\n",
+          "offset": 30631,
+          "old": "                                    ssh_images=[images[n] for n in ('ssh_child','ssh_admission','ssh_core','ssh_io','ssh_future','ssh_file_adapter')])\n"
+        },
+        {
+          "new": "              'runtime_hia_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'] + rea_build['additional_runtime_hia_images'],\n              'rea_verify_dependency': rea_build,\n              'rea_verify_gateway_slot': 106, 'rea_verify_body_slot': 108,\n              'rea_verify_frontend_selector': 24, 'rea_verify_public_qualified': False,\n",
+          "offset": 32063,
+          "old": "              'runtime_hia_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'],\n"
+        },
+        {
+          "new": "              'private_slots': 109, 'private_work_high': 16128, 'private_output_high': 16136,\n",
+          "offset": 39182,
+          "old": "              'private_slots': 105, 'private_work_high': 14912, 'private_output_high': 14920,\n"
+        },
+        {
+          "new": "              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'rea_verify_evidence', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n",
+          "offset": 42095,
+          "old": "              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n"
+        },
+        {
+          "new": "              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'rea_verify_evidence', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n              'source_registered_route_count': 23,\n              'source_unregistered_route_count': 113,\n",
+          "offset": 42604,
+          "old": "              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n              'source_registered_route_count': 22,\n              'source_unregistered_route_count': 114,\n"
+        }
+      ]
+    },
+    "scripts/runtime_mcp_extra_engine.S": {
+      "after": {
+        "bytes": 83107,
+        "sha256": "ccc7a1a4f776fc0563e5af32fc3fee6b97720ae80837d0004514ec3da5c2fbd7"
+      },
+      "before": {
+        "bytes": 81027,
+        "sha256": "88b2f0da01506f14cdb2e3b52bf3ccf4884149b7bd9f6301e270f3b1feb2ebf7"
+      },
+      "edits": [
+        {
+          "new": ".equ RG_SLOTS, 109\n",
+          "offset": 687,
+          "old": ".equ RG_SLOTS, 105\n"
+        },
+        {
+          "new": ".equ RG_WORK_HIGH, 16128\n.equ RG_OUTPUT_HIGH, 16136\n.equ RG_REA_COOPERATIVE, 15168\n",
+          "offset": 748,
+          "old": ".equ RG_WORK_HIGH, 14912\n.equ RG_OUTPUT_HIGH, 14920\n"
+        },
+        {
+          "new": "    call runtime_rea_verify_release\n    test rax, rax\n    jnz runtime_grow_destroy_done\n    call runtime_rea_verify_workers_close\n    test rax, rax\n    jnz runtime_grow_destroy_invalid\n",
+          "offset": 4293,
+          "old": ""
+        },
+        {
+          "new": "    cmp ebp, 108\n    je runtime_grow_rea_verify_body_dispatch\n",
+          "offset": 8273,
+          "old": ""
+        },
+        {
+          "new": "    cmp ebp, 106\n    je runtime_grow_text_gateway_result\n",
+          "offset": 18049,
+          "old": ""
+        },
+        {
+          "new": "    cmp ebp, 105\n    je runtime_grow_host_params_result\n    cmp ebp, 107\n    je runtime_grow_rea_roots_result\n",
+          "offset": 20553,
+          "old": ""
+        },
+        {
+          "new": "/* A roots projection is a complete HRCFGM01 leaf, not a 32-byte gateway. */\nruntime_grow_rea_roots_result:\n    cmp eax, 32\n    jb runtime_grow_bad\n    mov rdx, 0x31304d4746435248\n    cmp [r13], rdx\n    jne runtime_grow_bad\n    mov rdx, [r13 + 8]\n    or rdx, [r13 + 16]\n    jnz runtime_grow_bad\n    mov rdx, rax\n    sub rdx, 32\n    cmp [r13 + 24], rdx\n    jne runtime_grow_bad\n    jmp runtime_grow_extent_ready\n",
+          "offset": 48417,
+          "old": ""
+        },
+        {
+          "new": "    cmp ebp, 108\n    je runtime_grow_resume_rea_verify_body\n",
+          "offset": 56177,
+          "old": ""
+        },
+        {
+          "new": "runtime_grow_resume_rea_verify_body:\n    cmp qword ptr [r12 + 8], 0\n    jne runtime_grow_bad_early\n    mov rdx, [rsp + 80]\n    call runtime_rea_verify_resume\n    jmp runtime_grow_done\n\n",
+          "offset": 58778,
+          "old": ""
+        },
+        {
+          "new": "    cmp edi, 106\n    jne runtime_grow_rea_chain_frontend\n    cmp esi, 108\n    je runtime_grow_extract_chain_ok\n    jmp runtime_grow_extract_chain_bad\nruntime_grow_rea_chain_frontend:\n",
+          "offset": 59977,
+          "old": ""
+        },
+        {
+          "new": "    je runtime_grow_extract_chain_ok\n    cmp esi, 106\n",
+          "offset": 60442,
+          "old": ""
+        },
+        {
+          "new": "\nruntime_grow_rea_verify_body_dispatch:\n    call runtime_rea_verify_owned\n    jmp runtime_grow_done\n",
+          "offset": 62252,
+          "old": ""
+        },
+        {
+          "new": "    cmp edi, 106\n    je runtime_grow_target_rea_verify_gateway\n",
+          "offset": 68144,
+          "old": ""
+        },
+        {
+          "new": "runtime_grow_target_rea_verify_gateway:\n    cmp rsi, 3\n    ja runtime_grow_target_invalid\n    lea rdx, [rip + runtime_grow_rea_verify_gateway_targets]\n    jmp runtime_grow_target_byte\n",
+          "offset": 69849,
+          "old": ""
+        },
+        {
+          "new": "    cmp rsi, 24\n",
+          "offset": 73607,
+          "old": "    cmp rsi, 23\n"
+        },
+        {
+          "new": "    mov rdx,0x3130525056455248 /* HREVPR01 */\n    cmp ebp,105\n    je runtime_grow_host_params_magic\n",
+          "offset": 75134,
+          "old": ""
+        },
+        {
+          "new": "    cmp ebp,105\n    je runtime_grow_host_params_extent\n",
+          "offset": 76492,
+          "old": ""
+        },
+        {
+          "new": "    .quad 0 /* 105 VerifyEvidenceParams */\n    .ascii \"HRVGA001\" /* 106 read-only REA gateway */\n    .quad 0, 0 /* 107 roots and 108 actual private verifier owner */\nruntime_grow_rea_verify_gateway_targets:\n    .byte 105, 11, 107, 108\n",
+          "offset": 81140,
+          "old": ""
+        },
+        {
+          "new": "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73, 73, 98, 106\n",
+          "offset": 82393,
+          "old": "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73, 73, 98\n"
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_policy.S": {
+      "after": {
+        "bytes": 9721,
+        "sha256": "791ad83375aec2780dddd2f3dfe5ae6758a49200f4920517ea1051cf483fde62"
+      },
+      "before": {
+        "bytes": 9410,
+        "sha256": "078fc84c084e5e71de669317eac26fc501cf38d50a96b5c5074d21cbb53fe7e3"
+      },
+      "edits": [
+        {
+          "new": "    cmp rax,106\n    je pump_accept_rea_verify_wait\n",
+          "offset": 1351,
+          "old": ""
+        },
+        {
+          "new": "    jmp pump_accept_frontend_returned\npump_accept_rea_verify_wait:\n    mov qword ptr [rbp+PN_RV_ACTIVE],1\n",
+          "offset": 1660,
+          "old": ""
+        },
+        {
+          "new": "    cmp eax,6\n    je pump_handle_rea_verify_wait\n",
+          "offset": 3429,
+          "old": ""
+        },
+        {
+          "new": "    jmp pump_frontend_done\npump_handle_rea_verify_wait:\n    mov rdi,rbp\n    call pump_rea_verify_pending\n",
+          "offset": 3704,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_publication.S": {
+      "after": {
+        "bytes": 18785,
+        "sha256": "d61679d1f47fc2cc7bd6fd82e22ffe84c8e61ffcd567f3c03495ab030f992b60"
+      },
+      "before": {
+        "bytes": 18460,
+        "sha256": "08d593ee05e4bee8bd698665b820b744a12ffaa0605f187c5e2656dcc934e0a6"
+      },
+      "edits": [
+        {
+          "new": "    mov rcx,[rbp+PN_RV_ACTIVE]\n    cmp rcx,1\n    ja public_span_fail\n    test rcx,rcx\n    jz prv_kind_existing\n    mov rax,[rbp+PN_X_ACTIVE]\n    or rax,[rbp+PN_P_ACTIVE]\n    or rax,[rbp+PN_R_ACTIVE]\n    or rax,[rbp+PN_H_ACTIVE]\n    or rax,[rbp+PN_SSH_ACTIVE]\n    jnz public_span_fail\n    mov eax,6\n    ret\nprv_kind_existing:\n",
+          "offset": 410,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_send.S": {
+      "after": {
+        "bytes": 7606,
+        "sha256": "43b73d95d90e70a6f5875aee451bbc2ffb0fe3eb88a7d554b60b90e564fdab10"
+      },
+      "before": {
+        "bytes": 7245,
+        "sha256": "42ca73d2ee96f32447fa9b2b1342c79ddffdd318ae0b3207761553506fe391c4"
+      },
+      "edits": [
+        {
+          "new": "    call pump_service_rea_verify\n",
+          "offset": 5223,
+          "old": ""
+        },
+        {
+          "new": "    call runtime_rea_verify_worker_wake_fd\n    cmp rax,-1\n    je prv_poll_worker_ready\n    cmp rax,0x7fffffff\n    ja public_span_fail\nprv_poll_worker_ready:\n    mov [r12+PM_POLL+40],eax\n    mov dword ptr [r12+PM_POLL+44],1\n",
+          "offset": 6917,
+          "old": ""
+        },
+        {
+          "new": "    call pump_rea_verify_runnable\n    test eax,eax\n    jz prv_poll_ready\n    xor edx,edx\nprv_poll_ready:\n",
+          "offset": 7325,
+          "old": ""
+        },
+        {
+          "new": "    mov esi,6\n",
+          "offset": 7456,
+          "old": "    mov esi,5\n"
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_storage.S": {
+      "after": {
+        "bytes": 28651,
+        "sha256": "d7f5ffeb51ff3ed96e4daa65c42e6a8dc58d02e0adf7f1c42ef5fe2f3b364439"
+      },
+      "before": {
+        "bytes": 28209,
+        "sha256": "1d67001daac1c9064f03d01072b8bb8912c080d83e12d3eae075ced5f9df4921"
+      },
+      "edits": [
+        {
+          "new": "    mov qword ptr [r15+RG_REA_COOPERATIVE],1\n",
+          "offset": 4502,
+          "old": ""
+        },
+        {
+          "new": "    call pump_rea_verify_detach\n    mov rdi,rbp\n",
+          "offset": 11163,
+          "old": ""
+        },
+        {
+          "new": "    call pump_rea_verify_restore\n    mov rdi,rbp\n",
+          "offset": 12659,
+          "old": ""
+        },
+        {
+          "new": "    mov rdi,rbp\n    call pump_rea_verify_retire\n",
+          "offset": 14164,
+          "old": ""
+        },
+        {
+          "new": "    cmp eax,6\n    je ps_detach_done /* REA read-only file owner holds no local Scope. */\n",
+          "offset": 15870,
+          "old": ""
+        },
+        {
+          "new": "    cmp eax,6\n    je ps_restore_done\n",
+          "offset": 21599,
+          "old": ""
+        },
+        {
+          "new": "    cmp eax,6\n    je pf_detach_done /* REA read-only file owner holds no write fence. */\n",
+          "offset": 23910,
+          "old": ""
+        },
+        {
+          "new": "    cmp eax,6\n    je pf_restore_done\n",
+          "offset": 27416,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_teardown.S": {
+      "after": {
+        "bytes": 6013,
+        "sha256": "fad10b913d87ca8739da7d1b960882f65d6693b9441e7e09b58e94f36c1fd019"
+      },
+      "before": {
+        "bytes": 5765,
+        "sha256": "132f8cb4ad09701af0ece097155a8624389c24976e103a5882b5971972d73296"
+      },
+      "edits": [
+        {
+          "new": "    call pump_rea_verify_clear_idle\n",
+          "offset": 2559,
+          "old": ""
+        },
+        {
+          "new": "prv_reap_blocking:\n    call runtime_rea_verify_workers_close\n    test rax,rax\n    jz prv_blocking_retired\n    cmp rax,1\n    jne public_span_fail\n    call pump_wait\n    jmp prv_reap_blocking\nprv_blocking_retired:\n",
+          "offset": 4554,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/runtime_mcp_task_worker.S": {
+      "after": {
+        "bytes": 5366,
+        "sha256": "1a99150f8d3f8b295f9ae23a4e3e5ca19a9aa9f8f132835e5ac01cbe13c46a77"
+      },
+      "before": {
+        "bytes": 5204,
+        "sha256": "8c58beda2b56ed36225243d40cf897e4680faf6d55152a272999fc9a41d43fb5"
+      },
+      "edits": [
+        {
+          "new": "    cmp eax,6\n    je pump_resume_rea_verify_prepare\n",
+          "offset": 2998,
+          "old": ""
+        },
+        {
+          "new": "    PM_RETURN\npump_resume_rea_verify_prepare:\n    mov rdi,rbp\n    mov rsi,r13\n    call pump_resume_rea_verify\n",
+          "offset": 3303,
+          "old": ""
+        }
+      ]
+    },
+    "scripts/runtime_mcp_transport.S": {
+      "after": {
+        "bytes": 13234,
+        "sha256": "c192f1fb07bcb6d74c997f072960138f865692d4a8704ce89bf3dce3a2a5896f"
+      },
+      "before": {
+        "bytes": 13239,
+        "sha256": "abbab22e70000bcd7c49dbc41f0f3163d28781e2654607d7017c452ee4877cf6"
+      },
+      "edits": [
+        {
+          "new": "    .zero 872 /* 109 slots; fixed retained graph and four REA verify rows. */\n",
+          "offset": 10711,
+          "old": "    .zero 840 /* 105 slots; current 0..97 plus seven independent file/SSH rows. */\n"
+        }
+      ]
+    }
+  },
+  "complete_original_inverse": true,
+  "original_binding": {
+    "bytes": 502241,
+    "sha256": "1daab7bb0ca01b63bf1883a7c16fa31732395cf16c4a7f6a861c706f0b6a2477"
+  },
+  "parent": "c72f73873fcd82c44f9240b3dae2edc6fe4cbcae",
+  "schema": "hepta.runtime.public-rea-verify.source-integration.v1"
+}
