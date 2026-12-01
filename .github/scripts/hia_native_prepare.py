@@ -25,6 +25,8 @@ MAP = ".github/scripts/hia_native_prepare_projection.json"
 PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
 PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
+HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
+HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -116,10 +118,12 @@ def historical_workflows(source):
 
 
 def historical_products(source):
-    """Map the two reviewed product preimages without qualifying their behavior.
+    """Map complete reviewed product tuples without qualifying their behavior.
 
-    A later product freeze needs a new explicit relation. Mixed, partial, or
-    unrecognized source pairs cannot fall back to the retained historical pair.
+    The original relation and its fixed identity remain unchanged. The helper
+    freeze separately binds all three admission inputs, including mod.rs, so
+    neither a mixed tuple nor an unreviewed helper registration can fall back
+    to the two-file relation.
     """
     raw, _ = regular(source, PRODUCT_MAP)
     require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
@@ -132,13 +136,34 @@ def historical_products(source):
                                                         "historical_pass_relabelled", "production_activated"))
             and set(relation["files"]) == {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"},
             "production input relation scope changed")
-    restored, actual = {}, {}
-    for name, row in relation["files"].items():
+    helper_raw, _ = regular(source, HELPER_PRODUCT_MAP)
+    require(pin(helper_raw) == HELPER_PRODUCT_MAP_PIN, "complete frozen helper input relation changed")
+    helper = json.loads(helper_raw)
+    require(helper["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and helper["current_product_source_commit"] == "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c"
+            and helper["historical_input_commit"] == relation["historical_input_commit"]
+            and helper["historical_admission_only"] is True
+            and all(helper[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                      "historical_pass_relabelled", "production_activated"))
+            and set(helper["files"]) == {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"}
+            and all(helper["files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in relation["files"].items()),
+            "helper input relation scope changed")
+    complete_actual = {}
+    for name in helper["files"]:
         current, mode = regular(source, name)
-        actual[name] = {**pin(current), "mode": mode}
-    frozen = all(actual[name] == row["current"] for name, row in relation["files"].items())
-    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
-    require(frozen or retained, "production source pair differs from both complete frozen input relations")
+        complete_actual[name] = {**pin(current), "mode": mode}
+    helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
+    legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
+                     and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
+    retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
+    require(sum((helper_frozen, legacy_frozen, retained)) == 1,
+            "production source tuple differs from complete frozen input relations")
+    if helper_frozen:
+        relation, raw = helper, helper_raw
+    frozen = helper_frozen or legacy_frozen
+    restored = {}
+    actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
         current, mode = regular(source, name)
         require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
@@ -160,12 +185,15 @@ def historical_products(source):
         require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
                 "complete current production forward replay differs: " + name)
         restored[name] = previous
-    return restored, {"relation": pin(raw), "source_pair": "frozen-current-544f9b8" if frozen else "retained-6a4b29a",
+    return restored, {"relation": pin(raw),
+                      "source_pair": "frozen-current-" + relation["current_product_source_commit"][:7]
+                      if frozen else "retained-6a4b29a",
                       "current_product_source_commit": relation["current_product_source_commit"] if frozen
                       else relation["historical_input_commit"],
                       "relation_current_product_source_commit": relation["current_product_source_commit"],
                       "historical_input_commit": relation["historical_input_commit"],
                       "current_files": actual,
+                      "complete_source_tuple": complete_actual,
                       "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
                       "historical_admission_only": True, "current_product_qualified": False,
                       "historical_pass_relabelled": False, "production_activated": False}
@@ -289,11 +317,11 @@ class Owner:
             self.interrupted = signum
             self.events.append({"kind": "interrupted", "signal": signum, "at_ns": time.monotonic_ns()})
 
-    def launch(self, name, command, evidence):
+    def launch(self, name, command, evidence, *, cwd=None, env=None):
         require(not self.interrupted, "preparation interrupted before child launch")
         with (evidence / (name + ".stdout")).open("xb") as stdout, (evidence / (name + ".stderr")).open("xb") as stderr:
             child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-                                     start_new_session=True)
+                                     start_new_session=True, cwd=cwd, env=env)
         self.processes[child.pid] = child
         # This direct child cannot be reaped or have its PID reused before our
         # first tick. Hold its kernel identity even if /proc observation fails.

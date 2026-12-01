@@ -102,6 +102,12 @@ fn payload_for(data: &[u8], state: PtyState, detail: Option<String>, raw_bytes: 
 			host: "output-test".into(),
 			pid: 0,
 			created_unix_ms: now_ms(),
+			launch_metadata: LaunchMetadata {
+				executable: "/fixture".into(),
+				args: Vec::new(),
+				cwd: None,
+				source_identity: None,
+			},
 			stdin: Arc::new(AsyncMutex::new(None)),
 			output: Arc::new(Mutex::new(output)),
 			status: Arc::new(Mutex::new(PtyStatus {

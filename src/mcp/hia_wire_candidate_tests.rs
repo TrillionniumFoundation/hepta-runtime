@@ -45,3 +45,45 @@ async fn http_capture_retains_original_bytes_and_refuses_overflow_or_reuse() {
 	let (missing, _) = Request::new(Body::empty()).into_parts();
 	assert!(take_http_wire(&missing).is_err());
 }
+
+#[cfg(target_arch = "x86_64")]
+#[tokio::test(flavor = "current_thread")]
+async fn actual_catalog_owner_has_new_three_second_deadline_without_blocking_mcp_scheduler() {
+	use crate::mcp::hia_helper_process::tests::{assert_reaped, fixture, observed_pid, HANG};
+	let fixture = fixture(HANG);
+	let data = fixture.path.with_extension("catalog.json");
+	tokio::fs::write(&data, crate::mcp::hia_contract::CATALOG_BYTES)
+		.await
+		.unwrap();
+	let image = tokio::fs::read(&fixture.path).await.unwrap();
+	env::set_var(CATALOG_EXE, &fixture.path);
+	env::set_var(CATALOG_EXE_PIN, crate::mcp::hia_contract::sha256(&image));
+	env::set_var(CATALOG_DATA, &data);
+	let started = tokio::time::Instant::now();
+	let call = tokio::spawn(read_catalog());
+	let pid = observed_pid(&fixture.pid).await;
+	tokio::time::timeout(
+		Duration::from_millis(100),
+		tokio::time::sleep(Duration::from_millis(5)),
+	)
+	.await
+	.unwrap();
+	let error = call.await.unwrap().unwrap_err();
+	assert!(error.to_string().contains("deadline expired"), "{error:#}");
+	assert!(started.elapsed() >= Duration::from_secs(3));
+	assert!(started.elapsed() < Duration::from_secs(6));
+	assert_reaped(pid);
+}
+
+#[test]
+fn selected_native_file_sources_refuse_fifo_before_waiting_for_a_writer() {
+	use std::{ffi::CString, os::unix::ffi::OsStrExt};
+	let root = tempfile::tempdir().unwrap();
+	let path = root.path().join("image-or-catalog.fifo");
+	let name = CString::new(path.as_os_str().as_bytes()).unwrap();
+	assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+	let started = std::time::Instant::now();
+	let error = read_regular(&path, BINARY_MAX).unwrap_err();
+	assert!(error.to_string().contains("regular file"));
+	assert!(started.elapsed() < Duration::from_secs(1));
+}

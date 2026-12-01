@@ -347,6 +347,7 @@ pub async fn sudo_start(params: SudoStartParams) -> Result<String> {
 		env: params.env,
 		rows: params.rows,
 		cols: params.cols,
+		source_identity: None,
 	})
 	.await
 }

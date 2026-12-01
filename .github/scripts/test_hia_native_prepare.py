@@ -106,15 +106,21 @@ class HistoricalInputControls(unittest.TestCase):
         self.source = self.base / "source"
         mapping = json.loads((ROOT / prepare.MAP).read_bytes())
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
+        helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     *product["files"]]:
+                     prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"]]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # Keep the existing retained/legacy controls on their original preimages
+        # even when this test is invoked from the separately frozen helper tree.
+        restored, _ = prepare.historical_products(ROOT)
+        for name, previous in restored.items():
+            (self.source / name).write_bytes(previous)
         (self.source / "native").mkdir()
         (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
 
-    def test_complete_inverse_keeps_original_budgets_and_all_six_controls(self):
+    def test_complete_inverse_keeps_qualification_budgets_and_all_six_controls(self):
         original = prepare.historical_workflows(ROOT)
         native = original[".github/workflows/hia-runtime-native.yml"]
         self.assertEqual(prepare.pin(native), {
@@ -123,10 +129,27 @@ class HistoricalInputControls(unittest.TestCase):
         block = native.decode().split("      - name: Verify source coverage and evidence snapshot controls\n", 1)[1]
         block = block.split("      - name:", 1)[0]
         self.assertEqual(tuple(re.findall(r"/tests/hia_native/(test_[a-z_]+\.py)", block)), prepare.CONTROL_NAMES)
+        def budgets(workflow):
+            jobs = workflow.split(b"\njobs:\n", 1)[1]
+            result = {}
+            for match in re.finditer(
+                    rb"^  ([A-Za-z_][A-Za-z0-9_-]*):[^\n]*\n(.*?)(?=^  [A-Za-z_]|\Z)",
+                    jobs, re.M | re.S):
+                limits = re.findall(rb"^    timeout-minutes: ([^\n]+)$", match[2], re.M)
+                self.assertLessEqual(len(limits), 1)
+                result[match[1].decode()] = limits[0] if limits else None
+            return result
         for name, old in original.items():
             current = (ROOT / name).read_bytes()
-            self.assertEqual(re.findall(rb"timeout-minutes: [0-9]+", current),
-                             re.findall(rb"timeout-minutes: [0-9]+", old), name)
+            expected = budgets(old)
+            if name == ".github/workflows/hia-runtime-native.yml":
+                self.assertEqual({key: expected[key] for key in ("prepare", "native", "native_collect")},
+                                 {"prepare": b"15", "native": b"15", "native_collect": b"15"})
+                # Two-lane scheduling restores the native 15-minute jobs.
+                # Measured source/transport envelopes remain 20; the complete
+                # archive and owner controls have their separate 5.
+                expected.update(prepare=b"20", native_collect=b"20", archive_controls=b"5")
+            self.assertEqual(budgets(current), expected, name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
 
@@ -146,9 +169,22 @@ class HistoricalInputControls(unittest.TestCase):
 
     def test_unknown_workflow_edit_is_refused(self):
         path = self.source / ".github/workflows/hia-runtime-native.yml"
-        path.write_bytes(path.read_bytes().replace(b"timeout-minutes: 15", b"timeout-minutes: 16", 1))
-        with self.assertRaisesRegex(ValueError, "workflow.*differs"):
-            prepare.historical_workflows(self.source)
+        original = path.read_bytes()
+        native_limit = (b"    name: Complete native partition (${{ matrix.group }})\n"
+                        b"    needs: prepare\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n")
+        for before, after in (
+                (b"timeout-minutes: 20", b"timeout-minutes: 21"),
+                (native_limit, native_limit.replace(b"15\n", b"16\n")),
+                (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20",
+                 b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 21"),
+                (native_limit, native_limit.replace(b"15\n", b"${{ matrix.group == 'system' && 20 || 15 }}\n")),
+                (b"    timeout-minutes: 5\n", b"    timeout-minutes: 6\n")):
+            with self.subTest(budget=before):
+                self.assertIn(before, original)
+                path.write_bytes(original.replace(before, after, 1))
+                with self.assertRaisesRegex(ValueError, "workflow.*differs"):
+                    prepare.historical_workflows(self.source)
+                path.write_bytes(original)
 
     def test_complete_product_pair_unknown_and_mixed_inputs_are_refused(self):
         restored, relation = prepare.historical_products(self.source)
@@ -232,6 +268,120 @@ class HistoricalInputControls(unittest.TestCase):
         receipt["current_workflow_qualified"] = True
         path.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(ValueError, "scope or identity"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class HelperProductInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.helper = json.loads((self.source / prepare.HELPER_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.helper["files"].items():
+            target = self.source / name
+            raw = self.original[name] = target.read_bytes()
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777},
+                             row["historical_input"])
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777}, row["current"])
+            target.write_bytes(raw)
+
+    def test_complete_helper_tuple_restores_original_bytes_and_modes(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(restored, self.original)
+        self.assertEqual(relation["source_pair"], "frozen-current-9d6f0f2")
+        self.assertEqual(relation["current_product_source_commit"],
+                         "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c")
+        self.assertEqual(relation["historical_input_commit"],
+                         "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
+        self.assertEqual(set(relation["complete_source_tuple"]), set(self.original))
+        self.assertTrue(relation["historical_admission_only"])
+        for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[claim])
+        output, evidence = self.base / "helper-historical-input", self.base / "helper-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name, previous in self.original.items():
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertEqual((output / name).stat().st_mode & 0o777,
+                             self.helper["files"][name]["historical_input"]["mode"])
+
+    def test_each_partial_helper_tuple_is_refused(self):
+        for name, original in self.original.items():
+            with self.subTest(name=name):
+                target = self.source / name
+                current = target.read_bytes()
+                target.write_bytes(original)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    target.write_bytes(current)
+
+    def test_helper_registration_cannot_use_legacy_pair_as_fallback(self):
+        legacy = json.loads((self.source / prepare.PRODUCT_MAP).read_bytes())
+        for name, row in legacy["files"].items():
+            raw = self.original[name]
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            (self.source / name).write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_each_unknown_helper_source_and_mode_is_refused(self):
+        for name in self.original:
+            target = self.source / name
+            current, mode = target.read_bytes(), target.stat().st_mode & 0o777
+            with self.subTest(name=name, change="bytes"):
+                target.write_bytes(current + b"\n// not the frozen helper source\n")
+                with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                    prepare.historical_products(self.source)
+                target.write_bytes(current)
+            with self.subTest(name=name, change="mode"):
+                target.chmod(0o600 if mode != 0o600 else 0o644)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    target.chmod(mode)
+
+    def test_helper_source_and_self_described_map_cannot_change_together(self):
+        name = "src/mcp/mod.rs"
+        target = self.source / name
+        changed = target.read_bytes() + b"\n// unknown registration\n"
+        target.write_bytes(changed)
+        row = self.helper["files"][name]
+        row["current"] = {**prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        row["edits"] = [{"historical": self.original[name].decode(),
+                         "current": changed.decode(), "count": 1}]
+        (self.source / prepare.HELPER_PRODUCT_MAP).write_text(json.dumps(self.helper))
+        with self.assertRaisesRegex(ValueError, "complete frozen helper input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_helper_selection_still_authenticates_the_legacy_relation(self):
+        target = self.source / prepare.PRODUCT_MAP
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen production input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_helper_terminal_readback_refuses_drift_and_receipt_relabelling(self):
+        output, evidence = self.base / "helper-historical-input", self.base / "helper-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        target = self.source / "src/mcp/mod.rs"
+        current = target.read_bytes()
+        target.write_bytes(current + b"\n// changed after source mapping\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.verify_source_map(self.source, output, evidence)
+        target.write_bytes(current)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
             prepare.verify_source_map(self.source, output, evidence)
 
 

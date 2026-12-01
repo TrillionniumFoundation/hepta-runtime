@@ -56,8 +56,14 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/hia_native_archive.py'
+      - '.github/scripts/test_hia_native_archive.py'
+      - '.github/scripts/test_hia_native_archive_owner.py'
+      - '.github/scripts/hia_native_partition.py'
+      - '.github/scripts/test_hia_native_partition.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
+      - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
       - '.github/workflows/hia-migration-target.yml'
       - '.github/workflows/hia-runtime-bellman.yml'
@@ -164,8 +170,14 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/hia_native_archive.py'
+      - '.github/scripts/test_hia_native_archive.py'
+      - '.github/scripts/test_hia_native_archive_owner.py'
+      - '.github/scripts/hia_native_partition.py'
+      - '.github/scripts/test_hia_native_partition.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
+      - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
       - '.github/workflows/hia-migration-target.yml'
       - '.github/workflows/hia-runtime-bellman.yml'
@@ -228,17 +240,51 @@ concurrency:
   cancel-in-progress: true
 
 # The same fresh cold/build bytes feed all eleven complete native partitions.
-# Prepare and native partitions retain 15 minutes; original groups run independently.
+# Preparation includes complete historical materialization plus the cold/build/transport
+# lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job
+# envelope so the unchanged inner qualification owners can finish and retain evidence.
+# The system partition observed 814s of unchanged suites after 80s of setup;
+# its old 15-minute envelope cancelled a successful shard during complete upload.
+# Only that partition receives 20 minutes for evidence retention and cleanup.
+# All other native partitions retain 15 minutes; original groups run independently.
+# Collection retains the full aggregate in its own 20-minute evidence envelope.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
 # The batch partition includes all four atomic-write suites and its full 505 MiB case.
 # Eight original groups retain all recipes and fixed Rust 1.95.0; the final job admits every group.
 jobs:
+  archive_controls:
+    name: Complete Unix archive and process ownership controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact current archive source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            scripts
+            native
+            tests/hia_native
+            tests/oracles
+            src
+      - name: Verify complete streaming Unix archive preservation and cleanup
+        env:
+          HIA_ARCHIVE_REQUIRE_SOCKET: '1'
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
+
   prepare:
     name: Fresh full compiler cold gate and all native images
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -427,14 +473,39 @@ jobs:
 
       - name: Execute every declared suite in this partition
         id: shard
+        env:
+          HIA_NATIVE_GROUP: ${{ matrix.group }}
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
-            --hepta "$GITHUB_WORKSPACE/compiler" \
-            --output "$RUNNER_TEMP/hia-runtime-native" \
-            --invocation "${{ needs.prepare.outputs.invocation }}" \
-            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
-            --group "${{ matrix.group }}" \
-            --export "$RUNNER_TEMP/hia-native-shard"
+          if [[ "$HIA_NATIVE_GROUP" == view || "$HIA_NATIVE_GROUP" == system ]]; then
+            python3 -I -B runtime/.github/scripts/hia_native_partition.py run \
+              --source "$HIA_QUALIFICATION_SOURCE" \
+              --hepta "$GITHUB_WORKSPACE/compiler" \
+              --output "$RUNNER_TEMP/hia-runtime-native" \
+              --invocation "${{ needs.prepare.outputs.invocation }}" \
+              --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+              --group "$HIA_NATIVE_GROUP" \
+              --export "$RUNNER_TEMP/hia-native-shard" \
+              --evidence "$RUNNER_TEMP/hia-native-partition-owner"
+          else
+            python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
+              --hepta "$GITHUB_WORKSPACE/compiler" \
+              --output "$RUNNER_TEMP/hia-runtime-native" \
+              --invocation "${{ needs.prepare.outputs.invocation }}" \
+              --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+              --group "$HIA_NATIVE_GROUP" \
+              --export "$RUNNER_TEMP/hia-native-shard"
+          fi
+
+      - name: Retain current partition scheduling and actual process ownership
+        if: ${{ always() && (matrix.group == 'view' || matrix.group == 'system') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-partition-owner-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-${{ matrix.group }}
+          path: ${{ runner.temp }}/hia-native-partition-owner/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
 
       - name: Retain complete partition process and corpus evidence
         if: success()
@@ -469,7 +540,7 @@ jobs:
     name: Admit every native partition and seal original inputs
     needs: [prepare, native]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
@@ -551,6 +622,22 @@ jobs:
           path: ${{ runner.temp }}/hia-native-shards/
           merge-multiple: false
 
+      - name: Download both current partition owner artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-partition-owner-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-*
+          path: ${{ runner.temp }}/hia-native-partition-owners/
+          merge-multiple: false
+
+      - name: Admit current scheduling and actual wait before historical collection
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_partition.py verify \
+            --source "$HIA_QUALIFICATION_SOURCE" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+            --owners "$RUNNER_TEMP/hia-native-partition-owners" \
+            --shards "$RUNNER_TEMP/hia-native-shards" > "$RUNNER_TEMP/hia-native-partition-owner-admission.json"
+
       - name: Verify complete source-bound native evidence
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py collect \
@@ -569,6 +656,19 @@ jobs:
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain current owner admission separately from historical evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-partition-owner-admission-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: |
+            ${{ runner.temp }}/hia-native-partition-owners/
+            ${{ runner.temp }}/hia-native-partition-owner-admission.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
 
       - name: Retain admitted complete native evidence
         if: success()
@@ -697,7 +797,7 @@ jobs:
 
   qualify:
     name: All native evidence and complete original Rust comparisons
-    needs: [native_collect, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage]
+    needs: [archive_controls, native_collect, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage]
     runs-on: ubuntu-24.04
     # The final join reads all eight complete artifacts and repeats the full
     # semantic evidence gates before and after the unchanged mutation controls.
@@ -819,7 +919,8 @@ jobs:
       - name: Archive complete evidence with original Unix fixture names
         if: success()
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$HIA_QUALIFICATION_SOURCE" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-complete-evidence"
 
@@ -837,7 +938,8 @@ jobs:
       - name: Stage failure diagnostics and archive untouched fixtures
         if: failure()
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+          python3 -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$HIA_QUALIFICATION_SOURCE" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
 
