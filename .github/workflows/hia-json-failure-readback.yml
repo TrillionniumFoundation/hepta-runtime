@@ -57,14 +57,23 @@ jobs:
                   assert item.filename not in members
                   members[item.filename] = {'bytes': item.file_size, 'compressed_bytes': item.compress_size,
                                             'crc32': item.CRC, 'compression': item.compress_type}
+              (out / 'ZIP_MEMBERS.json').write_text(json.dumps(members, sort_keys=True, indent=2) + '\n')
+              for item in zipped.infolist():
                   if item.filename in wanted:
-                      assert item.file_size <= 16 << 20 and not item.is_dir()
-                      raw = zipped.read(item)
-                      assert len(raw) == item.file_size
+                      assert not item.is_dir()
                       target = out / item.filename
                       target.parent.mkdir(parents=True, exist_ok=True)
-                      target.write_bytes(raw)
-                      selected[item.filename] = pin(raw)
+                      value, size = hashlib.sha256(), 0
+                      with zipped.open(item) as source, target.open('xb') as output:
+                          while raw := source.read(1 << 20):
+                              value.update(raw)
+                              size += len(raw)
+                              assert size <= item.file_size
+                              output.write(raw)
+                      assert size == target.stat().st_size == item.file_size
+                      with target.open('rb') as output:
+                          assert hashlib.file_digest(output, 'sha256').hexdigest() == value.hexdigest()
+                      selected[item.filename] = {'bytes': size, 'sha256': value.hexdigest()}
               assert set(selected) == wanted
               manifest = json.loads((out / 'manifest.json').read_bytes())
               assert manifest['status'] == 'COMPLETE'
