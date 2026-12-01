@@ -1,0 +1,90 @@
+{
+  "current_product_qualified": false,
+  "current_product_source_commit": "fb1f7116dc3bb6ae1145d6d5fd02bbad54d51869",
+  "current_workflow_qualified": false,
+  "files": {
+    "src/mcp/mod.rs": {
+      "current": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "pub mod fs;\nmod hia_contract;\n#[cfg(target_os = \"linux\")]\nmod hia_helper_process;\npub mod hia_provider;\n",
+          "historical": "pub mod fs;\nmod hia_contract;\npub mod hia_provider;\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3905,
+        "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+        "mode": 420,
+        "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 262681,
+        "git_blob": "2cd807df3c1c705d3106eeb1d1a6b1c4cc1bc557",
+        "mode": 420,
+        "sha256": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c"
+      },
+      "edits": [
+        {
+          "count": 2,
+          "current": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n",
+          "historical": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 262505,
+        "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+        "mode": 420,
+        "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+      }
+    },
+    "src/mcp/server.rs": {
+      "current": {
+        "bytes": 197617,
+        "git_blob": "7ad3fcd89fa5ae6778ec569e68fdcdd5781eb0ff",
+        "mode": 420,
+        "sha256": "050fe4cf841269bc2a9b9ddf6230cb0ab2c6447e1b5321875b402d06f8abcaf2"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\ttokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))\n\t\t\t.await\n\t\t\t.map_err(|_| \"Durable job inventory worker unavailable\".to_string())?\n\t\t\t.map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\truntime::jobs::list_jobs(params).map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tsuper::hia_wire_candidate::catalog().await.map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n",
+          "historical": "\t\t\tsuper::hia_wire_candidate::catalog().map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 196380,
+        "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+        "mode": 420,
+        "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "schema": "hepta.runtime.production-historical-input-relation.v1"
+}

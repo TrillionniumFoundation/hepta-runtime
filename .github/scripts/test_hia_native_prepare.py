@@ -106,11 +106,17 @@ class HistoricalInputControls(unittest.TestCase):
         self.source = self.base / "source"
         mapping = json.loads((ROOT / prepare.MAP).read_bytes())
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
+        helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     *product["files"]]:
+                     prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"]]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # Keep the existing retained/legacy controls on their original preimages
+        # even when this test is invoked from the separately frozen helper tree.
+        restored, _ = prepare.historical_products(ROOT)
+        for name, previous in restored.items():
+            (self.source / name).write_bytes(previous)
         (self.source / "native").mkdir()
         (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
 
@@ -232,6 +238,120 @@ class HistoricalInputControls(unittest.TestCase):
         receipt["current_workflow_qualified"] = True
         path.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(ValueError, "scope or identity"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class HelperProductInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.helper = json.loads((self.source / prepare.HELPER_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.helper["files"].items():
+            target = self.source / name
+            raw = self.original[name] = target.read_bytes()
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777},
+                             row["historical_input"])
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777}, row["current"])
+            target.write_bytes(raw)
+
+    def test_complete_helper_tuple_restores_original_bytes_and_modes(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(restored, self.original)
+        self.assertEqual(relation["source_pair"], "frozen-current-fb1f711")
+        self.assertEqual(relation["current_product_source_commit"],
+                         "fb1f7116dc3bb6ae1145d6d5fd02bbad54d51869")
+        self.assertEqual(relation["historical_input_commit"],
+                         "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
+        self.assertEqual(set(relation["complete_source_tuple"]), set(self.original))
+        self.assertTrue(relation["historical_admission_only"])
+        for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[claim])
+        output, evidence = self.base / "helper-historical-input", self.base / "helper-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name, previous in self.original.items():
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertEqual((output / name).stat().st_mode & 0o777,
+                             self.helper["files"][name]["historical_input"]["mode"])
+
+    def test_each_partial_helper_tuple_is_refused(self):
+        for name, original in self.original.items():
+            with self.subTest(name=name):
+                target = self.source / name
+                current = target.read_bytes()
+                target.write_bytes(original)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    target.write_bytes(current)
+
+    def test_helper_registration_cannot_use_legacy_pair_as_fallback(self):
+        legacy = json.loads((self.source / prepare.PRODUCT_MAP).read_bytes())
+        for name, row in legacy["files"].items():
+            raw = self.original[name]
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            (self.source / name).write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_each_unknown_helper_source_and_mode_is_refused(self):
+        for name in self.original:
+            target = self.source / name
+            current, mode = target.read_bytes(), target.stat().st_mode & 0o777
+            with self.subTest(name=name, change="bytes"):
+                target.write_bytes(current + b"\n// not the frozen helper source\n")
+                with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                    prepare.historical_products(self.source)
+                target.write_bytes(current)
+            with self.subTest(name=name, change="mode"):
+                target.chmod(0o600 if mode != 0o600 else 0o644)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    target.chmod(mode)
+
+    def test_helper_source_and_self_described_map_cannot_change_together(self):
+        name = "src/mcp/mod.rs"
+        target = self.source / name
+        changed = target.read_bytes() + b"\n// unknown registration\n"
+        target.write_bytes(changed)
+        row = self.helper["files"][name]
+        row["current"] = {**prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        row["edits"] = [{"historical": self.original[name].decode(),
+                         "current": changed.decode(), "count": 1}]
+        (self.source / prepare.HELPER_PRODUCT_MAP).write_text(json.dumps(self.helper))
+        with self.assertRaisesRegex(ValueError, "complete frozen helper input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_helper_selection_still_authenticates_the_legacy_relation(self):
+        target = self.source / prepare.PRODUCT_MAP
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen production input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_helper_terminal_readback_refuses_drift_and_receipt_relabelling(self):
+        output, evidence = self.base / "helper-historical-input", self.base / "helper-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        target = self.source / "src/mcp/mod.rs"
+        current = target.read_bytes()
+        target.write_bytes(current + b"\n// changed after source mapping\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.verify_source_map(self.source, output, evidence)
+        target.write_bytes(current)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
             prepare.verify_source_map(self.source, output, evidence)
 
 
