@@ -13,6 +13,12 @@ and release-map.json. The latter is an operator-maintained allowlist, not a cach
     "files": {"account_launcher.py": "<SHA256>", "...": "<SHA256>"}
   }}}
 
+Schema 2 embeds that unchanged schema-1 object as job_registry and adds one
+complete control closure used only for action=manage. Its base current release,
+interpreter, scientific runner and compatibility modules are explicitly bound.
+authorize and every run command (including help) keep scientific-registry routing.
+Old dispatchers reject schema 2 rather than ignoring its control identity.
+
 Every Python source in a selected release must be in files, including all six
 required adapter modules. Interpreter symlinks may resolve into the trusted SDK
 installation; release/config/ledger paths may not contain symlinks. The SDK venv
@@ -336,6 +342,69 @@ def _release_map(config):
     return releases, current, runners
 
 
+CONTROL_BINDING_FILES = (REQUIRED_MODULES - {"manage_colab.py"}) | {"resource_profiles.py"}
+CONTROL_FIELDS = frozenset({"schema", "label", "base_job_release",
+    "base_job_release_sha256", "directory", "python", "python_sha256",
+    "runner_sha256", "files", "sha256"})
+
+
+def _identity_digest(domain, value):
+    """Domain-separated canonical identity; private config ownership is separate."""
+    body = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(domain.encode("ascii") + b"\x00" + body).hexdigest()
+
+
+def _routing_map(config):
+    """Keep the schema-1 scientific registry; schema 2 adds manage-only code."""
+    if config.get("schema") == 1 and type(config.get("schema")) is int:
+        releases, current, runners = _release_map(config)
+        return releases, current, runners, None
+    if (config.get("schema") != 2 or type(config.get("schema")) is not int
+            or set(config) != {"schema", "job_registry", "control"}):
+        raise DispatchError("DISPATCH_ROUTING_ENVELOPE_INVALID")
+    registry, control = config["job_registry"], config["control"]
+    if (not isinstance(registry, dict) or set(registry) != {"schema", "current", "releases"}
+            or not isinstance(control, dict) or set(control) != CONTROL_FIELDS
+            or control.get("schema") != "hepta-colab-control-release-v1"):
+        raise DispatchError("DISPATCH_ROUTING_ENVELOPE_INVALID")
+    releases, current, runners = _release_map(registry)
+    if any(set(release) != {"directory", "python", "python_sha256", "runner_sha256", "files"}
+           for release in releases.values()):
+        raise DispatchError("DISPATCH_ROUTING_ENVELOPE_INVALID")
+    label = control["label"]
+    if (not isinstance(label, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", label)
+            or label in releases or control["base_job_release"] != current):
+        raise DispatchError("DISPATCH_CONTROL_BINDING_INVALID")
+    base = releases[current]
+    if (control["base_job_release_sha256"] != _identity_digest("hepta.colab.job-release.v1", base)
+            or control["python"] != base["python"]
+            or control["python_sha256"] != base["python_sha256"]
+            or control["runner_sha256"] != base["runner_sha256"]):
+        raise DispatchError("DISPATCH_CONTROL_BINDING_INVALID")
+    directory = _absolute(control["directory"])
+    for release in releases.values():
+        retained = _absolute(release["directory"])
+        if directory == retained or directory in retained.parents or retained in directory.parents:
+            raise DispatchError("DISPATCH_CONTROL_DIRECTORY_AMBIGUOUS")
+    files = control["files"]
+    if (not isinstance(files, dict) or not 7 <= len(files) <= 128
+            or not REQUIRED_MODULES | CONTROL_BINDING_FILES <= files.keys()):
+        raise DispatchError("DISPATCH_CONTROL_CLOSURE_INVALID")
+    for name, digest in files.items():
+        relative = PurePosixPath(name)
+        if (relative.is_absolute() or str(relative) != name or "\\" in name
+                or any(part in ("", ".", "..", "__pycache__") for part in relative.parts)
+                or relative.suffix != ".py" or not isinstance(digest, str) or not HEX.fullmatch(digest)):
+            raise DispatchError("DISPATCH_CONTROL_CLOSURE_INVALID")
+    if any(files[name] != base["files"].get(name) for name in CONTROL_BINDING_FILES):
+        raise DispatchError("DISPATCH_CONTROL_BINDING_INVALID")
+    unsigned = {name: value for name, value in control.items() if name != "sha256"}
+    if (not isinstance(control["sha256"], str) or not HEX.fullmatch(control["sha256"])
+            or control["sha256"] != _identity_digest("hepta.colab.control-closure.v1", unsigned)):
+        raise DispatchError("DISPATCH_CONTROL_CLOSURE_INVALID")
+    return releases, current, runners, control
+
+
 def _interpreter_target(python):
     """Validate every symlink hop, while retaining the venv path for exec."""
     current = python
@@ -412,19 +481,23 @@ def make_plan(argv, *, home=None):
     home = _absolute(str(home if home is not None else pwd.getpwuid(os.geteuid()).pw_dir))
     config_dir = home / ".config" / "hepta-colab"
     state = _account(_json_file(config_dir / "accounts.json"), args.account)
-    releases, selected, runners = _release_map(_json_file(config_dir / "release-map.json"))
+    releases, selected, runners, control = _routing_map(_json_file(config_dir / "release-map.json"))
     reason = "current_non_job_command"
-    if field is not None:
-        runner = _ledger_runner(state, field, identity)
-        if runner is None:
-            if field == "job_id":
-                raise DispatchError("DISPATCH_JOB_NOT_FOUND")
-            reason = "verified_key_absent"
-        else:
-            if runner not in runners:
-                raise DispatchError("DISPATCH_RUNNER_UNKNOWN")
-            selected, reason = runners[runner], "original_runner"
-    release = releases[selected]
+    if args.action == "manage" and control is not None:
+        # Control code has its own complete identity, not another runner entry.
+        selected, reason, release = control["label"], "current_manage_control", control
+    else:
+        if field is not None:
+            runner = _ledger_runner(state, field, identity)
+            if runner is None:
+                if field == "job_id":
+                    raise DispatchError("DISPATCH_JOB_NOT_FOUND")
+                reason = "verified_key_absent"
+            else:
+                if runner not in runners:
+                    raise DispatchError("DISPATCH_RUNNER_UNKNOWN")
+                selected, reason = runners[runner], "original_runner"
+        release = releases[selected]
     _verify_release(release)
     # A non-directory pycache prefix prevents reading pre-existing __pycache__
     # bytecode. -B prevents writes; unmanifested sourceless modules are rejected.
