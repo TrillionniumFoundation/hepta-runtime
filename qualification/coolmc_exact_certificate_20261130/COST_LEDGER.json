@@ -1,0 +1,148 @@
+{
+  "schema": "hepta-coolmc-public-cost-ledger-v1",
+  "original_author_artifact_creation_cost": "Not measured by this reproduction; nonzero prior LLM/development/search cost is not counted as zero.",
+  "first_dependency_failure": {
+    "archive": "FIRST_FAILURE.zip",
+    "owner": {
+      "affinity": [
+        0
+      ],
+      "child_cpu_seconds": 5.065523,
+      "error": "complete wheel SHA required",
+      "error_type": "ValueError",
+      "github_run_attempt": "1",
+      "github_run_id": "46417386658",
+      "github_source_sha": "cd10cf31c832ac6937deb013a64ad9ef61017c37",
+      "private_inputs": 0,
+      "protocol_sha256": "1ac515c72c9b0a7eaf642414eb8eabd116192b01381c73a30b1f1cd67841ffb5",
+      "resolver_network_byte_count": null,
+      "resolver_network_bytes_note": "Pip resolution may retrieve package metadata or wheels while producing its dry-run report; those preparatory bytes are not counted as zero and are not claimed exactly measured. The subsequent independently streamed complete wheel payload has a strict aggregate1GiB cap. No runtime LLM call or service submission is allowed.",
+      "schema": "hepta-coolmc-ci-owner-v1",
+      "scientific_launch_attempted": false,
+      "source_scope": "public author artifact only",
+      "status": "FAIL",
+      "steps": [
+        {
+          "child_cpu_seconds": 3.42879,
+          "label": "dependency-resolution",
+          "returncode": 0,
+          "status": "COMPLETE",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "df61b1388f3651986747061aa6c0085cb87fc23fd2e665ac29a83e536fe87251",
+          "wall_seconds": 13.769823497999997
+        }
+      ],
+      "total_wall_seconds": 17.858283682000003,
+      "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/qualification/coolmc_author_frozenlake_20261130/ci_owner.py\", line 152, in <module>\n    raise ValueError(\"complete wheel SHA required\")\nValueError: complete wheel SHA required\n"
+    },
+    "owner_bytes": 1490,
+    "owner_sha256": "645fa1bdef4960570f8a567ae87d1eca4b6e6fda73d19f03de80d99b1a42c19c",
+    "scan_hits": []
+  },
+  "successful_author_replay": {
+    "archive": "AUTHOR_REPLAY_PASS.zip",
+    "owner": {
+      "affinity": [
+        0
+      ],
+      "child_cpu_seconds": 52.096964,
+      "dependency_wall_seconds": 76.410689192,
+      "github_run_attempt": "1",
+      "github_run_id": "46420149186",
+      "github_source_sha": "30ccc98975604b62dccdf6a7d83c7ecf8e24f331",
+      "independently_streamed_wheel_bytes": 447290051,
+      "private_inputs": 0,
+      "protocol_sha256": "ef37ffd1816d4cd26438c06c788e833bdce6114358661eca2f4203fbc55368fb",
+      "resolver_network_byte_count": null,
+      "resolver_network_bytes_note": "Pip resolution may retrieve package metadata or wheels while producing its dry-run report; those preparatory bytes are not counted as zero and are not claimed exactly measured. The subsequent independently streamed complete wheel payload has a strict aggregate1GiB cap. No runtime LLM call or service submission is allowed.",
+      "schema": "hepta-coolmc-ci-owner-v1",
+      "scientific_child_cpu_seconds": 4.261534999999997,
+      "scientific_launch_attempted": true,
+      "scientific_process_status": "EXITED",
+      "scientific_result": {
+        "bytes": 2488,
+        "sha256": "24a9016e0082a39d9cb9d1900b5939d792347cd0edc7a26987f9e9761f42d918",
+        "status": "PASS"
+      },
+      "scientific_returncode": 0,
+      "scientific_wall_seconds": 4.896028172000001,
+      "source_scope": "public author artifact only",
+      "status": "PASS",
+      "steps": [
+        {
+          "child_cpu_seconds": 4.331277999999999,
+          "label": "dependency-resolution",
+          "returncode": 0,
+          "status": "COMPLETE",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "44609a1b1832289026282466c4d8755022764a3d94def30d13959963394149e3",
+          "wall_seconds": 15.179132591000002
+        },
+        {
+          "child_cpu_seconds": 41.09169800000001,
+          "label": "offline-install",
+          "returncode": 0,
+          "status": "COMPLETE",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8bd6789678493edd08134025a9feea6635fc635b30cae200bd8914ef8aac3971",
+          "wall_seconds": 45.489004828
+        },
+        {
+          "child_cpu_seconds": 0.22952399999999962,
+          "label": "installed-freeze",
+          "returncode": 0,
+          "status": "COMPLETE",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "5a1ae852161af72a779e506d3552e2e19c9e8f926a187ba6372c51071fc59aeb",
+          "wall_seconds": 0.3099040780000024
+        },
+        {
+          "child_cpu_seconds": 0.2770780000000057,
+          "label": "pip-check",
+          "returncode": 0,
+          "status": "COMPLETE",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09",
+          "wall_seconds": 0.2819972160000077
+        }
+      ],
+      "total_wall_seconds": 81.307849778,
+      "wheel_count": 91,
+      "wheel_payload_hashes_verified": true
+    },
+    "owner_bytes": 2460,
+    "owner_sha256": "c531bb8203dfd95dc6aeed27827cf6c5230a37c0640e98193f77d41c769599d8",
+    "scan_hits": []
+  },
+  "new_exact_verification": {
+    "STDERR.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "STDOUT.txt": {
+      "bytes": 3225,
+      "sha256": "ceb47e8b7bd2c8d0c8977aee39d9117fab1ef7ca59a05cfc28e4a8b2f930e613"
+    },
+    "child_cpu_system_seconds": 0.015165999999999999,
+    "child_cpu_user_seconds": 0.101106,
+    "child_exit_code": 0,
+    "child_maxrss_kib": 23020,
+    "child_timeout": false,
+    "child_wall_seconds": 0.16648671300208662,
+    "execution/EXACT_CERTIFICATE.json": {
+      "bytes": 8887,
+      "sha256": "67be407cff8bb260f6c3aeadbe161468e40c169ef3f2b7e9a5db78db5a3ee618"
+    },
+    "execution/RESULT.json": {
+      "bytes": 3093,
+      "sha256": "12212372ed1c031942c285c11fd7107abe54bdb71c262f86ae7c060516b128c4"
+    },
+    "inputs_models_evaluated": 0,
+    "original_provider_unknown_retried": false,
+    "packet_sha256": "4dd65ee8e3972926ffa3363c0555f9c6528e424625180c0a7263e5837dd33a3f",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "schema": "hepta-coolmc-exact-certificate-outer-v1",
+    "source_sha256": "f0dccfd3dc2eeef17926def790f730fc52bbd95787713cfbcb21df70edcac972"
+  },
+  "scope_note": "Read-only archive transfer, source inspection, and transport preparation are outside scientific child rusage; resolver bytes were not measured. There was no retry of any private provider UNKNOWN request."
+}

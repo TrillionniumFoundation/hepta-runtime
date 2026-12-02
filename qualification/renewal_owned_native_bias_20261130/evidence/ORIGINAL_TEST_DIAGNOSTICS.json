@@ -1,0 +1,728 @@
+{
+  "schema": "hepta.renewal.owned-bias.original-test-compile-failure.v1",
+  "receipt": {
+    "actual_compiler_errors": 7,
+    "artifact": 15354962198,
+    "members": [
+      {
+        "bytes": 111,
+        "path": "FORMAT.json",
+        "sha256": "65dc25322d84dce1533cfa640ca1bd77c57ccec66dc6371b5370b10bba3a5759"
+      },
+      {
+        "bytes": 6776,
+        "path": "build.stderr",
+        "sha256": "b1d054f4e193fffd7c1c970808b24b08324029b8db319a7ec0add810e2dd2f8c"
+      },
+      {
+        "bytes": 267116,
+        "path": "build.stdout",
+        "sha256": "4bb3ab0d8379099cd89f9508dfde8152eb1a5c0ac9ff2de9dee8e96542820aaa"
+      }
+    ],
+    "new_builds": 0,
+    "new_model_calls": 0,
+    "new_tests": 0,
+    "run": 46371056297,
+    "source": "d03706c7f6e76aa85a5f4ad72abe39fc7ba42458",
+    "zip_bytes": 23673,
+    "zip_sha256": "c7141d444a7b9b95220c5bed603757fc7a4f8fc59e08e28619968bc8198d8b78"
+  },
+  "reader_source": "91f429d1b0baf33f5f59be791887f53aef432932",
+  "reader_run": 46372673979,
+  "reader_job": 141692921035,
+  "reader_log_bytes": 64559,
+  "reader_log_sha256": "9acad9c259e234a10b65c75410a25384b23240e0bdbc9e9b64364aaf2c09e5f8",
+  "diagnostics": [
+    {
+      "rendered": "error[E0603]: struct `Scope` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:42:23\n    |\n 42 |     let scope = session::Scope::current(\"native-bias-owner\").unwrap();\n    |                          ^^^^^ private struct\n    |\nnote: the struct `Scope` is defined here\n   --> src/mcp/rea_model_session.rs:121:1\n    |\n121 | struct Scope {\n    | ^^^^^^^^^^^^\n\n",
+      "$message_type": "diagnostic",
+      "children": [
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "the struct `Scope` is defined here",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 4310,
+              "byte_start": 4298,
+              "column_end": 13,
+              "column_start": 1,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session.rs",
+              "is_primary": true,
+              "label": null,
+              "line_end": 121,
+              "line_start": 121,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 13,
+                  "highlight_start": 1,
+                  "text": "struct Scope {"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "level": "error",
+      "message": "struct `Scope` is private",
+      "spans": [
+        {
+          "byte_end": 1640,
+          "byte_start": 1635,
+          "column_end": 28,
+          "column_start": 23,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private struct",
+          "line_end": 42,
+          "line_start": 42,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 28,
+              "highlight_start": 23,
+              "text": "\tlet scope = session::Scope::current(\"native-bias-owner\").unwrap();"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0603",
+        "explanation": "A private item was used outside its scope.\n\nErroneous code example:\n\n```compile_fail,E0603\nmod foo {\n    const PRIVATE: u32 = 0x_a_bad_1dea_u32; // This const is private, so we\n                                            // can't use it outside of the\n                                            // `foo` module.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // error: constant `PRIVATE`\n                                                  //        is private\n```\n\nIn order to fix this error, you need to make the item public by using the `pub`\nkeyword. Example:\n\n```\nmod foo {\n    pub const PRIVATE: u32 = 0x_a_bad_1dea_u32; // We set it public by using the\n                                                // `pub` keyword.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0603]: function `open_with_admission` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:43:24\n    |\n 43 |     let opened = session::open_with_admission(\n    |                           ^^^^^^^^^^^^^^^^^^^ private function\n    |\nnote: the function `open_with_admission` is defined here\n   --> src/mcp/rea_model_session.rs:452:1\n    |\n452 | / async fn open_with_admission<G: Send + 'static>(\n453 | |     scope: &Scope,\n454 | |     params: &OpenModelSessionParams,\n455 | |     owner_admission: G,\n...   |\n491 | | }\n    | |_^\n\n",
+      "$message_type": "diagnostic",
+      "children": [
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "the function `open_with_admission` is defined here",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 17354,
+              "byte_start": 15579,
+              "column_end": 2,
+              "column_start": 1,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session.rs",
+              "is_primary": true,
+              "label": null,
+              "line_end": 491,
+              "line_start": 452,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 49,
+                  "highlight_start": 1,
+                  "text": "async fn open_with_admission<G: Send + 'static>("
+                },
+                {
+                  "highlight_end": 16,
+                  "highlight_start": 1,
+                  "text": "\tscope: &Scope,"
+                },
+                {
+                  "highlight_end": 34,
+                  "highlight_start": 1,
+                  "text": "\tparams: &OpenModelSessionParams,"
+                },
+                {
+                  "highlight_end": 21,
+                  "highlight_start": 1,
+                  "text": "\towner_admission: G,"
+                },
+                {
+                  "highlight_end": 21,
+                  "highlight_start": 1,
+                  "text": ") -> Result<Value> {"
+                },
+                {
+                  "highlight_end": 33,
+                  "highlight_start": 1,
+                  "text": "\tif !cfg!(target_os = \"linux\") {"
+                },
+                {
+                  "highlight_end": 82,
+                  "highlight_start": 1,
+                  "text": "\t\tbail!(\"atomic retained model snapshots are currently qualified on Linux only\");"
+                },
+                {
+                  "highlight_end": 3,
+                  "highlight_start": 1,
+                  "text": "\t}"
+                },
+                {
+                  "highlight_end": 70,
+                  "highlight_start": 1,
+                  "text": "\tsuper::validate_digest(&params.expected_sha256, \"expected_sha256\")?;"
+                },
+                {
+                  "highlight_end": 49,
+                  "highlight_start": 1,
+                  "text": "\tscope.source_allowed(Path::new(&params.path))?;"
+                },
+                {
+                  "highlight_end": 28,
+                  "highlight_start": 1,
+                  "text": "\tlet (mut source, before) ="
+                },
+                {
+                  "highlight_end": 74,
+                  "highlight_start": 1,
+                  "text": "\t\trea_files::open_confined(Path::new(&params.path), &scope.roots).await?;"
+                },
+                {
+                  "highlight_end": 61,
+                  "highlight_start": 1,
+                  "text": "\tif before.len() == 0 || before.len() > MAX_SNAPSHOT_BYTES {"
+                },
+                {
+                  "highlight_end": 62,
+                  "highlight_start": 1,
+                  "text": "\t\tbail!(\"model snapshot must contain 1 byte through 32 GiB\");"
+                },
+                {
+                  "highlight_end": 3,
+                  "highlight_start": 1,
+                  "text": "\t}"
+                },
+                {
+                  "highlight_end": 52,
+                  "highlight_start": 1,
+                  "text": "\tlet root = store::root(&scope.state, true).await?;"
+                },
+                {
+                  "highlight_end": 45,
+                  "highlight_start": 1,
+                  "text": "\tlet store_lock = store::lock(&root).await?;"
+                },
+                {
+                  "highlight_end": 82,
+                  "highlight_start": 1,
+                  "text": "\tif let Some((id, directory, manifest)) = reusable(scope, &root, params).await? {"
+                },
+                {
+                  "highlight_end": 42,
+                  "highlight_start": 1,
+                  "text": "\t\tif before.len() != manifest.byte_length"
+                },
+                {
+                  "highlight_end": 85,
+                  "highlight_start": 1,
+                  "text": "\t\t\t|| super::hash_prefix(&mut source, before.len()).await? != params.expected_sha256"
+                },
+                {
+                  "highlight_end": 4,
+                  "highlight_start": 1,
+                  "text": "\t\t{"
+                },
+                {
+                  "highlight_end": 79,
+                  "highlight_start": 1,
+                  "text": "\t\t\tbail!(\"current model source does not match the reusable snapshot SHA-256\");"
+                },
+                {
+                  "highlight_end": 4,
+                  "highlight_start": 1,
+                  "text": "\t\t}"
+                },
+                {
+                  "highlight_end": 15,
+                  "highlight_start": 1,
+                  "text": "\t\t#[cfg(unix)]"
+                },
+                {
+                  "highlight_end": 68,
+                  "highlight_start": 1,
+                  "text": "\t\trea_files::ensure_unchanged(&before, &source.metadata().await?)?;"
+                },
+                {
+                  "highlight_end": 51,
+                  "highlight_start": 1,
+                  "text": "\t\tindex::verify_all(&directory, &manifest).await?;"
+                },
+                {
+                  "highlight_end": 49,
+                  "highlight_start": 1,
+                  "text": "\t\tverify_snapshot(&directory, &manifest).await?;"
+                },
+                {
+                  "highlight_end": 90,
+                  "highlight_start": 1,
+                  "text": "\t\tstore::confirm_existing(store::PublishGuards::new(store_lock, owner_admission)).await?;"
+                },
+                {
+                  "highlight_end": 52,
+                  "highlight_start": 1,
+                  "text": "\t\treturn Ok(open_receipt(&manifest, &id, true, 0));"
+                },
+                {
+                  "highlight_end": 3,
+                  "highlight_start": 1,
+                  "text": "\t}"
+                },
+                {
+                  "highlight_end": 74,
+                  "highlight_start": 1,
+                  "text": "\tstore::admit_quota(&root, before.len() + MAX_INDEX_BYTES as u64).await?;"
+                },
+                {
+                  "highlight_end": 43,
+                  "highlight_start": 1,
+                  "text": "\tlet stage = store::staging(&root).await?;"
+                },
+                {
+                  "highlight_end": 70,
+                  "highlight_start": 1,
+                  "text": "\tlet guards = store::PublishGuards::new(store_lock, owner_admission);"
+                },
+                {
+                  "highlight_end": 87,
+                  "highlight_start": 1,
+                  "text": "\tlet result = build(scope, params, &mut source, &before, &stage, &root, guards).await;"
+                },
+                {
+                  "highlight_end": 52,
+                  "highlight_start": 1,
+                  "text": "\tlet cleanup = store::remove_staging(&stage).await;"
+                },
+                {
+                  "highlight_end": 27,
+                  "highlight_start": 1,
+                  "text": "\tmatch (result, cleanup) {"
+                },
+                {
+                  "highlight_end": 36,
+                  "highlight_start": 1,
+                  "text": "\t\t(Ok(value), Ok(())) => Ok(value),"
+                },
+                {
+                  "highlight_end": 55,
+                  "highlight_start": 1,
+                  "text": "\t\t(Err(error), _) | (Ok(_), Err(error)) => Err(error),"
+                },
+                {
+                  "highlight_end": 3,
+                  "highlight_start": 1,
+                  "text": "\t}"
+                },
+                {
+                  "highlight_end": 2,
+                  "highlight_start": 1,
+                  "text": "}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "level": "error",
+      "message": "function `open_with_admission` is private",
+      "spans": [
+        {
+          "byte_end": 1723,
+          "byte_start": 1704,
+          "column_end": 43,
+          "column_start": 24,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private function",
+          "line_end": 43,
+          "line_start": 43,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 43,
+              "highlight_start": 24,
+              "text": "\tlet opened = session::open_with_admission("
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0603",
+        "explanation": "A private item was used outside its scope.\n\nErroneous code example:\n\n```compile_fail,E0603\nmod foo {\n    const PRIVATE: u32 = 0x_a_bad_1dea_u32; // This const is private, so we\n                                            // can't use it outside of the\n                                            // `foo` module.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // error: constant `PRIVATE`\n                                                  //        is private\n```\n\nIn order to fix this error, you need to make the item public by using the `pub`\nkeyword. Example:\n\n```\nmod foo {\n    pub const PRIVATE: u32 = 0x_a_bad_1dea_u32; // We set it public by using the\n                                                // `pub` keyword.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0603]: struct `Scope` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:265:24\n    |\n265 |         let scope = session::Scope::current(\"native-bias-owner\").unwrap();\n    |                              ^^^^^ private struct\n    |\nnote: the struct `Scope` is defined here\n   --> src/mcp/rea_model_session.rs:121:1\n    |\n121 | struct Scope {\n    | ^^^^^^^^^^^^\n\n",
+      "$message_type": "diagnostic",
+      "children": [
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "the struct `Scope` is defined here",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 4310,
+              "byte_start": 4298,
+              "column_end": 13,
+              "column_start": 1,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session.rs",
+              "is_primary": true,
+              "label": null,
+              "line_end": 121,
+              "line_start": 121,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 13,
+                  "highlight_start": 1,
+                  "text": "struct Scope {"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "level": "error",
+      "message": "struct `Scope` is private",
+      "spans": [
+        {
+          "byte_end": 8414,
+          "byte_start": 8409,
+          "column_end": 29,
+          "column_start": 24,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private struct",
+          "line_end": 265,
+          "line_start": 265,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 29,
+              "highlight_start": 24,
+              "text": "\t\tlet scope = session::Scope::current(\"native-bias-owner\").unwrap();"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0603",
+        "explanation": "A private item was used outside its scope.\n\nErroneous code example:\n\n```compile_fail,E0603\nmod foo {\n    const PRIVATE: u32 = 0x_a_bad_1dea_u32; // This const is private, so we\n                                            // can't use it outside of the\n                                            // `foo` module.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // error: constant `PRIVATE`\n                                                  //        is private\n```\n\nIn order to fix this error, you need to make the item public by using the `pub`\nkeyword. Example:\n\n```\nmod foo {\n    pub const PRIVATE: u32 = 0x_a_bad_1dea_u32; // We set it public by using the\n                                                // `pub` keyword.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0603]: function `load` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:266:35\n    |\n266 |         let (session_dir, _) = session::load(&scope, &item.session_id).await.unwrap();\n    |                                         ^^^^ private function\n    |\nnote: the function `load` is defined here\n   --> src/mcp/rea_model_session.rs:234:1\n    |\n234 | async fn load(scope: &Scope, id: &str) -> Result<(PathBuf, Manifest)> {\n    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n",
+      "$message_type": "diagnostic",
+      "children": [
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "the function `load` is defined here",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 8062,
+              "byte_start": 7993,
+              "column_end": 70,
+              "column_start": 1,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session.rs",
+              "is_primary": true,
+              "label": null,
+              "line_end": 234,
+              "line_start": 234,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 70,
+                  "highlight_start": 1,
+                  "text": "async fn load(scope: &Scope, id: &str) -> Result<(PathBuf, Manifest)> {"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "level": "error",
+      "message": "function `load` is private",
+      "spans": [
+        {
+          "byte_end": 8493,
+          "byte_start": 8489,
+          "column_end": 39,
+          "column_start": 35,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private function",
+          "line_end": 266,
+          "line_start": 266,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 39,
+              "highlight_start": 35,
+              "text": "\t\tlet (session_dir, _) = session::load(&scope, &item.session_id).await.unwrap();"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0603",
+        "explanation": "A private item was used outside its scope.\n\nErroneous code example:\n\n```compile_fail,E0603\nmod foo {\n    const PRIVATE: u32 = 0x_a_bad_1dea_u32; // This const is private, so we\n                                            // can't use it outside of the\n                                            // `foo` module.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // error: constant `PRIVATE`\n                                                  //        is private\n```\n\nIn order to fix this error, you need to make the item public by using the `pub`\nkeyword. Example:\n\n```\nmod foo {\n    pub const PRIVATE: u32 = 0x_a_bad_1dea_u32; // We set it public by using the\n                                                // `pub` keyword.\n}\n\nprintln!(\"const value: {}\", foo::PRIVATE); // ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0624]: associated function `current` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:42:30\n    |\n 42 |     let scope = session::Scope::current(\"native-bias-owner\").unwrap();\n    |                                 ^^^^^^^ private associated function\n    |\n   ::: src/mcp/rea_model_session.rs:129:2\n    |\n129 |     fn current(owner: &str) -> Result<Self> {\n    |     --------------------------------------- private associated function defined here\n\n",
+      "$message_type": "diagnostic",
+      "children": [],
+      "level": "error",
+      "message": "associated function `current` is private",
+      "spans": [
+        {
+          "byte_end": 1649,
+          "byte_start": 1642,
+          "column_end": 37,
+          "column_start": 30,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private associated function",
+          "line_end": 42,
+          "line_start": 42,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 37,
+              "highlight_start": 30,
+              "text": "\tlet scope = session::Scope::current(\"native-bias-owner\").unwrap();"
+            }
+          ]
+        },
+        {
+          "byte_end": 4455,
+          "byte_start": 4416,
+          "column_end": 41,
+          "column_start": 2,
+          "expansion": null,
+          "file_name": "src/mcp/rea_model_session.rs",
+          "is_primary": false,
+          "label": "private associated function defined here",
+          "line_end": 129,
+          "line_start": 129,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 41,
+              "highlight_start": 2,
+              "text": "\tfn current(owner: &str) -> Result<Self> {"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0624",
+        "explanation": "A private item was used outside of its scope.\n\nErroneous code example:\n\n```compile_fail,E0624\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        fn method(&self) {}\n    }\n}\n\nlet foo = inner::Foo;\nfoo.method(); // error: method `method` is private\n```\n\nTwo possibilities are available to solve this issue:\n\n1. Only use the item in the scope it has been defined:\n\n```\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        fn method(&self) {}\n    }\n\n    pub fn call_method(foo: &Foo) { // We create a public function.\n        foo.method(); // Which calls the item.\n    }\n}\n\nlet foo = inner::Foo;\ninner::call_method(&foo); // And since the function is public, we can call the\n                          // method through it.\n```\n\n2. Make the item public:\n\n```\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        pub fn method(&self) {} // It's now public.\n    }\n}\n\nlet foo = inner::Foo;\nfoo.method(); // Ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0624]: associated function `current` is private\n   --> src/mcp/weight_artifact_renewal_bias_tests.rs:265:31\n    |\n265 |         let scope = session::Scope::current(\"native-bias-owner\").unwrap();\n    |                                     ^^^^^^^ private associated function\n    |\n   ::: src/mcp/rea_model_session.rs:129:2\n    |\n129 |     fn current(owner: &str) -> Result<Self> {\n    |     --------------------------------------- private associated function defined here\n\n",
+      "$message_type": "diagnostic",
+      "children": [],
+      "level": "error",
+      "message": "associated function `current` is private",
+      "spans": [
+        {
+          "byte_end": 8423,
+          "byte_start": 8416,
+          "column_end": 38,
+          "column_start": 31,
+          "expansion": null,
+          "file_name": "src/mcp/weight_artifact_renewal_bias_tests.rs",
+          "is_primary": true,
+          "label": "private associated function",
+          "line_end": 265,
+          "line_start": 265,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 38,
+              "highlight_start": 31,
+              "text": "\t\tlet scope = session::Scope::current(\"native-bias-owner\").unwrap();"
+            }
+          ]
+        },
+        {
+          "byte_end": 4455,
+          "byte_start": 4416,
+          "column_end": 41,
+          "column_start": 2,
+          "expansion": null,
+          "file_name": "src/mcp/rea_model_session.rs",
+          "is_primary": false,
+          "label": "private associated function defined here",
+          "line_end": 129,
+          "line_start": 129,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 41,
+              "highlight_start": 2,
+              "text": "\tfn current(owner: &str) -> Result<Self> {"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0624",
+        "explanation": "A private item was used outside of its scope.\n\nErroneous code example:\n\n```compile_fail,E0624\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        fn method(&self) {}\n    }\n}\n\nlet foo = inner::Foo;\nfoo.method(); // error: method `method` is private\n```\n\nTwo possibilities are available to solve this issue:\n\n1. Only use the item in the scope it has been defined:\n\n```\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        fn method(&self) {}\n    }\n\n    pub fn call_method(foo: &Foo) { // We create a public function.\n        foo.method(); // Which calls the item.\n    }\n}\n\nlet foo = inner::Foo;\ninner::call_method(&foo); // And since the function is public, we can call the\n                          // method through it.\n```\n\n2. Make the item public:\n\n```\nmod inner {\n    pub struct Foo;\n\n    impl Foo {\n        pub fn method(&self) {} // It's now public.\n    }\n}\n\nlet foo = inner::Foo;\nfoo.method(); // Ok!\n```\n"
+      }
+    },
+    {
+      "rendered": "error[E0004]: non-exhaustive patterns: `&mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_)` not covered\n   --> src/mcp/rea_model_session_weight_tests.rs:978:10\n    |\n978 |             match &decoded {\n    |                   ^^^^^^^^ pattern `&mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_)` not covered\n    |\nnote: `mcp::rea_model::session::weight::SessionWeightRequest` defined here\n   --> src/mcp/rea_model_session_weight.rs:105:10\n    |\n105 | pub enum SessionWeightRequest {\n    |          ^^^^^^^^^^^^^^^^^^^^\n...\n111 |     RenewalNativeBias(renewal_bias::Params),\n    |     ----------------- not covered\n    = note: the matched value is of type `&mcp::rea_model::session::weight::SessionWeightRequest`\nhelp: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown\n    |\n987 ~                 SessionWeightRequest::SharedCosineCheckpoint(_) => \"shared_cosine_checkpoint\",\n988 ~                 &mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_) => todo!(),\n    |\n\n",
+      "$message_type": "diagnostic",
+      "children": [
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "`mcp::rea_model::session::weight::SessionWeightRequest` defined here",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 3894,
+              "byte_start": 3874,
+              "column_end": 30,
+              "column_start": 10,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session_weight.rs",
+              "is_primary": true,
+              "label": "",
+              "line_end": 105,
+              "line_start": 105,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 30,
+                  "highlight_start": 10,
+                  "text": "pub enum SessionWeightRequest {"
+                }
+              ]
+            },
+            {
+              "byte_end": 4085,
+              "byte_start": 4068,
+              "column_end": 19,
+              "column_start": 2,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session_weight.rs",
+              "is_primary": false,
+              "label": "not covered",
+              "line_end": 111,
+              "line_start": 111,
+              "suggested_replacement": null,
+              "suggestion_applicability": null,
+              "text": [
+                {
+                  "highlight_end": 19,
+                  "highlight_start": 2,
+                  "text": "\tRenewalNativeBias(renewal_bias::Params),"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "children": [],
+          "code": null,
+          "level": "note",
+          "message": "the matched value is of type `&mcp::rea_model::session::weight::SessionWeightRequest`",
+          "rendered": null,
+          "spans": []
+        },
+        {
+          "children": [],
+          "code": null,
+          "level": "help",
+          "message": "ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown",
+          "rendered": null,
+          "spans": [
+            {
+              "byte_end": 33196,
+              "byte_start": 33196,
+              "column_end": 82,
+              "column_start": 82,
+              "expansion": null,
+              "file_name": "src/mcp/rea_model_session_weight_tests.rs",
+              "is_primary": true,
+              "label": null,
+              "line_end": 987,
+              "line_start": 987,
+              "suggested_replacement": ",\n\t\t\t\t&mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_) => todo!()",
+              "suggestion_applicability": "HasPlaceholders",
+              "text": [
+                {
+                  "highlight_end": 82,
+                  "highlight_start": 82,
+                  "text": "\t\t\t\tSessionWeightRequest::SharedCosineCheckpoint(_) => \"shared_cosine_checkpoint\","
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "level": "error",
+      "message": "non-exhaustive patterns: `&mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_)` not covered",
+      "spans": [
+        {
+          "byte_end": 32612,
+          "byte_start": 32604,
+          "column_end": 18,
+          "column_start": 10,
+          "expansion": null,
+          "file_name": "src/mcp/rea_model_session_weight_tests.rs",
+          "is_primary": true,
+          "label": "pattern `&mcp::rea_model::session::weight::SessionWeightRequest::RenewalNativeBias(_)` not covered",
+          "line_end": 978,
+          "line_start": 978,
+          "suggested_replacement": null,
+          "suggestion_applicability": null,
+          "text": [
+            {
+              "highlight_end": 18,
+              "highlight_start": 10,
+              "text": "\t\t\tmatch &decoded {"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "code": "E0004",
+        "explanation": "This error indicates that the compiler cannot guarantee a matching pattern for\none or more possible inputs to a match expression. Guaranteed matches are\nrequired in order to assign values to match expressions, or alternatively,\ndetermine the flow of execution.\n\nErroneous code example:\n\n```compile_fail,E0004\nenum Terminator {\n    HastaLaVistaBaby,\n    TalkToMyHand,\n}\n\nlet x = Terminator::HastaLaVistaBaby;\n\nmatch x { // error: non-exhaustive patterns: `HastaLaVistaBaby` not covered\n    Terminator::TalkToMyHand => {}\n}\n```\n\nIf you encounter this error you must alter your patterns so that every possible\nvalue of the input type is matched. For types with a small number of variants\n(like enums) you should probably cover all cases explicitly. Alternatively, the\nunderscore `_` wildcard pattern can be added after all other patterns to match\n\"anything else\". Example:\n\n```\nenum Terminator {\n    HastaLaVistaBaby,\n    TalkToMyHand,\n}\n\nlet x = Terminator::HastaLaVistaBaby;\n\nmatch x {\n    Terminator::TalkToMyHand => {}\n    Terminator::HastaLaVistaBaby => {}\n}\n\n// or:\n\nmatch x {\n    Terminator::TalkToMyHand => {}\n    _ => {}\n}\n```\n"
+      }
+    }
+  ],
+  "correction": "Use the actual public session open API under its real effect admission; test-only source removal stays inside the private session subtree. Update the exhaustive ten-branch schema/wire test without exposing Scope or load. No new model call occurred in failure or readback."
+}

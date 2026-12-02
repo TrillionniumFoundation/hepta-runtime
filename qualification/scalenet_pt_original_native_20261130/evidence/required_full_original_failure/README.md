@@ -1,0 +1,3 @@
+# Original source projection failure
+
+The original PR247 exact-head job 141841352492 (run 46416768631, source 5e0c2042bf2ee0d64a278c7bdcb7eeb414609644) failed its frozen mapping projection after all 2,962 all-feature Rust tests and all 29 ledger controls passed. The complete original log is retained unchanged. No original model or readonly parent trial ran in this job. The narrow projection workflow reads this same source and authenticates the existing immutable catalog snapshot; it can update only current source-file hashes and their manifest digest. It grants no new behavioral qualification and performs no Rust compilation or model calculation.

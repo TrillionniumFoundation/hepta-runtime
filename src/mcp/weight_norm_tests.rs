@@ -104,3 +104,52 @@ fn invalid_radius_nonfinite_elements_and_excess_count_fail_closed() {
 	};
 	assert!(check_edits(&[malformed], 1.0).is_err());
 }
+
+#[test]
+fn closed_avtext_count_does_not_widen_the_generic_editor() {
+	assert!(check_pairs(vec![(0.0, 0.0); 1025], 1.0).is_err());
+	for count in [0, 1024, 19_007, 19_009] {
+		assert!(check_avtext_derived_pairs(vec![(0.0, 0.0); count], 0.0).is_err());
+	}
+	let exact = check_avtext_derived_pairs(vec![(0.0, 0.0); 19_008], 0.0).unwrap();
+	assert_eq!(exact.elements_checked, 19_008);
+	assert_eq!(exact.squared_update_units_hex, "0");
+	assert!(exact.within_budget);
+}
+
+#[test]
+fn closed_avtext_sum_retains_tiny_contributions_at_its_exact_count() {
+	let mut pairs = vec![(0.0, 0.0); 19_008];
+	pairs[0] = (0.0, 1.0);
+	pairs[19_007] = (0.0, f32::from_bits(1));
+	assert!(
+		!check_avtext_derived_pairs(pairs.clone(), 1.0)
+			.unwrap()
+			.within_budget
+	);
+	assert!(
+		check_avtext_derived_pairs(pairs, 1.0_f64.next_up())
+			.unwrap()
+			.within_budget
+	);
+}
+
+#[test]
+fn all_19008_extreme_differences_fit_the_new_proven_571_bit_sum() {
+	let pairs = vec![(f32::MAX, -f32::MAX); 19_008];
+	let result = check_avtext_derived_pairs(pairs.clone(), f64::MAX).unwrap();
+	// Independent dyadic expression: 19008 * ((2^24 - 1) * 2^254)^2.
+	let expected = "4a3fff6b80004a400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+	assert_eq!(result.squared_update_units_hex, expected);
+	assert!(result.within_budget);
+	assert!(
+		!check_avtext_derived_pairs(pairs.clone(), 2.0 * f64::from(f32::MAX) * 128.0)
+			.unwrap()
+			.within_budget
+	);
+	assert!(
+		check_avtext_derived_pairs(pairs, 2.0 * f64::from(f32::MAX) * 256.0)
+			.unwrap()
+			.within_budget
+	);
+}

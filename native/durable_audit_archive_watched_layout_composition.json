@@ -1,0 +1,137 @@
+{
+  "actual_sources": {
+    "native/durable_audit_anchor.hepta": {
+      "bytes": 64380,
+      "sha256": "e6440a61a72fbb8dacd77036a7b4cca9659249d35a64e1b6c955ae6041be4448"
+    },
+    "native/durable_audit_archive_metadata.hepta": {
+      "bytes": 119418,
+      "sha256": "02b4c9104c90e755bd058af7848d789e40a1a144eaf9e61d04da34b6b66216a1"
+    },
+    "native/durable_audit_archive_publication.hepta": {
+      "bytes": 92495,
+      "sha256": "3d9a374680558789265961c029a1db7006c07223a86e12bd457f3650f093ae49"
+    },
+    "native/durable_audit_archive_watch.hepta": {
+      "bytes": 58495,
+      "sha256": "7c09bacd38032a2be16e65cea06b529f423ef80652ee7cadf2d371a7488640bd"
+    },
+    "native/durable_audit_record_io.hepta": {
+      "bytes": 98637,
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    },
+    "scripts/author_durable_audit_archive_watched_layout.py": {
+      "bytes": 4687,
+      "sha256": "080ac3836fdda46e6acf52d8b0f2c9020a60bc16a161c9daa245d227d5d20e93"
+    },
+    "scripts/author_durable_common.py": {
+      "bytes": 6909,
+      "sha256": "9f6f6f8268bf33dec5df5a645ef51e2afe209d8b5db901360419021fb6b59a01"
+    },
+    "scripts/durable_audit_archive_layout_source.py.txt": {
+      "bytes": 31472,
+      "sha256": "d6a2871d7b791b7e772f0e55e9f3c502ec7513677e800caf2ee894a91709bd0a"
+    },
+    "scripts/durable_audit_archive_watched_layout_projection.json": {
+      "bytes": 4775,
+      "sha256": "714a68608c0c983381513645a55eabfbf54509efa60071085e52c40ab3870d54"
+    },
+    "scripts/durable_audit_archive_watched_layout_source.py.txt": {
+      "bytes": 34261,
+      "sha256": "1e18b9463942848aecd256e802fd3bbd82126141c5360bfa6d2aed2410fc3b1c"
+    },
+    "src/mcp/runtime/request_archive_store.rs": {
+      "bytes": 39570,
+      "sha256": "efecc499d8032f06230e5048dfe2daf65d74560ab171aed707c187653e511c48"
+    },
+    "src/mcp/runtime/request_audit.rs": {
+      "bytes": 68414,
+      "sha256": "b5189f2923153ffa83d0b45a7cdf89873b0f17ebbe6ec1b174c05bab291d73da"
+    }
+  },
+  "authored_functions": 37,
+  "authored_sha256": "8a1deb9dcd11594f35d313ef5afa8d9786c79d29909ccc97f320db06f0d9389b",
+  "domain": "Original physical v12 layout plus actual complete content watcher before validation and finish; same retained root/legacy/shards, complete checkpoints, original fenced content_version and unrearmed unavailable composite",
+  "functions": {
+    "ack_valid": "f31",
+    "action": "f30",
+    "all_seen": "f26",
+    "bad": "f29",
+    "call_fence": "f16",
+    "call_finish": "f8",
+    "call_named": "f14",
+    "call_private": "f13",
+    "call_scan": "f10",
+    "call_validate": "f6",
+    "checked_metadata": "f21",
+    "checked_publication": "f22",
+    "checked_watch": "f35",
+    "checkpoint": "f24",
+    "child_bad": "f23",
+    "digit": "f27",
+    "directory_checks": "f15",
+    "dispatch": "f1",
+    "entry": "f0",
+    "equal": "f38",
+    "equal_inputs": "f39",
+    "exclusive": "f12",
+    "fencing": "f17",
+    "finishing_intent": "f9",
+    "fixed_names": "f36",
+    "get": "f40",
+    "initial": "f2",
+    "initializing": "f4",
+    "loading": "f3",
+    "metadata": "f19",
+    "publication": "f20",
+    "put": "f41",
+    "read64": "f42",
+    "resuming": "f5",
+    "same_stamp": "f25",
+    "scanning": "f11",
+    "shard_name": "f28",
+    "terminal": "f18",
+    "utf8": "f32",
+    "validating": "f7",
+    "watch_call": "f34",
+    "watching": "f33",
+    "zeros": "f37"
+  },
+  "imported_exact_functions": [
+    {
+      "complete_functions": {
+        "f16": "e3aa15c16f9e0112fb9982b16921ddee75ec0d06fd56379da07b6ed274a33970",
+        "f17": "d8802e19cb994585795d21c9056c0ea03a786ccd9c7e185cda53f98c9b844b35",
+        "f18": "3e0693b523e9ae06bbb4a76fbc87e36aa349a406451ee6ef07387eb87e72668a",
+        "f23": "96a6aede4f4584068e874350fdec26cf182d579b8ccf64bd31b589bc4d7fb8ef",
+        "f24": "2e3242dbb6458e8cc087cff3a437044bf33ac020b38cb089eef1b135aeb985e9",
+        "f25": "5e81cfb5bced402829a4c1778ddb98176830b10f7d897dbd3cd1c14bb635957b"
+      },
+      "path": "native/durable_audit_record_io.hepta",
+      "relocation": {
+        "f16": "f37",
+        "f17": "f38",
+        "f18": "f39",
+        "f23": "f40",
+        "f24": "f41",
+        "f25": "f42"
+      },
+      "sha256": "0e7e9dcb4f77b2f31ce64c85e3bd765995c79d0e6b8bb7c6da17ed0fc05bfbdf"
+    }
+  ],
+  "module": "durable_audit_archive_watched_layout",
+  "not_implemented_here": [
+    "global archive registry and reference lifecycle",
+    "redb persistent index",
+    "public durable-request routing"
+  ],
+  "output_bytes": 4480,
+  "production_routing_qualified": false,
+  "public_archive_qualified": false,
+  "schema": "hepta.runtime.durable-source-composition.v1",
+  "source_bytes": 216418,
+  "source_sha256": "acdfc1c481d270c075ce86fa27b50d821fe44d9ffeff38cbdbefa94b11c931d2",
+  "total_blocks": 899,
+  "total_functions": 43,
+  "workspace_bytes": 1048576
+}

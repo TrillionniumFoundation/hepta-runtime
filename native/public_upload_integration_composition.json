@@ -1,0 +1,269 @@
+{
+  "base_commit": "aa989b36d8b4fd9bc738de95dbfb72edc8520021",
+  "baseline": {
+    "bytes": 256235,
+    "sha256": "92b176999326cab4980dedfdebd96c6ee64ec609ef46ce06905bf15aef84751f"
+  },
+  "changes": [
+    {
+      "after": ".equ RG_SLOTS, 95",
+      "before": ".equ RG_SLOTS, 94",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": ".equ RG_WORK_HIGH, 14272",
+      "before": ".equ RG_WORK_HIGH, 14208",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": ".equ RG_OUTPUT_HIGH, 14280",
+      "before": ".equ RG_OUTPUT_HIGH, 14216",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "    cmp ebp, 69\n    je runtime_grow_binary_write_params_result\n    cmp ebp, 94\n    je runtime_grow_binary_upload_params_result\n",
+      "before": "    cmp ebp, 69\n    je runtime_grow_binary_write_params_result\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "runtime_grow_binary_upload_params_result:\n    cmp eax, 256\n    jne runtime_grow_bad\n    mov rdx, 0x3130305252504248\n    cmp [r13], rdx\n    jne runtime_grow_bad\n    cmp qword ptr [r13 + 16], 4\n    jne runtime_grow_bad\n    xor ecx, ecx\nruntime_grow_binary_upload_reserved:\n    cmp qword ptr [r13 + rcx * 8 + 152], 0\n    jne runtime_grow_bad\n    inc ecx\n    cmp ecx, 13\n    jb runtime_grow_binary_upload_reserved\n    mov rax, [r13 + 8]\n    cmp rax, 4\n    ja runtime_grow_bad\n    test rax, rax\n    jz runtime_grow_binary_upload_success\n    mov rdx, [r13 + 24]\n    or rdx, [r13 + 32]\n    or rdx, [r13 + 40]\n    or rdx, [r13 + 48]\n    or rdx, [r13 + 56]\n    or rdx, [r13 + 64]\n    xor ecx, ecx\nruntime_grow_binary_upload_nonvalue:\n    or rdx, [r13 + rcx * 8 + 88]\n    inc ecx\n    cmp ecx, 8\n    jb runtime_grow_binary_upload_nonvalue\n    test rdx, rdx\n    jnz runtime_grow_bad\n    cmp rax, 1\n    je runtime_grow_binary_upload_error\n    cmp qword ptr [r13 + 72], 0\n    jne runtime_grow_bad\n    cmp rax, 4\n    je runtime_grow_resource\n    mov rdx, [r13 + 80]\n    lea rsi, [rax - 1]\n    jmp runtime_grow_resize_requested\nruntime_grow_binary_upload_error:\n    cmp qword ptr [r13 + 80], 0\n    jne runtime_grow_bad\n    mov rax, [r13 + 72]\n    add rax, 256\n    jc runtime_grow_bad\n    jmp runtime_grow_extent_ready\nruntime_grow_binary_upload_success:\n    mov rdx, [r13 + 72]\n    or rdx, [r13 + 80]\n    jnz runtime_grow_bad\n    mov eax, 256\n    xor ecx, ecx\nruntime_grow_binary_upload_extent:\n    add rax, [r13 + rcx * 8 + 88]\n    jc runtime_grow_bad\n    inc ecx\n    cmp ecx, 8\n    jb runtime_grow_binary_upload_extent\n    jmp runtime_grow_extent_ready\n\nruntime_grow_binary_write_params_result:\n",
+      "before": "runtime_grow_binary_write_params_result:\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "runtime_grow_target_read_gateway:\n    cmp rsi, 13\n",
+      "before": "runtime_grow_target_read_gateway:\n    cmp rsi, 12\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "runtime_grow_target_frontend:\n    cmp rsi, 21\n",
+      "before": "runtime_grow_target_frontend:\n    cmp rsi, 20\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "    .zero 8 /* 93 REA JSON and profile identity */\n    .quad 0 /* 94 BinaryUploadParams: closed HIA leaf. */\n",
+      "before": "    .zero 8 /* 93 REA JSON and profile identity */\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "    .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69, 94\n",
+      "before": "    .byte 71, 72, 70, 11, 74, 77, 10, 81, 75, 76, 46, 82, 69\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73\n",
+      "before": "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92\n",
+      "path": "scripts/runtime_mcp_extra_engine.S"
+    },
+    {
+      "after": ".zero 760 /* 95 fixed slots;",
+      "before": ".zero 752 /* 94 fixed slots;",
+      "path": "scripts/runtime_mcp_transport.S"
+    },
+    {
+      "after": ".zero 760 /* 95 fixed slots;",
+      "before": ".zero 752 /* 94 fixed slots;",
+      "path": "scripts/runtime_mcp_filesystem_fixture.S"
+    },
+    {
+      "after": "from public_upload_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base",
+      "before": "from public_health_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "    'asm/public_upload_ssh.S',",
+      "before": "    'asm/public_io_ssh.S',",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "('mcp', 'public_upload_frontend', 'history.v1')",
+      "before": "('mcp', 'public_rea_frontend', 'history.v1')",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "('read_gateway', 'public_upload_io_gateway', 'history.v1')",
+      "before": "('read_gateway', 'public_io_gateway', 'history.v1')",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "('read_wire', 'public_upload_wire', 'history.v1')",
+      "before": "('read_wire', 'public_io_wire', 'history.v1')",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "('jobs_audit', 'jobs_audit_upload_append', 'history.v1')",
+      "before": "('jobs_audit', 'jobs_audit_append', 'history.v1')",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "    ('rea_profiles_value', 'rea_profiles_value', 'history.v1'),\n    ('binary_upload_params', 'binary_upload_params', 'history.v1'),\n",
+      "before": "    ('rea_profiles_value', 'rea_profiles_value', 'history.v1'),\n",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "EXTRA.extend(['rea_profiles_gateway','rea_profiles_value'])\nEXTRA.append('binary_upload_params')\n",
+      "before": "EXTRA.extend(['rea_profiles_gateway','rea_profiles_value'])\n",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "len(MEMBERS) != 141",
+      "before": "len(MEMBERS) != 140",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "'private_slots': 95, 'private_work_high': 14272, 'private_output_high': 14280,",
+      "before": "'private_slots': 94, 'private_work_high': 14208, 'private_output_high': 14216,",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "              'rea_profiles_public_route_registered': True, 'rea_profiles_public_route_qualified': False,\n              'binary_upload_params_slot': 94, 'binary_upload_gateway_slot': 73,\n              'binary_upload_owned_ssh_slot': 74, 'binary_upload_helper_kind': 5,\n              'binary_upload_audit_slot': 82, 'binary_upload_public_selector': 21,\n              'binary_upload_public_route_registered': True, 'binary_upload_public_route_qualified': False,\n",
+      "before": "              'rea_profiles_public_route_registered': True, 'rea_profiles_public_route_qualified': False,\n",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "              'implemented_tools': ['batch_edit', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n",
+      "before": "              'implemented_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "              'source_registered_tools': ['batch_edit', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n",
+      "before": "              'source_registered_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],\n",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "'source_registered_route_count': 21,",
+      "before": "'source_registered_route_count': 19,",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "'source_unregistered_route_count': 115,",
+      "before": "'source_unregistered_route_count': 119,",
+      "path": "scripts/public_nine_build.py"
+    },
+    {
+      "after": "includes 141 direct",
+      "before": "includes 140 direct",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "fifty-four native I/O dependency",
+      "before": "thirty-eight native I/O dependency",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "public207-upload-routes",
+      "before": "public190-rea-profiles-routes",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "len(MEMBERS) == 141 and len(EXTRA) == 95",
+      "before": "len(MEMBERS) == 140 and len(EXTRA) == 94",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "md[\"physical_images\"] == 145 and len(md[\"members\"]) == 141 and md[\"runtime_hia_images\"] == 207",
+      "before": "md[\"physical_images\"] == 144 and len(md[\"members\"]) == 140 and md[\"runtime_hia_images\"] == 190",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "fresh == 141 - len(reuse)",
+      "before": "fresh == 140 - len(reuse)",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "physical_images=145, runtime_hia_images=207",
+      "before": "physical_images=144, runtime_hia_images=190",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "direct_hia_members=141",
+      "before": "direct_hia_members=140",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "\"rea_profiles_gateway\", \"rea_profiles_value\", \"binary_upload_params\"],",
+      "before": "\"rea_profiles_gateway\", \"rea_profiles_value\"],",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    },
+    {
+      "after": "            rea_profiles_slots=[92,93], rea_profiles_query=16, rea_profiles_public_qualified=False,\n            binary_upload_params_slot=94, binary_upload_gateway_slot=73, binary_upload_owned_ssh_slot=74,\n            binary_upload_helper_kind=5, binary_upload_public_selector=21, binary_upload_public_qualified=False,\n",
+      "before": "            rea_profiles_slots=[92,93], rea_profiles_query=16, rea_profiles_public_qualified=False,\n",
+      "path": "scripts/hia_native_runtime_mcp_build.py"
+    }
+  ],
+  "child_slots": [
+    71,
+    72,
+    70,
+    11,
+    74,
+    77,
+    10,
+    81,
+    75,
+    76,
+    46,
+    82,
+    69,
+    94
+  ],
+  "complete_original_boundary_inverse_exact": true,
+  "direct_hia_images": 141,
+  "frontend_selector": 21,
+  "gateway_slot": 73,
+  "old_path_removed": false,
+  "original_async_lifecycle_source_unchanged": true,
+  "owned_ssh_slot": 74,
+  "physical_images": 145,
+  "public_route_qualified": false,
+  "runtime_hia_images": 207,
+  "schema": "hepta.runtime.public-upload.integration-author.v1",
+  "slots": 95,
+  "source_after": {
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "bytes": 10808,
+      "sha256": "ee0c8d10202e0c3c70a04ea433419d75de10da90bf2a0a4efb53d691e51c46b6"
+    },
+    "scripts/public_nine_build.py": {
+      "bytes": 43328,
+      "sha256": "a21ebdbe1fb28215c09e817d007fc09428221fb92a1e66ea865d1cd30057b07f"
+    },
+    "scripts/runtime_mcp_extra_engine.S": {
+      "bytes": 74622,
+      "sha256": "3178ae5c380cc95291c59f9d9814c4e9b5dd2b2df3678bf279d713190f13930e"
+    },
+    "scripts/runtime_mcp_filesystem_fixture.S": {
+      "bytes": 11941,
+      "sha256": "eae2692c640e3a87f664a320e0c4f63e99bb59cf78831c4e0634f47ce376ac59"
+    },
+    "scripts/runtime_mcp_transport.S": {
+      "bytes": 13126,
+      "sha256": "24d56c80a68b79aba86880f970ed4a65e9847d7485dd83c0329523f3c2c51452"
+    }
+  },
+  "source_before": {
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "bytes": 10573,
+      "sha256": "4aedb6101db70a53ef31b0d364491a37238280d43dc5e1653f5114962f39273c"
+    },
+    "scripts/public_nine_build.py": {
+      "bytes": 42810,
+      "sha256": "bff5e9b5b16e3259aab42de826115526a3d2d91961af92f8649e529c15d14931"
+    },
+    "scripts/runtime_mcp_extra_engine.S": {
+      "bytes": 72852,
+      "sha256": "022b5291497001308ab48d91700140ef346f4d1bda9a30b628b5f74a735a2719"
+    },
+    "scripts/runtime_mcp_filesystem_fixture.S": {
+      "bytes": 11941,
+      "sha256": "cf73437ba8d1a424f1ee6b041a545e092c2abc7351f865c228d01300a8efb535"
+    },
+    "scripts/runtime_mcp_transport.S": {
+      "bytes": 13126,
+      "sha256": "ead989e0d850541432d18e6d8cf0afbfeb2a692124492547206eda352dc28011"
+    }
+  },
+  "typed_header_carrier_complete_read_inverse": true,
+  "typed_params_slot": 94,
+  "whole_runtime_replaced": false
+}

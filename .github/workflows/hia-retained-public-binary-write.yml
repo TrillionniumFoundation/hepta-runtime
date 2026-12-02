@@ -1,0 +1,300 @@
+name: Retained c2daa public binary writer
+
+on:
+  workflow_dispatch:
+    inputs:
+      subject_sha:
+        description: Exact runtime source commit to observe; empty uses the workflow event head
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/hia-retained-public-binary-write.yml'
+      - 'runtime_support/public_binary_write_c2daa/**'
+      - 'tests/hia_native/test_public_binary_write_c2daa_source.py'
+      - 'qualification/binary_write_body/**'
+      - 'qualification/file_info_at/v1/final/source/**'
+      - 'authoring/public_binary_write/**'
+      - 'authoring/public_file_info_walk/**'
+      - 'scripts/hia_native_build.py'
+      - 'scripts/hia_native_loader.py'
+      - 'src/mcp/runtime/**'
+  push:
+    paths:
+      - '.github/workflows/hia-retained-public-binary-write.yml'
+      - 'runtime_support/public_binary_write_c2daa/**'
+      - 'tests/hia_native/test_public_binary_write_c2daa_source.py'
+      - 'qualification/binary_write_body/**'
+      - 'qualification/file_info_at/v1/final/source/**'
+      - 'authoring/public_binary_write/**'
+      - 'authoring/public_file_info_walk/**'
+      - 'scripts/hia_native_build.py'
+      - 'scripts/hia_native_loader.py'
+      - 'src/mcp/runtime/**'
+
+permissions:
+  contents: read
+
+jobs:
+  original-nine-methods:
+    name: Original four variants and nine native methods
+    runs-on: ubuntu-24.04
+    # This is the CI scheduling window, including download and complete evidence upload.
+    # Original 60/30-second subprocess limits and 3-second ownership controls are unchanged.
+    timeout-minutes: 30
+    env:
+      HIA_SUBJECT_SHA: ${{ inputs.subject_sha || github.event.pull_request.head.sha || github.sha }}
+      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}
+      HIA_OBSERVER_REF: ${{ github.workflow_ref }}
+      HIA_EVENT_SHA: ${{ github.sha }}
+      HIA_COMPILER_SHA: d3e2c90173cf733e42b299d0c4274df4b593a12f
+      HIA_COMPILER_TREE: 8d8b0fb8d015fb7edab302498bb9ed4c74ab6f49
+    steps:
+      - name: Checkout exact observation workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ env.HIA_OBSERVER_SHA }}
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - name: Checkout exact subject and complete retained inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.HIA_SUBJECT_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            runtime_support
+            tests
+            qualification/binary_write_body
+            qualification/file_info_at/v1/final/source
+            authoring/public_binary_write
+            authoring/public_file_info_walk
+            scripts
+            src
+      - name: Checkout original HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: ${{ env.HIA_COMPILER_SHA }}
+          persist-credentials: false
+      - name: Bind separate workflow and subject identities and unchanged source authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C observer rev-parse HEAD)" = "$HIA_OBSERVER_SHA"
+          test "$(git -C runtime rev-parse HEAD)" = "$HIA_SUBJECT_SHA"
+          test "$(git -C compiler rev-parse HEAD)" = "$HIA_COMPILER_SHA"
+          test "$(git -C compiler rev-parse 'HEAD^{tree}')" = "$HIA_COMPILER_TREE"
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, platform, re, shutil, subprocess
+          root = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'hia-retained-public-binary-write'
+          out.mkdir(exist_ok=False)
+          assert platform.system() == 'Linux' and platform.machine() == 'x86_64'
+          assert os.geteuid() != 0, 'Original permission refusals require an unprivileged subject'
+          for key in ('HIA_SUBJECT_SHA', 'HIA_OBSERVER_SHA', 'HIA_EVENT_SHA', 'HIA_COMPILER_SHA', 'HIA_COMPILER_TREE'):
+              assert re.fullmatch('[0-9a-f]{40}', os.environ[key]), key
+          expected = {
+              'runtime_support/public_binary_write_c2daa/PROFILE.json': '9b0b6745b464550797833cb7ab645774b5b8c812c40fc7c173586d55612defe7',
+              'runtime_support/public_binary_write_c2daa/materialize.py': '0278438726ea26f1f2b8d806816aa06dfea5597f3a47b6748b4c7a1be978c176',
+              'tests/hia_native/test_public_binary_write_c2daa_source.py': '08ffd52796f5237257e88550d7ccf5e31720cb1e0d0aba5dd7deabedbf40b501',
+          }
+          for relative, digest in expected.items():
+              source = root / 'runtime' / relative
+              assert hashlib.sha256(source.read_bytes()).hexdigest() == digest, relative
+              target = out / 'authority' / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+          workflow = root / 'observer/.github/workflows/hia-retained-public-binary-write.yml'
+          shutil.copy2(workflow, out / 'observation-workflow.yml')
+          identity = {
+              'schema': 'hepta.runtime.retained-public-binary-write-observation.v1',
+              'subject_commit': os.environ['HIA_SUBJECT_SHA'],
+              'subject_tree': subprocess.check_output(['git', '-C', str(root/'runtime'), 'rev-parse', 'HEAD^{tree}'], text=True).strip(),
+              'observer_commit': os.environ['HIA_OBSERVER_SHA'],
+              'observer_ref': os.environ['HIA_OBSERVER_REF'],
+              'event_commit': os.environ['HIA_EVENT_SHA'],
+              'workflow_sha256': hashlib.sha256(workflow.read_bytes()).hexdigest(),
+              'compiler_commit': os.environ['HIA_COMPILER_SHA'],
+              'compiler_tree': os.environ['HIA_COMPILER_TREE'],
+              'fixed_source_authorities': expected,
+              'retained_original_source_files': 99,
+              'original_methods': 9,
+              'original_variants': ['production', 'observed', 'fd-zero', 'close-error'],
+              'original_fault_mechanism': 'actual seccomp syscall refusal',
+              'ptrace_campaign_executed': False,
+              'historical_pass_transferred': False,
+              'current_public_route_qualified': False,
+              'whole_runtime_replaced': False,
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+          }
+          (out/'observation.json').write_text(json.dumps(identity, sort_keys=True, indent=2)+'\n')
+          PY
+      - name: Install exact CPython 3.14.4 release bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          HIA_PYTHON="$RUNNER_TEMP/hia-retained-public-binary-write-python"
+          mkdir "$HIA_PYTHON"
+          cd "$HIA_EVIDENCE"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
+            --output python-3.14.4-linux-24.04-x64.tar.gz \
+            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz
+          printf '%s\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256
+          sha256sum --check python-archive.sha256
+          tar -xzf python-3.14.4-linux-24.04-x64.tar.gz -C "$HIA_PYTHON"
+          echo "HIA_REFERENCE_PYTHON=$HIA_PYTHON/bin/python3.14" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$HIA_PYTHON/lib" >> "$GITHUB_ENV"
+          LD_LIBRARY_PATH="$HIA_PYTHON/lib" "$HIA_PYTHON/bin/python3.14" -I -B - <<'PY' > reference-interpreter.json
+          import hashlib, json, pathlib, platform, sys
+          assert sys.implementation.name == 'cpython'
+          assert tuple(sys.version_info) == (3, 14, 4, 'final', 0)
+          assert sys.flags.isolated == 1 and sys.flags.optimize == 0
+          executable = pathlib.Path(sys.executable).resolve(strict=True)
+          print(json.dumps(dict(version=sys.version, version_info=list(sys.version_info), implementation=sys.implementation.name,
+              executable=str(executable), executable_bytes=executable.stat().st_size,
+              executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(), platform=platform.platform(),
+              archive_sha256='2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2'), sort_keys=True, indent=2))
+          PY
+      - name: Admit all original 99 inputs and run all eight source refusals
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/runtime_support/public_binary_write_c2daa/materialize.py \
+            --source "$GITHUB_WORKSPACE/runtime" --check > "$HIA_EVIDENCE/source-check.json"
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_public_binary_write_c2daa_source.py \
+            > "$HIA_EVIDENCE/source-controls.stdout" 2> "$HIA_EVIDENCE/source-controls.stderr"
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/runtime_support/public_binary_write_c2daa/materialize.py \
+            --source "$GITHUB_WORKSPACE/runtime" --output "$HIA_EVIDENCE/source" > "$HIA_EVIDENCE/projection.json"
+      - name: Retain the complete compiler input closure before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HIA_REFERENCE_PYTHON" -I -B - <<'PY'
+          import hashlib, json, os, pathlib, shutil, sys
+          out = pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-retained-public-binary-write'
+          compiler = pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'compiler'
+          sys.path.insert(0, str(out/'source/scripts'))
+          from hia_native_build import check_dependency
+          dependency = check_dependency(compiler)
+          for relative, expected in dependency['files'].items():
+              source = compiler/relative
+              assert hashlib.sha256(source.read_bytes()).hexdigest() == expected, relative
+              target = out/'compiler-source'/relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+          (out/'compiler-inputs.json').write_text(json.dumps(dependency, sort_keys=True, indent=2)+'\n')
+          PY
+      - name: Rebuild and verify the original B1 B2 B3 compiler fixed point
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          "$HIA_REFERENCE_PYTHON" -I -B "$HIA_EVIDENCE/source/scripts/hia_native_build.py" \
+            --hepta "$GITHUB_WORKSPACE/compiler" --build-root "$HIA_EVIDENCE/compiler-build" \
+            > "$HIA_EVIDENCE/bootstrap.stdout" 2> "$HIA_EVIDENCE/bootstrap.stderr"
+          printf '%s\n' 'bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0  compiler-build/bootstrap/B3.image.bin' \
+            > "$HIA_EVIDENCE/compiler-B3.sha256"
+          cd "$HIA_EVIDENCE"
+          sha256sum --check compiler-B3.sha256
+      - name: Build all four unchanged original executable variants
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          "$HIA_REFERENCE_PYTHON" -I -B "$HIA_EVIDENCE/source/scripts/hia_native_public_binary_write.py" \
+            --source "$HIA_EVIDENCE/source" --hepta "$GITHUB_WORKSPACE/compiler" \
+            --bootstrap "$HIA_EVIDENCE/compiler-build/bootstrap" --output "$HIA_EVIDENCE/build" \
+            > "$HIA_EVIDENCE/build.stdout" 2> "$HIA_EVIDENCE/build.stderr"
+      - name: Execute the original nine native methods without a selector
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          "$HIA_REFERENCE_PYTHON" -I -B "$HIA_EVIDENCE/source/tests/hia_native/test_public_binary_write.py" \
+            --source "$HIA_EVIDENCE/source" --build "$HIA_EVIDENCE/build" --output "$HIA_EVIDENCE/controls" \
+            > "$HIA_EVIDENCE/controls.stdout" 2> "$HIA_EVIDENCE/controls.stderr"
+      - name: Check complete original execution and reread subject source authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE="$RUNNER_TEMP/hia-retained-public-binary-write"
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/runtime_support/public_binary_write_c2daa/materialize.py \
+            --source "$GITHUB_WORKSPACE/runtime" --check > "$HIA_EVIDENCE/terminal-source-check.json"
+          "$HIA_REFERENCE_PYTHON" -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          out = pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-retained-public-binary-write'
+          build = json.loads((out/'build/BUILD.json').read_bytes())
+          report = json.loads((out/'controls/result.json').read_bytes())
+          assert build['status'] == report['status'] == 'PASS'
+          assert set(build['variants']) == {'production', 'observed', 'fd-zero', 'close-error'}
+          assert report['tests_run'] == 9
+          assert all(report[name] == 0 for name in ('failures','errors','skipped','expected_failures','unexpected_successes'))
+          assert report['all_inputs_unchanged'] is True and report['original_source_complete'] is True
+          assert report['decoder']['actual_pairs'] == 20565 and report['decoder']['capacity_controls'] == 21
+          assert report['reference_interpreter']['version_info'] == [3,14,4,'final',0]
+          runtime = pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'runtime'
+          for retained in (out/'authority').rglob('*'):
+              if retained.is_file():
+                  assert retained.read_bytes() == (runtime/retained.relative_to(out/'authority')).read_bytes()
+          profile = json.loads((out/'authority/runtime_support/public_binary_write_c2daa/PROFILE.json').read_bytes())
+          assert {p.relative_to(out/'source').as_posix() for p in (out/'source').rglob('*') if not p.is_dir()} == {row['path'] for row in profile['files']}
+          for row in profile['files']:
+              source = out/'source'/row['path']
+              mode = source.lstat().st_mode
+              assert stat.S_ISREG(mode) and stat.S_IMODE(mode) == 0o644, row['path']
+              raw = source.read_bytes()
+              assert len(raw) == row['bytes'] and hashlib.sha256(raw).hexdigest() == row['sha256'], row['path']
+          bootstrap = json.loads((out/'compiler-build/bootstrap/bootstrap.json').read_bytes())
+          compiler = pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'compiler'
+          assert bootstrap['dependency'] == json.loads((out/'compiler-inputs.json').read_bytes())
+          for relative, expected in bootstrap['dependency']['files'].items():
+              assert hashlib.sha256((compiler/relative).read_bytes()).hexdigest() == expected, relative
+              assert hashlib.sha256((out/'compiler-source'/relative).read_bytes()).hexdigest() == expected, relative
+          print(json.dumps(dict(status='ORIGINAL_NINE_METHODS_PASS',tests=report['tests_run'],variants=sorted(build['variants']),
+              decoder_pairs=report['decoder']['actual_pairs'],decoder_capacity_controls=report['decoder']['capacity_controls'],
+              subject_commit=os.environ['HIA_SUBJECT_SHA'],observer_commit=os.environ['HIA_OBSERVER_SHA'],
+              whole_runtime_replaced=False),sort_keys=True))
+          PY
+      - name: Show original process conclusions including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          for HIA_LOG in source-controls.stderr bootstrap.stdout bootstrap.stderr build.stdout build.stderr controls.stdout controls.stderr; do
+            HIA_LOG_PATH="$RUNNER_TEMP/hia-retained-public-binary-write/$HIA_LOG"
+            if test -f "$HIA_LOG_PATH"; then
+              printf '\n%s\n' "$HIA_LOG"
+              tail -c 16384 "$HIA_LOG_PATH"
+            fi
+          done
+      - name: Preserve complete original evidence with permissions links and xattrs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          test -d hia-retained-public-binary-write
+          # Read mode-000 refusal fixtures without chmod or following symbolic links.
+          sudo tar --format=pax --atime-preserve=system --acls --xattrs --xattrs-include='*' \
+            --use-compress-program='gzip -n' -cf hia-retained-public-binary-write.tar.gz \
+            hia-retained-public-binary-write
+          sha256sum hia-retained-public-binary-write.tar.gz > hia-retained-public-binary-write.tar.gz.sha256
+          sha256sum --check hia-retained-public-binary-write.tar.gz.sha256
+      - name: Retain complete actual source build and control bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-retained-writer-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/hia-retained-public-binary-write.tar.gz
+            ${{ runner.temp }}/hia-retained-public-binary-write.tar.gz.sha256

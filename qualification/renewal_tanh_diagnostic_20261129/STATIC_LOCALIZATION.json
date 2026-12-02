@@ -1,0 +1,50 @@
+{
+  "schema": "hepta.renewal.tanh.static-localization.v1",
+  "actual_original_parity": {
+    "public_summary_repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "d45225232e41fc715b812f3e038c95eb461e98b0",
+    "path": "qualification/wsp_renewal_native_owned_20261129/evidence/actual_20261129/ACTUAL_SUMMARY.json",
+    "strict_passes": 0,
+    "parents": 5,
+    "gate_unchanged": true
+  },
+  "sources": [
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/loops_hyperbolic.dispatch.cpp.src",
+      "sha256": "e0154f5f0a19e0b8630a73b68838f43a29545e879b913c2f4894551bcb131104",
+      "finding": "HWY_NATIVE_FMA && NPY_SIMD_F64 uses SVML-derived table and fused-Horner polynomial; otherwise npy_tanh scalar path."
+    },
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/loops_utils.h.src",
+      "sha256": "ed85d5b99f0b457cb7a316bf8c4acb884034bbbb81a89c5cedb62be80bf7c4f8",
+      "finding": "85 and49 products use eight accumulators, fixed tree, then sequential remainder; current Rust sum_fixed matches this source tree."
+    },
+    {
+      "repository": "rust-lang/rust",
+      "ref": "1.95.0",
+      "path": "library/std/src/num/f64.rs",
+      "sha256": "4411b037541cdac8ae6ee8d2c4bca776ffa97552f843e1aa1dad6b1ef5758f06",
+      "finding": "f64::tanh calls cmath::tanh; documentation explicitly leaves precision platform-dependent."
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "def96748960a30eaf917bd43a368cfddddfd547f",
+      "path": "tools/hcsn/wsp_20261122_next/vendor/value_graph.py",
+      "sha256": "a668aacd64cd11b5642387f8eab26e647187329079f32e8fabede5b7dd86b118",
+      "finding": "strict_hidden materializes85 separate products, np.sum then bias, followed by np.tanh."
+    }
+  ],
+  "original_numeric_capsule_did_not_query_tanh_dispatch": true,
+  "official_numpy_tag_code_is_attestation_of_actual_wheel_build": false,
+  "original_checkpoint_root_cause_proven": false,
+  "known_missing_decomposition": [
+    "original matched X85 words",
+    "pre-tanh48 words",
+    "active tanh kernel for original cached H generation"
+  ],
+  "proposed_scope": "One frozen public3164-word unary batch only; no actual checkpoint or graph replay and no tolerance changes."
+}

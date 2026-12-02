@@ -1,0 +1,332 @@
+{
+  "schema": "hepta.ndu.rust-python-parity-protocol.v2",
+  "status": "FROZEN_DRAFT_AWAITING_INDEPENDENT_SOURCE_REVIEW_AND_EXACT_BINARY",
+  "date_utc": "2026-11-29",
+  "run_key": "ndu-conditional-rust-python-parity-v2-20261129-cd3d",
+  "purpose": "Qualify a bounded native Rust implementation of the previously frozen finite conditional-representation analyzer against its exact Python byte API. This is a new cross-language implementation experiment; it neither repeats the old ten unittest methods nor claims real checkpoint utility.",
+  "sources": [
+    {
+      "name": "FIXTURES_V1.json",
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "73a6b6bd6d67abd6c6d66d8d486f12ff0af4ede2",
+      "bytes": 30598,
+      "sha256": "00ab2bacba512aa9ee286408afd6d81a20cd3cc479944734267741c7234e84a9"
+    },
+    {
+      "name": "run_exact_conditional_parity.py",
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "1923e4b1696440cceab38a68538f045569d3c555",
+      "bytes": 24334,
+      "sha256": "816d873ff30badcf5a2b5401e78bdb628ea0c539e907fc5eb76f9bc66a1a75f3"
+    },
+    {
+      "name": "SOURCE_DELTA_V2.json",
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "16bebbf1b07ebe448d3d8cb5d881fd1f4e6505fe",
+      "bytes": 4261,
+      "sha256": "af4161fe5b3b48a3665bb52ed200b28571623ac804a9e2f0df308cdc4b8d8780"
+    }
+  ],
+  "python_oracle": {
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "cd766fe6e2a0ae01957665e61e9b5a30fe9d2291",
+    "bytes": 13083,
+    "sha256": "a5004b35fd2ca35935828a9d010dabf49d1bfefa9b73efe0524c2f604be307f5"
+  },
+  "mathematical_source": {
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "b3fdc981568ab9ce122d2fb569372651e0b4b314",
+    "canonical_spec_blob": "d7ecc62df03eb1cf9456787b5cc7d916c414b258",
+    "moment_source_blob": "880309f6fca0965304975006b02504e695b1b8bd"
+  },
+  "execution_authority": "This source preparation is authorized. No control process has been run by this author. The core owner and root must review these exact V2 bytes and bind the final native executable before the unique batch is launched.",
+  "inputs": {
+    "fixed_fixture_count": 32,
+    "raw_input_total_bytes": 71363,
+    "raw_input_largest_bytes": 65537,
+    "valid_finite_analysis_fixtures": 14,
+    "invalid_input_fixtures": 18,
+    "no_external_inputs": [
+      "checkpoint weights",
+      "historical state traces",
+      "training or development rows",
+      "labels",
+      "held set",
+      "market data"
+    ],
+    "lexical_integrity": "The manifest contains exact UTF-8 JSON input strings except the explicitly fixed 65537 ASCII-space rejection case. Bare >u64 and 80-bit integers are decimal tokens, not JavaScript floating values. Numeric -0 remains a raw token. Each expanded input is checked against its frozen byte length and SHA256 before either process.",
+    "fixture_summary": [
+      {
+        "id": "f01_affine_not_universal",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f02_shared_residual_basis",
+        "expected_status": "REQUIRES_DECLARED_OBSERVABLE_DRIVER_EXTENSION",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f03_hidden_target",
+        "expected_status": "REQUIRES_DIFFERENT_FILTRATION_OR_TARGET",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f04_nonadapted_driver",
+        "expected_status": "DENY_NONADAPTED_DRIVER",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f05_observable_complete",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f06_fifth_driver_rejected",
+        "expected_status": "REQUIRES_NEW_DRIVER_DIMENSION_PROFILE",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f07_singular_no_pseudoinverse",
+        "expected_status": "DENY_SINGULAR_CURRENT_PROFILE",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f08_full_atomic_formal_only",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f09_constant_target_zero_residual",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f10_nonuniform_probability",
+        "expected_status": "REQUIRES_DECLARED_OBSERVABLE_DRIVER_EXTENSION",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f11_first_cell_label_nonzero",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f12_bare_integer_above_u64",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f13_numeric_negative_zero",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f14_maximum_80bit_integer",
+        "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+        "expected_reason_class": null
+      },
+      {
+        "id": "f15_reject_81bit_integer",
+        "expected_status": "DENY",
+        "expected_reason_class": "INPUT_PRECISION"
+      },
+      {
+        "id": "f16_reject_float_lexeme",
+        "expected_status": "DENY",
+        "expected_reason_class": "FLOAT_SCALAR_LEXEME"
+      },
+      {
+        "id": "f17_reject_exponent_lexeme",
+        "expected_status": "DENY",
+        "expected_reason_class": "EXPONENT_SCALAR_LEXEME"
+      },
+      {
+        "id": "f18_reject_boolean_scalar",
+        "expected_status": "DENY",
+        "expected_reason_class": "BOOLEAN_SCALAR"
+      },
+      {
+        "id": "f19_reject_boolean_cell",
+        "expected_status": "DENY",
+        "expected_reason_class": "BOOLEAN_OBSERVATION_CELL"
+      },
+      {
+        "id": "f20_reject_string_negative_zero",
+        "expected_status": "DENY",
+        "expected_reason_class": "NONCANONICAL_STRING_ZERO"
+      },
+      {
+        "id": "f21_reject_unreduced_rational",
+        "expected_status": "DENY",
+        "expected_reason_class": "NONCANONICAL_UNREDUCED_RATIONAL"
+      },
+      {
+        "id": "f22_reject_leading_zero",
+        "expected_status": "DENY",
+        "expected_reason_class": "INVALID_INTEGER_STRING_SYNTAX"
+      },
+      {
+        "id": "f23_reject_noncanonical_zero_fraction",
+        "expected_status": "DENY",
+        "expected_reason_class": "NONCANONICAL_ZERO_FRACTION"
+      },
+      {
+        "id": "f24_reject_ragged_matrix",
+        "expected_status": "DENY",
+        "expected_reason_class": "RAGGED_DRIVER_MATRIX"
+      },
+      {
+        "id": "f25_reject_cell_label_gap",
+        "expected_status": "DENY",
+        "expected_reason_class": "OBSERVATION_CELL_GAP"
+      },
+      {
+        "id": "f26_reject_duplicate_top_key",
+        "expected_status": "DENY",
+        "expected_reason_class": "DUPLICATE_TOP_LEVEL_KEY"
+      },
+      {
+        "id": "f27_reject_scalar_object",
+        "expected_status": "DENY",
+        "expected_reason_class": "OBJECT_IN_SCALAR_POSITION"
+      },
+      {
+        "id": "f28_reject_nested_duplicate_key",
+        "expected_status": "DENY",
+        "expected_reason_class": "DUPLICATE_OBJECT_IN_SCALAR_POSITION"
+      },
+      {
+        "id": "f29_reject_zero_mass_atom",
+        "expected_status": "DENY",
+        "expected_reason_class": "NONPOSITIVE_SUPPORT_MASS"
+      },
+      {
+        "id": "f30_reject_unnormalized_law",
+        "expected_status": "DENY",
+        "expected_reason_class": "UNNORMALIZED_FINITE_LAW"
+      },
+      {
+        "id": "f31_reject_unknown_schema_field",
+        "expected_status": "DENY",
+        "expected_reason_class": "UNKNOWN_SCHEMA_KEY"
+      },
+      {
+        "id": "f32_reject_oversize_input",
+        "expected_status": "DENY",
+        "expected_reason_class": "INPUT_BYTE_BUDGET"
+      }
+    ]
+  },
+  "comparison_contract": {
+    "valid": "Exact type-sensitive recursive equality of the entire parsed result, including source IDs, every rational coefficient/residual/witness string, all dimensions/flags, exact_arithmetic_operations, original input_bytes/hash, and presence or absence of optional fields. Dictionary key order does not matter; array order does. In particular false must not equal integer 0.",
+    "fixed_anchors": "The expected branch, selected analytically fixed coefficient/residual/complete-space facts and absent fields are checked separately for both outputs, in addition to mutual equality.",
+    "invalid": "Both implementations must emit the exact eight-field DENY envelope with false edit/global qualification and zero forward/train/mutation counters. Each reason must be an exact source-derived code allowed for that language and fixture's predeclared rejection class. Arbitrary DENY errors cannot pass.",
+    "reason_evidence": "Original reason strings are kept unchanged in each complete raw stdout and copied into COMPARISON.json. Only a comparison copy excludes reason after class validation. Known parser-layer differences for duplicate top-level or nested scalar objects were frozen before any execution.",
+    "stdout": "One UTF-8 JSON object plus exactly one newline, no duplicate keys/nonfinite constants or extra output. Complete stdout/stderr are retained, not replaced by parsed summaries.",
+    "scope": "Finite fixtures do not prove universal equivalence or native deadlines under all possible inputs."
+  },
+  "process_plan": {
+    "order": "For every fixed fixture in manifest order, Python once then Rust once. Complete all fixtures if only comparisons differ; abort without retry on process launch, timeout, source-identity, malformed-output or resource failure.",
+    "python_invocation": [
+      "PINNED_PYTHON",
+      "-I",
+      "-B",
+      "PINNED_HARNESS",
+      "oracle-child",
+      "--oracle-source",
+      "PINNED_ORACLE"
+    ],
+    "python_semantics": "The oracle child verifies the complete 13083-byte original source SHA before compile/exec into a fresh ModuleType, then calls run_bytes exactly once. It uses the same exception categories and DENY envelope as the original CLI. No old test file or third-party package is imported.",
+    "rust_invocation": [
+      "PINNED_NATIVE_EXAMPLE"
+    ],
+    "rust_semantics": "The final native example reads at most 65537 bytes from stdin and writes one compact JSON result line. The final core/example source and CI artifact must be bound by the core owner; a matching binary hash alone is not a source-to-build proof.",
+    "max_control_process_attempts": 64,
+    "max_attempts_per_language_per_fixture": 1,
+    "unused_budget": "Unused attempts are not refilled. No automatic retries, changed fixtures, comparison tolerance, or reason whitelist widening after observing results.",
+    "new_output_rule": "A new canonical output directory must be exclusively created; existing paths reject. CONTROL_CLAIM is create-only and durable before any child. Each child attempt has a durable create-only INTENT before Popen; attempt charges are not refunded.",
+    "unknown_rule": "Reconcile the original run/session and existing evidence only. Parent-death SIGKILL prevents a live independent-session child from continuing after harness death, but it is not a receipt proving wait/reap. If outer termination prevents obtaining complete PROCESS/returncode evidence, the outcome remains UNKNOWN; never relaunch or infer PASS.",
+    "parent_death": "Before exec, each child installs Linux PR_SET_PDEATHSIG=SIGKILL using libc prctl and then checks that its parent PID still equals the original harness PID. Any prctl failure is fatal before exec. A parent PID mismatch causes immediate self-SIGKILL. The parent refuses set-ID or file-capability executables because they can clear this setting on exec. The pinned single-thread harness and child sources do not change credentials."
+  },
+  "budgets": {
+    "per_child_external_wall_seconds": 5,
+    "per_child_rlimit_cpu_seconds": 5,
+    "per_child_rlimit_address_space_bytes": 134217728,
+    "per_child_each_stdout_stderr_file_cap": 1048577,
+    "per_child_rlimit_nofile": 64,
+    "core_dump_bytes": 0,
+    "terminated_process_reap_allowance_seconds": 1,
+    "batch_internal_wall_seconds": 120,
+    "external_supervisor_wall_seconds": 130,
+    "external_supervisor_address_space_bytes": 268435456,
+    "outer_supervision_requirement": "The execution owner must bind the actual single outer process supervisor/CI timeout and preserve launch/terminal receipts. Normal child timeout uses communicate, process-group SIGKILL and explicit reaping; the nonincreasing remaining batch deadline bounds launches. V2 parent-death signaling closes the live-child orphan gap if the outer supervisor kills the harness. It does not prove child reaping when receipts are unavailable. Bounds have OS scheduling granularity; no hard-real-time claim.",
+    "cpu_accounting": "Per-process direct waited-child user/system deltas are reported. RUSAGE_CHILDREN.ru_maxrss is explicitly cumulative maximum so far, not a per-child measurement or sum.",
+    "global_counters": {
+      "model_forward_count": 0,
+      "training_steps": 0,
+      "checkpoint_mutation_count": 0,
+      "checkpoint_decodes": 0,
+      "old_unittest_invocations": 0
+    }
+  },
+  "prelaunch_required_bindings": [
+    "Exact root/core-owner review of these harness and fixture bytes and their predeclared reason classes.",
+    "Final Rust core/example source commit and immutable successful build artifact, complete executable byte length/SHA256, and relevant dependency/toolchain receipt.",
+    "Actual canonical Python executable full byte SHA256 and exact sys.version; the harness checks that it is running under this same interpreter.",
+    "Actual harness source SHA, fixture manifest SHA, exact oracle source SHA, fresh output directory and one-shot external session/key.",
+    "One supervised batch only; original failures and any unknown state retained. A future source correction needs a new reviewed protocol and explicit retained failure record, never silent rerun."
+  ],
+  "outputs": {
+    "claim": "CONTROL_CLAIM.json",
+    "manifest_copy": "FIXTURES.json",
+    "per_fixture": [
+      "INPUT.bin",
+      "python.INTENT.json",
+      "python.stdout.bin",
+      "python.stderr.bin",
+      "python.PROCESS.json",
+      "rust.INTENT.json",
+      "rust.stdout.bin",
+      "rust.stderr.bin",
+      "rust.PROCESS.json",
+      "COMPARISON.json"
+    ],
+    "batch_result": "RESULT.json",
+    "terminal_stdout": "Compact batch status and result full byte SHA/size.",
+    "durability": "Create-only writes fsync the file and containing directory. Subprocess output files are never truncated after capture. Partial artifacts remain if the process is killed or any later write fails.",
+    "passing_rule": "Exactly 32 complete cases, 64 charged successful child attempts, all fixed anchors and complete-output comparisons pass, both authority contracts remain false/zero, and the batch remains within its declared wall budget.",
+    "failure_rule": "A comparison mismatch is FAIL_COMPARISON after all fixed cases; process/identity/format/resource errors yield FAIL_OR_INCOMPLETE with remaining budget unspent. Missing terminal evidence after external death remains UNKNOWN even with configured parent-death signaling. No PASS is inferred from mere Rust exit zero."
+  },
+  "unchanged_scientific_boundaries": {
+    "source_law_and_observer_verified": false,
+    "shared_parameter_head_solved": false,
+    "actual_checkpoint_tensor_binding": "UNAVAILABLE",
+    "checkpoint_edit_authorized": false,
+    "stochastic_fbsde_global_qualified": false,
+    "external_efficacy_claimed": false,
+    "interpretation": "Native implementation closes a software capability gap for exact finite laws. It does not instantiate Belief/Continuation Q/NDU tensors in the fixed AVText profile, identify economic Call/Put actions, discover new model circuits, establish global stochastic optimality or improve trading profit."
+  },
+  "revision": {
+    "v1_harness": {
+      "blob": "4c6a5af7cb8fb0d1365d30731414055f79f85a53",
+      "bytes": 22925,
+      "sha256": "6d61433bea87d5db8695551738e2c8f3c11956f5dafa4c10138f8d64f3e83c5e",
+      "execution_status": "NOT_EXECUTED"
+    },
+    "v1_protocol": {
+      "blob": "c91fe9758e238feabb43556a4982f9e56186d125",
+      "bytes": 15113,
+      "sha256": "13d26c7ec2bf561e34bc5f8c02de60821bafc1d54c9d3f8cabc0a3fe6c68b161"
+    },
+    "changed": "Only parent-death/exec-preservation enforcement, its prelaunch receipt metadata, and the explicit V2 run key. All 32 fixture bytes, mathematical algorithm, reason classes, comparison gates and resource limits are unchanged.",
+    "additional_experiments_or_reruns": 0
+  },
+  "parent_death_primary_source": {
+    "url": "https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html",
+    "manual": "Linux man-pages 6.19",
+    "read_date_utc": "2026-11-29",
+    "source_claims": "The setting signals parent-thread death, is absent if death predates installation, survives ordinary exec but can be cleared by privileged exec or credential changes. The V2 source addresses the preinstallation race and admits only ordinary pinned executable paths.",
+    "evidence_scope": "Primary API documentation plus static code review, not a newly executed crash experiment."
+  }
+}

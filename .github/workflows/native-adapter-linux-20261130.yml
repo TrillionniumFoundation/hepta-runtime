@@ -1,0 +1,57 @@
+name: Isolated unchanged Runtime Linux adapter qualification build
+on:
+  push:
+    branches: [qualification/native-adapter-linux-20261130]
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+jobs:
+  unchanged-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout frozen controls
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /qualification/native_adapter_linux_20261130/
+            /.github/workflows/native-adapter-linux-20261130.yml
+      - name: Checkout exact unchanged Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d3d75c30719db966b004756f610007a7c723729e
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Cargo.toml
+            /Cargo.lock
+            /rustfmt.toml
+            /src/
+            /vendor/ruzstd/
+      - name: Install exact Rust 1.95.0
+        timeout-minutes: 3
+        run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Build unchanged shipped executable with hard 900 second limit
+        run: python3 -B controls/qualification/native_adapter_linux_20261130/build_unchanged.py source evidence
+      - name: Save frozen controls
+        if: always()
+        run: |
+          mkdir -p evidence/controls
+          cp controls/qualification/native_adapter_linux_20261130/* evidence/controls/
+          cp controls/.github/workflows/native-adapter-linux-20261130.yml evidence/controls/
+          git -C controls rev-parse HEAD > evidence/CONTROLS_COMMIT.txt
+      - name: Retain binary, complete build log and source receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unchanged-runtime-linux-adapter
+          path: evidence
+          retention-days: 7
+          if-no-files-found: error

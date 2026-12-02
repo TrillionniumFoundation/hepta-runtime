@@ -1,0 +1,35 @@
+name: Fixed B initial attainment qualification
+on:
+  push:
+    branches: ['research/wsp-fixed-b-initial-attainment-controls-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  two-new-public-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CORE: qualification/renewal_fixed_b_cell_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and exact checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Locked compile and only two new controls
+        run: |
+          python3 -B "$CORE/run_attainment_controls.py" "$RUNNER_TEMP/initial-attainment-qualified"
+          git diff --exit-code -- Cargo.toml Cargo.lock src/mcp "$CORE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-initial-attainment-qualified
+          path: ${{ runner.temp }}/initial-attainment-qualified
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,248 @@
+{
+  "aliases": {
+    "append_image": "f1",
+    "emit_code": "f7",
+    "entry": "f0",
+    "get": "f14",
+    "image_digest_matches": "f5",
+    "install_trampolines": "f8",
+    "original_prologue_matches": "f6",
+    "patch_entries": "f9",
+    "patch_entry": "f4",
+    "put": "f15",
+    "read64": "f2",
+    "sha_compress": "f12",
+    "sha_final": "f10",
+    "sha_init": "f11",
+    "write32": "f3"
+  },
+  "blocks": 147,
+  "compiler_changed": false,
+  "fallback": "original complete prologue and unchanged continuation for every non-fast path, short view, overflow, and aliased views/argument/result cells",
+  "fast_path": "exact one original string_step: eight ordinary UTF-8 bytes or eight NUL bytes to 48 escaped bytes; unchanged render budget and boundary",
+  "functions": 16,
+  "import_aliases": {
+    "get": "f21",
+    "put": "f22",
+    "sha_compress": "f19",
+    "sha_final": "f10",
+    "sha_init": "f17"
+  },
+  "imports_inverse_ast_exact": {
+    "f10": {
+      "ast_sha256": "d65f2bed3e8a937d197590226559f5b1def18cec5bdf830a7732c16ab530f90e",
+      "destination": "f10"
+    },
+    "f17": {
+      "ast_sha256": "7db9fe4c69632df43e10e1ed010882ccaf8c3e49da874f02786fb1d533e367db",
+      "destination": "f11"
+    },
+    "f19": {
+      "ast_sha256": "fbd9182a7186c9b0010f7d7b4b4d6a413c344175d24b64984b4df1b14a2e17b0",
+      "destination": "f12"
+    },
+    "f20": {
+      "ast_sha256": "3f415c58a98ad557da0b999f026474a980dc1e032e832b9e1fdf9edc7a1e2de5",
+      "destination": "f13"
+    },
+    "f21": {
+      "ast_sha256": "5ef0832f5cf69e00cf083af90a9716329dfaf0475cfda3e1a9440f528fa9fe59",
+      "destination": "f14"
+    },
+    "f22": {
+      "ast_sha256": "e858d7782353dc63eaf25a910a17e4341b105c01e0c378093d4a217b06abb908",
+      "destination": "f15"
+    }
+  },
+  "input_binding": {
+    "bound_by_actual_native_compiler_workspace": true,
+    "code_bytes": 971,
+    "code_sha256": "2e02f2172ed0f06fbbe1b74add518314307c4fc3ef0ec71aa1fc9e27cd0476b2",
+    "code_source": {
+      "bytes": 3334,
+      "mode": 384,
+      "sha256": "89e524a7e43e3dab1ba7b7fbebde277a2e08af4934b0edc010d66fbd606e790a"
+    },
+    "compiler_commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+    "compiler_workspace_sha256": "5deff3f5a3f60622dd536e165a5418c9a377d9122e482b85bf487140cbb14319",
+    "entries": {
+      "end_of_fast_code": 971,
+      "finish_load_fast": 683,
+      "finish_put_fast": 824,
+      "finish_string_fast": 0,
+      "load_fallback": 808,
+      "put_fallback": 955,
+      "string_fallback": 667
+    },
+    "function_offsets": [
+      78,
+      41350,
+      41581,
+      41829,
+      42576,
+      44169,
+      44382,
+      46983,
+      49997,
+      52287,
+      53272,
+      54107,
+      54942,
+      69795,
+      72272,
+      75109,
+      75848,
+      76071,
+      77147,
+      86570,
+      100211,
+      105290,
+      115144,
+      116067,
+      116990,
+      118674,
+      123114,
+      127074,
+      128492,
+      130770,
+      135819,
+      138793,
+      145548,
+      146762,
+      153441,
+      154679
+    ],
+    "image_bytes": 154679,
+    "image_sha256": "6ef87c7f04adb3034e5f8f9fe7e7d8fe64d5054eda1f9272aed570569d2fd569",
+    "reference_executed": false,
+    "source_sha256": "795abbdd9736b8a18a7df67918ec6ed094b45ade9d434cebb89f1cd982ef7b6c",
+    "targets": [
+      {
+        "alias": "string_step",
+        "code_entry": 0,
+        "fallback": 667,
+        "function": "f18",
+        "function_end": 86570,
+        "function_image_sha256": "3714085e1de3861e65d259d38a6ce682c587afd15d82129e4f4ed7a458f7aecb",
+        "function_ir_sha256": "9f3999b30c7128c087ba8da5ddbbcd9b4613ca842116f2bd7c3b6df5700bdf70",
+        "function_offset": 77147,
+        "original_prologue_hex": "554889e54881ec00100000",
+        "params": [
+          "mutbuf",
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "alias": "load",
+        "code_entry": 683,
+        "fallback": 808,
+        "function": "f22",
+        "function_end": 116067,
+        "function_image_sha256": "da8fadfa4a594772de4b9369b76072237c9b13928845c60b9311a49c099bac2a",
+        "function_ir_sha256": "91eaf23ab12796f9e9f1d89015c3e2f80640e3394a6cc762cf028af0f62331d8",
+        "function_offset": 115144,
+        "original_prologue_hex": "554889e54881ece0030000",
+        "params": [
+          "readbuf",
+          "u64"
+        ]
+      },
+      {
+        "alias": "put",
+        "code_entry": 824,
+        "fallback": 955,
+        "function": "f23",
+        "function_end": 116990,
+        "function_image_sha256": "6f5246a9414f45ebe11077d6151c5a624cdb93f579bb011c58178430af04685e",
+        "function_ir_sha256": "92832fc9aa858eb1e4374f8d645e5b8a19b1f0f86b51eac8045823d09f472b1a",
+        "function_offset": 116067,
+        "original_prologue_hex": "554889e54881ece0030000",
+        "params": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      }
+    ]
+  },
+  "input_files": {
+    "author": {
+      "bytes": 7243,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/scripts/author_rea_canonical_string_lowering.py",
+      "sha256": "2d87788937e6b1de7fce456cf2899f1ae5c997ddff0aae0092a1a26069be2cd7"
+    },
+    "base": {
+      "bytes": 154679,
+      "path": "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/canonical-sha-lowering-author-v2/canonical-reference/base/module.image.bin",
+      "sha256": "6ef87c7f04adb3034e5f8f9fe7e7d8fe64d5054eda1f9272aed570569d2fd569"
+    },
+    "binding": {
+      "bytes": 2951,
+      "path": "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/canonical-sha-lowering-author-v2/canonical-reference/binding-reference.json",
+      "sha256": "9cf84dacc9ef72c16603f1b047d85b25e053959055124b572ebc7cf2fd9ab340"
+    },
+    "body": {
+      "bytes": 1577,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/scripts/rea_canonical_string_lowering_source.py.txt",
+      "sha256": "72c6a22dbabba9d978198b105677f92596969a69831e6862c2f65c23236abf9d"
+    },
+    "codec": {
+      "bytes": 61996,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/native/binary_codec.hepta",
+      "sha256": "f58ab824ecb47545f19cd1d0daded9e41fca5457110693677d84e393e3098f23"
+    },
+    "composition": {
+      "bytes": 4981,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/native/rea_canonical_stream_composition.json",
+      "sha256": "113d52530f9c30357b10b84f6c6d708be8f8ce3dbdaa37c57962f18b0ee3b0ed"
+    },
+    "flat": {
+      "bytes": 971,
+      "path": "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/canonical-sha-lowering-author-v2/canonical-reference/reference/fast.bin",
+      "sha256": "2e02f2172ed0f06fbbe1b74add518314307c4fc3ef0ec71aa1fc9e27cd0476b2"
+    },
+    "mechanical": {
+      "bytes": 3334,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/scripts/rea_canonical_string_fast.S",
+      "sha256": "89e524a7e43e3dab1ba7b7fbebde277a2e08af4934b0edc010d66fbd606e790a"
+    },
+    "receipt": {
+      "bytes": 392,
+      "path": "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/canonical-sha-lowering-author-v2/canonical-reference/base/compiler-observation.json",
+      "sha256": "0f7473fa5e22fc6c2e4c1d3bc60474eb257459e5999e428b91f53b434e0f4bbd"
+    },
+    "source": {
+      "bytes": 113845,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/native/rea_canonical_stream.hepta",
+      "sha256": "795abbdd9736b8a18a7df67918ec6ed094b45ade9d434cebb89f1cd982ef7b6c"
+    },
+    "support": {
+      "bytes": 10613,
+      "path": "/Users/qianqi/work/hia-runtime-rea-elf-20261128-2ac5/source/authoring/public_publication_v1/source_support.py",
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "workspace": {
+      "bytes": 1048576,
+      "path": "/Users/qianqi/work/hia-runtime-rea-public-envelope-20261128-2ac5/canonical-sha-lowering-author-v2/canonical-reference/base/compiler-workspace.full.bin",
+      "sha256": "5deff3f5a3f60622dd536e165a5418c9a377d9122e482b85bf487140cbb14319"
+    }
+  },
+  "operations": 1309,
+  "product_is_direct_b3_output": false,
+  "public_qualified": false,
+  "qualified": false,
+  "reference_executed": false,
+  "schema": "hepta.runtime.rea-canonical-string-lowering.v1",
+  "source": {
+    "bytes": 61645,
+    "sha256": "b5906d6952647edb4cb63c22ea1db53e62361b47bc8113b0fee308736fe58aec"
+  },
+  "source_import": {
+    "bytes": 61996,
+    "sha256": "f58ab824ecb47545f19cd1d0daded9e41fca5457110693677d84e393e3098f23"
+  },
+  "whole_runtime_qualified": false
+}

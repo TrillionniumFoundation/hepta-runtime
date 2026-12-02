@@ -1,0 +1,19 @@
+[package]
+name = "hepta-renewal-combined-v2-graph-probe"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+hepta-renewal-exact-envelope-research = { path = "../renewal_exact_envelope_20261129" }
+hepta-renewal-exp235-terminal = { path = "../renewal_exp235_terminal_20261130" }
+anyhow = "=1.0.104"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "raw_value"] }
+sha2 = "=0.11.0"
+
+[profile.release]
+opt-level = 3
+
+[workspace]

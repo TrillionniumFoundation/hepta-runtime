@@ -1,0 +1,74 @@
+{
+  "schema": "hepta-exp235-terminal-static-review-v1",
+  "reviewed_commit": "8c76354a7be541eec4064703595a5b684dc56c59",
+  "status": "PASS_STATIC_CONDITIONAL_ARITHMETIC_FRAME_SCOPE",
+  "files": {
+    "src/lib.rs": {
+      "bytes": 5496,
+      "sha256": "40f4828eab0c04c20ebade7b3e3a5ce4b0985603ae9eae74e47680afc50140d9"
+    },
+    "src/consumer_tests.rs": {
+      "bytes": 4247,
+      "sha256": "007eaa72ee6baec22bad022206ef5ea565c314d3d3664eddc01f5bcb672987d1"
+    },
+    "reference/generate.mjs": {
+      "bytes": 3849,
+      "sha256": "fceeb1663a4a190aa5e8f886db1cf74a47bf64d2d600aeb7371e8d76a23f9563"
+    },
+    "THEORY.md": {
+      "bytes": 5838,
+      "sha256": "513caf78e3748ebd1b9787c3ad5978ceea2b2c38864c581f7adec95b99acd45b"
+    },
+    "PROTOCOL.json": {
+      "bytes": 6327,
+      "sha256": "bd9fb649f6d449d104bc907cd7f03acb0ac67876cef7afb105c68e6e0cc7e921"
+    },
+    "Cargo.toml": {
+      "bytes": 373,
+      "sha256": "6c42ee84a79b458cf579ab1f8cb07ed61db865057c5819d9b893cedd8691fba4"
+    }
+  },
+  "original_order_source": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "def96748960a30eaf917bd43a368cfddddfd547f",
+    "path": "tools/hcsn/wsp_20261122_next/vendor/value_graph.py",
+    "pin": {
+      "bytes": 11788,
+      "sha256": "a668aacd64cd11b5642387f8eab26e647187329079f32e8fabede5b7dd86b118"
+    },
+    "inspected_function": "strict_scores",
+    "expression": "belief = 1 / (1 + np.exp(-np.clip(logits[:, 3], -700, 700))); scores = [positive_zero, logits[:, :3], 1 - 2 * belief, 2 * belief - 1]"
+  },
+  "reused_kernel_review": {
+    "algorithm_commit": "a807d6e9107fafd0b4d7624b1b443b6469913790",
+    "private_ci_review_blob": "e9f997288f3070d743468a96e5b912c7affff1d5",
+    "review_sha256": "4edf7bef5e0cf95671a1cfa8095221685e8d510b5a695ecfba27956bf92c4388",
+    "controls_reexecuted": false
+  },
+  "conclusions": [
+    "All frame length/count/magic checks and all raw-word finite checks precede the first numerical-mode or exp call. A late invalid word returns no partial numerical output.",
+    "Finite raw belief is clipped to [-700,700]. Interior signed zeros preserve their word through clip; unary negation flips the sign. Raw Q words are copied without arithmetic, and STOP is positive zero.",
+    "The original CALL/PUT subtraction order and six-column order match the separately specified RN add, divide, multiply and subtraction path. The two products may share compiled work but must have identical represented values; source-operation counts are not an instruction trace.",
+    "The 19-word response retains all four raw words, nine downstream stages, and the six-score vector. Exact frame sizes are 12+32*n and 20+152*n for 1<=n<=4096.",
+    "The BigInt oracle decodes dyadics, reduces rational values and rounds ties to even using integer quotient/remainder. Its zero convention is correct here: positive finite denominator/probability/products cannot produce negative zero, and exact opposite-sign terminal cancellation produces positive zero under RN.",
+    "The new oracle obtains only 13 exp words from the prior fixed reference. Its 78 downstream RN operations do not evaluate a new reference exponential. Final generator and THEORY bytes equal the versions fully reviewed.",
+    "Tests cover every retained stage for 13 public rows, signed-zero raw Q mapping, five malformed frames, six late nonfinite words and one refused rounding mode with restoration."
+  ],
+  "boundaries": [
+    "This is a finite-raw arithmetic interface. In particular, refusal of infinite raw belief is narrower than clipping alone; it does not claim to accept all possible outputs of an unauthenticated readout.",
+    "RN, gradual underflow, exception masks and no concurrent control-mode mutation remain explicit premises. Control observations do not authenticate compiled instruction selection, actual installed NumPy vector dispatch, errno or sticky flags.",
+    "No source/model/graph/owner authority, policy quality, adoption or completion of an original scientific job is granted. Original strict 0/5 and unrelated UNKNOWN identities remain unchanged.",
+    "This review did not run the two new controls, inspect their full execution log, regenerate fixtures or repeat the prior four kernel controls."
+  ],
+  "work": {
+    "controls_run": 0,
+    "original_arrays_read": 0,
+    "model_calls": 0,
+    "readout_calls": 0,
+    "DP_calls": 0,
+    "solver_calls": 0,
+    "exp_evaluations": 0,
+    "fixture_generation": 0,
+    "fresh_quality_reads": 0
+  }
+}

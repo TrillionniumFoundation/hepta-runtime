@@ -1,0 +1,95 @@
+{
+  "actual_candidate_q_contexts": 1,
+  "actual_hidden_forwards": 52,
+  "actual_original_head_forwards": 52,
+  "artifacts": {
+    "ACCEPTED_PUBLIC.json": {
+      "bytes": 11449,
+      "sha256": "01b88d25f892c19372e3d42350ae5e673270c4e954ab8c9420a73c49e54b1ed4"
+    },
+    "REJECTED_PUBLIC.json": {
+      "bytes": 6172,
+      "sha256": "c6d18d6fe6b2bf6c13bb036e717852f95d2fb95941eb2703daa948c98e1504c7"
+    },
+    "check.stderr": {
+      "bytes": 3231,
+      "sha256": "9f77ff17c1db94f2a7b00ab751d1bf59f00c7361f921853dd292e945ccebb162"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy.stderr": {
+      "bytes": 228,
+      "sha256": "e99aae56832f36102a03a0a54bdd09497ab4a79515df6ac8092af518ca5cb84e"
+    },
+    "clippy.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "four-proposal-controls.stderr": {
+      "bytes": 1748,
+      "sha256": "3484cd614907cb8383d61d19a2fe83205144194a132e9add2628a69cb9c4295d"
+    },
+    "four-proposal-controls.stdout": {
+      "bytes": 737,
+      "sha256": "d0db62ecaef1fa3707a2ed999da00d903afe961b0f54fdd3dfba2fdc26cb2cd3"
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 14.250436999999998,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 14.488794490999993
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.3772190000000011,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.3762341730000003
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "complete_waited_child_cpu_seconds": 36.501475,
+      "exit_code": 0,
+      "name": "four-proposal-controls",
+      "wall_seconds": 36.13315608200003
+    }
+  ],
+  "complete": true,
+  "numerical_optimizer_calls": 2,
+  "original_checkpoints": 0,
+  "prior_solver_tests_rerun": false,
+  "prior_stored_controls_rerun": false,
+  "private_model_quality_or_owner_qualification": false,
+  "schema": "hepta.native-fixed-b-proposal.commands.v1",
+  "source": "f820f291cb2ddde296c03bf5b94717008a370549"
+}

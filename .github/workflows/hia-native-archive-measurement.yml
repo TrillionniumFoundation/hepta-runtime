@@ -1,0 +1,99 @@
+name: Measure complete native evidence archive
+
+on:
+  push:
+    branches: ['evidence/hia-native-archive-measurement-20261202-2c4ada']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the exact reviewed archive and transport source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: c503a26892af96e3d5b06be110c2d2813da0a584
+          persist-credentials: false
+
+      - name: Download the complete retained build from the original run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-build-5171da56e656575880b914be2e50e2716ffd6111-46907859607-1
+          path: ${{ runner.temp }}/retained-native-inputs/build/
+          repository: TrillionniumFoundation/hepta-runtime
+          run-id: 46907859607
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download all eleven complete retained native partitions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-shard-5171da56e656575880b914be2e50e2716ffd6111-46907859607-1-*
+          path: ${{ runner.temp }}/retained-native-inputs/shards/
+          merge-multiple: false
+          repository: TrillionniumFoundation/hepta-runtime
+          run-id: 46907859607
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bind the complete original inputs without granting qualification
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os
+          root = Path(os.environ['RUNNER_TEMP']) / 'retained-native-inputs'
+          expected = '66426804d8c51e32f005116281b81c4a5f08bc952956cc9e425d13f85a896add'
+          assert sha256((root / 'build/native-build.json').read_bytes()).hexdigest() == expected
+          groups = {'batch_planning', 'batch_effects', 'text', 'shell', 'view_components',
+                    'view', 'json', 'execution', 'config', 'system', 'storage'}
+          folders = list((root / 'shards').iterdir())
+          assert len(folders) == 11
+          actual = set()
+          for folder in folders:
+              row = json.loads((folder / 'shard.json').read_bytes())['binding']
+              assert row['invocation'] == '46907859607-1' and row['prepared_sha256'] == expected
+              assert row['group'] not in actual
+              actual.add(row['group'])
+          assert actual == groups
+          print(json.dumps({'original_run_id': 46907859607, 'native_partitions': 11,
+                            'all_downloaded_artifacts_retained': True,
+                            'measurement_only': True, 'qualification_granted': False}))
+          PY
+
+      - name: Execute the original complete owned archive within 120 seconds
+        id: archive
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$GITHUB_WORKSPACE/runtime" \
+            --source "$RUNNER_TEMP/retained-native-inputs" \
+            --output "$RUNNER_TEMP/retained-native-archive"
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import json, os
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'retained-native-archive/manifest.json').read_bytes())
+          assert report['status'] == 'COMPLETE' and report['archive']['complete']
+          row = report['archive']
+          result = {'measurement_only': True, 'qualification_granted': False,
+                    'all_downloaded_artifacts_retained': True,
+                    'archive_duration_seconds': row['duration_seconds'],
+                    'shared_archive_deadline_seconds': row['shared_creation_and_readback_deadline_seconds'],
+                    'archive': row['archive'], 'complete_member_readback': row['member_readback']}
+          print('HIA_NATIVE_ARCHIVE_MEASUREMENT ' + json.dumps(result, sort_keys=True))
+          PY
+
+      - name: Retain the complete original-byte archive and timing evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-native-archive-measurement
+          path: ${{ runner.temp }}/retained-native-archive/
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14

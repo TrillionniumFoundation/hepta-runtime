@@ -1,0 +1,80 @@
+{
+  "schema": "hepta.runtime.durable-archive-watched-binding-mechanical-projection.v1",
+  "original_path": "scripts/durable_audit_archive_binding_engine.S",
+  "original_sha256": "a6ab99c334bbcf0a98828119998828fc70d9bf2a329507547b0ee1c6ab008f64",
+  "global_rename": [
+    "durable_audit_archive_binding_",
+    "durable_audit_archive_watched_binding_"
+  ],
+  "patches": [
+    {
+      "original": ".equ MAGIC, 0x3130474241415248",
+      "current": ".equ MAGIC, 0x3230474241415248"
+    },
+    {
+      "original": ".equ TABLE_MAGIC, 0x3130544241415248",
+      "current": ".equ TABLE_MAGIC, 0x3230544241415248"
+    },
+    {
+      "original": ".equ C_REGISTRY, 48",
+      "current": ".equ C_REGISTRY, 48\n.equ C_COUNTER, 56\n.equ C_FLAT_WATCH, 64"
+    },
+    {
+      "original": "/* create(verified 384-byte retained table)",
+      "current": "/* create(verified 512-byte retained table)"
+    },
+    {
+      "original": " cmp qword ptr [r13+8],384",
+      "current": " cmp qword ptr [r13+8],512"
+    },
+    {
+      "original": " cmp qword ptr [r13+16],1",
+      "current": " cmp qword ptr [r13+16],2"
+    },
+    {
+      "original": " cmp ecx,112\n jb .Lcreate_entries\n mov rax,[r13+112]\n or rax,[r13+120]\n jnz .Linvalid\n mov rax,0x3130544f41415248",
+      "current": " cmp ecx,128\n jb .Lcreate_entries\n mov rax,0x3230544f41415248"
+    },
+    {
+      "original": " cmp qword ptr [r13+136],256",
+      "current": " cmp qword ptr [r13+136],384"
+    },
+    {
+      "original": " cmp qword ptr [r13+144],1",
+      "current": " cmp qword ptr [r13+144],2"
+    },
+    {
+      "original": " cmp qword ptr [r13+152],0\n jne .Linvalid\n xor edi,edi",
+      "current": " cmp qword ptr [r13+152],0\n jne .Linvalid\n mov ecx,160\n.Lcreate_owner_entries:\n cmp qword ptr [r13+rcx],0\n je .Linvalid\n add ecx,8\n cmp ecx,384\n jb .Lcreate_owner_entries\n mov rax,0x31544d5741415248\n cmp [r13+384],rax\n jne .Linvalid\n cmp qword ptr [r13+392],96\n jne .Linvalid\n cmp qword ptr [r13+400],1\n jne .Linvalid\n mov rax,[r13+408]\n or rax,[r13+464]\n or rax,[r13+472]\n or rax,[r13+480]\n or rax,[r13+496]\n or rax,[r13+504]\n jnz .Linvalid\n mov ecx,416\n.Lcreate_watch_entries:\n cmp qword ptr [r13+rcx],0\n je .Linvalid\n add ecx,8\n cmp ecx,464\n jb .Lcreate_watch_entries\n cmp qword ptr [r13+488],0\n je .Linvalid\n xor edi,edi"
+    },
+    {
+      "original": " mov ecx,384\n cld\n rep movsb",
+      "current": " mov ecx,512\n cld\n rep movsb"
+    },
+    {
+      "original": " mov [r12+C_REGISTRY],rax\n mov rax,r12\n jmp .Lreturn",
+      "current": " mov [r12+C_REGISTRY],rax\n /* One real serial allocator and one lazy flat watcher belong to this\n  * process-wide binding, not to a session, ticket or physical archive.\n  */\n mov rdi,[r12+C_TABLE+424]\n call [r12+C_TABLE+112]\n test rax,rax\n jle .Lcreate_error\n mov [r12+C_COUNTER],rax\n mov [r12+C_TABLE+464],rax\n lea rdi,[r12+C_TABLE+384]\n xor esi,esi\n xor edx,edx\n xor ecx,ecx\n call [r12+C_TABLE+360]\n test rax,rax\n jle .Lcreate_error\n mov [r12+C_FLAT_WATCH],rax\n mov [r12+C_TABLE+480],rax\n mov rax,r12\n jmp .Lreturn"
+    },
+    {
+      "original": " cmp r14,5\n ja .Lframe_invalid",
+      "current": " cmp r14,6\n ja .Lframe_invalid"
+    },
+    {
+      "original": " test rdi,rdi\n jz .Ldestroy_map\n call [r12+C_TABLE+80]",
+      "current": " test rdi,rdi\n jz .Ldestroy_flat\n call [r12+C_TABLE+80]"
+    },
+    {
+      "original": " mov qword ptr [r12+C_REGISTRY],0\n.Ldestroy_map:",
+      "current": " mov qword ptr [r12+C_REGISTRY],0\n.Ldestroy_flat:\n mov rdi,[r12+C_FLAT_WATCH]\n test rdi,rdi\n jz .Ldestroy_counter\n call [r12+C_TABLE+376]\n test rax,rax\n jnz .Ldestroy_release\n mov qword ptr [r12+C_FLAT_WATCH],0\n mov qword ptr [r12+C_TABLE+480],0\n.Ldestroy_counter:\n mov rdi,[r12+C_COUNTER]\n test rdi,rdi\n jz .Ldestroy_map\n call [r12+C_TABLE+120]\n test rax,rax\n jnz .Ldestroy_release\n mov qword ptr [r12+C_COUNTER],0\n mov qword ptr [r12+C_TABLE+464],0\n.Ldestroy_map:"
+    },
+    {
+      "original": ".global durable_audit_archive_watched_binding_destroy",
+      "current": ".global durable_audit_archive_watched_binding_destroy\n.global durable_audit_archive_watched_binding_content_version"
+    },
+    {
+      "original": "/* destroy(ctx): outside unique ownership and joined calls are mandatory.",
+      "current": "/* content_version(ctx, held_directory_fd, output, >=64).\n * Private sibling owners (including the Job registry) reuse this same real\n * process-wide CONTENT watcher. The FD is a retained capability, never JSON.\n * Every caller keeps the binding and descriptor alive until the call returns.\n */\ndurable_audit_archive_watched_binding_content_version:\n SAVE\n mov r12,rdi\n mov r13,rsi\n mov r14,rdx\n mov r15,rcx\n test r13,r13\n js .Linvalid\n cmp r13,2147483647\n ja .Linvalid\n test r14,r14\n jz .Linvalid\n cmp r15,64\n jb .Linvalid\n call .Lidentity\n test rax,rax\n jnz .Lreturn\n mov rdi,r14\n mov rsi,r15\n call .Lexternal\n test eax,eax\n jnz .Linvalid\n mov rax,[r12+C_ERROR]\n test rax,rax\n jnz .Lreturn\n mov rdi,[r12+C_FLAT_WATCH]\n test rdi,rdi\n jz .Linvalid\n mov esi,2\n mov rdx,r13\n mov rcx,r14\n mov r8d,64\n call [r12+C_TABLE+368]\n jmp .Lreturn\n\n/* destroy(ctx): outside unique ownership and joined calls are mandatory."
+    }
+  ],
+  "domain": "Same global Archive registry/owners with one actual content-scope serial allocator and lazy flat watcher across all tickets and sessions"
+}

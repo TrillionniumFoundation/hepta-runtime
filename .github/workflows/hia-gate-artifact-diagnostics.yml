@@ -1,0 +1,120 @@
+name: Read frozen physical control progress
+on:
+  push:
+    branches: [hia-runtime-gate-artifact-diagnostics-20261201]
+    paths: ['.github/workflows/hia-gate-artifact-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: failed34
+            artifact: 15493036223
+            bytes: 1483022287
+            digest: f548fd009fee3f4a295b68e18309da02d8c8599a837a78810ffb9f40cb3f1a7b
+            run: 46647155689
+            head: 34f8cce5a82147b6eb8ae8c8d50c4d01873c59a9
+    steps:
+      - name: Download the exact retained original artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ matrix.artifact }}
+        run: |
+          gh api "repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/original-artifact.json"
+          gh api "repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/original-artifact.zip"
+      - name: Verify complete ZIP and export exact original reports
+        env:
+          ARTIFACT_ID: ${{ matrix.artifact }}
+          ZIP_BYTES: ${{ matrix.bytes }}
+          ZIP_SHA256: ${{ matrix.digest }}
+          ORIGINAL_RUN: ${{ matrix.run }}
+          ORIGINAL_HEAD: ${{ matrix.head }}
+          ROLE: ${{ matrix.role }}
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil, zipfile, tarfile
+          from pathlib import PurePosixPath
+          root=Path(os.environ['RUNNER_TEMP']);archive=root/'original-artifact.zip'
+          metadata=json.loads((root/'original-artifact.json').read_bytes());digest=os.environ['ZIP_SHA256']
+          assert metadata['id']==int(os.environ['ARTIFACT_ID'])
+          assert metadata['workflow_run']['id']==int(os.environ['ORIGINAL_RUN'])
+          assert metadata['workflow_run']['head_sha']==os.environ['ORIGINAL_HEAD']
+          assert metadata['size_in_bytes']==archive.stat().st_size==int(os.environ['ZIP_BYTES'])
+          assert metadata['digest']=='sha256:'+digest and metadata['expired'] is False
+          with archive.open('rb') as stream: assert hashlib.file_digest(stream,'sha256').hexdigest()==digest
+          out=root/'control-reports';out.mkdir()
+          wanted={'result.json','diagnostics/result.json','original-shard-report.json',
+                  'original-shard.json','manifest.json','tar.process.json','tar.stderr'}
+          selected={};files={}
+          with zipfile.ZipFile(archive) as zipped:
+              for item in zipped.infolist():
+                  assert item.filename not in files
+                  files[item.filename]={'bytes':item.file_size,'compressed_bytes':item.compress_size,
+                                        'crc32':item.CRC,'compression':item.compress_type}
+                  if item.filename in wanted:
+                      assert item.file_size<=128<<20 and not item.is_dir()
+                      raw=zipped.read(item);assert len(raw)==item.file_size
+                      name=item.filename.replace('/','--')
+                      (out/name).write_bytes(raw)
+                      selected[item.filename]={'retained':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          assert ('diagnostics/result.json' in selected if os.environ['ROLE']=='failed34' else 'original-shard-report.json' in selected)
+          class Hashed:
+              def __init__(self, source): self.source=source;self.digest=hashlib.sha256();self.size=0
+              def read(self, size=-1):
+                  raw=self.source.read(size);self.size+=len(raw);self.digest.update(raw);return raw
+          progress={};retained={};base=out/'physical-controls';base.mkdir()
+          prefix='filesystem-public/original-controls/'
+          with zipfile.ZipFile(archive) as zipped, zipped.open('failure-evidence.tar') as packed:
+              stream=Hashed(packed)
+              with tarfile.open(fileobj=stream,mode='r|') as tar:
+                  for member in tar:
+                      name=PurePosixPath(member.name).as_posix()
+                      if not name.startswith(prefix): continue
+                      assert '..' not in PurePosixPath(name).parts and not PurePosixPath(name).is_absolute()
+                      assert name not in progress
+                      progress[name]={'bytes':member.size,'mode':member.mode,'type':member.type.decode('ascii'),
+                                      'linkname':member.linkname,'mtime':member.mtime}
+                      relative=name[len(prefix):]
+                      selected_name=(relative in ('remote-process.json','SOURCE.json','REFUSALS.json','RESULT.json')
+                          or relative.endswith('/mapping.json') or relative.endswith('/REFUSAL.json')
+                          or (relative.startswith('relocation-') and relative.endswith('/PROCESS.json')))
+                      if selected_name:
+                          assert member.isfile() and member.size<=8<<20
+                          raw=tar.extractfile(member).read();assert len(raw)==member.size
+                          path=base/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
+                          retained[name]={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+              while stream.read(1<<20): pass
+              assert stream.size==10877736960 and stream.digest.hexdigest()=='dd2f0e2ea094ca0de0819e7d4bd10ba9a9bfd221a4a3183bbb2f77a21415202a'
+          (out/'PHYSICAL_CONTROL_MEMBERS.json').write_text(json.dumps(progress,sort_keys=True,indent=2)+'\n')
+          (out/'PHYSICAL_CONTROL_EXPORT.json').write_text(json.dumps({
+              'complete_original_tar':{'bytes':stream.size,'sha256':stream.digest.hexdigest()},
+              'selected_original_files':retained,'original_mutated_copy_unmodified':True,
+              'original_failure_reclassified_as_pass':False},sort_keys=True,indent=2)+'\n')
+          shutil.copyfile(root/'original-artifact.json',out/'original-artifact.json')
+          (out/'ZIP_MEMBERS.json').write_text(json.dumps(files,sort_keys=True,indent=2)+'\n')
+          receipt={'schema':'hepta.runtime.frozen-control-report-export.v1','status':'EXACT_ORIGINAL_REPORTS_EXPORTED',
+              'original_artifact':metadata['id'],'original_run':metadata['workflow_run']['id'],
+              'original_head':metadata['workflow_run']['head_sha'],
+              'complete_zip':{'bytes':archive.stat().st_size,'sha256':digest},'selected':selected,'members':len(files),
+              'native_executions':0,'rust_executions':0,'original_source_or_evidence_modified':False,
+              'original_failure_reclassified_as_pass':False}
+          (out/'REPORT_EXPORT.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(receipt,sort_keys=True))
+          PY
+      - name: Retain exact complete reports and original member metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frozen-34-physical-control-progress
+          path: ${{ runner.temp }}/control-reports/
+          compression-level: 1
+          retention-days: 14
+          if-no-files-found: error

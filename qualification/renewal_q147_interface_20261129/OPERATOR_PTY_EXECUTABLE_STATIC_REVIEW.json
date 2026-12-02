@@ -1,0 +1,44 @@
+{
+  "schema": "hepta.operator-pty.executable-path-static-review.v1",
+  "source_commit": "d3d75c30719db966b004756f610007a7c723729e",
+  "reviewer": "runtime_wsp",
+  "compared_paths": [
+    "/usr/bin/python3",
+    "/usr/bin/python3.14"
+  ],
+  "status": "NO_DIFFERENTIAL_OPERATOR_ALLOWLIST_FOUND_IN_PINNED_SOURCE",
+  "installed_binary_authenticated": false,
+  "live_host_requests": 0,
+  "launch_attempts": 0,
+  "source_files": [
+    {
+      "path": "src/mcp/runtime/pty.rs",
+      "sha256": "84d2e20fcf6ff4e47eedd0fc5a2497d505ffadce36a42a5a79fe9fa15bcf4e33"
+    },
+    {
+      "path": "src/mcp/runtime/terminal.rs",
+      "sha256": "0568b96df8b161d14fd2234627247ef76c483505152653f60aefde86637a6ce4"
+    },
+    {
+      "path": "src/mcp/runtime/config.rs",
+      "sha256": "75a95e0376eb2ebf92f4dbbc0f8d93cbe4aa53ae35c78aa144589d226bf9c7c6"
+    },
+    {
+      "path": "src/mcp/runtime/terminal_host.py",
+      "sha256": "efd2222278a9ceb237f1ad733b182f9eeee2f4b83a281b0b396504275275e939"
+    },
+    {
+      "path": "src/mcp/runtime/ssh.rs",
+      "sha256": "6031e44f85a3709ac368ffc4d954ae533d75d93509efb313b096fbbc121633a3"
+    }
+  ],
+  "findings": [
+    "pty::start_pty invokes check_execution/check_environment before entering terminal::start.",
+    "Config validation for Operator hosts rejects nonempty command/path sandbox policy fields, including denied_executables and allowed_dangerous_executables. Both compared strings satisfy the common absolute-path/no-parent-traversal validation.",
+    "terminal::start stores the requested executable string unchanged. Same-key request equality includes that exact string; changing it is a different request and is not an approved reconciliation.",
+    "The terminal RPC bootstrap uses run_python_json with fixed interpreter string python3, independent of the requested terminal executable.",
+    "terminal_host daemon calls os.execvpe(request.executable, [request.executable, *args], env). An OS exec exception is written to the child stderr and exits 127; actual existence/permissions/dependencies remain runtime facts.",
+    "Public source does not provide evidence that the observed launch UNKNOWN was caused by the difference between these executable strings. Installed source/config and the exact failure stage remain unknown."
+  ],
+  "no_authorization_change": "This read-only comparison authorizes no request, key, payload, route, interpreter, policy, process or retry change."
+}

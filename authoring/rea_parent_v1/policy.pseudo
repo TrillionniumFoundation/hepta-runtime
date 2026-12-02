@@ -1,0 +1,252 @@
+def entry(s: readbuf, o: mutbuf, w: mutbuf) -> u32:
+    if length(s) != 256:
+        return INVALID
+    if length(o) < 96 or length(w) < 1024:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 16) != 1:
+        return INVALID
+    if valid_facts(s) == False:
+        return INVALID
+    op = load(s, 8)
+    if op == 1:
+        if load(w, 0) != 0:
+            return INVALID
+        if load(s, 152) != 0 or load(s, 160) != 0 or load(s, 168) != 0 or load(s, 176) != 0 or load(s, 184) != 0:
+            return INVALID
+        clear(w, 0, 1024)
+        copy_range(w, s, 256, 0, 256)
+        copy_range(w, s, 512, 0, 256)
+        put(w, 0, STATE)
+        put(w, 8, 1)
+        put(w, 80, load(s, 64))
+        if load(s, 192) != 0:
+            put(w, 16, 9)
+            put(w, 24, load(s, 192))
+            put(w, 8, 2)
+    elif op == 2:
+        if load(w, 0) != STATE:
+            return INVALID
+        if same_identity(s, w) == False:
+            return INVALID
+        if monotone(s, w) == False:
+            return INVALID
+        copy_range(w, s, 512, 0, 256)
+        put(w, 80, load(s, 64))
+    else:
+        return INVALID
+    action = decide(s, w)
+    if action != load(w, 48):
+        put(w, 40, load(w, 40) + 1)
+        put(w, 48, action)
+    return result(s, o, w, action)
+
+def valid_facts(s: readbuf) -> bool:
+    if load(s, 24) == 0 or load(s, 32) == 0:
+        return False
+    pid = load(s, 40)
+    if pid == 0 or pid > 2147483647:
+        return False
+    if load(s, 48) == 0 or load(s, 48) > MAX_REPLY:
+        return False
+    if load(s, 72) > 1 or load(s, 168) > 1 or load(s, 176) > 1 or load(s, 184) > 1:
+        return False
+    if load(s, 136) > 1 or load(s, 144) > 1:
+        return False
+    if load(s, 232) != 0 or load(s, 240) != 0 or load(s, 248) != 0:
+        return False
+    at = 80
+    while at <= 104:
+        if load(s, at) > 2:
+            return False
+        at = at + 8
+    if load(s, 152) > 2 or load(s, 160) > 2:
+        return False
+    if load(s, 112) > 4294967295:
+        return False
+    if load(s, 104) != 1 and load(s, 112) != 0:
+        return False
+    if load(s, 104) != 2 and load(s, 224) != 0:
+        return False
+    if load(s, 136) == 0:
+        if load(s, 88) != 0 or load(s, 120) != 0 or load(s, 152) != 0:
+            return False
+    if load(s, 144) == 0:
+        if load(s, 96) != 0 or load(s, 128) != 0 or load(s, 160) != 0:
+            return False
+    if load(s, 152) == 1:
+        if load(s, 120) != 0 or load(s, 88) == 0:
+            return False
+    if load(s, 160) == 1:
+        if load(s, 128) != 0 or load(s, 96) == 0:
+            return False
+    return True
+
+def same_identity(s: readbuf, w: mutbuf) -> bool:
+    at = 16
+    while at <= 56:
+        if load(s, at) != load(w, 256 + at):
+            return False
+        at = at + 8
+    if load(s, 136) != load(w, 392) or load(s, 144) != load(w, 400):
+        return False
+    if load(s, 192) != load(w, 448):
+        return False
+    return True
+
+def monotone(s: readbuf, w: mutbuf) -> bool:
+    if load(s, 64) < load(w, 80):
+        return False
+    at = 72
+    while at <= 104:
+        old = load(w, 512 + at)
+        if old != 0 and load(s, at) != old:
+            return False
+        at = at + 8
+    if load(w, 616) == 1 and load(s, 112) != load(w, 624):
+        return False
+    at = 120
+    while at <= 128:
+        old = load(w, 512 + at)
+        value = load(s, at)
+        if value != old and value != 0:
+            return False
+        at = at + 8
+    at = 152
+    while at <= 184:
+        old = load(w, 512 + at)
+        if old != 0 and load(s, at) != old:
+            return False
+        at = at + 8
+    if load(s, 184) != 0 and load(w, 8) != 7 and load(w, 8) != 8:
+        return False
+    at = 80
+    while at <= 104:
+        if load(w, 512 + at) == 2:
+            if load(s, 120 + at) != load(w, 632 + at):
+                return False
+        at = at + 8
+    return True
+
+def fail(w: mutbuf, kind: u64, detail: u64) -> u64:
+    put(w, 16, kind)
+    put(w, 24, detail)
+    put(w, 8, 2)
+    return 0
+
+def active(s: readbuf, w: mutbuf) -> u64:
+    if load(s, 72) != 0:
+        fail(w, 1, 0)
+        return 0
+    first = load(w, 88)
+    put(w, 88, (first + 1) % 4)
+    count = 0
+    while count < 4:
+        branch = (first + count) % 4
+        slot = 80
+        kind = 3
+        detail = 200
+        if branch == 1:
+            slot = 88
+            kind = 4
+            detail = 208
+        elif branch == 2:
+            slot = 104
+            kind = 6
+            detail = 224
+        elif branch == 3:
+            slot = 96
+            kind = 5
+            detail = 216
+        if load(s, slot) == 2:
+            fail(w, kind, load(s, detail))
+            return 0
+        count = count + 1
+    if load(s, 80) == 1 and load(s, 88) == 1 and load(s, 96) == 1 and load(s, 104) == 1:
+        put(w, 8, 5)
+    elif load(s, 64) >= load(s, 56):
+        fail(w, 2, 0)
+    return 0
+
+def decide(s: readbuf, w: mutbuf) -> u64:
+    phase = load(w, 8)
+    if phase == 1:
+        active(s, w)
+    phase = load(w, 8)
+    if phase == 2:
+        if load(s, 168) == 0:
+            return 1
+        put(w, 8, 3)
+    phase = load(w, 8)
+    if phase == 3:
+        if load(s, 104) == 0:
+            return 2
+        if load(s, 104) == 2:
+            put(w, 32, 1)
+        put(w, 8, 4)
+    phase = load(w, 8)
+    if phase == 4:
+        if load(s, 176) == 0:
+            return 3
+        put(w, 8, 5)
+    phase = load(w, 8)
+    if phase == 5:
+        if load(s, 136) != 0:
+            if load(s, 152) == 0:
+                return 4
+            if load(s, 152) == 2:
+                put(w, 32, 1)
+        put(w, 8, 6)
+    phase = load(w, 8)
+    if phase == 6:
+        if load(s, 144) != 0:
+            if load(s, 160) == 0:
+                return 5
+            if load(s, 160) == 2:
+                put(w, 32, 1)
+        if load(w, 32) != 0:
+            put(w, 8, 9)
+            return 0
+        if load(s, 104) != 1:
+            put(w, 32, 1)
+            put(w, 8, 9)
+            return 0
+        if load(w, 16) == 0 and load(s, 112) != 0:
+            put(w, 16, 8)
+            put(w, 24, load(s, 112))
+        put(w, 8, 7)
+    phase = load(w, 8)
+    if phase == 7:
+        if load(s, 184) == 0:
+            return 6
+        put(w, 8, 8)
+    return 0
+
+def result(s: readbuf, o: mutbuf, w: mutbuf, action: u64) -> u32:
+    status = 0
+    phase = load(w, 8)
+    if phase == 8:
+        status = 1
+        if load(w, 16) != 0:
+            status = 2
+    elif phase == 9:
+        status = 3
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, action)
+    put(o, 24, phase)
+    put(o, 32, load(w, 16))
+    put(o, 40, load(w, 24))
+    put(o, 48, load(w, 40))
+    put(o, 56, load(s, 112))
+    put(o, 64, load(s, 56))
+    put(o, 72, load(s, 48))
+    put(o, 80, 50)
+    put(o, 88, 65536)
+    return 96
+
+def clear(w: mutbuf, at: u64, size: u64) -> u64:
+    end = at + size
+    while at < end:
+        store(w, at, 0)
+        at = at + 1
+    return 0

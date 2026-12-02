@@ -1,0 +1,9 @@
+# Common-alpha rival feasibility qualification
+
+Code commit `b297d67bb4be3363fd6afc9f128eccb8883dbb66` passed official Rust 1.95 formatting, locked release build, Clippy with warnings denied, and all four new controls in run 46517086433 / job 142195492313. The seven earlier scalar controls were filtered out and were not rerun. The initial 9bf9a8f format-only failure is retained separately; it executed no native controls.
+
+The complete original success log is 40,791 bytes, SHA256 `9d5930a8460c4e18915290a87a85ce161f3c09a653dca2cffaa3cddebb2c9fc2`. SOURCE and RESULT JSON are parsed from that log and explicitly named log-derived. Artifact ZIP size/digest are API metadata only; no complete ZIP byte readback is claimed. The test executable SHA was measured by the source-bound runner, not independently downloaded.
+
+The four controls cover independent Python references derived from five full public H49/three-row endpoint fixtures (15 envelopes, 46 candidate queries), 264 adversarial manufactured score/error choices, strict ties/adjacent words/subnormal empty domains, and typed/identity/budget refusal boundaries. The actual test child used 0.036726999999999996 CPU seconds and 0.07249335500000598 wall seconds. Build, lint, driver, and the one public reference generation are separate costs; the latter used 0.026614165000000002 CPU seconds. No original checkpoint, hidden cache, neural forward, policy DP, new model candidate, or production route was executed.
+
+The independent peer receipt covers the same final source, exact dyadic comparisons, word-search boundaries, conditional identity and failure semantics. It ran no additional controls or model work. This is a pure numerical component: terminal/source/mask/numerical premises remain unauthenticated, nonempty windows are only necessary, and no common alpha is enforced across different states. It does not register a new MCP route or change the qualified PR251 scientific identity.

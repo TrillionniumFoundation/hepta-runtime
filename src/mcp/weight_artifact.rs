@@ -19,11 +19,43 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_neutral.rs"]
+pub(super) mod neutral;
+
+#[path = "weight_artifact_program.rs"]
+pub(super) mod program;
+
+#[path = "weight_artifact_session.rs"]
+pub(super) mod session;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
 const MAX_ARTIFACTS: usize = 128;
 static STAGE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone, Copy)]
+enum PatchScope {
+	Standard,
+	FixedNetwork4324,
+}
+
+impl PatchScope {
+	fn element_limit(self) -> usize {
+		match self {
+			Self::Standard => 1024,
+			Self::FixedNetwork4324 => weight_tensor::FIXED_NETWORK_ELEMENTS,
+		}
+	}
+	fn kind(self, restoring: bool) -> &'static str {
+		match (self, restoring) {
+			(Self::Standard, false) => "patch",
+			(Self::Standard, true) => "restore",
+			(Self::FixedNetwork4324, false) => "fixed_network_patch",
+			(Self::FixedNetwork4324, true) => "fixed_network_restore",
+		}
+	}
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -302,13 +334,25 @@ async fn read_manifest_metadata(root: &Path, id: &str) -> Result<Manifest> {
 	let manifest: Manifest = serde_json::from_value(value)?;
 	if manifest.schema != "hepta.weight.native-artifact.v1"
 		|| manifest.artifact_id != id
-		|| !matches!(manifest.kind.as_str(), "patch" | "restore")
-		|| !super::weight_config::valid_sha256(&manifest.source_sha256)
+		|| !matches!(
+			manifest.kind.as_str(),
+			"patch" | "restore" | "fixed_network_patch" | "fixed_network_restore"
+		) || !super::weight_config::valid_sha256(&manifest.source_sha256)
 		|| !super::weight_config::valid_sha256(&manifest.target_sha256)
 		|| manifest.no_op != (manifest.source_sha256 == manifest.target_sha256)
 		|| id_for(&manifest)? != id
 	{
 		bail!("native weight manifest identity is inconsistent");
+	}
+	if matches!(
+		manifest.kind.as_str(),
+		"fixed_network_patch" | "fixed_network_restore"
+	) && (manifest.patch.tensor_name != "network.f64"
+		|| manifest.patch.dtype != "F64"
+		|| manifest.patch.tensor_byte_length != weight_tensor::FIXED_NETWORK_ELEMENTS as u64 * 8
+		|| !(1..=weight_tensor::FIXED_NETWORK_ELEMENTS).contains(&manifest.patch.changes.len()))
+	{
+		bail!("fixed-network manifest exceeds its authenticated layout or element budget");
 	}
 	Ok(manifest)
 }
@@ -396,6 +440,127 @@ async fn find_reusable(
 	Ok(None)
 }
 
+/// A killed publisher can leave fully fsynced stage files before rename. Only
+/// the identical request may reconcile that complete stage while holding the
+/// canonical store lock; partial and unrelated stages remain retained evidence.
+struct PendingRequest<'a> {
+	params: &'a PatchTensorParams,
+	plan: &'a TensorPatch,
+	parent: Option<&'a str>,
+	kind: &'a str,
+	restored_sha: Option<&'a str>,
+}
+
+async fn reconcile_matching_pending(
+	root: &Path,
+	request: PendingRequest<'_>,
+	source: &mut tokio::fs::File,
+	before: &std::fs::Metadata,
+) -> Result<()> {
+	let PendingRequest {
+		params,
+		plan,
+		parent,
+		kind,
+		restored_sha,
+	} = request;
+	let mut entries = tokio::fs::read_dir(root).await?;
+	let mut count = 0usize;
+	while let Some(entry) = entries.next_entry().await? {
+		count += 1;
+		if count > MAX_ARTIFACTS {
+			bail!("pending reconciliation exceeds store entry budget");
+		}
+		let name = entry
+			.file_name()
+			.into_string()
+			.map_err(|_| anyhow!("invalid stage name"))?;
+		if !name.starts_with(".pending-") || name.starts_with(".pending-cohort-") {
+			continue;
+		}
+		let stage = entry.path();
+		verify_private_directory(&stage).await?;
+		let manifest_path = stage.join("manifest.json");
+		if !tokio::fs::try_exists(&manifest_path).await? {
+			continue;
+		}
+		let bytes = super::rea_files::read_private_bounded(
+			&manifest_path,
+			&[root.to_owned()],
+			MAX_MANIFEST_BYTES,
+		)
+		.await?;
+		let saved: Manifest = match super::rea_evidence::parse_unique_json(&bytes)
+			.and_then(|value| Ok(serde_json::from_value(value)?))
+		{
+			Ok(value) => value,
+			Err(_) => continue,
+		};
+		if saved.source_path != params.path
+			|| saved.source_sha256 != params.expected_sha256
+			|| saved.patch != *plan
+			|| saved.kind != kind
+			|| saved.parent_artifact_id.as_deref() != parent
+		{
+			continue;
+		}
+		if saved.schema != "hepta.weight.native-artifact.v1"
+			|| id_for(&saved)? != saved.artifact_id
+			|| saved.no_op != (saved.source_sha256 == saved.target_sha256)
+		{
+			bail!("matching pending artifact identity is inconsistent");
+		}
+		let mut members = tokio::fs::read_dir(&stage).await?;
+		let mut names = Vec::new();
+		while let Some(member) = members.next_entry().await? {
+			let metadata = tokio::fs::symlink_metadata(member.path()).await?;
+			if !metadata.is_file() || metadata.file_type().is_symlink() {
+				bail!("unexpected pending member");
+			}
+			names.push(member.file_name());
+			if names.len() > 2 {
+				bail!("pending artifact has extra members");
+			}
+		}
+		names.sort();
+		if names
+			!= [
+				std::ffi::OsString::from("manifest.json"),
+				std::ffi::OsString::from("model.safetensors"),
+			] {
+			bail!("pending artifact is incomplete");
+		}
+		let (mut staged, staged_before) = open_manifest_model(root, &name, &saved).await?;
+		if file_hash(&mut staged, staged_before.len()).await? != saved.target_sha256 {
+			bail!("matching pending content differs from its manifest");
+		}
+		unchanged(&staged_before, &staged.metadata().await?)?;
+		let (source_hash, target_hash, changed) = transform(source, None, plan).await?;
+		unchanged(before, &source.metadata().await?)?;
+		if source_hash != params.expected_sha256
+			|| target_hash != saved.target_sha256
+			|| changed != saved.changed_bytes
+			|| restored_sha.is_some_and(|sha| sha != target_hash)
+		{
+			bail!("pending artifact does not reproduce the current exact request");
+		}
+		let destination = root.join(&saved.artifact_id);
+		if tokio::fs::try_exists(&destination).await? {
+			let published = read_manifest(root, &saved.artifact_id).await?;
+			if serde_json::to_value(&published)? != serde_json::to_value(&saved)? {
+				bail!("pending artifact conflicts with published identity");
+			}
+			drop(staged);
+			tokio::fs::remove_dir_all(&stage).await?;
+		} else {
+			drop(staged);
+			rename_exclusive(&stage, &destination).await?;
+		}
+		tokio::fs::File::open(root).await?.sync_all().await?;
+	}
+	Ok(())
+}
+
 async fn rename_exclusive(from: &Path, to: &Path) -> Result<()> {
 	#[cfg(target_os = "linux")]
 	{
@@ -407,6 +572,9 @@ async fn rename_exclusive(from: &Path, to: &Path) -> Result<()> {
 		tokio::task::spawn_blocking(move || {
 			#[cfg(test)]
 			cohort::before_rename_test_hook(&test_paths.0, &test_paths.1)
+				.map_err(std::io::Error::other)?;
+			#[cfg(test)]
+			recovery_tests::before_rename(&test_paths.0, &test_paths.1)
 				.map_err(std::io::Error::other)?;
 			let result = unsafe {
 				libc::renameat2(
@@ -443,18 +611,56 @@ pub(super) async fn apply_with_roots(
 	parent: Option<String>,
 	restored_sha: Option<String>,
 ) -> Result<Value> {
+	apply_with_scope(
+		params,
+		roots,
+		state,
+		parent,
+		restored_sha,
+		PatchScope::Standard,
+	)
+	.await
+}
+
+/// Only the semantic guard can mint this opaque token, after authenticating
+/// the full checkpoint, exact radius and fixed F64 overlay. No tool parameter
+/// selects the larger budget; the retained inverse carries it by artifact kind.
+pub(super) async fn apply_policy_network_with_roots(
+	admitted: super::weight_policy::AdmittedNetworkPatch,
+	roots: &[PathBuf],
+	state: &Path,
+) -> Result<Value> {
+	apply_with_scope(
+		admitted.into_params(),
+		roots,
+		state,
+		None,
+		None,
+		PatchScope::FixedNetwork4324,
+	)
+	.await
+}
+
+async fn apply_with_scope(
+	params: PatchTensorParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	scope: PatchScope,
+) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native weight artifact publication is qualified only on Linux");
 	}
 	if !super::weight_config::valid_sha256(&params.expected_sha256)
 		|| params.edits.is_empty()
-		|| params.edits.len() > 1024
+		|| params.edits.len() > scope.element_limit()
 		|| params.tensor_name.is_empty()
 		|| params.tensor_name.len() > 4096
 		|| params
 			.edits
 			.iter()
-			.any(|edit| edit.expected_hex.len() > 8 || edit.replacement_hex.len() > 8)
+			.any(|edit| edit.expected_hex.len() > 16 || edit.replacement_hex.len() > 16)
 	{
 		bail!("invalid source digest or bounded edit count");
 	}
@@ -465,10 +671,26 @@ pub(super) async fn apply_with_roots(
 	}
 	let report =
 		super::rea_model::inspect_tensor_descriptor(&mut source, &params.tensor_name).await?;
-	let plan = weight_tensor::prepare(&params, &report)?;
-	let kind = if parent.is_some() { "restore" } else { "patch" };
+	let plan = match scope {
+		PatchScope::Standard => weight_tensor::prepare(&params, &report)?,
+		PatchScope::FixedNetwork4324 => weight_tensor::prepare_fixed_network(&params, &report)?,
+	};
+	let kind = scope.kind(parent.is_some());
 	let root = store_root(state).await?;
 	let _lock = lock_store(&root).await?;
+	reconcile_matching_pending(
+		&root,
+		PendingRequest {
+			params: &params,
+			plan: &plan,
+			parent: parent.as_deref(),
+			kind,
+			restored_sha: restored_sha.as_deref(),
+		},
+		&mut source,
+		&before,
+	)
+	.await?;
 	if let Some(saved) = find_reusable(&root, &params, &plan, parent.as_deref(), kind).await? {
 		let (source_hash, target_hash, changed) = transform(&mut source, None, &plan).await?;
 		unchanged(&before, &source.metadata().await?)?;
@@ -577,9 +799,11 @@ pub async fn patch(params: PatchTensorParams) -> Result<String> {
 pub(super) async fn restore_with_state(id: &str, state: &Path) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_manifest(&root, id).await?;
-	if saved.kind != "patch" {
-		bail!("restore expects an original native patch artifact");
-	}
+	let scope = match saved.kind.as_str() {
+		"patch" => PatchScope::Standard,
+		"fixed_network_patch" => PatchScope::FixedNetwork4324,
+		_ => bail!("restore expects an original native patch artifact"),
+	};
 	let params = PatchTensorParams {
 		path: root
 			.join(id)
@@ -599,12 +823,13 @@ pub(super) async fn restore_with_state(id: &str, state: &Path) -> Result<Value> 
 			})
 			.collect(),
 	};
-	apply_with_roots(
+	apply_with_scope(
 		params,
 		&[root],
 		state,
 		Some(id.into()),
 		Some(saved.source_sha256),
+		scope,
 	)
 	.await
 }
@@ -623,3 +848,11 @@ pub async fn restore(params: RestoreParams) -> Result<String> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "weight_artifact_private_tests.rs"]
+mod private_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_artifact_recovery_tests.rs"]
+mod recovery_tests;

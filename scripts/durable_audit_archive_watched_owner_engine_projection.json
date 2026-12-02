@@ -1,0 +1,64 @@
+{
+  "schema": "hepta.runtime.durable-archive-watched-owner-mechanical-projection.v1",
+  "original_path": "scripts/durable_audit_archive_owner_engine.S",
+  "original_sha256": "309a5f55728d1ff8cebecd30f025a66f0ef9df20a2dfa5d5ed7df556f1af19f6",
+  "global_rename": [
+    "durable_audit_archive_owner_",
+    "durable_audit_archive_watched_owner_"
+  ],
+  "patches": [
+    {
+      "original": ".equ MAGIC, 0x3130474f41415248",
+      "current": ".equ MAGIC, 0x3230474f41415248"
+    },
+    {
+      "original": ".equ TABLE_MAGIC, 0x3130544f41415248",
+      "current": ".equ TABLE_MAGIC, 0x3230544f41415248"
+    },
+    {
+      "original": ".equ C_INPUT, 512",
+      "current": ".equ C_INPUT, 1024\n.equ C_SCOPE, 96\n.equ W_OUT, 1152\n.equ W_FDS, 1536"
+    },
+    {
+      "original": "/* create(verified_256_byte_table",
+      "current": "/* create(verified_384_byte_table"
+    },
+    {
+      "original": " cmp qword ptr [r13+8],256",
+      "current": " cmp qword ptr [r13+8],384"
+    },
+    {
+      "original": " cmp qword ptr [r13+16],1",
+      "current": " cmp qword ptr [r13+16],2"
+    },
+    {
+      "original": " cmp ecx,232\n jb .Ltable_entries\n mov rax,[r13+232]\n or rax,[r13+240]\n or rax,[r13+248]\n jnz .Linvalid",
+      "current": " cmp ecx,256\n jb .Ltable_entries\n mov rax,0x31544d5741415248\n cmp [r13+256],rax\n jne .Linvalid\n cmp qword ptr [r13+264],96\n jne .Linvalid\n cmp qword ptr [r13+272],1\n jne .Linvalid\n mov rax,[r13+280]\n or rax,[r13+344]\n or rax,[r13+368]\n or rax,[r13+376]\n jnz .Linvalid\n mov ecx,288\n.Ltable_watch_entries:\n cmp qword ptr [r13+rcx],0\n je .Linvalid\n add ecx,8\n cmp ecx,344\n jb .Ltable_watch_entries\n cmp qword ptr [r13+352],0\n je .Linvalid\n cmp qword ptr [r13+360],0\n je .Linvalid"
+    },
+    {
+      "original": " mov ecx,256\n cld\n rep movsb",
+      "current": " mov ecx,384\n cld\n rep movsb"
+    },
+    {
+      "original": " cmp rax,102\n je .Lchild_publication\n jmp .Lchild_bad",
+      "current": " cmp rax,102\n je .Lchild_publication\n cmp rax,103\n je .Lchild_watch_construct\n cmp rax,104\n je .Lchild_watch_drop\n cmp rax,105\n je .Lchild_watch_query\n cmp rax,106\n je .Lchild_watch_flat\n jmp .Lchild_bad"
+    },
+    {
+      "original": ".Lchild_nonlayout:\n",
+      "current": "\n/* The layout's descriptor engine has already admitted and captured this\n * exact watch edge. No borrowed FD originates in a caller request.\n */\n.Lchild_watch_construct:\n cmp qword ptr [r12+C_SCOPE],0\n jne .Lchild_bad\n mov rdi,[r12+32]\n lea rsi,[r12+W_FDS]\n mov edx,2064\n call [r12+C_TABLE+360]\n cmp rax,258\n jne .Lwatch_child_failure\n lea rdi,[r12+C_TABLE+256]\n mov esi,1\n lea rdx,[r12+W_FDS]\n mov ecx,258\n call [r12+C_TABLE+232]\n test rax,rax\n jle .Lwatch_child_failure\n mov [r12+C_SCOPE],rax\n mov rdi,rax\n mov esi,1\n mov rdx,-1\n lea rcx,[r12+W_OUT]\n mov r8d,64\n inc qword ptr [r12+88]\n call [r12+C_TABLE+240]\n cmp rax,64\n jne .Lwatch_child_failure\n mov rdx,0x31524d5741415248\n cmp [r12+W_OUT],rdx\n jne .Lchild_bad\n cmp qword ptr [r12+W_OUT+24],1\n jne .Lchild_bad\n cmp qword ptr [r12+W_OUT+32],1\n jne .Lchild_bad\n cmp qword ptr [r12+W_OUT+56],1\n jne .Lchild_bad\n cmp qword ptr [r12+W_OUT+8],1\n ja .Lchild_bad\n jne .Lwatch_child_result\n /* HIA has returned unavailable. Dispose only this empty construction\n  * context; the exact HIA response in W_OUT remains the parent's input.\n  */\n mov rdi,[r12+C_SCOPE]\n call [r12+C_TABLE+248]\n test rax,rax\n jnz .Lwatch_cleanup_failure\n mov qword ptr [r12+C_SCOPE],0\n mov eax,64\n jmp .Lwatch_child_result\n.Lchild_watch_drop:\n mov rdi,[r12+C_SCOPE]\n test rdi,rdi\n jz .Lchild_bad\n inc qword ptr [r12+88]\n call [r12+C_TABLE+248]\n test rax,rax\n jnz .Lwatch_cleanup_failure\n mov qword ptr [r12+C_SCOPE],0\n jmp .Lwatch_child_result\n.Lchild_watch_query:\n mov rdi,[r12+C_SCOPE]\n test rdi,rdi\n jz .Lchild_bad\n mov rdx,-1\n jmp .Lwatch_query_call\n.Lchild_watch_flat:\n mov rdi,[r12+C_TABLE+352]\n test rdi,rdi\n jz .Lchild_bad\n mov rdx,[r12+72]\n.Lwatch_query_call:\n mov esi,2\n lea rcx,[r12+W_OUT]\n mov r8d,64\n inc qword ptr [r12+88]\n call [r12+C_TABLE+240]\n.Lwatch_child_result:\n lea rsi,[r12+W_OUT]\n jmp .Lchild_result\n.Lwatch_child_failure:\n test rax,rax\n js .Lchild_errno\n jmp .Lchild_bad\n.Lwatch_cleanup_failure:\n mov [r12+24],rax\n jmp .Lwatch_child_failure\n\n.Lchild_nonlayout:\n"
+    },
+    {
+      "original": " mov r13,3\n.Ldestroy_children:",
+      "current": " /* Composite pins borrow the layout's exact descriptors. Retire their\n  * actual watcher before any layout or retained-root child is released.\n  */\n mov rdi,[r12+C_SCOPE]\n test rdi,rdi\n jz .Ldestroy_regular\n call [r12+C_TABLE+248]\n test rax,rax\n jnz .Ldestroy_error\n mov qword ptr [r12+C_SCOPE],0\n.Ldestroy_regular:\n mov r13,3\n.Ldestroy_children:"
+    },
+    {
+      "original": " * All filesystem policy stays in the four retained HIA images.",
+      "current": " * Filesystem and content-watch policy stays in the retained HIA images."
+    },
+    {
+      "original": " * layout -> metadata / retained anchor / publication,",
+      "current": " * layout -> metadata / retained anchor / publication / retained scope watcher,"
+    }
+  ],
+  "domain": "Real scope before validate/finish, shared flat watcher, exact descriptor loans, watcher-first destruction"
+}

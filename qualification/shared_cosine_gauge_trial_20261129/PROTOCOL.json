@@ -1,0 +1,175 @@
+{
+  "schema": "hepta.shared-gauge.paired-trial.protocol-v1",
+  "status": "SEALED_BEFORE_SINGLE_EXECUTION",
+  "seeds": [
+    137,
+    311,
+    557
+  ],
+  "arms": [
+    "original",
+    "horizontal",
+    "scale_free"
+  ],
+  "worker_source_files": {
+    "gauge/worker.rs": "7ceff9118d412b8c0eabe41f41e504b5e57ce7c2a1b987d34f1858edcb7d65b0",
+    "gauge/io.rs": "c442c7d8b474e0fef1e95f2a4cbc28a67bcaa449577bb6dcb4250f4192b9314b",
+    "gauge/lib.rs": "1ee8623c1b53f6099f17c133b8ba433d260c66c3c34ff3c61b8ac3d6732a34a2",
+    "gauge/Cargo.toml": "e7668a92d3e78e7d33037ffdc4e4992e6942d4042625e432705310ca9d6ef8d6",
+    "gauge/Cargo.lock": "f94fb8bc9579f686ae601a28c669eace9829ddf6ddd4e4de22ea95d1bb3758ba",
+    "compiler/compiler.rs": "74907ba8644c6b0037aeec020042c3db511af3f0172c5325c1b76550b83c92d9",
+    "compiler/source.rs": "fb611b5eb9a96394c309cbc29651fc839e213f5386454ef51d12cfa85d7da9a4",
+    "compiler/solver.rs": "811d5d4019591cdd62ece367263f46ef149ae91de0c6d3d9abd5b7e8b1d31eab",
+    "compiler/selection.rs": "0105fdda38912960462c362f0d64016292b0db5b184455e78cc87fa999dd4594",
+    "metric/metric.rs": "43215aaa46c41107305efbfc0c0a8f10badad7f03d07fbedf7ac61dc8efbfd5a",
+    "metric/differential.rs": "3ea1f05b1fb58addba96d3cf577b5fd1aa14c08c6dab308d2a584baae9b66882",
+    "source_adapter/lib.rs": "10386225c9a152cd4fd44baf655ded05a150f22c1218dbcb743af4320c2eacb4",
+    "source_adapter/profile.rs": "c54cf8d25d71aad5482053e40d4df4d0ef6c0ca6ac49e40fe9efcf780bf2edad"
+  },
+  "driver_sources": {
+    "contract.py": "de7eb6b629a5b3d78d14527877e162ecdd69c63de8c30e20cba0e6df0443aa82",
+    "process.py": "812d196f20aef081e0f785e2bcb18b91fd62b6af020ff5aeee8d0cad1141da88",
+    "bindings.py": "8cedf36255d7ca4457694f9924b1f26d2b63a6a766ac7a0a915d4f3b1ca1e869",
+    "evaluate.py": "5352356f6a4bcc2bd6638ca88a8d7db97da7ce120d4bbadade6aefeb9f5c341b",
+    "run.py": "f66ec9ebb19d1e8e666668100200a99ff813d77da7e01fa063d43fc510c0c53b",
+    "ledger.py": "91c93a40f8e4c2f7e4f0eeea71567f912eeb5ecf3f4b64a6029b3eded2d74ed8",
+    "outer.py": "677f5848e439f0229559f3deabeb9eb513a99e66fa1189f2951ea45f6c03effe"
+  },
+  "reused_local_sources": {
+    "shared_cosine_real_source_20261129/common.py": "91bde244262d12ee24d500143323a5672dfd23beca37566935922f13eff4b2f8",
+    "shared_cosine_real_source_20261129/PROTOCOL.json": "311323e1f8d31f9db09cb35b5240dad627035082ac29bd803635b44648f88423",
+    "shared_cosine_full_checkpoint_20261129/validate.py": "8cb4c9ec6eefbb6354750122112fdfdfcaba385b60b4e8a7fd0843b9e32cf383",
+    "shared_cosine_full_checkpoint_20261129/PROTOCOL.json": "b571bba66f7dd66331ce7b89f45e62b71332fea11a64c07bb87163eaacb7f756",
+    "shared_cosine_compiler_20261129/qualify_compiler.py": "1c7e4b6b45bda8e29af4ef0de88cefd46871962cb8600d9917d3b2c25403477e"
+  },
+  "original_head_sha256": {
+    "137": "4eb45c76de364257cebc17f1ef04c8f9614d76d8b45f3e64553548c4c0747a24",
+    "311": "37d9241390593989649c51b7e2ee69c0ac3e3755fa0fd43d8a33a349b9d9c6fc",
+    "557": "ab2d1d5b9ceffa7288699d3544877c31a7637e7cf3ef9b958bd0f75c6941ddc4"
+  },
+  "source_contract": "The byte-pinned original source-reader protocol retains the three public tar SHA/size/member pins and historical BP result/selection pins. No new source or artificial basis is allowed.",
+  "runtime": {
+    "numpy": "2.3.5",
+    "torch": "2.6.0+cpu",
+    "rust": "1.95.0",
+    "threads": 1,
+    "device": "cpu"
+  },
+  "single_thread_env": [
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS"
+  ],
+  "tolerance": {
+    "f32_score_max_abs": 0.0001,
+    "f32_mean_nll_max_abs": 0.00001,
+    "argmax_disagreements": 0,
+    "native_selected_metric_max_abs": 1e-9,
+    "represented_selected_norm_abs": 1e-10
+  },
+  "gates": {
+    "target_nll_decrease": 0.1,
+    "retained_nll_increase": 0.1,
+    "retained_top1_decrease": 0.02,
+    "comparison_roundoff": 1e-12,
+    "radius": "exact 25*sum(delta_F32_integer^2)<=sum(parent_F32_integer^2)",
+    "scales": [
+      0,
+      0.25,
+      0.5,
+      1
+    ]
+  },
+  "limits": {
+    "native": {
+      "cpu_soft": 120,
+      "cpu_hard": 125,
+      "wall": 140,
+      "address_space_bytes": 2147483648,
+      "file_size_bytes": 33554432
+    },
+    "framework": {
+      "cpu_soft": 100,
+      "cpu_hard": 110,
+      "wall": 120,
+      "address_space_bytes": 4294967296,
+      "file_size_bytes": 33554432
+    }
+  },
+  "sequence": [
+    "Authenticate protocol, all source pins and configured executable",
+    "Recover only the existing public source archives and historical BP metadata",
+    "Load all three original parents with torch.weights_only and bind cached W0 before any compiler",
+    "Run exactly one three-arm native worker per parent, retaining failures and abstentions",
+    "Require original arm exact previous selected SHA; independently check all nine final represented radii",
+    "Seal and fsync all three parents, nine selected payloads and three native results",
+    "Only then extract/decode seen held; score KEEP and each selected arm once per DEV/held per precision",
+    "Replay selection logic over native records and check actual selected DEV values; never rerun selection from held",
+    "Compare original frozen BP128 aggregate metrics with parent/function identity checks",
+    "Preserve all outcomes without adding/replacing any arm"
+  ],
+  "failure_policy": "Native original failure makes the parent FAIL and prevents the whole three-parent held phase. Explicit projected-arm abstention uses byte-identical parent, remains labelled abstained, and does not erase its completed or unresolved cost. No retries or replacement solver.",
+  "selection_scope": "Independent logic replay on native four-candidate records plus actual selected/KEEP DEV score validation; the other candidates are not independently rescored.",
+  "maximum_new_work": {
+    "native_parents": 3,
+    "train_score_contexts": 3,
+    "target_ce_gradients": 3,
+    "exact_two_sided_jvps": 48,
+    "svd": 3,
+    "symmetric_eigensolves": 18,
+    "lyapunov_direction_solves": 96,
+    "native_dev_score_contexts": 36,
+    "framework_parent_loads": 3,
+    "independent_f32_head_contexts": 24,
+    "independent_f64_head_contexts": 24,
+    "independent_selected_radius_checks": 18,
+    "new_optimizer_updates": 0,
+    "encoder_forwards": 0
+  },
+  "comparison_scope": "Three fixed previously seen checkpoints and held caches; no fresh confirmation. The new raw keys target classes0-35 and old keys retained36-71 are already trained labels, not newly installed unseen classes. BP is the original frozen historical128-step arm, zero new BP.",
+  "public_outputs": "Only bounded scalar/hash/protocol/process aggregates. No checkpoint, selected head, feature cache, scores, private logs, or ELF.",
+  "production_promotions": 0,
+  "fresh_confirmation_changes": 0,
+  "worker_source_reference": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+  "worker_identity_scope": "worker_source_reference is the immutable per-file source retrieval ref, not necessarily the combined experiment build commit. Authenticate embedded source_files and actual ELF; record the current execution source and embedded build claims separately.",
+  "worker_upper_bounds": {
+    "train_score_contexts": 1,
+    "target_ce_gradients": 1,
+    "exact_two_sided_jvps": 16,
+    "svd": 1,
+    "symmetric_eigensolves": 6,
+    "lyapunov_direction_solves": 32,
+    "dev_score_contexts": 12
+  },
+  "prior_draft_protocol_sha256": "7b3066600fcb8fb13f168138dadcf67db47e60a91a95127e6298adfb6073dd71",
+  "outer_process": {
+    "wall": 1100,
+    "cleanup_wall": 15,
+    "cpu_soft": 180,
+    "cpu_hard": 185,
+    "address_space_bytes": 4294967296,
+    "file_size_bytes": 33554432
+  },
+  "outer_process_scope": "Linux owned process group; observe leader with WNOWAIT, clear surviving group before reaping the reserved leader PID. Outer rusage covers the leader and descendants it actually waited, never proves all descendant CPU complete; orphaned grandchildren remain UNVERIFIED even on leader exit 0. Independently inspect fixed driver child receipts. No retry.",
+  "reviewed_driver_source": "0bc967f2c515a63a5eb085087c361b6417ee8987",
+  "execution_workflow_sha256": "b7ac6cf7b902a34bd978c38697fb5f7fd992654d6443fbfeee25dfe4148510c4",
+  "single_execution_boundary": {
+    "event": "pull_request.opened",
+    "run_attempt": 1,
+    "head_branch": "research/wsp-shared-gauge-trial-20261129-4cbd",
+    "base_branch": "research/wsp-shared-gauge-paired-controls-20261129-4cbd",
+    "same_repository": true,
+    "only_one_pr_will_be_created": true,
+    "automatic_resubmission": false
+  },
+  "static_qualifications": {
+    "worker_source": "99ace8fdcbcadbd1389e3d1b48721703ed7accc1",
+    "worker_run": 46289473501,
+    "driver_source": "0bc967f2c515a63a5eb085087c361b6417ee8987",
+    "driver_run": 46291690200,
+    "driver_job": 141436501256,
+    "driver_controls": 13,
+    "actual_models_in_static_qualifications": 0
+  },
+  "prior_combined_draft_protocol_sha256": "32a146c4929b621d99bead4499dc99ab65afa5a775b79770f9e061bf6cfd4fc8"
+}

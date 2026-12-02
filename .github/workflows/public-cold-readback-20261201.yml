@@ -1,0 +1,26 @@
+name: Read original public cold artifact once without runtime execution
+on:
+  push:
+    branches:
+      - 'research/wsp-public-cold-readback-once-20261201-4cbd'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: public-cold-readback-once-20261201-4cbd
+  cancel-in-progress: false
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Whole fixed ZIP and all outer and inner original bytes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          python3 -B qualification/renewal_authenticated_cold_recovery_20261201/completed_http/official/readback_original.py

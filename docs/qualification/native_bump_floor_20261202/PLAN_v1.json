@@ -1,0 +1,114 @@
+{
+  "actual_limits": {
+    "native_exact_policy_dp": 1,
+    "native_full_head_forwards": 1,
+    "native_hidden_forwards": 1,
+    "native_successful_complete_graph_invocations": 1,
+    "new_worlds": 0,
+    "reference_baseline_dp": 1,
+    "reference_complete_action_sweeps": 2,
+    "training_steps": 0,
+    "weight_edits": 0
+  },
+  "actual_rule": "In original HNDAG topological order, choose the first state with an allowed fixed-B-cover action having strictly positive exact Fraction Q_keep-V_keep. Choose the lowest such action. Set only that state z to floor_binary64((Q_keep-V_keep)/2). Reject qualification if this is zero or above 4; do not search a replacement. Verify full-row Fraction L/Q_L/margins/masks once before native.",
+  "actual_world": "existing consumed IID_000, 803 states, 858 edges; zero newly sampled worlds",
+  "authorized_scope": "read-only native library and stdio operation; no owner or deployment change",
+  "build_protocol": {
+    "cpu_budget_seconds": 180,
+    "final_source_manifest_written_before_compile": true,
+    "host": "ai395",
+    "locked_offline": true,
+    "new_unit_controls": 16,
+    "phases": [
+      "format",
+      "test all features",
+      "test no default features",
+      "clippy all features",
+      "clippy no default features",
+      "release build"
+    ],
+    "reuse_own_dependency_target": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+    "threads": 1,
+    "toolchain": "1.95.0",
+    "wall_limit_seconds": 600,
+    "whole_runtime_build": false
+  },
+  "expected_negative_boundary": "all nine reject before hidden/head/DP; retain each input/output hash and actual process cost",
+  "failure_policy": "retain failures, no relaxed profile or silent rerun; source-only and build-only status until actual qualification completes",
+  "input_draft_source_changes": {
+    "kernels/exact/src/graph.rs": {
+      "bytes": 10917,
+      "sha256": "baf542b369e133a0d8000019b86f96a30e5b826e44eac2f7fdd7551d1f437389"
+    },
+    "kernels/exact/src/graph_bump_floor.rs": {
+      "bytes": 4547,
+      "sha256": "ddf1f29f003fbd5389b6f4e07280cf6be636a62561ee0f2e02ac1fa32b11175a"
+    },
+    "kernels/exact/src/graph_bump_floor_tests.rs": {
+      "bytes": 6564,
+      "sha256": "6a2ac3e5c86993d73fc51cf8079683df6d844901c19bd391c67ba63f67b67004"
+    },
+    "kernels/exact/src/lib.rs": {
+      "bytes": 1667,
+      "sha256": "4446c02927b56032432563c1149952a296cfd9be3a03746d26d9f7130d791a3d"
+    },
+    "src/full_network.rs": {
+      "bytes": 14433,
+      "sha256": "f1ca100abb14c62253315717248e484e1016f320eace3b71e081b9a775bb31e9"
+    },
+    "src/full_network_bump_floor.rs": {
+      "bytes": 14113,
+      "sha256": "13a751dbccb5a670d2c3c9a8e46807ffb72985fdcac3b4fc2337890b2649ef27"
+    },
+    "src/full_network_bump_floor_tests.rs": {
+      "bytes": 11371,
+      "sha256": "0162e056faa8c3de00e90cbb45834951e2a3a66fab285e105c377a44a25f9425"
+    },
+    "src/request.rs": {
+      "bytes": 6065,
+      "sha256": "44b79260d5dfb9e0e281bb5989abbef9c49869a1e65f68659e1d0f0438149c9a"
+    },
+    "src/transaction.rs": {
+      "bytes": 10534,
+      "sha256": "b568b66c10044f1d1f784ca63f2bf16307d1c0ace0b1151b1af9d91716128339"
+    }
+  },
+  "mask_contract": "raw safe Q_L>=L, then intersect all legal Q1..3 plus native first-index B terminal winner; emptiness is unavailable in this sufficient family only",
+  "negative_actual_controls": [
+    "caller_intermediate",
+    "wrong_checkpoint_sha",
+    "wrong_z_sha",
+    "short_z",
+    "negative_z",
+    "nan_z",
+    "above_four_z",
+    "unsupported_mask_profile",
+    "illegal_graph_mask"
+  ],
+  "new_operations": [
+    "compile_neuron_charge244_bump_floor"
+  ],
+  "non_claims": [
+    "full general NDU",
+    "Q32 rounded profiles",
+    "cyclic reset or renewal-rate proof",
+    "feature or graph-generation provenance",
+    "shared Q147 realizability",
+    "candidate quality improvement",
+    "independent holdout",
+    "owner interface or live deployment"
+  ],
+  "qualification_budget": {
+    "all_native_and_harness_cpu_seconds": 10,
+    "reference_cpu_seconds": 5
+  },
+  "retained_checkpoint_sha256": "cce6d9e9a1b9a2f17c2fbe3668fedccdaba6de3499d32bb3bd737c656efd9c1b",
+  "retained_graph_sha256": "107d4bb31420d757c37bf62a70c540acf436e6edd8525fe235d9657ec6ac2e27",
+  "retained_original_inner_zip_sha256": "0cb89f44ea24b30ee5ec83d1b396c3a5a70e470cdb3ffb83f9e0623aaa3c7c48",
+  "retained_request_sha256": "576026899d6d51d0d0ce1cded1bc8183aa327f8d6051cf666e5f5178bb28b205",
+  "reviewed_parent_core_manifest_sha256": "fa3b36a301f059790c7e1a7400bbc37aaa1dccc09879575e97616395c59a7c63",
+  "schema": "hepta.weight.bump-floor.qualification-plan.v1",
+  "source_parent_commit": "376ca7eea1bbc83bc3c0849771b2a40913ee64f1",
+  "value_contract": "exact stored dyadic six-tick DAG, original 1074*(7-tick), original action_integer, no renormalization",
+  "z_contract": "complete original F64LE bytes; finite nonnegative including signed zero; upper bound 4 is an interface constraint, not a value theorem"
+}

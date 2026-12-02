@@ -1,0 +1,104 @@
+name: Historical source custody
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/hia-historical-source-custody.yml'
+      - 'tests/hia_native/historical_public58/**'
+      - 'tests/hia_native/test_historical_public_source_custody.py'
+      - 'tests/hia_native/test_historical_current_projection.py'
+      - 'authoring/**'
+      - 'qualification/**'
+      - 'runtime_support/**'
+      - 'vendor/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  push:
+    paths:
+      - '.github/workflows/hia-historical-source-custody.yml'
+      - 'tests/hia_native/historical_public58/**'
+      - 'tests/hia_native/test_historical_public_source_custody.py'
+      - 'tests/hia_native/test_historical_current_projection.py'
+      - 'authoring/**'
+      - 'qualification/**'
+      - 'runtime_support/**'
+      - 'vendor/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  original-source-custody:
+    name: Complete historical source reference controls
+    runs-on: ubuntu-latest
+    # Complete joined source projections precede every unchanged original control.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            asm
+            scripts
+            src
+            tests
+            .github
+            authoring
+            vendor
+            runtime_support
+            qualification
+            docs/qualification
+      - name: Check joined source generation and physical inverse refusals
+        run: python3 -I -B tests/hia_native/test_combined_source_projection.py -v
+      - name: Restore public249 and the exact Session source before original writer qualification
+        run: |
+          python3 -I -B tests/hia_native/historical_public58/combined_source_projection.py \
+            --source "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-retained-writer" \
+            --target writer
+      - name: Check unchanged joined controls on their complete original source
+        run: python3 -I -B "$RUNNER_TEMP/hia-retained-writer.combined-joined/tests/hia_native/test_joined_source_projection.py" -v
+      - name: Check original Session controls on their complete physical source
+        run: |
+          python3 -I -B "$RUNNER_TEMP/hia-retained-writer.joined-session190/tests/hia_native/test_session_recipe_routing.py" -v
+          python3 -I -B "$RUNNER_TEMP/hia-retained-writer.joined-session190/tests/hia_native/test_session_routing_projection.py" -v
+      - name: Check workflow routing refusal controls on its exact retained source
+        run: python3 -I -B "$RUNNER_TEMP/hia-retained-writer.session-source/tests/hia_native/test_workflow_routing.py" -v
+      - name: Check writer source closure and refusal controls
+        run: python3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/test_historical_writer_projection.py" -v
+      - name: Restore the exact retained read source in an independent directory
+        run: |
+          python3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/historical_public58/writer_projection.py" \
+            --source "$RUNNER_TEMP/hia-retained-writer" \
+            --output "$RUNNER_TEMP/hia-retained-read" \
+            --project-read
+      - name: Check complete retained source projection and original workflow inverses
+        run: python3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/test_historical_current_projection.py" -v
+      - name: Restore the exact original reference inputs in an independent source directory
+        run: |
+          python3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/historical_public58/current_projection.py" \
+            --source "$RUNNER_TEMP/hia-retained-read" \
+            --output "$RUNNER_TEMP/hia-current-profile" \
+            --project-only
+      - name: Check fixed authorities, independent roots and terminal drift
+        run: python3 -I -B "$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py" -v
+
+      - name: Retain complete current-to-original source custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-combined-source-custody-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-retained-writer.combined-joined.combined-projection.json
+            ${{ runner.temp }}/hia-retained-writer.joined-source-chain.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,35 @@
+{
+  "schema": "hepta-common-alpha-event-plan-static-review-addendum-v1",
+  "reviewed_commit": "bc4fd0ed58ea110ad25a23c1b4a4dc596a0f6d2d",
+  "prior_review": {
+    "git_blob": "ad651ce3dbaa3bcf64137809aaf60e7a79c53e6d",
+    "bytes": 5200,
+    "sha256": "17768ec474597bc52a5f046899f1f80a0934bd2b0327f8dcc2d9ed9bdd6a1ce5"
+  },
+  "final_core": {
+    "bytes": 8743,
+    "sha256": "e5889d9ffb9f977dbc50375ca965f859ba54388bd08c3f842cdd64f57cdde0e0"
+  },
+  "event_theory": {
+    "bytes": 3448,
+    "sha256": "699a5a342e0123f03386c825dba32f341f11bb3c7ab85c707556822ed5561ad4"
+  },
+  "status": "PASS_STATIC_CONDITIONAL_PARTITION_AND_LEDGER_SCOPE",
+  "full_source_fetched": true,
+  "narrow_review": "The final canonical-evidence and Work deadline checks, followed by checked_add, all precede counts.insert. No later fallible Result operation follows the completed counter update before Ok(plan).",
+  "source_comparison": "Ignoring comments, whitespace and Rustfmt trailing commas, the complete token sequence equals the previously reviewed source with only the declared completion-count replacement.",
+  "completion_counter_finding_closed_in_source": true,
+  "attempt_counts_unchanged": true,
+  "evidence_cap_scope": "EVENT_THEORY explicitly restricts8MiB to accepted serialized output, with separately bounded rows/changes/cells; no universal intermediate allocation cap is claimed.",
+  "previous_mathematical_and_authority_scope_unchanged": true,
+  "no_new_scientific_authority": true,
+  "work": {
+    "controls_run": 0,
+    "original_inputs_read": 0,
+    "DP_calls": 0,
+    "model_calls": 0,
+    "parameter_writes": 0,
+    "fresh_quality_reads": 0
+  },
+  "limits": "This static review does not claim that pending native controls passed, does not execute the old Python certificate, and does not authenticate any actual graph/model/numeric source or grant pruning/adoption authority."
+}

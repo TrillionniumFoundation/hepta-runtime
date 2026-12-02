@@ -1,0 +1,223 @@
+name: Read exact combined259 successful construction evidence
+
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-b412-read-combined259.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact successful original artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 20 --max-time 300 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --output "$RUNNER_TEMP/combined259-895.zip" \
+            https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15376644112/zip
+      - name: Verify complete ZIP and gzip bytes and read the exact original receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PYREAD'
+          """Read pinned complete successful CI evidence; execute no archived program."""
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import struct
+          import tarfile
+          import zipfile
+          
+          SUBJECT = '895cd48dd29e610e9d38ae7c5334576d3e209d79'
+          TREE = '05fd0b540df8f14eadce982de09200081660e60e'
+          ARTIFACT_ID = 15376644112
+          RUN_ID = 46417000825
+          ZIP_PIN = dict(bytes=256206645, sha256='d7956d2823603849a1118a090d027ae6c0a7d59dbf0c90d5f2ecbe6765285dfd')
+          BINDING_PIN = dict(bytes=486704, sha256='e179bd2d4abfb4f6acf46ac7d0bbcef7e3a99db08fe4b58449b266ee8d5a7980')
+          WORKFLOW_PIN = dict(bytes=129221, sha256='4719beeebe74c41dd2a08664129a03d7cba7279f563eb840dab262baab8e76b3')
+          BEFORE_ELF_PIN = dict(bytes=52559872, sha256='be65b05e0f3b855faff25ca962115c14f90d1da34f8aa7b8a90ccd05eb343e33')
+          root = Path(os.environ['RUNNER_TEMP'])
+          archive = root / 'combined259-895.zip'
+          out = root / 'combined259-895-selected'
+          out.mkdir(mode=0o700)
+          
+          def require(value, message):
+              if not value:
+                  raise ValueError(message)
+          
+          def pin(raw):
+              return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          
+          def file_pin(path):
+              before = path.lstat()
+              require(stat.S_ISREG(before.st_mode) and not path.is_symlink(), 'nonregular pinned input')
+              digest, count = hashlib.sha256(), 0
+              with path.open('rb') as stream:
+                  for raw in iter(lambda: stream.read(1 << 20), b''):
+                      digest.update(raw)
+                      count += len(raw)
+              after = path.lstat()
+              fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+              require(all(getattr(before, k) == getattr(after, k) for k in fields) and count == after.st_size,
+                      'pinned archive changed during complete read')
+              return dict(bytes=count, sha256=digest.hexdigest())
+          
+          def save_raw(name, raw, publish=False):
+              with (out / name).open('xb') as stream:
+                  stream.write(raw)
+              if publish:
+                  print('HIA_EXTRACT_PIN ' + name + ' ' + json.dumps(pin(raw), sort_keys=True), flush=True)
+                  chunks = [raw[at:at + 4500] for at in range(0, len(raw), 4500)]
+                  for index, part in enumerate(chunks):
+                      print('HIA_EXTRACT_CONTENT ' + name + ' ' + str(index) + '/' + str(len(chunks)) + ' '
+                            + base64.b64encode(part).decode('ascii'), flush=True)
+          
+          def save(name, value, publish=False):
+              save_raw(name, (json.dumps(value, indent=2, sort_keys=True) + '\n').encode(), publish)
+          
+          class HashedReader:
+              def __init__(self, stream):
+                  self.stream, self.digest, self.count = stream, hashlib.sha256(), 0
+              def read(self, size=-1):
+                  raw = self.stream.read(size)
+                  self.digest.update(raw)
+                  self.count += len(raw)
+                  return raw
+          
+          require(file_pin(archive) == ZIP_PIN, 'complete original artifact ZIP differs')
+          base = 'native-build/build/public-task-batch-extract/'
+          selected_names = {
+              'RESULT.json', 'ADMISSION.json', 'native-build/BUILD.json', base + 'manifest.json',
+              base + 'runtime-mcp.elf', base + 'linked-prefix.elf', base + 'bridge.o',
+          }
+          selected, raw_reports, seen = {}, {}, set()
+          member_count, full_regular_bytes = 0, 0
+          with zipfile.ZipFile(archive) as z:
+              gzip_name = 'hia-combined259-archive/evidence.tar.gz'
+              sidecar = z.read(gzip_name + '.sha256').decode('ascii').strip().split()
+              require(len(sidecar) == 2 and sidecar[1] == 'evidence.tar.gz'
+                      and len(sidecar[0]) == 64 and all(c in '0123456789abcdef' for c in sidecar[0]),
+                      'original compressed archive receipt differs')
+              outer_result = z.read('hia-combined259/RESULT.json')
+              checkout_raw = z.read('hia-combined259-source-checkout.json')
+              with z.open(gzip_name) as stream:
+                  hashed = HashedReader(stream)
+                  with tarfile.open(fileobj=hashed, mode='r|gz') as tar:
+                      for member in tar:
+                          name = member.name.removeprefix('./')
+                          require(not Path(name).is_absolute() and '..' not in Path(name).parts
+                                  and (name == '.' or Path(name).as_posix() == name),
+                                  'noncanonical original archive member')
+                          require(name not in seen and (member.isfile() or member.isdir()),
+                                  'duplicate or nonordinary original archive member')
+                          seen.add(name)
+                          member_count += 1
+                          require(member_count <= 30000, 'original archive inspection extent differs')
+                          if member.isfile():
+                              full_regular_bytes += member.size
+                          if name not in selected_names:
+                              continue
+                          require(member.isfile(), 'selected report is not a regular file')
+                          digest, count, parts = hashlib.sha256(), 0, []
+                          data = tar.extractfile(member)
+                          for part in iter(lambda: data.read(1 << 20), b''):
+                              digest.update(part)
+                              count += len(part)
+                              if name.endswith('.json') or name.endswith('linked-prefix.elf'):
+                                  parts.append(part)
+                          require(count == member.size, 'selected original member is truncated')
+                          selected[name] = dict(bytes=count, sha256=digest.hexdigest())
+                          if parts:
+                              raw = b''.join(parts)
+                              require(len(raw) <= 2 << 20, 'selected metadata exceeds declared intake')
+                              raw_reports[name] = raw
+                  while hashed.read(1 << 20):
+                      pass
+                  gzip_pin = dict(bytes=hashed.count, sha256=hashed.digest.hexdigest())
+                  require(hashed.count == z.getinfo(gzip_name).file_size and gzip_pin['sha256'] == sidecar[0],
+                          'complete original compressed archive differs')
+          require(set(selected) == selected_names, 'complete required original evidence is absent')
+          require(raw_reports['RESULT.json'] == outer_result, 'outer and inner original result differ')
+          result = json.loads(outer_result)
+          admission = json.loads(raw_reports['ADMISSION.json'])
+          normal = json.loads(raw_reports['native-build/BUILD.json'])
+          manifest = json.loads(raw_reports[base + 'manifest.json'])
+          checkout = json.loads(checkout_raw)
+          require(result['status'] == 'COMBINED259_NATIVE_BUILD_PASS'
+                  and result['subject_commit'] == SUBJECT and result['observer_commit'] == SUBJECT
+                  and result['event_commit'] == SUBJECT and result['subject_tree'] == TREE
+                  and result['invocation'] == str(RUN_ID) + '-1'
+                  and result['source_binding'] == BINDING_PIN and result['source_count'] == 1686
+                  and result['workflow'] == WORKFLOW_PIN, 'actual native observation identity differs')
+          require(result['public_mcp_qualified'] is False and result['whole_runtime_replaced'] is False
+                  and result['old_path_removed'] is False and result['historical_native_pass_transferred'] is False,
+                  'native construction scope was promoted')
+          require(result['actual_build_admission'] == selected['ADMISSION.json']
+                  and result['normal_build_report'] == selected['native-build/BUILD.json'],
+                  'original result/report binding differs')
+          require(admission['status'] == 'PASS' and admission['source_count'] == 1686
+                  and admission['complete_original_hia_linked_prefix_equal'] is True
+                  and admission['complete_native_pack_input_output_equal'] is True
+                  and admission['complete_original_1539_and_615_source_checks'] is True
+                  and admission['physical_images'] == 158 and admission['runtime_hia_images'] == 259
+                  and admission['direct_members'] == 154 and admission['descriptor_slots'] == 105
+                  and admission['manifest'] == selected[base + 'manifest.json']
+                  and admission['elf'] == selected[base + 'runtime-mcp.elf'], 'complete actual graph admission differs')
+          require(normal['status'] == 'NATIVE_BUILD_PASS' and normal['fresh_member_compiles'] == 154
+                  and normal['fresh_packed_member_compiles'] == 8 and normal['checked_reused_members'] == 0
+                  and normal['bootstrap_reused'] is False and normal['fresh_hia_link_and_pack'] is True
+                  and normal['elf_sha256'] == admission['elf']['sha256']
+                  and normal['manifest_sha256'] == admission['manifest']['sha256'], 'fresh ordinary build identity differs')
+          require(manifest['status'] == 'PASS' and manifest['source_binding']['manifest_sha256'] == BINDING_PIN['sha256']
+                  and len(manifest['members']) == 154 and manifest['physical_images'] == 158
+                  and manifest['runtime_hia_images'] == 259
+                  and selected[base + 'linked-prefix.elf'] == dict(bytes=manifest['link']['output_bytes'],
+                                                                   sha256=manifest['link']['output_sha256'])
+                  and selected[base + 'bridge.o']['sha256'] == manifest['object_sha256'],
+                  'complete selected manifest/link/object identity differs')
+          require(struct.unpack_from('<Q', raw_reports[base + 'linked-prefix.elf'], 24)[0] == 4194536,
+                  'actual original HIA entry stub differs')
+          require(checkout['status'] == 'PASS' and checkout['bound_source_count'] == 1686
+                  and checkout['selected_count'] == 1687 and checkout['source_binding'] == BINDING_PIN
+                  and checkout['workflow'] == WORKFLOW_PIN and checkout['complete_bound_physical_source_check'] is True
+                  and checkout['complete_original_workflow_inverse'] is True
+                  and checkout['original_deadlines_changed'] is False, 'actual complete checkout proof differs')
+          require(file_pin(archive) == ZIP_PIN, 'original artifact changed during complete readback')
+          summary = dict(schema='hepta.runtime.combined259.pinned-archive-readback.v1', status='READ_COMPLETE',
+                         original_subject=SUBJECT, original_tree=TREE, original_run_id=RUN_ID, artifact_id=ARTIFACT_ID,
+                         zip=ZIP_PIN, compressed_archive=gzip_pin, members_inspected=member_count,
+                         full_regular_bytes=full_regular_bytes, selected=selected,
+                         complete_actual_elf=admission['elf'], identical_to_prior_0771_native_elf=admission['elf'] == BEFORE_ELF_PIN,
+                         original_status=result['status'], original_report_scope_preserved=True,
+                         source_checkout=dict(bound=1686, selected=1687, complete_physical_check=True,
+                                              source_binding=BINDING_PIN, workflow=WORKFLOW_PIN),
+                         tests_reexecuted=False, archived_programs_executed=False, public_runtime_qualified=False)
+          save_raw('RESULT.json', outer_result, True)
+          save_raw('ADMISSION.json', raw_reports['ADMISSION.json'], True)
+          save_raw('BUILD.json', raw_reports['native-build/BUILD.json'], True)
+          save_raw('SOURCE_CHECKOUT.json', checkout_raw)
+          save('EXTRACTION.json', summary, True)
+          print('HIA_RECONCILED_SUMMARY ' + json.dumps(summary, sort_keys=True), flush=True)
+          PYREAD
+      - name: Retain full selected original receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-b412-combined259-895-readback-${{ github.run_id }}
+          path: ${{ runner.temp }}/combined259-895-selected/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14

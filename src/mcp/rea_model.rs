@@ -170,7 +170,9 @@ fn validate_version(value: &str) -> Result<()> {
 async fn hash_prefix(file: &mut tokio::fs::File, length: u64) -> Result<String> {
 	file.seek(std::io::SeekFrom::Start(0)).await?;
 	let mut remaining = length;
-	let mut buffer = [0_u8; HASH_BUFFER_BYTES];
+	// This buffer lives across awaits. Heap storage prevents every nested async
+	// descriptor/guard future from carrying a 64-KiB inline hashing array.
+	let mut buffer = vec![0_u8; HASH_BUFFER_BYTES];
 	let mut hash = Sha256::new();
 	while remaining > 0 {
 		let size = usize::try_from(remaining.min(HASH_BUFFER_BYTES as u64))?;
@@ -412,9 +414,11 @@ pub(super) async fn inspect_tensor_descriptor(
 		|| source["size_bytes"].as_u64() != Some(before.len())
 		|| tensor["name"].as_str() != Some(tensor_name)
 		|| tensor["storage_length_verified"] != true
-		|| !matches!(tensor["dtype"].as_str(), Some("F32" | "F16" | "BF16"))
-	{
-		bail!("tensor edit requires a bound safetensors F32/F16/BF16 descriptor");
+		|| !matches!(
+			tensor["dtype"].as_str(),
+			Some("F64" | "F32" | "F16" | "BF16")
+		) {
+		bail!("tensor edit requires a bound safetensors F64/F32/F16/BF16 descriptor");
 	}
 	let header_length = source["header_bytes"]
 		.as_u64()

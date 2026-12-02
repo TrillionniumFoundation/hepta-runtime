@@ -1,0 +1,68 @@
+name: Protocol-bound NDU read-only MCP seven-call qualification
+
+on:
+  push:
+    branches:
+      - research/wsp-conditional-mcp-v4-once-20261129-cd3d
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-elf-seven-calls:
+    if: >-
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.event_name == 'push' && github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.ref == 'refs/heads/research/wsp-conditional-mcp-v4-once-20261129-cd3d' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout the reviewed source-only worker
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify original CI package and freeze the sole execution plan
+        id: prepare
+        env:
+          NDU_ARTIFACT_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python3 -I -B qualification/ndu_conditional_mcp_ci_v4_20261129/ci_qualification.py
+          prepare --root "$RUNNER_TEMP/ndu-conditional-mcp-v4-once-20261129-cd3d"
+      - name: Retain the frozen plan before any native launch
+        id: prepare_upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ndu-mcp-v4-frozen-plan-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/metadata/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Execute the separately frozen V4 seven-call batch
+        if: ${{ success() && steps.prepare.outcome == 'success' && steps.prepare_upload.outcome == 'success' }}
+        run: >-
+          python3 -I -B qualification/ndu_conditional_mcp_ci_v4_20261129/ci_qualification.py
+          run --root "$RUNNER_TEMP/ndu-conditional-mcp-v4-once-20261129-cd3d"
+      - name: Preserve complete original records and bounded byte-custody chunks
+        if: always()
+        run: >-
+          python3 -I -B qualification/ndu_conditional_mcp_ci_v4_20261129/ci_qualification.py
+          archive --root "$RUNNER_TEMP/ndu-conditional-mcp-v4-once-20261129-cd3d"
+      - name: Retain all evidence without repeating qualification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ndu-mcp-v4-seven-calls-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/EVIDENCE.zip
+            ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/EVIDENCE_MANIFEST.json
+            ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/ARCHIVE_RECEIPT.json
+            ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/metadata/
+            ${{ runner.temp }}/ndu-conditional-mcp-v4-once-20261129-cd3d/actual/
+          if-no-files-found: warn
+          retention-days: 14

@@ -2,8 +2,9 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Namespace cache invalidation independent of filesystem timestamp precision.
-//! Linux watches are bounded and pinned to descriptors. Unavailable watches use
-//! a streaming directory-entry fingerprint; neither path reads record payloads.
+//! Linux and qualified APFS member watches are bounded and descriptor-pinned.
+//! Unavailable watches use a streaming directory-entry fingerprint. Darwin's
+//! member-only tokens never authorize child-content reuse.
 #[cfg(target_os = "linux")]
 use anyhow::anyhow;
 use anyhow::Result;
@@ -13,16 +14,26 @@ use std::os::fd::AsRawFd;
 #[cfg(target_os = "linux")]
 use std::os::fd::FromRawFd;
 
+#[cfg(target_os = "macos")]
+#[path = "namespace_darwin.rs"]
+mod darwin;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Version {
 	#[cfg(target_os = "linux")]
 	Watch(u64, u64),
+	#[cfg(target_os = "macos")]
+	NamespaceWatch(u64, u64),
 	Fingerprint([u8; 32]),
 }
 
 pub(super) fn version(directory: &File) -> Result<Version> {
 	#[cfg(target_os = "linux")]
 	if let Ok(value) = watched_version(directory) {
+		return Ok(value);
+	}
+	#[cfg(target_os = "macos")]
+	if let Ok(value) = darwin::version(directory) {
 		return Ok(value);
 	}
 	fingerprint(directory)
@@ -425,3 +436,7 @@ mod content_watch_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "namespace_drain_budget_tests.rs"]
 mod drain_budget_tests;
+
+#[cfg(all(test, target_os = "macos"))]
+#[path = "namespace_darwin_bench.rs"]
+mod darwin_bench;

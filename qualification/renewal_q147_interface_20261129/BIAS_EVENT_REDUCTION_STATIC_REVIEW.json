@@ -1,0 +1,82 @@
+{
+  "schema": "hepta.renewal.bias-coordinate.static-math-review.v1",
+  "reviewer": "runtime_wsp",
+  "status": "PASS_LEMMA_WITH_EXPLICIT_SCOPE",
+  "implementation_reviewed": false,
+  "actual_checkpoint_execution": false,
+  "new_test_or_model_executions": 0,
+  "sources": [
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/loops_utils.h.src",
+      "sha256": "ed85d5b99f0b457cb7a316bf8c4acb884034bbbb81a89c5cedb62be80bf7c4f8"
+    },
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/loops_arithm_fp.dispatch.c.src",
+      "sha256": "75352da4b6a7bd3140d3893b969e3d17038446c9e25c15130f78c340238c95de"
+    },
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/legacy_array_method.c",
+      "sha256": "c2e78098574cabb5182548de992778dba8ad4c05aa99a53bb38e0bee00553fb3"
+    },
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/reduction.c",
+      "sha256": "946cb3d5173207ef03ed81dcac8607101bf7ffb5a572f18e4227c26be350329a"
+    },
+    {
+      "repository": "numpy/numpy",
+      "ref": "v2.3.5",
+      "path": "numpy/_core/src/umath/ufunc_object.c",
+      "sha256": "6f4f7bd72c1a8c6feb2e029c8844d2a376974d2d05f9936f70e170d208e742f7"
+    }
+  ],
+  "scope": {
+    "head": "One mutable continuation bias for action k in {1,2,3}; original H49 bias leaf is exactly +1; other 146 Q coefficients and all B49 bytes are fixed",
+    "arithmetic": "Same finite binary64 product/reduction layout and dispatch as pinned strict_scores; nearest-ties-even and gradual underflow; no overflow in admitted coordinate domain",
+    "authority": "Actual source/model/hidden/graph/dispatch authentication remains external. A supplied carry c48 or a mathematical event list grants no authority.",
+    "optimality": "Complete event enumeration proves the declared fixed coordinate/domain objective optimum only; not a Q147/global-NDU or fresh-data optimum."
+  },
+  "reduction": {
+    "statement": "Each 49-product row computes eight left-folded lanes over leaves 0..47, combines lanes in the fixed tree, adds leaf 48 once, then adds the default +0 accumulator.",
+    "score": "score_k(b)=RN(+0 + RN(c48+b)); multiplication of finite b by exact +1 preserves b before the adds.",
+    "zero": "Under the declared RN mode, the outer +0 canonicalizes any -0 result to +0. Numeric argmax treats -0 and +0 equal. A weight-byte preservation tie may still retain the original bias zero sign.",
+    "forbidden_substitution": "Do not infer c48 by subtracting old bias from an already rounded logit, and do not use old_logit + (new_bias-old_bias)."
+  },
+  "state_event": {
+    "competitor": "r is the lowest-index maximizing legal action after excluding k; m is its fixed finite score. Illegal k has no event.",
+    "weak": "If k<r, k wins iff score>=m. The exact real addition boundary is t=(prev(m)+m)/2, included iff m has even least significand bit.",
+    "strict": "If k>r, k wins iff score>m. The exact boundary is t=(m+next(m))/2, included iff m has odd least significand bit.",
+    "bias": "Subtract the represented c48 from the exact dyadic t before directed conversion; find the least finite represented b satisfying the exact weak/strict inequality and the admitted interval.",
+    "endpoints": "Strict m=maxFinite has no finite winning output. Handle -maxFinite/zero/subnormal endpoints explicitly in a general kernel. Power-of-two predecessor and successor spacing differ.",
+    "overflow": "A fixed finite coordinate interval may establish no overflow by checking each row at both endpoints, using monotonicity; otherwise the overflowing range is excluded explicitly, not treated as a legal action score."
+  },
+  "enumeration": {
+    "coverage": "Generate events for every state of every complete positive-edge legal graph, including states unreachable under the original policy or one UB policy.",
+    "simultaneous": "Merge all event thresholds in the shared coordinate across worlds; apply every state switch at a threshold together before evaluating the new policy.",
+    "objective": "Use exact represented-law DP and the declared aggregate objective. Selecting a best bias independently per world does not solve the shared-bias problem.",
+    "budget": "If any event, state, graph, exact arithmetic or budget cap interrupts coverage, preserve work and return incomplete/UNKNOWN; an incumbent is not a global-coordinate certificate.",
+    "radius": "For a claim over the original Q147 ball, derive the maximal admitted F64 coordinate slice from the original center and exact squared distance consumed by the other coordinates. Rounded sqrt bounds alone can omit or admit endpoints.",
+    "cost": "Policy constancy between consecutive represented event thresholds permits a representative nearest the original bias to minimize edit cost. Equal numeric zeros may retain original bits; no added neural forward is needed merely to compare exact policy values."
+  },
+  "counterexample": {
+    "carry": "1",
+    "old_bias": "2^-53",
+    "old_logit": "1",
+    "new_bias": "3*2^-53",
+    "actual_new_logit": "1+2^-51",
+    "cached_old_logit_plus_delta": "1+2^-52",
+    "kind": "Exact binary64 nearest-even reasoning, not an executed model/test"
+  },
+  "pending": [
+    "Inspect concrete kernel source when frozen",
+    "Authenticate actual c48 from unchanged product/reduction source and full original inputs",
+    "Actual checkpoint value/argmax/serialization/byte-radius validation remains a separate admitted attempt"
+  ]
+}

@@ -1,0 +1,99 @@
+name: HIA Durable Evidence Retention Preparation
+
+on:
+  workflow_dispatch:
+    inputs:
+      subject_sha:
+        description: Exact descendant of the retained 895 source to inspect
+        required: true
+        default: '895cd48dd29e610e9d38ae7c5334576d3e209d79'
+        type: string
+  push:
+    branches:
+      - codex/hia-b412-original-services-evidence-20261130
+    paths:
+      - '.github/workflows/hia-durable-evidence-retention-preparation.yml'
+      - 'scripts/prepare_hia_durable_evidence_retention.py'
+      - 'archives/preparation/hia-durable-evidence-20261130/PROFILE.json'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-originals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUBJECT_SHA: ${{ inputs.subject_sha || '895cd48dd29e610e9d38ae7c5334576d3e209d79' }}
+    steps:
+      - name: Validate exact subject selector
+        run: |
+          python3 -I -B - <<'PY'
+          import os, re
+          if re.fullmatch(r'[0-9a-f]{40}', os.environ['SUBJECT_SHA']) is None:
+              raise SystemExit('An exact 40-character subject commit is required')
+          PY
+      - name: Checkout the reviewed preparation tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: tooling
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/prepare_hia_durable_evidence_retention.py
+            /archives/preparation/hia-durable-evidence-20261130/PROFILE.json
+      - name: Verify complete tool identities and syntax
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root = Path('tooling')
+          expected = {
+              'scripts/prepare_hia_durable_evidence_retention.py':
+                  (34050, '3c3d4fedbbbea3daccdb9452ce7f0b2eca126cb9b5d08817f583397e4096a803', 'c56a676e307f84f513dd313d8bd08721dab186c7'),
+              'archives/preparation/hia-durable-evidence-20261130/PROFILE.json':
+                  (26926, '158b957b869eaa306fd46bc68c23306be3412fd032f0fed815f700075353c15d', '5c63b9ba01786f85301d83895c2064ac5f71e84e'),
+          }
+          for name, (size, digest, blob) in expected.items():
+              raw = (root / name).read_bytes()
+              actual_blob = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+              if (len(raw), hashlib.sha256(raw).hexdigest(), actual_blob) != (size, digest, blob):
+                  raise SystemExit('Preparation tool differs: ' + name)
+              if name.endswith('.py'):
+                  compile(raw, name, 'exec')
+          PY
+      - name: Checkout exact retained source and complete reachable history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SUBJECT_SHA }}
+          path: subject
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read every selected byte, all other raw references, and original custody readers
+        run: |
+          set -euo pipefail
+          python3 -I -B tooling/scripts/prepare_hia_durable_evidence_retention.py \
+            --repo "$GITHUB_WORKSPACE/subject" \
+            --revision "$SUBJECT_SHA" \
+            --profile "$GITHUB_WORKSPACE/tooling/archives/preparation/hia-durable-evidence-20261130/PROFILE.json" \
+            --output "$RUNNER_TEMP/hia-retention97-audit" \
+            | tee "$RUNNER_TEMP/hia-retention97-audit.stdout"
+      - name: Retain complete small preparation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-retention97-preparation-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-retention97-audit.stdout
+            ${{ runner.temp }}/hia-retention97-audit/report.json
+            ${{ runner.temp }}/hia-retention97-audit/candidate-inventory.json
+            ${{ runner.temp }}/hia-retention97-audit/reference-occurrences.jsonl.gz
+            ${{ runner.temp }}/hia-retention97-audit/original-reader-*.stdout
+            ${{ runner.temp }}/hia-retention97-audit/original-reader-*.stderr
+            ${{ runner.temp }}/hia-retention97-audit/git-*-errors.log
+            tooling/scripts/prepare_hia_durable_evidence_retention.py
+            tooling/archives/preparation/hia-durable-evidence-20261130/PROFILE.json
+          if-no-files-found: warn

@@ -1,0 +1,67 @@
+{
+  "schema": "hepta.ndu.native_owner_parity_source_review.v2",
+  "status": "PASS_SOURCE_ONLY_AWAITING_BOUND_NATIVE_BUILD_AND_OUTER_SUPERVISOR",
+  "reviewer_role": "native compiler owner, independent of parity harness author",
+  "sources": {
+    "harness_v1": {
+      "git_blob": "4c6a5af7cb8fb0d1365d30731414055f79f85a53",
+      "bytes": 22925,
+      "sha256": "6d61433bea87d5db8695551738e2c8f3c11956f5dafa4c10138f8d64f3e83c5e"
+    },
+    "harness_v2": {
+      "git_blob": "1923e4b1696440cceab38a68538f045569d3c555",
+      "bytes": 24334,
+      "sha256": "816d873ff30badcf5a2b5401e78bdb628ea0c539e907fc5eb76f9bc66a1a75f3"
+    },
+    "listed_delta": {
+      "git_blob": "16bebbf1b07ebe448d3d8cb5d881fd1f4e6505fe",
+      "bytes": 4261,
+      "sha256": "af4161fe5b3b48a3665bb52ed200b28571623ac804a9e2f0df308cdc4b8d8780"
+    },
+    "fixtures": {
+      "git_blob": "73a6b6bd6d67abd6c6d66d8d486f12ff0af4ede2",
+      "bytes": 30598,
+      "sha256": "00ab2bacba512aa9ee286408afd6d81a20cd3cc479944734267741c7234e84a9"
+    },
+    "protocol_v2": {
+      "git_blob": "000bfd84c1ad7eb78e0619cffc12085dd89ad1e5",
+      "bytes": 17559,
+      "sha256": "7cc82dbd34c2c063f555a1d4bbca85019f02838584b89f88d1e94a97c5669dcc"
+    },
+    "python_oracle": {
+      "git_blob": "cd766fe6e2a0ae01957665e61e9b5a30fe9d2291",
+      "bytes": 13083,
+      "sha256": "a5004b35fd2ca35935828a9d010dabf49d1bfefa9b73efe0524c2f604be307f5"
+    }
+  },
+  "identity_review": {
+    "cases": 32,
+    "raw_bytes": 71363,
+    "all_full_sha256": "PASS",
+    "exact_listed_v2_delta": "PASS",
+    "model_forwards": 0,
+    "arithmetic_evaluations": 0
+  },
+  "findings": [
+    "Read complete V1 harness, all 32 fixture raw inputs/anchors/reasons, frozen Python oracle and complete V2 delta; reconstructed V2 with exactly the listed seven single-occurrence replacements and byte-compared to the published V2 source.",
+    "Fourteen finite algebra fixtures and eighteen invalid inputs are fixed. Nonuniform-law anchors follow mean=2/3, utility mean=1, covariance=5/9, cross moment=1, coefficient=9/5 and residual [1/5,-3/5,3/5]. Above-u64 and 80-bit boundaries remain decimal string tokens in the frozen input, never parsed through JavaScript floating values.",
+    "Full result comparison is type-sensitive and checks key absence. Each DENY class has exact source-derived per-language codes; original reason strings are preserved. No broad exception or arbitrary DENY can satisfy the gate.",
+    "The former external-timeout child-session gap is closed in V2 by Linux PR_SET_PDEATHSIG SIGKILL and a post-install original-parent PID check. Executables with set-ID mode or file capabilities are refused. The implementation and process records do not claim an unobserved child was waited/reaped.",
+    "Normal per-child timeout terminates only its owned process group, communicates and records reaping; batch time never increases and all 64 charged attempts are nonrefundable. Outer supervisor and final successful source-bound build still require an independent exact binding before execution."
+  ],
+  "linux_primary_source": "https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html",
+  "linux_source_scope": "Official Linux man-pages describes parent-death delivery, the already-dead-parent race, and exec/credential cases that clear the setting; no universal process-tree reap guarantee is inferred.",
+  "limitations": [
+    "V1 was source-only and never executed; its original source and identified cleanup gap remain retained.",
+    "Static review and input byte hashing are not 32-case execution, model improvement, global NDU qualification or a hard real-time guarantee.",
+    "Future runtime output must still satisfy each frozen anchor and full comparison; fixtures/reason whitelist may not be widened after observing failures."
+  ],
+  "execution_counts": {
+    "fixture_processes": 0,
+    "oracle_function_invocations": 0,
+    "native_compiler_invocations": 0,
+    "model_forward_count": 0,
+    "checkpoint_reads": 0,
+    "training_steps": 0
+  }
+}

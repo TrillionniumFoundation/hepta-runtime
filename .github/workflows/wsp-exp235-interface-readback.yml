@@ -1,0 +1,29 @@
+name: Read complete retained exp235 interface artifact
+on:
+  push:
+    branches: ['research/wsp-retained-exp235-parity-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_exp235_terminal_20261130/interface_evidence/readback.py'
+      - '.github/workflows/wsp-exp235-interface-readback.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Whole artifact and word buffers only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qualification/renewal_exp235_terminal_20261130/interface_evidence/readback.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exp235-interface-whole-readback-${{ github.sha }}
+          path: ${{ runner.temp }}/exp235-interface-whole-readback
+          if-no-files-found: ignore

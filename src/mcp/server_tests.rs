@@ -39,6 +39,13 @@ use tokio::sync::Mutex;
 
 use super::OctofsServer;
 
+#[path = "server_runtime_inventory_tests.rs"]
+mod runtime_inventory_tests;
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[path = "server_hia_helper_tests.rs"]
+mod hia_helper_tests;
+
 /// Minimal client that records unsolicited `resources/updated` pushes and Claude
 /// Code channel messages.
 #[derive(Clone, Debug)]
@@ -163,7 +170,12 @@ async fn start_job(client: &RunningService<RoleClient, RecordingClient>) -> Stri
 		unreachable!("literal object argument")
 	};
 	let params = CallToolRequestParams::new("shell").with_arguments(arguments);
-	let result = client.call_tool(params).await.expect("call shell");
+	// A server-side handler panic must fail the test instead of waiting for the
+	// outer CI job deadline. Match the existing job-exit and delivery windows.
+	let result = tokio::time::timeout(Duration::from_secs(15), client.call_tool(params))
+		.await
+		.expect("shell response within 15s")
+		.expect("call shell");
 	result
 		.content
 		.iter()
@@ -303,10 +315,13 @@ async fn finished_job_is_replayed_to_a_late_legacy_subscription() {
 	wait_for_unsolicited(&unsolicited, &uri).await;
 	unsolicited.lock().await.clear();
 
-	client
-		.subscribe(SubscribeRequestParams::new(uri.clone()))
-		.await
-		.expect("legacy subscription succeeds");
+	tokio::time::timeout(
+		Duration::from_secs(15),
+		client.subscribe(SubscribeRequestParams::new(uri.clone())),
+	)
+	.await
+	.expect("legacy subscription response within 15s")
+	.expect("legacy subscription succeeds");
 	wait_for_unsolicited(&unsolicited, &uri).await;
 }
 
@@ -541,6 +556,208 @@ fn every_rea_handler_is_runtime_only() {
 		registered, runtime_only,
 		"every REA handler must be runtime-only, with no stale or duplicate entries",
 	);
+}
+
+/// Construct the actual macro-generated registry: inner parameter schemas alone
+/// do not catch an untagged request wrapper that violates MCP's root contract.
+#[test]
+fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
+	let tools = OctofsServer::tool_router().list_all();
+	assert!(!tools.is_empty());
+	for tool in &tools {
+		assert_eq!(
+			tool.input_schema.get("type"),
+			Some(&json!("object")),
+			"{} must have an object input root",
+			tool.name
+		);
+	}
+	let mut session_tools: Vec<_> = tools
+		.iter()
+		.filter(|tool| tool.name.starts_with("rea_model_session_"))
+		.map(|tool| tool.name.as_ref())
+		.collect();
+	session_tools.sort_unstable();
+	assert_eq!(
+		session_tools,
+		[
+			"rea_model_session_list",
+			"rea_model_session_open",
+			"rea_model_session_query",
+			"rea_model_session_read",
+			"rea_model_session_weight",
+		]
+	);
+	let weight = tools
+		.iter()
+		.find(|tool| tool.name == "rea_model_session_weight")
+		.unwrap();
+	// Retain all eleven original payloads and the two explicitly merged research routes.
+	let branches = weight.input_schema["anyOf"].as_array().unwrap();
+	assert_eq!(branches.len(), 13);
+	let complete_schema = serde_json::Value::Object(weight.input_schema.as_ref().clone());
+	for (branch, required) in branches.iter().zip([
+		vec!["operation", "parent_sha256", "readout", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+	]) {
+		let reference = branch["$ref"].as_str().expect("typed object reference");
+		let payload = complete_schema
+			.pointer(reference.strip_prefix('#').expect("local schema reference"))
+			.expect("registered typed payload remains in the schema");
+		assert_eq!(payload["type"], "object");
+		assert_eq!(payload["additionalProperties"], false);
+		let mut actual: Vec<_> = payload["required"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.map(|field| field.as_str().unwrap())
+			.collect();
+		actual.sort_unstable();
+		assert_eq!(actual, required);
+	}
+	let schema = serde_json::to_string(weight.input_schema.as_ref()).unwrap();
+	for operation in [
+		"late_quote_compile",
+		"late_quote_prepare",
+		"late_quote_roundtrip",
+		"late_quote_recover",
+		"avtext_derived_compile",
+		"avtext_derived_prepare",
+		"avtext_derived_roundtrip",
+		"avtext_derived_recover",
+		"shared_cosine_prepare",
+		"shared_cosine_compiler_prepare",
+		"shared_cosine_compiler_execute",
+		"shared_cosine_compiler_status",
+		"shared_cosine_compiler_read",
+		"shared_cosine_checkpoint_prepare",
+		"shared_cosine_checkpoint_roundtrip",
+		"shared_cosine_checkpoint_recover",
+		"renewal_source_inspect",
+		"renewal_q147_research_prepare",
+		"renewal_q147_research_roundtrip",
+		"renewal_q147_research_recover",
+		"renewal_bias_prepare",
+		"renewal_bias_roundtrip",
+		"renewal_bias_recover",
+		"renewal_fixed_b_prepare",
+		"renewal_fixed_b_roundtrip",
+		"renewal_fixed_b_recover",
+		"scalenet_pt_research_prepare",
+		"scalenet_pt_research_roundtrip",
+		"scalenet_pt_research_recover",
+		"avtext_head_compile",
+		"avtext_head_prepare",
+		"avtext_head_roundtrip",
+		"avtext_head_recover",
+	] {
+		assert!(schema.contains(operation));
+	}
+	assert!(weight.input_schema["$defs"].is_object());
+	let weight_schema = serde_json::to_string(&weight.input_schema).unwrap();
+	for operation in ["f32_span_prepare", "f32_span_roundtrip", "f32_span_recover"] {
+		assert!(
+			weight_schema.contains(operation),
+			"missing registered {operation}"
+		);
+	}
+	let input = &weight.input_schema["$defs"]["SpanGuardInput"];
+	assert_eq!(input["additionalProperties"], false);
+	for field in [
+		"guard",
+		"protected_inputs",
+		"target_increments",
+		"feature_generator_sha256",
+	] {
+		assert!(input["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(field)));
+	}
+	let analytic = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_analytic_terminal_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_analytic_terminal_guard"));
+	assert_eq!(analytic.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"candidate_checkpoint_json",
+		"worlds",
+		"declared_q_edit_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(analytic.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for excluded in [
+		"maximum_update_l2_norm",
+		"hidden",
+		"posterior",
+		"state_graph",
+		"scores",
+	] {
+		assert!(analytic.input_schema["properties"].get(excluded).is_none());
+	}
+	let selector = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_bellman_selector_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_bellman_selector_guard"));
+	assert_eq!(selector.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"reference_checkpoint_json",
+		"worlds",
+		"declared_reference_import_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(selector.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for name in [
+		"state_graph",
+		"hidden",
+		"posterior",
+		"scores",
+		"actions",
+		"certificate",
+		"maximum_update_l2_norm",
+	] {
+		assert!(selector.input_schema["properties"].get(name).is_none());
+	}
+	let span = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_span_preflight")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_span_preflight"));
+	assert_eq!(span.input_schema["additionalProperties"], false);
+	let exact = &span.input_schema["$defs"]["ExactF64SpanParams"];
+	assert_eq!(exact["additionalProperties"], false);
+	assert_eq!(exact["properties"]["columns"]["maximum"], 256);
+	assert!(exact["required"]
+		.as_array()
+		.unwrap()
+		.contains(&json!("parent_sha256")));
 }
 
 /// The served tool list carries no generator noise and keeps every parameter.
@@ -1413,4 +1630,136 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 	let (failed, text) =
 		call_runtime_tool_text(&client, "weight_semantic_certificate", composite).await;
 	assert!(!failed, "{text}");
+}
+
+#[cfg(target_os = "linux")]
+#[path = "rea_model_session_shared_cosine_protocol_tests.rs"]
+mod shared_cosine_protocol;
+
+#[cfg(target_os = "linux")]
+#[path = "rea_model_session_shared_cosine_compile_protocol_tests.rs"]
+mod shared_cosine_compiler_protocol;
+
+/// The real MCP boundary must preserve an opaque inner JSON string rather than
+/// round its admitted numeric tokens through the outer argument Value map.
+#[tokio::test(flavor = "multi_thread")]
+async fn runtime_conditional_compile_raw_json_over_real_mcp() {
+	const CHILD: &str = "HEPTA_TEST_CONDITIONAL_COMPILE_MCP_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
+		command
+			.args([
+				"mcp::server::server_tests::runtime_conditional_compile_raw_json_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.kill_on_drop(true);
+		let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+			.await
+			.expect("isolated conditional MCP test completes")
+			.unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::PermissionsExt;
+		tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+			.await
+			.unwrap();
+	}
+	let config_path = root.path().join("runtime.json");
+	let config_json = json!({
+		"state_dir": state,
+		"hosts": {"fixture": {
+			"ssh_target": "never-connect.invalid", "platform": "linux",
+			"remote_state_dir": "/never-launch",
+			"allow_execute": false, "allow_pty": false, "allow_write": false
+		}}
+	});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config_json).unwrap())
+		.await
+		.unwrap();
+	let config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let tools = client.list_tools(None).await.unwrap();
+	let tool = tools
+		.tools
+		.iter()
+		.find(|tool| tool.name == "weight_conditional_compile")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_conditional_compile"));
+	let annotations = tool.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(true));
+	assert_eq!(annotations.destructive_hint, Some(false));
+	assert_eq!(annotations.idempotent_hint, Some(true));
+	assert_eq!(annotations.open_world_hint, Some(false));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	let properties = tool.input_schema["properties"].as_object().unwrap();
+	assert_eq!(properties.len(), 2);
+	assert_eq!(properties["request_json"]["type"], "string");
+	assert_eq!(properties["request_json"]["maxLength"], 65536);
+
+	let raw = " \n{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[-0],[1]],\"next_utilities\":[[1180591620717411303424],[1180591620717411303425]],\"next_observation_cells\":[-0,1]}\n";
+	let arguments = json!({
+		"request_json": raw,
+		"expected_request_sha256": "6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a"
+	});
+	let result = client
+		.call_tool(
+			CallToolRequestParams::new("weight_conditional_compile")
+				.with_arguments(arguments.as_object().unwrap().clone()),
+		)
+		.await
+		.unwrap();
+	assert_eq!(result.is_error, Some(false));
+	let ContentBlock::Text(text) = &result.content[0] else {
+		panic!("text result");
+	};
+	let value: serde_json::Value = serde_json::from_str(&text.text).unwrap();
+	assert_eq!(result.structured_content, Some(value.clone()));
+	assert_eq!(value["request_bytes"], 209);
+	assert_eq!(
+		value["analysis"]["input_sha256"],
+		arguments["expected_request_sha256"]
+	);
+	assert_eq!(
+		value["analysis"]["coefficient_driver_by_utility"],
+		json!([["1"]])
+	);
+	assert_eq!(
+		value["analysis"]["conditional_utility_mean"],
+		json!(["2361183241434822606849/2"])
+	);
+	assert_eq!(value["checkpoint_edit_authorized"], false);
+	assert_eq!(value["stochastic_fbsde_global_qualified"], false);
+	assert_eq!(value["actual_checkpoint_tensor_binding"], "UNAVAILABLE");
+	assert_eq!(value["model_forward_count"], 0);
+
+	let mut changed = arguments.clone();
+	changed["expected_request_sha256"] = json!("0".repeat(64));
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_conditional_compile", changed).await;
+	assert!(failed && text.contains("SHA256 mismatch"), "{text}");
+	let mut unknown = arguments;
+	unknown["checkpoint"] = json!("not admitted");
+	let response = client
+		.call_tool(
+			CallToolRequestParams::new("weight_conditional_compile")
+				.with_arguments(unknown.as_object().unwrap().clone()),
+		)
+		.await;
+	assert!(response.is_err() || response.unwrap().is_error == Some(true));
 }

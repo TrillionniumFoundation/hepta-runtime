@@ -1,0 +1,15 @@
+# Native exact fixed-B envelope: completed pure qualification
+
+Source `5f3df6fa1937594fe417e4ce189fff9d53adf106` passed [run 46301525230](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46301525230), job 141467287035: Rust1.95 formatting, complete source pins, locked build, warnings-denied Clippy and **21 controls (10 new exact plus 11 source-graph controls)**. The first source's formatting-only failure remains at `FAILED_INITIAL_FORMATTING_GATE.json`; it ran no new exact controls.
+
+The complete source-generated deterministic fixture has 28 states. Independent forward enumeration of all **127** terminating paths agrees with native backward Bellman: exact upper 1/2, current policy value -1 and gap 3/2. Other controls verify ties, fixed-B versus true law, exact represented nonunit row mass, a positive path whose floating probability product underflows, bit/exponent/deadline refusal and identity binding. These are public synthetic models, not new real checkpoint evidence.
+
+## Actual cost and limits
+
+The suite generated seven new synthetic graphs with 3,155 hidden/head rows, alongside the eight existing graph controls with 3,534 rows and one deliberate cap-refusal row: **6,690 synthetic hidden/head forwards** in this suite. Six successful exact envelope evaluations completed 2,686 nodes and emitted **22,998 arithmetic-operation attempts**. The independent exhaustive reference emitted another 633 operations. Scalar unit-control operation counts were not emitted; these two exact counts are scoped subsets, while process CPU includes the entire suite.
+
+The native harness took 0.16 seconds. Already-built Cargo plus actually waited descendants took 0.220869179 wall seconds and 0.221770 CPU seconds; build 12.33 seconds and lint 6.80 seconds are separate. Two automatic existing graph workflows each additionally ran their eleven-control suite; their original records and costs are in DEPENDENT_GRAPH_WORKFLOWS.json. No scientific checkpoint, gradient, optimizer, candidate write, fresh world or production adoption was executed.
+
+BUILD/RESULT metadata is reconstructed from exact printed completed log records. Artifact 15326157293 is 6,849 bytes, with upload-log ZIP digest `1066bcbea67975cc3bf170371e2d85c12c33d4c4ffa99671c18aa57c8a0a7d03`. The ZIP bytes and original member bytes were not independently downloaded or hashed. The full root CI is separate and remains pending.
+
+This result certifies the tested exact finite-graph algebra over already represented binary64 coefficients, and retains the opaque source-graph requirement. It does not certify actual five-parent mass/bank/tanh/H/six-score cross-host parity, source ownership, bounded-Q147 realizability, independent future quality, MCP routing, writes or production adoption. The 16 MiB proof limit applies to the streamed proof tuple, not arbitrary serialization of the complete response. A future owner must record actual spent work on a refused proof; failure is UNKNOWN rather than infeasibility.

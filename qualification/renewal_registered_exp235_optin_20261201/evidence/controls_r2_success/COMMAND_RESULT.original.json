@@ -1,0 +1,529 @@
+{
+  "DP_calls": 0,
+  "active_control": null,
+  "all_waited_child_cpu_seconds": 1063.7322490000001,
+  "artifacts": {
+    "TEST_ELF.json": {
+      "bytes": 1891,
+      "sha256": "9d93fa7a6881ae8f9939049713e5b61babbe02fc7a58bce10567b9f5f1db9391"
+    },
+    "build-root-test-elf.stderr": {
+      "bytes": 22163,
+      "sha256": "9376edb27c7bcb8058950f506d382f78ae3767bf57fef0b2fa415e78243a0654"
+    },
+    "build-root-test-elf.stdout": {
+      "bytes": 331317,
+      "sha256": "e0b197a1fd45dab933c34eb23a668f2a808331b1f1186ff1232ba8b15dae9f24"
+    },
+    "cargo-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo-version.stdout": {
+      "bytes": 36,
+      "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"
+    },
+    "control-0.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control-0.stdout": {
+      "bytes": 616,
+      "sha256": "12cf47c25fe3978381746a6591d930911c333832b1f62bdc6f4e3c14c2d09c04"
+    },
+    "control-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control-1.stdout": {
+      "bytes": 254,
+      "sha256": "fcae730128f932979c37efa7500eabe5827976ea7c68fda62f7c2c5523297e55"
+    },
+    "control-2.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control-2.stdout": {
+      "bytes": 253,
+      "sha256": "e5c59e4ec231b3b17acc1f7c5b326c2de5c02a5617f91ebe7316898fa074e9fd"
+    },
+    "control-3.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control-3.stdout": {
+      "bytes": 654,
+      "sha256": "a73cbba8d0b15ea72f1d41efb379faf90fb0dd548a72fea3fa164d5a5a6a24d0"
+    },
+    "control-4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control-4.stdout": {
+      "bytes": 655,
+      "sha256": "31433d0741c335ec5bf9bb8a8353c17d7b5e8f15c5c6529258690fd57d736a68"
+    },
+    "format-check-bridge.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-check-bridge.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-check-root.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-check-root.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "install-toolchain.stderr": {
+      "bytes": 173,
+      "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"
+    },
+    "install-toolchain.stdout": {
+      "bytes": 84,
+      "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"
+    },
+    "list-root-tests.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "list-root-tests.stdout": {
+      "bytes": 305997,
+      "sha256": "0f9c28e47816cd99bfb34331a1cbde1d09407c53a82b061b0493895239a9397d"
+    },
+    "rustc-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc-version.stdout": {
+      "bytes": 196,
+      "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+    },
+    "workspace.diff": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal",
+        "--component",
+        "rustfmt"
+      ],
+      "direct_child_reaped": true,
+      "name": "install-toolchain",
+      "pid": 2211,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 173,
+        "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"
+      },
+      "stdout": {
+        "bytes": 84,
+        "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"
+      },
+      "timeout_seconds": 240,
+      "waited_child_cpu_seconds": 7.155359,
+      "wall_seconds": 8.033954161
+    },
+    {
+      "argv": [
+        "rustc",
+        "+1.95.0",
+        "--version",
+        "--verbose"
+      ],
+      "direct_child_reaped": true,
+      "name": "rustc-version",
+      "pid": 2255,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 196,
+        "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+      },
+      "timeout_seconds": 15,
+      "waited_child_cpu_seconds": 0.010419999999999763,
+      "wall_seconds": 0.01726027100000138
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "--version"
+      ],
+      "direct_child_reaped": true,
+      "name": "cargo-version",
+      "pid": 2261,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 36,
+        "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"
+      },
+      "timeout_seconds": 15,
+      "waited_child_cpu_seconds": 0.007167999999999841,
+      "wall_seconds": 0.008853145999999867
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "direct_child_reaped": true,
+      "name": "format-check-root",
+      "pid": 2266,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 2.917358,
+      "wall_seconds": 2.920914345
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--manifest-path",
+        "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "direct_child_reaped": true,
+      "name": "format-check-bridge",
+      "pid": 2288,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 60,
+      "waited_child_cpu_seconds": 0.14781200000000005,
+      "wall_seconds": 0.1654757559999993
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--lib",
+        "--all-features",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "direct_child_reaped": true,
+      "name": "build-root-test-elf",
+      "pid": 2306,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 22163,
+        "sha256": "9376edb27c7bcb8058950f506d382f78ae3767bf57fef0b2fa415e78243a0654"
+      },
+      "stdout": {
+        "bytes": 331317,
+        "sha256": "e0b197a1fd45dab933c34eb23a668f2a808331b1f1186ff1232ba8b15dae9f24"
+      },
+      "timeout_seconds": 1800,
+      "waited_child_cpu_seconds": 1053.214454,
+      "wall_seconds": 1052.733650202
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "--list",
+        "--format",
+        "terse"
+      ],
+      "direct_child_reaped": true,
+      "name": "list-root-tests",
+      "pid": 16921,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 305997,
+        "sha256": "0f9c28e47816cd99bfb34331a1cbde1d09407c53a82b061b0493895239a9397d"
+      },
+      "timeout_seconds": 30,
+      "waited_child_cpu_seconds": 0.00474199999990077,
+      "wall_seconds": 0.008940225000060309
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+        "--exact",
+        "--nocapture",
+        "--test-threads",
+        "1"
+      ],
+      "direct_child_reaped": true,
+      "name": "control-0",
+      "pid": 16922,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 616,
+        "sha256": "12cf47c25fe3978381746a6591d930911c333832b1f62bdc6f4e3c14c2d09c04"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 0.007346999999917614,
+      "wall_seconds": 0.009677894999867931
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+        "--exact",
+        "--nocapture",
+        "--test-threads",
+        "1"
+      ],
+      "direct_child_reaped": true,
+      "name": "control-1",
+      "pid": 16924,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 254,
+        "sha256": "fcae730128f932979c37efa7500eabe5827976ea7c68fda62f7c2c5523297e55"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 0.003879000000004851,
+      "wall_seconds": 0.00571934700019483
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "mcp::rea_model::session::weight::renewal_fixed_b::tests::exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+        "--exact",
+        "--nocapture",
+        "--test-threads",
+        "1"
+      ],
+      "direct_child_reaped": true,
+      "name": "control-2",
+      "pid": 16926,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 253,
+        "sha256": "e5c59e4ec231b3b17acc1f7c5b326c2de5c02a5617f91ebe7316898fa074e9fd"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 0.0054119999999855395,
+      "wall_seconds": 0.010021459999961735
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+        "--exact",
+        "--nocapture",
+        "--test-threads",
+        "1"
+      ],
+      "direct_child_reaped": true,
+      "name": "control-3",
+      "pid": 16928,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 654,
+        "sha256": "a73cbba8d0b15ea72f1d41efb379faf90fb0dd548a72fea3fa164d5a5a6a24d0"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 0.04589800000007216,
+      "wall_seconds": 0.11616011399996751
+    },
+    {
+      "argv": [
+        "/home/runner/work/hepta-runtime/hepta-runtime/target/debug/deps/hepta_runtime-a24fb1566b74c11e",
+        "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original",
+        "--exact",
+        "--nocapture",
+        "--test-threads",
+        "1"
+      ],
+      "direct_child_reaped": true,
+      "name": "control-4",
+      "pid": 16931,
+      "process_group_alive_after_wait": false,
+      "returncode": 0,
+      "status": "RETURNED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 655,
+        "sha256": "31433d0741c335ec5bf9bb8a8353c17d7b5e8f15c5c6529258690fd57d736a68"
+      },
+      "timeout_seconds": 120,
+      "waited_child_cpu_seconds": 0.045863999999916416,
+      "wall_seconds": 0.11648296499993194
+    }
+  ],
+  "complete": true,
+  "control_completion_unknown": false,
+  "control_results": [
+    {
+      "command": "control-0",
+      "failed": 0,
+      "ignored": 0,
+      "name": "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+      "name_observed": true,
+      "passed": 1,
+      "returncode": 0,
+      "summary_observed": true
+    },
+    {
+      "command": "control-1",
+      "failed": 0,
+      "ignored": 0,
+      "name": "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+      "name_observed": true,
+      "passed": 1,
+      "returncode": 0,
+      "summary_observed": true
+    },
+    {
+      "command": "control-2",
+      "failed": 0,
+      "ignored": 0,
+      "name": "mcp::rea_model::session::weight::renewal_fixed_b::tests::exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+      "name_observed": true,
+      "passed": 1,
+      "returncode": 0,
+      "summary_observed": true
+    },
+    {
+      "command": "control-3",
+      "failed": 0,
+      "ignored": 0,
+      "name": "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+      "name_observed": true,
+      "passed": 1,
+      "returncode": 0,
+      "summary_observed": true
+    },
+    {
+      "command": "control-4",
+      "failed": 0,
+      "ignored": 0,
+      "name": "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original",
+      "name_observed": true,
+      "passed": 1,
+      "returncode": 0,
+      "summary_observed": true
+    }
+  ],
+  "driver_cpu_seconds": 1.849484069,
+  "inclusive_cost_scope": "After Python imports through workspace diff; command costs are included, not additive. Final receipt encoding, printing and official uploader tail remain outside this interval.",
+  "legacy_inverse_regressions_passed": 1,
+  "mode": "controls",
+  "new_controls_passed": 4,
+  "original_attempts_replayed": false,
+  "original_graph_calls": 0,
+  "original_inputs_opened": 0,
+  "patch_protocol": {
+    "bytes": 11422,
+    "sha256": "7c810c1f20225377fb010fb43481f50f3e253f32f3c321b8efa1a92145956868"
+  },
+  "private_model_calls": 0,
+  "production_adoption": false,
+  "public_controls_executed": 5,
+  "public_controls_passed_observed": 5,
+  "public_readout_work": {
+    "actual_raw4_returned_without_second_readout": true,
+    "additional_public_tanh_reference_calls": 2,
+    "all_six_words_consumed": true,
+    "dp_calls": 0,
+    "fused_fma_and_unfused_pairs_each": 3840,
+    "graph_calls": 0,
+    "original_encoder_or_raw4_parity_qualified": false,
+    "private_checkpoint_calls": 0,
+    "public_synthetic_readouts": 10,
+    "qualified_tanh_calls": 240
+  },
+  "root_all_feature_test_binary_built": true,
+  "root_compile_attempted": true,
+  "schema": "hepta-registered-numeric-optin-official-controls-v1",
+  "selected_controls_requested": 5,
+  "source_commit": "c90ac5460b7f9113f0544e42e14dc134cbeea15b",
+  "source_files_verified": 34,
+  "test_elf": {
+    "bytes": 132641512,
+    "sha256": "d67b32d85b8377ec089f67dc9cc20bdfb07323373b5410cdbc6595af7acf553b"
+  },
+  "wall_seconds_before_final_receipt": 1064.926178707
+}

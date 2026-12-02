@@ -1,0 +1,36 @@
+name: Combined v2 same-source root executable only
+on:
+  push:
+    branches:
+      - 'research/wsp-registered-numeric-root-build-20261201-4cbd'
+permissions:
+  contents: read
+concurrency:
+  group: combined-v2-root-build-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_TERM_COLOR: 'never'
+  EXPECTED_SOURCE: ${{ github.sha }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: One locked same-source root binary build without tests or model execution
+        run: |
+          umask 022
+          python3 -B qualification/renewal_registered_v2_root_build_20261201/run_root_build.py "$RUNNER_TEMP/combined-v2-root-build"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combined-v2-root-executable
+          path: ${{ runner.temp }}/combined-v2-root-build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

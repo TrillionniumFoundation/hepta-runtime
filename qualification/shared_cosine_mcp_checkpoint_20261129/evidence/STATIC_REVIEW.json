@@ -1,0 +1,47 @@
+{
+  "schema": "hepta.fixed-checkpoint.static-review.v1",
+  "runtime": {
+    "reviewed_source": "63f71eb613cec907582411653d2cb225911e606b",
+    "qualified_formatted_source": "272b9915cd3dc70125ea74d5f07e2ac1b8ea9cd4",
+    "reviewer": "independent neuron_audit agent",
+    "closed_findings": [
+      {
+        "problem": "A lost inverse publication acknowledgement could change errors/recovered on a repeated recovery and conflict with the existing create-only receipt",
+        "resolution": "Reverify actual bytes, preserve the bounded original errors/recovered fields, compare all remaining fields and return the immutable original receipt"
+      },
+      {
+        "problem": "A transient two-slot quota check did not reserve compensation capacity across a crash",
+        "resolution": "Before any candidate publication, reconstruct the exact original, durably materialize and verify its inverse staging bytes and manifest in the same quota; recovery validates and renames that existing reservation without new capacity admission"
+      }
+    ],
+    "limits": [
+      "Owned fixed-source research profile only",
+      "Same original owner/current policy and retained reservation must validate",
+      "Does not promise progress after arbitrary external corruption or I/O failure",
+      "Private native crash fixture does not authenticate a completed compiler or release MCP execution"
+    ],
+    "model_computation_by_review": 0
+  },
+  "probe": {
+    "reviewed_source": "430bed0d11b9763442fd2cb9e373a53514b0dc22",
+    "probe_sha256": "e8f8a433edf972881439a101d270c93cf8c6214a5692c2cfa85594c8a913c351",
+    "run_sha256": "cee4f182dd670b21bdb45dd48daccb639bbbd1f1e004a167210271dbab7b01cf",
+    "reviewer": "independent neuron_audit agent",
+    "scope": [
+      "fixed input/head/full PT source pins",
+      "three actual weights-only state/alias checks without scores",
+      "source deletion only after completed trial, not cold inverse claim",
+      "probe SIGTERM enters Python finally to close and reap original MCP owners",
+      "600-second outer bound plus90-second cleanup and UNKNOWN forced termination",
+      "source/helper/ELF authentication and opened-only one-attempt workflow"
+    ],
+    "review_correction": "An initial comment inferred a missing SIGTERM handler from the earlier63f2d29 draft. Independent GET of final430bed and exact e8f8a433 probe confirmed the handler exists; that finding was withdrawn without source change or model execution.",
+    "no_unresolved_blocking_static_findings_in_reviewed_scope": true,
+    "actual_execution_outcome_after_review": {
+      "run_id": 46289159815,
+      "job_id": 141428552930,
+      "status": "PASS_24_OF_24_GATES",
+      "scope": "Actual results independently read by runtime_wsp; not retroactively claimed as static reviewer execution"
+    }
+  }
+}

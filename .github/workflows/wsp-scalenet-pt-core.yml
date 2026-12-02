@@ -1,0 +1,89 @@
+name: Fixed ScaleNet PT byte core
+on:
+  push:
+    branches: ['research/wsp-scalenet-pt-core-draft-20261130-4cbd']
+permissions:
+  contents: read
+concurrency:
+  group: wsp-scalenet-pt-core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  public-byte-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      CORE: qualification/scalenet_pt_core_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed source and official toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          root=Path(os.environ["CORE"])
+          p=json.loads((root/"PROTOCOL.json").read_bytes())
+          for path,pin in p["source"].items():
+              raw=(root/path).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],path
+          ast.parse((root/"qualify.py").read_text())
+          print("SCALENET_SOURCE_PIN_PASS",os.environ["EXPECTED_SOURCE"])
+          PY
+      - name: Exact format gate with retained official repairs on failure
+        run: |
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all
+            python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          for path in sorted((Path(os.environ["CORE"])/"src").glob("*.rs")):
+              print("SCALENET_FORMATTED_SOURCE "+json.dumps({"path":str(path),"content":path.read_text()}))
+          PY
+          fi
+          exit "$status"
+      - name: Locked native checks and nine public controls
+        run: |
+          cargo +1.95.0 check --locked --all-targets --manifest-path "$CORE/Cargo.toml"
+          cargo +1.95.0 clippy --locked --all-targets --manifest-path "$CORE/Cargo.toml" -- -D warnings
+          cargo +1.95.0 test --locked --release --manifest-path "$CORE/Cargo.toml" -- --test-threads=1
+          cargo +1.95.0 build --locked --release --manifest-path "$CORE/Cargo.toml"
+          git diff --exit-code -- Cargo.toml Cargo.lock "$CORE/Cargo.lock"
+      - name: Reuse fixed public Torch writer and weights-only reader
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scalenet-python"
+          "$RUNNER_TEMP/scalenet-python/bin/python" -m pip install --disable-pip-version-check "torch==2.6.0+cpu" --index-url https://download.pytorch.org/whl/cpu
+      - name: Actual manufactured thirty-tensor PT byte qualification
+        run: |
+          "$RUNNER_TEMP/scalenet-python/bin/python" -B "$CORE/qualify.py" "$CORE/target/release/hepta-scalenet-pt-core-research" "$RUNNER_TEMP/scalenet-public-pt"
+      - name: Retain public controls and executable identities
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ["CORE"]); out=Path(os.environ["RUNNER_TEMP"])/"scalenet-public-pt"
+          out.mkdir(mode=0o700,exist_ok=True)
+          files={}
+          for path in [root/"Cargo.toml",root/"Cargo.lock",root/"PROTOCOL.json",root/"target/release/hepta-scalenet-pt-core-research"]:
+              if path.is_file():
+                  raw=path.read_bytes(); files[str(path)]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          record={"source":os.environ["EXPECTED_SOURCE"],"files":files,"original_checkpoint_calls":0,"model_forwards":0,"runtime_owner_qualified":False}
+          (out/"BUILD.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          print("SCALENET_BUILD "+json.dumps(record,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scalenet-public-byte-core-${{ github.sha }}
+          path: ${{ runner.temp }}/scalenet-public-pt
+          if-no-files-found: warn
+          retention-days: 7

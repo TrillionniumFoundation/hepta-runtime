@@ -233,6 +233,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"rea_evidence_session_resume",
 		"rea_retain_preview",
 		"rea_model_session_open",
+		"rea_model_session_weight",
 		"rea_static_start",
 		"rea_static_cancel",
 		"weight_artifact_patch",
@@ -240,10 +241,21 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_cohort_patch",
 		"weight_cohort_restore",
 		"weight_guarded_linear_patch",
+		"weight_program_execute",
+		"weight_program_plan",
+		"weight_belief_semantic_roundtrip",
+		"weight_policy_semantic_roundtrip",
+		"weight_artifact_confidence_gauge_guard",
+		"weight_confidence_gauge_neutral_create",
+		"weight_confidence_gauge_owned_guard",
+		"weight_terminal_permutation_program_create",
+		"weight_terminal_permutation_guard",
 		"weight_open",
 		"weight_call",
 		"weight_close",
 		"workdir",
+		"weight_artifact_analytic_terminal_guard",
+		"weight_artifact_bellman_selector_guard",
 	]
 	.into_iter()
 	.collect();
@@ -352,6 +364,58 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				body.contains("weight_artifact::cohort::"),
 				"{name} must delegate to the retained cohort owner"
 			);
+		} else if name == "weight_belief_semantic_roundtrip" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_b49::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Belief qualification must delegate to its audited retained owner"
+			);
+		} else if name == "weight_policy_semantic_roundtrip" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_policy::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Full-policy qualification must delegate to its audited retained owner"
+			);
+		} else if name == "weight_artifact_confidence_gauge_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Gauge qualification must delegate to its retained owner");
+		} else if name == "weight_confidence_gauge_neutral_create" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge_owned::create(params).await.map_err(|error|error.to_string())}",
+				"Neutral creation must delegate to its retained owner");
+		} else if name == "weight_confidence_gauge_owned_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge_owned::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Owned gauge qualification must delegate to its retained owner");
+		} else if name == "weight_terminal_permutation_program_create" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_terminal_permutation::create(params).await.map_err(|error|error.to_string())}",
+				"Structural creation must delegate to its retained owner");
+		} else if name == "weight_terminal_permutation_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_terminal_permutation::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Terminal qualification must delegate to its retained owner");
+		} else if name == "weight_artifact_analytic_terminal_guard" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_analytic_terminal::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Analytic-terminal qualification must delegate to its audited retained owner"
+			);
+		} else if name == "weight_artifact_bellman_selector_guard" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_bellman_selector::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Bellman qualification must delegate to its audited retained owner"
+			);
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -401,7 +465,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 66);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -443,11 +507,141 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 }
 
 #[test]
+fn belief_roundtrip_moves_its_single_admission_into_the_retained_owner() {
+	let source = include_str!("../weight_b49.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains(concat!(
+		"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+		"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+		"}else{None};"
+	)));
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_roots(");
+	let forward = operation
+		.find("weight_artifact::apply_with_roots(")
+		.unwrap();
+	let inverse = operation
+		.find("weight_artifact::restore_with_state(")
+		.unwrap();
+	assert!(forward < inverse);
+}
+
+#[test]
+fn policy_roundtrip_moves_its_single_admission_into_the_retained_owner() {
+	let source = include_str!("../weight_policy.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains(concat!(
+		"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+		"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+		"}else{None};"
+	)));
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let wrapper = compact_owner_body(source, "run_with_roots(");
+	assert!(wrapper.contains("run_with_roots_until(params,roots,state,None).await"));
+	let session = compact_owner_body(source, "run_session_attempt(");
+	assert!(session.contains("run_with_roots_until(params,roots,state,Some(outer_deadline)).await"));
+	let operation = compact_owner_body(source, "run_with_roots_until(");
+	let authentication = operation.find("authenticate(&mutfile,").unwrap();
+	let forward = operation
+		.find("weight_artifact::apply_policy_network_with_roots(")
+		.unwrap();
+	let capability = operation
+		.find("AdmittedNetworkPatch{params:patch}")
+		.unwrap();
+	assert_eq!(
+		operation
+			.matches("AdmittedNetworkPatch{params:patch}")
+			.count(),
+		1
+	);
+	assert!(!operation.contains("weight_artifact::apply_with_roots("));
+	let inverse = operation
+		.find("weight_artifact::restore_with_state(")
+		.unwrap();
+	assert!(authentication < forward && forward < capability && capability < inverse);
+}
+
+#[test]
+fn session_weight_moves_one_admission_and_one_cutoff_into_the_existing_owner() {
+	let server = compact_owner_body(include_str!("../server.rs"), "rea_model_session_weight(");
+	let deadline = server
+		.find("letdeadline=tokio::time::Instant::now()+std::time::Duration::from_secs(420);")
+		.unwrap();
+	let admission = server
+		.find("runtime::effect_owner_fence::admit_new_effect()")
+		.unwrap();
+	let dispatch = server
+		.find("rea_model::session::weight::run(params,&scope,owner_admission,deadline)")
+		.unwrap();
+	assert!(deadline < admission && admission < dispatch);
+	assert_eq!(
+		server
+			.matches("effect_owner_fence::admit_new_effect")
+			.count(),
+		1
+	);
+	assert!(server.contains("tokio::time::timeout_at(deadline,"));
+	let session = include_str!("../rea_model_session_weight.rs");
+	let bounded = compact_owner_body(session, "run_for_owner(");
+	assert!(bounded.contains("tokio::time::timeout_at(deadline,Box::pin(execute_for_owner(params,owner,credential_bound,owner_admission)),)"));
+	let execute = compact_owner_body(session, "execute_for_owner(");
+	assert!(execute.contains(
+		"let_owner_admission=owner_admission;transaction::prepare(*request,authority).await?"
+	));
+	assert!(execute.contains(
+		"transaction::roundtrip(*request,expected_journal_id,authority,owner_admission)"
+	));
+	let transaction = compact_owner_body(
+		include_str!("../rea_model_session_weight_transaction.rs"),
+		"roundtrip(",
+	);
+	assert!(transaction.contains("owner_guards_from_admission(owner_admission).await?"));
+	assert!(transaction.contains(
+		"retained_transaction(guards,execute(params,expected_journal_id,authority,roots,state),)"
+	));
+	assert!(!transaction.contains("owner_guards().await"));
+	let recovery = include_str!("../weight_artifact_f32_recovery.rs");
+	assert!(compact_owner_body(recovery, "run_for_session(")
+		.contains("run_scoped(params,Some(authority),Some(owner_admission)).await"));
+	let recovery_owner = compact_owner_body(recovery, "run_scoped(");
+	assert!(recovery_owner
+		.contains("Some(admission)=>super::owner_guards_from_admission(admission).await?"));
+	assert!(recovery_owner.contains("super::retained_transaction(guards,asyncmove{"));
+	let capacity = compact_owner_body(
+		include_str!("../weight_artifact_cohort.rs"),
+		"owner_guards_from_admission(",
+	);
+	assert!(capacity.contains("WORKERS") && capacity.contains("acquire_owned()"));
+	assert!(capacity.contains("Ok((slot,owner))"));
+	assert!(!capacity.contains("admit_new_effect"));
+}
+
+#[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
 	let common = compact_owner_body(server, "dispatch_hia(");
 	let authority = common
-		.find(".owner_binding.resolve(")
+		.find(".owner_binding.resolve_hia(")
 		.expect("HIA caller authority missing");
 	let validation = common
 		.find("hia_contract::validate_input(")
@@ -510,7 +704,24 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("launch_record_with_entry(")
 		.expect("physical dispatch missing");
 	assert!(admission < retained && retained < lookup && lookup < durable && durable < launch);
-	assert!(owner.contains("letretry=allow_reconcile_launch&&reconcile_retry_allowed(&existing);"));
+	assert!(owner.contains(
+		"let(retry,release_guard)=owned_reuse_status_policy(&existing,key,allow_reconcile_launch).await?;"
+	));
+	let reuse = compact_owner_body(jobs, "owned_reuse_status_policy(");
+	assert!(reuse.contains(
+		"hia::job_transition(allow_reconcile_launch,record.system_jobctl,record.execution_mode==ExecutionMode::Isolated,&record.launch_state,).await?;"
+	));
+	assert!(
+		reuse.contains("hia::JobTransition::ObserveLocked=>((false,false),\"observe_locked\"),")
+	);
+	assert!(
+		reuse.contains("hia::JobTransition::ObserveUnlocked=>((false,true),\"observe_unlocked\"),")
+	);
+	assert!(reuse.contains(
+		"hia::JobTransition::ReconcileKnownJob=>((true,false),\"reconcile_known_job\"),"
+	));
+	assert!(reuse.contains("returnOk(decision);"));
+	assert!(reuse.contains("letretry=allow_reconcile_launch&&reconcile_retry_allowed(record);"));
 	assert!(owner[launch..].contains("&start_guard,&owner_admission,"));
 }
 
@@ -1062,4 +1273,259 @@ mod isolated_pty_replay_tests {
 			}
 		}
 	}
+}
+
+#[test]
+fn native_weight_program_transfers_verified_new_effect_authority_to_retained_owner() {
+	let server = include_str!("../server.rs");
+	let entry = compact_owner_body(server, "weight_program_execute(");
+	let authority = entry
+		.find("if!scope.authenticated()")
+		.expect("verified operator required");
+	let admission = entry
+		.find("runtime::effect_owner_fence::admit_new_effect().await")
+		.expect("new native program must obtain existing Runtime fence admission");
+	let dispatch = entry
+		.find("weight_program::execute(params,scope.owner(),context.ct.clone(),admission)")
+		.expect("the same admitted Arc must be transferred to the actual owner");
+	assert!(authority < admission && admission < dispatch);
+	assert_eq!(
+		entry
+			.matches("effect_owner_fence::admit_new_effect")
+			.count(),
+		1
+	);
+	for name in ["weight_program_query(", "weight_program_read("] {
+		let read = compact_owner_body(server, name);
+		assert!(read.contains("if!scope.authenticated()"));
+		assert!(!read.contains("effect_owner_fence::admit_new_effect"));
+	}
+	let native = include_str!("../weight_program.rs");
+	let owner = compact_owner_body(native, "execute(");
+	let retain = owner
+		.find("admission:admission.clone()")
+		.expect("retained permit");
+	let task = owner
+		.find("tokio::spawn(asyncmove")
+		.expect("retained task owner");
+	let clone = owner
+		.find("letworker_admission=guards.admission.clone()")
+		.expect("same retained permit");
+	let worker = owner
+		.find("invoke(header,bytes,cancel,worker_admission)")
+		.expect("actual worker transfer");
+	assert!(retain < task && task < clone && clone < worker);
+	assert!(owner.contains("execute_at(scope,params,guards,"));
+	let invoke = compact_owner_body(native, "invoke(");
+	assert!(invoke.contains("rea_worker_transport::inspect_frame("));
+	assert!(invoke.contains("\"weight-program-worker\",header,bytes,&cancel,admission,"));
+	let publication = compact_owner_body(native, "execute_at_mode");
+	assert!(publication.contains("letlease=store::lock(&root,owner).await?"));
+	assert!(publication.contains("store::publish(&stage,&dest,lease.clone()).await?"));
+	assert!(publication.contains("store::publish(&stage,&dest.join(\"terminal\"),lease).await?"));
+}
+
+#[test]
+fn native_weight_planner_transfers_the_same_verified_effect_authority() {
+	let server = include_str!("../server.rs");
+	let entry = compact_owner_body(server, "weight_program_plan(");
+	let auth = entry
+		.find("if!scope.authenticated()")
+		.expect("verified operator");
+	let admission = entry
+		.find("runtime::effect_owner_fence::admit_new_effect().await")
+		.expect("effect admission");
+	let dispatch = entry
+		.find("weight_program::plan(params,scope.owner(),context.ct.clone(),admission)")
+		.expect("same Arc dispatch");
+	assert!(auth < admission && admission < dispatch);
+	assert_eq!(
+		entry
+			.matches("effect_owner_fence::admit_new_effect")
+			.count(),
+		1
+	);
+	let native = include_str!("../weight_program.rs");
+	let owner = compact_owner_body(native, "plan(");
+	let retained = owner
+		.find("admission:admission.clone()")
+		.expect("retained permit");
+	let task = owner.find("tokio::spawn(asyncmove").expect("retained task");
+	let worker = owner
+		.find("invoke(header,bytes,cancel,worker_admission)")
+		.expect("guarded worker");
+	assert!(retained < task && task < worker);
+	assert!(owner.contains("execute_at_mode(scope,params,guards,"));
+}
+
+#[test]
+fn confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budget() {
+	let source = include_str!("../weight_confidence_gauge.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains(concat!(
+		"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+		"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+		"}else{None};"
+	)));
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_source(");
+	let base = operation
+		.find("weight_policy::authenticate(&mutbase,")
+		.unwrap();
+	let neutral = operation.find("authenticate(&mutneutral,").unwrap();
+	let forward = operation
+		.find("weight_artifact::apply_with_roots(patch,&neutral_roots,state,None,None)")
+		.unwrap();
+	let inverse = operation
+		.find("weight_artifact::restore_with_state(")
+		.unwrap();
+	assert!(base < forward && neutral < forward && forward < inverse);
+	assert!(!source.contains("apply_policy_network_with_roots"));
+	assert!(!source.contains("AdmittedNetworkPatch"));
+}
+
+#[test]
+fn native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions() {
+	let source = include_str!("../weight_confidence_gauge_owned.rs");
+	for (entry, dispatch) in [
+		(
+			"create(",
+			"neutral::create_with_roots(params,&roots,&state).await?",
+		),
+		("evaluate(", "run_with_roots(params,&roots,&state).await?"),
+	] {
+		let body = compact_owner_body(source, entry);
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		let admission = body.find("letadmission=").unwrap();
+		let spawn = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body.find(dispatch).unwrap();
+		assert!(admission < spawn && spawn < retained && retained < operation);
+	}
+	let owner = include_str!("../weight_artifact_neutral.rs");
+	assert!(owner.contains("struct PinnedNeutral"));
+	assert!(!owner.contains("pub manifest:"));
+	assert!(!owner.contains("pub directory:"));
+	assert!(!owner.contains("pub model:"));
+	assert!(!owner.contains("apply_policy_network_with_roots"));
+	let adapter = include_str!("../weight_confidence_gauge.rs");
+	let dispatch = compact_owner_body(adapter, "run_with_source(");
+	assert!(dispatch.contains("capability.require_source(&params)?"));
+	assert!(dispatch.contains("vec![capability.directory().to_path_buf()]"));
+	assert!(dispatch.contains("capability.require_opened(&neutral_metadata)?"));
+	assert!(dispatch
+		.contains("weight_artifact::apply_with_roots(patch,&neutral_roots,state,None,None)"));
+	assert!(!dispatch.contains("roots.push(state"));
+}
+
+#[test]
+fn terminal_structural_program_routes_retain_effect_ownership_without_tensor_authority() {
+	let source = include_str!("../weight_terminal_permutation.rs");
+	for (entry, dispatch) in [
+		(
+			"create(",
+			"owner::create_with_roots(params,&roots,&state).await?",
+		),
+		("evaluate(", "run_with_roots(params,&roots,&state).await?"),
+	] {
+		let body = compact_owner_body(source, entry);
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		let admission = body.find("letadmission=").unwrap();
+		let spawn = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body.find(dispatch).unwrap();
+		assert!(admission < spawn && spawn < retained && retained < operation);
+	}
+	let owner = include_str!("../weight_artifact_program.rs");
+	assert!(owner.contains("struct PinnedPair"));
+	assert!(!owner.contains("pub candidate:"));
+	assert!(!owner.contains("pub root:"));
+	assert!(!source.contains("AdmittedNetworkPatch"));
+	assert!(!owner.contains("apply_policy_network_with_roots"));
+	assert!(!owner.contains("PatchTensorParams"));
+}
+
+#[test]
+fn analytic_terminal_and_bellman_guards_retain_the_original_effect_owner() {
+	let server = include_str!("../server.rs");
+	for (entry, dispatch, source) in [
+		(
+			"weight_artifact_analytic_terminal_guard(",
+			"weight_analytic_terminal::evaluate(params)",
+			include_str!("../weight_analytic_terminal.rs"),
+		),
+		(
+			"weight_artifact_bellman_selector_guard(",
+			"weight_bellman_selector::evaluate(params)",
+			include_str!("../weight_bellman_selector.rs"),
+		),
+	] {
+		assert!(compact_owner_body(server, entry).contains(dispatch));
+		let body = compact_owner_body(source, "evaluate(");
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		assert!(body.contains(concat!(
+			"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+			"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+			"}else{None};"
+		)));
+		let admission = body.find("letadmission=").unwrap();
+		let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body
+			.find("run_with_roots(params,&roots,&state).await?")
+			.unwrap();
+		assert!(admission < owner && owner < retained && retained < operation);
+		assert!(body.contains("let_worker=worker;"));
+	}
+}
+
+#[test]
+fn finite_weight_session_retains_one_effect_admission_across_all_native_attempts() {
+	let source = include_str!("../weight_session.rs");
+	let body = compact_owner_body(source, "run(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_roots(");
+	assert!(!operation.contains("effect_owner_fence::admit_new_effect"));
+	assert!(operation
+		.contains("weight_policy::run_session_attempt(request,roots,state,deadline).await"));
+	let durable = operation
+		.find("persist_admitted(&owner,index,&admitted,&counters,deadline).await?")
+		.unwrap();
+	let count = operation
+		.find("counters.native_guard_calls_started+=1;")
+		.unwrap();
+	let dispatch = operation
+		.find("weight_policy::run_session_attempt(")
+		.unwrap();
+	assert!(durable < count && count < dispatch);
+	assert!(operation.contains("inverse_matches(id,&params,&source,state).await"));
 }

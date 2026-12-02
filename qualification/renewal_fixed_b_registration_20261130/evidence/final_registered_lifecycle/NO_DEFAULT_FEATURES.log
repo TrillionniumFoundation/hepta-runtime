@@ -1,0 +1,1049 @@
+﻿2026-11-30T17:53:03.3899367Z Current runner version: '2.338.2'
+2026-11-30T17:53:03.3936998Z ##[group]Runner Image Provisioner
+2026-11-30T17:53:03.3938394Z Hosted Compute Agent
+2026-11-30T17:53:03.3939646Z Version: 20261111.635
+2026-11-30T17:53:03.3940899Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T17:53:03.3942538Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T17:53:03.3943914Z Worker ID: {3001ee62-1358-44d3-b36b-e34258e7458f}
+2026-11-30T17:53:03.3945346Z Region: centralus
+2026-11-30T17:53:03.3946703Z Cloud: Azure
+2026-11-30T17:53:03.3947710Z ##[endgroup]
+2026-11-30T17:53:03.3950102Z ##[group]Operating System
+2026-11-30T17:53:03.3951295Z Ubuntu
+2026-11-30T17:53:03.3952490Z 24.04.5
+2026-11-30T17:53:03.3953661Z LTS
+2026-11-30T17:53:03.3954688Z ##[endgroup]
+2026-11-30T17:53:03.3955724Z ##[group]Runner Image
+2026-11-30T17:53:03.3956936Z Image: ubuntu-24.04
+2026-11-30T17:53:03.3957705Z Version: 20261122.23.1
+2026-11-30T17:53:03.3959051Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T17:53:03.3960591Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T17:53:03.3961647Z ##[endgroup]
+2026-11-30T17:53:03.3963115Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T17:53:03.3965459Z Contents: read
+2026-11-30T17:53:03.3966075Z Metadata: read
+2026-11-30T17:53:03.3966732Z ##[endgroup]
+2026-11-30T17:53:03.3968819Z Secret source: Actions
+2026-11-30T17:53:03.3969926Z Cache mode: write
+2026-11-30T17:53:03.3970884Z Prepare workflow directory
+2026-11-30T17:53:03.4378882Z Prepare all required actions
+2026-11-30T17:53:03.4426848Z Getting action download info
+2026-11-30T17:53:03.7170926Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-30T17:53:03.8821551Z Download action repository 'dtolnay/rust-toolchain@1.95.0' (SHA:1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0)
+2026-11-30T17:53:04.0884518Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-11-30T17:53:04.5640022Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T17:53:04.8827228Z Complete job name: worker (no-default-features)
+2026-11-30T17:53:04.9821755Z ##[group]Run actions/checkout@v4
+2026-11-30T17:53:04.9822939Z with:
+2026-11-30T17:53:04.9823497Z   ref: 57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c
+2026-11-30T17:53:04.9824235Z   persist-credentials: false
+2026-11-30T17:53:04.9824909Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T17:53:04.9829522Z   token: ***
+2026-11-30T17:53:04.9830023Z   ssh-strict: true
+2026-11-30T17:53:04.9830518Z   ssh-user: git
+2026-11-30T17:53:04.9830988Z   clean: true
+2026-11-30T17:53:04.9831488Z   sparse-checkout-cone-mode: true
+2026-11-30T17:53:04.9832086Z   fetch-depth: 1
+2026-11-30T17:53:04.9832710Z   fetch-tags: false
+2026-11-30T17:53:04.9833223Z   show-progress: true
+2026-11-30T17:53:04.9833744Z   lfs: false
+2026-11-30T17:53:04.9834198Z   submodules: false
+2026-11-30T17:53:04.9834733Z   set-safe-directory: true
+2026-11-30T17:53:04.9835306Z   allow-unsafe-pr-checkout: false
+2026-11-30T17:53:04.9836159Z env:
+2026-11-30T17:53:04.9836619Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:04.9837200Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:04.9837780Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:04.9838335Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:04.9838827Z ##[endgroup]
+2026-11-30T17:53:05.6499225Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T17:53:05.6511227Z ##[group]Getting Git version info
+2026-11-30T17:53:05.6521069Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T17:53:05.6524618Z [command]/usr/bin/git version
+2026-11-30T17:53:05.6790773Z git version 2.56.1
+2026-11-30T17:53:05.6914523Z ##[endgroup]
+2026-11-30T17:53:05.6926312Z Temporarily overriding HOME='/home/runner/work/_temp/410dca21-1b88-4e26-a9f9-7df77a984a1d' before making global git config changes
+2026-11-30T17:53:05.6930279Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T17:53:05.6934029Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T17:53:05.7156117Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T17:53:05.7161195Z ##[group]Initializing the repository
+2026-11-30T17:53:05.7167511Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T17:53:05.7364940Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T17:53:05.7369020Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T17:53:05.7373009Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T17:53:05.7376163Z hint: call:
+2026-11-30T17:53:05.7377753Z hint:
+2026-11-30T17:53:05.7379680Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T17:53:05.7382174Z hint:
+2026-11-30T17:53:05.7384655Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T17:53:05.7388515Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T17:53:05.7391551Z hint:
+2026-11-30T17:53:05.7397140Z hint: 	git branch -m <name>
+2026-11-30T17:53:05.7399052Z hint:
+2026-11-30T17:53:05.7401537Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T17:53:05.7406113Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T17:53:05.7413671Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T17:53:05.7666382Z ##[endgroup]
+2026-11-30T17:53:05.7684222Z ##[group]Disabling automatic garbage collection
+2026-11-30T17:53:05.7708590Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T17:53:05.7723759Z ##[endgroup]
+2026-11-30T17:53:05.7735480Z ##[group]Setting up auth
+2026-11-30T17:53:05.7738814Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T17:53:05.7816309Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T17:53:05.8715450Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T17:53:05.8763629Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T17:53:05.9096323Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T17:53:05.9152742Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T17:53:05.9535465Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T17:53:05.9630863Z ##[endgroup]
+2026-11-30T17:53:05.9633071Z ##[group]Fetching the repository
+2026-11-30T17:53:05.9649321Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c
+2026-11-30T17:53:08.4653745Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T17:53:08.4654428Z  * branch            57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c -> FETCH_HEAD
+2026-11-30T17:53:08.4657464Z ##[endgroup]
+2026-11-30T17:53:08.4657915Z ##[group]Determining the checkout info
+2026-11-30T17:53:08.4659903Z ##[endgroup]
+2026-11-30T17:53:08.4666735Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T17:53:08.4747602Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T17:53:08.4786505Z ##[group]Checking out the ref
+2026-11-30T17:53:08.4792065Z [command]/usr/bin/git checkout --progress --force 57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c
+2026-11-30T17:53:09.1402008Z Note: switching to '57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c'.
+2026-11-30T17:53:09.1403277Z 
+2026-11-30T17:53:09.1403669Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T17:53:09.1404589Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T17:53:09.1405439Z state without impacting any branches by switching back to a branch.
+2026-11-30T17:53:09.1406002Z 
+2026-11-30T17:53:09.1406366Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T17:53:09.1407122Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T17:53:09.1407578Z 
+2026-11-30T17:53:09.1407756Z   git switch -c <new-branch-name>
+2026-11-30T17:53:09.1408059Z 
+2026-11-30T17:53:09.1408263Z Or undo this operation with:
+2026-11-30T17:53:09.1408548Z 
+2026-11-30T17:53:09.1408697Z   git switch -
+2026-11-30T17:53:09.1408939Z 
+2026-11-30T17:53:09.1409312Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T17:53:09.1409853Z 
+2026-11-30T17:53:09.1410382Z HEAD is now at 57aa894 Rebind current registry test fingerprint without changing compatibility claims
+2026-11-30T17:53:09.1451551Z ##[endgroup]
+2026-11-30T17:53:09.1515843Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T17:53:09.1558522Z 57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c
+2026-11-30T17:53:09.1569433Z ##[group]Removing auth
+2026-11-30T17:53:09.1574665Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T17:53:09.1616830Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T17:53:09.1888209Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T17:53:09.1927481Z http.https://github.com/.extraheader
+2026-11-30T17:53:09.1937702Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T17:53:09.1983810Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T17:53:09.2256613Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T17:53:09.2307360Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T17:53:09.2574083Z ##[endgroup]
+2026-11-30T17:53:09.3039086Z ##[group]Run dtolnay/rust-toolchain@1.95.0
+2026-11-30T17:53:09.3039411Z with:
+2026-11-30T17:53:09.3039627Z   components: clippy,rustfmt
+2026-11-30T17:53:09.3039865Z env:
+2026-11-30T17:53:09.3040049Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:09.3040272Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:09.3040507Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:09.3040737Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:09.3040944Z ##[endgroup]
+2026-11-30T17:53:09.3114527Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-11-30T17:53:09.3224148Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-11-30T17:53:09.3224543Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-11-30T17:53:09.3225132Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-11-30T17:53:09.3225727Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-11-30T17:53:09.3226029Z [36;1m  exit 1[0m
+2026-11-30T17:53:09.3226420Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-11-30T17:53:09.3226846Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-11-30T17:53:09.3227387Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:09.3227911Z [36;1m  else[0m
+2026-11-30T17:53:09.3228316Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:09.3228992Z [36;1m  fi[0m
+2026-11-30T17:53:09.3229289Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-11-30T17:53:09.3229839Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:09.3230309Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-11-30T17:53:09.3230843Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:09.3231347Z [36;1melse[0m
+2026-11-30T17:53:09.3231540Z [36;1m  delimiter=EOF[0m
+2026-11-30T17:53:09.3231842Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-11-30T17:53:09.3232709Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:09.3233143Z [36;1mfi[0m
+2026-11-30T17:53:09.3294261Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:09.3295101Z env:
+2026-11-30T17:53:09.3295414Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:09.3295855Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:09.3296354Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:09.3296860Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:09.3297222Z   toolchain: 1.95.0
+2026-11-30T17:53:09.3297643Z ##[endgroup]
+2026-11-30T17:53:09.3416671Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=30]
+2026-11-30T17:53:09.3421546Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-11-30T17:53:09.3458837Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-11-30T17:53:09.3459329Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-11-30T17:53:09.3500327Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:09.3500705Z env:
+2026-11-30T17:53:09.3500927Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:09.3501193Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:09.3501460Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:09.3501720Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:09.3501947Z ##[endgroup]
+2026-11-30T17:53:09.3573667Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=15]
+2026-11-30T17:53:09.3576148Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-11-30T17:53:09.3609381Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-11-30T17:53:09.3609963Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-11-30T17:53:09.3610794Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-11-30T17:53:09.3611546Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-11-30T17:53:09.3611825Z [36;1mfi[0m
+2026-11-30T17:53:09.3652396Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:09.3652762Z env:
+2026-11-30T17:53:09.3652960Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:09.3653198Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:09.3653455Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:09.3653703Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:09.3653939Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:09.3654191Z ##[endgroup]
+2026-11-30T17:53:09.3723008Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=14]
+2026-11-30T17:53:09.3725497Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-11-30T17:53:09.3731806Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-11-30T17:53:09.3744873Z ##[start-action display=rustup toolchain install 1.95.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-11-30T17:53:09.3771339Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-11-30T17:53:09.3772007Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-11-30T17:53:09.3772903Z [36;1mflags=()[0m
+2026-11-30T17:53:09.3773188Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-11-30T17:53:09.3773602Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-11-30T17:53:09.3774104Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-11-30T17:53:09.3774535Z [36;1mlog=$(mktemp)[0m
+2026-11-30T17:53:09.3774773Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-11-30T17:53:09.3775029Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-11-30T17:53:09.3775610Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-11-30T17:53:09.3776194Z [36;1m    break[0m
+2026-11-30T17:53:09.3776391Z [36;1m  else[0m
+2026-11-30T17:53:09.3776585Z [36;1m    status=$?[0m
+2026-11-30T17:53:09.3776796Z [36;1m  fi[0m
+2026-11-30T17:53:09.3777087Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-11-30T17:53:09.3777656Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-11-30T17:53:09.3778121Z [36;1m    exit "$status"[0m
+2026-11-30T17:53:09.3778347Z [36;1m  fi[0m
+2026-11-30T17:53:09.3778700Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-11-30T17:53:09.3779124Z [36;1m  sleep 30[0m
+2026-11-30T17:53:09.3779323Z [36;1mdone[0m
+2026-11-30T17:53:09.3821606Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:09.3821962Z env:
+2026-11-30T17:53:09.3822159Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:09.3822630Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:09.3822890Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:09.3823245Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:09.3823562Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:09.3850248Z   toolchain: 1.95.0
+2026-11-30T17:53:09.3850512Z   targets: 
+2026-11-30T17:53:09.3850723Z   components: clippy,rustfmt
+2026-11-30T17:53:09.3850984Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-11-30T17:53:09.3851228Z ##[endgroup]
+2026-11-30T17:53:09.4921853Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T17:53:09.8595775Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T17:53:09.8597071Z info: downloading 5 components
+2026-11-30T17:53:18.1670413Z 
+2026-11-30T17:53:18.1745224Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T17:53:18.1745863Z 
+2026-11-30T17:53:18.1920519Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=8817]
+2026-11-30T17:53:18.1927646Z ##[start-action display=rustup default 1.95.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-11-30T17:53:18.1949385Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-11-30T17:53:18.1949811Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-11-30T17:53:18.1991823Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.1992401Z env:
+2026-11-30T17:53:18.1992645Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.1992913Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.1993202Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.1993480Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.1993743Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.1994042Z   toolchain: 1.95.0
+2026-11-30T17:53:18.1994278Z ##[endgroup]
+2026-11-30T17:53:18.2099942Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T17:53:18.2106899Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T17:53:18.2107335Z 
+2026-11-30T17:53:18.2179319Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T17:53:18.2179838Z 
+2026-11-30T17:53:18.2198252Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=26]
+2026-11-30T17:53:18.2202580Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-11-30T17:53:18.2222740Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-11-30T17:53:18.2223768Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-11-30T17:53:18.2224526Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-11-30T17:53:18.2225075Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-11-30T17:53:18.2266080Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.2266432Z env:
+2026-11-30T17:53:18.2266632Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.2266866Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.2267114Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.2267355Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.2267595Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.2267850Z   toolchain: 1.95.0
+2026-11-30T17:53:18.2268064Z ##[endgroup]
+2026-11-30T17:53:18.2609089Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=40]
+2026-11-30T17:53:18.2611925Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-11-30T17:53:18.2633378Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-11-30T17:53:18.2633787Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-11-30T17:53:18.2634128Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-11-30T17:53:18.2634432Z [36;1mfi[0m
+2026-11-30T17:53:18.2675825Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.2676220Z env:
+2026-11-30T17:53:18.2676440Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.2676704Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.2676990Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.2677274Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.2677550Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.2677839Z ##[endgroup]
+2026-11-30T17:53:18.2743971Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=13]
+2026-11-30T17:53:18.2746396Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-11-30T17:53:18.2765288Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-11-30T17:53:18.2765661Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-11-30T17:53:18.2766163Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-11-30T17:53:18.2766472Z [36;1mfi[0m
+2026-11-30T17:53:18.2803571Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.2803935Z env:
+2026-11-30T17:53:18.2804135Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.2804370Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.2804620Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.2804863Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.2805106Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.2805357Z ##[endgroup]
+2026-11-30T17:53:18.2868123Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=12]
+2026-11-30T17:53:18.2871357Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-11-30T17:53:18.2891833Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-11-30T17:53:18.2892661Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-11-30T17:53:18.2893438Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-11-30T17:53:18.2894241Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-11-30T17:53:18.2894878Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-11-30T17:53:18.2895462Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-11-30T17:53:18.2896200Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-11-30T17:53:18.2896831Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-11-30T17:53:18.2897396Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-11-30T17:53:18.2897765Z [36;1m  fi[0m
+2026-11-30T17:53:18.2897959Z [36;1mfi[0m
+2026-11-30T17:53:18.2934671Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.2935013Z env:
+2026-11-30T17:53:18.2935203Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.2935436Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.2935688Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.2935924Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.2936143Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.2936402Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:18.2936626Z   toolchain: 1.95.0
+2026-11-30T17:53:18.2936831Z ##[endgroup]
+2026-11-30T17:53:18.3240717Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=36]
+2026-11-30T17:53:18.3245229Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-11-30T17:53:18.3266481Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-11-30T17:53:18.3267343Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-11-30T17:53:18.3268063Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-11-30T17:53:18.3268597Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-11-30T17:53:18.3268943Z [36;1mfi[0m
+2026-11-30T17:53:18.3309951Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.3310299Z env:
+2026-11-30T17:53:18.3310492Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.3310740Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.3310987Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.3311225Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.3311451Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.3311709Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:18.3311945Z   toolchain: 1.95.0
+2026-11-30T17:53:18.3312151Z ##[endgroup]
+2026-11-30T17:53:18.3497574Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=25]
+2026-11-30T17:53:18.3503121Z ##[start-action display=rustc +1.95.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-11-30T17:53:18.3523594Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-11-30T17:53:18.3523975Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-11-30T17:53:18.3564075Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.3564444Z env:
+2026-11-30T17:53:18.3564656Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.3564905Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.3565197Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.3565455Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.3565703Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.3565986Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:18.3566232Z   toolchain: 1.95.0
+2026-11-30T17:53:18.3566453Z ##[endgroup]
+2026-11-30T17:53:18.3729523Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T17:53:18.3730363Z binary: rustc
+2026-11-30T17:53:18.3730890Z commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-11-30T17:53:18.3731418Z commit-date: 2026-04-14
+2026-11-30T17:53:18.3731779Z host: x86_64-unknown-linux-gnu
+2026-11-30T17:53:18.3732587Z release: 1.95.0
+2026-11-30T17:53:18.3733167Z LLVM version: 22.1.2
+2026-11-30T17:53:18.3748892Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=24]
+2026-11-30T17:53:18.3883612Z ##[group]Run Swatinem/rust-cache@v2
+2026-11-30T17:53:18.3883907Z with:
+2026-11-30T17:53:18.3884221Z   workspaces: qualification/weight_lifecycle_runtime_20261122 -> target
+2026-11-30T17:53:18.3884813Z   key: lifecycle-no-default-features
+2026-11-30T17:53:18.3885089Z   prefix-key: v0-rust
+2026-11-30T17:53:18.3885312Z   add-job-id-key: true
+2026-11-30T17:53:18.3885543Z   add-rust-environment-hash-key: true
+2026-11-30T17:53:18.3885823Z   cache-targets: true
+2026-11-30T17:53:18.3886031Z   cache-all-crates: false
+2026-11-30T17:53:18.3886263Z   cache-workspace-crates: false
+2026-11-30T17:53:18.3886499Z   save-if: true
+2026-11-30T17:53:18.3886699Z   cache-provider: github
+2026-11-30T17:53:18.3886913Z   cache-bin: true
+2026-11-30T17:53:18.3887103Z   lookup-only: false
+2026-11-30T17:53:18.3887303Z   cmd-format: {0}
+2026-11-30T17:53:18.3887496Z env:
+2026-11-30T17:53:18.3887674Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.3887891Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.3888155Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.3888381Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.3888595Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.3888836Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:18.3889057Z ##[endgroup]
+2026-11-30T17:53:18.7998447Z ##[group]Cache Configuration
+2026-11-30T17:53:18.7999131Z Cache Provider:
+2026-11-30T17:53:18.7999561Z     github
+2026-11-30T17:53:18.7999886Z Workspaces:
+2026-11-30T17:53:18.8000649Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122
+2026-11-30T17:53:18.8001512Z Cache Paths:
+2026-11-30T17:53:18.8001870Z     /home/runner/.cargo/bin
+2026-11-30T17:53:18.8002600Z     /home/runner/.cargo/.crates.toml
+2026-11-30T17:53:18.8003079Z     /home/runner/.cargo/.crates2.json
+2026-11-30T17:53:18.8003562Z     /home/runner/.cargo/registry
+2026-11-30T17:53:18.8003984Z     /home/runner/.cargo/git
+2026-11-30T17:53:18.8004834Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/target
+2026-11-30T17:53:18.8005698Z Restore Key:
+2026-11-30T17:53:18.8006252Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7
+2026-11-30T17:53:18.8006902Z Cache Key:
+2026-11-30T17:53:18.8007519Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-e9c316c7
+2026-11-30T17:53:18.8008239Z .. Prefix:
+2026-11-30T17:53:18.8008713Z   - v0-rust-lifecycle-no-default-features-worker-Linux-x64
+2026-11-30T17:53:18.8009308Z .. Environment considered:
+2026-11-30T17:53:18.8009693Z   - Rust Versions:
+2026-11-30T17:53:18.8010270Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-11-30T17:53:18.8011079Z     - 1.95.0 x86_64-unknown-linux-gnu 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-11-30T17:53:18.8011720Z   - CARGO_BUILD_JOBS
+2026-11-30T17:53:18.8012063Z   - CARGO_HOME
+2026-11-30T17:53:18.8015646Z   - CARGO_INCREMENTAL
+2026-11-30T17:53:18.8016107Z   - CARGO_PROFILE_DEV_DEBUG
+2026-11-30T17:53:18.8016543Z   - CARGO_PROFILE_TEST_DEBUG
+2026-11-30T17:53:18.8016818Z   - CARGO_TERM_COLOR
+2026-11-30T17:53:18.8017046Z .. Lockfiles considered:
+2026-11-30T17:53:18.8017520Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.lock
+2026-11-30T17:53:18.8018283Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.toml
+2026-11-30T17:53:18.8018978Z ##[endgroup]
+2026-11-30T17:53:18.8019099Z 
+2026-11-30T17:53:18.8019189Z ... Restoring cache ...
+2026-11-30T17:53:18.9583071Z No cache found.
+2026-11-30T17:53:18.9695543Z ##[group]Run mkdir -p evidence
+2026-11-30T17:53:18.9695886Z [36;1mmkdir -p evidence[0m
+2026-11-30T17:53:18.9696176Z [36;1mrustc -Vv > evidence/rustc.txt[0m
+2026-11-30T17:53:18.9696537Z [36;1mcargo -V > evidence/cargo.txt[0m
+2026-11-30T17:53:18.9696899Z [36;1mgit rev-parse HEAD > evidence/source-commit.txt[0m
+2026-11-30T17:53:18.9697396Z [36;1msha256sum Cargo.toml Cargo.lock > evidence/source-manifests.sha256[0m
+2026-11-30T17:53:18.9698124Z [36;1mif ! cargo metadata --locked --format-version 1 > evidence/metadata.json 2> evidence/metadata.stderr; then[0m
+2026-11-30T17:53:18.9698780Z [36;1m  cp Cargo.lock evidence/retained-input-Cargo.lock[0m
+2026-11-30T17:53:18.9699587Z [36;1m  cargo metadata --format-version 1 > evidence/lock-repair.stdout 2> evidence/lock-repair.stderr || true[0m
+2026-11-30T17:53:18.9700220Z [36;1m  cp Cargo.lock evidence/proposed-Cargo.lock[0m
+2026-11-30T17:53:18.9700564Z [36;1m  exit 1[0m
+2026-11-30T17:53:18.9700779Z [36;1mfi[0m
+2026-11-30T17:53:18.9742510Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T17:53:18.9742872Z env:
+2026-11-30T17:53:18.9743071Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:18.9743308Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:18.9743563Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:18.9743810Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:18.9744101Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:18.9744375Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:18.9744610Z   CACHE_ON_FAILURE: false
+2026-11-30T17:53:18.9744836Z ##[endgroup]
+2026-11-30T17:53:21.7553827Z ##[group]Run cargo fmt -- --check
+2026-11-30T17:53:21.7554177Z [36;1mcargo fmt -- --check[0m
+2026-11-30T17:53:21.7554693Z [36;1m/usr/bin/time -v -o evidence/check.time cargo check --locked --all-targets --no-default-features[0m
+2026-11-30T17:53:21.7555501Z [36;1m/usr/bin/time -v -o evidence/clippy.time cargo clippy --locked --all-targets --no-default-features -- -D warnings[0m
+2026-11-30T17:53:21.7556288Z [36;1m/usr/bin/time -v -o evidence/test.time cargo test --locked --no-default-features -- --test-threads=1[0m
+2026-11-30T17:53:21.7599309Z shell: /usr/bin/bash -e {0}
+2026-11-30T17:53:21.7599580Z env:
+2026-11-30T17:53:21.7599786Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:53:21.7600033Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:53:21.7600299Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:53:21.7600555Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:53:21.7600793Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:53:21.7601067Z   CARGO_TERM_COLOR: always
+2026-11-30T17:53:21.7601384Z   CACHE_ON_FAILURE: false
+2026-11-30T17:53:21.7601629Z ##[endgroup]
+2026-11-30T17:53:22.0507139Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-11-30T17:53:22.0507817Z [1m[92m   Compiling[0m quote v1.0.47
+2026-11-30T17:53:22.1691521Z [1m[92m   Compiling[0m unicode-ident v1.0.26
+2026-11-30T17:53:22.2299906Z [1m[92m    Checking[0m memchr v2.8.3
+2026-11-30T17:53:22.6466037Z [1m[92m   Compiling[0m syn v3.0.6
+2026-11-30T17:53:22.6467204Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-11-30T17:53:24.0202542Z [1m[92m   Compiling[0m autocfg v1.5.1
+2026-11-30T17:53:24.2287446Z [1m[92m   Compiling[0m serde v1.0.229
+2026-11-30T17:53:24.3516171Z [1m[92m    Checking[0m itoa v1.0.18
+2026-11-30T17:53:24.4117033Z [1m[92m    Checking[0m cfg-if v1.0.5
+2026-11-30T17:53:24.4283120Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-11-30T17:53:24.4809618Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-11-30T17:53:25.1667927Z [1m[92m   Compiling[0m synstructure v0.14.0
+2026-11-30T17:53:25.5285825Z [1m[92m   Compiling[0m libc v0.2.191
+2026-11-30T17:53:25.7391853Z [1m[92m    Checking[0m stable_deref_trait v1.2.1
+2026-11-30T17:53:26.3030627Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-11-30T17:53:26.4267056Z [1m[92m   Compiling[0m zerofrom-derive v0.1.8
+2026-11-30T17:53:27.1891929Z [1m[92m   Compiling[0m displaydoc v0.2.7
+2026-11-30T17:53:27.5821879Z [1m[92m    Checking[0m zerofrom v0.1.8
+2026-11-30T17:53:27.6260399Z [1m[92m   Compiling[0m yoke-derive v0.8.4
+2026-11-30T17:53:28.2532148Z [1m[92m    Checking[0m yoke v0.8.4
+2026-11-30T17:53:28.3500908Z [1m[92m   Compiling[0m zerovec-derive v0.11.7
+2026-11-30T17:53:28.6800046Z [1m[92m   Compiling[0m syn v2.0.119
+2026-11-30T17:53:29.0034487Z [1m[92m    Checking[0m zerovec v0.11.9
+2026-11-30T17:53:29.5884214Z [1m[92m    Checking[0m writeable v0.6.4
+2026-11-30T17:53:29.7034282Z [1m[92m    Checking[0m typenum v1.20.1
+2026-11-30T17:53:30.2574886Z [1m[92m    Checking[0m hybrid-array v0.4.15
+2026-11-30T17:53:30.6086744Z [1m[92m    Checking[0m tinystr v0.8.5
+2026-11-30T17:53:30.7033940Z [1m[92m    Checking[0m smallvec v1.16.2
+2026-11-30T17:53:30.8107484Z [1m[92m    Checking[0m pin-project-lite v0.2.17
+2026-11-30T17:53:30.8388233Z [1m[92m    Checking[0m litemap v0.8.3
+2026-11-30T17:53:30.9501315Z [1m[92m   Compiling[0m icu_locale_fallback_data v2.4.0
+2026-11-30T17:53:31.0108054Z [1m[92m    Checking[0m icu_locale_core v2.4.0
+2026-11-30T17:53:31.6810130Z [1m[92m    Checking[0m potential_utf v0.1.6
+2026-11-30T17:53:31.7304448Z [1m[92m    Checking[0m zerotrie v0.2.5
+2026-11-30T17:53:31.9654885Z [1m[92m   Compiling[0m serde_json v1.0.151
+2026-11-30T17:53:32.0229131Z [1m[92m   Compiling[0m icu_segmenter_data v2.4.0
+2026-11-30T17:53:32.0781039Z [1m[92m   Compiling[0m siphasher v1.0.4
+2026-11-30T17:53:32.1213929Z [1m[92m    Checking[0m utf_types v1.0.0
+2026-11-30T17:53:32.1687898Z [1m[92m    Checking[0m futures-core v0.3.34
+2026-11-30T17:53:32.2113667Z [1m[92m    Checking[0m cpufeatures v0.3.1
+2026-11-30T17:53:32.2307341Z [1m[92m   Compiling[0m phf_shared v0.14.0
+2026-11-30T17:53:32.2410969Z [1m[92m    Checking[0m utf8_iter v1.1.0
+2026-11-30T17:53:32.3117998Z [1m[92m    Checking[0m icu_provider v2.4.0
+2026-11-30T17:53:32.3963411Z [1m[92m    Checking[0m crypto-common v0.2.2
+2026-11-30T17:53:32.5033795Z [1m[92m    Checking[0m block-buffer v0.12.1
+2026-11-30T17:53:32.5649433Z [1m[92m    Checking[0m num-integer v0.1.47
+2026-11-30T17:53:32.7072079Z [1m[92m    Checking[0m bytes v1.12.1
+2026-11-30T17:53:32.8293822Z [1m[92m    Checking[0m const-oid v0.10.2
+2026-11-30T17:53:32.8973717Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-11-30T17:53:33.0184263Z [1m[92m    Checking[0m allocator-api2 v0.2.21
+2026-11-30T17:53:33.0448824Z [1m[92m    Checking[0m digest v0.11.3
+2026-11-30T17:53:33.1088836Z [1m[92m    Checking[0m icu_locale_fallback v2.4.0
+2026-11-30T17:53:33.2201968Z [1m[92m    Checking[0m hashbrown v0.17.1
+2026-11-30T17:53:33.6573093Z [1m[92m    Checking[0m icu_collections v2.4.0
+2026-11-30T17:53:33.8171225Z [1m[92m   Compiling[0m anyhow v1.0.104
+2026-11-30T17:53:33.8635111Z [1m[92m    Checking[0m icu_segmenter v2.4.0
+2026-11-30T17:53:33.9677253Z [1m[92m    Checking[0m sha2 v0.11.0
+2026-11-30T17:53:34.3741223Z [1m[92m    Checking[0m unicode-width v0.2.3
+2026-11-30T17:53:34.4428406Z [1m[92m    Checking[0m futures-sink v0.3.34
+2026-11-30T17:53:34.4761151Z [1m[92m    Checking[0m smawk v0.3.3
+2026-11-30T17:53:34.4814672Z [1m[92m    Checking[0m castaway v0.2.4
+2026-11-30T17:53:34.5160723Z [1m[92m    Checking[0m textwrap v0.16.4
+2026-11-30T17:53:34.6144053Z [1m[92m    Checking[0m bytecount v0.6.9
+2026-11-30T17:53:34.6392609Z [1m[92m    Checking[0m static_assertions v1.1.0
+2026-11-30T17:53:34.6465568Z [1m[92m    Checking[0m owo-colors v4.4.0
+2026-11-30T17:53:34.6583946Z [1m[92m   Compiling[0m fastrand v2.5.0
+2026-11-30T17:53:34.7245127Z [1m[92m    Checking[0m oxc_data_structures v0.144.0
+2026-11-30T17:53:34.8015036Z [1m[92m    Checking[0m unicode-segmentation v1.13.3
+2026-11-30T17:53:35.0196833Z [1m[92m    Checking[0m rustc-hash v2.1.3
+2026-11-30T17:53:35.0564214Z [1m[92m    Checking[0m oxc_allocator v0.144.0
+2026-11-30T17:53:35.1317878Z [1m[92m    Checking[0m oxc-miette v4.0.0
+2026-11-30T17:53:35.3277341Z [1m[92m   Compiling[0m phf_generator v0.14.0
+2026-11-30T17:53:35.3433453Z [1m[92m    Checking[0m compact_str v0.10.0
+2026-11-30T17:53:35.4173698Z [1m[92m    Checking[0m futures-channel v0.3.34
+2026-11-30T17:53:35.5159905Z [1m[92m   Compiling[0m phf v0.14.0
+2026-11-30T17:53:35.5876563Z [1m[92m    Checking[0m errno v0.3.14
+2026-11-30T17:53:35.5989631Z [1m[92m   Compiling[0m ref-cast v1.0.27
+2026-11-30T17:53:35.6319259Z [1m[92m    Checking[0m oxc_estree v0.144.0
+2026-11-30T17:53:35.7096627Z [1m[92m   Compiling[0m crc32fast v1.5.2
+2026-11-30T17:53:35.8261888Z [1m[92m    Checking[0m oxc_str v0.144.0
+2026-11-30T17:53:35.8509377Z [1m[92m    Checking[0m signal-hook-registry v1.4.8
+2026-11-30T17:53:35.8971095Z [1m[92m   Compiling[0m oxc_ast_macros v0.144.0
+2026-11-30T17:53:35.9257297Z [1m[92m   Compiling[0m phf_macros v0.14.0
+2026-11-30T17:53:36.2003168Z [1m[92m    Checking[0m http v1.5.0
+2026-11-30T17:53:36.2937372Z [1m[92m    Checking[0m socket2 v0.6.5
+2026-11-30T17:53:36.4709798Z [1m[92m    Checking[0m mio v1.2.3
+2026-11-30T17:53:36.6373671Z [1m[92m   Compiling[0m tokio-macros v2.7.2
+2026-11-30T17:53:36.6623855Z [1m[92m   Compiling[0m ref-cast-impl v1.0.27
+2026-11-30T17:53:36.8937220Z [1m[92m   Compiling[0m serde_derive_internals v0.30.0
+2026-11-30T17:53:36.9849464Z [1m[92m    Checking[0m cow-utils v0.1.3
+2026-11-30T17:53:37.0174033Z [1m[92m    Checking[0m percent-encoding v2.3.2
+2026-11-30T17:53:37.0712978Z [1m[92m    Checking[0m adler2 v2.0.1
+2026-11-30T17:53:37.1025037Z [1m[92m   Compiling[0m dragonbox_ecma v0.1.12
+2026-11-30T17:53:37.1941497Z [1m[92m    Checking[0m simd-adler32 v0.3.10
+2026-11-30T17:53:37.2608484Z [1m[92m    Checking[0m miniz_oxide v0.9.1
+2026-11-30T17:53:37.4825452Z [1m[92m   Compiling[0m schemars_derive v1.2.2
+2026-11-30T17:53:37.5153789Z [1m[92m    Checking[0m tokio v1.53.3
+2026-11-30T17:53:38.4655958Z [1m[92m    Checking[0m http-body v1.1.0
+2026-11-30T17:53:38.5763740Z [1m[92m    Checking[0m oxc_span v0.144.0
+2026-11-30T17:53:38.7410255Z [1m[92m    Checking[0m num-bigint v0.5.1
+2026-11-30T17:53:39.4059119Z [1m[92m    Checking[0m chrono v0.4.45
+2026-11-30T17:53:39.9366219Z [1m[92m   Compiling[0m futures-macro v0.3.34
+2026-11-30T17:53:40.1426775Z [1m[92m    Checking[0m futures-task v0.3.34
+2026-11-30T17:53:40.1985626Z [1m[92m    Checking[0m slab v0.4.12
+2026-11-30T17:53:40.2719262Z [1m[92m    Checking[0m nonmax v0.5.5
+2026-11-30T17:53:40.3714648Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-11-30T17:53:40.4101256Z [1m[92m    Checking[0m bitflags v2.13.2
+2026-11-30T17:53:40.4768075Z [1m[92m   Compiling[0m crossbeam-utils v0.8.23
+2026-11-30T17:53:40.5056569Z [1m[92m    Checking[0m futures-io v0.3.34
+2026-11-30T17:53:40.5479116Z [1m[92m    Checking[0m zlib-rs v0.6.8
+2026-11-30T17:53:40.5822572Z [1m[92m    Checking[0m dyn-clone v1.0.20
+2026-11-30T17:53:40.6108880Z [1m[92m    Checking[0m unicode-id-start v1.5.0
+2026-11-30T17:53:40.6479626Z [1m[92m    Checking[0m schemars v1.2.2
+2026-11-30T17:53:41.0806250Z [1m[92m    Checking[0m futures-util v0.3.34
+2026-11-30T17:53:41.3230978Z [1m[92m    Checking[0m flate2 v1.1.10
+2026-11-30T17:53:41.5441417Z [1m[92m    Checking[0m oxc_index v5.0.0
+2026-11-30T17:53:41.8214566Z [1m[92m    Checking[0m oxc_diagnostics v0.144.0
+2026-11-30T17:53:41.9189129Z [1m[92m    Checking[0m num-bigint v0.4.8
+2026-11-30T17:53:42.5863702Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-11-30T17:53:42.7289588Z [1m[92m   Compiling[0m crossbeam-epoch v0.9.21
+2026-11-30T17:53:42.8123983Z [1m[92m    Checking[0m minimal-lexical v0.2.1
+2026-11-30T17:53:42.9174655Z [1m[92m    Checking[0m bytemuck v1.25.2
+2026-11-30T17:53:43.0075283Z [1m[92m   Compiling[0m paste v1.0.15
+2026-11-30T17:53:43.0980870Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-11-30T17:53:43.1716990Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-11-30T17:53:43.2733404Z [1m[92m   Compiling[0m time-macros v0.2.32
+2026-11-30T17:53:43.3936712Z [1m[92m    Checking[0m safe_arch v0.7.4
+2026-11-30T17:53:43.5837507Z [1m[92m    Checking[0m nom v7.1.3
+2026-11-30T17:53:44.1183912Z [1m[92m    Checking[0m oxc_regular_expression v0.144.0
+2026-11-30T17:53:44.4763884Z [1m[92m    Checking[0m oxc_syntax v0.144.0
+2026-11-30T17:53:44.7859628Z [1m[92m   Compiling[0m synstructure v0.13.2
+2026-11-30T17:53:44.9066372Z [1m[92m   Compiling[0m matrixmultiply v0.3.11
+2026-11-30T17:53:44.9705511Z [1m[92m    Checking[0m tower-service v0.3.3
+2026-11-30T17:53:45.0623557Z [1m[92m   Compiling[0m strsim v0.11.1
+2026-11-30T17:53:45.1639415Z [1m[92m    Checking[0m deranged v0.5.9
+2026-11-30T17:53:45.2469461Z [1m[92m   Compiling[0m httparse v1.10.1
+2026-11-30T17:53:45.4919921Z [1m[92m   Compiling[0m crossbeam-deque v0.8.8
+2026-11-30T17:53:45.5733261Z [1m[92m   Compiling[0m getrandom v0.4.3
+2026-11-30T17:53:45.6494209Z [1m[92m    Checking[0m powerfmt v0.2.1
+2026-11-30T17:53:45.7153837Z [1m[92m   Compiling[0m ident_case v1.0.1
+2026-11-30T17:53:45.8466204Z [1m[92m    Checking[0m rand_core v0.10.1
+2026-11-30T17:53:45.8924767Z [1m[92m    Checking[0m time v0.3.55
+2026-11-30T17:53:45.9022017Z [1m[92m   Compiling[0m darling_core v0.24.1
+2026-11-30T17:53:47.2033897Z [1m[92m   Compiling[0m asn1-rs-derive v0.6.0
+2026-11-30T17:53:47.6409830Z [1m[92m    Checking[0m oxc_ast v0.144.0
+2026-11-30T17:53:48.1297596Z [1m[92m    Checking[0m rusticata-macros v4.1.0
+2026-11-30T17:53:48.1795055Z [1m[92m    Checking[0m wide v0.7.33
+2026-11-30T17:53:49.3076130Z [1m[92m    Checking[0m http-body-util v0.1.5
+2026-11-30T17:53:49.4417712Z [1m[92m   Compiling[0m asn1-rs-impl v0.2.0
+2026-11-30T17:53:49.5949694Z [1m[92m    Checking[0m approx v0.5.1
+2026-11-30T17:53:49.6439939Z [1m[92m    Checking[0m num-complex v0.4.6
+2026-11-30T17:53:49.8929589Z [1m[92m    Checking[0m aho-corasick v1.1.5
+2026-11-30T17:53:50.4289835Z [1m[92m    Checking[0m regex-syntax v0.8.11
+2026-11-30T17:53:50.9683786Z [1m[92m   Compiling[0m find-msvc-tools v0.1.14
+2026-11-30T17:53:51.1465693Z [1m[92m    Checking[0m rawpointer v0.2.1
+2026-11-30T17:53:51.1686594Z [1m[92m    Checking[0m utf8parse v0.2.2
+2026-11-30T17:53:51.1965774Z [1m[92m   Compiling[0m shlex v2.0.1
+2026-11-30T17:53:51.2773580Z [1m[92m   Compiling[0m cc v1.5.1
+2026-11-30T17:53:51.4895293Z [1m[92m    Checking[0m regex-automata v0.4.18
+2026-11-30T17:53:52.2727190Z [1m[92m    Checking[0m anstyle-parse v1.0.0
+2026-11-30T17:53:52.6628893Z [1m[92m    Checking[0m simba v0.9.1
+2026-11-30T17:53:52.7214001Z [1m[92m    Checking[0m asn1-rs v0.7.2
+2026-11-30T17:53:53.5361349Z [1m[92m   Compiling[0m darling_macro v0.24.1
+2026-11-30T17:53:55.3577043Z [1m[92m    Checking[0m num-rational v0.4.2
+2026-11-30T17:53:55.3752759Z [1m[92m    Checking[0m hepta-semantic-source-adapter-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_semantic_adapter_20261120)
+2026-11-30T17:53:55.5375535Z [1m[92m    Checking[0m hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T17:53:56.1630411Z [1m[92m    Checking[0m sync_wrapper v1.0.2
+2026-11-30T17:53:56.1844162Z [1m[92m    Checking[0m atomic-waker v1.1.2
+2026-11-30T17:53:56.1883559Z [1m[92m    Checking[0m colorchoice v1.0.5
+2026-11-30T17:53:56.2105497Z [1m[92m    Checking[0m anstyle v1.0.14
+2026-11-30T17:53:56.2148586Z [1m[92m   Compiling[0m oid-registry v0.8.1
+2026-11-30T17:53:56.3713840Z [1m[92m    Checking[0m anstyle-query v1.1.5
+2026-11-30T17:53:56.3823003Z [1m[92m    Checking[0m either v1.18.0
+2026-11-30T17:53:56.3963805Z [1m[92m   Compiling[0m rayon-core v1.13.0
+2026-11-30T17:53:56.4478795Z [1m[92m    Checking[0m is_terminal_polyfill v1.70.2
+2026-11-30T17:53:56.4710250Z [1m[92m    Checking[0m httpdate v1.0.3
+2026-11-30T17:53:56.4947429Z [1m[92m    Checking[0m once_cell v1.21.4
+2026-11-30T17:53:56.5350287Z [1m[92m    Checking[0m tower-layer v0.3.3
+2026-11-30T17:53:56.5744096Z [1m[92m    Checking[0m tracing-core v0.1.36
+2026-11-30T17:53:56.6118011Z [1m[92m    Checking[0m hyper v1.11.1
+2026-11-30T17:53:56.7818199Z [1m[92m    Checking[0m anstream v1.0.0
+2026-11-30T17:53:57.0513756Z [1m[92m    Checking[0m hepta-renewal-fixed-b-cell-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130)
+2026-11-30T17:53:57.3572512Z [1m[92m    Checking[0m nalgebra v0.34.1
+2026-11-30T17:53:57.6293440Z [1m[92m   Compiling[0m darling v0.24.1
+2026-11-30T17:53:57.6540520Z [1m[92m   Compiling[0m ring v0.17.14
+2026-11-30T17:53:57.8934970Z [1m[92m    Checking[0m oxc_ecmascript v0.144.0
+2026-11-30T17:53:58.0684898Z [1m[92m    Checking[0m chacha20 v0.10.2
+2026-11-30T17:53:58.1741430Z [1m[92m    Checking[0m futures-executor v0.3.34
+2026-11-30T17:53:58.2331481Z [1m[92m   Compiling[0m tracing-attributes v0.1.31
+2026-11-30T17:53:58.9756817Z [1m[92m    Checking[0m bstr v1.13.1
+2026-11-30T17:53:59.2160604Z [1m[92m   Compiling[0m redb v4.4.0
+2026-11-30T17:53:59.2787373Z [1m[92m    Checking[0m mime v0.3.17
+2026-11-30T17:53:59.3645274Z [1m[92m    Checking[0m equivalent v1.0.2
+2026-11-30T17:53:59.4607463Z [1m[92m    Checking[0m log v0.4.34
+2026-11-30T17:53:59.5255289Z [1m[92m    Checking[0m same-file v1.0.6
+2026-11-30T17:53:59.5655313Z [1m[92m    Checking[0m clap_lex v1.1.1
+2026-11-30T17:53:59.6306508Z [1m[92m   Compiling[0m rmcp v3.9.0
+2026-11-30T17:53:59.7193003Z [1m[92m   Compiling[0m heck v0.5.0
+2026-11-30T17:53:59.8256382Z [1m[92m   Compiling[0m clap_derive v4.6.7
+2026-11-30T17:54:00.9746614Z [1m[92m    Checking[0m clap_builder v4.6.7
+2026-11-30T17:54:01.3875921Z [1m[92m    Checking[0m hepta-renewal-fixed-b-proposal-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_proposal_20261130)
+2026-11-30T17:54:01.5508359Z [1m[92m    Checking[0m walkdir v2.5.0
+2026-11-30T17:54:01.6261706Z [1m[92m    Checking[0m globset v0.4.20
+2026-11-30T17:54:01.7855038Z [1m[92m    Checking[0m indexmap v2.14.2
+2026-11-30T17:54:02.0323790Z [1m[92m    Checking[0m axum-core v0.5.6
+2026-11-30T17:54:02.2115474Z [1m[92m    Checking[0m tracing v0.1.44
+2026-11-30T17:54:02.3061588Z [1m[92m    Checking[0m futures v0.3.34
+2026-11-30T17:54:02.3288492Z [1m[92m    Checking[0m rand v0.10.3
+2026-11-30T17:54:02.9239869Z [1m[92m   Compiling[0m rmcp-macros v3.9.0
+2026-11-30T17:54:03.4757329Z [1m[92m    Checking[0m hyper-util v0.1.21
+2026-11-30T17:54:03.9691615Z [1m[92m    Checking[0m tower v0.5.3
+2026-11-30T17:54:04.1993331Z [1m[92m    Checking[0m itertools v0.15.0
+2026-11-30T17:54:05.1285283Z [1m[92m    Checking[0m hepta-continuation-runtime-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_continuation_runtime_20261121)
+2026-11-30T17:54:05.6311077Z [1m[92m    Checking[0m uuid v1.26.1
+2026-11-30T17:54:05.7883935Z [1m[92m    Checking[0m der-parser v10.0.0
+2026-11-30T17:54:05.8983881Z [1m[92m    Checking[0m oxc_ast_visit v0.144.0
+2026-11-30T17:54:06.0525133Z [1m[92m    Checking[0m sse-stream v0.2.6
+2026-11-30T17:54:06.1313858Z [1m[92m    Checking[0m tokio-stream v0.1.19
+2026-11-30T17:54:06.3685528Z [1m[92m    Checking[0m tokio-util v0.7.19
+2026-11-30T17:54:06.6040330Z [1m[92m    Checking[0m getrandom v0.2.17
+2026-11-30T17:54:06.6423797Z [1m[92m   Compiling[0m async-trait v0.1.92
+2026-11-30T17:54:06.6632081Z [1m[92m   Compiling[0m pastey v0.2.3
+2026-11-30T17:54:06.9287258Z [1m[92m   Compiling[0m seq-macro v0.3.6
+2026-11-30T17:54:07.1674390Z [1m[92m    Checking[0m matchit v0.8.4
+2026-11-30T17:54:07.1906876Z [1m[92m    Checking[0m twox-hash v2.1.5
+2026-11-30T17:54:07.2322138Z [1m[92m    Checking[0m untrusted v0.9.0
+2026-11-30T17:54:07.2666873Z [1m[92m    Checking[0m base64 v0.23.1
+2026-11-30T17:54:07.2878365Z [1m[92m    Checking[0m lazy_static v1.5.1
+2026-11-30T17:54:07.3120175Z [1m[92m    Checking[0m data-encoding v2.11.1
+2026-11-30T17:54:07.4446219Z [1m[92m    Checking[0m self_cell v1.3.0
+2026-11-30T17:54:07.4751049Z [1m[92m    Checking[0m oxc_semantic v0.144.0
+2026-11-30T17:54:07.4863387Z [1m[92m    Checking[0m x509-parser v0.18.1
+2026-11-30T17:54:08.0824798Z [1m[92m    Checking[0m axum v0.8.9
+2026-11-30T17:54:10.9169158Z [1m[92m    Checking[0m ruzstd v0.9.1 (/home/runner/work/hepta-runtime/hepta-runtime/vendor/ruzstd)
+2026-11-30T17:54:11.3374363Z [1m[92m    Checking[0m oxc_parser v0.144.0
+2026-11-30T17:54:12.6394262Z [1m[92m    Checking[0m hepta-value-intent-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_value_intent_20261121)
+2026-11-30T17:54:12.8743962Z [1m[92m    Checking[0m rayon v1.12.0
+2026-11-30T17:54:14.8158416Z [1m[92m    Checking[0m clap v4.6.7
+2026-11-30T17:54:14.8377938Z [1m[92m    Checking[0m ignore v0.4.33
+2026-11-30T17:54:15.1615145Z [1m[92m    Checking[0m hepta-renewal-fixed-b-source-bridge-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_source_bridge_20261130)
+2026-11-30T17:54:15.4091650Z [1m[92m    Checking[0m regex v1.13.1
+2026-11-30T17:54:15.5882166Z [1m[92m    Checking[0m hepta-weight-recovery-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_recovery_runtime_20261122)
+2026-11-30T17:54:15.8158132Z [1m[92m    Checking[0m subtle v2.6.1
+2026-11-30T17:54:15.8796042Z [1m[92m    Checking[0m zeroize v1.9.0
+2026-11-30T17:54:15.9434696Z [1m[92m    Checking[0m hepta-avtext-lookup-text-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/avtext_lookup_text_20261128)
+2026-11-30T17:54:16.0914628Z [1m[92m    Checking[0m hepta-weight-program-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_program_runtime_20261122)
+2026-11-30T17:54:16.0949833Z [1m[92m    Checking[0m hepta-runtime v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime)
+2026-11-30T17:54:16.5196112Z [1m[92m    Checking[0m hepta-full-native-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_full_native_20261121)
+2026-11-30T17:54:46.1370334Z [1m[92m    Checking[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T17:54:46.4778837Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 1m 24s
+2026-11-30T17:54:46.7425590Z [1m[92m    Checking[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T17:54:47.2085570Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 0.67s
+2026-11-30T17:54:47.4585818Z [1m[92m   Compiling[0m memchr v2.8.3
+2026-11-30T17:54:47.4586868Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-11-30T17:54:48.4642831Z [1m[92m   Compiling[0m itoa v1.0.18
+2026-11-30T17:54:48.5980707Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-11-30T17:54:48.6205206Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-11-30T17:54:49.1188089Z [1m[92m   Compiling[0m serde v1.0.229
+2026-11-30T17:54:49.1703517Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-11-30T17:54:49.4173814Z [1m[92m   Compiling[0m zerofrom v0.1.8
+2026-11-30T17:54:49.4714159Z [1m[92m   Compiling[0m stable_deref_trait v1.2.1
+2026-11-30T17:54:49.4971598Z [1m[92m   Compiling[0m yoke v0.8.4
+2026-11-30T17:54:49.5694948Z [1m[92m   Compiling[0m libc v0.2.191
+2026-11-30T17:54:49.6078616Z [1m[92m   Compiling[0m zerovec v0.11.9
+2026-11-30T17:54:50.3053701Z [1m[92m   Compiling[0m writeable v0.6.4
+2026-11-30T17:54:50.3202580Z [1m[92m   Compiling[0m typenum v1.20.1
+2026-11-30T17:54:50.6701852Z [1m[92m   Compiling[0m tinystr v0.8.5
+2026-11-30T17:54:50.7904506Z [1m[92m   Compiling[0m smallvec v1.16.2
+2026-11-30T17:54:50.9317416Z [1m[92m   Compiling[0m hybrid-array v0.4.15
+2026-11-30T17:54:50.9386516Z [1m[92m   Compiling[0m litemap v0.8.3
+2026-11-30T17:54:51.0647213Z [1m[92m   Compiling[0m pin-project-lite v0.2.17
+2026-11-30T17:54:51.0966983Z [1m[92m   Compiling[0m icu_locale_core v2.4.0
+2026-11-30T17:54:51.2945269Z [1m[92m   Compiling[0m potential_utf v0.1.6
+2026-11-30T17:54:51.3886993Z [1m[92m   Compiling[0m zerotrie v0.2.5
+2026-11-30T17:54:52.7411881Z [1m[92m   Compiling[0m cpufeatures v0.3.1
+2026-11-30T17:54:52.7657462Z [1m[92m   Compiling[0m utf_types v1.0.0
+2026-11-30T17:54:52.9056329Z [1m[92m   Compiling[0m futures-core v0.3.34
+2026-11-30T17:54:52.9718860Z [1m[92m   Compiling[0m utf8_iter v1.1.0
+2026-11-30T17:54:53.0542028Z [1m[92m   Compiling[0m icu_provider v2.4.0
+2026-11-30T17:54:53.9983250Z [1m[92m   Compiling[0m crypto-common v0.2.2
+2026-11-30T17:54:55.2008977Z [1m[92m   Compiling[0m block-buffer v0.12.1
+2026-11-30T17:54:55.2718892Z [1m[92m   Compiling[0m icu_locale_fallback_data v2.4.0
+2026-11-30T17:54:55.2960435Z [1m[92m   Compiling[0m num-integer v0.1.47
+2026-11-30T17:54:55.3857069Z [1m[92m   Compiling[0m const-oid v0.10.2
+2026-11-30T17:54:55.5563887Z [1m[92m   Compiling[0m allocator-api2 v0.2.21
+2026-11-30T17:54:55.6218375Z [1m[92m   Compiling[0m bytes v1.12.1
+2026-11-30T17:54:55.8141804Z [1m[92m   Compiling[0m hashbrown v0.17.1
+2026-11-30T17:54:56.2297334Z [1m[92m   Compiling[0m digest v0.11.3
+2026-11-30T17:54:56.3018318Z [1m[92m   Compiling[0m icu_locale_fallback v2.4.0
+2026-11-30T17:54:56.3099863Z [1m[92m   Compiling[0m serde_json v1.0.151
+2026-11-30T17:54:56.6325792Z [1m[92m   Compiling[0m icu_segmenter_data v2.4.0
+2026-11-30T17:54:56.7544539Z [1m[92m   Compiling[0m icu_collections v2.4.0
+2026-11-30T17:54:57.4542082Z [1m[92m   Compiling[0m icu_segmenter v2.4.0
+2026-11-30T17:54:58.9724912Z [1m[92m   Compiling[0m sha2 v0.11.0
+2026-11-30T17:54:59.1245746Z [1m[92m   Compiling[0m futures-sink v0.3.34
+2026-11-30T17:54:59.1615911Z [1m[92m   Compiling[0m smawk v0.3.3
+2026-11-30T17:54:59.2094210Z [1m[92m   Compiling[0m unicode-width v0.2.3
+2026-11-30T17:54:59.3053753Z [1m[92m   Compiling[0m textwrap v0.16.4
+2026-11-30T17:55:00.2433408Z [1m[92m   Compiling[0m castaway v0.2.4
+2026-11-30T17:55:00.2847345Z [1m[92m   Compiling[0m anyhow v1.0.104
+2026-11-30T17:55:00.4655763Z [1m[92m   Compiling[0m static_assertions v1.1.0
+2026-11-30T17:55:00.4915722Z [1m[92m   Compiling[0m oxc_data_structures v0.144.0
+2026-11-30T17:55:00.5935425Z [1m[92m   Compiling[0m owo-colors v4.4.0
+2026-11-30T17:55:00.7913905Z [1m[92m   Compiling[0m bytecount v0.6.9
+2026-11-30T17:55:00.8784944Z [1m[92m   Compiling[0m unicode-segmentation v1.13.3
+2026-11-30T17:55:01.3010999Z [1m[92m   Compiling[0m rustc-hash v2.1.3
+2026-11-30T17:55:01.3220692Z [1m[92m   Compiling[0m oxc-miette v4.0.0
+2026-11-30T17:55:01.3499729Z [1m[92m   Compiling[0m oxc_allocator v0.144.0
+2026-11-30T17:55:01.8491273Z [1m[92m   Compiling[0m compact_str v0.10.0
+2026-11-30T17:55:02.0828146Z [1m[92m   Compiling[0m futures-channel v0.3.34
+2026-11-30T17:55:02.2096617Z [1m[92m   Compiling[0m errno v0.3.14
+2026-11-30T17:55:02.2855927Z [1m[92m   Compiling[0m oxc_estree v0.144.0
+2026-11-30T17:55:02.3109975Z [1m[92m   Compiling[0m siphasher v1.0.4
+2026-11-30T17:55:02.4356198Z [1m[92m   Compiling[0m phf_shared v0.14.0
+2026-11-30T17:55:02.6833776Z [1m[92m   Compiling[0m oxc_str v0.144.0
+2026-11-30T17:55:02.7364035Z [1m[92m   Compiling[0m signal-hook-registry v1.4.8
+2026-11-30T17:55:02.8135296Z [1m[92m   Compiling[0m http v1.5.0
+2026-11-30T17:55:03.0475991Z [1m[92m   Compiling[0m socket2 v0.6.5
+2026-11-30T17:55:03.8437331Z [1m[92m   Compiling[0m mio v1.2.3
+2026-11-30T17:55:04.3386005Z [1m[92m   Compiling[0m percent-encoding v2.3.2
+2026-11-30T17:55:04.4714557Z [1m[92m   Compiling[0m cow-utils v0.1.3
+2026-11-30T17:55:04.5839445Z [1m[92m   Compiling[0m simd-adler32 v0.3.10
+2026-11-30T17:55:04.6606858Z [1m[92m   Compiling[0m adler2 v2.0.1
+2026-11-30T17:55:04.7431641Z [1m[92m   Compiling[0m miniz_oxide v0.9.1
+2026-11-30T17:55:04.8303075Z [1m[92m   Compiling[0m tokio v1.53.3
+2026-11-30T17:55:05.9126140Z [1m[92m   Compiling[0m ref-cast v1.0.27
+2026-11-30T17:55:05.9452770Z [1m[92m   Compiling[0m http-body v1.1.0
+2026-11-30T17:55:06.0114018Z [1m[92m   Compiling[0m phf v0.14.0
+2026-11-30T17:55:06.0918110Z [1m[92m   Compiling[0m oxc_span v0.144.0
+2026-11-30T17:55:06.3580758Z [1m[92m   Compiling[0m crc32fast v1.5.2
+2026-11-30T17:55:06.5664565Z [1m[92m   Compiling[0m num-bigint v0.5.1
+2026-11-30T17:55:09.6694644Z [1m[92m   Compiling[0m chrono v0.4.45
+2026-11-30T17:55:11.5112987Z [1m[92m   Compiling[0m futures-task v0.3.34
+2026-11-30T17:55:11.5991538Z [1m[92m   Compiling[0m dyn-clone v1.0.20
+2026-11-30T17:55:11.6593369Z [1m[92m   Compiling[0m unicode-id-start v1.5.0
+2026-11-30T17:55:11.7043708Z [1m[92m   Compiling[0m zlib-rs v0.6.8
+2026-11-30T17:55:15.3407712Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-11-30T17:55:15.5583368Z [1m[92m   Compiling[0m nonmax v0.5.5
+2026-11-30T17:55:15.8555059Z [1m[92m   Compiling[0m slab v0.4.12
+2026-11-30T17:55:15.9421519Z [1m[92m   Compiling[0m futures-io v0.3.34
+2026-11-30T17:55:16.0169364Z [1m[92m   Compiling[0m futures-util v0.3.34
+2026-11-30T17:55:16.7641744Z [1m[92m   Compiling[0m oxc_index v5.0.0
+2026-11-30T17:55:17.0083000Z [1m[92m   Compiling[0m flate2 v1.1.10
+2026-11-30T17:55:17.3774812Z [1m[92m   Compiling[0m schemars v1.2.2
+2026-11-30T17:55:18.0533635Z [1m[92m   Compiling[0m dragonbox_ecma v0.1.12
+2026-11-30T17:55:18.1912011Z [1m[92m   Compiling[0m oxc_diagnostics v0.144.0
+2026-11-30T17:55:19.6387487Z [1m[92m   Compiling[0m num-bigint v0.4.8
+2026-11-30T17:55:21.0443834Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-11-30T17:55:21.1569466Z [1m[92m   Compiling[0m minimal-lexical v0.2.1
+2026-11-30T17:55:21.3491362Z [1m[92m   Compiling[0m nom v7.1.3
+2026-11-30T17:55:22.6352078Z [1m[92m   Compiling[0m safe_arch v0.7.4
+2026-11-30T17:55:22.7190131Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-11-30T17:55:22.7540921Z [1m[92m   Compiling[0m oxc_regular_expression v0.144.0
+2026-11-30T17:55:22.9993720Z [1m[92m   Compiling[0m oxc_syntax v0.144.0
+2026-11-30T17:55:23.9321201Z [1m[92m   Compiling[0m crossbeam-utils v0.8.23
+2026-11-30T17:55:24.3394000Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-11-30T17:55:24.4520468Z [1m[92m   Compiling[0m powerfmt v0.2.1
+2026-11-30T17:55:24.5386027Z [1m[92m   Compiling[0m rand_core v0.10.1
+2026-11-30T17:55:24.6110149Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-11-30T17:55:24.6841451Z [1m[92m   Compiling[0m deranged v0.5.9
+2026-11-30T17:55:25.4162585Z [1m[92m   Compiling[0m tower-service v0.3.3
+2026-11-30T17:55:25.4502544Z [1m[92m   Compiling[0m time v0.3.55
+2026-11-30T17:55:25.4590460Z [1m[92m   Compiling[0m crossbeam-epoch v0.9.21
+2026-11-30T17:55:25.8039108Z [1m[92m   Compiling[0m oxc_ast v0.144.0
+2026-11-30T17:55:28.0555109Z [1m[92m   Compiling[0m wide v0.7.33
+2026-11-30T17:55:29.6149527Z [1m[92m   Compiling[0m rusticata-macros v4.1.0
+2026-11-30T17:55:29.7558960Z [1m[92m   Compiling[0m http-body-util v0.1.5
+2026-11-30T17:55:29.9141114Z [1m[92m   Compiling[0m approx v0.5.1
+2026-11-30T17:55:29.9743164Z [1m[92m   Compiling[0m num-complex v0.4.6
+2026-11-30T17:55:30.2877348Z [1m[92m   Compiling[0m aho-corasick v1.1.5
+2026-11-30T17:55:33.7346492Z [1m[92m   Compiling[0m utf8parse v0.2.2
+2026-11-30T17:55:33.7690040Z [1m[92m   Compiling[0m rawpointer v0.2.1
+2026-11-30T17:55:33.7966114Z [1m[92m   Compiling[0m regex-syntax v0.8.11
+2026-11-30T17:55:35.3597400Z [1m[92m   Compiling[0m regex-automata v0.4.18
+2026-11-30T17:55:39.0939470Z [1m[92m   Compiling[0m matrixmultiply v0.3.11
+2026-11-30T17:55:40.3420881Z [1m[92m   Compiling[0m anstyle-parse v1.0.0
+2026-11-30T17:55:40.4387374Z [1m[92m   Compiling[0m simba v0.9.1
+2026-11-30T17:55:43.4170039Z [1m[92m   Compiling[0m asn1-rs v0.7.2
+2026-11-30T17:55:43.7019878Z [1m[92m   Compiling[0m crossbeam-deque v0.8.8
+2026-11-30T17:55:43.8011180Z [1m[92m   Compiling[0m getrandom v0.4.3
+2026-11-30T17:55:43.9253993Z [1m[92m   Compiling[0m httparse v1.10.1
+2026-11-30T17:55:44.2439933Z [1m[92m   Compiling[0m num-rational v0.4.2
+2026-11-30T17:55:45.1519225Z [1m[92m   Compiling[0m hepta-semantic-source-adapter-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_semantic_adapter_20261120)
+2026-11-30T17:55:45.6302649Z [1m[92m   Compiling[0m hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T17:55:49.2833733Z [1m[92m   Compiling[0m once_cell v1.21.4
+2026-11-30T17:55:49.4004370Z [1m[92m   Compiling[0m anstyle-query v1.1.5
+2026-11-30T17:55:49.4369712Z [1m[92m   Compiling[0m either v1.18.0
+2026-11-30T17:55:49.5604108Z [1m[92m   Compiling[0m is_terminal_polyfill v1.70.2
+2026-11-30T17:55:49.5889158Z [1m[92m   Compiling[0m httpdate v1.0.3
+2026-11-30T17:55:49.8223339Z [1m[92m   Compiling[0m anstyle v1.0.14
+2026-11-30T17:55:49.9743129Z [1m[92m   Compiling[0m tower-layer v0.3.3
+2026-11-30T17:55:50.0517692Z [1m[92m   Compiling[0m colorchoice v1.0.5
+2026-11-30T17:55:50.0666804Z [1m[92m   Compiling[0m atomic-waker v1.1.2
+2026-11-30T17:55:50.0888545Z [1m[92m   Compiling[0m sync_wrapper v1.0.2
+2026-11-30T17:55:50.1135744Z [1m[92m   Compiling[0m hyper v1.11.1
+2026-11-30T17:55:50.1195630Z [1m[92m   Compiling[0m anstream v1.0.0
+2026-11-30T17:55:50.4031805Z [1m[92m   Compiling[0m tracing-core v0.1.36
+2026-11-30T17:55:51.1433864Z [1m[92m   Compiling[0m hepta-renewal-fixed-b-cell-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130)
+2026-11-30T17:55:52.3726635Z [1m[92m   Compiling[0m nalgebra v0.34.1
+2026-11-30T17:55:53.8800970Z [1m[92m   Compiling[0m oxc_ecmascript v0.144.0
+2026-11-30T17:55:54.5083160Z [1m[92m   Compiling[0m chacha20 v0.10.2
+2026-11-30T17:55:54.6870296Z [1m[92m   Compiling[0m futures-executor v0.3.34
+2026-11-30T17:55:54.9927351Z [1m[92m   Compiling[0m bstr v1.13.1
+2026-11-30T17:55:55.4431742Z [1m[92m   Compiling[0m clap_lex v1.1.1
+2026-11-30T17:55:55.6362411Z [1m[92m   Compiling[0m log v0.4.34
+2026-11-30T17:55:55.7465013Z [1m[92m   Compiling[0m same-file v1.0.6
+2026-11-30T17:55:55.8440335Z [1m[92m   Compiling[0m equivalent v1.0.2
+2026-11-30T17:55:55.8689453Z [1m[92m   Compiling[0m strsim v0.11.1
+2026-11-30T17:55:56.3561368Z [1m[92m   Compiling[0m mime v0.3.17
+2026-11-30T17:55:56.6688607Z [1m[92m   Compiling[0m hepta-renewal-fixed-b-proposal-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_proposal_20261130)
+2026-11-30T17:55:56.6862025Z [1m[92m   Compiling[0m axum-core v0.5.6
+2026-11-30T17:55:58.1220173Z [1m[92m   Compiling[0m clap_builder v4.6.7
+2026-11-30T17:56:00.0931564Z [1m[92m   Compiling[0m indexmap v2.14.2
+2026-11-30T17:56:00.5847076Z [1m[92m   Compiling[0m walkdir v2.5.0
+2026-11-30T17:56:01.1651996Z [1m[92m   Compiling[0m globset v0.4.20
+2026-11-30T17:56:03.1654012Z [1m[92m   Compiling[0m tracing v0.1.44
+2026-11-30T17:56:03.3571358Z [1m[92m   Compiling[0m futures v0.3.34
+2026-11-30T17:56:03.3854717Z [1m[92m   Compiling[0m rand v0.10.3
+2026-11-30T17:56:04.0034633Z [1m[92m   Compiling[0m rayon-core v1.13.0
+2026-11-30T17:56:05.2629414Z [1m[92m   Compiling[0m oid-registry v0.8.1
+2026-11-30T17:56:05.6741395Z [1m[92m   Compiling[0m hyper-util v0.1.21
+2026-11-30T17:56:05.8738180Z [1m[92m   Compiling[0m tower v0.5.3
+2026-11-30T17:56:06.1289632Z [1m[92m   Compiling[0m itertools v0.15.0
+2026-11-30T17:56:06.4935002Z [1m[92m   Compiling[0m hepta-continuation-runtime-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_continuation_runtime_20261121)
+2026-11-30T17:56:07.3146934Z [1m[92m   Compiling[0m der-parser v10.0.0
+2026-11-30T17:56:08.2420814Z [1m[92m   Compiling[0m uuid v1.26.1
+2026-11-30T17:56:08.6710426Z [1m[92m   Compiling[0m sse-stream v0.2.6
+2026-11-30T17:56:08.8908743Z [1m[92m   Compiling[0m oxc_ast_visit v0.144.0
+2026-11-30T17:56:09.7525139Z [1m[92m   Compiling[0m tokio-stream v0.1.19
+2026-11-30T17:56:10.0349023Z [1m[92m   Compiling[0m tokio-util v0.7.19
+2026-11-30T17:56:10.7113784Z [1m[92m   Compiling[0m getrandom v0.2.17
+2026-11-30T17:56:10.8288026Z [1m[92m   Compiling[0m data-encoding v2.11.1
+2026-11-30T17:56:10.9530175Z [1m[92m   Compiling[0m self_cell v1.3.0
+2026-11-30T17:56:10.9941057Z [1m[92m   Compiling[0m matchit v0.8.4
+2026-11-30T17:56:11.4324073Z [1m[92m   Compiling[0m twox-hash v2.1.5
+2026-11-30T17:56:11.4979554Z [1m[92m   Compiling[0m base64 v0.23.1
+2026-11-30T17:56:11.9901843Z [1m[92m   Compiling[0m untrusted v0.9.0
+2026-11-30T17:56:12.0364793Z [1m[92m   Compiling[0m lazy_static v1.5.1
+2026-11-30T17:56:12.0679954Z [1m[92m   Compiling[0m x509-parser v0.18.1
+2026-11-30T17:56:12.9269972Z [1m[92m   Compiling[0m ring v0.17.14
+2026-11-30T17:56:16.2843608Z [1m[92m   Compiling[0m rmcp v3.9.0
+2026-11-30T17:56:17.2390870Z [1m[92m   Compiling[0m ruzstd v0.9.1 (/home/runner/work/hepta-runtime/hepta-runtime/vendor/ruzstd)
+2026-11-30T17:56:19.9201432Z [1m[92m   Compiling[0m axum v0.8.9
+2026-11-30T17:56:23.6429112Z [1m[92m   Compiling[0m oxc_semantic v0.144.0
+2026-11-30T17:56:28.8110268Z [1m[92m   Compiling[0m oxc_parser v0.144.0
+2026-11-30T17:56:41.4096805Z [1m[92m   Compiling[0m hepta-value-intent-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_value_intent_20261121)
+2026-11-30T17:56:42.7173691Z [1m[92m   Compiling[0m rayon v1.12.0
+2026-11-30T17:56:43.7743969Z [1m[92m   Compiling[0m redb v4.4.0
+2026-11-30T17:56:44.3158298Z [1m[92m   Compiling[0m ignore v0.4.33
+2026-11-30T17:56:48.7793765Z [1m[92m   Compiling[0m clap v4.6.7
+2026-11-30T17:56:48.8038076Z [1m[92m   Compiling[0m hepta-renewal-fixed-b-source-bridge-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_source_bridge_20261130)
+2026-11-30T17:56:51.1619173Z [1m[92m   Compiling[0m regex v1.13.1
+2026-11-30T17:56:51.7635931Z [1m[92m   Compiling[0m hepta-weight-recovery-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_recovery_runtime_20261122)
+2026-11-30T17:56:53.7184111Z [1m[92m   Compiling[0m zeroize v1.9.0
+2026-11-30T17:56:53.8267408Z [1m[92m   Compiling[0m hepta-avtext-lookup-text-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/avtext_lookup_text_20261128)
+2026-11-30T17:56:55.1725331Z [1m[92m   Compiling[0m subtle v2.6.1
+2026-11-30T17:56:55.2541297Z [1m[92m   Compiling[0m hepta-runtime v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime)
+2026-11-30T17:57:01.2224058Z [1m[92m   Compiling[0m hepta-weight-program-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_program_runtime_20261122)
+2026-11-30T17:57:04.8533604Z [1m[92m   Compiling[0m hepta-full-native-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_full_native_20261121)
+2026-11-30T17:59:52.6121340Z [1m[92m   Compiling[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T17:59:57.0250438Z [1m[92m    Finished[0m `test` profile [optimized] target(s) in 5m 09s
+2026-11-30T17:59:57.0448316Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/hepta_weight_lifecycle_study-5ab7dbda0c1d1875)
+2026-11-30T17:59:57.0463411Z 
+2026-11-30T17:59:57.0463585Z running 6 tests
+2026-11-30T17:59:57.0471237Z test lifecycle_tests::acceptance_requires_strict_gain_and_all_preservation_tasks ... ok
+2026-11-30T17:59:57.0482748Z test lifecycle_tests::bounded_reads_refuse_symlinks_and_writes_are_create_only ... ok
+2026-11-30T17:59:57.0484178Z test lifecycle_tests::local_gzip_location_cannot_replace_or_choose_ambiguous_origin ... ok
+2026-11-30T17:59:57.0485664Z test lifecycle_tests::local_owner_configuration_validates_without_remote_capabilities ... ok
+2026-11-30T17:59:57.0486712Z test lifecycle_tests::paths_and_output_names_cannot_escape ... ok
+2026-11-30T17:59:57.0489179Z test lifecycle_tests::pins_check_actual_bytes_and_length ... ok
+2026-11-30T17:59:57.0490732Z [1m[92m     Running[0m tests/parser_entry.rs (target/debug/deps/parser_entry-b39f97adbbe2a90e)
+2026-11-30T17:59:57.0491304Z 
+2026-11-30T17:59:57.0491714Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-11-30T17:59:57.0492480Z 
+2026-11-30T17:59:57.0499755Z 
+2026-11-30T17:59:57.0499932Z running 1 test
+2026-11-30T17:59:57.0559118Z test canonical_parser_accepts_readonly_fd_under_stricter_inherited_limits ... ok
+2026-11-30T17:59:57.0559953Z 
+2026-11-30T17:59:57.0560508Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-11-30T17:59:57.0561026Z 
+2026-11-30T17:59:57.0700200Z ##[group]Run /usr/bin/time -v -o evidence/build.time cargo build --locked --no-default-features --bin hepta-weight-lifecycle-study
+2026-11-30T17:59:57.0701216Z [36;1m/usr/bin/time -v -o evidence/build.time cargo build --locked --no-default-features --bin hepta-weight-lifecycle-study[0m
+2026-11-30T17:59:57.0702012Z [36;1mcp target/debug/hepta-weight-lifecycle-study evidence/worker-no-default-features[0m
+2026-11-30T17:59:57.0703343Z [36;1msha256sum evidence/worker-no-default-features > evidence/worker.sha256[0m
+2026-11-30T17:59:57.0703902Z [36;1mldd evidence/worker-no-default-features > evidence/worker.ldd[0m
+2026-11-30T17:59:57.0745751Z shell: /usr/bin/bash -e {0}
+2026-11-30T17:59:57.0746004Z env:
+2026-11-30T17:59:57.0746200Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:59:57.0746429Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:59:57.0746681Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:59:57.0746914Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:59:57.0747177Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:59:57.0747428Z   CARGO_TERM_COLOR: always
+2026-11-30T17:59:57.0747652Z   CACHE_ON_FAILURE: false
+2026-11-30T17:59:57.0747866Z ##[endgroup]
+2026-11-30T17:59:57.2675036Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 0.17s
+2026-11-30T17:59:57.3203713Z ##[group]Run actions/upload-artifact@v4
+2026-11-30T17:59:57.3204019Z with:
+2026-11-30T17:59:57.3204287Z   name: native-weight-lifecycle-no-default-features
+2026-11-30T17:59:57.3204694Z   path: qualification/weight_lifecycle_runtime_20261122/evidence/
+2026-11-30T17:59:57.3205062Z   include-hidden-files: true
+2026-11-30T17:59:57.3205300Z   if-no-files-found: error
+2026-11-30T17:59:57.3205523Z   retention-days: 14
+2026-11-30T17:59:57.3205732Z   compression-level: 6
+2026-11-30T17:59:57.3205940Z   overwrite: false
+2026-11-30T17:59:57.3206130Z env:
+2026-11-30T17:59:57.3206305Z   CARGO_INCREMENTAL: 0
+2026-11-30T17:59:57.3206513Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T17:59:57.3206740Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T17:59:57.3206966Z   CARGO_BUILD_JOBS: 2
+2026-11-30T17:59:57.3207187Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T17:59:57.3207427Z   CARGO_TERM_COLOR: always
+2026-11-30T17:59:57.3207647Z   CACHE_ON_FAILURE: false
+2026-11-30T17:59:57.3207861Z ##[endgroup]
+2026-11-30T17:59:57.4907785Z (node:9151) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T17:59:57.4908731Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T17:59:57.5040111Z With the provided path, there will be 13 files uploaded
+2026-11-30T17:59:57.5040936Z Artifact name is valid!
+2026-11-30T17:59:57.5041328Z Root directory input is valid!
+2026-11-30T17:59:57.8003962Z Beginning upload of artifact content to blob storage
+2026-11-30T17:59:58.1888841Z (node:9151) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T17:59:58.7549095Z Uploaded bytes 4445173
+2026-11-30T17:59:58.8044283Z Finished uploading artifact content to blob storage!
+2026-11-30T17:59:58.8045454Z SHA256 digest of uploaded artifact zip is a0f1da64512fc4725270a906fb2947d30ce840ad683d8bf5cae85fb54f4fde12
+2026-11-30T17:59:58.8047930Z Finalizing artifact upload
+2026-11-30T17:59:59.1590507Z Artifact native-weight-lifecycle-no-default-features.zip successfully finalized. Artifact ID 15406953526
+2026-11-30T17:59:59.1592839Z Artifact native-weight-lifecycle-no-default-features has been successfully uploaded! Final size is 4445173 bytes. Artifact ID is 15406953526
+2026-11-30T17:59:59.1598363Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46478203902/artifacts/15406953526
+2026-11-30T17:59:59.1829744Z Post job cleanup.
+2026-11-30T17:59:59.3098878Z ##[group]Cache Configuration
+2026-11-30T17:59:59.3099715Z Cache Provider:
+2026-11-30T17:59:59.3100141Z     github
+2026-11-30T17:59:59.3100527Z Workspaces:
+2026-11-30T17:59:59.3101363Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122
+2026-11-30T17:59:59.3102534Z Cache Paths:
+2026-11-30T17:59:59.3102978Z     /home/runner/.cargo/bin
+2026-11-30T17:59:59.3103479Z     /home/runner/.cargo/.crates.toml
+2026-11-30T17:59:59.3104053Z     /home/runner/.cargo/.crates2.json
+2026-11-30T17:59:59.3104842Z     /home/runner/.cargo/registry
+2026-11-30T17:59:59.3105178Z     /home/runner/.cargo/git
+2026-11-30T17:59:59.3105791Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/target
+2026-11-30T17:59:59.3106439Z Restore Key:
+2026-11-30T17:59:59.3106859Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7
+2026-11-30T17:59:59.3107352Z Cache Key:
+2026-11-30T17:59:59.3107875Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-e9c316c7
+2026-11-30T17:59:59.3113144Z .. Prefix:
+2026-11-30T17:59:59.3113713Z   - v0-rust-lifecycle-no-default-features-worker-Linux-x64
+2026-11-30T17:59:59.3114405Z .. Environment considered:
+2026-11-30T17:59:59.3114709Z   - Rust Versions:
+2026-11-30T17:59:59.3115145Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-11-30T17:59:59.3115790Z     - 1.95.0 x86_64-unknown-linux-gnu 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-11-30T17:59:59.3116270Z   - CARGO_BUILD_JOBS
+2026-11-30T17:59:59.3116554Z   - CARGO_HOME
+2026-11-30T17:59:59.3116809Z   - CARGO_INCREMENTAL
+2026-11-30T17:59:59.3117094Z   - CARGO_PROFILE_DEV_DEBUG
+2026-11-30T17:59:59.3117404Z   - CARGO_PROFILE_TEST_DEBUG
+2026-11-30T17:59:59.3117712Z   - CARGO_TERM_COLOR
+2026-11-30T17:59:59.3117993Z .. Lockfiles considered:
+2026-11-30T17:59:59.3118612Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.lock
+2026-11-30T17:59:59.3119536Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.toml
+2026-11-30T17:59:59.3120336Z ##[endgroup]
+2026-11-30T17:59:59.3120473Z 
+2026-11-30T18:00:00.2339609Z ... Cleaning /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/target ...
+2026-11-30T18:00:00.2610834Z ... Cleaning cargo registry (cache-all-crates: false) ...
+2026-11-30T18:00:01.2834720Z ... Cleaning cargo/bin ...
+2026-11-30T18:00:01.2857420Z ... Cleaning cargo git cache ...
+2026-11-30T18:00:01.2862031Z ... Saving cache ...
+2026-11-30T18:00:01.3056319Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/hepta-runtime/hepta-runtime --files-from manifest.txt --use-compress-program zstdmt
+2026-11-30T18:00:04.5655002Z Failed to save: Unable to reserve cache with key v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-e9c316c7, another job may be creating this cache.
+2026-11-30T18:00:04.6242519Z Post job cleanup.
+2026-11-30T18:00:04.7142710Z [command]/usr/bin/git version
+2026-11-30T18:00:04.7192104Z git version 2.56.1
+2026-11-30T18:00:04.7239171Z Temporarily overriding HOME='/home/runner/work/_temp/ac16169b-e9a6-4b7c-b188-3973ed586dcf' before making global git config changes
+2026-11-30T18:00:04.7240344Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:00:04.7246088Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T18:00:04.7290703Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:00:04.7356007Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:00:04.7701629Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:00:04.7735344Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:00:04.8025082Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:00:04.8085920Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:00:04.8514829Z Cleaning up orphan processes
+2026-11-30T18:00:04.8970640Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

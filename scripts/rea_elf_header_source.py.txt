@@ -1,0 +1,277 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Strict original serde Header/Input admission and HREELFO1 prefix construction.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 135168 or length(o) < 72:
+        return 4294967294
+    if length(i) == 0 or length(i) > 65536:
+        return 4294967295
+    fill_range(w, 0, 128, 0)
+    put(w, 16, 69632)
+    if parse_header(i, w) == 0:
+        return 4294967295
+    space(i, w)
+    if get(w, 8) != length(i):
+        return 4294967295
+    maximum = get(w, 56)
+    entries = get(w, 64)
+    amount = get(w, 72)
+    if maximum < 64 or maximum > 536870912 or entries == 0 or entries > 256 or amount > maximum or amount > 536870912:
+        return 4294967293
+    path_bytes = get(w, 32)
+    sha_bytes = get(w, 48)
+    total = 72 + path_bytes + sha_bytes
+    if total > length(o):
+        return 4294967294
+    put(o, 0, 3553152185812537928)
+    put(o, 8, 1)
+    put(o, 16, 0)
+    put(o, 24, maximum)
+    put(o, 32, entries)
+    put(o, 40, amount)
+    put(o, 48, path_bytes)
+    put(o, 56, sha_bytes)
+    put(o, 64, amount)
+    copy_range(o, w, 72, get(w, 24), path_bytes)
+    copy_range(o, w, 72 + path_bytes, get(w, 40), sha_bytes)
+    return total
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def bad(w:mutbuf) -> u64:
+    put(w, 0, 1)
+    return 0
+
+def space(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 8)
+    done = 0
+    while at < length(i) and done == 0:
+        value = byte(i, at)
+        if value == 32 or value == 9 or value == 10 or value == 13:
+            at = at + 1
+        else:
+            done = 1
+    put(w, 8, at)
+    return at
+
+def hex4(i:readbuf, w:mutbuf) -> u64:
+    at = get(w, 8)
+    if at > length(i) or length(i) - at < 4:
+        return bad(w)
+    result = 0
+    count = 0
+    while count < 4:
+        digit = byte(i, at + count)
+        if digit >= 48 and digit <= 57:
+            digit = digit - 48
+        elif digit >= 65 and digit <= 70:
+            digit = digit - 55
+        elif digit >= 97 and digit <= 102:
+            digit = digit - 87
+        else:
+            return bad(w)
+        result = (result << 4) | digit
+        count = count + 1
+    put(w, 8, at + 4)
+    return result
+
+def utf8(w:mutbuf, dest:u64, count:u64, cap:u64, value:u64) -> u64:
+    amount = 1
+    if value >= 128:
+        amount = 2
+    if value >= 2048:
+        amount = 3
+    if value >= 65536:
+        amount = 4
+    if count > cap or amount > cap - count:
+        return bad(w)
+    at = dest + count
+    if amount == 1:
+        store(w, at, value)
+    elif amount == 2:
+        store(w, at, 192 | (value >> 6))
+        store(w, at + 1, 128 | (value & 63))
+    elif amount == 3:
+        store(w, at, 224 | (value >> 12))
+        store(w, at + 1, 128 | ((value >> 6) & 63))
+        store(w, at + 2, 128 | (value & 63))
+    else:
+        store(w, at, 240 | (value >> 18))
+        store(w, at + 1, 128 | ((value >> 12) & 63))
+        store(w, at + 2, 128 | ((value >> 6) & 63))
+        store(w, at + 3, 128 | (value & 63))
+    return count + amount
+
+def string(i:readbuf, w:mutbuf, dest:u64, cap:u64) -> u64:
+    at = space(i, w)
+    if at >= length(i) or byte(i, at) != 34 or dest > length(w) or cap > length(w) - dest:
+        return bad(w)
+    put(w, 8, at + 1)
+    count = 0
+    while get(w, 8) < length(i):
+        at = get(w, 8)
+        value = byte(i, at)
+        put(w, 8, at + 1)
+        if value == 34:
+            return count
+        if value < 32:
+            return bad(w)
+        if value == 92:
+            at = get(w, 8)
+            if at >= length(i):
+                return bad(w)
+            escaped = byte(i, at)
+            put(w, 8, at + 1)
+            if escaped == 117:
+                value = hex4(i, w)
+                if get(w, 0) != 0:
+                    return 0
+                if value >= 55296 and value <= 56319:
+                    at = get(w, 8)
+                    if at > length(i) or length(i) - at < 6 or byte(i, at) != 92 or byte(i, at + 1) != 117:
+                        return bad(w)
+                    put(w, 8, at + 2)
+                    second = hex4(i, w)
+                    if get(w, 0) != 0:
+                        return 0
+                    if second < 56320 or second > 57343:
+                        return bad(w)
+                    value = 65536 + ((value - 55296) << 10) + second - 56320
+                elif value >= 56320 and value <= 57343:
+                    return bad(w)
+            elif escaped == 34 or escaped == 92 or escaped == 47:
+                value = escaped
+            elif escaped == 98:
+                value = 8
+            elif escaped == 102:
+                value = 12
+            elif escaped == 110:
+                value = 10
+            elif escaped == 114:
+                value = 13
+            elif escaped == 116:
+                value = 9
+            else:
+                return bad(w)
+        elif value >= 128:
+            first = value
+            need = 0
+            if first >= 194 and first <= 223:
+                need = 1
+                value = first & 31
+            elif first >= 224 and first <= 239:
+                need = 2
+                value = first & 15
+            elif first >= 240 and first <= 244:
+                need = 3
+                value = first & 7
+            else:
+                return bad(w)
+            at = get(w, 8)
+            if at > length(i) or need > length(i) - at:
+                return bad(w)
+            index = 0
+            while index < need:
+                part = byte(i, at + index)
+                if part < 128 or part > 191:
+                    return bad(w)
+                if index == 0:
+                    if (first == 224 and part < 160) or (first == 237 and part > 159) or (first == 240 and part < 144) or (first == 244 and part > 143):
+                        return bad(w)
+                value = (value << 6) | (part & 63)
+                index = index + 1
+            put(w, 8, at + need)
+        count = utf8(w, dest, count, cap, value)
+        if get(w, 0) != 0:
+            return 0
+    return bad(w)
+
+def number(i:readbuf, w:mutbuf) -> u64:
+    at = space(i, w)
+    if at >= length(i):
+        return bad(w)
+    first = byte(i, at)
+    if first < 48 or first > 57:
+        return bad(w)
+    value = 0
+    done = 0
+    count = 0
+    while at < length(i) and done == 0:
+        digit = byte(i, at)
+        if digit < 48 or digit > 57:
+            done = 1
+        else:
+            digit = digit - 48
+            if count != 0 and first == 48:
+                return bad(w)
+            if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5):
+                return bad(w)
+            value = value * 10 + digit
+            at = at + 1
+            count = count + 1
+    if at < length(i):
+        digit = byte(i, at)
+        if digit == 46 or digit == 101 or digit == 69:
+            return bad(w)
+    put(w, 8, at)
+    return value
+
+def key(w:mutbuf, amount:u64, nested:u64) -> u64:
+    if nested == 0:
+        if amount == 5 and (get(w, 4096) & 1099511627775) == KEY_INPUT:
+            return 1
+        if amount == 6 and (get(w, 4096) & 281474976710655) == KEY_SHA:
+            return 2
+        if amount == 5 and (get(w, 4096) & 1099511627775) == KEY_BYTES:
+            return 3
+    else:
+        if amount == 4 and (get(w, 4096) & 4294967295) == KEY_PATH:
+            return 1
+        if amount == 14 and get(w, 4096) == KEY_MAX_FILE_0 and (get(w, 4104) & 281474976710655) == KEY_MAX_FILE_1:
+            return 2
+        if amount == 11 and get(w, 4096) == KEY_MAX_ENTRIES_0 and (get(w, 4104) & 16777215) == KEY_MAX_ENTRIES_1:
+            return 3
+    return 0
+
+def field_header(i:readbuf, w:mutbuf, field:u64) -> u64:
+    if field == 1:
+        return parse_input(i, w)
+    if field == 2:
+        dest = get(w, 16)
+        amount = string(i, w, dest, length(w) - dest)
+        put(w, 40, dest)
+        put(w, 48, amount)
+        put(w, 16, dest + amount)
+    else:
+        put(w, 72, number(i, w))
+    return choose(get(w, 0) == 0, 1, 0)
+
+def field_input(i:readbuf, w:mutbuf, field:u64) -> u64:
+    if field == 1:
+        dest = get(w, 16)
+        amount = string(i, w, dest, length(w) - dest)
+        put(w, 24, dest)
+        put(w, 32, amount)
+        put(w, 16, dest + amount)
+    elif field == 2:
+        put(w, 56, number(i, w))
+    else:
+        value = number(i, w)
+        if value > 4294967295:
+            return bad(w)
+        put(w, 64, value)
+    return choose(get(w, 0) == 0, 1, 0)

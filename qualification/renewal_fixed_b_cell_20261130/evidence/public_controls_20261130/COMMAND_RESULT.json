@@ -1,0 +1,109 @@
+{
+  "artifacts": {
+    "PUBLIC_REFERENCE.json": {
+      "bytes": 246910,
+      "sha256": "f01de422f2e6e9b6fd77f1bdac0402195458298c69c721b27ebe39539f6e3b4a"
+    },
+    "check.stderr": {
+      "bytes": 1939,
+      "sha256": "cb9f4b90dbcd1157929a7352bc4768623f8127450dddd5cf4f0c217d285ca1cb"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy.stderr": {
+      "bytes": 220,
+      "sha256": "19d2b9e269d06dcc6f47d0f90e4341bfe8bf5c6c1fb259d331619027b812816c"
+    },
+    "clippy.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "eight-controls.stderr": {
+      "bytes": 1278,
+      "sha256": "c70c72a595cf5ebf5f961bf5e1f3e8e91a992a5dca866473fa996c65fbfaf71b"
+    },
+    "eight-controls.stdout": {
+      "bytes": 2125,
+      "sha256": "05be9e8a64f7850b2f19b933a28c61d41aeeb8f708dd303def5281444877c90d"
+    },
+    "fraction/RESULT.json": {
+      "bytes": 8697,
+      "sha256": "d081b0fa68385a798ab0584f587fe7451d8302901f1302b76cdf296c6cf833c1"
+    },
+    "original-fraction.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-fraction.stdout": {
+      "bytes": 6858,
+      "sha256": "74ae91dedce995a0b81473c0dcf9d0244210f6c436cf3e8f36288caef225b873"
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 9.435818000000001,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 9.485909033999999
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.5533449999999993,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.5521160690000002
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "complete_waited_child_cpu_seconds": 26.534081000000008,
+      "exit_code": 0,
+      "name": "eight-controls",
+      "wall_seconds": 26.258091541000006
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fixed_b_cell_20261130/qualify.py",
+        "/home/runner/work/_temp/native-fixed-b-cell/PUBLIC_REFERENCE.json",
+        "/home/runner/work/_temp/native-fixed-b-cell/fraction"
+      ],
+      "complete_waited_child_cpu_seconds": 0.046744999999996484,
+      "exit_code": 0,
+      "name": "original-fraction",
+      "wall_seconds": 0.04718437900000083
+    }
+  ],
+  "complete": true,
+  "neural_derivatives": 0,
+  "optimizer_calls": 0,
+  "original_checkpoints": 0,
+  "schema": "hepta.public-source-fixed-b-cell.commands.v1"
+}

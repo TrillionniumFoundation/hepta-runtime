@@ -1,0 +1,13 @@
+# Exact certificate for the observed public COOL-MC FrozenLake policy
+
+This is a new verification of immutable public artifacts from the completed author-code replay. It does not re-run the policy, the LLM, Storm, or training. The original Double policy and optimality results remain intact, including their ordering violation.
+
+The exact domain is the original PRISM program with start_position=0 and control=33/100 interpreted as rationals. All 44 original guarded commands are parsed and evaluated to the complete 17-state, 68-choice transition relation. Guards, updates and probabilities are taken from the original complete source, not a manually reconstructed grid. All positive transition probabilities sum to one exactly. Each non-target row of the actual 14-state policy export must equal its corresponding original PRISM action. The goal is made absorbing for reachability. This preserves the queried event.
+
+For the exported policy, let Q be the transient block and r its transition probability to the goal. One exact elimination solves (I-Q)v=r and (I-Q)u=1. Independent residual checks use the original transition dictionaries. Every coordinate of u must be positive. Since Q is nonnegative, u>=1, and Q u = u-1 implies a weighted infinity-norm contraction factor max_i(1-1/u_i)<1. Hence Q is transient and the exact policy probability is unique. Boundary values are goal=1 and the observed absorbing failure state=0. Unexported positions may be filled with zero only after graph reachability over all original actions proves they cannot reach the goal.
+
+The resulting 17-state vector is checked against every non-goal original action: v(s) >= sum_t P(t|s,a)v(t). If all 64 inequalities hold, finite-horizon reachability induction upper-bounds every policy by v. The already observed policy attains v, certifying global optimality for this exact rational MDP. A failed inequality is retained; the code then reports only the established policy lower bound and the universal upper bound one, without searching for another policy.
+
+The script reports exact differences between each original Double result and the exact rational probability. Short decimal DRN literals do not recover unpublished Storm in-memory coefficient words. The certificate is therefore explicitly about the original rational source semantics and the exported observed actions; it is not an exact audit of every floating-point operation in Storm.
+
+All inputs, source, output vectors and Bellman slacks are SHA-bound. No private model, fresh world, entropy draw, neural forward, gradient update, weight modification, candidate selection or transaction is part of this operation. No test threshold is changed after observing the exact result.

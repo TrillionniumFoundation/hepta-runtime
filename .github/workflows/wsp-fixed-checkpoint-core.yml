@@ -1,0 +1,75 @@
+name: Fixed checkpoint byte core
+on:
+  push:
+    branches: ['research/wsp-checkpoint-core-20261129-4cbd']
+    paths:
+      - 'qualification/shared_cosine_checkpoint_core_20261129/**'
+      - '.github/workflows/wsp-fixed-checkpoint-core.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wsp-fixed-checkpoint-core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fixed-byte-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      RUSTFLAGS: '-D warnings'
+      CORE_CRATE: qualification/shared_cosine_checkpoint_core_20261129
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - name: Checkout the exact isolated byte primitive
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Source identity and fixed Rust
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Locked check, lint and binary-format inverse controls
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 check --locked --all-targets --manifest-path "$CORE_CRATE/Cargo.toml"
+          cargo +1.95.0 clippy --locked --all-targets --manifest-path "$CORE_CRATE/Cargo.toml" -- -D warnings
+          cargo +1.95.0 test --locked --release --manifest-path "$CORE_CRATE/Cargo.toml" -- --test-threads=1
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["CORE_CRATE"])
+          evidence={"schema":"hepta.fixed-checkpoint-byte-core.controls.v1",
+                    "source_commit":os.environ["EXPECTED_SOURCE"],
+                    "cargo_lock_sha256":hashlib.sha256((root/"Cargo.lock").read_bytes()).hexdigest(),
+                    "parent_checkpoints_loaded":0,"model_forwards":0,"gradients":0,
+                    "training_steps":0,"mcp_execution":False,"promotion":False}
+          print("CHECKPOINT_CORE_RESULT="+json.dumps(evidence,sort_keys=True))
+          PY
+      - name: Exact formatting with bounded repair output
+        if: always()
+        run: |
+          set -euo pipefail
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$CORE_CRATE/Cargo.toml" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$CORE_CRATE/Cargo.toml" --all
+            python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ["CORE_CRATE"])
+          for path in [root/"src/lib.rs",root/"src/tests.rs"]:
+              print("CORE_FORMATTED_SOURCE="+json.dumps({"path":str(path),"content":path.read_text()}))
+          PY
+          fi
+          exit "$status"
+      - name: Preserve a lock correction only as diagnostics after a failed gate
+        if: failure()
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 generate-lockfile --manifest-path "$CORE_CRATE/Cargo.toml"
+          python3 - <<'PY'
+          import json,os,pathlib
+          path=pathlib.Path(os.environ["CORE_CRATE"])/"Cargo.lock"
+          print("CORE_LOCK_DIAGNOSTIC="+json.dumps({"path":str(path),"content":path.read_text()}))
+          PY

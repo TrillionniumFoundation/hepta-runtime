@@ -1,0 +1,59 @@
+{
+  "artifacts": {
+    "check.stderr": {
+      "bytes": 7065,
+      "sha256": "1d1531a0f09a47d648013b00d2a6bdce58a3dd7c713ca1cb80878d040a01c234"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "complete_waited_child_cpu_seconds": 0.101635,
+      "exit_code": 0,
+      "name": "format",
+      "wall_seconds": 0.10164999100001637
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 17.626404,
+      "exit_code": 101,
+      "name": "check",
+      "wall_seconds": 17.83095176400002
+    }
+  ],
+  "complete": false,
+  "error": {
+    "message_sha256": "231ea57fe978cd2dd475307e496f3d0b388fef5d4a8ddb9781c66a27c2793ddf",
+    "type": "RuntimeError"
+  },
+  "original_checkpoint_calls": 0,
+  "previous_actual_trials_replayed": false,
+  "production_owner_or_write_qualification": false,
+  "schema": "hepta.fixed-b-source-bridge.public-commands.v1",
+  "source": "b8f0852990339bf7a9f0ab31ae07fbc482ace13a"
+}

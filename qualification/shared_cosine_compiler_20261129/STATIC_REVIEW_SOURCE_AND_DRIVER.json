@@ -1,0 +1,45 @@
+{
+  "schema": "hepta.native-objective-compiler.source-driver-review.v1",
+  "reviewer": "/root/wsp_literature",
+  "reviewed_initial_source": "c6fc68b567c8a0e4a9ec8449ad849ffe500be5cb",
+  "fixed_source_scope_passed": [
+    "complete parent and basis SHA before interpretation",
+    "only three original profiles",
+    "no held member loaded",
+    "durable intent before compilation",
+    "failure cannot reopen an existing output directory",
+    "build claims explicitly external provenance"
+  ],
+  "findings": [
+    {
+      "id": "selected-byte-binding",
+      "independently_also_reported_by": "/root/neuron_audit",
+      "fixed_commit": "c985a4021bf8b6fb3927f39fa9ac52b1eee5a295",
+      "independent_readback_blob": "5b8684eadc412134d50b0f04d5a55a5570ea29fa",
+      "status": "fixed and independently read back"
+    },
+    {
+      "id": "basis-orthogonality",
+      "problem": "32 - 2||B C^T||^2 only equals the projector difference for orthonormal rows; clamping could hide a scaled native basis",
+      "change": "independent max-absolute BB^T-I gate <= 1e-10 plus general ||BB^T||F^2+||CC^T||F^2-2||BC^T||F^2 formula",
+      "additional_model_forwards": 0
+    },
+    {
+      "id": "reference-thread-environment",
+      "problem": "setdefault preserves an inherited larger BLAS thread setting",
+      "change": "explicitly set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS to 1 before NumPy import; record those configured values",
+      "additional_model_forwards": 0
+    }
+  ],
+  "scope_limit": "Static source/driver audit; no real-model compiler execution or statistical adoption evidence.",
+  "promotion": false,
+  "basis_check_counterexample": {
+    "rank": 16,
+    "native_basis_scale": 2,
+    "old_reported_norm": 0,
+    "general_frame_norm": 12,
+    "expected_frame_norm": 12,
+    "native_gram_max_error": 3,
+    "scope": "independent 16-dimensional analytic frame example evaluated in V8; no model or dataset"
+  }
+}

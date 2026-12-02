@@ -1,0 +1,17 @@
+[package]
+name = "hepta-weight-span-preflight"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+anyhow = "=1.0.104"
+num-bigint = "=0.5.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip"] }
+sha2 = "=0.11.0"
+
+[profile.release]
+opt-level = 3
+overflow-checks = true

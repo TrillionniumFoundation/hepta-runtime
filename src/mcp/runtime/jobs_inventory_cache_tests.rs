@@ -118,6 +118,47 @@ fn every_first_page_revalidates_all_originals_before_filtering() {
 }
 
 #[test]
+fn registry_above_former_row_cap_keeps_original_budgets_and_all_host_validation() {
+	const COUNT: usize = 65_537;
+	let fixture = Fixture::new(0);
+	for index in 0..COUNT {
+		fixture.write(
+			index,
+			if index < 2 { "main" } else { "other" },
+			"PRIVATE_ORIGINAL",
+		);
+	}
+	let limits = InventoryLimits::default();
+	assert_eq!(limits.time, Duration::from_secs(5));
+	assert_eq!(limits.bytes, 128 * 1024 * 1024);
+	assert_eq!(MAX_SNAPSHOT_BYTES, 32 * 1024 * 1024);
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let mut request = params();
+	let first = call(&fixture, &request, &cache);
+	assert_eq!(first["total"], 2);
+	assert_eq!(first["jobs"][0]["id"], "job-00000");
+	assert_eq!(first["inventory_complete"], false);
+	assert!(!first.to_string().contains("PRIVATE_"));
+	assert!(first.to_string().len() < 64 * 1024);
+	{
+		let held = cache.lock().unwrap();
+		assert!(held.bytes <= MAX_SNAPSHOT_BYTES);
+		assert_eq!(held.entries[0].rows.len(), 2);
+	}
+	continue_from(&first, &mut request);
+	let final_page = call(&fixture, &request, &cache);
+	assert_eq!(final_page["jobs"][0]["id"], "job-00001");
+	assert_eq!(final_page["inventory_complete"], true);
+	assert_eq!(first["snapshot_sha256"], final_page["snapshot_sha256"]);
+	assert!(cache.lock().unwrap().bytes <= MAX_SNAPSHOT_BYTES);
+	// The retained proof still covers the last unselected original. A changed
+	// private argument must invalidate the cursor, despite identical public rows.
+	fixture.write(COUNT - 1, "other", "PRIVATE_MODIFIED");
+	let error = page_at(&fixture.root, &request, limits, &cache).unwrap_err();
+	assert!(error.to_string().contains("original content changed"));
+}
+
+#[test]
 fn continuation_refuses_private_other_host_change_and_does_not_resurrect_after_restore() {
 	let fixture = Fixture::new(3);
 	fixture.write(2, "mac", "PRIVATE_BEFORE");
@@ -583,8 +624,10 @@ fn real_registry_readonly_inventory_benchmark() {
 		std::env::var_os("HEPTA_REGISTRY_BENCH_ROOT").expect("explicit benchmark root"),
 	);
 	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let benchmark_host = std::env::var("HEPTA_REGISTRY_BENCH_HOST").ok();
+	assert!(benchmark_host.as_deref().is_none_or(valid_name));
 	let mut request = ProcessListPageParams {
-		host: None,
+		host: benchmark_host.clone(),
 		cursor: None,
 		limit: Some(32),
 	};
@@ -592,16 +635,42 @@ fn real_registry_readonly_inventory_benchmark() {
 	let mut steps = 0;
 	let all_started = Instant::now();
 	let mut pending = 0;
+	let mut peak_retained_bytes = 0;
 	for _ in 0..4000 {
 		let started = Instant::now();
 		let result = request_at(&root, &request, InventoryLimits::default(), &cache);
 		let elapsed = started.elapsed().as_millis();
 		let total_ms = all_started.elapsed().as_millis();
 		steps += 1;
+		peak_retained_bytes = peak_retained_bytes.max(cache.lock().unwrap().bytes);
+		let refusal = result.as_ref().err().map(ToString::to_string);
 		let Ok(text) = result else {
+			// Only fixed implementation messages are public. Decoder/OS errors
+			// may include private record values or paths and stay unclassified.
+			let reason = [
+				"durable inventory progress cache byte bound exceeded",
+				"durable inventory snapshot cache byte bound exceeded; no partial inventory returned",
+				"durable inventory source time budget exceeded; no partial inventory returned",
+				"durable inventory observation deadline exceeded; no partial inventory returned",
+				"durable inventory metadata inode or byte bound refused",
+				"durable inventory metadata changed during observation",
+				"durable inventory metadata changed",
+				"durable inventory membership changed; restart from the first page",
+				"durable inventory original content changed; restart from the first page",
+				"durable inventory content watch changed during observation",
+				"durable inventory root or directory changed",
+				"durable inventory record identity mismatch",
+				"durable inventory source row bound exceeded",
+				"corrupt durable inventory metadata",
+			]
+			.into_iter()
+			.find(|known| Some(*known) == refusal.as_deref())
+			.unwrap_or("unclassified_refusal");
 			println!(
 				"{}",
 				json!({"benchmark":"readonly_inventory", "accepted":false,
+				"host_filter":benchmark_host,"refusal_reason":reason,
+				"peak_retained_bytes":peak_retained_bytes,
 				"steps":steps,"pending_steps":pending,"pages":pages,"total_ms":total_ms,
 				"last_step_ms":elapsed,"retained_bytes":cache.lock().unwrap().bytes})
 			);
@@ -619,6 +688,7 @@ fn real_registry_readonly_inventory_benchmark() {
 			println!(
 				"{}",
 				json!({"benchmark":"readonly_inventory", "accepted":true,
+				"host_filter":benchmark_host,"peak_retained_bytes":peak_retained_bytes,
 				"steps":steps,"pending_steps":pending,"pages":pages,"total_ms":total_ms,
 				"last_step_ms":elapsed,"total":value["total"],
 				"all_originals_validated":value["validation_pending"] == false,

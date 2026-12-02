@@ -1,0 +1,154 @@
+name: Actual state tanh native build
+
+on:
+  push:
+    branches: ['qualification/actual-state-tanh-build-20261130']
+    paths:
+      - '.github/workflows/actual-state-tanh-build.yml'
+      - 'qualification/actual_state_tanh_build_20261130/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actual-state-tanh-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-native-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout isolated build metadata
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          path: delivery
+          sparse-checkout: |
+            qualification/actual_state_tanh_build_20261130
+            .github/workflows/actual-state-tanh-build.yml
+          sparse-checkout-cone-mode: false
+      - name: Checkout exact qualified arithmetic source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 6b745ce47d78684abf41817ded33efe4a496620e
+          fetch-depth: 1
+          path: native-source
+          sparse-checkout: |
+            qualification/renewal_numpy_tanh_compat_20261129
+            .github/workflows/wsp-renewal-numpy-tanh-compat.yml
+          sparse-checkout-cone-mode: false
+      - name: Authenticate complete frozen source and lockfile
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tanh-build-evidence"
+          python3 -B - <<'PY' > "$RUNNER_TEMP/tanh-build-evidence/source_verification.log" 2>&1
+          import hashlib,json,os,pathlib,subprocess
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          output=pathlib.Path(os.environ['RUNNER_TEMP'])/'tanh-build-evidence'
+          metadata=workspace/'delivery/qualification/actual_state_tanh_build_20261130/BUILD_PROTOCOL.json'
+          raw=metadata.read_bytes()
+          protocol=json.loads(raw)
+          (output/'BUILD_PROTOCOL.json').write_bytes(raw)
+          native=workspace/'native-source'
+          package=native/protocol['source_package']
+          def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
+          head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=native,text=True).strip()
+          if head!=protocol['source_commit']: raise ValueError('source commit')
+          tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=native,text=True).strip()
+          if tree!=protocol['source_tree']: raise ValueError('source tree')
+          if digest(package/'PROTOCOL.json')!=protocol['source_protocol_sha256']:
+              raise ValueError('original qualification protocol')
+          original=json.loads((package/'PROTOCOL.json').read_bytes())
+          for relative,expected in original['source_sha256'].items():
+              if digest(native/relative)!=expected: raise ValueError('source bytes: '+relative)
+          for filename,key in [('Cargo.lock','cargo_lock_sha256'),('Cargo.toml','cargo_manifest_sha256')]:
+              if digest(package/filename)!=protocol[key]: raise ValueError(filename)
+          if subprocess.check_output(['git','status','--porcelain'],cwd=native):
+              raise ValueError('source checkout modified')
+          receipt=dict(schema='hepta.actual-state-tanh.source-receipt.v1',source_commit=head,
+              source_tree=tree,build_protocol_sha256=hashlib.sha256(raw).hexdigest(),
+              original_source_protocol_sha256=digest(package/'PROTOCOL.json'),
+              source_sha256=original['source_sha256'],arithmetic_changes=0,
+              delivery_commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],
+              run_attempt=os.environ['GITHUB_RUN_ATTEMPT'])
+          (output/'SOURCE.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(receipt,sort_keys=True))
+          PY
+      - name: Install exact isolated Rust toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal 2>&1 | tee "$RUNNER_TEMP/tanh-build-evidence/toolchain.log"
+          rustc +1.95.0 --version --verbose 2>&1 | tee "$RUNNER_TEMP/tanh-build-evidence/rustc-version.log"
+          cargo +1.95.0 --version 2>&1 | tee "$RUNNER_TEMP/tanh-build-evidence/cargo-version.log"
+      - name: Build unchanged standalone native executable
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,pathlib,platform,resource,shutil,subprocess,time
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          output=pathlib.Path(os.environ['RUNNER_TEMP'])/'tanh-build-evidence'
+          protocol=json.loads((output/'BUILD_PROTOCOL.json').read_bytes())
+          native=workspace/'native-source'
+          package=native/protocol['source_package']
+          result=dict(schema='hepta.actual-state-tanh.build-result.v1',complete=False,
+              new_build=True,old_elf_reused=False,arithmetic_changes=0,
+              public_numeric_experiment_reexecuted=False,actual_checkpoint_calls=0,
+              original_pr220_replayed=False,production_mutations=0,
+              command=protocol['build_command'],source_commit=protocol['source_commit'],
+              machine=platform.machine(),platform=platform.platform(),
+              run_id=os.environ['GITHUB_RUN_ID'],delivery_commit=os.environ['GITHUB_SHA'])
+          started=time.monotonic()
+          before=resource.getrusage(resource.RUSAGE_CHILDREN)
+          code=1
+          try:
+              rustc=subprocess.check_output(['rustc','+1.95.0','--version','--verbose'],text=True)
+              cargo=subprocess.check_output(['cargo','+1.95.0','--version'],text=True).strip()
+              if not rustc.startswith('rustc 1.95.0 '): raise ValueError('rustc version')
+              result.update(rustc=rustc,cargo=cargo)
+              with (output/'build.log').open('xb') as log:
+                  compiled=subprocess.run(protocol['build_command'],cwd=package,stdout=log,
+                      stderr=subprocess.STDOUT,timeout=600,check=False)
+              result['build_exit_code']=compiled.returncode
+              if compiled.returncode: raise ValueError('build failed')
+              binary=package/'target/release/hepta-numpy-tanh-compat'
+              raw=binary.read_bytes()
+              if raw[:4]!=b'\x7fELF': raise ValueError('ELF expected')
+              shutil.copyfile(binary,output/'hepta-numpy-tanh-compat')
+              result['native_elf']={'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),
+                  'path':'hepta-numpy-tanh-compat','source_file_mode':oct(binary.stat().st_mode & 0o777)}
+              original=json.loads((package/'PROTOCOL.json').read_bytes())
+              for relative,expected in original['source_sha256'].items():
+                  if hashlib.sha256((native/relative).read_bytes()).hexdigest()!=expected:
+                      raise ValueError('source changed during build: '+relative)
+              result['source_bytes_unchanged_after_build']=True
+              result['complete']=True
+              code=0
+          except BaseException as error:
+              result['error']=type(error).__name__+': '+str(error)
+          finally:
+              after=resource.getrusage(resource.RUSAGE_CHILDREN)
+              result.update(wall_seconds=time.monotonic()-started,
+                  waited_cpu_user_seconds=after.ru_utime-before.ru_utime,
+                  waited_cpu_system_seconds=after.ru_stime-before.ru_stime,
+                  setup_toolchain_cost_included=False,final_serialization_tail_unobserved=True)
+              (output/'BUILD_RESULT.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+              print(json.dumps(result,sort_keys=True))
+          raise SystemExit(code)
+          PY
+      - name: Preserve executable and complete build receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: actual-state-tanh-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/tanh-build-evidence
+          if-no-files-found: error
+          retention-days: 30
+

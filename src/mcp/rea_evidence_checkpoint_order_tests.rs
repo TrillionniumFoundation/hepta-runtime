@@ -2,13 +2,39 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 
-//! Round trips start from the real JSON parser, including duplicate/index keys.
+//! Portable object-order checks and Linux parser round trips with duplicate/index keys.
 
 use super::*;
+#[cfg(target_os = "linux")]
 use crate::mcp::rea_evidence_file::parse_checkpoint_json;
 use serde_json::json;
+#[cfg(target_os = "linux")]
 use tokio_util::sync::CancellationToken;
 
+#[test]
+fn numeric_key_checkpoint_round_trip_is_platform_independent() {
+	let value = json!({"0":0,"2":2,"4294967294":3,"01":4,"4294967295":5});
+	let keys: Vec<String> = ["0", "2", "4294967294", "01", "4294967295"]
+		.into_iter()
+		.map(str::to_owned)
+		.collect();
+	let stored = StoredObjectOrder {
+		path: Vec::new(),
+		keys: keys.clone(),
+	};
+	let original = ObjectOrder::from_checkpoint_order(&value, vec![stored.clone()]).unwrap();
+	assert_eq!(original.keys(&[]), Some(keys));
+	let round_trip = original.checkpoint_order(&value, &mut 4096).unwrap();
+	let restored = ObjectOrder::from_checkpoint_order(&value, round_trip).unwrap();
+	assert_eq!(restored.keys(&[]), original.keys(&[]));
+	for (left, right) in [(0, 1), (2, 3)] {
+		let mut invalid = stored.clone();
+		invalid.keys.swap(left, right);
+		assert!(ObjectOrder::from_checkpoint_order(&value, vec![invalid]).is_err());
+	}
+}
+
+#[cfg(target_os = "linux")]
 #[test]
 fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 	let bytes = br#"{"2":{"discarded":0},"1":1,"z":0,"2":{"b":2,"a":1},"01":3,"4294967295":4}"#;
@@ -32,6 +58,7 @@ fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 	);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	let (mut value, order) = parse_checkpoint_json(
@@ -49,6 +76,7 @@ fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	let (value, order) = parse_checkpoint_json(
@@ -80,4 +108,40 @@ fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	)
 	.is_err());
 	assert!(order.checkpoint_order(&value, &mut 0).is_err());
+}
+
+#[test]
+fn numeric_key_classification_is_available_on_every_platform() {
+	for (key, expected) in [
+		("0", Some(0)),
+		("1", Some(1)),
+		("4294967294", Some(u32::MAX - 1)),
+		("4294967295", None),
+		("01", None),
+		("-1", None),
+		("1.0", None),
+		("", None),
+	] {
+		assert_eq!(array_index(key), expected, "{key}");
+	}
+}
+
+#[test]
+fn checkpoint_rebuild_checks_complete_key_order_on_every_platform() {
+	let value = json!({"1":1,"2":2,"01":3,"z":4});
+	let restore = |keys: &[&str]| {
+		ObjectOrder::from_checkpoint_order(
+			&value,
+			vec![StoredObjectOrder {
+				path: Vec::new(),
+				keys: keys.iter().map(|key| (*key).to_owned()).collect(),
+			}],
+		)
+	};
+	let order = restore(&["1", "2", "z", "01"]).unwrap();
+	assert_eq!(order.keys(&[]).unwrap(), ["1", "2", "z", "01"]);
+	assert!(restore(&["2", "1", "z", "01"]).is_err());
+	assert!(restore(&["z", "1", "2", "01"]).is_err());
+	assert!(restore(&["1", "2", "z", "z"]).is_err());
+	assert!(restore(&["1", "2", "z"]).is_err());
 }

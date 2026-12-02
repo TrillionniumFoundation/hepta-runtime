@@ -1,0 +1,186 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Original UniqueJson diagnostic spelling and byte-based serde line/column.
+# i is the immutable full bounded raw input; w is the actual rejected arena.
+# Request is w[1024:1088], private text continuation w[1152:1280].
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 64 or length(w) < 77824:
+        return CAPACITY
+    if length(i) > 8388608 or load(w, 0) != ARENA_STATE or load(w, 40) != 3 or load(w, 416) != 0:
+        return INVALID
+    code = load(w, 48)
+    end = load(w, 56)
+    used = load(w, 312)
+    if (code < 1 or code > 23) and code != 106:
+        return INVALID
+    if end > length(i) or used < 77824 or used > length(w) or load(w, 448) > length(i):
+        return INVALID
+    if load(w, 1024) != REQUEST or load(w, 1032) != 1 or load(w, 1072) != length(i) or load(w, 1080) != 0:
+        return INVALID
+    op = load(w, 1040)
+    sequence = load(w, 1048)
+    budget = load(w, 1056)
+    mode = load(w, 1064)
+    if mode > 2:
+        return INVALID
+    key_at = 0
+    key_size = 0
+    if code == 106:
+        key_at = load(w, 464)
+        key_size = load(w, 472)
+        if key_at < 77824 or key_at > used or key_size > used - key_at:
+            return INVALID
+    if op == 1:
+        if sequence != 1 or budget != 0:
+            return INVALID
+        # serde deserialize_any calls end_map before fixing a custom
+        # Visitor error's location: consume its whitespace and optional }.
+        # Existing syntax errors already carry an exact position.
+        report_end = end
+        if code == 106:
+            scanning = 1
+            while report_end < length(i) and scanning != 0:
+                ch = byte(i, report_end)
+                if ch == 32 or ch == 9 or ch == 10 or ch == 13:
+                    report_end = report_end + 1
+                else:
+                    scanning = 0
+            if report_end < length(i):
+                if byte(i, report_end) == 125:
+                    report_end = report_end + 1
+        at = 0
+        line = 1
+        column = 0
+        while at < report_end:
+            ch = byte(i, at)
+            if ch == 10:
+                line = line + 1
+                column = 0
+            else:
+                column = column + 1
+            at = at + 1
+        prefix = prefix_code(mode)
+        total = literal_size(prefix) + literal_size(code) + key_size + literal_size(200) + decimal_size(line) + literal_size(201) + decimal_size(column)
+        put(w, 1152, TEXT_STATE)
+        put(w, 1160, sequence)
+        put(w, 1168, 0)
+        put(w, 1176, total)
+        put(w, 1184, line)
+        put(w, 1192, column)
+        put(w, 1200, mode)
+        put(w, 1208, code)
+        put(w, 1216, end)
+        put(w, 1224, key_at)
+        put(w, 1232, key_size)
+        put(w, 1240, length(i))
+        return publish(o, w, 0, 0)
+    if op != 2 or budget == 0 or budget > 65536 or sequence == 0 or sequence != load(w, 1160) + 1:
+        return INVALID
+    if load(w, 1152) != TEXT_STATE or load(w, 1200) != mode or load(w, 1208) != code or load(w, 1216) != end:
+        return INVALID
+    if load(w, 1224) != key_at or load(w, 1232) != key_size or load(w, 1240) != length(i):
+        return INVALID
+    cursor = load(w, 1168)
+    total = load(w, 1176)
+    if cursor >= total:
+        return INVALID
+    if length(o) - 64 < budget:
+        return CAPACITY
+    count = total - cursor
+    if count > budget:
+        count = budget
+    at = 0
+    while at < count:
+        store(o, 64 + at, text_byte(w, cursor + at))
+        at = at + 1
+    cursor = cursor + count
+    put(w, 1160, sequence)
+    put(w, 1168, cursor)
+    status = 1
+    if cursor == total:
+        status = 2
+    return publish(o, w, status, count)
+
+def publish(o:mutbuf, w:mutbuf, status:u64, count:u64) -> u32:
+    category = 1
+    code = load(w, 1208)
+    if code <= 4:
+        category = 2
+    if code == 106:
+        category = 3
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, load(w, 1160))
+    put(o, 24, category)
+    put(o, 32, load(w, 1184))
+    put(o, 40, load(w, 1192))
+    put(o, 48, count)
+    put(o, 56, load(w, 1176))
+    return 64 + count
+
+def prefix_code(mode:u64) -> u64:
+    return choose(mode == 1, 202, choose(mode == 2, 203, 0))
+
+def text_byte(w:mutbuf, at:u64) -> u64:
+    code = prefix_code(load(w, 1200))
+    size = literal_size(code)
+    if at < size:
+        return literal_byte(code, at)
+    at = at - size
+    code = load(w, 1208)
+    size = literal_size(code)
+    if at < size:
+        return literal_byte(code, at)
+    at = at - size
+    size = load(w, 1232)
+    if at < size:
+        return byte(w, load(w, 1224) + at)
+    at = at - size
+    size = literal_size(200)
+    if at < size:
+        return literal_byte(200, at)
+    at = at - size
+    line = load(w, 1184)
+    size = decimal_size(line)
+    if at < size:
+        return decimal_byte(line, at)
+    at = at - size
+    size = literal_size(201)
+    if at < size:
+        return literal_byte(201, at)
+    at = at - size
+    return decimal_byte(load(w, 1192), at)
+
+def decimal_size(value:u64) -> u64:
+    digits = 1
+    power = 10
+    while digits < 20 and value >= power:
+        digits = digits + 1
+        if digits < 20:
+            power = power * 10
+    return digits
+
+def decimal_byte(value:u64, at:u64) -> u64:
+    digits = decimal_size(value)
+    if at >= digits:
+        return 0
+    power = 1
+    remaining = digits - at - 1
+    while remaining > 0:
+        power = power * 10
+        remaining = remaining - 1
+    return 48 + ((value // power) % 10)
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0

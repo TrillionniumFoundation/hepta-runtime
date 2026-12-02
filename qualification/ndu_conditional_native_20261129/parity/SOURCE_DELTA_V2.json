@@ -1,0 +1,57 @@
+{
+  "schema": "hepta.ndu.parity-parent-death-source-delta.v2",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "old_source": {
+    "blob": "4c6a5af7cb8fb0d1365d30731414055f79f85a53",
+    "bytes": 22925,
+    "sha256": "6d61433bea87d5db8695551738e2c8f3c11956f5dafa4c10138f8d64f3e83c5e"
+  },
+  "new_source": {
+    "name": "run_exact_conditional_parity.py",
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "1923e4b1696440cceab38a68538f045569d3c555",
+    "bytes": 24334,
+    "sha256": "816d873ff30badcf5a2b5401e78bdb628ea0c539e907fc5eb76f9bc66a1a75f3"
+  },
+  "exact_sequential_single_occurrence_replacements": [
+    {
+      "old": "import argparse\n",
+      "new": "import argparse\nimport ctypes\n"
+    },
+    {
+      "old": "RUN_KEY = \"ndu-conditional-rust-python-parity-v1-20261129-cd3d\"",
+      "new": "RUN_KEY = \"ndu-conditional-rust-python-parity-v2-20261129-cd3d\""
+    },
+    {
+      "old": "def child_limits():\n",
+      "new": "def child_limits(expected_parent_pid):\n    # Linux preserves this across ordinary exec; the parent verifies that neither\n    # executable is set-ID or capability-bearing. Set first, then close the race\n    # in which the original parent died before prctl was installed.\n    libc = ctypes.CDLL(None, use_errno=True)\n    prctl = libc.prctl\n    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong,\n                     ctypes.c_ulong, ctypes.c_ulong]\n    prctl.restype = ctypes.c_int\n    if prctl(1, int(signal.SIGKILL), 0, 0, 0) != 0:  # PR_SET_PDEATHSIG\n        error_number = ctypes.get_errno()\n        raise OSError(error_number, \"PR_SET_PDEATHSIG failed before exec\")\n    if os.getppid() != expected_parent_pid:\n        os.kill(os.getpid(), signal.SIGKILL)\n        os._exit(125)\n"
+    },
+    {
+      "old": "    read_regular(executable_pin[\"path\"], 32 * 1024 * 1024,\n                 executable_pin[\"sha256\"], executable_pin[\"bytes\"])\n    stem = folder / label\n",
+      "new": "    read_regular(executable_pin[\"path\"], 32 * 1024 * 1024,\n                 executable_pin[\"sha256\"], executable_pin[\"bytes\"])\n    executable_mode = os.stat(executable_pin[\"path\"], follow_symlinks=False).st_mode\n    require(not executable_mode & (stat.S_ISUID | stat.S_ISGID),\n            \"set-ID executable would clear the parent-death signal\")\n    require(\"security.capability\" not in os.listxattr(\n        executable_pin[\"path\"], follow_symlinks=False),\n        \"capability executable would clear the parent-death signal\")\n    stem = folder / label\n"
+    },
+    {
+      "old": "        \"model_forward_count\": 0, \"training_steps\": 0,\n        \"checkpoint_mutation_count\": 0,\n    }\n    intent_pin = write_json(str(stem) + \".INTENT.json\", intent)",
+      "new": "        \"model_forward_count\": 0, \"training_steps\": 0,\n        \"checkpoint_mutation_count\": 0,\n        \"parent_death_signal\": \"Linux PR_SET_PDEATHSIG SIGKILL; parent PID race checked before exec\",\n        \"executable_set_id_or_file_capability\": False,\n    }\n    intent_pin = write_json(str(stem) + \".INTENT.json\", intent)"
+    },
+    {
+      "old": "    before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    try:\n",
+      "new": "    before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    expected_parent_pid = os.getpid()\n    try:\n"
+    },
+    {
+      "old": "            preexec_fn=child_limits)",
+      "new": "            preexec_fn=lambda: child_limits(expected_parent_pid))"
+    }
+  ],
+  "fixture_manifest_unchanged": {
+    "blob": "73a6b6bd6d67abd6c6d66d8d486f12ff0af4ede2",
+    "sha256": "00ab2bacba512aa9ee286408afd6d81a20cd3cc479944734267741c7234e84a9"
+  },
+  "interpretation": "The independent process session remains useful for normal per-child killpg/reap. Parent death now kills a still-live child even if the outer supervisor terminates the harness. Missing child PROCESS/returncode still means UNKNOWN, not a proved reap. Set-ID/capability executables are refused because ordinary-exec preservation does not cover them.",
+  "primary_source": "https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html",
+  "execution_counts": {
+    "control_processes": 0,
+    "model_forward_count": 0,
+    "old_unittest_invocations": 0
+  }
+}

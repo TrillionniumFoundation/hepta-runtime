@@ -1,0 +1,65 @@
+name: Fixed B original native bridge format
+on:
+  push:
+    branches: ['research/wsp-fixed-b-native-original-format-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  format-lock-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CORE: qualification/renewal_fixed_b_native_trial_20261130
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and source pins
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          python3 -B - <<'PY'
+          import ast,hashlib,json,os
+          from pathlib import Path
+          r=Path(os.environ["CORE"]); p=json.loads((r/"PROTOCOL.json").read_bytes())
+          for name,pin in p["source_pins"].items():
+              raw=(r/name).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],name
+          for name in ("run.py","owned_process.py","qualify_exec.py"): ast.parse((r/name).read_text())
+          print("SOURCE_AST_AND_PINS_PASS")
+          PY
+      - name: Format and generate isolated lock without compilation
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,resource,subprocess,time
+          from pathlib import Path
+          core=Path(os.environ["CORE"]); out=Path(os.environ["RUNNER_TEMP"])/"fixed-b-native-format";out.mkdir()
+          rows=[]
+          for argv in (["cargo","+1.95.0","fmt","--manifest-path",str(core/"Cargo.toml"),"--all"],
+                       ["cargo","+1.95.0","generate-lockfile","--manifest-path",str(core/"Cargo.toml")]):
+              t=time.monotonic(); before=resource.getrusage(resource.RUSAGE_CHILDREN)
+              p=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+              after=resource.getrusage(resource.RUSAGE_CHILDREN)
+              stem="format" if "fmt" in argv else "lock"
+              (out/(stem+".stdout")).write_bytes(p.stdout);(out/(stem+".stderr")).write_bytes(p.stderr)
+              rows.append(dict(command=stem,exit_code=p.returncode,wall_seconds=time.monotonic()-t,
+                  waited_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime))
+              if p.returncode: break
+          names=["src/main.rs","src/source.rs","src/owned_io.rs","src/mcp/mod.rs","Cargo.toml","Cargo.lock"]
+          files={n:dict(content=(core/n).read_text(),bytes=(core/n).stat().st_size,
+                       sha256=hashlib.sha256((core/n).read_bytes()).hexdigest()) for n in names if (core/n).is_file()}
+          (out/"FORMATTED_SOURCE.json").write_text(json.dumps(dict(files=files,commands=rows,
+              model_calls=0,compiler_calls=0,controls=0),sort_keys=True,indent=2)+"\n")
+          print(json.dumps(dict(commands=rows,files={n:{k:v[k] for k in ("bytes","sha256")} for n,v in files.items()}),sort_keys=True))
+          assert len(rows)==2 and all(x["exit_code"]==0 for x in rows)
+          PY
+          git diff --exit-code -- Cargo.toml Cargo.lock src/mcp/weight_renewal_q147.rs src/mcp/weight_renewal_q147_norm.rs qualification/renewal_fixed_b_proposal_20261130 qualification/renewal_fixed_b_cell_20261130
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-native-original-format
+          path: ${{ runner.temp }}/fixed-b-native-format
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,35 @@
+name: Fixed B native original bridge qualification
+on:
+  push:
+    branches: ['research/wsp-fixed-b-native-original-qualified-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  compile-and-one-exec-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CORE: qualification/renewal_fixed_b_native_trial_20261130
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and exact checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Locked build and exactly one real public exec composition
+        run: |
+          python3 -B "$CORE/build_and_qualify.py" "$CORE" "$RUNNER_TEMP/fixed-b-native-qualified"
+          git diff --exit-code -- Cargo.toml Cargo.lock src/mcp/weight_renewal_q147.rs src/mcp/weight_renewal_q147_norm.rs "$CORE" qualification/renewal_fixed_b_cell_20261130 qualification/renewal_fixed_b_proposal_20261130
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-native-original-qualified
+          path: ${{ runner.temp }}/fixed-b-native-qualified
+          if-no-files-found: error
+          retention-days: 7

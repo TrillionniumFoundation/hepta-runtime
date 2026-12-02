@@ -28,7 +28,7 @@ pub struct PatchTensorParams {
 	/// Complete source-file SHA-256, not the model header digest.
 	pub expected_sha256: String,
 	pub tensor_name: String,
-	/// 1..=1024 distinct elements of one F32, F16 or BF16 tensor.
+	/// 1..=1024 distinct elements of one F64, F32, F16 or BF16 tensor.
 	pub edits: Vec<ExactElementEdit>,
 }
 
@@ -53,8 +53,8 @@ pub(super) struct TensorPatch {
 }
 
 pub(super) fn unhex(text: &str) -> Result<Vec<u8>> {
-	if !text.len().is_multiple_of(2) || text.len() > 8 {
-		bail!("element bytes must contain at most four complete bytes");
+	if !text.len().is_multiple_of(2) || text.len() > 16 {
+		bail!("element bytes must contain at most eight complete bytes");
 	}
 	text.as_bytes()
 		.as_chunks::<2>()
@@ -73,14 +73,16 @@ pub(super) fn unhex(text: &str) -> Result<Vec<u8>> {
 
 fn width(dtype: &str) -> Result<u64> {
 	match dtype {
+		"F64" => Ok(8),
 		"F32" => Ok(4),
 		"F16" | "BF16" => Ok(2),
-		_ => bail!("exact native weight patches support F32/F16/BF16 safetensors only"),
+		_ => bail!("exact native weight patches support F64/F32/F16/BF16 safetensors only"),
 	}
 }
 
 fn finite(dtype: &str, bytes: &[u8]) -> Result<bool> {
 	Ok(match dtype {
+		"F64" => f64::from_le_bytes(bytes.try_into()?).is_finite(),
 		"F32" => f32::from_le_bytes(bytes.try_into()?).is_finite(),
 		"F16" => u16::from_le_bytes(bytes.try_into()?) & 0x7c00 != 0x7c00,
 		"BF16" => u16::from_le_bytes(bytes.try_into()?) & 0x7f80 != 0x7f80,
@@ -88,13 +90,42 @@ fn finite(dtype: &str, bytes: &[u8]) -> Result<bool> {
 	})
 }
 
+pub(super) const FIXED_NETWORK_ELEMENTS: usize = 4324;
+
+/// The ordinary externally requested patch retains its original 1024-element budget.
 pub(super) fn prepare(params: &PatchTensorParams, report: &Value) -> Result<TensorPatch> {
+	prepare_bounded(params, report, 1024)
+}
+
+/// Internal fixed-network layout only. This is not a deserializable budget option.
+pub(super) fn prepare_fixed_network(
+	params: &PatchTensorParams,
+	report: &Value,
+) -> Result<TensorPatch> {
+	let tensor = &report["result"]["tensor"];
+	if params.tensor_name != "network.f64"
+		|| tensor["dtype"] != "F64"
+		|| tensor["shape"] != serde_json::json!(["4324"])
+		|| tensor["byte_length"].as_u64() != Some(FIXED_NETWORK_ELEMENTS as u64 * 8)
+	{
+		bail!("extended patch budget requires the fixed network.f64 F64[4324] layout");
+	}
+	prepare_bounded(params, report, FIXED_NETWORK_ELEMENTS)
+}
+
+fn prepare_bounded(
+	params: &PatchTensorParams,
+	report: &Value,
+	max_elements: usize,
+) -> Result<TensorPatch> {
 	if !super::weight_config::valid_sha256(&params.expected_sha256)
 		|| params.tensor_name.is_empty()
 		|| params.tensor_name.len() > 4096
-		|| !(1..=1024).contains(&params.edits.len())
+		|| !(1..=max_elements).contains(&params.edits.len())
 	{
-		bail!("patch requires a full SHA-256, a bounded tensor name and 1..=1024 elements");
+		bail!(
+			"patch requires a full SHA-256, a bounded tensor name and 1..={max_elements} elements"
+		);
 	}
 	if report["format"] != "safetensors" {
 		bail!("native tensor edits require a validated safetensors directory");

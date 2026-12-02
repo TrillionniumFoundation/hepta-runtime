@@ -1,0 +1,49 @@
+name: Retained exp235 comparator public interfaces
+on:
+  push:
+    branches: ['research/wsp-retained-exp235-parity-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_exp235_terminal_20261130/study_draft/*.py'
+      - 'qualification/renewal_exp235_terminal_20261130/study_draft/INTERFACE_PROTOCOL.json'
+      - '.github/workflows/wsp-retained-exp235-interface.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  interfaces:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact-version public NumPy wheel
+        run: |
+          python3 -m venv "$RUNNER_TEMP/exp235-interface-venv"
+          mkdir "$RUNNER_TEMP/exp235-interface-wheels"
+          "$RUNNER_TEMP/exp235-interface-venv/bin/python" -m pip download --index-url https://pypi.org/simple --only-binary=:all: --no-deps numpy==2.3.5 --dest "$RUNNER_TEMP/exp235-interface-wheels"
+          "$RUNNER_TEMP/exp235-interface-venv/bin/python" -m pip install --no-index --find-links "$RUNNER_TEMP/exp235-interface-wheels" numpy==2.3.5
+      - name: Two new manufactured interfaces using retained ELF
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          NUMPY_WHEEL_DIR: ${{ runner.temp }}/exp235-interface-wheels
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          "$RUNNER_TEMP/exp235-interface-venv/bin/python" -B qualification/renewal_exp235_terminal_20261130/study_draft/qualify.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exp235-comparator-interfaces-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/exp235-interface
+            ${{ runner.temp }}/exp235-artifact-readback
+          if-no-files-found: ignore

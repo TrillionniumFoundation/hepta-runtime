@@ -1,0 +1,201 @@
+# Copyright (c) 2022 Christopher Berner
+# Adapted from redb 4.4.0 header.rs, layout.rs and PageNumber serialization.
+# MIT License: retained in durable_audit_redb_xxh3_license.txt.
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) != 352 or read64(s, 0) != REQUEST:
+        return INVALID
+    operation = read64(s, 8)
+    if (operation != 1 and operation != 2) or read64(s, 16) != 4096:
+        return INVALID
+    if length(o) < 32 or length(w) < 2048:
+        return CAPACITY
+    if read64(s, 32) != 984329101993338226 or byte(s, 40) != 10:
+        return failure(o, 1, 0, 0)
+    primary = byte(s, 41) & 1
+    unclean = (byte(s, 41) >> 1) & 1
+    two_phase = (byte(s, 41) >> 2) & 1
+    page_size = read32(s, 44)
+    region_header = read32(s, 48)
+    region_max = read32(s, 52)
+    full_regions = read32(s, 56)
+    trailing = read32(s, 60)
+    if page_size != 4096:
+        return failure(o, 2, page_size, 4096)
+    if region_max == 0 or region_max > 1048576:
+        return failure(o, 3, region_max, 0)
+    if region_header > 1048576:
+        return failure(o, 4, region_header, 0)
+    if unclean == 0:
+        if trailing > region_max:
+            return failure(o, 5, trailing, region_max)
+        count = full_regions
+        if trailing != 0:
+            count = count + 1
+        if count == 0 or count > 1048576:
+            return failure(o, 6, full_regions, trailing)
+    fill_range(w, 512, 1024, 0)
+    put(w, 512, primary)
+    put(w, 520, unclean)
+    put(w, 528, two_phase)
+    put(w, 536, page_size)
+    put(w, 544, region_header)
+    put(w, 552, region_max)
+    put(w, 560, full_regions)
+    put(w, 568, trailing)
+    never_committed = 1
+    i = 0
+    while i < 2:
+        start = 96 + i * 128
+        version = byte(s, start)
+        if version == 1 or version == 2:
+            return failure(o, 7, version, i)
+        if version != 3:
+            return failure(o, 8, version, i)
+        hash128(s, start, 112, 0, w)
+        corrupt = 0
+        if read64(s, start + 112) != get(w, 64) or read64(s, start + 120) != get(w, 72):
+            corrupt = 1
+        transaction = read64(s, start + 104)
+        put(w, 576 + i * 8, corrupt)
+        put(w, 592 + i * 8, transaction)
+        if corrupt != 0 or transaction != 0 or byte(s, start + 1) != 0 or byte(s, start + 2) != 0:
+            never_committed = 0
+        i = i + 1
+    put(w, 672, never_committed)
+    original_primary_corrupt = get(w, 576 + primary * 8)
+    original_secondary_corrupt = get(w, 576 + (primary ^ 1) * 8)
+    put(w, 680, original_primary_corrupt)
+    put(w, 688, original_secondary_corrupt)
+    file_size = read64(s, 24)
+    region_size = (region_header + region_max) * 4096
+    stored_size = layout_size(full_regions, trailing, region_header, region_max)
+    needs_recovery = unclean
+    if stored_size != file_size:
+        needs_recovery = 1
+    put(w, 664, needs_recovery)
+    if operation == 2:
+        if original_primary_corrupt != 0:
+            return failure(o, 15, 0, 0)
+        put(w, 656, 2)
+        put(w, 640, 0)
+        return emit(s, o, w)
+    matched = 1
+    if unclean != 0 or stored_size != file_size:
+        if unclean == 0 and file_size < stored_size:
+            return failure(o, 12, file_size, stored_size)
+        maximum = 4096 + 1048576 * region_size
+        if file_size > maximum:
+            return failure(o, 9, file_size, maximum)
+        minimum = 4096 * (region_header + 2)
+        if file_size < minimum:
+            return failure(o, 10, file_size, minimum)
+        remaining = file_size - 4096
+        full = remaining // region_size
+        remaining = remaining - full * region_size
+        tail = 0
+        if remaining >= (region_header + 1) * 4096:
+            tail = (remaining - region_header * 4096) // 4096
+        recalculated = layout_size(full, tail, region_header, region_max)
+        if recalculated != file_size:
+            return failure(o, 11, file_size, recalculated)
+        if full != full_regions or tail != trailing:
+            matched = 0
+        put(w, 560, full)
+        put(w, 568, tail)
+    kept = 1
+    if two_phase != 0:
+        if original_primary_corrupt != 0:
+            return failure(o, 13, 0, 0)
+    else:
+        if original_primary_corrupt != 0:
+            if original_secondary_corrupt != 0:
+                return failure(o, 14, 0, 0)
+            primary = primary ^ 1
+            kept = 0
+        else:
+            if get(w, 592 + (primary ^ 1) * 8) > get(w, 592 + primary * 8) and original_secondary_corrupt == 0:
+                primary = primary ^ 1
+                kept = 0
+    put(w, 512, primary)
+    put(w, 656, kept * matched)
+    put(w, 640, layout_size(get(w, 560), get(w, 568), region_header, region_max))
+    return emit(s, o, w)
+
+def failure(o:mutbuf, code:u64, first:u64, second:u64) -> u64:
+    fill_range(o, 0, 32, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, code)
+    put(o, 16, first)
+    put(o, 24, second)
+    return 32
+
+def layout_size(full:u64, tail:u64, header:u64, maximum:u64) -> u64:
+    total = 4096 + full * (header + maximum) * 4096
+    if tail != 0:
+        total = total + (header + tail) * 4096
+    return total
+
+def emit(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if length(o) < 512:
+        return CAPACITY
+    fill_range(o, 0, 512, 0)
+    put(o, 0, RESPONSE)
+    i = 0
+    while i < 8:
+        put(o, 16 + i * 8, get(w, 512 + i * 8))
+        i = i + 1
+    put(o, 80, get(w, 664))
+    put(o, 88, get(w, 656))
+    put(o, 96, get(w, 680))
+    put(o, 104, get(w, 688))
+    put(o, 112, get(w, 672))
+    put(o, 120, get(w, 640))
+    put(o, 128, get(w, 592))
+    put(o, 136, get(w, 600))
+    put(o, 144, get(w, 576))
+    put(o, 152, get(w, 584))
+    put(o, 160, 320)
+    put(o, 168, 3)
+    copy_range(o, s, 192, 32, 9)
+    store(o, 201, get(w, 512) | (get(w, 520) << 1) | (get(w, 528) << 2))
+    i = 0
+    while i < 5:
+        write32(o, 204 + i * 4, get(w, 536 + i * 8))
+        i = i + 1
+    i = 0
+    while i < 2:
+        slot(s, o, w, 96 + i * 128, 256 + i * 128, i)
+        i = i + 1
+    return 512
+
+def slot(s:readbuf, o:mutbuf, w:mutbuf, at:u64, out_at:u64, index:u64) -> u64:
+    if get(w, 576 + index * 8) != 0:
+        copy_range(o, s, out_at, at, 128)
+        return 0
+    store(o, out_at, 3)
+    i = 0
+    while i < 2:
+        if byte(s, at + 1 + i) != 0:
+            store(o, out_at + 1 + i, 1)
+            source = at + 8 + i * 32
+            target = out_at + 8 + i * 32
+            copy_range(o, s, target, source, 32)
+            number = read64(s, source)
+            order = number >> 59
+            index_part = number & (1048575 >> order)
+            region = (number >> 20) & 1048575
+            put(o, target, index_part | (region << 20) | (order << 59))
+        i = i + 1
+    put(o, out_at + 104, read64(s, at + 104))
+    hash128(o, out_at, 112, 0, w)
+    put(o, out_at + 112, get(w, 64))
+    put(o, out_at + 120, get(w, 72))
+    return 0
+
+def write32(o:mutbuf, at:u64, value:u64) -> u64:
+    i = 0
+    while i < 4:
+        store(o, at + i, value & 255)
+        value = value >> 8
+        i = i + 1
+    return 0

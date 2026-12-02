@@ -17,6 +17,9 @@ use std::time::{Duration, Instant};
 use super::weight_forward::{ForwardLinearParams, LinearSource};
 use super::weight_tensor::PatchTensorParams;
 
+/// Admission ceiling for a physical mass check, not an F32 forward-error theorem.
+const MAX_FIRST_EXIT_MASS_TOLERANCE: f64 = 1e-6;
+
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Objective {
@@ -43,6 +46,18 @@ pub enum Constraint {
 	Complement {
 		call: usize,
 		put: usize,
+		tolerance: f64,
+	},
+	/// Unconditional first-up-exit, first-down-exit and no-exit mass over one
+	/// common horizon, before any reset. All three columns lie in [0,1] and
+	/// sum to one. This cannot be combined with Complement on the same exits.
+	/// The constraint checks supplied-row mass arithmetic, not event provenance,
+	/// a first-passage law, reset/refractory populations or expected event counts.
+	FirstExitMass {
+		call: usize,
+		put: usize,
+		survival: usize,
+		/// Finite absolute mass tolerance in [0, 1e-6]; cannot disable conservation.
 		tolerance: f64,
 	},
 	/// STOP=0, SUBMIT_1=2*belief-1, SUBMIT_0=1-2*belief; belief is in [0,1].
@@ -175,6 +190,18 @@ fn check_constraints(
 	parent: &[Vec<f64>],
 ) -> Result<Vec<usize>> {
 	let width = rows[0].len();
+	// A zero-survival fixture must not disguise conflicting event contracts.
+	// Check declarations independently of values and before artifact publication.
+	for constraint in constraints {
+		if let Constraint::FirstExitMass { call, put, .. } = constraint {
+			if constraints.iter().any(|other| {
+				matches!(other, Constraint::Complement { call: c, put: p, .. }
+					if (c == call && p == put) || (c == put && p == call))
+			}) {
+				bail!("first-exit mass cannot share its exit columns with a complement constraint");
+			}
+		}
+	}
 	let mut failures = Vec::new();
 	for (index, constraint) in constraints.iter().enumerate() {
 		let (columns, valid) = match constraint {
@@ -193,6 +220,19 @@ fn check_constraints(
 			} => (
 				vec![*call, *put],
 				call != put && tolerance.is_finite() && (0.0..=1.0).contains(tolerance),
+			),
+			Constraint::FirstExitMass {
+				call,
+				put,
+				survival,
+				tolerance,
+			} => (
+				vec![*call, *put, *survival],
+				call != put
+					&& call != survival
+					&& put != survival
+					&& tolerance.is_finite()
+					&& (0.0..=MAX_FIRST_EXIT_MASS_TOLERANCE).contains(tolerance),
 			),
 			Constraint::TerminalQ {
 				belief,
@@ -237,6 +277,17 @@ fn check_constraints(
 					(0.0..=1.0).contains(&row[*call])
 						&& (0.0..=1.0).contains(&row[*put])
 						&& (row[*call] + row[*put] - 1.0).abs() <= *tolerance
+				}
+				Constraint::FirstExitMass {
+					call,
+					put,
+					survival,
+					tolerance,
+				} => {
+					(0.0..=1.0).contains(&row[*call])
+						&& (0.0..=1.0).contains(&row[*put])
+						&& (0.0..=1.0).contains(&row[*survival])
+						&& (row[*call] + row[*put] + row[*survival] - 1.0).abs() <= *tolerance
 				}
 				Constraint::TerminalQ {
 					belief,
@@ -289,6 +340,25 @@ pub(super) async fn evaluate_with_roots(
 	roots: &[PathBuf],
 	state: &Path,
 ) -> Result<Value> {
+	evaluate_admitted(params, roots, state, None).await
+}
+
+pub(super) async fn evaluate_session_with_roots(
+	params: GuardedPatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	authority: &super::rea_model::session::weight::SessionAuthority,
+) -> Result<Value> {
+	authority.authorize_guard(&params)?;
+	evaluate_admitted(params, roots, state, Some(authority)).await
+}
+
+async fn evaluate_admitted(
+	params: GuardedPatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	authority: Option<&super::rea_model::session::weight::SessionAuthority>,
+) -> Result<Value> {
 	let started = Instant::now();
 	if !params.minimum_gain.is_finite()
 		|| params.minimum_gain < 0.0
@@ -327,6 +397,9 @@ pub(super) async fn evaluate_with_roots(
 	let primary_before = score(&params.objective, &original)?;
 	// Validate labels and every constraint before publishing any candidate.
 	let original_violations = check_constraints(&params.constraints, &original, &original)?;
+	if let Some(authority) = authority {
+		authority.revalidate().await?;
+	}
 	let candidate = tokio::time::timeout(
 		Duration::from_secs(300),
 		super::weight_artifact::apply_with_roots(params.patch.clone(), roots, state, None, None),
@@ -337,6 +410,9 @@ pub(super) async fn evaluate_with_roots(
 		.as_str()
 		.ok_or_else(|| anyhow!("candidate artifact identity missing"))?;
 	let checked = async {
+		if let Some(authority) = authority {
+			authority.revalidate().await?;
+		}
 		let report = run_forward(
 			&params,
 			LinearSource::Artifact {
@@ -436,6 +512,12 @@ pub async fn evaluate(params: GuardedPatchParams) -> Result<String> {
 	.await?;
 	Ok(serde_json::to_string(&result)?)
 }
+
+#[path = "weight_guard_f16.rs"]
+pub mod f16;
+
+#[path = "weight_guard_f32_source.rs"]
+pub mod source_bound_f32;
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_guard_tests.rs"]

@@ -1,0 +1,888 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 64 or length(o) < 128 or length(w) < ARENA:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 8) < 1 or load(s, 8) > 5 or load(s, 48) != 0 or load(s, 56) != 0:
+        return INVALID
+    op = load(s, 8)
+    sequence = load(s, 16)
+    offset = load(s, 24)
+    count = load(s, 32)
+    argument = load(s, 40)
+    if op == 1:
+        if length(s) != 64 or sequence != 1 or offset != 0 or argument != 0 or count == 0 or count > MAX_REPLY or load(w, 0) != 0:
+            return INVALID
+        clear(w, 0, ARENA)
+        put(w, 0, STATE)
+        put(w, 8, sequence)
+        put(w, 64, 1)
+        put(w, 272, count)
+        put(w, 312, ARENA)
+        put(w, 456, count)
+        return publish(o, w)
+    if load(w, 0) != STATE or sequence != load(w, 8) + 1 or sequence == 0 or offset != load(w, 448):
+        return INVALID
+    if load(w, 312) < ARENA or load(w, 312) > length(w) or load(w, 64) == 0 or load(w, 64) > 128:
+        return INVALID
+    if load(w, 24) > load(w, 32) or load(w, 32) > CHUNK or load(w, 448) > load(w, 456):
+        return INVALID
+    phase = load(w, 40)
+    if phase == 3 or phase == 4:
+        return INVALID
+    reserve = load(w, 32) - load(w, 24)
+    if op == 2:
+        if phase != 0 or load(w, 416) != 0 or reserve != 0 or load(w, 264) != 0:
+            return INVALID
+        if count == 0 or count > CHUNK or argument != 0 or length(s) - 64 != count or count > load(w, 456) - load(w, 448):
+            return INVALID
+        reserve = count
+    else:
+        if op == 4:
+            if phase != 1 or load(w, 240) != 1 or count > 1:
+                return INVALID
+            if count == 0:
+                if length(s) != 64 or argument > 255:
+                    return INVALID
+            else:
+                if argument == 0 or argument > 32 or length(s) - 64 != argument:
+                    return INVALID
+        else:
+            if phase != 0 or length(s) != 64 or count != 0 or argument != 0:
+                return INVALID
+            if op == 3:
+                if load(w, 416) != 0 or reserve != 0 or load(w, 264) != 0:
+                    return INVALID
+            else:
+                if op != 5 or (reserve == 0 and load(w, 416) == 0):
+                    return INVALID
+                if reserve == 0:
+                    if load(w, 408) > load(w, 400) or load(w, 392) > load(w, 312) or load(w, 400) > load(w, 312) - load(w, 392):
+                        return INVALID
+                    reserve = load(w, 400) - load(w, 408)
+                    if reserve > CHUNK:
+                        reserve = CHUNK
+    needed = load(w, 312) + reserve * 104 + ARENA + 256
+    if needed < load(w, 312):
+        return INVALID
+    if needed > length(w):
+        return grow(o, w, needed)
+    put(w, 8, sequence)
+    if op == 4:
+        put(w, 40, 0)
+        put(w, 240, 0)
+        if count == 0:
+            code = 13
+            if argument != 0:
+                code = argument
+            fail(w, code, position(w))
+        else:
+            if raw_value(w) == 1:
+                fail(w, 105, position(w))
+            else:
+                node = load(w, 344)
+                align_used(w)
+                at = load(w, 312)
+                copy_range(w, s, at, 64, argument)
+                put(w, 312, at + argument)
+                put(w, node + 56, at)
+                put(w, node + 64, argument)
+                align_used(w)
+                value_done(w)
+        return drive(o, w)
+    if op == 2:
+        copy_range(w, s, DATA, 64, count)
+        put(w, 16, load(w, 16) + count)
+        put(w, 448, load(w, 448) + count)
+        put(w, 24, 0)
+        put(w, 32, count)
+    else:
+        if op == 3:
+            put(w, 264, 1)
+        else:
+            if load(w, 24) == load(w, 32):
+                left = load(w, 400) - load(w, 408)
+                if left == 0:
+                    put(w, 264, 1)
+                else:
+                    if left > CHUNK:
+                        left = CHUNK
+                    copy_range(w, w, DATA, load(w, 392) + load(w, 408), left)
+                    put(w, 408, load(w, 408) + left)
+                    put(w, 16, load(w, 16) + left)
+                    put(w, 24, 0)
+                    put(w, 32, left)
+    return drive(o, w)
+
+    if length(s) < 48 or length(o) < 64 or length(w) < WORK:
+        return CAPACITY
+    if load(s, 0) != REQUEST or load(s, 8) < 1 or load(s, 8) > 4:
+        return INVALID
+    op = load(s, 8)
+    sequence = load(s, 16)
+    offset = load(s, 24)
+    count = load(s, 32)
+    argument = load(s, 40)
+    if op == 1:
+        if length(s) != 48 or sequence != 1 or offset != 0 or argument != 0 or count == 0 or count > MAX_REPLY:
+            return INVALID
+        if load(w, 0) != 0:
+            return INVALID
+        clear(w, 0, DATA)
+        put(w, 0, STATE)
+        put(w, 8, sequence)
+        put(w, 64, 1)
+        put(w, 272, count)
+        return publish(o, w)
+    if load(w, 0) != STATE or sequence != load(w, 8) + 1 or sequence == 0 or offset != load(w, 16):
+        return INVALID
+    phase = load(w, 40)
+    if phase == 3 or phase == 4:
+        return INVALID
+    if op == 4:
+        if phase != 1 or length(s) != 48 or count > 1 or argument > 255:
+            return INVALID
+        put(w, 8, sequence)
+        put(w, 40, 0)
+        domain = load(w, 240)
+        put(w, 240, 0)
+        if count == 0:
+            code = 13
+            if domain == 2:
+                code = 24
+            if argument != 0:
+                code = argument
+            fail(w, code, position(w))
+        else:
+            if domain == 1 and raw_value(w) == 1:
+                fail(w, 105, position(w))
+            else:
+                value_done(w)
+        return drive(o, w)
+    if phase != 0 or load(w, 24) != load(w, 32) or load(w, 264) != 0:
+        return INVALID
+    if op == 2:
+        if count == 0 or count > CHUNK or argument != 0 or length(s) - 48 != count:
+            return INVALID
+        if count > load(w, 272) - load(w, 16):
+            return INVALID
+        copy_range(w, s, DATA, 48, count)
+        put(w, 16, load(w, 16) + count)
+        put(w, 24, 0)
+        put(w, 32, count)
+    else:
+        if op != 3 or length(s) != 48 or count != 0 or argument != 0:
+            return INVALID
+        put(w, 264, 1)
+    put(w, 8, sequence)
+    return drive(o, w)
+
+def drive(o:mutbuf, w:mutbuf) -> u32:
+    while load(w, 40) == 0 and load(w, 24) < load(w, 32):
+        ch = byte(w, DATA + load(w, 24))
+        mode = load(w, 72)
+        if mode == 0:
+            grammar(w, ch)
+        else:
+            if mode == 7:
+                literal(w, ch)
+            else:
+                if mode == 8:
+                    number(w, ch)
+                else:
+                    string(w, ch, mode)
+    if load(w, 40) == 0 and load(w, 264) == 1:
+        finish(w)
+    if load(w, 40) == 4 and load(w, 416) != 0:
+        restore_context(w)
+    return publish(o, w)
+
+    while load(w, 40) == 0 and load(w, 24) < load(w, 32):
+        ch = byte(w, DATA + load(w, 24))
+        mode = load(w, 72)
+        if mode == 0:
+            grammar(w, ch)
+        else:
+            if mode == 7:
+                literal(w, ch)
+            else:
+                if mode == 8:
+                    number(w, ch)
+                else:
+                    string(w, ch, mode)
+    if load(w, 40) == 0 and load(w, 264) == 1:
+        finish(w)
+    return publish(o, w)
+
+def publish(o:mutbuf, w:mutbuf) -> u32:
+    status = 0
+    phase = load(w, 40)
+    if phase == 1:
+        status = 3
+    else:
+        if phase == 3:
+            status = 2
+        else:
+            if phase == 4:
+                status = 1
+            else:
+                if load(w, 24) < load(w, 32) or load(w, 416) != 0:
+                    status = 4
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, load(w, 48))
+    put(o, 24, load(w, 56))
+    put(o, 32, load(w, 16))
+    put(o, 40, load(w, 240))
+    put(o, 48, load(w, 368))
+    put(o, 56, load(w, 376))
+    put(o, 64, 0)
+    put(o, 72, load(w, 336))
+    put(o, 80, load(w, 312))
+    put(o, 88, load(w, 416))
+    put(o, 96, load(w, 448))
+    put(o, 104, phase)
+    put(o, 112, load(w, 8))
+    put(o, 120, 1)
+    return 128
+
+def grow(o:mutbuf, w:mutbuf, needed:u64) -> u32:
+    publish(o, w)
+    put(o, 8, 5)
+    put(o, 64, needed)
+    return 128
+
+    status = 0
+    phase = load(w, 40)
+    if phase == 1:
+        status = 3
+    else:
+        if phase == 3:
+            status = 2
+        else:
+            if load(w, 64) == 1 and load(w, STACK + 8) == 1 and load(w, 72) == 0:
+                status = 1
+    put(o, 0, RESPONSE)
+    put(o, 8, status)
+    put(o, 16, load(w, 48))
+    put(o, 24, load(w, 56))
+    put(o, 32, load(w, 16))
+    put(o, 40, load(w, 240))
+    put(o, 48, load(w, 248))
+    put(o, 56, load(w, 256))
+    return 64
+
+def position(w:mutbuf) -> u64:
+    return load(w, 16) - load(w, 32) + load(w, 24)
+
+def consume(w:mutbuf) -> u64:
+    if load(w, 72) == 8:
+        append_byte(w, byte(w, DATA + load(w, 24)))
+        put(w, 376, load(w, 376) + 1)
+    put(w, 24, load(w, 24) + 1)
+    return 0
+
+    put(w, 24, load(w, 24) + 1)
+    return 0
+
+def fail(w:mutbuf, code:u64, at:u64) -> u64:
+    if load(w, 40) != 3:
+        put(w, 40, 3)
+        put(w, 48, code)
+        put(w, 56, at)
+    return 0
+
+def top(w:mutbuf) -> u64:
+    return STACK + (load(w, 64) - 1) * 32
+
+def raw_value(w:mutbuf) -> u64:
+    frame = top(w)
+    if load(w, frame) == 2 and load(w, frame + 8) == 2 and load(w, frame + 16) == 1:
+        return 1
+    return 0
+
+def value_done(w:mutbuf) -> u64:
+    frame = top(w)
+    kind = load(w, frame)
+    stage = 1
+    if kind == 2:
+        stage = 3
+        if load(w, frame + 16) == 1:
+            stage = 5
+    put(w, frame + 8, stage)
+    put(w, 72, 0)
+    return 0
+
+def close(w:mutbuf) -> u64:
+    consume(w)
+    put(w, 64, load(w, 64) - 1)
+    return value_done(w)
+
+def flag(value:bool) -> u64:
+    if value:
+        return 1
+    return 0
+
+def whitespace(ch:u64) -> u64:
+    return flag(ch == 32 or ch == 9 or ch == 10 or ch == 13)
+
+def grammar(w:mutbuf, ch:u64) -> u64:
+    if whitespace(ch) == 1:
+        return consume(w)
+    frame = top(w)
+    kind = load(w, frame)
+    stage = load(w, frame + 8)
+    if kind == 0:
+        if stage == 1:
+            return fail(w, 21, position(w) + 1)
+        return begin_value(w, ch)
+    if kind == 1:
+        if stage == 0:
+            if ch == 93:
+                return close(w)
+            return begin_value(w, ch)
+        if stage == 2:
+            if ch == 93:
+                return fail(w, 20, position(w) + 1)
+            return begin_value(w, ch)
+        if ch == 93:
+            return close(w)
+        if ch != 44:
+            return fail(w, 6, position(w) + 1)
+        consume(w)
+        put(w, frame + 8, 2)
+        return 0
+    if stage == 1:
+        if ch != 58:
+            return fail(w, 5, position(w) + 1)
+        consume(w)
+        put(w, frame + 8, 2)
+        return 0
+    if stage == 2:
+        return begin_value(w, ch)
+    if stage == 3 or stage == 5:
+        if ch == 125:
+            return close(w)
+        if stage == 5:
+            code = 21
+            if ch == 44:
+                code = 20
+            return fail(w, code, position(w) + 1)
+        if ch != 44:
+            return fail(w, 7, position(w) + 1)
+        consume(w)
+        put(w, frame + 8, 4)
+        return 0
+    if ch == 125:
+        if stage == 0:
+            return close(w)
+        return fail(w, 20, position(w) + 1)
+    if ch != 34:
+        return fail(w, 16, position(w) + 1)
+    put(w, 304, flag(stage == 0))
+    put(w, frame + 16, 0)
+    begin_string(w, 1)
+    return 0
+
+def begin_value(w:mutbuf, ch:u64) -> u64:
+    begin_node(w, ch)
+    if ch == 34:
+        return begin_string(w, 0)
+    if ch == 110 or ch == 116 or ch == 102:
+        put(w, 72, 7)
+        put(w, 168, ch)
+        put(w, 176, 1)
+        count = 4
+        if ch == 102:
+            count = 5
+        put(w, 184, count)
+        return consume(w)
+    if ch == 45 or (ch >= 48 and ch <= 57):
+        put(w, 72, 8)
+        put(w, 200, position(w))
+        put(w, 368, load(w, 312))
+        put(w, 376, 0)
+        state = 3
+        if ch == 45:
+            state = 1
+        else:
+            if ch == 48:
+                state = 2
+        put(w, 192, state)
+        put(w, 208, flag(ch == 45 or ch == 48))
+        put(w, 216, 0)
+        put(w, 224, 0)
+        put(w, 232, 0)
+        return consume(w)
+    if ch == 91 or ch == 123:
+        if raw_value(w) == 1:
+            code = 103
+            if ch == 123:
+                code = 104
+            return fail(w, code, position(w) + 1)
+        count = load(w, 64)
+        if count >= 128:
+            return fail(w, 23, position(w) + 1)
+        frame = STACK + count * 32
+        clear(w, frame, 32)
+        kind = 1
+        if ch == 123:
+            kind = 2
+        put(w, frame, kind)
+        put(w, frame + 24, position(w))
+        clear(w, EXTRA + count * 32, 32)
+        put(w, EXTRA + count * 32, load(w, 344))
+        put(w, 64, count + 1)
+        return consume(w)
+    return fail(w, 9, position(w) + 1)
+
+def ident_byte(first:u64, at:u64) -> u64:
+    if first == 110:
+        if at == 1:
+            return 117
+        return 108
+    if first == 116:
+        if at == 1:
+            return 114
+        if at == 2:
+            return 117
+        return 101
+    if at == 1:
+        return 97
+    if at == 2:
+        return 108
+    if at == 3:
+        return 115
+    return 101
+
+def literal(w:mutbuf, ch:u64) -> u64:
+    first = load(w, 168)
+    at = load(w, 176)
+    consume(w)
+    if ch != ident_byte(first, at):
+        return fail(w, 8, position(w))
+    at = at + 1
+    put(w, 176, at)
+    if at == load(w, 184):
+        if raw_value(w) == 1:
+            code = 100
+            if first == 116:
+                code = 101
+            if first == 102:
+                code = 102
+            return fail(w, code, position(w))
+        return value_done(w)
+    return 0
+
+def begin_string(w:mutbuf, key:u64) -> u64:
+    put(w, 352, load(w, 312))
+    put(w, 72, 1)
+    put(w, 80, key)
+    put(w, 88, 0)
+    put(w, 112, 0)
+    put(w, 152, 0)
+    put(w, 160, 1)
+    return consume(w)
+
+def key_scalar(w:mutbuf, scalar:u64) -> u64:
+    if load(w, 80) == 1:
+        at = load(w, 152)
+        if at >= 30 or scalar != token_byte(at):
+            put(w, 160, 0)
+        put(w, 152, at + 1)
+    return 0
+
+def token_byte(at:u64) -> u64:
+    if at >= 30:
+        return 256
+    if at < 8:
+        return (TOKEN0 >> (at * 8)) & 255
+    if at < 16:
+        return (TOKEN1 >> ((at - 8) * 8)) & 255
+    if at < 24:
+        return (TOKEN2 >> ((at - 16) * 8)) & 255
+    return (TOKEN3 >> ((at - 24) * 8)) & 255
+
+def utf8(w:mutbuf, ch:u64) -> u64:
+    if load(w, 112) == 1:
+        return 0
+    left = load(w, 88)
+    if left != 0:
+        if ch < load(w, 96) or ch > load(w, 104):
+            put(w, 112, 1)
+        else:
+            put(w, 88, left - 1)
+            put(w, 96, 128)
+            put(w, 104, 191)
+        return 0
+    if ch < 128:
+        return 0
+    count = 0
+    low = 128
+    high = 191
+    if ch >= 194 and ch <= 223:
+        count = 1
+    if ch >= 224 and ch <= 239:
+        count = 2
+        if ch == 224:
+            low = 160
+        if ch == 237:
+            high = 159
+    if ch >= 240 and ch <= 244:
+        count = 3
+        if ch == 240:
+            low = 144
+        if ch == 244:
+            high = 143
+    if count == 0:
+        put(w, 112, 1)
+    put(w, 88, count)
+    put(w, 96, low)
+    put(w, 104, high)
+    return 0
+
+def string(w:mutbuf, ch:u64, mode:u64) -> u64:
+    consume(w)
+    if mode == 1:
+        if ch == 34:
+            if load(w, 112) != 0 or load(w, 88) != 0:
+                return fail(w, 14, position(w))
+            put(w, 72, 0)
+            if load(w, 80) == 1:
+                frame = top(w)
+                special = load(w, 304) == 1 and load(w, 152) == 30 and load(w, 160) == 1
+                put(w, frame + 16, flag(special))
+                put(w, frame + 8, 1)
+                return finish_string(w)
+            return finish_string(w)
+        if ch < 32:
+            return fail(w, 15, position(w))
+        if ch == 92:
+            if load(w, 88) != 0:
+                put(w, 112, 1)
+            put(w, 88, 0)
+            put(w, 72, 2)
+            return 0
+        append_byte(w, ch)
+        utf8(w, ch)
+        return key_scalar(w, ch)
+    if mode == 2:
+        if ch == 117:
+            put(w, 72, 3)
+            put(w, 120, 0)
+            put(w, 128, 0)
+            put(w, 136, 0)
+            return 0
+        value = escape_value(ch)
+        if value == 256:
+            return fail(w, 11, position(w))
+        put(w, 72, 1)
+        append_byte(w, value)
+        return key_scalar(w, value)
+    if mode == 4:
+        if ch != 92:
+            return fail(w, 22, position(w))
+        put(w, 72, 5)
+        return 0
+    if mode == 5:
+        if ch != 117:
+            return fail(w, 22, position(w))
+        put(w, 72, 6)
+        put(w, 120, 0)
+        put(w, 128, 0)
+        put(w, 136, 0)
+        return 0
+    digit = hex_digit(ch)
+    if digit == 16:
+        put(w, 136, 1)
+        digit = 0
+    value = load(w, 120) * 16 + digit
+    count = load(w, 128) + 1
+    put(w, 120, value)
+    put(w, 128, count)
+    if count != 4:
+        return 0
+    if load(w, 136) == 1:
+        return fail(w, 11, position(w))
+    if mode == 6:
+        if value < 56320 or value > 57343:
+            return fail(w, 19, position(w))
+        value = 65536 + ((load(w, 144) - 55296) << 10) + value - 56320
+    else:
+        if value >= 56320 and value <= 57343:
+            return fail(w, 19, position(w))
+        if value >= 55296 and value <= 56319:
+            put(w, 144, value)
+            put(w, 72, 4)
+            return 0
+    put(w, 72, 1)
+    append_scalar(w, value)
+    return key_scalar(w, value)
+
+def escape_value(ch:u64) -> u64:
+    if ch == 34 or ch == 92 or ch == 47:
+        return ch
+    if ch == 98:
+        return 8
+    if ch == 102:
+        return 12
+    if ch == 110:
+        return 10
+    if ch == 114:
+        return 13
+    if ch == 116:
+        return 9
+    return 256
+
+def hex_digit(ch:u64) -> u64:
+    if ch >= 48 and ch <= 57:
+        return ch - 48
+    if ch >= 65 and ch <= 70:
+        return ch - 55
+    if ch >= 97 and ch <= 102:
+        return ch - 87
+    return 16
+
+def semantic(w:mutbuf, kind:u64, start:u64, end:u64) -> u64:
+    put(w, 40, 1)
+    put(w, 240, kind)
+    put(w, 248, start)
+    put(w, 256, end - start)
+    put(w, 72, 0)
+    return 0
+
+def number(w:mutbuf, ch:u64) -> u64:
+    state = load(w, 192)
+    digit = ch >= 48 and ch <= 57
+    if state == 1:
+        if digit == False:
+            consume(w)
+            return fail(w, 12, position(w))
+        state = 3
+        if ch == 48:
+            state = 2
+        put(w, 192, state)
+        put(w, 208, flag(ch == 48))
+        return consume(w)
+    if state == 4:
+        if digit == False:
+            return fail(w, 12, position(w) + 1)
+        put(w, 192, 5)
+        if ch != 48:
+            put(w, 208, 0)
+        return consume(w)
+    if state == 6 or state == 7:
+        if state == 6 and (ch == 43 or ch == 45):
+            put(w, 224, flag(ch == 45))
+            put(w, 192, 7)
+            return consume(w)
+        if digit == False:
+            consume(w)
+            return fail(w, 12, position(w))
+        put(w, 192, 8)
+        put(w, 216, ch - 48)
+        return consume(w)
+    if digit:
+        if state == 2:
+            return fail(w, 12, position(w) + 1)
+        consume(w)
+        if state == 8:
+            exponent(w, ch - 48)
+        else:
+            if ch != 48:
+                put(w, 208, 0)
+        return 0
+    if (state == 2 or state == 3) and ch == 46:
+        put(w, 192, 4)
+        return consume(w)
+    if state != 8 and (ch == 69 or ch == 101):
+        put(w, 192, 6)
+        return consume(w)
+    return semantic(w, 1, load(w, 200), position(w))
+
+def exponent(w:mutbuf, digit:u64) -> u64:
+    if load(w, 232) == 1:
+        return 0
+    exponent = load(w, 216)
+    if exponent > 214748364 or (exponent == 214748364 and digit > 7):
+        if load(w, 224) == 0 and load(w, 208) == 0:
+            return fail(w, 13, position(w))
+        put(w, 232, 1)
+        return 0
+    put(w, 216, exponent * 10 + digit)
+    return 0
+
+def finish(w:mutbuf) -> u64:
+    mode = load(w, 72)
+    if mode == 8:
+        state = load(w, 192)
+        if state == 1 or state == 4 or state == 6 or state == 7:
+            return fail(w, 4, load(w, 16))
+        return semantic(w, 1, load(w, 200), position(w))
+    if mode == 7:
+        return fail(w, 4, load(w, 16))
+    if mode != 0:
+        return fail(w, 3, load(w, 16))
+    frame = top(w)
+    kind = load(w, frame)
+    stage = load(w, frame + 8)
+    if kind == 0 and stage == 1:
+        put(w, 40, 4)
+        return 0
+    code = 4
+    if kind == 1 and stage != 2:
+        code = 1
+    if kind == 2 and stage != 2 and stage != 4:
+        code = 2
+    return fail(w, code, load(w, 16))
+
+def clear(w:mutbuf, at:u64, count:u64) -> u64:
+    end = at + count
+    while at < end:
+        put(w, at, 0)
+        at = at + 8
+    return 0
+
+def align_used(w:mutbuf) -> u64:
+    put(w, 312, (load(w, 312) + 7) & 18446744073709551608)
+    return 0
+
+def append_byte(w:mutbuf, value:u64) -> u64:
+    at = load(w, 312)
+    store(w, at, value)
+    put(w, 312, at + 1)
+    return 0
+
+def append_scalar(w:mutbuf, scalar:u64) -> u64:
+    if scalar < 128:
+        return append_byte(w, scalar)
+    if scalar < 2048:
+        append_byte(w, 192 | (scalar >> 6))
+    else:
+        if scalar < 65536:
+            append_byte(w, 224 | (scalar >> 12))
+        else:
+            append_byte(w, 240 | (scalar >> 18))
+            append_byte(w, 128 | ((scalar >> 12) & 63))
+        append_byte(w, 128 | ((scalar >> 6) & 63))
+    return append_byte(w, 128 | (scalar & 63))
+
+def allocate_node(w:mutbuf, kind:u64) -> u64:
+    align_used(w)
+    node = load(w, 312)
+    clear(w, node, 96)
+    put(w, node, kind)
+    put(w, 312, node + 96)
+    tail = load(w, 328)
+    if tail == 0:
+        put(w, 320, node)
+    else:
+        put(w, tail + 72, node)
+    put(w, 328, node)
+    frame = top(w)
+    auxiliary = EXTRA + (load(w, 64) - 1) * 32
+    parent = load(w, auxiliary)
+    if load(w, frame) == 0:
+        put(w, 336, node)
+    else:
+        put(w, node + 8, parent)
+        tail = load(w, parent + 32)
+        if tail == 0:
+            put(w, parent + 24, node)
+        else:
+            put(w, tail + 16, node)
+        put(w, parent + 32, node)
+        if load(w, frame) == 2:
+            put(w, node + 40, load(w, auxiliary + 8))
+            put(w, node + 48, load(w, auxiliary + 16))
+    put(w, 344, node)
+    return node
+
+def begin_node(w:mutbuf, ch:u64) -> u64:
+    if raw_value(w) == 1:
+        return 0
+    kind = 99
+    if ch == 110:
+        kind = 0
+    if ch == 102:
+        kind = 1
+    if ch == 116:
+        kind = 2
+    if ch == 45 or (ch >= 48 and ch <= 57):
+        kind = 3
+    if ch == 34:
+        kind = 4
+    if ch == 91:
+        kind = 5
+    if ch == 123:
+        kind = 6
+    if kind != 99:
+        allocate_node(w, kind)
+    return 0
+
+def finish_string(w:mutbuf) -> u64:
+    start = load(w, 352)
+    size = load(w, 312) - start
+    if load(w, 80) == 1:
+        auxiliary = EXTRA + (load(w, 64) - 1) * 32
+        put(w, auxiliary + 8, start)
+        put(w, auxiliary + 16, size)
+        align_used(w)
+        return 0
+    if raw_value(w) == 1:
+        return push_context(w, start, size)
+    node = load(w, 344)
+    put(w, node + 56, start)
+    put(w, node + 64, size)
+    align_used(w)
+    return value_done(w)
+
+def push_context(w:mutbuf, start:u64, size:u64) -> u64:
+    align_used(w)
+    snapshot = load(w, 312)
+    copy_range(w, w, snapshot, 0, ARENA)
+    used = snapshot + ARENA
+    first = load(w, 320)
+    last = load(w, 328)
+    sequence = load(w, 8)
+    total = load(w, 448)
+    limit = load(w, 456)
+    depth = load(w, 416) + 1
+    wrapper = load(w, EXTRA + (load(w, 64) - 1) * 32)
+    clear(w, 0, ARENA)
+    put(w, 0, STATE)
+    put(w, 8, sequence)
+    put(w, 64, 1)
+    put(w, 272, size)
+    put(w, 312, used)
+    put(w, 320, first)
+    put(w, 328, last)
+    put(w, 384, snapshot)
+    put(w, 392, start)
+    put(w, 400, size)
+    put(w, 416, depth)
+    put(w, 424, wrapper)
+    put(w, 448, total)
+    put(w, 456, limit)
+    return 0
+
+def restore_context(w:mutbuf) -> u64:
+    child = load(w, 336)
+    wrapper = load(w, 424)
+    snapshot = load(w, 384)
+    used = load(w, 312)
+    first = load(w, 320)
+    last = load(w, 328)
+    sequence = load(w, 8)
+    total = load(w, 448)
+    limit = load(w, 456)
+    copy_range(w, w, 0, snapshot, ARENA)
+    put(w, 312, used)
+    put(w, 320, first)
+    put(w, 328, last)
+    put(w, 8, sequence)
+    put(w, 448, total)
+    put(w, 456, limit)
+    put(w, wrapper, 8)
+    put(w, wrapper + 24, child)
+    put(w, wrapper + 32, child)
+    put(w, child + 8, wrapper)
+    return value_done(w)

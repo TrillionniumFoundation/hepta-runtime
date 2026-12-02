@@ -1,0 +1,60 @@
+{
+  "actual_proof_calls": 1,
+  "binary_sha256": "bebc9504cd9467de329b4ef64c05e4b6834e279b352c9d6dd1cf9990c0b77d63",
+  "candidate_search": false,
+  "claim_scope": [
+    "Real GELU, fixed supplied pooled vectors, all k=7 masks, first64 output columns.",
+    "Original zero-ACT and conservative current-centred effective-matrix balls.",
+    "No universal F32/two-stage-LoRA backend, full321M inference, future holdout, deployment or economic quality claim."
+  ],
+  "exact_fraction_comparisons": 305,
+  "expected_results_already_known": true,
+  "harness_sha256": "553e83ef76e3ca2a84faf8fbd1048d7dec6b607dc144cdaa9f7cb38526d5b962",
+  "hidden_integer_cap_comparisons": 42,
+  "input_files": {
+    "ACT.request.private.json": "8a267967ddeaf23e3630c999b113f114b99acf6aa80de44cbf062add85138ce0",
+    "REFERENCE_BASE.private.json": "a35ef39b03f9c09b947ff96af4eb3c290633e61dfd409b9a06d0aada0e316c43",
+    "REFERENCE_CURRENT.private.json": "8fa6a2a0e55c56bebea4a92576d2b4967ee0aef4e69073a45fadc5dbc57243d2"
+  },
+  "native_actual_proof_executed_before_freeze": false,
+  "negative_controls": [
+    [
+      "injected_caller_norm",
+      "unknown field"
+    ],
+    [
+      "feature_sha_mismatch",
+      "complete SHA-256 binding mismatch"
+    ],
+    [
+      "false_k7_mask",
+      "actual k=7"
+    ],
+    [
+      "wrong_k_count",
+      "actual k=7"
+    ],
+    [
+      "nonfinite_head",
+      "nonfinite F16"
+    ],
+    [
+      "unreviewed_source",
+      "unreviewed source semantics"
+    ]
+  ],
+  "new_holdout": false,
+  "recovery": {
+    "complete_request_bytes_identical_to_original_preparation": true,
+    "lost_preparation_protocol_sha256": "95a9ba415bd081a0802a073731fc0e551630c79709ae36ee8e1fb46bfb6025e8",
+    "new_independent_exact_reference_computation": true,
+    "new_reference_plan_sha256": "18575c1afdfb526d488362700db82a536500b11e32ca1ee782538b72fa48c0df",
+    "new_reference_source_sha256": "93cff7cc45d548168fec58a49aced4772264b1d40834d6fe517ed782eb8ac2d7",
+    "old_full_reference_result_files_unavailable": true,
+    "scratch_reset_preceded_first_native_actual_proof": true
+  },
+  "schema": "hepta.laya.act.native-qualification-protocol.v2",
+  "scope": "RETROSPECTIVE_EXACT_REAL_NATIVE_QUALIFICATION_ON_42_RETAINED_ROWS",
+  "source_binding_sha256": "cc6a9e48365f6c7a60e0261e202ddd10b5b8b63c5b5c09a9e84703f29fa45ba5",
+  "timer_scope": "process spawn, stdin write, complete native admission and proof, stdout read; excludes request JSON construction"
+}

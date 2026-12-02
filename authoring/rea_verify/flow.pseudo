@@ -1,0 +1,336 @@
+# A read-only private owner supplies actual file/arena bytes. HIA selects every
+# parse, numeric, verification, canonicalization and public error continuation.
+# The retained verifier never receives an ordinary Value parser's RawValue path.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(i) < 64 or length(o) < 66048 or length(w) < 2048:
+        return 4294967294
+    if load(i, 0) != REQUEST or load(i, 8) != 1 or load(i, 48) != length(i) - 64 or load(i, 56) != 0:
+        return 4294967295
+    if load(i, 16) == 1:
+        if length(i) != 64 or load(i, 24) != 1 or load(i, 32) != 0 or load(i, 40) != 0 or get(w, 0) != 0:
+            return 4294967295
+        fill_range(w, 0, 2048, 0)
+        put(w, 0, STATE)
+        put(w, 8, 1)
+        put(w, 24, 20)
+        put(w, 600, 65536)
+        put(w, 608, 256)
+        return action(o, w, 11, 0, 0, 0, 0, 160)
+    if load(i, 16) != 2 or get(w, 0) != STATE or get(w, 16) == 0:
+        return 4294967295
+    if get(w, 8) == 18446744073709551615 or load(i, 24) != get(w, 8) + 1 or load(i, 32) != get(w, 16):
+        return 4294967295
+    amount = load(i, 48)
+    result = load(i, 40)
+    callee = get(w, 16)
+    if amount > get(w, 240):
+        return 4294967295
+    failed = choose(result >= 18446744073709547521 or (callee >= 3 and callee <= 8 and result >= 4294967293) or (callee >= 11 and callee <= 15 and result >= 4294967293), 1, 0)
+    if failed == 1:
+        if amount != 0:
+            return 4294967295
+    elif callee == 9:
+        if amount != 0 or result != get(w, 112):
+            return 4294967295
+    elif callee == 11:
+        if amount != 160:
+            return 4294967295
+    elif callee == 13:
+        if result != 32 or amount < 32:
+            return 4294967295
+    elif result != amount:
+        return 4294967295
+    put(w, 8, load(i, 24))
+    if failed == 1:
+        return private_failure(o, w, 1, result)
+    stage = get(w, 24)
+    if stage == 1:
+        return lease_ack(i, o, w)
+    if stage == 2:
+        return verify_ack(i, o, w)
+    if stage == 3 or stage == 5 or stage == 8:
+        return sha_ack(i, o, w)
+    if stage == 4:
+        return canonical_ack(i, o, w)
+    if stage == 6:
+        return js_ack(i, o, w)
+    if stage == 7:
+        return number_ack(i, o, w)
+    if stage == 9:
+        return text_stored(o, w)
+    if stage == 15:
+        return node_ack(i, o, w)
+    if stage == 20:
+        return file_ack(i, o, w)
+    if stage == 21:
+        return allocation_ack(i, o, w)
+    if stage == 22:
+        return unique_ack(i, o, w)
+    if stage == 23:
+        return unique_number_ack(i, o, w)
+    if stage == 24:
+        return ready_ack(i, o, w)
+    if stage == 25:
+        return public_error_ack(i, o, w)
+    if stage == 26:
+        return public_error_stored(o, w)
+    if stage == 27:
+        return public_root_ack(i, o, w)
+    return private_failure(o, w, 3, stage)
+
+def file_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if load(i, 64) != FILE_RESPONSE or load(i, 216) != 0:
+        return private_failure(o, w, 40, load(i, 64))
+    status = load(i, 72)
+    code = load(i, 80)
+    count = load(i, 184)
+    root_at = load(i, 192)
+    root_size = load(i, 200)
+    file_work = load(i, 208)
+    if file_work < 69632 or root_at > file_work or root_size > file_work - root_at:
+        return private_failure(o, w, 41, root_size)
+    if status == 1:
+        if code == 0 or code > 18 or load(i, 40) != 128 or count != 0:
+            return private_failure(o, w, 42, code)
+        if code == 11:
+            if root_at != 4144 or root_size == 0:
+                return private_failure(o, w, 43, root_size)
+            put(w, 328, root_at)
+            put(w, 336, root_size)
+        return public_error(o, w, code, load(i, 88))
+    if status != 0 or code != 0 or load(i, 88) != 0 or count > 8388608 or load(i, 40) != 128 + count:
+        return private_failure(o, w, 44, count)
+    put(w, 320, count)
+    put(w, 512, 1)
+    put(w, 536, 1)
+    put(w, 544, 8388608)
+    return allocation(o, w, 1, 262144, 1)
+
+def allocation(o:mutbuf, w:mutbuf, kind:u64, capacity:u64, resume:u64) -> u32:
+    if kind == 0 or kind > 3 or capacity == 0 or capacity > 9223372036854775807:
+        return private_failure(o, w, 45, capacity)
+    put(w, 616, kind)
+    put(w, 624, capacity)
+    put(w, 632, resume)
+    put(w, 24, 21)
+    action(o, w, 14, 16, 0, 0, 0, 32)
+    put(o, 128, kind)
+    put(o, 136, capacity)
+    return 144
+
+def allocation_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    kind = get(w, 616)
+    capacity = load(i, 80)
+    if load(i, 40) != 32 or load(i, 64) != ALLOCATION_RESPONSE or load(i, 72) != kind or capacity < get(w, 624) or capacity > 9223372036854775807 or load(i, 88) != 0:
+        return private_failure(o, w, 46, capacity)
+    if kind == 1:
+        put(w, 40, capacity)
+    elif kind == 2:
+        put(w, 600, capacity)
+    else:
+        put(w, 608, capacity)
+    if get(w, 632) == 1:
+        return unique_action(o, w)
+    if get(w, 632) == 2:
+        return unique_number_action(o, w)
+    return private_failure(o, w, 47, get(w, 632))
+
+def unique_action(o:mutbuf, w:mutbuf) -> u32:
+    put(w, 24, 22)
+    amount = 64 + get(w, 560)
+    action(o, w, 12, amount, 1, 0, get(w, 40), 128)
+    put(o, 128, UNIQUE_REQUEST)
+    put(o, 136, get(w, 536))
+    put(o, 144, get(w, 512))
+    put(o, 152, get(w, 528))
+    put(o, 160, get(w, 544))
+    put(o, 168, get(w, 552))
+    put(o, 176, 0)
+    put(o, 184, 0)
+    copy_work(o, w, 192, 640, get(w, 560))
+    if get(w, 576) != 0:
+        put(o, 48, get(w, 568))
+        put(o, 56, get(w, 576))
+        put(o, 120, 1)
+    return 128 + amount
+
+def unique_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if load(i, 40) != 128 or load(i, 64) != UNIQUE_RESPONSE or load(i, 152) != 0 or load(i, 184) != 1:
+        return private_failure(o, w, 48, load(i, 40))
+    status = load(i, 72)
+    sequence = load(i, 176)
+    outer = load(i, 160)
+    if status == 5:
+        needed = load(i, 128)
+        if sequence + 1 != get(w, 512) or outer != get(w, 528) or needed <= get(w, 40):
+            return private_failure(o, w, 49, needed)
+        doubled = get(w, 40) * 2
+        if doubled < get(w, 40):
+            return private_failure(o, w, 50, doubled)
+        return allocation(o, w, 1, choose(needed > doubled, needed, doubled), 1)
+    if sequence != get(w, 512) or sequence == 18446744073709551615 or outer > get(w, 520) or outer < get(w, 528):
+        return private_failure(o, w, 51, sequence)
+    put(w, 512, sequence + 1)
+    put(w, 528, outer)
+    put(w, 560, 0)
+    put(w, 576, 0)
+    if status == 2:
+        return public_error(o, w, 19, 0)
+    if status == 1:
+        root = load(i, 136)
+        used = load(i, 144)
+        if outer != get(w, 320) or get(w, 520) != outer or used > get(w, 40) or node_valid(root, used) == 0:
+            return private_failure(o, w, 52, outer)
+        put(w, 48, root)
+        put(w, 56, used)
+        put(w, 208, 1)
+        put(w, 24, 24)
+        return finish_action(o, w, 1)
+    if status == 3:
+        start = load(i, 112)
+        size = load(i, 120)
+        if load(i, 104) != 1 or size == 0 or start > get(w, 40) or size > get(w, 40) - start:
+            return private_failure(o, w, 53, size)
+        put(w, 584, start)
+        put(w, 592, size)
+        put(w, 680, 1)
+        return unique_number_action(o, w)
+    put(w, 544, 0)
+    put(w, 552, 0)
+    if status == 4:
+        put(w, 536, 5)
+        return unique_action(o, w)
+    if status != 0 or outer != get(w, 520):
+        return private_failure(o, w, 54, status)
+    if outer == get(w, 320):
+        put(w, 536, 3)
+        return unique_action(o, w)
+    amount = get(w, 320) - outer
+    if amount > 65536:
+        amount = 65536
+    put(w, 536, 2)
+    put(w, 544, amount)
+    put(w, 568, outer)
+    put(w, 576, amount)
+    put(w, 520, outer + amount)
+    return unique_action(o, w)
+
+def unique_number_action(o:mutbuf, w:mutbuf) -> u32:
+    put(w, 24, 23)
+    action(o, w, 13, 24, 6, get(w, 680), get(w, 600), get(w, 608))
+    put(o, 128, SPAN_NUMBER_REQUEST)
+    put(o, 136, 1)
+    put(o, 144, get(w, 592))
+    put(o, 48, get(w, 584))
+    put(o, 56, get(w, 592))
+    return 152
+
+def unique_number_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if load(i, 64) != SPAN_NUMBER_RESPONSE:
+        return private_failure(o, w, 55, load(i, 64))
+    status = load(i, 72)
+    size = load(i, 80)
+    needed = load(i, 88)
+    if status == 2 or status == 3:
+        put(w, 680, 0)
+        capacity = choose(status == 2, get(w, 600), get(w, 608))
+        if load(i, 48) != 32 or needed <= capacity:
+            return private_failure(o, w, 56, needed)
+        doubled = capacity * 2
+        if doubled < capacity:
+            return private_failure(o, w, 57, capacity)
+        return allocation(o, w, status, choose(needed > doubled, needed, doubled), 2)
+    if status > 1 or (status == 0 and (size == 0 or size > 32 or load(i, 48) != 32 + size)) or (status == 1 and load(i, 48) != 32):
+        return private_failure(o, w, 58, size)
+    put(w, 536, 4)
+    put(w, 544, choose(status == 0, 1, 0))
+    put(w, 552, choose(status == 0, size, 13))
+    put(w, 560, choose(status == 0, size, 0))
+    if status == 0:
+        copy_range(w, i, 640, 96, size)
+    return unique_action(o, w)
+
+def ready_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if load(i, 40) != 64 or load(i, 64) != FINISH_RESPONSE or load(i, 80) != 0 or load(i, 88) != get(w, 208) or load(i, 96) != 0 or load(i, 104) != get(w, 48) or load(i, 112) != get(w, 56) or load(i, 120) != 1:
+        return private_failure(o, w, 59, load(i, 40))
+    phase = load(i, 72)
+    if phase == 2:
+        put(w, 24, 1)
+        return action(o, w, 1, 0, 0, 0, 0, 64)
+    if phase != 1 or get(w, 208) == 18446744073709551615:
+        return private_failure(o, w, 60, phase)
+    put(w, 208, get(w, 208) + 1)
+    return finish_action(o, w, 2)
+
+def text_stored(o:mutbuf, w:mutbuf) -> u32:
+    put(w, 104, get(w, 104) + get(w, 112))
+    if get(w, 120) == 5:
+        return verify_action(o, w, 4)
+    if get(w, 120) != 6 or get(w, 104) != get(w, 96):
+        return private_failure(o, w, 35, get(w, 104))
+    if get(w, 88) == 4:
+        return completed(o, w, 2)
+    if get(w, 88) != 0:
+        return private_failure(o, w, 36, get(w, 88))
+    return completed(o, w, 0)
+
+def public_error(o:mutbuf, w:mutbuf, code:u64, number:u64) -> u32:
+    put(w, 344, code)
+    put(w, 24, 25)
+    action(o, w, 15, 24, 7, 1, 4096, 512)
+    put(o, 128, ERROR_REQUEST)
+    put(o, 136, code)
+    put(o, 144, number)
+    return 152
+
+def public_error_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    size = load(i, 40)
+    if size < 32 or size > 512 or load(i, 64) != ERROR_RESPONSE or load(i, 72) != get(w, 344) or load(i, 80) != size - 32 or load(i, 88) != 0 or size == 32:
+        return private_failure(o, w, 61, size)
+    count = size - 32
+    total = count
+    if get(w, 344) == 11:
+        total = total + get(w, 336)
+        if total < count or total > 9223372036854775807:
+            return private_failure(o, w, 62, total)
+    put(w, 96, total)
+    put(w, 104, 0)
+    put(w, 112, count)
+    put(w, 24, 26)
+    action(o, w, 9, count, 0, 0, 0, 0)
+    put(o, 96, total)
+    put(o, 104, 0)
+    put(o, 112, choose(total == count, 1, 0))
+    copy_range(o, i, 128, 96, count)
+    return 128 + count
+
+def public_error_stored(o:mutbuf, w:mutbuf) -> u32:
+    put(w, 104, get(w, 104) + get(w, 112))
+    if get(w, 104) == get(w, 96):
+        return completed(o, w, 2)
+    if get(w, 344) != 11 or get(w, 104) > get(w, 96):
+        return private_failure(o, w, 63, get(w, 104))
+    amount = get(w, 96) - get(w, 104)
+    if amount > 65536:
+        amount = 65536
+    offset = get(w, 336) - (get(w, 96) - get(w, 104))
+    put(w, 112, amount)
+    put(w, 24, 27)
+    action(o, w, 10, 0, 0, 0, 0, amount)
+    put(o, 48, get(w, 328) + offset)
+    put(o, 56, amount)
+    put(o, 120, 2)
+    return 128
+
+def public_root_ack(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    amount = get(w, 112)
+    if load(i, 40) != amount:
+        return private_failure(o, w, 64, load(i, 40))
+    put(w, 24, 26)
+    action(o, w, 9, amount, 0, 0, 0, 0)
+    put(o, 96, get(w, 96))
+    put(o, 104, get(w, 104))
+    put(o, 112, choose(amount == get(w, 96) - get(w, 104), 1, 0))
+    copy_range(o, i, 128, 64, amount)
+    return 128 + amount

@@ -1,0 +1,66 @@
+{
+  "base": "915d199a04cd6260051dcccb8fdf36307a5a0fde",
+  "incoming": "2058a9103177e23a37c562ee4eddbc0de5e1b5b9",
+  "original_pass_reclassified": false,
+  "parent": "c7ae3ea3ca3d5f588fd3f1c1464252c00b534976",
+  "resolutions": [
+    {
+      "active_source": "current",
+      "current": {
+        "bytes": 102859,
+        "git_blob": "2ee9a5c7a957741f433643d472346c768a115b04",
+        "mode": "100644",
+        "path": "authoring/runtime_hia_frontier_integration_v1/2058a910/current/native/caller_authority.hepta",
+        "sha256": "bbffb3be87e042e38d1b947be29f1f8f9a59cdb5b919e12d9482d50c214dc373"
+      },
+      "incoming": {
+        "bytes": 101917,
+        "git_blob": "2d8a2be168a76ec40ed2adb224ab227b524a341d",
+        "mode": "100644",
+        "path": "authoring/runtime_hia_frontier_integration_v1/2058a910/incoming/native/caller_authority.hepta",
+        "sha256": "c8762a6c08a7270e473b6868798de059cbee2443ad47c1cd49962fe5d27b4775"
+      },
+      "path": "native/caller_authority.hepta",
+      "reason": "Current includes the complete incoming mode-3 owner export, with 32 of 33 incoming functions exact. Its only changed f20 keeps the complete old scalar implementation as f33 and adds a bounded fill_range fast path; complete inverse is verified."
+    },
+    {
+      "active_source": "current",
+      "current": {
+        "bytes": 4817,
+        "git_blob": "ee3cd87075b5ec5ddc9ca6b4ddd8b80bb294078e",
+        "mode": "100644",
+        "path": "authoring/runtime_hia_frontier_integration_v1/2058a910/current/native/caller_owner_export_profile.json",
+        "sha256": "d6e87ba3ed72a1cd00b3332875b05c3f2268e97e96f761e80177f42d4be3904c"
+      },
+      "incoming": {
+        "bytes": 4817,
+        "git_blob": "8aaf0431cc1dd8c29b177c5cfaaeb93deb6d11d1",
+        "mode": "100644",
+        "path": "authoring/runtime_hia_frontier_integration_v1/2058a910/incoming/native/caller_owner_export_profile.json",
+        "sha256": "1bc46dd775110425c5350efa66cc1ccef3d393cd190a335e6717e013b369e367"
+      },
+      "path": "native/caller_owner_export_profile.json",
+      "reason": "Keep the profile bound to the current complete caller source bbffb3be and its actual 129692-byte derived image. Preserve complete 128422-byte predecessor profile for the standalone owner-export generation."
+    }
+  ],
+  "review": {
+    "complete_source_predecessor_proof": {
+      "complete_unchanged_functions": 32,
+      "current_extra_functions": [
+        "f33"
+      ],
+      "current_sha256": "bbffb3be87e042e38d1b947be29f1f8f9a59cdb5b919e12d9482d50c214dc373",
+      "incoming_functions": 33,
+      "incoming_sha256": "c8762a6c08a7270e473b6868798de059cbee2443ad47c1cd49962fe5d27b4775",
+      "native_execution_claimed": false,
+      "preserved_scalar_predecessor": "f20",
+      "status": "COMPLETE_SOURCE_PREDECESSOR_EXACT"
+    },
+    "pending_current_reproduction": [
+      "Standalone caller_owner_export_packer and its full source-bound qualification must be reproduced or explicitly read in their complete preserved source domain before claiming current component qualification."
+    ]
+  },
+  "runtime_qualification_claimed": false,
+  "schema": "hia.runtime.frontier-source-integration.v1",
+  "status": "SOURCE_INTEGRATED_NOT_REQUALIFIED"
+}

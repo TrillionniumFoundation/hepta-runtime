@@ -1,0 +1,122 @@
+name: HIA current installed candidate and cold recovery
+
+on:
+  push:
+    branches:
+      - main
+      - 'codex/hia-current-native-campaign-*'
+    paths:
+      - '.github/hia-current-native-candidate.json'
+      - '.github/workflows/hia-committed-native-campaign.yml'
+      - 'tests/**'
+      - 'src/mcp/hia*'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+  pull_request:
+    paths:
+      - '.github/hia-current-native-candidate.json'
+      - '.github/workflows/hia-committed-native-campaign.yml'
+      - 'tests/hia_current_native*'
+      - 'tests/hia_committed_native_campaign.py'
+      - 'tests/test_hia_current_native*'
+      - 'tests/test_hia_committed_native_campaign.py'
+      - 'tests/hia_installed_public_jobs_integration.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'src/mcp/hia_tool_catalog.json'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-current-installed-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  installed-current:
+    runs-on: ubuntu-24.04
+    # This new aggregate observer does not alter any inner native deadline.
+    # Incomplete hosted runs remain HOLD; the identical campaign also runs
+    # under the existing durable operator on a named Linux host.
+    timeout-minutes: 360
+    steps:
+      - name: Checkout the exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+
+      - name: Install the qualification interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Select only the explicit current Hepta commit
+        id: selected
+        run: |
+          python -I -B - <<'PY'
+          import importlib.util, os, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["RUNTIME_SOURCE_SHA"]
+          assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], text=True)
+          spec = importlib.util.spec_from_file_location("campaign", root / "tests/hia_committed_native_campaign.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          selected = module.candidate(module.read_json((root / module.PIN_PATH).read_bytes()))
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+              stream.write("commit=" + selected["commit"] + "\n")
+          PY
+
+      - name: Checkout the matching Hepta source and delivered roots
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.selected.outputs.commit }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Install the original verification and local SSH prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils build-essential strace openssh-client openssh-server
+          python -m pip install z3-solver==4.15.4.0 jsonschema==4.26.0 setuptools==78.1.1 wheel==0.46.3
+
+      - name: Exercise current source, protocol, parent and lifecycle refusals
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-current-controls"
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_committed_native_campaign; do
+            python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
+          done
+
+      - name: Execute the same installed candidate through both real MCP consumers
+        # Preserve time for original-owner cleanup and retained failure evidence.
+        timeout-minutes: 330
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.selected.outputs.commit }}
+        run: |
+          exec python -I -B tests/hia_committed_native_campaign.py \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/hia-current-campaign" \
+            --allow-disposable-sshd
+
+      - name: Retain original outcomes and complete installed image bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-installed-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-current-controls/
+            ${{ runner.temp }}/hia-current-campaign/
+            !${{ runner.temp }}/hia-current-campaign/**/private/**
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

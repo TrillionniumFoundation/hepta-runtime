@@ -1,0 +1,60 @@
+{
+  "schema": "hepta.independent-static-review-correction.v1",
+  "reviewer": "runtime_wsp",
+  "corrects": "NATIVE_PARITY_OWNER_STATIC_REVIEW.json",
+  "corrected_review_commit": "0cab4d04896fd38567aaa04c4efa41790260d462",
+  "affected_source_commit": "1748adf9d1689b65f53fa13c10ab1e5bcff0375d",
+  "prior_unblocked_verdict_withdrawn": true,
+  "verdict": "BLOCKED_BY_TWO_REAL_CROSS_MODULE_API_ERRORS",
+  "reviewer_error": "The previous review checked control flow but did not match both imported functions against their actual authenticated signatures/return types. Its no-blocker conclusion was incorrect.",
+  "independently_retrieved": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "1748adf9d1689b65f53fa13c10ab1e5bcff0375d",
+    "files": {
+      "qualification/wsp_renewal_owned_cpu_20261129/owned_process.py": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a",
+      "qualification/wsp_renewal_confirmation_20261129/fresh_io.py": "96520388e7712c8a8e52626e4493147f24f0f6e3f0bbc8c930728ba56151c759"
+    }
+  },
+  "findings": [
+    {
+      "id": "OWNER_SUPERVISE_RETURN_TUPLE",
+      "actual_contract": "supervise returns (launch, result), after create-only fsynced PROCESS_RESULT.json",
+      "erroneous_call": "process = module.supervise(...); qualify(process, result) calls process.get",
+      "impact": "Outer adapter raises AttributeError after the supervised child has been reaped; a tuple is not a process-result dictionary.",
+      "minimal_fix": "Unpack launch, process. Authenticate and keep the immutable original process receipt; never call supervise to recover an already-completed result."
+    },
+    {
+      "id": "NUMERIC_RUNTIME_RECORD_REQUIRED_SHA",
+      "actual_contract": "runtime_record(control_path, control_sha)",
+      "erroneous_call": "runtime_record(control)",
+      "impact": "Python argument binding raises TypeError before the function body, its NumPy import, the program source read and original native run.py invocation.",
+      "minimal_fix": "Pass the already-authenticated numeric_reader_sha256 as the required second argument."
+    }
+  ],
+  "observed_failure": {
+    "provenance": "Reported by sole h owner wsp_literature from the original immutable remote identity; this reviewer performed source reads only",
+    "owner_terminal_exit_code": 1,
+    "child_exit_code": 1,
+    "scientific_cpu_seconds": 0.104365,
+    "scientific_wall_seconds": 0.10668138,
+    "child_reaped": true,
+    "cleanup_certain": true,
+    "model_and_native_calls": 0,
+    "zero_call_basis": "Reported child traceback is the missing-required-argument TypeError at the call preceding any original native scientific source execution; not inferred from low elapsed time",
+    "original_error_preserved": true,
+    "unchanged_original_scientific_source": true
+  },
+  "recovery_scope": {
+    "read_original_PROCESS_RESULT_OWNED_LAUNCH_stderr_only": true,
+    "repeated_original_supervise_authorized": false,
+    "model_retry_based_only_on_wrapper_failure_authorized": false,
+    "next_controls": "Use both exact original imported APIs and a real short supervised child; manufactured records must remain explicitly synthetic.",
+    "final_revised_source_review_required": true
+  },
+  "calls_by_reviewer": {
+    "remote": 0,
+    "model": 0,
+    "native_probe": 0
+  },
+  "generic_transport_error_cause": "UNKNOWN; later recovered terminal result supersedes its uncertainty but does not establish a cause of INVALID_ARGUMENT"
+}

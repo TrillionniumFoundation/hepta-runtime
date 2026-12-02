@@ -1,0 +1,112 @@
+--- first_attempt/qualify_compiled_v4.py
++++ qualify_compiled_v4.py
+@@ -25,6 +25,7 @@
+         parser.add_argument(f"--{name}", type=Path, required=True)
+     for seed in PINS:
+         parser.add_argument(f"--archive{seed}", type=Path, required=True)
++    parser.add_argument("--resume", type=Path)
+     args = parser.parse_args()
+     args.scratch.mkdir(parents=True, exist_ok=False)
+     args.out.mkdir(parents=True, exist_ok=False)
+@@ -70,6 +71,7 @@
+             path.write_bytes(payload)
+         cases.append({"seed": seed, "candidate_sha256": sha(candidate), "expected_bundle_sha256": sha(expected),
+                       "expected_existing_held_gate": prior_result["rows"][f"{seed}/objective_matched"]["held_pass"],
++                      "input_sha256": sha(expected[84+2*96*256*4:]),
+                       "source": [pt_path, data_path, candidate_path], "parent": parent,
+                       "labels": labels, "gain": gain, "update": update, "base": base})
+     protocol = {"schema": "hepta.compiled-v4-native-transaction-protocol.v1", "selection_sha256": SELECTION_SHA,
+@@ -83,29 +85,66 @@
+                 "original_quality_gate_unchanged": True, "per_seed_best_of_bp_and_compiler_allowed": False,
+                 "production_promotion": False, "automatic_retry": False,
+                 "cases": [{k: c[k] for k in ["seed", "candidate_sha256", "expected_bundle_sha256", "expected_existing_held_gate", "gain"]} for c in cases]}
++    if args.resume:
++        previous = json.loads((args.resume/"PROTOCOL.json").read_text())
++        interruption = json.loads((args.resume/"CONTROLLER_INTERRUPTION.json").read_text())
++        if (previous["cases"] != protocol["cases"] or previous["selection_sha256"] != SELECTION_SHA
++                or previous["heads_sha256"] != HEADS_SHA
++                or previous["adapter_binary_sha256"] != protocol["adapter_binary_sha256"]
++                or previous["transaction_binary_sha256"] != protocol["transaction_binary_sha256"]
++                or interruption["protocol_sha256"] != sha((args.resume/"PROTOCOL.json").read_bytes())
++                or interruption["completed_forward_phases"] != 3
++                or sorted(p.name for p in args.resume.glob("*.journal")) != ["137-objective-matched.journal"]
++                or tree_hashes(args.resume/"137-objective-matched.journal") != interruption["journal_files"]):
++            raise ValueError("continuation differs from the sole completed original transaction")
++        protocol.update({"continuation_of_protocol_sha256": interruption["protocol_sha256"],
++                         "controller_interruption_sha256": sha((args.resume/"CONTROLLER_INTERRUPTION.json").read_bytes()),
++                         "completed_source_prepares_reused": 1, "completed_forward_phases_reused": 3,
++                         "maximum_new_prepare_calls": 2, "maximum_new_complete_cached_head_forwards": 6,
++                         "change": "Correct wrapper helper argument order; reuse the fully completed 137 journal without replay."})
+     write_json(args.out/"PROTOCOL.json", protocol)
+     records = []
+     for case in cases:
+         seed = case["seed"]
+-        prepared = args.scratch/f"{seed}-prepared"
+-        preparation = prepare_process(args.adapter, [*case["source"], case["candidate_sha256"],
+-                                      selection_path, SELECTION_SHA, case["gain"], prepared])
+-        if preparation["exit_code"]:
+-            raise ValueError(preparation)
+-        admission = json.loads(preparation["stdout"])
++        reused = args.resume is not None and seed == 137
++        if reused:
++            prepared = Path(interruption["original_scratch"])/"137-prepared"
++            admission = json.loads((prepared/"PREPARED.json").read_text())
++            preparation = {"reused_original_complete_preparation": True, "wall_seconds": None}
++        else:
++            prepared = args.scratch/f"{seed}-prepared"
++            preparation = prepare_process(args.adapter, [*case["source"], case["candidate_sha256"],
++                                          selection_path, SELECTION_SHA, case["gain"], prepared])
++            if preparation["exit_code"]:
++                raise ValueError(preparation)
++            admission = json.loads(preparation["stdout"])
+         bundle = prepared/"bundle.bin"
+         if (sha(bundle.read_bytes()) != case["expected_bundle_sha256"]
+                 or int(admission["exact_update_squared_units"]) != case["update"]
+                 or int(admission["exact_parent_squared_units"]) != case["base"]):
+             raise ValueError("native original-source preparation differs")
+-        journal = args.out/f"{seed}-objective-matched.journal"
+-        execution = invoke(args.transaction, ["run", bundle, case["expected_bundle_sha256"], journal])
++        journal = (args.resume if reused else args.out)/f"{seed}-objective-matched.journal"
++        if reused:
++            original_result = (journal/"result.json").read_bytes()
++            if (sha(original_result) != (journal/"result.sha256").read_text().strip()
++                    or sha((journal/"input.bin").read_bytes()) != case["input_sha256"]
++                    or sha((journal/"candidate.f32").read_bytes()) != case["candidate_sha256"]):
++                raise ValueError("completed original result or function inputs differ")
++            for phase in ["parent", "candidate", "restored"]:
++                phase_result = json.loads((journal/f"{phase}.result.json").read_text())
++                if (phase_result["score_sha256"] != sha((journal/f"{phase}.scores.f64").read_bytes())
++                        or (journal/f"{phase}.claim").read_bytes() != (journal/"intent.sha256").read_bytes()):
++                    raise ValueError("completed original phase commitment differs")
++            execution = {"receipt": json.loads(original_result), "reused_original_complete_transaction": True,
++                         "wall_seconds": None, "process_stdout": "UNKNOWN: not persisted before wrapper comparison error"}
++        else:
++            execution = invoke(args.transaction, ["run", bundle, case["expected_bundle_sha256"], journal])
+         receipt = execution["receipt"]
+         candidate_scores = np.frombuffer((journal/"candidate.scores.f64").read_bytes(), dtype="<f8").reshape(1311, 72)
+         parent_scores = np.frombuffer((journal/"parent.scores.f64").read_bytes(), dtype="<f8").reshape(1311, 72)
+         error = float(np.max(np.abs(candidate_scores-references[seed])))
+         parent_metrics, candidate_metrics = metrics(parent_scores, case["labels"]), metrics(candidate_scores, case["labels"])
+-        passed = eligible(parent_metrics, candidate_metrics)
++        passed = eligible(candidate_metrics, parent_metrics)
+         if (error > 1e-9 or receipt["research_quality_pass"] != passed
+                 or passed != case["expected_existing_held_gate"] or receipt["promotion"]
+                 or not receipt["restored_bytes_verified"] or not receipt["restored_output_bit_equal"]
+@@ -118,13 +157,16 @@
+         if (recovery["receipt"]["model_forwards"] or recovery["receipt"]["promotion"]
+                 or not recovery["receipt"]["function_capsule_verified"] or tree_hashes(journal) != before):
+             raise ValueError("V4 source-deleted cold recovery differs")
+-        records.append({"seed": seed, "preparation": preparation, "admission": admission, "execution": execution,
++        records.append({"seed": seed, "reused_original_completed_transaction": reused, "journal": str(journal),
++                        "preparation": preparation, "admission": admission, "execution": execution,
+                         "max_score_error_to_sealed_reference": error, "parent_metrics": parent_metrics,
+                         "candidate_metrics": candidate_metrics, "native_original_quality_pass": passed,
+                         "source_deleted_cold_recovery": recovery, "persistent_files_unchanged_by_recovery": True})
+     result = {"schema": "hepta.compiled-v4-native-transaction-result.v1", "status": "PASS",
+               "protocol_sha256": sha((args.out/"PROTOCOL.json").read_bytes()), "records": records,
+               "source_prepares": 3, "complete_cached_head_forwards": 9, "exact_rollbacks": 3,
++              "new_source_prepares_this_invocation": 2 if args.resume else 3,
++              "new_cached_head_forwards_this_invocation": 6 if args.resume else 9,
+               "source_deleted_cold_recoveries": 3, "native_quality_pass_seeds": [x["seed"] for x in records if x["native_original_quality_pass"]],
+               "native_quality_fail_seeds": [x["seed"] for x in records if not x["native_original_quality_pass"]],
+               "new_gradients": 0, "new_optimizer_steps": 0, "fresh_independent_holdout": False,

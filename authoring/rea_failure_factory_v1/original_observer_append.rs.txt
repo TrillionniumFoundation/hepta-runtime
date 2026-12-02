@@ -1,0 +1,27 @@
+// Append-only qualification adapter, not a replacement for original helpers.
+// Add the caller's op="failure_factory" dispatch to this function in the same
+// original rea_elf_notes module. All fixture payloads satisfy the typed inputs.
+pub(crate) fn __hia_qualification_failure_factory(raw: &serde_json::Value) -> serde_json::Value {
+    use super::rea_contract::Failure;
+    use serde_json::{json, Value};
+    let mode = raw["mode"].as_str().expect("typed qualification mode");
+    let mut failure = match mode {
+        "output" => Failure::output(
+            raw["operation"].as_str().expect("typed operation"),
+            raw["reason"].as_str().expect("typed reason").to_owned(),
+        ),
+        "cancelled" => Failure::cancelled(raw["operation"].as_str().expect("typed operation")),
+        "parser_failure" => {
+            let input: Input = serde_json::from_value(raw["input"].clone())
+                .expect("original complete Input Deserialize typed qualification");
+            parser_failure(&raw["failure"], &input)
+        }
+        _ => panic!("unknown qualification constructor"),
+    };
+    if let Some(partial) = raw.as_object().expect("qualification object").get("partial") {
+        failure = failure.partial(partial.clone());
+    }
+    let error: Value = failure.0.clone();
+    let wire = failure.wire();
+    json!({"error":error,"wire":wire})
+}

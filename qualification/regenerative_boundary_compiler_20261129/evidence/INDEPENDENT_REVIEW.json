@@ -1,0 +1,78 @@
+{
+  "schema": "hepta.affine-boundary.independent-review.v1",
+  "reviewed_repository": "TrillionniumFoundation/hepta-runtime",
+  "reviewed_head": "64d45faf7dae41bbd09727a8dfb5df5d27917071",
+  "reviewed_pull_request": 191,
+  "reviewer_role": "independent literature/mathematics lane",
+  "verdict": "PASS_FIXED_REFERENCE_SCOPE_WITH_NATIVE_EXECUTION_PENDING",
+  "reviewed_file_count": 9,
+  "source_blobs": {
+    "src/lib.rs": "9b1dd802da3b4c3d366c3b3e05f628b9ee79174c",
+    "src/main.rs": "b50b61a6110dc68877a71a508227f6019f0ddd2c",
+    "src/lib_tests.rs": "f977008fdf26acb83321058ae4de0596ecbb26af",
+    "src/fixtures.rs": "1ce13b5f4d3456aa5db631d4ac6376ec4fb133e4",
+    "Cargo.toml": "a95c0b80c4a9769a0f03c5247068852ac5c7d10e",
+    "THEORY.md": "aaa26b72283400abc4f5a9094a41dcf0408ff1c8",
+    "README.md": "3d85bdaa7ddd5609063f39e4b7994f29fba44d44",
+    "evidence/V8_REFERENCE.json": "b6d2ce377b68c411059f3d67d1a8c4e295698ab8",
+    "evidence/STATUS.json": "6c2e1a79eb0d912032e42ce1ca1c7d6fab0ba3f7"
+  },
+  "source_fixture_identity": "All three 8-parameter vectors and reference boundary/reset values match recovered original #6739 attempt003; original run's five Python source hashes independently recovered.",
+  "mathematical_checks": [
+    "Negative-drift conjugate decay is equivalent to the positive characteristic root.",
+    "Stable expm1 residual equals original value-matching residual.",
+    "Derivative lower bound is valid in exact arithmetic on the admitted real bracket.",
+    "Cost is minus K, fixed absolute reset, no state evolution/reward in refractory time.",
+    "QVI continuation ODE, stop-region residual and global verification match the declared affine known-law problem.",
+    "No arbitrary neural weight or financial objective equivalence claimed."
+  ],
+  "work_accounting": {
+    "root_v8_reference_residuals": 177,
+    "root_v8_reference_samples": 24582,
+    "planned_native_cli_samples": 24579,
+    "independent_v8_residuals": 179,
+    "independent_v8_samples": 15,
+    "model_forwards": 0,
+    "gradient_steps": 0,
+    "weight_edits": 0
+  },
+  "count_derivation": "Native CLI: 3*(4097 stopped +4096 strictly active)=24579. Root V8 includes one active-side boundary limit per task:24582. Root reference each solve:2 endpoint+56 midpoint+1 final=59, total177.",
+  "independent_numerical_check": "Separate original direct residual in gap coordinate, and general policy amplitude from renewal matching; not the native stable-expression code.",
+  "numeric_limits": [
+    "An F64 zero residual and zero-width reported bracket are not interval root enclosures.",
+    "Residual divided by computed derivative lower bound is a numerical estimate, not a rigorously rounded error bound.",
+    "Sampled QVI diagnostics do not independently validate every real state or unknown transition law.",
+    "Conditionally global policy optimality is for the exact specified law; this package does not edit a current checkpoint."
+  ],
+  "requested_wording_change": "README 'There is no optimizer' should distinguish no neural training optimizer from the bounded scalar root-finding computation actually performed.",
+  "no_p0_p1_found_within_fixed_three_task_scope": true,
+  "native_status_at_independent_review": {
+    "compile": "NOT_RUN",
+    "rust_tests": "NOT_RUN",
+    "rust_cli": "NOT_RUN",
+    "format_and_clippy": "NOT_RUN",
+    "reason": "Execution environment unavailable; V8 arithmetic cannot establish Rust qualification."
+  },
+  "subsequent_native_execution_report": {
+    "reported_by": "root lane; separately reported after this independent source/math review",
+    "source_head": "e8337107c6f53816af16f13770dfda9bb419aab7",
+    "workflow_run_id": "46264867043",
+    "job_id": "141352485667",
+    "reported_checks": {
+      "check": "PASS",
+      "clippy": "PASS",
+      "rust_tests": "5 PASS",
+      "release_fixture_executable": "PASS",
+      "format": "FAIL"
+    },
+    "independently_verified_by_this_review": false,
+    "status_owner": "Root lane will retain actual logs, repairs and final native qualification. This review does not replace those results."
+  },
+  "subsequent_wording_delta": {
+    "source_head": "e8337107c6f53816af16f13770dfda9bb419aab7",
+    "checked_through_github_compare": true,
+    "neural_optimizer_vs_scalar_work_correction": "RESOLVED",
+    "core_solver_source_changed": false,
+    "new_workflow_reviewed_for_math": false
+  }
+}

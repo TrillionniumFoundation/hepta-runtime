@@ -1,0 +1,149 @@
+name: Native WSP objective compiler
+
+on:
+  pull_request:
+    branches:
+      - 'research/**'
+    paths:
+      - 'qualification/shared_cosine_compiler_20261129/**'
+      - 'qualification/shared_cosine_metric_20261129/**'
+      - 'qualification/shared_cosine_source_adapter_20261129/**'
+      - '.github/workflows/wsp-objective-compiler.yml'
+  push:
+    branches:
+      - 'research/wsp-compiler-stdio-20261129-4cbd'
+    paths:
+      - 'qualification/shared_cosine_compiler_20261129/**'
+      - '.github/workflows/wsp-objective-compiler.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp-objective-compiler-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      RUSTFLAGS: '-D warnings'
+      COMPILER_CRATE: qualification/shared_cosine_compiler_20261129
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact research source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Confirm identity and install fixed compiler
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustc +1.95.0 -vV
+          cargo +1.95.0 --version
+
+      - name: Record dependency resolution before locked checks
+        run: |
+          set -euo pipefail
+          if test -f "$COMPILER_CRATE/Cargo.lock"; then
+            cargo +1.95.0 metadata --locked --no-deps --format-version 1 --manifest-path "$COMPILER_CRATE/Cargo.toml" > /dev/null
+          else
+            cargo +1.95.0 generate-lockfile --manifest-path "$COMPILER_CRATE/Cargo.toml"
+          fi
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          crate = pathlib.Path(os.environ["COMPILER_CRATE"])
+          out = pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-compiler-evidence"
+          out.mkdir()
+          lock = (crate/"Cargo.lock").read_bytes()
+          lock_sha = hashlib.sha256(lock).hexdigest()
+          shutil.copy2(crate/"Cargo.lock",out/"Cargo.lock")
+          print(json.dumps({"kind":"compiler_lock","sha256":lock_sha,"content":lock.decode()}))
+          with open(os.environ["GITHUB_ENV"],"a") as stream:
+              stream.write("HEPTA_COMPILER_SOURCE_COMMIT="+os.environ["EXPECTED_HEAD_SHA"]+"\n")
+              stream.write("HEPTA_COMPILER_LOCK_SHA256="+lock_sha+"\n")
+          PY
+
+      - name: Check isolated compiler targets
+        run: cargo +1.95.0 check --locked --all-targets --manifest-path "$COMPILER_CRATE/Cargo.toml"
+
+      - name: Test analytic solver and exact differential
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 test --locked --release --manifest-path "$COMPILER_CRATE/Cargo.toml" -- --test-threads=1
+          cargo +1.95.0 test --locked --release --manifest-path qualification/shared_cosine_metric_20261129/Cargo.toml -- --test-threads=1
+          cargo +1.95.0 test --locked --release --manifest-path qualification/shared_cosine_source_adapter_20261129/Cargo.toml -- --test-threads=1
+
+      - name: Build and bind research executable
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 build --locked --release --manifest-path "$COMPILER_CRATE/Cargo.toml"
+          python3 -m py_compile "$COMPILER_CRATE/qualify_compiler.py"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, subprocess, tarfile
+          crate = pathlib.Path(os.environ["COMPILER_CRATE"])
+          out = pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-compiler-evidence"
+          binary = crate/"target/release/hepta-shared-cosine-compiler"
+          record = {
+              "schema":"hepta.native-compiler.ci-build.v1",
+              "source_commit":os.environ["EXPECTED_HEAD_SHA"],
+              "cargo_lock_sha256":os.environ["HEPTA_COMPILER_LOCK_SHA256"],
+              "binary_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
+              "rustc":subprocess.check_output(["rustc","+1.95.0","-vV"],text=True),
+              "scope":"isolated compile, analytic units and one synthetic full compiler test; no real checkpoint fits",
+              "synthetic_full_compiler_tests":1,
+              "real_parent_compilations":0,"held_forwards":0,"promotion":False,
+          }
+          (out/"BUILD.json").write_text(json.dumps(record,sort_keys=True,indent=2)+"\n")
+          with tarfile.open(out/"compiler-binary.tar.gz","w:gz") as archive:
+              archive.add(binary,arcname="hepta-shared-cosine-compiler")
+          print(json.dumps(record,sort_keys=True))
+          PY
+
+      - name: Actual sealed-descriptor worker and syscall refusal probes
+        run: |
+          python3 "$COMPILER_CRATE/probe_worker.py" \
+            --binary "$COMPILER_CRATE/target/release/hepta-shared-cosine-compiler" \
+            --output "$RUNNER_TEMP/wsp-compiler-evidence/WORKER_PROBES.json"
+
+      - name: Report exact-source formatting independently
+        if: always()
+        run: |
+          set -euo pipefail
+          status=0
+          cargo +1.95.0 fmt --all --manifest-path "$COMPILER_CRATE/Cargo.toml" -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --all --manifest-path "$COMPILER_CRATE/Cargo.toml"
+            python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          out = pathlib.Path(os.environ["RUNNER_TEMP"])/"wsp-compiler-evidence"
+          out.mkdir(exist_ok=True)
+          paths = [
+              "qualification/shared_cosine_compiler_20261129",
+              "qualification/shared_cosine_metric_20261129",
+              "qualification/shared_cosine_source_adapter_20261129",
+          ]
+          patch = subprocess.check_output(["git","diff","--",*paths],text=True)
+          (out/"format.patch").write_text(patch)
+          changed = subprocess.check_output(["git","diff","--name-only","--",*paths],text=True).splitlines()
+          for path in changed:
+              print(json.dumps({"kind":"formatter_file","path":path,"content":pathlib.Path(path).read_text()}))
+          PY
+          fi
+          exit "$status"
+
+      - name: Retain bounded build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-wsp-compiler-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wsp-compiler-evidence/
+          if-no-files-found: warn
+          retention-days: 7

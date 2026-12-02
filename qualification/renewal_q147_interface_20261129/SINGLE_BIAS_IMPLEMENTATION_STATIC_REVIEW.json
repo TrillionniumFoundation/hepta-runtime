@@ -1,0 +1,40 @@
+{
+  "schema": "hepta.renewal.single-bias.implementation-static-review.v1",
+  "repository": "TrillionniumFoundation/hepta-private-ci",
+  "initial_commit": "704c43a128473ec9fd09fd5839564d2aa43a97fc",
+  "reviewed_fixed_commit": "478100f05cbf5075e8f34035edf8ed7d086430e7",
+  "core_sha256": "e769e5733dc414da3640e7439779ca0258921ada123b883ef3cf53afea39a623",
+  "reviewer": "runtime_wsp",
+  "status": "PASS_STATIC_CONDITIONAL_SCOPE_ONLY",
+  "new_test_executions": 0,
+  "model_executions": 0,
+  "closed_findings": [
+    {
+      "id": "BIASTIE_ZERO_WORD",
+      "prior_effect": "Objective and radius were correct, but clamping a positive incumbent to a cell ending at +0 could choose +0 instead of the declared lower ordered -0 word at equal distance.",
+      "fixed": "Only a non-incumbent +0 candidate is replaced by -0 when both words lie in the same cell; exact original KEEP sign remains preferred."
+    },
+    {
+      "id": "FINAL_CERTIFICATE_BYTE_CAP",
+      "prior_effect": "The completed-sweep ledger was appended after the 64KiB output cap check.",
+      "fixed": "A projected final ledger is included before the cap and final budget check; caller completed count is incremented only after those checks succeed."
+    }
+  ],
+  "checks": [
+    "Finite ordered-key mapping retains both signed-zero words and rejects nonfinite keys.",
+    "Radius binary searches cover the maximal exact original-Q147 scalar slice; the other146 coefficients remain original by theorem scope.",
+    "Exact midpoint and target parity, followed by exact neighboring-bias bracket and scalar-score adjacent-word check, certify each interior event.",
+    "All supplied states contribute thresholds; simultaneous events apply completely before any new objective; all worlds retain their incumbent value even with zero objective weight.",
+    "Complete interval coverage visits the original feasible cell; best objective then exact displacement/original word/ordered key ties are replayed.",
+    "Both supplied-domain endpoints are finite-scored; overflow rejects the entire query and never silently trims it.",
+    "Replay binds complete canonical data and source hashes while rebuilding all numerical work; it excludes only the independent work ledger.",
+    "Budget/size/shape/overflow exceptions return no optimum certificate and retain caller work prefixes."
+  ],
+  "source_diff_scope": "Fixed core equals the reviewed initial core except the two expected repairs; two synthetic controls were added by the author but were not executed by this reviewer.",
+  "limitations": [
+    "Source/carry/H/B/complete-graph/NumPy dispatch/RN/gradual-underflow authentication remains external and explicitly false in the certificate.",
+    "Original score-bit equality alone does not authenticate the decomposition off baseline.",
+    "This is one-coordinate conditional safe optimization, not global Q147/NDU or fresh-data improvement.",
+    "Actual checkpoint candidate serialization, complete radius/byte integrity and deployed scoring still need their own admitted qualification."
+  ]
+}

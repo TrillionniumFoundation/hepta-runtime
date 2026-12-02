@@ -22,7 +22,11 @@ use std::sync::OnceLock;
 
 pub mod fs;
 mod hia_contract;
+#[cfg(target_os = "linux")]
+mod hia_helper_process;
 pub mod hia_provider;
+#[cfg(target_os = "linux")]
+mod hia_request_prepare;
 pub mod rea;
 mod rea_analysis_view;
 mod rea_analysis_view_mcp_input;
@@ -40,6 +44,8 @@ mod rea_response_frame;
 mod rea_response_order;
 mod rea_structured_wire;
 pub use rea_response_frame::ReaFramedService;
+#[cfg(target_os = "linux")]
+mod hia_wire_candidate;
 pub mod rea_elf_notes;
 pub mod rea_evidence;
 mod rea_evidence_checkpoint;
@@ -54,6 +60,12 @@ mod rea_inline_order;
 pub mod rea_javascript;
 pub mod rea_javascript_graph;
 mod rea_mcp_input;
+#[cfg(target_os = "linux")]
+pub use hia_wire_candidate::capture_hia_resource_http;
+#[cfg(target_os = "linux")]
+pub mod hia_controller_release;
+#[cfg(target_os = "linux")]
+mod hia_job_receipt;
 mod rea_mcp_transport;
 pub use rea_mcp_transport::ReaMcpTransport;
 pub mod rea_model;
@@ -71,19 +83,49 @@ pub mod request_ctx;
 pub mod runtime;
 pub mod server;
 pub mod weight;
+pub mod weight_affine;
+pub mod weight_analytic_terminal;
 pub mod weight_artifact;
+pub mod weight_b49;
 pub mod weight_bellman;
+pub mod weight_bellman_selector;
+pub mod weight_binary_choice;
 pub mod weight_certificate;
+pub mod weight_circuit;
+pub mod weight_compile_config;
+pub mod weight_conditional_compile;
+pub mod weight_conditional_compile_mcp;
+pub mod weight_confidence_gauge;
+pub mod weight_confidence_gauge_owned;
 pub mod weight_config;
+pub mod weight_exact_rank;
+pub mod weight_f16_proposal;
 pub mod weight_forward;
 pub mod weight_guard;
 pub mod weight_guard_journal;
+pub mod weight_hidden_scope;
 pub mod weight_native;
 pub mod weight_norm;
+pub mod weight_partial_row;
+pub mod weight_policy;
+pub mod weight_program;
+pub mod weight_program_worker;
+mod weight_renewal_bias_compile;
+mod weight_renewal_bias_kernel;
+mod weight_renewal_fixed_b_compile;
+mod weight_renewal_q147;
 pub mod weight_ridge;
+mod weight_scalenet_pt;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
+pub mod weight_session;
+pub mod weight_smallhcsn;
+pub mod weight_smallhcsn_ndu;
+pub mod weight_smallhcsn_proposal;
+pub mod weight_span;
+pub mod weight_span_artifact;
 pub mod weight_tensor;
+pub mod weight_terminal_permutation;
 
 // Session working directory is now stored per-server-instance (see server.rs).
 // This module only provides helper functions for the session root directory.

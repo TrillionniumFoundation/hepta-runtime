@@ -27,6 +27,10 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
+	/// Internal fixed-FD, read-only local filesystem worker.
+	#[cfg(target_os = "macos")]
+	#[command(hide = true)]
+	LocalReadWorker,
 	/// Start MCP server exposing filesystem tools (view, text_editor, batch_edit, shell, workdir, extract_lines)
 	Mcp {
 		/// Working directory for filesystem operations (default: current directory).
@@ -49,6 +53,14 @@ pub enum Commands {
 		/// Hepta Runtime host/policy JSON. Enables multi-host process, PTY, inspection and exact privileged-action tools.
 		#[arg(long, value_name = "FILE")]
 		runtime_config: Option<PathBuf>,
+
+		/// Admit a complete pinned HIA controller release before serving any request.
+		#[arg(long, value_name = "FILE", requires_all = ["runtime_config", "hia_controller_sha256"])]
+		hia_controller_manifest: Option<PathBuf>,
+
+		/// Exact SHA-256 of the installed HIA controller manifest.
+		#[arg(long, value_name = "SHA256", requires = "hia_controller_manifest")]
+		hia_controller_sha256: Option<String>,
 
 		/// Privately retain same-read configuration identity after successful installation (Unix).
 		/// Does not expose policy digests through MCP or certify service readiness.
@@ -91,6 +103,27 @@ pub enum Commands {
 		#[arg(long)]
 		request: String,
 	},
+	/// Evaluate a finite acyclic policy graph read from standard input.
+	WeightPolicy {
+		/// Bounds for one common settlement fee multiplier.
+		#[arg(long, value_names = ["MIN", "MAX"], num_args = 2, conflicts_with = "uncertainty")]
+		fee_band: Vec<f64>,
+		/// Bounds for independent fees and ordered branch-probability tilts.
+		#[arg(long, value_names = ["MIN", "MAX", "RADIUS"], num_args = 3)]
+		uncertainty: Vec<f64>,
+		/// Plan a shared WAIT/READ/REPAIR readout-bias shift from a graph and frozen scores.
+		#[arg(long, value_names = ["MIN", "MAX", "RADIUS"], num_args = 3, conflicts_with_all = ["fee_band", "uncertainty"])]
+		plan_q_bias: Vec<f64>,
+		/// Verify the actual reopened candidate actions against KEEP at both fee limits.
+		#[arg(long, value_names = ["MIN", "MAX"], num_args = 2, conflicts_with_all = ["fee_band", "uncertainty", "plan_q_bias"])]
+		verify_q_bias: Vec<f64>,
+		/// Retain a bounded candidate plan including the best original interior shift.
+		#[arg(long, value_names = ["MIN", "MAX", "RADIUS", "LIMIT"], num_args = 4, conflicts_with_all = ["fee_band", "uncertainty", "plan_q_bias", "verify_q_bias"])]
+		plan_q_bias_candidates: Vec<f64>,
+		/// Select by actual reopened actions, or KEEP, for every regenerated plan member.
+		#[arg(long, value_names = ["MIN", "MAX", "RADIUS", "LIMIT"], num_args = 4, conflicts_with_all = ["fee_band", "uncertainty", "plan_q_bias", "verify_q_bias", "plan_q_bias_candidates"])]
+		select_q_bias_candidates: Vec<f64>,
+	},
 	/// Internal pinned native transport for an existing weight worker job.
 	#[command(hide = true)]
 	WeightClient(hepta_runtime::mcp::weight_native::WeightClientArgs),
@@ -109,6 +142,9 @@ pub enum Commands {
 	/// Internal recorded-core decoder over one digest-bound captured stdin frame.
 	#[command(hide = true)]
 	ReaRecordedCoreWorker,
+	/// Internal native weight program over one bounded digest-bound stdin frame.
+	#[command(hide = true)]
+	WeightProgramWorker,
 	/// Internal bounded APK signature verifier over captured stdin bytes.
 	#[command(hide = true)]
 	ReaApkSignatureWorker,

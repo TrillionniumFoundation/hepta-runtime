@@ -1,0 +1,48 @@
+{
+  "schema": "hepta.optimal-support.independent-static-review.v1",
+  "status": "PASS_STATIC_SCOPE_ONLY",
+  "repository": "TrillionniumFoundation/hepta-private-ci",
+  "commit": "b93b95cc099ac933d71430de50814b30feffa614",
+  "source_sha256": {
+    "optimal_support.py": "9df440dfaadea1e09887fc61259355fca397a34692849dac5f915733ec33ff93",
+    "THEORY.md": "c41e85187eb3797a35f3028d891f8cbe8a325baf79f30bcf6d4113f2caa226e2",
+    "test_optimal_support.py": "28fe34b8865d0d4ff5ac5404b5e5747b5f9948cc47d44080358f6de64966c3c6",
+    "PROTOCOL.json": "fe0195c15203f2e99f47ad5fbc7dba9275fd4cfdb00aa62cafb96b22eaf0a9b7"
+  },
+  "reviewer": "runtime_wsp",
+  "mathematical_checks": [
+    "Finite-DAG Bellman-regret telescoping is exact with nonnegative stored weights. Exact row normalization and occupancy <=1 are unnecessary; incremental fees appear once inside each continuation Q.",
+    "Initial upper-value attainment is equivalent to zero regret at every positively occupied state. Boolean positive-edge reachability therefore suffices.",
+    "If the representative optimal support has unique optimal actions at every reached node, topological induction forces every attaining policy to match that support. Forced-prefix propagation stops conservatively at a tie.",
+    "Minimum positive path products obey a forward minimum-product DP because edge multiplication is positive and the graph is acyclic. Any reached occupancy includes at least one such path and is >= that minimum.",
+    "For deterministic policies with positive initial gap, at least one nonnegative regret term is positive, giving gap >= min(reachable minimum-path product times positive Bellman regret). An empty positive-regret set implies every allowed deterministic table policy attains the upper value.",
+    "aggregate_floor ignores zero-weight worlds and accepts arbitrary nonnegative rational weights with positive total; normalization of weights is unnecessary.",
+    "At each partition expansion, children cover every optimal choice at the first reached unassigned node, and are disjoint for any full action tuple. Completed leaves constrain only their reachable support.",
+    "At normal expansion/leaf caps, all pending prefixes remain in frontier. Every optimal tuple is covered exactly once by leaves+frontier; incomplete frontier may also contain nonoptimal completions.",
+    "A budget exception aborts the call rather than returning a false coverage or durable-resume claim."
+  ],
+  "integration_limits": [
+    "The discrete positive gap applies to deterministic table/strict-argmax policies. Arbitrary stochastic or soft policies can approach the optimum continuously and require a different claim.",
+    "partition has no objective-weight argument. A future adapter must filter to positive-weight worlds and bind their original IDs before claiming necessity for a weighted objective.",
+    "All future per-world numerical cells must share the same parent Q147 coordinates and original sphere; independent per-world feasibility is insufficient.",
+    "Only an authenticated necessary OUTER-cell exclusion can remove a leaf/frontier family. Inner failure, numeric solver refusal and UNKNOWN cannot prune it.",
+    "The implementation retains the original graph validator's finite/tick/normalization contract. The proof's nonunit-row property does not relax those source admission rules.",
+    "Graph/source/terminal words, actual neural action binding, numerical enclosure premises, exact outer witnesses and complete frontier persistence remain external obligations."
+  ],
+  "scope_flags_checked": {
+    "source_authenticated": false,
+    "numerical_cell_authenticated": false,
+    "actual_neural_policy_authenticated": false,
+    "excludes_upper_attainment": false,
+    "neural_family_global_upper_certified": false
+  },
+  "blocking_findings": [],
+  "executed_by_review": {
+    "controls": 0,
+    "exact_DPs": 0,
+    "policies_enumerated": 0,
+    "model_calls": 0,
+    "optimizers": 0,
+    "candidates": 0
+  }
+}

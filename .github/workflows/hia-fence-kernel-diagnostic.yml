@@ -1,0 +1,92 @@
+name: Diagnose fixed original fence kernel wait ordering
+on:
+  push:
+    branches: [hia-runtime-fence-kernel-diagnostic-20261201]
+    paths:
+      - '.github/workflows/hia-fence-kernel-diagnostic.yml'
+      - '.github/scripts/diagnose_fence_kernel_stop.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout fixed original assertions and the explicit diagnostic
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/hia_native_prepare.py
+            /.github/scripts/diagnose_fence_kernel_stop.py
+            /tests/hia_native/fence_kernel_supervisor.py
+            /tests/hia_native/fence_worker_supervisor.py
+            /tests/hia_native/effect_fence_test_support.py
+            /tests/hia_native/fence_async_support.py
+            /tests/hia_native/effect_fence_async_serial_adapter.py
+            /tests/hia_native/test_fence_kernel.py
+      - name: Recover only the exact retained original fixture from verified evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15513164036 > "$RUNNER_TEMP/readback-artifact.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15513164036/zip > "$RUNNER_TEMP/readback-artifact.zip"
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, zipfile
+          root = Path(os.environ['RUNNER_TEMP'])
+          metadata = json.loads((root / 'readback-artifact.json').read_bytes())
+          archive = root / 'readback-artifact.zip'
+          digest = '61906e6766c21142272f13a9ee64a385e9585facddf324327b90331f900a5f54'
+          assert metadata['id'] == 15513164036 and metadata['expired'] is False
+          assert metadata['workflow_run']['id'] == 46697621836
+          assert metadata['workflow_run']['head_sha'] == '0b663a586ff70cf19c414e79eed43e993e4c6f38'
+          assert metadata['size_in_bytes'] == archive.stat().st_size == 9279198
+          assert metadata['digest'] == 'sha256:' + digest
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == digest
+          with zipfile.ZipFile(archive) as zipped:
+              names = zipped.namelist()
+              assert len(names) == len(set(names))
+              receipt = json.loads(zipped.read('READBACK.json'))
+              assert receipt['original_artifact'] == 15513870093 and receipt['original_run'] == 46681526616
+              assert receipt['original_source_or_evidence_modified'] is False
+              assert receipt['original_failure_reclassified_as_pass'] is False
+              assert receipt['native_executions'] == receipt['rust_executions'] == 0
+              assert receipt['complete_zip']['sha256'] == '9bab78c8de2dfdcab7772c9a7de003ee84fdfd6c143ee4b7b2c9e1d59add7a11'
+              assert receipt['complete_tar']['sha256'] == 'a766a0af2ef2dc077b2c39b2502483978d335ff77651ec7cb50b865fe588454b'
+              selected = receipt['reference_binary']
+              assert selected == {'source': 'effect-fence-rust-oracle/original/target/release/hia-effect-fence-reference',
+                  'source_mode': 0o755, 'exported': 'exact-original-reference.bin', 'exported_mode': 0o600,
+                  'bytes': 1230720, 'sha256': '886b535cd106dd7ad446b5393633ecb6b590c52bbb138d8d41a902aeb4696841'}
+              info = zipped.getinfo(selected['exported'])
+              assert not info.is_dir() and info.file_size == selected['bytes']
+              raw = zipped.read(info)
+          assert len(raw) == selected['bytes'] and hashlib.sha256(raw).hexdigest() == selected['sha256']
+          binary = root / 'exact-original-fence-reference'
+          with binary.open('xb') as out:
+              out.write(raw)
+          binary.chmod(0o500)
+          assert binary.read_bytes() == raw
+          (root / 'binary-readback.json').write_text(json.dumps({'artifact': metadata,
+              'original_receipt': receipt, 'selected': selected,
+              'private_execution_mode': 0o500, 'original_failure_unchanged': True}, sort_keys=True, indent=2) + '\n')
+          PY
+      - name: Observe one original case and the real child-stop-first order once each
+        run: |
+          python3 -I -B .github/scripts/diagnose_fence_kernel_stop.py --source "$GITHUB_WORKSPACE" --binary "$RUNNER_TEMP/exact-original-fence-reference" --output "$RUNNER_TEMP/fence-kernel-diagnostic"
+      - name: Retain complete diagnostic observations and original failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixed-original-fence-kernel-diagnostic
+          path: |
+            ${{ runner.temp }}/fence-kernel-diagnostic/
+            ${{ runner.temp }}/binary-readback.json
+            ${{ runner.temp }}/exact-original-fence-reference
+          compression-level: 1
+          retention-days: 14
+          if-no-files-found: error

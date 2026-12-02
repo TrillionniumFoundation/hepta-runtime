@@ -1,0 +1,19 @@
+{
+  "schema": "hepta.renewal.native-parity.preserved-initial-source.v1",
+  "source": "a0ac0b275dfca86af51d73a30484b8ad1fad6d8d",
+  "run_id": 46303684857,
+  "job_id": 141474104015,
+  "status": "FAILED_FORMATTING_ONLY",
+  "native_build_completed": false,
+  "controls_executed": 0,
+  "actual_checkpoint_calls": 0,
+  "log_utf8_sha256": "8e5b399c6ca1f59d2a0ec451c652a14f2a7f59364c43c94409da0591bc0c1ba7",
+  "independent_review_fix": {
+    "reviewer": "root",
+    "issue": "WNOHANG zero usage must never be reported as complete child CPU without terminal wait4",
+    "correction": "Only accept terminal status/usage when returned PID matches child; final CPU additionally requires reaped; missing receipt is null",
+    "regression": "Existing lost-wait-ACK control first observes actual WNOHANG=0, then actual reap with lost acknowledgement",
+    "scope": "9 control cases unchanged; no model execution"
+  },
+  "terminal_mask": "Comparison filters original legal terminals; native source still asserts all three are legal in this fixed profile"
+}

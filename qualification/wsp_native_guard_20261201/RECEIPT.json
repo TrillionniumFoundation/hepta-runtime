@@ -1,0 +1,187 @@
+{
+  "schema": "hepta.weight.actual-native-guard-evidence-index.v1",
+  "date_utc": "2026-12-01",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source_commit": "39ad6a9e3fad899e11999c18c8a32fe23fb2961d",
+  "source_tree": "04316c9419847b4936b5b491c712d21e485c20a5",
+  "public_tool": "weight_belief_semantic_roundtrip",
+  "implementation_sha256": "d1fe8661eb4ab6d19742c5abafbf0cc4f8859bd55ac34b9f41a780d3985acd3c",
+  "actual_execution": {
+    "build_kind": "isolated Rust 1.95 debug source build; not the GitHub release artifact",
+    "binary_sha256": "634f5ffa7881b08d3c58166dc07ae3de6be2cfef49fae0e52b22e57ca1eef11d",
+    "source_files_independently_read": 5563,
+    "scope": "One fixed actual B49 candidate, the original two disclosed schedules and one separately disclosed negative-transfer schedule; no new independent validation sample.",
+    "input_manifest_sha256": "52e905674372f384cad797e1b38c77eb49ae843c4d3bd144b20c7feb8c7d43ee",
+    "baseline_json_sha256": "56f1440b6ac62ed8c35edbeabfff7503e8aab4c5d739f9dc1487f6845890e437",
+    "candidate_json_sha256": "8a00914e826216ec3d5947c1f3fd91ef70c9f61542ded56c5f56288e36a3e195",
+    "edited_parameters": 49,
+    "authenticated_network_words": 4324,
+    "word_dtype": "F64",
+    "maximum_update_l2_norm": 0.5,
+    "good": {
+      "accepted": true,
+      "all_state_gross_noninferiority": true,
+      "branch_law": "exact represented native raw nonnegative branch weights; no renormalization",
+      "cost_independently_calibrated": false,
+      "coverage": "all positive-support complete causal states for supplied public schedules, including exact charge words",
+      "declared_edit_cost": 0,
+      "external_environment_authenticated": false,
+      "full_requested_cohort_qualified": true,
+      "market_noninferiority": false,
+      "minimum_net_gain": 0,
+      "posterior_absolute_error_bound": 4.547473508864641e-13,
+      "states_enumerated": 980,
+      "terminal_law": "exact arithmetic of stored raw tables, with normalization only at completed observations",
+      "uniform_cohort_mean_gross_gain_lower": 0.0005196726419280577,
+      "uniform_cohort_mean_net_gain_lower": 0.0005196726419280576,
+      "verdict": "FIXED_COHORT_VALUE_GAIN_QUALIFIED",
+      "worlds": [
+        {
+          "accepted": true,
+          "all_state_gross_noninferiority": true,
+          "changed_terminal_actions": 0,
+          "complete_state_graph_enumerated": true,
+          "public_sha256": "08379f3929b781397f9267f01c6d46bfb8f38921f1e022cc921e956269e1b574",
+          "root_gross_gain_lower": 0,
+          "root_gross_gain_lower_f64_bits": "0000000000000000",
+          "states_checked": 431,
+          "states_enumerated": 431,
+          "world_id": "hepta-fit53-four-arm-confirmation-20261130/v1/53/IID/2832"
+        },
+        {
+          "accepted": true,
+          "all_state_gross_noninferiority": true,
+          "changed_terminal_actions": 1,
+          "complete_state_graph_enumerated": true,
+          "public_sha256": "965fcad505ce15f673cb898f636b8c8a51da149843da3e85ecd7bd2e2d0fbaa1",
+          "root_gross_gain_lower": 0.0010393452838561158,
+          "root_gross_gain_lower_f64_bits": "3f5107548037eebe",
+          "states_checked": 549,
+          "states_enumerated": 549,
+          "world_id": "hepta-fit53-four-arm-confirmation-20261130/v1/53/OOD/1375"
+        }
+      ],
+      "worlds_checked": 2,
+      "worlds_requested": 2
+    },
+    "negative": {
+      "public_sha256": "9a0e475bd2cb89ea13369dc9f7ba1ec3a40a3241cce930274588c368814f3058",
+      "states_enumerated": 679,
+      "states_checked_before_refusal": 19,
+      "reason": "STOP_OR_CONTINUATION_ACTION_CHANGED",
+      "counterexample_state_sha256": "6d0b3ce329978ba948e68973beb41e4be4c413051d8706c540ef58d31bbdb332",
+      "baseline_action": 5,
+      "candidate_action": 1,
+      "refusal_is_not_itself_a_proof_of_negative_value": true
+    },
+    "transactions": [
+      {
+        "accepted": true,
+        "artifact_reused": false,
+        "candidate_all_4324_words_verified": true,
+        "case": "v3/original980.RESULT.json",
+        "inverse_complete_bytes_verified": true,
+        "inverse_reused": false,
+        "native_states_enumerated": 980,
+        "source_complete_bytes_verified": true,
+        "wall_seconds": 0.44094938
+      },
+      {
+        "accepted": false,
+        "artifact_reused": true,
+        "candidate_all_4324_words_verified": true,
+        "case": "v3/bad_transfer.RESULT.json",
+        "inverse_complete_bytes_verified": true,
+        "inverse_reused": true,
+        "native_states_enumerated": 679,
+        "source_complete_bytes_verified": true,
+        "wall_seconds": 0.362173953
+      },
+      {
+        "accepted": false,
+        "artifact_reused": false,
+        "candidate_all_4324_words_verified": true,
+        "case": "v4/ROUNDTRIP_RESULT.json",
+        "inverse_complete_bytes_verified": true,
+        "inverse_reused": false,
+        "native_states_enumerated": 679,
+        "source_complete_bytes_verified": true,
+        "wall_seconds": 0.406111448
+      }
+    ],
+    "mcp_record_counts": {
+      "v3": 7,
+      "v4_fresh_negative": 2
+    },
+    "request_jobs": {
+      "source_build": "1a2323080d2-50d7-34f",
+      "actual_v3": "1a23266c7b1-50d7-421",
+      "fresh_negative_v4": "1a2326de61d-50d7-448",
+      "evidence_pack": "1a232707cf3-50d7-456"
+    },
+    "terminal_status": "all listed jobs completed successfully; both MCP sessions exited zero"
+  },
+  "ci": {
+    "run_id": 46674015740,
+    "job_id": 142736725549,
+    "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46674015740",
+    "conclusion": "success",
+    "all_features": {
+      "run": 2821,
+      "passed": 2821,
+      "skipped": 48
+    },
+    "no_default_features": {
+      "run": 2762,
+      "passed": 2762,
+      "skipped": 36
+    },
+    "release_build": "passed",
+    "nonignored_new_mcp_test": "native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint",
+    "new_owner_audit_tests": [
+      "belief_roundtrip_moves_its_single_admission_into_the_retained_owner",
+      "every_declared_mcp_tool_has_admissible_canonical_audit_metadata"
+    ],
+    "prior_failed_head_preserved": "0a475cbb93fe42e47c18348d1ed664100ebd7a2f; run 46660547476, two source ownership/audit-name failures fixed by 39ad"
+  },
+  "released_package": {
+    "artifact_id": 15512318509,
+    "artifact_name": "weight-source-bound-research-39ad6a9e3fad899e11999c18c8a32fe23fb2961d-1",
+    "zip_size": 13210474,
+    "zip_sha256": "b97108e8a10809e77c67f8e3fb0f50dcea9c72aa4d59db1ea6d4b70659c7750e",
+    "tar_size": 13232482,
+    "tar_sha256": "145a472e77609867b551885727af69c52f15a12035bcdb79f519f494cfc6b973",
+    "hepta_runtime_size": 25921232,
+    "hepta_runtime_sha256": "c94007b3e65a37ea0e599bb0741a77cdfc49d3fdbd05634f1de5a08f6a0103b7",
+    "actual_private_checkpoint_execution_of_this_release_binary": "not yet performed at this index snapshot; debug actual execution is separate",
+    "production_eligible": false,
+    "deployment_performed": false
+  },
+  "private_raw_evidence": {
+    "host": "desktop",
+    "archive_path": "/home/qian-qi/hepta-runtime-wsp-b49-actual-20261201-3fa/evidence-v4-owner39ad-debug/Hepta_Actual_B49_Native_Guard_20261201.zip",
+    "archive_sha256": "5cff14b36182744f52fa2e9c48f6d4e3b71439118300c75d289a8f2ad8ceeea8",
+    "archive_size": 4938477,
+    "members": 76,
+    "uncompressed_bytes": 15832546,
+    "independent_readback_sha256": "ef5e9e36171234c091202942c324d81084225b1a66971acd7ecf214c784db7c7",
+    "transport_xz_sha256": "4f07e678c6742589e649d3ba900ac27dd67935f130e03149a9d6f60e22c4709a",
+    "transport_xz_size": 2405636,
+    "function_store_chunks": 37,
+    "library_save_status": "pending local workspace recovery and official upload helper; no alternate upload protocol used"
+  },
+  "conclusions_and_limits": {
+    "actual_f64_to_internal_semantic_gate_join_verified": true,
+    "full_original_inverse_bytes_verified": true,
+    "original_input_never_overwritten": true,
+    "retained_owner_test_passed": true,
+    "production_service_or_catalog_upgrade": false,
+    "production_weights_or_trading_modified": false,
+    "market_noninferiority": false,
+    "independent_holdout_verified": false,
+    "cost_independently_calibrated": false,
+    "process_crash_compensation_claimed": false,
+    "pre_artifact_id_publication_error_compensation": "owned by existing artifact owner; not proven by the new adapter",
+    "scope": "B49 only; STOP and continuation actions must be retained on every internally enumerated positive-support full State. This can refuse otherwise beneficial full-policy changes."
+  }
+}

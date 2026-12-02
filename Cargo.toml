@@ -30,6 +30,8 @@ required-features = ["remote-fs"]
 [features]
 default = ["remote-fs"]
 remote-fs = ["dep:russh", "dep:russh-sftp"]
+# Isolated lifecycle research only; never part of the default release profile.
+research-fixed-b-publication-barrier = []
 
 # Enable static linking
 [profile.release]
@@ -41,6 +43,15 @@ opt-level = 3           # Prioritize runtime throughput and bounded cold-validat
 overflow-checks = false # Disable overflow checks in release mode
 
 [dependencies]
+
+# Existing separately qualified pure-Rust fixed text kernel; no external package or worker.
+hepta-avtext-lookup-text-research = { path = "qualification/avtext_lookup_text_20261128" }
+# Source-owned fixed-B147 proposal, stored checker and conditional initial-value certificate.
+hepta-renewal-fixed-b-source-bridge-research = { path = "qualification/renewal_fixed_b_source_bridge_20261130" }
+hepta-renewal-exp235-terminal = { path = "qualification/renewal_exp235_terminal_20261130" }
+hepta-numpy-tanh-compat = { path = "qualification/renewal_numpy_tanh_compat_20261129" }
+# Native bounded weight admission, typed edits, exact validation, and private rollback.
+hepta-weight-program-native = { path = "crates/weight-program-native" }
 
 # Native JS/TS AST + lexical binding analysis; all Oxc crates share one MSRV-compatible revision.
 oxc_allocator = "=0.144.0"
@@ -85,6 +96,9 @@ tokio-util = { version = "0.7", features = ["codec"] }
 # aws-lc-rs) is chosen because the Alpine/musl release builds have no cmake.
 russh = { version = "0.65.0", optional = true, default-features = false, features = ["flate2", "ring"] }
 russh-sftp = { version = "3.0", optional = true }
+[target.'cfg(target_os = "linux")'.dependencies]
+http-body = "1"
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 # A bounded page cache over one pinned file; no C toolchain or sidecar paths.
@@ -115,3 +129,4 @@ path = "src/bin/jobctl.rs"
 # Upstream identity and the minimal pure-Rust fix are recorded under vendor/ruzstd.
 [patch.crates-io]
 ruzstd = { path = "vendor/ruzstd" }
+

@@ -32,6 +32,15 @@ use tokio::sync::Semaphore;
 #[path = "weight_semantic/lib.rs"]
 pub(super) mod core;
 
+// Pure source-generating API; no MCP route or model-edit authority is added.
+pub use core::complete_graph;
+
+#[path = "weight_semantic/exact_envelope.rs"]
+pub mod exact_envelope;
+
+/// Research-only arithmetic audit; this does not register a new MCP tool.
+pub use core::endpoint_cache_research;
+
 const MAX_RESULT_BYTES: usize = 1024 * 1024;
 const TARGET_CONTRACT: &[u8] = include_bytes!("weight_semantic/target_contract.json");
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
@@ -182,6 +191,31 @@ fn execute(params: &SemanticReplayParams) -> Result<String> {
 	})
 }
 
+/// Reserved shared compute capacity. Only admission can create it; it owns no model work.
+pub(super) struct WorkerAdmission(tokio::sync::OwnedSemaphorePermit);
+
+pub(super) fn reserve_shared_worker() -> Result<WorkerAdmission> {
+	let workers = WORKERS.get_or_init(|| Arc::new(Semaphore::new(1))).clone();
+	let permit = workers
+		.try_acquire_owned()
+		.context("native semantic replay busy; no work admitted or queued")?;
+	Ok(WorkerAdmission(permit))
+}
+
+pub(super) async fn run_reserved_worker<F, T>(admission: WorkerAdmission, work: F) -> Result<T>
+where
+	F: FnOnce() -> Result<T> + Send + 'static,
+	T: Send + 'static,
+{
+	tokio::task::spawn_blocking(move || {
+		// The actual blocking closure retains capacity even after its waiter is cancelled.
+		let _permit = admission.0;
+		work()
+	})
+	.await
+	.context("native semantic replay worker failed")?
+}
+
 async fn run_worker<F>(workers: Arc<Semaphore>, work: F) -> Result<String>
 where
 	F: FnOnce() -> Result<String> + Send + 'static,
@@ -189,14 +223,7 @@ where
 	let permit = workers
 		.try_acquire_owned()
 		.context("native semantic replay busy; no work admitted or queued")?;
-	tokio::task::spawn_blocking(move || {
-		// A dropped JoinHandle does not cancel a running blocking task. Its permit
-		// must therefore live in the closure, including serialization and errors.
-		let _permit = permit;
-		work()
-	})
-	.await
-	.context("native semantic replay worker failed")?
+	run_reserved_worker(WorkerAdmission(permit), work).await
 }
 
 pub(super) async fn run_shared_worker<F>(work: F) -> Result<String>
@@ -205,6 +232,16 @@ where
 {
 	let workers = WORKERS.get_or_init(|| Arc::new(Semaphore::new(1))).clone();
 	run_worker(workers, work).await
+}
+
+/// A mutating semantic roundtrip retains the same non-queued worker through
+/// source authentication, numerical validation and its mandatory compensation.
+pub(super) fn acquire_shared_worker() -> Result<tokio::sync::OwnedSemaphorePermit> {
+	WORKERS
+		.get_or_init(|| Arc::new(Semaphore::new(1)))
+		.clone()
+		.try_acquire_owned()
+		.context("native semantic replay busy; no work admitted or queued")
 }
 
 pub async fn replay(params: SemanticReplayParams) -> Result<String> {

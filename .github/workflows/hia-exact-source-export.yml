@@ -1,0 +1,60 @@
+name: HIA exact historical oracle source transport
+
+on:
+  push:
+    branches:
+      - artifact/hia-runtime-source-d022-20261202
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Export exact d022 source bytes without qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read this source transport producer
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: producer
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/export_hia_exact_source.py
+            /tests/test_hia_exact_source_export.py
+          sparse-checkout-cone-mode: false
+
+      - name: Check complete current object custody and refusal controls
+        run: python3 -I -B producer/tests/test_hia_exact_source_export.py
+
+      - name: Read the exact already published historical oracle source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: d022649c64b48fb2a43263faf90103a9a8957b94
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Export every current source path and independently import the complete object pack
+        run: |
+          umask 022
+          python3 -I -B producer/scripts/export_hia_exact_source.py \
+            --source "$GITHUB_WORKSPACE/source" \
+            --expected-head d022649c64b48fb2a43263faf90103a9a8957b94 \
+            --expected-tree d1fde2b0f5855dc20e9a0e5791ac88aef97a759d \
+            --expected-path-count 5319 \
+            --expected-blob-count 4561 \
+            --output "$RUNNER_TEMP/hia-exact-source-d022"
+
+      - name: Retain original source transport result and complete bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-exact-source-d022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-exact-source-d022/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

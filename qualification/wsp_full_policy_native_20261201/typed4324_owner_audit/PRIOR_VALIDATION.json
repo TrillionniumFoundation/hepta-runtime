@@ -1,0 +1,35 @@
+{
+  "schema": "hepta.policy-dense-prior-validation.v1",
+  "source_commit": "0bbf0235f564d74eebf7d7a5d4e78e8c10c8552a",
+  "scoped": {
+    "passed": 71,
+    "failed": 1,
+    "run": 72,
+    "log_sha256": "b64b9fc9c8cf90c46efb08cc1b4a9c59b245d2066337e1d3b403cc94047906c5",
+    "failure": "The source audit searched apply_with_roots after the authenticated guard moved to apply_policy_network_with_roots; actual typed 4324/inverse and native MCP tests passed."
+  },
+  "ci": {
+    "run_id": 46719948108,
+    "conclusion": "cancelled",
+    "cancelled_step": "Test in isolated processes",
+    "passed_steps": [
+      "Format",
+      "Check all targets",
+      "Check all targets without remote filesystem",
+      "Clippy",
+      "Clippy without remote filesystem"
+    ],
+    "published_artifact": false
+  },
+  "correction": {
+    "source_commit": "aa402b473cc9ab55cc48605d51d1dc83c1288281",
+    "source_tree": "69fe9547784a2fc51b6df4790a907361e261e677",
+    "only_file": "src/mcp/runtime/effect_owner_fence_tests.rs",
+    "runtime_implementation_unchanged": true,
+    "implementation_sha256": "c9b29a425af3843ae563f5518da5def1c0dea7e7a3c6a5d2af6a3b5c7e36a183",
+    "ci_run_id": 46728115885,
+    "ci_complete_claimed": false
+  },
+  "previous_unknown_job_replayed": false,
+  "private_fixtures_executed_at_seal": false
+}

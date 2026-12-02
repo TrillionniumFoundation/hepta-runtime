@@ -1,0 +1,226 @@
+name: HIA combined259 actual native construction and retained public business
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/**'
+      - 'scripts/**'
+      - 'authoring/**'
+      - 'runtime_support/**'
+      - 'tests/hia_native/**'
+      - '.github/workflows/hia-runtime-combined259.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'scripts/**'
+      - 'authoring/**'
+      - 'runtime_support/**'
+      - 'tests/hia_native/**'
+      - '.github/workflows/hia-runtime-combined259.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Fresh combined259 graph and complete actual build admission
+    runs-on: ubuntu-24.04
+    # Keep the existing ordinary public-build scheduling window and all inner limits.
+    timeout-minutes: 15
+    outputs:
+      evidence_name: ${{ steps.archive.outputs.evidence_name }}
+      evidence_sha256: ${{ steps.archive.outputs.evidence_sha256 }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}
+      HIA_EVENT_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout exact observation workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ env.HIA_OBSERVER_SHA }}
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - name: Checkout complete exact subject source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.HIA_SUBJECT_SHA }}
+          persist-credentials: false
+      - name: Checkout exact original HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Install exact CPython 3.14.4 release bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-combined259-python"
+          mkdir "$HIA_PYTHON_ROOT"
+          cd "$HIA_PYTHON_ROOT"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
+            --output python-3.14.4-linux-24.04-x64.tar.gz \
+            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz
+          printf '%s\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256
+          sha256sum --check python-archive.sha256
+          tar -xzf python-3.14.4-linux-24.04-x64.tar.gz
+          echo "HIA_REFERENCE_PYTHON=$HIA_PYTHON_ROOT/bin/python3.14" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$HIA_PYTHON_ROOT/lib" >> "$GITHUB_ENV"
+      - name: Execute the normal fresh build and independently admit the full new graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_combined259_build.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --observer "$GITHUB_WORKSPACE/observer" \
+            --subject-sha "$HIA_SUBJECT_SHA" \
+            --observer-sha "$HIA_OBSERVER_SHA" \
+            --event-sha "$HIA_EVENT_SHA" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
+            --output "$RUNNER_TEMP/hia-combined259"
+      - name: Archive every construction and admission byte including failures
+        id: archive
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-combined259-archive"
+          mkdir "$HIA_ARCHIVE_ROOT"
+          if [ -d "$RUNNER_TEMP/hia-combined259" ]; then
+            tar --format=pax --atime-preserve=system -C "$RUNNER_TEMP/hia-combined259" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
+            cd "$HIA_ARCHIVE_ROOT"
+            sha256sum evidence.tar.gz > evidence.tar.gz.sha256
+            sha256sum --check evidence.tar.gz.sha256
+            echo "evidence_name=hia-combined259-build-${HIA_SUBJECT_SHA}-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+            echo "evidence_sha256=$(cut -d ' ' -f 1 evidence.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Retain complete actual build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-combined259-build-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-combined259-archive/
+            ${{ runner.temp }}/hia-combined259/RESULT.json
+            ${{ runner.temp }}/hia-combined259/FAILURE.json
+            ${{ runner.temp }}/hia-combined259/build.stdout
+            ${{ runner.temp }}/hia-combined259/build.stderr
+            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256
+          compression-level: 0
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  business:
+    name: Actual combined259 retained public ${{ matrix.lane }} bodies and lifecycle
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [read, write, upload]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}
+      HIA_EVENT_SHA: ${{ github.sha }}
+      HIA_BUILD_ARCHIVE_SHA256: ${{ needs.build.outputs.evidence_sha256 }}
+    steps:
+      - name: Checkout complete exact subject source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.HIA_SUBJECT_SHA }}
+          persist-credentials: false
+      - name: Install exact CPython 3.14.4 release bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_PYTHON_ROOT="$RUNNER_TEMP/hia-combined259-python"
+          mkdir "$HIA_PYTHON_ROOT"
+          cd "$HIA_PYTHON_ROOT"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \
+            --output python-3.14.4-linux-24.04-x64.tar.gz \
+            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz
+          printf '%s\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256
+          sha256sum --check python-archive.sha256
+          sudo /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/runtime/scripts/hia_combined259_python_install_v2.py" \
+            --archive "$HIA_PYTHON_ROOT/python-3.14.4-linux-24.04-x64.tar.gz" \
+            --output "$HIA_PYTHON_ROOT/canonical-installation.json"
+          echo 'HIA_REFERENCE_PYTHON=/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14' >> "$GITHUB_ENV"
+          echo 'LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.14.4/x64/lib' >> "$GITHUB_ENV"
+      - name: Install the original owned OpenSSH fixture prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes openssh-client openssh-server strace
+          sudo mkdir -p /run/sshd
+      - name: Restore this invocation's admitted native construction archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.build.outputs.evidence_name }}
+          path: ${{ runner.temp }}/hia-combined259-download
+      - name: Verify the complete archive and restore its original absolute build path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/hia-combined259-download/hia-combined259-archive"
+          printf '%s  evidence.tar.gz\n' "$HIA_BUILD_ARCHIVE_SHA256" | sha256sum --check -
+          sha256sum --check evidence.tar.gz.sha256
+          mkdir "$RUNNER_TEMP/hia-combined259"
+          tar --same-permissions -xzf evidence.tar.gz -C "$RUNNER_TEMP/hia-combined259"
+      - name: Prove original business source inverse and execute all unchanged lane cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/tests/hia_native/test_combined259_observer_sources_v2.py
+          "$HIA_REFERENCE_PYTHON" -I -B runtime/scripts/qualify_hia_combined259_business_v2.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --build "$RUNNER_TEMP/hia-combined259" \
+            --reference-python "$HIA_REFERENCE_PYTHON" \
+            --lane "${{ matrix.lane }}" \
+            --subject-sha "$HIA_SUBJECT_SHA" \
+            --observer-sha "$HIA_OBSERVER_SHA" \
+            --event-sha "$HIA_EVENT_SHA" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
+            --output "$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}"
+      - name: Preserve complete original business fixtures and all failure bytes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          HIA_EVIDENCE_ROOT="$RUNNER_TEMP/hia-combined259-business-${{ matrix.lane }}"
+          HIA_ARCHIVE_ROOT="$RUNNER_TEMP/hia-combined259-business-archive"
+          mkdir "$HIA_ARCHIVE_ROOT"
+          if [ -d "$HIA_EVIDENCE_ROOT" ]; then
+            sudo tar --format=pax --atime-preserve=system -C "$HIA_EVIDENCE_ROOT" -cf - . | gzip -1 > "$HIA_ARCHIVE_ROOT/evidence.tar.gz"
+            cd "$HIA_ARCHIVE_ROOT"
+            sha256sum evidence.tar.gz > evidence.tar.gz.sha256
+            sha256sum --check evidence.tar.gz.sha256
+          fi
+      - name: Retain the complete same-head business observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-combined259-business-${{ matrix.lane }}-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-combined259-business-archive/
+            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/RESULT.json
+            ${{ runner.temp }}/hia-combined259-business-${{ matrix.lane }}/FAILURE.json
+            ${{ runner.temp }}/hia-combined259-python/python-archive.sha256
+            ${{ runner.temp }}/hia-combined259-python/canonical-installation.json
+          compression-level: 0
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

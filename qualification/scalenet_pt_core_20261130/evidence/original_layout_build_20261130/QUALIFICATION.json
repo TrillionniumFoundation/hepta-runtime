@@ -1,0 +1,96 @@
+{
+  "schema": "hepta.scalenet.original-layout.build-qualification.v1",
+  "source": "a9ee625525b11a7d1d11eaad6f89a79db3ee1200",
+  "run_id": 46404091372,
+  "job_id": 141797779001,
+  "status": "PASS_PUBLIC_BUILD_AND_ONE_IDENTITY_REFUSAL",
+  "source_readback_all7_equal": true,
+  "full_log": {
+    "bytes": 26018,
+    "sha256": "fba9a355f1966dd67c93929eda92fd2527d7f084a55707883895b5c4f592f348"
+  },
+  "artifact": {
+    "id": 15369938664,
+    "bytes": 400481,
+    "sha256": "fed8d70c75e1cc1634144dfe126613ef2246215f5bb3f6bd7562f2b2ca966eed",
+    "independent_complete_zip_and_all10_members_verified": true,
+    "readback": {
+      "bytes": 1808,
+      "sha256": "d4d373af13c8045f4fb877f812e74f38b76ce70366be27125d3485fa1d767b9c"
+    }
+  },
+  "worker": {
+    "bytes": 971912,
+    "sha256": "49c93ad28357f744b923216ea08efc9f507c3872424f55f11081d43ef25d69a0"
+  },
+  "command_costs": [
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 8.621513,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 8.984736449000003
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.8047690000000003,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.8017693799999961
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "tests::old_profile_identity_cannot_be_used_without_layout",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "complete_waited_child_cpu_seconds": 16.464252,
+      "exit_code": 0,
+      "name": "identity-control",
+      "wall_seconds": 16.295683076000003
+    },
+    {
+      "args": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--release",
+        "--bin",
+        "original_layout_inspect"
+      ],
+      "complete_waited_child_cpu_seconds": 3.8719390000000016,
+      "exit_code": 0,
+      "name": "readonly-executable",
+      "wall_seconds": 3.8358810889999972
+    }
+  ],
+  "original_checkpoint_reads": 0,
+  "torch_calls": 0,
+  "model_forwards": 0,
+  "original_native_admission_qualified": false,
+  "original_runtime_trial_qualified": false,
+  "quality_or_adoption": false
+}

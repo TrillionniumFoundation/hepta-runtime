@@ -1,0 +1,55 @@
+name: HIA complete Bellman typed parameters and diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hia-bellman-params-qualification-6780-v1-20261116
+permissions:
+  contents: read
+jobs:
+  typed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      RUSTUP_TOOLCHAIN: '1.95.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          path: pinned-Hepta
+          persist-credentials: false
+      - name: Install fixed original toolchain
+        run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
+      - name: Fresh HIA, exact original types and all complete observations
+        run: |
+          umask 077
+          python -I -S -B tests/hia_native/bellman_params_ci/qualify.py \
+            --phase all --hepta "$GITHUB_WORKSPACE/pinned-Hepta" \
+            --output "$RUNNER_TEMP/bellman-params-evidence"
+      - name: Independent guarded read-only admission
+        run: |
+          python -I -S -B tests/hia_native/bellman_params_ci/readonly.py \
+            --output "$RUNNER_TEMP/bellman-params-evidence" \
+            > "$RUNNER_TEMP/bellman-params-reader.json"
+          cp "$RUNNER_TEMP/bellman-params-reader.json" "$RUNNER_TEMP/bellman-params-evidence/read-only.json"
+      - name: Preserve all complete and failed observations
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/bellman-params-evidence" ]; then
+            tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/bellman-params-evidence.tar.gz" bellman-params-evidence
+            sha256sum "$RUNNER_TEMP/bellman-params-evidence.tar.gz" > "$RUNNER_TEMP/bellman-params-evidence.tar.gz.sha256"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bellman-params-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/bellman-params-evidence.tar.gz
+            ${{ runner.temp }}/bellman-params-evidence.tar.gz.sha256
+          compression-level: 0
+          if-no-files-found: error

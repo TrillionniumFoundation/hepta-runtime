@@ -1,0 +1,157 @@
+{
+  "append": "\n  rea_verify:\n    name: Actual REA public wire corpus, file boundaries, and native task ownership\n    needs: build\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      HIA_SUBJECT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n      HIA_OBSERVER_SHA: ${{ github.workflow_sha }}\n      HIA_EVENT_SHA: ${{ github.sha }}\n      HIA_BUILD_ARCHIVE_SHA256: ${{ needs.build.outputs.evidence_sha256 }}\n    steps:\n      - name: Checkout complete exact subject source\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: runtime\n          ref: ${{ env.HIA_SUBJECT_SHA }}\n          persist-credentials: false\n      - name: Install exact CPython 3.14.4 release bytes\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_PYTHON_ROOT=\"$RUNNER_TEMP/hia-rea-verify-python\"\n          mkdir \"$HIA_PYTHON_ROOT\"\n          cd \"$HIA_PYTHON_ROOT\"\n          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 \\\n            --output python-3.14.4-linux-24.04-x64.tar.gz \\\n            https://github.com/actions/python-versions/releases/download/3.14.4-25113653268/python-3.14.4-linux-24.04-x64.tar.gz\n          printf '%s\\n' '2fda58ccb07f75bd70eb104106814234bcd9106576a64a371708e7cff3abb9f2  python-3.14.4-linux-24.04-x64.tar.gz' > python-archive.sha256\n          sha256sum --check python-archive.sha256\n          sudo /usr/bin/python3 -I -B \"$GITHUB_WORKSPACE/runtime/scripts/hia_combined259_python_install_v2.py\" \\\n            --archive \"$HIA_PYTHON_ROOT/python-3.14.4-linux-24.04-x64.tar.gz\" \\\n            --output \"$HIA_PYTHON_ROOT/canonical-installation.json\"\n          echo 'HIA_REFERENCE_PYTHON=/opt/hostedtoolcache/Python/3.14.4/x64/bin/python3.14' >> \"$GITHUB_ENV\"\n          echo 'LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.14.4/x64/lib' >> \"$GITHUB_ENV\"\n      - name: Restore this invocation's admitted native construction archive\n        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: ${{ needs.build.outputs.evidence_name }}\n          path: ${{ runner.temp }}/hia-rea-verify-download\n      - name: Verify the complete archive and restore its original absolute build path\n        shell: bash\n        run: |\n          set -euo pipefail\n          cd \"$RUNNER_TEMP/hia-rea-verify-download/hia-rea-verify-archive\"\n          printf '%s  evidence.tar.gz\\n' \"$HIA_BUILD_ARCHIVE_SHA256\" | sha256sum --check -\n          sha256sum --check evidence.tar.gz.sha256\n          mkdir \"$RUNNER_TEMP/hia-rea-verify\"\n          tar --same-permissions -xzf evidence.tar.gz -C \"$RUNNER_TEMP/hia-rea-verify\"\n      - name: Verify complete original wire captures and execute both public REA gates\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 022\n          \"$HIA_REFERENCE_PYTHON\" -I -B runtime/scripts/qualify_hia_rea_verify_public.py \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --build \"$RUNNER_TEMP/hia-rea-verify\" \\\n            --reference-python \"$HIA_REFERENCE_PYTHON\" \\\n            --subject-sha \"$HIA_SUBJECT_SHA\" \\\n            --observer-sha \"$HIA_OBSERVER_SHA\" \\\n            --event-sha \"$HIA_EVENT_SHA\" \\\n            --invocation \"${{ github.run_id }}-${{ github.run_attempt }}\" \\\n            --output \"$RUNNER_TEMP/hia-rea-verify-public\"\n      - name: Preserve complete original REA inputs and all public process evidence\n        if: always()\n        shell: bash\n        run: |\n          set -euo pipefail\n          HIA_EVIDENCE_ROOT=\"$RUNNER_TEMP/hia-rea-verify-public\"\n          HIA_ARCHIVE_ROOT=\"$RUNNER_TEMP/hia-rea-verify-public-archive\"\n          mkdir \"$HIA_ARCHIVE_ROOT\"\n          if [ -d \"$HIA_EVIDENCE_ROOT\" ]; then\n            sudo tar --format=pax --atime-preserve=system -C \"$HIA_EVIDENCE_ROOT\" -cf - . | gzip -1 > \"$HIA_ARCHIVE_ROOT/evidence.tar.gz\"\n            cd \"$HIA_ARCHIVE_ROOT\"\n            sha256sum evidence.tar.gz > evidence.tar.gz.sha256\n            sha256sum --check evidence.tar.gz.sha256\n          fi\n      - name: Retain the complete same-head REA public observation\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-rea-verify-public-${{ env.HIA_SUBJECT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/hia-rea-verify-public-archive/\n            ${{ runner.temp }}/hia-rea-verify-public/RESULT.json\n            ${{ runner.temp }}/hia-rea-verify-public/FAILURE.json\n            ${{ runner.temp }}/hia-rea-verify-python/python-archive.sha256\n            ${{ runner.temp }}/hia-rea-verify-python/canonical-installation.json\n          compression-level: 0\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n",
+  "complete_original_workflow_inverse": true,
+  "current_graph_native_executed": false,
+  "edits": [
+    {
+      "after": "name: HIA native construction, retained public business, and REA verification",
+      "after_identity": {
+        "bytes": 153347,
+        "sha256": "5c80e51d28bcbb3b3480912f3113e664b16a4d292343fcd9f8e3e535901f3595"
+      },
+      "before": "name: HIA combined259 actual native construction and retained public business",
+      "before_identity": {
+        "bytes": 153347,
+        "sha256": "67e3a715418cd6316448266f7242e22957c15ffb0da6fc223878f60f5d239f30"
+      },
+      "count": 1
+    },
+    {
+      "after": "name: Fresh REA graph and complete actual build admission",
+      "after_identity": {
+        "bytes": 153339,
+        "sha256": "022bd61667deeac2798307dd2754a39468c0b7e34542f5034b164ebfff15c6a2"
+      },
+      "before": "name: Fresh combined259 graph and complete actual build admission",
+      "before_identity": {
+        "bytes": 153347,
+        "sha256": "5c80e51d28bcbb3b3480912f3113e664b16a4d292343fcd9f8e3e535901f3595"
+      },
+      "count": 1
+    },
+    {
+      "after": "name: Actual retained public ${{ matrix.lane }} bodies and lifecycle on the REA graph",
+      "after_identity": {
+        "bytes": 153344,
+        "sha256": "7aa203c7e152924c6dc174581c4e6e008b3503a657507583bbf2a76feee1a8d6"
+      },
+      "before": "name: Actual combined259 retained public ${{ matrix.lane }} bodies and lifecycle",
+      "before_identity": {
+        "bytes": 153339,
+        "sha256": "022bd61667deeac2798307dd2754a39468c0b7e34542f5034b164ebfff15c6a2"
+      },
+      "count": 1
+    },
+    {
+      "after": "name: Actual original health ${{ matrix.transport }} transport and lifecycle on the REA graph",
+      "after_identity": {
+        "bytes": 153349,
+        "sha256": "a2e2593ea25505e496a3dd0cf3a27102e722f3cd5c42a0a67dd1ec043c1bef11"
+      },
+      "before": "name: Actual combined259 original health ${{ matrix.transport }} transport and lifecycle",
+      "before_identity": {
+        "bytes": 153344,
+        "sha256": "7aa203c7e152924c6dc174581c4e6e008b3503a657507583bbf2a76feee1a8d6"
+      },
+      "count": 1
+    },
+    {
+      "after": "runtime/authoring/rea_verify_generation_v1/verify_checkout.py",
+      "after_identity": {
+        "bytes": 153351,
+        "sha256": "9003ea449613a0c6a1e38b83fa059e8a2ba13a839baa28e1e2e203f136484a58"
+      },
+      "before": "runtime/authoring/runtime_combined259_checkout_v1/author.py",
+      "before_identity": {
+        "bytes": 153349,
+        "sha256": "a2e2593ea25505e496a3dd0cf3a27102e722f3cd5c42a0a67dd1ec043c1bef11"
+      },
+      "count": 1
+    },
+    {
+      "after": "runtime/authoring/rea_verify_generation_v1/bind_sources.py",
+      "after_identity": {
+        "bytes": 153347,
+        "sha256": "088f4fe187f662febf338ce9b7b3c1a1ad081cc69c892e9ab4afc66dcfb02ea7"
+      },
+      "before": "runtime/authoring/public_filebytes_combined_v1/bind_sources.py",
+      "before_identity": {
+        "bytes": 153351,
+        "sha256": "9003ea449613a0c6a1e38b83fa059e8a2ba13a839baa28e1e2e203f136484a58"
+      },
+      "count": 1
+    },
+    {
+      "after": "runtime/scripts/qualify_hia_rea_verify_build.py",
+      "after_identity": {
+        "bytes": 153346,
+        "sha256": "437984ab0fcc86e3fb12975f294610c2b5a099b169e9d12446214c42ebf72275"
+      },
+      "before": "runtime/scripts/qualify_hia_combined259_build.py",
+      "before_identity": {
+        "bytes": 153347,
+        "sha256": "088f4fe187f662febf338ce9b7b3c1a1ad081cc69c892e9ab4afc66dcfb02ea7"
+      },
+      "count": 1
+    },
+    {
+      "after": "runtime/scripts/qualify_hia_rea_verify_business.py",
+      "after_identity": {
+        "bytes": 153342,
+        "sha256": "4ef50c0f8b74581e680e36784895ef5acffb8f5aafdbf18a7c2f5b675aff66a7"
+      },
+      "before": "runtime/scripts/qualify_hia_combined259_business_v2.py",
+      "before_identity": {
+        "bytes": 153346,
+        "sha256": "437984ab0fcc86e3fb12975f294610c2b5a099b169e9d12446214c42ebf72275"
+      },
+      "count": 1
+    },
+    {
+      "after": "runtime/scripts/qualify_hia_rea_verify_health.py",
+      "after_identity": {
+        "bytes": 153338,
+        "sha256": "991532523b88b42038fd234bfa812d0b498cd46333ebfa8b6a64c50e45cc0cf9"
+      },
+      "before": "runtime/scripts/qualify_hia_combined259_health_v1.py",
+      "before_identity": {
+        "bytes": 153342,
+        "sha256": "4ef50c0f8b74581e680e36784895ef5acffb8f5aafdbf18a7c2f5b675aff66a7"
+      },
+      "count": 1
+    },
+    {
+      "after": "hia-rea-verify",
+      "after_identity": {
+        "bytes": 153289,
+        "sha256": "8f5f5c8375e265f873fe81042d7a3e8807edabf8b11b470516f16bc54e4487d9"
+      },
+      "before": "hia-combined259",
+      "before_identity": {
+        "bytes": 153338,
+        "sha256": "991532523b88b42038fd234bfa812d0b498cd46333ebfa8b6a64c50e45cc0cf9"
+      },
+      "count": 49
+    }
+  ],
+  "original_health_renderer": {
+    "bytes": 9906,
+    "sha256": "3885d0c8848791ac983453aebe293087b3679476c5799ffc476fcdc7c0c54cef"
+  },
+  "original_native_deadlines_changed": false,
+  "original_renderer": {
+    "bytes": 10611,
+    "sha256": "029302703ef30655f30364068682e68f22e01db5fd44d56f0ffc80f1457a94b2"
+  },
+  "output": {
+    "bytes": 158146,
+    "sha256": "b55a53c3b4b589631d544096036d9a99ed9e56a852beca261704969938b2b591"
+  },
+  "public_route_qualified": false,
+  "rendered_predecessor": {
+    "bytes": 153347,
+    "sha256": "67e3a715418cd6316448266f7242e22957c15ffb0da6fc223878f60f5d239f30"
+  },
+  "retained_business_bodies_changed": false,
+  "schema": "hepta.runtime.rea-verify-workflow.exact-transition.v1"
+}

@@ -1,0 +1,41 @@
+name: Fixed Renewal one-state owner real API controls
+on:
+  push:
+    branches: ['research/wsp-renewal-one-state-owner-20261129-4cbd']
+    paths:
+      - 'qualification/renewal_single_state_owner_20261129/**'
+      - '.github/workflows/wsp-renewal-one-state-owner.yml'
+permissions:
+  contents: read
+jobs:
+  owned-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind source and original supervisor APIs
+        run: python3 qualification/renewal_single_state_owner_20261129/qualify.py bind
+      - name: Fixed NumPy and readonly numerical reader
+        run: |
+          python3 -m venv "$RUNNER_TEMP/one-state-owner-venv"
+          "$RUNNER_TEMP/one-state-owner-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
+          cc -shared -fPIC -O2 qualification/renewal_single_state_owner_20261129/mxcsr.c -o "$RUNNER_TEMP/renewal-one-state-owner-controls/mxcsr.so"
+      - name: One real original owner entry archive and readback chain
+        run: |
+          export ONE_STATE_CONTROL_READER="$RUNNER_TEMP/renewal-one-state-owner-controls/mxcsr.so"
+          "$RUNNER_TEMP/one-state-owner-venv/bin/python" -B qualification/renewal_single_state_owner_20261129/qualify.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-one-state-owner-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-one-state-owner-controls
+          if-no-files-found: ignore

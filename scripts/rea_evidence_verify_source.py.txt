@@ -1,0 +1,722 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Pure original verify_record successor. The owned Value is read-only here.
+# Actual profile/semantic canonical SHA and as_f64 conversions are continuations.
+
+def entry(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) < 2048 or length(o) < 128:
+        return 4294967294
+    fill_range(o, 0, 128, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    if request_context(i, w) == 0:
+        put(o, 16, 254)
+        return 128
+    op = get(w, 16)
+    if op == 1:
+        fill_range(w, 256, 768, 0)
+        put(w, 256, VSTATE)
+        put(w, 264, 1)
+        put(w, 272, get(w, 32))
+        put(w, 280, get(w, 40))
+        put(w, 288, resolve(i, w, get(w, 32)))
+        put(w, 296, 1)
+        begin(i, w)
+    else:
+        if get(w, 256) != VSTATE or get(w, 24) != get(w, 264) + 1 or get(w, 272) != get(w, 32) or get(w, 280) != get(w, 40):
+            put(o, 16, 254)
+            return 128
+        if op == 2:
+            if get(w, 296) != 21 or number_ack(i, w) == 0:
+                put(o, 16, 254)
+                return 128
+        elif op == 3:
+            if (get(w, 296) != 10 and get(w, 296) != 40) or digest_ack(i, w) == 0:
+                put(o, 16, 254)
+                return 128
+        else:
+            if get(w, 296) != 100 and get(w, 296) != 101:
+                put(o, 16, 254)
+                return 128
+            if length(o) - 128 < get(w, 64):
+                return 4294967294
+            put(w, 264, get(w, 24))
+            return render_text(i, o, w)
+        put(w, 264, get(w, 24))
+    return publish(o, w)
+
+def load(i:readbuf, at:u64) -> u64:
+    return byte(i, at) | (byte(i, at + 1) << 8) | (byte(i, at + 2) << 16) | (byte(i, at + 3) << 24) | (byte(i, at + 4) << 32) | (byte(i, at + 5) << 40) | (byte(i, at + 6) << 48) | (byte(i, at + 7) << 56)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24) | (byte(w, at + 4) << 32) | (byte(w, at + 5) << 40) | (byte(w, at + 6) << 48) | (byte(w, at + 7) << 56)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value & 255)
+    store(w, at + 1, (value >> 8) & 255)
+    store(w, at + 2, (value >> 16) & 255)
+    store(w, at + 3, (value >> 24) & 255)
+    store(w, at + 4, (value >> 32) & 255)
+    store(w, at + 5, (value >> 40) & 255)
+    store(w, at + 6, (value >> 48) & 255)
+    store(w, at + 7, value >> 56)
+    return 0
+
+def request_context(i:readbuf, w:mutbuf) -> u64:
+    if get(w, 0) != REQUEST or get(w, 8) != 1 or get(w, 16) < 1 or get(w, 16) > 4 or get(w, 24) == 0 or get(w, 72) != 0:
+        return 0
+    if length(i) < 77920 or load(i, 0) != STATE or load(i, 40) != 4 or load(i, 416) != 0:
+        return 0
+    if get(w, 32) != load(i, 336) or get(w, 40) != load(i, 312) or get(w, 40) > length(i) or get(w, 40) < 77920:
+        return 0
+    if get(w, 16) == 1:
+        return choose(get(w, 24) == 1 and get(w, 48) == 0 and get(w, 56) == 0 and get(w, 64) == 0, 1, 0)
+    if get(w, 16) == 2:
+        return choose(get(w, 48) == 128 and get(w, 56) == 128 and get(w, 64) == 0, 1, 0)
+    if get(w, 16) == 3:
+        return choose(get(w, 48) == 80 and get(w, 56) == 80 and get(w, 64) == 0, 1, 0)
+    return choose(get(w, 48) == 0 and get(w, 56) == 0 and get(w, 64) >= 1 and get(w, 64) <= 65536, 1, 0)
+
+def publish(o:mutbuf, w:mutbuf) -> u32:
+    state = get(w, 296)
+    status = 255
+    node = 0
+    mode = 0
+    if state == 100:
+        status = 0
+    elif state == 101:
+        status = 4
+    elif state == 10:
+        status = 2
+        node = get(w, 336)
+        mode = 2
+    elif state == 21:
+        status = 1
+        node = get(w, 376)
+    elif state == 40:
+        status = 3
+        node = get(w, 272)
+        mode = 1
+    if get(w, 456) != 0:
+        status = 255
+    put(o, 16, status)
+    put(o, 24, get(w, 264))
+    put(o, 32, get(w, 272))
+    put(o, 40, get(w, 280))
+    put(o, 48, get(w, 304))
+    put(o, 56, get(w, 312))
+    put(o, 64, get(w, 320))
+    put(o, 72, get(w, 328))
+    put(o, 80, node)
+    put(o, 88, mode)
+    put(o, 96, 0)
+    put(o, 104, 0)
+    put(o, 112, 0)
+    put(o, 120, 0)
+    return 128
+
+def bad(w:mutbuf) -> u64:
+    put(w, 456, 1)
+    return 0
+
+def reject(w:mutbuf, code:u64, label:u64) -> u64:
+    if get(w, 304) == 0 and get(w, 456) == 0:
+        put(w, 304, code)
+        put(w, 312, label)
+    put(w, 296, 101)
+    return 0
+
+def node_ok(i:readbuf, w:mutbuf, node:u64) -> u64:
+    used = get(w, 280)
+    if node < 77824 or node > used or used - node < 96 or (node & 7) != 0:
+        return bad(w)
+    return 1
+
+def resolve(i:readbuf, w:mutbuf, node:u64) -> u64:
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 280) >> 6):
+            return bad(w)
+        if load(i, node) != 8:
+            return node
+        node = load(i, node + 24)
+        if node == 0:
+            return bad(w)
+        count = count + 1
+    return 0
+
+def kind(i:readbuf, w:mutbuf, node:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0:
+        return 18446744073709551615
+    return load(i, node)
+
+def span(i:readbuf, w:mutbuf, at:u64, size:u64) -> u64:
+    if at > get(w, 280) or size > get(w, 280) - at:
+        return bad(w)
+    return 1
+
+def literal_match(i:readbuf, w:mutbuf, at:u64, size:u64, literal:u64) -> u64:
+    if span(i, w, at, size) == 0 or size != literal_length(literal):
+        return 0
+    pos = 0
+    while pos < size:
+        if byte(i, at + pos) != literal_byte(literal, pos):
+            return 0
+        pos = pos + 1
+    return 1
+
+def string_is(i:readbuf, w:mutbuf, node:u64, literal:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 4:
+        return 0
+    return literal_match(i, w, load(i, node + 56), load(i, node + 64), literal)
+
+def field(i:readbuf, w:mutbuf, object:u64, name:u64) -> u64:
+    object = resolve(i, w, object)
+    if object == 0 or load(i, object) != 6:
+        return 0
+    node = load(i, object + 24)
+    count = 0
+    found = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 280) >> 6):
+            return bad(w)
+        if literal_match(i, w, load(i, node + 40), load(i, node + 48), name) != 0:
+            found = resolve(i, w, node)
+        node = load(i, node + 16)
+        count = count + 1
+    return found
+
+def require_field(i:readbuf, w:mutbuf, object:u64, name:u64) -> u64:
+    node = field(i, w, object, name)
+    if node == 0:
+        reject(w, 1, name)
+    return node
+
+def object(i:readbuf, w:mutbuf, node:u64, label:u64) -> u64:
+    if kind(i, w, node) != 6:
+        return reject(w, 2, label)
+    return 1
+
+def nonempty(i:readbuf, w:mutbuf, node:u64, label:u64) -> u64:
+    node = resolve(i, w, node)
+    if node == 0 or load(i, node) != 4:
+        return reject(w, 3, label)
+    size = load(i, node + 64)
+    if span(i, w, load(i, node + 56), size) == 0:
+        return 0
+    if size == 0:
+        return reject(w, 4, label)
+    return 1
+
+def key_before(i:readbuf, w:mutbuf, left:u64, right:u64) -> u64:
+    a = load(i, left + 40)
+    an = load(i, left + 48)
+    b = load(i, right + 40)
+    bn = load(i, right + 48)
+    if span(i, w, a, an) == 0 or span(i, w, b, bn) == 0:
+        return 0
+    pos = 0
+    while pos < an and pos < bn:
+        x = byte(i, a + pos)
+        y = byte(i, b + pos)
+        if x != y:
+            return choose(x < y, 1, 0)
+        pos = pos + 1
+    return choose(an < bn, 1, 0)
+
+def exact(i:readbuf, w:mutbuf, node:u64, schema:u64) -> u64:
+    index = 0
+    name = required_key(schema, index)
+    while name != 0:
+        if require_field(i, w, node, name) == 0:
+            return 0
+        index = index + 1
+        name = required_key(schema, index)
+    member = load(i, node + 24)
+    count = 0
+    extra = 0
+    mask = allowed_keys(schema)
+    while member != 0:
+        if node_ok(i, w, member) == 0 or count >= (get(w, 280) >> 6):
+            return bad(w)
+        name = key_name(i, w, member)
+        accepted = 0
+        if name != 0:
+            accepted = mask & (1 << (name - 1))
+        if accepted == 0:
+            if extra == 0 or key_before(i, w, member, extra) != 0:
+                extra = member
+        member = load(i, member + 16)
+        count = count + 1
+    if extra != 0:
+        put(w, 320, load(i, extra + 40))
+        put(w, 328, load(i, extra + 48))
+        return reject(w, 5, 0)
+    return choose(get(w, 456) == 0, 1, 0)
+
+def contains_nul(i:readbuf, w:mutbuf, node:u64) -> u64:
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    if span(i, w, at, size) == 0:
+        return 0
+    pos = 0
+    while pos < size:
+        if byte(i, at + pos) == 0:
+            return 1
+        pos = pos + 1
+    return 0
+
+def lower_hex(ch:u64) -> u64:
+    return choose((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 102), 1, 0)
+
+def hash_form(i:readbuf, w:mutbuf, node:u64, prefix:u64, label:u64) -> u64:
+    if nonempty(i, w, node, label) == 0:
+        return 0
+    at = load(i, node + 56)
+    size = load(i, node + 64)
+    skip = 0
+    if prefix != 0:
+        if size < 3:
+            return reject(w, 6, 0)
+        if byte(i, at) != 101 or byte(i, at + 1) != 118 or byte(i, at + 2) != 95:
+            return reject(w, 6, 0)
+        skip = 3
+    if size != 64 + skip:
+        return reject(w, 7, 0)
+    pos = 0
+    while pos < 64:
+        if lower_hex(byte(i, at + skip + pos)) == 0:
+            return reject(w, 7, 0)
+        pos = pos + 1
+    return 1
+
+def provider(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if object(i, w, node, K_PROVIDER) == 0 or exact(i, w, node, 2) == 0:
+        return 0
+    if nonempty(i, w, field(i, w, node, K_ID), 101) == 0 or nonempty(i, w, field(i, w, node, K_NAME), 102) == 0:
+        return 0
+    k = kind(i, w, field(i, w, node, K_VERSION))
+    if k != 0 and k != 4:
+        return reject(w, 8, 0)
+    return 1
+
+def subject(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if kind(i, w, node) == 0:
+        return 1
+    if object(i, w, node, K_SUBJECT) == 0 or exact(i, w, node, 3) == 0:
+        return 0
+    if nonempty(i, w, field(i, w, node, K_NAME), 103) == 0:
+        return 0
+    path = field(i, w, node, K_LOCAL_PATH)
+    if kind(i, w, path) != 4:
+        return reject(w, 9, 0)
+    if contains_nul(i, w, path) != 0:
+        return reject(w, 10, 0)
+    fmt = field(i, w, node, K_FORMAT)
+    if nonempty(i, w, fmt, 104) == 0:
+        return 0
+    fk = enum_value(i, w, fmt, 1)
+    if fk == 0:
+        return reject(w, 11, 0)
+    arch = field(i, w, node, K_ARCHITECTURE)
+    if fk == 9:
+        if enum_value(i, w, arch, 2) != 9:
+            return reject(w, 12, 0)
+    elif kind(i, w, arch) != 0:
+        if nonempty(i, w, arch, 105) == 0:
+            return 0
+        ak = enum_value(i, w, arch, 2)
+        if ak == 0 or (fk != 8 and (ak == 7 or ak == 10)):
+            return reject(w, 13, 0)
+    digest = field(i, w, node, K_DIGEST)
+    if object(i, w, digest, 106) == 0 or exact(i, w, digest, 4) == 0:
+        return 0
+    return hash_form(i, w, field(i, w, digest, K_SHA256), 0, 107)
+
+def equal_string(i:readbuf, w:mutbuf, a:u64, b:u64) -> u64:
+    ak = kind(i, w, a)
+    bk = kind(i, w, b)
+    if ak != bk:
+        return 0
+    if ak == 0:
+        return 1
+    if ak != 4:
+        return bad(w)
+    at = load(i, a + 56)
+    size = load(i, a + 64)
+    bt = load(i, b + 56)
+    bn = load(i, b + 64)
+    if size != bn or span(i, w, at, size) == 0 or span(i, w, bt, bn) == 0:
+        return 0
+    pos = 0
+    while pos < size:
+        if byte(i, at + pos) != byte(i, bt + pos):
+            return 0
+        pos = pos + 1
+    return 1
+
+def profile(i:readbuf, w:mutbuf, node:u64, owner:u64) -> u64:
+    if kind(i, w, node) == 0:
+        return 1
+    if object(i, w, node, K_ANALYSIS_PROFILE) == 0 or exact(i, w, node, 5) == 0:
+        return 0
+    p = field(i, w, node, K_PROVIDER)
+    if provider(i, w, p) == 0 or object(i, w, p, 108) == 0:
+        return 0
+    if nonempty(i, w, field(i, w, p, K_VERSION), 109) == 0:
+        return 0
+    if equal_string(i, w, field(i, w, p, K_ID), field(i, w, owner, K_ID)) == 0 or equal_string(i, w, field(i, w, p, K_NAME), field(i, w, owner, K_NAME)) == 0 or equal_string(i, w, field(i, w, p, K_VERSION), field(i, w, owner, K_VERSION)) == 0:
+        return reject(w, 14, 0)
+    if object(i, w, field(i, w, node, K_PARAMETERS), 110) == 0:
+        return 0
+    if hash_form(i, w, field(i, w, node, K_DIGEST), 0, 111) == 0:
+        return 0
+    put(w, 336, node)
+    put(w, 296, 10)
+    return 1
+
+def begin(i:readbuf, w:mutbuf) -> u64:
+    root = get(w, 288)
+    if object(i, w, root, 100) == 0 or exact(i, w, root, 1) == 0:
+        return 0
+    id = field(i, w, root, K_EVIDENCE_ID)
+    put(w, 344, id)
+    if hash_form(i, w, id, 1, K_DIGEST) == 0 or subject(i, w, field(i, w, root, K_SUBJECT)) == 0:
+        return 0
+    owner = field(i, w, root, K_PROVIDER)
+    put(w, 368, owner)
+    if provider(i, w, owner) == 0 or profile(i, w, field(i, w, root, K_ANALYSIS_PROFILE), owner) == 0:
+        return 0
+    if get(w, 296) == 10:
+        return 1
+    return before_locations(i, w)
+
+def string_array(i:readbuf, w:mutbuf, node:u64, arrayerror:u64, membererror:u64, nonzero:u64) -> u64:
+    if kind(i, w, node) != 5:
+        return reject(w, arrayerror, 0)
+    member = load(i, node + 24)
+    if member == 0 and nonzero != 0:
+        return reject(w, membererror, 0)
+    count = 0
+    while member != 0:
+        if node_ok(i, w, member) == 0 or count >= (get(w, 280) >> 6):
+            return bad(w)
+        value = resolve(i, w, member)
+        if kind(i, w, value) != 4:
+            return reject(w, membererror, 0)
+        if nonzero != 0 and load(i, value + 64) == 0:
+            return reject(w, membererror, 0)
+        if span(i, w, load(i, value + 56), load(i, value + 64)) == 0:
+            return 0
+        member = load(i, member + 16)
+        count = count + 1
+    return 1
+
+def before_locations(i:readbuf, w:mutbuf) -> u64:
+    root = get(w, 288)
+    if nonempty(i, w, field(i, w, root, K_PREDICATE_TYPE), K_PREDICATE_TYPE) == 0 or nonempty(i, w, field(i, w, root, K_OPERATION), K_OPERATION) == 0 or object(i, w, field(i, w, root, K_PARAMETERS), K_PARAMETERS) == 0:
+        return 0
+    confidence = field(i, w, root, K_CONFIDENCE)
+    if nonempty(i, w, confidence, K_CONFIDENCE) == 0:
+        return 0
+    if enum_value(i, w, confidence, 3) == 0:
+        return reject(w, 16, 0)
+    authority = field(i, w, root, K_AUTHORITY)
+    if nonempty(i, w, authority, K_AUTHORITY) == 0:
+        return 0
+    if enum_value(i, w, authority, 4) == 0:
+        return reject(w, 17, 0)
+    if string_array(i, w, field(i, w, root, K_LIMITATIONS), 18, 19, 0) == 0:
+        return 0
+    locations = field(i, w, root, K_LOCATIONS)
+    if kind(i, w, locations) != 5:
+        return reject(w, 20, 0)
+    put(w, 352, load(i, locations + 24))
+    put(w, 392, 0)
+    put(w, 296, 20)
+    return run_locations(i, w)
+
+def need_number(i:readbuf, w:mutbuf, node:u64, error:u64) -> u64:
+    if kind(i, w, node) != 3:
+        return reject(w, error, 0)
+    if span(i, w, load(i, node + 56), load(i, node + 64)) == 0 or load(i, node + 64) == 0 or load(i, node + 64) > 32:
+        return bad(w)
+    put(w, 376, node)
+    put(w, 384, error)
+    put(w, 296, 21)
+    return 1
+
+def run_locations(i:readbuf, w:mutbuf) -> u64:
+    cursor = get(w, 352)
+    while cursor != 0:
+        if node_ok(i, w, cursor) == 0 or get(w, 392) >= (get(w, 280) >> 6):
+            return bad(w)
+        put(w, 392, get(w, 392) + 1)
+        item = resolve(i, w, cursor)
+        if object(i, w, item, 114) == 0:
+            return 0
+        kindnode = require_field(i, w, item, K_KIND)
+        if kindnode == 0 or nonempty(i, w, kindnode, 115) == 0:
+            return 0
+        k = enum_value(i, w, kindnode, 5)
+        if k == 0:
+            return reject(w, 23, 0)
+        if exact(i, w, item, k + 5) == 0:
+            return 0
+        if k == 1:
+            if nonempty(i, w, field(i, w, item, K_ADDRESS), K_ADDRESS) == 0:
+                return 0
+        elif k == 2:
+            if nonempty(i, w, field(i, w, item, K_START), K_START) == 0 or nonempty(i, w, field(i, w, item, K_END), K_END) == 0:
+                return 0
+        elif k == 3:
+            if nonempty(i, w, field(i, w, item, K_PATH), K_PATH) == 0:
+                return 0
+        else:
+            put(w, 352, load(i, cursor + 16))
+            put(w, 360, 0)
+            if k == 4:
+                return need_number(i, w, field(i, w, item, K_OFFSET), 21)
+            put(w, 360, field(i, w, item, K_END))
+            return need_number(i, w, field(i, w, item, K_START), 22)
+        cursor = load(i, cursor + 16)
+        put(w, 352, cursor)
+    return after_locations(i, w)
+
+def safe_unsigned(bits:u64) -> u64:
+    absolute = bits & 9223372036854775807
+    if absolute == 0:
+        return 1
+    if (bits >> 63) != 0:
+        return 0
+    exponent = (bits >> 52) & 2047
+    if exponent < 1023 or exponent >= 1076:
+        return 0
+    shift = 1075 - exponent
+    if shift == 0:
+        return 1
+    return choose((bits & ((1 << shift) - 1)) == 0, 1, 0)
+
+def number_ack(i:readbuf, w:mutbuf) -> u64:
+    if get(w, 80) != NUMBER_REPLY or get(w, 88) != 0 or get(w, 104) == 0 or get(w, 104) > 32 or get(w, 120) != 0 or get(w, 128) != 0 or get(w, 136) != 0:
+        return 0
+    bits = get(w, 112)
+    absolute = bits & 9223372036854775807
+    if (absolute >> 52) == 2047:
+        return 0
+    expected = 3
+    if absolute == 0:
+        expected = 2
+    if get(w, 96) != expected:
+        return 0
+    pos = 144 + get(w, 104)
+    while pos < 208:
+        if byte(w, pos) != 0:
+            return 0
+        pos = pos + 1
+    if safe_unsigned(bits) == 0:
+        reject(w, get(w, 384), 0)
+        return 1
+    end = get(w, 360)
+    put(w, 360, 0)
+    if end != 0:
+        need_number(i, w, end, 22)
+        return 1
+    put(w, 296, 20)
+    run_locations(i, w)
+    return 1
+
+def coverage(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if kind(i, w, node) == 0:
+        return 1
+    if object(i, w, node, K_RELATIONSHIP_COVERAGE) == 0:
+        return 0
+    status = require_field(i, w, node, K_STATUS)
+    if status == 0 or nonempty(i, w, status, 112) == 0:
+        return 0
+    k = enum_value(i, w, status, 6)
+    if k == 0:
+        return reject(w, 25, 0)
+    if exact(i, w, node, k + 10) == 0:
+        return 0
+    if k == 3 and nonempty(i, w, field(i, w, node, K_REASON), 113) == 0:
+        return 0
+    if k == 2 and string_array(i, w, field(i, w, node, K_LIMITATIONS), 26, 27, 1) == 0:
+        return 0
+    dirs = field(i, w, node, K_LIMITED_DIRECTIONS)
+    if dirs != 0 and directions(i, w, dirs) == 0:
+        return 0
+    notes = field(i, w, node, K_DIAGNOSTICS)
+    if notes != 0 and string_array(i, w, notes, 30, 31, 1) == 0:
+        return 0
+    return 1
+
+def directions(i:readbuf, w:mutbuf, node:u64) -> u64:
+    if kind(i, w, node) != 5:
+        return reject(w, 28, 0)
+    a = load(i, node + 24)
+    if a == 0:
+        return reject(w, 29, 0)
+    if node_ok(i, w, a) == 0:
+        return 0
+    k = enum_value(i, w, resolve(i, w, a), 7)
+    b = load(i, a + 16)
+    if b == 0 and k != 0:
+        return 1
+    if b == 0 or node_ok(i, w, b) == 0:
+        return reject(w, 29, 0)
+    if k == 1 and enum_value(i, w, resolve(i, w, b), 7) == 2 and load(i, b + 16) == 0:
+        return 1
+    return reject(w, 29, 0)
+
+def after_locations(i:readbuf, w:mutbuf) -> u64:
+    root = get(w, 288)
+    links = field(i, w, root, K_EVIDENCE_LINKS)
+    if kind(i, w, links) != 5:
+        return reject(w, 24, 0)
+    node = load(i, links + 24)
+    count = 0
+    while node != 0:
+        if node_ok(i, w, node) == 0 or count >= (get(w, 280) >> 6):
+            return bad(w)
+        if hash_form(i, w, resolve(i, w, node), 1, K_DIGEST) == 0:
+            return 0
+        node = load(i, node + 16)
+        count = count + 1
+    if coverage(i, w, field(i, w, root, K_RELATIONSHIP_COVERAGE)) == 0:
+        return 0
+    env = field(i, w, root, K_ENVIRONMENT)
+    if kind(i, w, env) != 0:
+        if object(i, w, env, K_ENVIRONMENT) == 0 or exact(i, w, env, 14) == 0:
+            return 0
+        if nonempty(i, w, field(i, w, env, K_ID), K_ID) == 0 or nonempty(i, w, field(i, w, env, K_PLATFORM), K_PLATFORM) == 0 or nonempty(i, w, field(i, w, env, K_ARCHITECTURE), K_ARCHITECTURE) == 0:
+            return 0
+        isolation = field(i, w, env, K_ISOLATION)
+        if nonempty(i, w, isolation, K_ISOLATION) == 0:
+            return 0
+        if enum_value(i, w, isolation, 8) == 0:
+            return reject(w, 32, 0)
+    path = field(i, w, root, K_CALLER_INPUT_PATH)
+    if path != 0:
+        if kind(i, w, path) != 4:
+            return reject(w, 33, 0)
+        if contains_nul(i, w, path) != 0:
+            return reject(w, 34, 0)
+    put(w, 296, 40)
+    return 1
+
+def hex_digit(ch:u64) -> u64:
+    if ch < 10:
+        return ch + 48
+    return ch + 87
+
+def digest_matches(i:readbuf, w:mutbuf, node:u64, skip:u64) -> u64:
+    at = load(i, node + 56) + skip
+    pos = 0
+    while pos < 32:
+        ch = byte(w, 128 + pos)
+        if byte(i, at + pos * 2) != hex_digit(ch >> 4) or byte(i, at + pos * 2 + 1) != hex_digit(ch & 15):
+            return 0
+        pos = pos + 1
+    return 1
+
+def digest_ack(i:readbuf, w:mutbuf) -> u64:
+    profile_phase = choose(get(w, 296) == 10, 1, 0)
+    node = get(w, 272)
+    mode = 1
+    if profile_phase != 0:
+        node = get(w, 336)
+        mode = 2
+    if get(w, 80) != DIGEST_REPLY or get(w, 88) != 1 or get(w, 96) > 1 or get(w, 104) != mode or get(w, 112) != node or get(w, 120) != get(w, 280):
+        return 0
+    if get(w, 96) == 1:
+        reject(w, 36, 0)
+        return 1
+    if profile_phase != 0:
+        if digest_matches(i, w, field(i, w, node, K_DIGEST), 0) == 0:
+            reject(w, 15, 0)
+        else:
+            before_locations(i, w)
+        return 1
+    if digest_matches(i, w, get(w, 344), 3) == 0:
+        reject(w, 35, 0)
+        return 1
+    pos = 0
+    while pos < 32:
+        store(w, 416 + pos, byte(w, 128 + pos))
+        pos = pos + 1
+    put(w, 296, 100)
+    return 1
+
+def text_length(w:mutbuf) -> u64:
+    code = get(w, 304)
+    label = get(w, 312)
+    if code == 0:
+        return literal_length(400) + 67 + literal_length(401)
+    if code == 1:
+        return literal_length(200) + literal_length(label) + literal_length(201)
+    if code >= 2 and code <= 4:
+        return literal_length(label) + literal_length(200 + code)
+    if code == 5:
+        return literal_length(205) + get(w, 328)
+    return literal_length(300 + code)
+
+def text_byte(i:readbuf, w:mutbuf, pos:u64) -> u64:
+    code = get(w, 304)
+    label = get(w, 312)
+    if code == 0:
+        n = literal_length(400)
+        if pos < n:
+            return literal_byte(400, pos)
+        pos = pos - n
+        if pos < 67:
+            return byte(i, load(i, get(w, 344) + 56) + pos)
+        return literal_byte(401, pos - 67)
+    if code == 1:
+        n = literal_length(200)
+        if pos < n:
+            return literal_byte(200, pos)
+        pos = pos - n
+        n = literal_length(label)
+        if pos < n:
+            return literal_byte(label, pos)
+        return literal_byte(201, pos - n)
+    if code >= 2 and code <= 4:
+        n = literal_length(label)
+        if pos < n:
+            return literal_byte(label, pos)
+        return literal_byte(200 + code, pos - n)
+    if code == 5:
+        n = literal_length(205)
+        if pos < n:
+            return literal_byte(205, pos)
+        return byte(i, get(w, 320) + pos - n)
+    return literal_byte(300 + code, pos)
+
+def render_text(i:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    publish(o, w)
+    if get(w, 456) != 0:
+        return 128
+    total = text_length(w)
+    cursor = get(w, 400)
+    if cursor > total:
+        put(o, 16, 255)
+        return 128
+    count = 0
+    budget = get(w, 64)
+    while cursor < total and count < budget:
+        store(o, 128 + count, text_byte(i, w, cursor))
+        cursor = cursor + 1
+        count = count + 1
+    put(w, 400, cursor)
+    put(o, 16, 5)
+    if cursor == total:
+        put(o, 16, 6)
+        put(w, 296, 102)
+    put(o, 96, count)
+    put(o, 104, total)
+    put(o, 112, choose(get(w, 304) == 0, 0, 4))
+    return 128 + count

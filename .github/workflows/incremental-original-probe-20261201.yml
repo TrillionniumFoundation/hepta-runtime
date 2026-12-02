@@ -1,0 +1,26 @@
+name: Original incremental event probe public build
+on:
+  push:
+    branches: ['research/wsp-incremental-original-probe-build-20261201-4cbd']
+permissions:
+  contents: read
+jobs:
+  public-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Format one adapter and build exact public kernel
+        run: python3 -B qualification/renewal_incremental_original_events_20261201/build_probe.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incremental-original-probe-public-build
+          path: ${{ runner.temp }}/hepta-incremental-original-probe-build
+          if-no-files-found: error
+          retention-days: 7
