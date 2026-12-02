@@ -180,7 +180,13 @@ class InvocationTransportControls(unittest.TestCase):
         names = [*mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
                  self.reader.HELPER_PRODUCT_MAP, transport.SELF,
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]
-        for name in names:
+        fusion_map = getattr(self.reader, "FUSION_PRODUCT_MAP", None)
+        if fusion_map is not None and (ROOT / fusion_map).is_file():
+            fusion = json.loads((ROOT / fusion_map).read_bytes())
+            names.append(fusion_map)
+            names.extend(name for name, row in fusion["files"].items()
+                         if row["selected_by_original_historical_domain"])
+        for name in sorted(set(names)):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
