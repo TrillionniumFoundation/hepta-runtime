@@ -34,6 +34,18 @@ UNION_MAP_PIN = {'bytes': 232694, 'sha256': '4af7f0a48ab9a51f67e0fe7a325e44bb039
 FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
 FUSION_PRODUCT_MAP_PIN = {"bytes": 33637, "sha256": "863f28f5001455db801ca6e824ed253decd7017a99250e19248094e1513f4330",
                           "git_blob": "ad85ea974c21177208d5b8aa763ed128c976d733"}
+CATALOG = "src/mcp/hia_tool_catalog.json"
+CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
+CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+                       "git_blob": "9e9df0c266e0d7d5e2c16ad30938b4eb55cbffe5", "mode": 0o644}
+CATALOG_REFERENCE_PIN = {"bytes": 233965, "sha256": "b6b8054ce46ae9ceac260e99a3d1beaf5d6c9343bc4c6e5d96281eedd3c3edfd",
+                         "git_blob": "2cb355307a6a8fcd0b95bf3f42147ae5a9be5857", "mode": 0o644}
+CATALOG_TESTS = "src/mcp/hia_contract_tests.rs"
+CATALOG_TESTS_REFERENCE = "tests/fixtures/hia_contract_tests_reference_491884.rs"
+CATALOG_TESTS_CURRENT_PIN = {"bytes": 11847, "sha256": "88dd6477e6f2b86180781596aa73fb3723959888e6c24c49de0e20e9ca17025b",
+                             "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12", "mode": 0o644}
+CATALOG_TESTS_REFERENCE_PIN = {"bytes": 10387, "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc",
+                               "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000", "mode": 0o644}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -508,8 +520,52 @@ def historical_products(source):
                       "historical_pass_relabelled": False, "production_activated": False}
 
 
+def historical_catalog(source):
+    """Supply the exact catalog and its controls to the historical source copy.
+
+    Both complete byte identities and their one-field inverse are fixed here.
+    The original historical reader, reference profile and restored runtime
+    catalog remain unchanged; current production keeps the shared native one.
+    """
+    previous, previous_mode = regular(source, CATALOG_REFERENCE)
+    require({**pin(previous), "mode": previous_mode} == CATALOG_REFERENCE_PIN,
+            "complete historical catalog fixture changed")
+    old = b"MCP, negotiated by existing hepta-runtime rmcp transport"
+    new = b"MCP, negotiated by the native HIA JSON-RPC session owner"
+    require(previous.count(old) == 1 and new not in previous,
+            "historical catalog transport inverse changed")
+    replay = previous.replace(old, new, 1)
+    require({**pin(replay), "mode": previous_mode} == CATALOG_CURRENT_PIN,
+            "complete current catalog forward relation changed")
+    current, mode = regular(source, CATALOG)
+    actual = {**pin(current), "mode": mode}
+    native = actual == CATALOG_CURRENT_PIN
+    retained = actual == CATALOG_REFERENCE_PIN
+    require(native != retained and current == (replay if native else previous),
+            "catalog source differs from the two exact frozen profiles")
+    previous_tests, previous_tests_mode = regular(source, CATALOG_TESTS_REFERENCE)
+    require({**pin(previous_tests), "mode": previous_tests_mode} == CATALOG_TESTS_REFERENCE_PIN,
+            "complete historical catalog controls fixture changed")
+    tests, tests_mode = regular(source, CATALOG_TESTS)
+    actual_tests = {**pin(tests), "mode": tests_mode}
+    require(actual_tests == (CATALOG_TESTS_CURRENT_PIN if native else CATALOG_TESTS_REFERENCE_PIN)
+            and (native or tests == previous_tests), "catalog and control source tuple differs")
+    return {CATALOG: previous, CATALOG_TESTS: previous_tests}, {
+        "schema": "hepta.runtime.catalog-historical-input-relation.v1",
+        "source_profile": "current-native" if native else "historical-reference-d022649",
+        "current_catalog": actual, "historical_input_catalog": CATALOG_REFERENCE_PIN,
+        "reference_fixture": CATALOG_REFERENCE, "reference_commit": "d022649c64b48fb2a43263faf90103a9a8957b94",
+        "current_contract_controls": actual_tests, "historical_contract_controls": CATALOG_TESTS_REFERENCE_PIN,
+        "contract_controls_fixture": CATALOG_TESTS_REFERENCE,
+        "contract_controls_reference_commit": "491884d89956953e6d1cc279d14c2794f6056669",
+        "only_catalog_difference": "/transport/protocol" if native else None,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def normalize_source(source, output, evidence):
-    """Copy all selected bytes; map the declared workflow and frozen product inputs."""
+    """Copy all selected bytes; map exact workflow, product and catalog inputs."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
     require(source.resolve(strict=True) == source and source.is_dir(), "ordinary current source required")
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
@@ -521,7 +577,8 @@ def normalize_source(source, output, evidence):
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
-    restore = {**workflows, **products}
+    catalogs, catalog_relation = historical_catalog(source)
+    restore = {**workflows, **products, **catalogs}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -541,15 +598,18 @@ def normalize_source(source, output, evidence):
     require(historical_workflows(source) == workflows, "workflow inverse changed at terminal readback")
     require(historical_products(source) == (products, product_relation),
             "production input relation changed at terminal readback")
+    require(historical_catalog(source) == (catalogs, catalog_relation),
+            "catalog input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v3",
+        "schema": "hepta.runtime.native-preparation-source-map.v4",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
         "current_workflows": {name: before[name] for name in workflows},
         "historical_workflows": {name: expected[name] for name in workflows},
         "product_input_relation": product_relation,
+        "catalog_input_relation": catalog_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -562,7 +622,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v3"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v4"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -574,7 +634,8 @@ def verify_source_map(source, historical_input, evidence):
     expected = dict(current)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
-    restore = {**workflows, **products}
+    catalogs, catalog_relation = historical_catalog(source)
+    restore = {**workflows, **products, **catalogs}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -583,7 +644,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["current_mapping"] == current[MAP]
             and receipt["current_workflows"] == {name: current[name] for name in workflows}
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
-            and receipt["product_input_relation"] == product_relation,
+            and receipt["product_input_relation"] == product_relation
+            and receipt["catalog_input_relation"] == catalog_relation,
             "source-map current identity changed")
     return receipt
 

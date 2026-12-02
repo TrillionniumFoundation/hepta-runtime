@@ -180,6 +180,8 @@ class InvocationTransportControls(unittest.TestCase):
         names = [*mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
                  self.reader.HELPER_PRODUCT_MAP, self.reader.UNION_MAP,
                  self.reader.FUSION_PRODUCT_MAP, transport.SELF,
+                 self.reader.CATALOG, self.reader.CATALOG_REFERENCE,
+                 self.reader.CATALOG_TESTS, self.reader.CATALOG_TESTS_REFERENCE,
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]
         for name in names:
             target = self.source / name
