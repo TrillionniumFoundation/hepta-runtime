@@ -106,6 +106,7 @@ pub mod weight_guard_journal;
 pub mod weight_hidden_scope;
 pub mod weight_native;
 pub mod weight_norm;
+pub mod weight_partial_row;
 pub mod weight_policy;
 pub mod weight_program;
 pub mod weight_program_worker;
