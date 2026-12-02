@@ -114,11 +114,11 @@ class DualManifestControls(unittest.TestCase):
         self.assertEqual(Path(actual[5]).read_bytes(), before)
 
     def test_catalog_transport_difference_does_not_admit_schema_drift(self):
-        old = PATH.parents[1].joinpath("src/mcp/hia_tool_catalog.json").read_bytes()
-        # This is control data only; the execution entry never constructs a
-        # manifest or replaces either real endpoint's catalog.
-        native = old.replace(b"MCP, negotiated by existing hepta-runtime rmcp transport",
-                             b"MCP, negotiated by the native HIA JSON-RPC session owner")
+        # The historical protocol profile keeps its exact reference catalog.
+        # Current production catalog changes must not silently rewrite it.
+        old = PATH.with_name("fixtures").joinpath(
+            "hia_protocol_reference_catalog_d022649.json").read_bytes()
+        native = PATH.parents[1].joinpath("src/mcp/hia_tool_catalog.json").read_bytes()
         result = protocol.bind_catalogs(old, native, json.loads)
         self.assertEqual(result["only_catalog_difference"], "/transport/protocol")
         self.assertEqual(result["tool_count"], 11)

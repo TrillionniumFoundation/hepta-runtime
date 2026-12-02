@@ -36,6 +36,44 @@ fn all_tools_expose_the_exact_reviewed_schemas() {
 }
 
 #[test]
+fn embedded_catalog_matches_the_current_hepta_native_profile() {
+	// Complete catalog bytes from Hepta source ea4cc583d7fa88051284376481b76b234685d7f4
+	// and its derived distribution ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70.
+	assert_eq!(
+		catalog_sha256(),
+		"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+	);
+}
+
+#[test]
+fn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {
+	let source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let deployed: Value = serde_json::from_str(include_str!(
+		"../../deploy/contracts/hepta-hia-agent-native-v1.json"
+	))
+	.unwrap();
+	assert_eq!(deployed["catalog_sha256"], catalog_sha256());
+	assert_eq!(deployed["tool_count"], TOOLS.len());
+	let expected: BTreeMap<_, _> = source["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.map(|tool| (tool["name"].as_str().unwrap(), tool))
+		.collect();
+	let declared = deployed["tools"].as_array().unwrap();
+	assert_eq!(declared.len(), expected.len());
+	let mut observed = BTreeMap::new();
+	for tool in declared {
+		let name = tool["name"].as_str().unwrap();
+		assert!(observed.insert(name, ()).is_none(), "duplicate deployed tool");
+		let mut application = tool.as_object().unwrap().clone();
+		let title = application.remove("title").unwrap();
+		assert_eq!(title, name.replace('_', " ").to_uppercase());
+		assert_eq!(&Value::Object(application), expected[name]);
+	}
+}
+
+#[test]
 fn arbitrary_executables_and_unknown_nested_authority_are_not_tool_arguments() {
 	let mut request = json!({"section":"manifest"});
 	validate_input("hia_describe", &request).unwrap();
@@ -214,6 +252,7 @@ fn legacy_proofs_and_missing_scope_or_checker_identity_are_rejected() {
 		("/subject", "target_profile"),
 		("/property", "statement"),
 		("/checker", "method"),
+		("/checker", "native_selection_sha256"),
 		("/checker", "python"),
 		("/checker/installation", "worker_sha256"),
 		("/checker/installation", "backend_sha256"),
