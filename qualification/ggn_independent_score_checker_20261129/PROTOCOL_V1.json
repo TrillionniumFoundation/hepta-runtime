@@ -1,0 +1,276 @@
+{
+  "schema": "hepta.avtext-head.independent-score-checker.protocol.v1",
+  "state": "SOURCE_FROZEN_NOT_EXECUTED_NO_ACTUAL_PHASE_READ",
+  "purpose": "Independently check every retained fixed-head score, first-index prediction and original F32 metric; bind same-intent restore and original fixed-task quality without a new projection or a copy of the native CE reduction.",
+  "sources": {
+    "checker": {
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "f2745fa1ea8ea8181af7d138125542299d98c4d8",
+      "bytes": 43569,
+      "sha256": "06eb2cfd88850ffd3b649e21d09d393c3268fdc97eb7584dac062da3a9637a03"
+    },
+    "controls": {
+      "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "c1efa8ff3f6e4a05efa3b9c2ec76bea0ab6260ca",
+      "bytes": 11530,
+      "sha256": "dc255535123c4665acec63b174a804a8b834879377cf50a4a4c7d401c32b2b7a"
+    }
+  },
+  "runtime_source": {
+    "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+    "reviewed_head": "17ee16b2e8565b70d198ba4b8f8366e20c4eef98",
+    "evaluator_source_sha256": "08d4502f0c9f54506948418922158eb56f5223d7350ad96fdb8d82c0b049b4e0",
+    "files": [
+      {
+        "path": "src/mcp/weight_artifact_avtext_head_model.rs",
+        "blob": "6d5840b5abaff145de328aab7b02ac69ba2cd0f8",
+        "bytes": 14279,
+        "sha256": "829f5b8f0279cf0198cad3302995a494f39c89e4c85c3ec4b3b0ca7a54ae8691"
+      },
+      {
+        "path": "src/mcp/weight_artifact_avtext_head_profile.rs",
+        "blob": "a66cc6492e70542e8108a353bc39f9a8a3b49852",
+        "bytes": 5412,
+        "sha256": "afffe628c3d9bddb8ef504426e9ad6daaa0ed92e6845228b92ffce69ed59c185"
+      },
+      {
+        "path": "src/mcp/weight_artifact_avtext_head_metrics.rs",
+        "blob": "8390727370f2c1209129ef67887bc9ee1e8d6f43",
+        "bytes": 6535,
+        "sha256": "1cfd6ef26c4da9a36631c2b7c16226cea453d729c1a4d223ff1ec47c0514aab5"
+      },
+      {
+        "path": "src/mcp/rea_model_session_avtext_head.rs",
+        "blob": "ddca648e89aa49541c71b4b56e1686e9192a9746",
+        "bytes": 7478,
+        "sha256": "dc5cf8ad308125128089fa681a45e698518015ea76b303e7ef07df6b886ed8a0"
+      },
+      {
+        "path": "src/mcp/weight_artifact_avtext_head.rs",
+        "blob": "070d9719511f5d60072bb58d0fcbda961fdfa91d",
+        "bytes": 12080,
+        "sha256": "6bf244b202a4b1c449d70967950872ba49e5bb01453d924428892c6da3fdf9f4"
+      },
+      {
+        "path": "src/mcp/weight_artifact_avtext_head_journal.rs",
+        "blob": "7641e2fead272039db0bccbe1bb8627c7f7408f6",
+        "bytes": 18770,
+        "sha256": "42ad03323173eb9b27d4890094c3de7e3c3cd23a46aad5a8e44f9087fc06005e"
+      },
+      {
+        "path": "src/mcp/weight_artifact_avtext_head_execution.rs",
+        "blob": "0bee15ce8f93d2102169ac3cf39ffedfe98b626e",
+        "bytes": 23550,
+        "sha256": "2063241b996f1f8881e6acb70af9600e7b49bec914ff25a982fffe346e495f7c"
+      }
+    ]
+  },
+  "historical_gold": {
+    "beta": {
+      "blob": "dff86022ba37824cc73ceffb6a1647aa195a368e",
+      "bytes": 12474,
+      "sha256": "c7f9e3443c9403cc0603c9bae32434323d59fcc89c4166fd7f62c547192580e1"
+    },
+    "selection": {
+      "blob": "fc25f6d54a4e60adca284b284192f6e95fdc35ad",
+      "bytes": 42684,
+      "sha256": "0c671dba0a0170d94a1946b1eb6823fdc39ad867971490f64f100ee6ed52000b"
+    },
+    "result": {
+      "blob": "c7d720cb9f41385d560d7af82d929d3020ae04aa",
+      "bytes": 12955,
+      "sha256": "9eb8c43b8c50f39d5c0739c420f4c574a556ab0b1bdbf712441d427270e6e973"
+    },
+    "format": {
+      "blob": "2bd0f36e7992cbdcfc271873c3d210426af60022",
+      "bytes": 4247,
+      "sha256": "dce85c954ec234db36063f110c48d763fdfa6ce86811aaa09b61180d428ccb2c"
+    }
+  },
+  "gold_source_derivation": {
+    "method": "Read original complete source-bound RESULT.json and SELECTION_SEALED.json; use parent_dev and selected.dev plus held.parent/held.candidate; preserve exact original float32-to-float64 scalar bits and integer counts.",
+    "original_distinct_metric_values": 24,
+    "f32_bit_crosscheck_against_native_source": "PASS_SOURCE_ONLY: all24 exact original values match metrics.rs f32::from_bits constants; no score/label array read by this check.",
+    "original_class_predictions": "Use each original record's predicted_class_sha256_i64le to verify first-index argmax decoded from the four original full score arrays during the authorized checker run.",
+    "f32_metric_reduction_not_reimplemented": true,
+    "original_function_source": "beta.projected and beta.metrics/slack actual original source SHA pinned; native scoring is compared against these historical results.",
+    "new_blind_test": false,
+    "original_ggn_used_gradients": true,
+    "candidate_reselected": false,
+    "selected_index": 5,
+    "selected_gain": [
+      7,
+      32
+    ],
+    "stage": 4,
+    "stage_indexing": "original zero-based s4"
+  },
+  "inputs": {
+    "context_sha_from_external_driver": true,
+    "context_maximum_bytes": 65536,
+    "packet": {
+      "bytes": 2604032,
+      "sha256": "e3dc9f1e48135e560c1774fcd05c01a81b68cc3b20705867c2605a75fbc47b72",
+      "section_count": 11,
+      "all_sections_full_hash_before_numeric_decode": true
+    },
+    "maximum_original_intents": 4,
+    "maximum_distinct_retained_phases": 9,
+    "per_intent": [
+      "original intent file raw SHA/size",
+      "original intent-seal raw SHA/size",
+      "external journal/plan/attempt pins from original prepare and seal"
+    ],
+    "per_phase": {
+      "phase_names": [
+        "parent",
+        "candidate",
+        "restored"
+      ],
+      "result_json_max_bytes": 16384,
+      "score_bytes": 707904,
+      "score_words": 176976,
+      "dev_shape": [
+        1147,
+        72
+      ],
+      "held_shape": [
+        1311,
+        72
+      ]
+    },
+    "before_numeric_decode": "Read and authenticate all declared context/source/packet/intent/seal/phase/score files, then hash all11 packet sections. File descriptors are regular/same-owner/single-link/absolute-canonical, stable stat and full raw SHA. No same path/inode reuse.",
+    "numeric_decode_exclusions": [
+      "all weight payloads",
+      "all feature payloads",
+      "all label payloads",
+      "all new model/evaluator code"
+    ],
+    "external_binding": "Driver context records actual full executable SHA, complete transaction implementation SHA, compiled evaluator SHA, complete candidate artifact SHA and frozen driver-plan SHA. These expected values cannot originate in phase observations. Checker verifies saved plan and complete functions against the external context, but does not launch/re-hash the running executable or reauthorize runtime effects."
+  },
+  "comparisons": {
+    "per_phase_all_score_values": 176976,
+    "per_phase_first_argmax_pairs": 2458,
+    "score_absolute_tolerance": 0.00002,
+    "relative_tolerance": 0,
+    "finite_all_values_required": true,
+    "argmax": "Scan left to right and replace only on strict greater-than; first index on ties.",
+    "per_phase_original_metric_scalar_comparisons": 12,
+    "metric_absolute_tolerance": 0.000002,
+    "metric_integer_fields_per_phase": 12,
+    "metric_semantics": "NLL finite nonnegative and exact F32 round trip; top1 finite in[0,1], F32 round trip and equals f32(correct/n); n is exact original group size, correct exact original count for parity. Only original sealed F32 values are compared; no new CE/exp/ln/softmax/reduction.",
+    "summary_integrity": "Independent max absolute logit error, argmax mismatch integer, max metric error, exact count-match and final parity must equal all reported native summary fields.",
+    "complete_triple": {
+      "score_value_comparisons": 530928,
+      "argmax_pairs": 7374,
+      "metric_scalars": 36,
+      "integer_fields": 36
+    },
+    "maximum_nine_phases": {
+      "score_value_comparisons": 1592784,
+      "argmax_pairs": 22122,
+      "metric_scalars": 108,
+      "integer_fields": 108,
+      "gold_f32_decoded": 353952,
+      "phase_f32_decoded": 1592784,
+      "total_f32_decoded": 1946736
+    },
+    "failures": "No NaN/Inf, duplicate JSON keys, bool-as-int, float-as-count, unknown closed fields, extent/trailing bytes, source/role/journal/plan/attempt/score digest substitution. Numeric gate failures retain diagnostics; structurally invalid inputs fail closed with completed comparison/decode counts."
+  },
+  "same_intent_quality": {
+    "never_cross_intent_stitch": true,
+    "explicit_required_complete_intent_names": true,
+    "parent_restored": "When both same-intent phases exist, require whole707904-byte equality. Report required complete extent, not a fabricated count of internally inspected memcmp bytes on a mismatch.",
+    "quality_only_for_complete_same_intent_triple": true,
+    "four_slacks_in_original_beta_order": [
+      "parent.current.nll - candidate.current.nll - .10",
+      ".10 + parent.protected.nll - candidate.protected.nll",
+      ".02 + candidate.protected.top1 - parent.protected.top1",
+      "parent.past.nll - candidate.past.nll - .05"
+    ],
+    "all_slacks_required_nonnegative_on_both_dev_and_held": true,
+    "additional_dev_integer_gate": "parent.protected.correct - candidate.protected.correct <=10 with exact504 denominator",
+    "original_window": "Completed phases must also retain true original within-deadline and null error for overall PASS; a numerical comparison alone does not authorize a failed/expired phase.",
+    "limits": "This checker does not independently prove live clock, journal publication atomicity, owner authority, process/recovery or retained artifact restoration. The actual driver must prove those separately; artifact/source/timing provenance is not inferred from matching numbers."
+  },
+  "execution": {
+    "checker_cli": [
+      "python",
+      "-I",
+      "-S",
+      "-B",
+      "CHECKER.py",
+      "--context",
+      "CONTEXT.json",
+      "--context-sha256",
+      "FULL_CONTEXT_SHA256",
+      "--output",
+      "NEW_CREATE_ONLY_RESULT.json"
+    ],
+    "limits": {
+      "context_bytes": 65536,
+      "source_bytes": 65536,
+      "intents": 4,
+      "phases": 9,
+      "intent_bytes": 524288,
+      "seal_bytes": 4096,
+      "phase_result_bytes": 16384,
+      "output_bytes": 262144,
+      "wall_seconds": 15,
+      "cpu_seconds": 10,
+      "address_space_bytes": 134217728
+    },
+    "outer_driver_requirements": [
+      "pin interpreter/checker/context and expected executable/source before launch",
+      "owned child with external15s wall timeout and kill/reap handling",
+      "complete original stdout/stderr/PROCESS record, failures and unknown states preserved",
+      "do not repeat this scientific comparison or original model/control suites to overwrite a failure"
+    ],
+    "checker_children_actual_maximum": 1,
+    "actual_context_not_yet_available": true,
+    "output": "Create-only/fsync/full readback JSON ≤262144B, schema hepta.avtext-head.independent-score-checker.v1, passed bool/status, all phase and intent reports, raw file census, complete original source pins, completed decode/comparison accounting and honest zero-model boundaries. Small stdout returns exact result pin.",
+    "hard_budget_boundary": "Own CPU10s/AS128MiB; cooperative wall15s plus external driver wall enforcement. If killed before final receipt, completion remains unknown until original session/owned-process reconciliation; no success inferred."
+  },
+  "new_pure_controls": {
+    "count": 8,
+    "state": "SOURCE_ONLY_NOT_RUN",
+    "old_controls_rerun": 0,
+    "cli": [
+      "python",
+      "-I",
+      "-S",
+      "-B",
+      "CONTROLS.py",
+      "--checker",
+      "CHECKER.py",
+      "--checker-sha256",
+      "06eb2cfd88850ffd3b649e21d09d393c3268fdc97eb7584dac062da3a9637a03"
+    ],
+    "own_limits": {
+      "cpu_seconds": 5,
+      "address_space_bytes": 134217728
+    },
+    "outer_wall_seconds": 10,
+    "cases": [
+      "Fixed source-gold bit roundtrip and whole packet rejection before any numeric decode.",
+      "The final element of a144-value synthetic score array is actually compared and accounted.",
+      "First-index ties, signed-zero ties and NaN/Inf/empty row rejection.",
+      "Exact integer types, duplicate JSON including nested duplicate, NaN and extra-field denial.",
+      "External original attempt/phase/function and bool-forward-count substitution denial.",
+      "All six metric scalars checked, non-F32 scalar denied, protected scalar above tolerance failed.",
+      "Exact original DEV/held beta slack values and a reassociation-sensitive finite boundary example.",
+      "Partial intents never gain a full quality result; separate restored-only intent cannot fill another; whole-byte restore detects signed-zero byte difference."
+    ],
+    "no_real_arrays_or_neural_calls": true,
+    "no_old_python_oracle_or_old_kernel_controls": true,
+    "execution_admission": "Run these8 once only after source review in the source-bound qualification environment; no current execution is claimed."
+  },
+  "nonclaims": [
+    "No novel GPT circuit discovery or weight writer run",
+    "No global continuous weight optimum",
+    "No full encoder equivalence beyond fixed retained prefix",
+    "No blind held validation; historical held already seen",
+    "No current projection or training speedup",
+    "No original label truth independently rederived"
+  ]
+}
