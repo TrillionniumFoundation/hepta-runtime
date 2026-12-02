@@ -1,0 +1,135 @@
+{
+  "failures_preserved": [
+    {
+      "phase": "ROG baseline offline build",
+      "reason": "Missing const-oid 0.10.3 in the installed offline registry; no model evaluation.",
+      "state": "FAILED"
+    },
+    {
+      "idempotency_key": "wsp-20a6-hidden-reuse-locked-dependencies-v1",
+      "job_id": "1a236f93c49-e37d-29e",
+      "phase": "ROG isolated locked dependency fetch",
+      "reason": "Unconfirmed durable launch acknowledgement; original status/read path absent. Same-key reconciliation did not launch a new job. No claim of zero work or a terminal failure.",
+      "state": "UNKNOWN"
+    },
+    {
+      "phase": "AI395 first build setup",
+      "reason": "cargo absent from default PATH; corrected using installed absolute path. No compiler or model evaluation in that attempt.",
+      "state": "FAILED"
+    },
+    {
+      "phase": "AI395 candidate_test_all_v2",
+      "reason": "Doc-test temporary-file quota failure; final v3 used a private TMPDIR. Its full measured cost is retained.",
+      "state": "FAILED_AFTER_115_TESTS_PASSED"
+    },
+    {
+      "phase": "isolated native source formatting",
+      "reason": "Initial isolated crate lacked parent hard_tabs configuration. Final v3 was reconstructed from exact baseline, formatted with repository policy, and asserted that only two intended source files changed.",
+      "state": "CORRECTED_BEFORE_FINAL_QUALIFICATION"
+    },
+    {
+      "phase": "initial source archive write to shared temporary filesystem",
+      "reason": "Remote quota rejected publication; source was transferred with verified chunks to private home-owned scratch.",
+      "state": "FAILED"
+    }
+  ],
+  "measured_build_format_test_clippy_CPU_seconds": 117.734791,
+  "measured_build_format_test_clippy_phases": [
+    {
+      "CPU_seconds": 0.133545,
+      "exit_code": 0,
+      "phase": "fmt",
+      "source_record": "BUILD_RESULTS_ROG.json",
+      "wall_seconds": 0.21435815599397756
+    },
+    {
+      "CPU_seconds": 0.03517099999999998,
+      "exit_code": 101,
+      "phase": "baseline_build",
+      "source_record": "BUILD_RESULTS_ROG.json",
+      "wall_seconds": 0.06404828699305654
+    },
+    {
+      "CPU_seconds": 0.103722,
+      "exit_code": 0,
+      "phase": "fmt_v2",
+      "source_record": "BUILD_RESULTS_v2.json",
+      "wall_seconds": 0.21436061523854733
+    },
+    {
+      "CPU_seconds": 17.847355,
+      "exit_code": 0,
+      "phase": "baseline_build_v2",
+      "source_record": "BUILD_RESULTS_v2.json",
+      "wall_seconds": 18.348930978681892
+    },
+    {
+      "CPU_seconds": 38.77218,
+      "exit_code": 1,
+      "phase": "candidate_test_all_v2",
+      "source_record": "BUILD_RESULTS_v2.json",
+      "wall_seconds": 37.97228811820969
+    },
+    {
+      "CPU_seconds": 0.105127,
+      "exit_code": 0,
+      "phase": "fmt_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 0.3143564946949482
+    },
+    {
+      "CPU_seconds": 26.803927,
+      "exit_code": 0,
+      "phase": "test_all_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 26.9970535133034
+    },
+    {
+      "CPU_seconds": 19.623138,
+      "exit_code": 0,
+      "phase": "test_nodefault_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 19.641725345049053
+    },
+    {
+      "CPU_seconds": 5.905484999999999,
+      "exit_code": 0,
+      "phase": "clippy_all_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 6.173458333592862
+    },
+    {
+      "CPU_seconds": 0.03315200000000029,
+      "exit_code": 0,
+      "phase": "clippy_nodefault_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 0.031823028810322285
+    },
+    {
+      "CPU_seconds": 8.371989,
+      "exit_code": 0,
+      "phase": "candidate_build_v3",
+      "source_record": "BUILD_RESULTS_v3.json",
+      "wall_seconds": 8.677953164093196
+    }
+  ],
+  "measured_build_format_test_clippy_wall_seconds": 118.65035603466094,
+  "other_measured_work": {
+    "canonical_response_review_CPU_seconds": 0.05741861799999999,
+    "canonical_response_review_wall_seconds": 0.05752481194213033,
+    "independent_final_request_review_CPU_seconds": 0.052740086000000005,
+    "independent_input_review_CPU_seconds": 0.089447415,
+    "independent_input_review_wall_seconds": 0.08947124698897824,
+    "native_parent_inspection_no_forward_CPU_seconds": 0.02835,
+    "native_parent_inspection_no_forward_wall_seconds": 0.029068036936223507,
+    "optional_private_archive_compression_CPU_seconds": 0.741511464,
+    "optional_private_archive_compression_wall_seconds": 0.7419279972091317
+  },
+  "qualification_scope": "Standalone native workspace only; no claim of complete Runtime/HTTP-owner requalification, production deployment or new-world model-quality improvement.",
+  "schema": "hepta.hidden-reuse.preparation-costs-and-limitations.v1",
+  "unmeasured_or_unknown_cost_scope": [
+    "Original UNKNOWN dependency fetch has no terminal resource receipt.",
+    "Local preparation, serialization, transport, static review and shell startup are not included in the native transaction timings.",
+    "The cost ledger is a measured-phase subtotal, not a complete end-to-end total."
+  ]
+}

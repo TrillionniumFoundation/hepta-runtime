@@ -154,6 +154,22 @@ pub(super) fn verify(
 	}
 	let parent_words = views::views(&parent.value)?;
 	let candidate_words = views::views(&candidate.value)?;
+	// Reuse only activations computed during this call from identical complete
+	// trunks. Float equality would erase a changed zero sign, and equality of
+	// the editable charge-column view alone would depend on another layer's
+	// protected-family contract. Compare every admitted hidden weight and bias.
+	let same_hidden_words = parent_words
+		.w1
+		.iter()
+		.flatten()
+		.chain(&parent_words.b1)
+		.map(|value| value.to_bits())
+		.eq(candidate_words
+			.w1
+			.iter()
+			.flatten()
+			.chain(&candidate_words.b1)
+			.map(|value| value.to_bits()));
 	let parent_hidden = hidden::evaluate_hidden(&parent_words.w1, &parent_words.b1, &features)?;
 	let (parent_actions, parent_trace) =
 		forward::head_actions(&parent.parameters[1], &parent_hidden, &graph)?;
@@ -161,10 +177,19 @@ pub(super) fn verify(
 		parent_actions == policies[0],
 		"graph parent policy differs from the complete native parent model"
 	);
-	let candidate_hidden =
-		hidden::evaluate_hidden(&candidate_words.w1, &candidate_words.b1, &features)?;
+	let candidate_hidden_owned = if same_hidden_words {
+		None
+	} else {
+		Some(hidden::evaluate_hidden(
+			&candidate_words.w1,
+			&candidate_words.b1,
+			&features,
+		)?)
+	};
+	let candidate_hidden = candidate_hidden_owned.as_deref().unwrap_or(&parent_hidden);
+	let hidden_forward_rows = if same_hidden_words { n } else { 2 * n };
 	let (candidate_actions, candidate_trace) =
-		forward::head_actions(&candidate.parameters[1], &candidate_hidden, &graph)?;
+		forward::head_actions(&candidate.parameters[1], candidate_hidden, &graph)?;
 	let before = graph.evaluate(&parent_actions)?;
 	let after = graph.evaluate(&candidate_actions)?;
 	let initial = graph.initial();
@@ -256,7 +281,7 @@ pub(super) fn verify(
 		"candidate_exact_values_trace_sha256":after_values_sha,
 		"exact_value_trace_encoding":"one length-framed state-index-u64-le, state-id-ascii, normalized-signed-odd-coefficient-hex, signed-exponent-i64-le record per state; then a length-framed sequence of lowercase record SHA256 strings",
 		"parent_hidden_f64_le_sha256":hidden_sha(&parent_hidden),
-		"candidate_hidden_f64_le_sha256":hidden_sha(&candidate_hidden),
+		"candidate_hidden_f64_le_sha256":hidden_sha(candidate_hidden),
 	});
 	let evidence = json!({
 		"graph_sha256":params.graph_sha256,
@@ -277,10 +302,12 @@ pub(super) fn verify(
 		"candidate_charge_column_is_canonical_zero":canonical_zero,
 		"candidate_conditional_x3_invariance":canonical_zero,
 		"candidate_x3_invariance_scope":"fixed other 84 finite bounded features under the checked numeric profile and this exact dot85/tanh path; no claim that wealth/risk state or arbitrary NDU may discard costs",
-		"hidden_forwards":2*n,
-		"native_hidden_preactivation_words":2*n*48,
-		"compatible_tanh_fused_words":2*n*48,
-		"discarded_tanh_unfused_diagnostic_words":2*n*48,
+		"candidate_hidden_reused_from_current_parent":same_hidden_words,
+		"hidden_reuse_scope":"same-call X85 and all 48x85 hidden weights plus 48 bias words; exact F64 bits including zero sign; no external or cross-request activation cache",
+		"hidden_forwards":hidden_forward_rows,
+		"native_hidden_preactivation_words":hidden_forward_rows*48,
+		"compatible_tanh_fused_words":hidden_forward_rows*48,
+		"discarded_tanh_unfused_diagnostic_words":hidden_forward_rows*48,
 		"head_forwards":2*n,
 		"exact_policy_evaluations":2,
 		"independent_holdout_verified":false,
