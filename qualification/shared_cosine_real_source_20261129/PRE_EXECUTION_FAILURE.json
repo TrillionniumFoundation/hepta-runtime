@@ -1,0 +1,20 @@
+{
+  "schema": "hepta.native-wsp.real-source.pre-execution-failure.v1",
+  "superseded_pr": 195,
+  "source": "39920f858f7800e89bb6c875f2e383e3bbefba4c",
+  "workflow_run_id": 46274008727,
+  "workflow_conclusion": "failure",
+  "workflow_event": "push",
+  "workflow_jobs": 0,
+  "native_compiler_invocations": 0,
+  "reference_invocations": 0,
+  "held_evaluations": 0,
+  "diagnosis": "The job-level env contained runner.temp, but GitHub's allowed contexts for jobs.<job_id>.env do not include runner.",
+  "diagnosis_source": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts",
+  "fix": "Remove STUDY_PYTHON from job env; use the shell RUNNER_TEMP variable in each execution step.",
+  "protocol_changed": false,
+  "numeric_source_changed": false,
+  "retry_guard_changed": false,
+  "execution_scope": "Source configuration repair; no model workload ran.",
+  "preservation": "Original PR, commit and failed run are retained. A new branch and first PR-opening event executes the unchanged cohort once."
+}

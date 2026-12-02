@@ -1,0 +1,55 @@
+name: WSP full checkpoint writer source controls
+on:
+  push:
+    branches: ['research/wsp-full-checkpoint-20261129-4cbd']
+    paths:
+      - 'qualification/shared_cosine_compiler_20261129/src/checkpoint_writer*.rs'
+      - 'qualification/shared_cosine_compiler_20261129/src/bin/full_checkpoint_writer.rs'
+      - '.github/workflows/wsp-full-checkpoint-controls.yml'
+      - 'qualification/shared_cosine_full_checkpoint_20261129/*.py'
+permissions:
+  contents: read
+concurrency:
+  group: wsp-full-checkpoint-controls-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      RUSTFLAGS: '-D warnings'
+      CRATE: qualification/shared_cosine_compiler_20261129
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fixed Rust and author formatting
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, subprocess
+          root=pathlib.Path(os.environ["CRATE"])
+          paths=[root/"src/checkpoint_writer.rs",root/"src/checkpoint_writer_tests.rs",
+                 root/"src/bin/full_checkpoint_writer.rs"]
+          original={str(p):p.read_bytes() for p in paths}
+          for p in paths:
+              subprocess.run(["rustfmt","+1.95.0","--edition","2024","--config-path",
+                              "rustfmt.toml",str(p)],check=True)
+          for p in paths:
+              b=p.read_bytes()
+              print("FORMATTED_SOURCE_JSON="+json.dumps({
+                  "path":str(p),"changed":b!=original[str(p)],"bytes":len(b),
+                  "sha256":hashlib.sha256(b).hexdigest(),"base64":base64.b64encode(b).decode()}))
+          print("SOURCE_CONTROL_SCOPE=formatted scratch tests only; no real checkpoint or model execution")
+          PY
+      - name: Compile and run binary-format controls
+        run: |
+          set -euo pipefail
+          python3 -m py_compile qualification/shared_cosine_full_checkpoint_20261129/run.py qualification/shared_cosine_full_checkpoint_20261129/validate.py
+          cargo +1.95.0 fmt --manifest-path "$CRATE/Cargo.toml" --all -- --check
+          cargo +1.95.0 check --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer
+          cargo +1.95.0 clippy --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer -- -D warnings
+          cargo +1.95.0 test --manifest-path "$CRATE/Cargo.toml" --locked --release --bin full_checkpoint_writer

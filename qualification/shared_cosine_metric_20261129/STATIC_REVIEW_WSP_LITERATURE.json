@@ -1,0 +1,70 @@
+{
+  "schema": "hepta.fixed-shared-head-independent-static-review.v1",
+  "created_at_utc": "2026-11-29T12:13:48.806859+00:00",
+  "reviewer": "/root/wsp_literature",
+  "scope": "Static review of fixed owned local research transactions; no independent forward or crash run by this reviewer.",
+  "status": "NO_UNRESOLVED_P0_P1_IN_DECLARED_OWNED_RESEARCH_SCOPE",
+  "reviewed_files": {
+    "src/transaction.rs": "291b70d9c5d62f168c22a97afcac40bf583842ec8931ef85274cbaf3b63782d7",
+    "src/metric.rs": "defa32aefa978b9c492723d624a2b1371d0a07d3fddd86007356193aeab8a6d4",
+    "qualify_transaction.py": "9a2f86bf8b0c27a1577e525bef326fa2bbd4438c7c835820e7a5da0cfbf8938f"
+  },
+  "findings": [
+    {
+      "id": "FORWARD_DEADLINE_RECHECK",
+      "original_issue": "phase admitted before data decoding and claim persistence; an I/O stall could cross the original deadline before score execution.",
+      "correction": "A second admit_forward now occurs after claim and directory sync, immediately before scores_only. The consumed claim remains on refusal.",
+      "verified_in_current_source": true
+    },
+    {
+      "id": "COLD_WEIGHT_VS_FUNCTION_IDENTITY",
+      "original_issue": "Exact inverse bytes alone do not prove retained input and executable function identity.",
+      "correction": "recover reports EXACT_WEIGHT_INVERSE_VERIFIED and a separate function_capsule_verified based on executable, embedded metric source, and original input digest; it runs no forward.",
+      "verified_in_current_source": true
+    },
+    {
+      "id": "UNKNOWN_CANNOT_QUALITY_PASS",
+      "observed": "Research quality requires both parent/candidate results plus restored score hash and loss-bit parity. Any missing/expired result yields unknown and restore, with literal promotion=false.",
+      "verified_in_current_source": true
+    },
+    {
+      "id": "BYTE_INVERSE_AND_OWNER",
+      "observed": "Retained candidate xor inverse reconstructs parent bytes and checks their SHA. Current working bytes must equal known parent or candidate. Recovery acquires flock and does not depend on original bundle or a live forward deadline.",
+      "verified_in_current_source": true
+    },
+    {
+      "id": "FILESYSTEM_THREAT_BOUNDARY",
+      "limit": "The lstat/open and lock-file creation paths are not atomic against a malicious same-UID mutator. The assurance applies to host-owned0700 journals with cooperative ownership; this is not a generic adversarial MCP boundary."
+    },
+    {
+      "id": "EXTERNAL_SELECTION_PROVENANCE",
+      "limit": "Rust binds caller-supplied selection/model hashes; the Python qualification layer pins their actual files. A bound digest is not by itself semantic verification of the selection record."
+    },
+    {
+      "id": "NUMERICAL_SCOPE",
+      "limit": "Metric implementation evaluates the FP64 Gram quotient and refuses epsilon/zero-norm states. It does not certify live FP32/HIP, other embedding consumers, full encoders, future outcomes or whole-session statistical admission."
+    }
+  ],
+  "static_checks": {
+    "claims_persist_before_model_work": true,
+    "create_only_publication": true,
+    "automatic_promotion_present": false,
+    "recovery_executes_forward": false,
+    "expired_evaluation_blocks_inverse": false,
+    "wrapper_checks_restored_bytes_output_and_original_quality_rule": true,
+    "uses_fresh_independent_holdout": false,
+    "e_process_integrated": false
+  },
+  "review_costs": {
+    "model_forwards": 0,
+    "gradients": 0,
+    "new_training": 0,
+    "parameter_edits": 0
+  },
+  "not_proven": [
+    "All possible crash cuts or filesystem failures",
+    "Untrusted same-UID file mutation resistance",
+    "Generic MCP production readiness",
+    "Future statistical efficacy"
+  ]
+}
