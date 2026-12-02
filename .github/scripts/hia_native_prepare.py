@@ -8,6 +8,7 @@ replaced. Scheduling logs live outside the native build's sealed inventory.
 from __future__ import annotations
 
 import argparse
+import base64
 import ctypes
 import hashlib
 import json
@@ -27,6 +28,9 @@ PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c76
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
+UNION_MAP = '.github/scripts/hia_native_prepare_current_source_relation.json'
+UNION_MAP_PIN = {'bytes': 232694, 'sha256': '4af7f0a48ab9a51f67e0fe7a325e44bb039e54cb611e0d3bae1b726dae8233c5', 'git_blob': '4cec276fef1973f2dc3c9860af0feb9394deeb9e', 'mode': 420}
+
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -158,7 +162,206 @@ def write_json(path, value, *, exclusive=True):
         stream.write("\n")
 
 
+def _union_stat_identity(value):
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+            value.st_uid, value.st_gid, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+
+def _union_identity(path):
+    return _union_stat_identity(path.lstat())
+
+
+def _union_verify_directories(opened):
+    for path, (descriptor, identity) in opened.items():
+        require(_union_stat_identity(os.fstat(descriptor)) == identity
+                and _union_identity(path) == identity
+                and path.resolve(strict=True) == path,
+                "union input parent changed during complete admission")
+
+
+def _union_open_directories(source, names, opened):
+    paths = {source}
+    for name in names:
+        relative = Path(name)
+        require(not relative.is_absolute() and ".." not in relative.parts,
+                "ordinary relative union source path required")
+        path = (source / relative).parent
+        while path != source:
+            require(path.is_relative_to(source), "union directory escaped source")
+            paths.add(path)
+            path = path.parent
+    _union_verify_directories(opened)
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_DIRECTORY
+    for path in sorted(paths, key=lambda p: (len(p.parts), str(p))):
+        if path in opened:
+            continue
+        before = _union_identity(path)
+        require(path.resolve(strict=True) == path and stat.S_ISDIR(before[2]),
+                "union input directory is redirected")
+        if path == source:
+            descriptor = os.open(path, flags)
+        else:
+            require(path.parent in opened, "union parent descriptor is absent")
+            descriptor = os.open(path.name, flags, dir_fd=opened[path.parent][0])
+        try:
+            require(_union_stat_identity(os.fstat(descriptor)) == before
+                    and _union_identity(path) == before,
+                    "union opened directory identity differs")
+        except BaseException:
+            os.close(descriptor)
+            raise
+        opened[path] = (descriptor, before)
+    _union_verify_directories(opened)
+
+
+def _union_regular(source, name, opened):
+    """Bind complete bytes to the actual descriptor beneath retained parents."""
+    path = source / name
+    require(path.parent in opened, "union input parent descriptor is absent")
+    _union_verify_directories(opened)
+    before = _union_identity(path)
+    require(path.resolve(strict=True) == path and stat.S_ISREG(before[2]),
+            "ordinary union source file required: " + name)
+    descriptor = os.open(path.name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         dir_fd=opened[path.parent][0])
+    with os.fdopen(descriptor, "rb") as stream:
+        actual = _union_stat_identity(os.fstat(stream.fileno()))
+        require(actual == before, "union opened file identity differs: " + name)
+        raw = stream.read()
+        require(_union_stat_identity(os.fstat(stream.fileno())) == actual
+                and len(raw) == actual[6] and _union_identity(path) == actual,
+                "union opened file changed while reading: " + name)
+    _union_verify_directories(opened)
+    return raw, stat.S_IMODE(actual[2]), actual
+
+
+def _union_inverse(current, row, *, base=False):
+    target = row["source_base"] if base else row["historical_input"]
+    edits = row["base_edits"] if base else row["edits"]
+    require(type(edits) is list, "union edits must be an exact sequence")
+    decoded, previous_end, shift = [], 0, 0
+    for item in edits:
+        require(type(item) is dict and set(item) == {"offset", "before", "after"}
+                and type(item["offset"]) is int and item["offset"] >= previous_end,
+                "union edit order or fields differ")
+        try:
+            before = base64.b64decode(item["before"], validate=True)
+            after = base64.b64decode(item["after"], validate=True)
+        except (ValueError, TypeError) as error:
+            raise ValueError("union edit encoding differs") from error
+        require(before != after and item["offset"] + len(before) <= target["bytes"],
+                "union edit exceeds its complete original")
+        location = item["offset"] + shift
+        require(location >= 0 and current[location:location + len(after)] == after,
+                "union inverse segment differs")
+        decoded.append((item["offset"], location, before, after))
+        previous_end = item["offset"] + len(before)
+        shift += len(after) - len(before)
+    previous, cursor = bytearray(), 0
+    for _, location, before, after in decoded:
+        require(location >= cursor, "union current segments overlap")
+        previous.extend(current[cursor:location])
+        previous.extend(before)
+        cursor = location + len(after)
+    previous.extend(current[cursor:])
+    previous = bytes(previous)
+    require(pin(previous) == {name: target[name] for name in ("bytes", "sha256", "git_blob")},
+            "union complete original input differs")
+    replay, cursor = bytearray(), 0
+    for location, _, before, after in decoded:
+        require(previous[location:location + len(before)] == before,
+                "union forward segment differs")
+        replay.extend(previous[cursor:location])
+        replay.extend(after)
+        cursor = location + len(before)
+    replay.extend(previous[cursor:])
+    require(bytes(replay) == current and pin(current) ==
+            {name: row["current"][name] for name in ("bytes", "sha256", "git_blob")},
+            "union complete current forward replay differs")
+    return previous
+
+
+def _union_source_inputs(source):
+    """Admit one fixed complete current tuple; old relations stay independently fixed."""
+    source = source.absolute()
+    path = source / UNION_MAP
+    if not path.exists() and not path.is_symlink():
+        return None
+    opened = {}
+    try:
+        _union_open_directories(source, {UNION_MAP}, opened)
+        raw, mode, initial = _union_regular(source, UNION_MAP, opened)
+        require({**pin(raw), "mode": mode} == UNION_MAP_PIN,
+                "complete frozen union input relation changed")
+        def unique(pairs):
+            value = {}
+            for name, item in pairs:
+                require(name not in value, "duplicate union relation field")
+                value[name] = item
+            return value
+        relation = json.loads(raw, object_pairs_hook=unique)
+        require(set(relation) == {"schema", "source_base_commit", "source_base_tree",
+            "current_product_source_commit", "historical_input_commit", "retained_authorities",
+            "files", "scope"}
+            and relation["schema"] == "hepta.runtime.current-source-historical-input-relation.v1"
+            and relation["scope"] == {"historical_admission_only": True,
+                "current_product_qualified": False, "current_workflow_qualified": False,
+                "historical_pass_relabelled": False, "production_activated": False},
+            "union input relation scope changed")
+        authorities = relation["retained_authorities"]
+        require(set(authorities) == {MAP, PRODUCT_MAP, HELPER_PRODUCT_MAP},
+                "union retained authority inventory differs")
+        names = set(relation["files"]) | set(authorities) | {UNION_MAP}
+        _union_open_directories(source, names, opened)
+        identities = {UNION_MAP: initial}
+        authority_values = {}
+        for name, expected in authorities.items():
+            payload, actual_mode, identities[name] = _union_regular(source, name, opened)
+            require({**pin(payload), "mode": actual_mode} == expected,
+                    "complete retained union authority changed: " + name)
+            authority_values[name] = json.loads(payload, object_pairs_hook=unique)
+        workflow = authority_values[MAP]
+        helper = authority_values[HELPER_PRODUCT_MAP]
+        expected_products = {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"}
+        require(set(helper["files"]) == expected_products and
+                relation["historical_input_commit"] == helper["historical_input_commit"] and
+                set(relation["files"]) == expected_products | set(workflow["files"]),
+                "union complete source tuple inventory differs")
+        actual, restored = {}, {}
+        for name, row in relation["files"].items():
+            require(set(row) == {"domain", "current", "historical_input", "source_base",
+                                  "edits", "base_edits"}, "union file relation fields differ")
+            expected = (helper["files"][name]["historical_input"] if name in expected_products else
+                        {**workflow["files"][name]["historical_input"], "mode": 0o644})
+            require(row["historical_input"] == expected and row["domain"] ==
+                    ("product" if name in expected_products else "workflow"),
+                    "union original input does not match its unchanged retained authority")
+            current, actual_mode, identities[name] = _union_regular(source, name, opened)
+            actual[name] = {**pin(current), "mode": actual_mode}
+            require(actual[name] == row["current"] and
+                    actual_mode == row["historical_input"]["mode"] == row["source_base"]["mode"],
+                    "current union source tuple differs: " + name)
+            restored[name] = _union_inverse(current, row)
+            _union_inverse(current, row, base=True)
+        for name, identity in identities.items():
+            require(_union_identity(source / name) == identity,
+                    "union input changed during complete admission: " + name)
+        _union_verify_directories(opened)
+        return restored, relation, {"relation": pin(raw), "complete_source_tuple": actual,
+                                   "relation_mode": mode}
+
+
+    finally:
+        for descriptor, _ in opened.values():
+            os.close(descriptor)
+
+
 def historical_workflows(source):
+    current = _union_source_inputs(source)
+    if current is not None:
+        restored, relation, _ = current
+        return {name: raw for name, raw in restored.items()
+                if relation["files"][name]["domain"] == "workflow"}
     raw, _ = regular(source, MAP)
     mapping = json.loads(raw)
     require(mapping["schema"] == "hepta.runtime.native-preparation-historical-input-map.v1"
@@ -219,6 +422,23 @@ def historical_products(source):
             and all(helper["files"][name]["historical_input"] == row["historical_input"]
                     for name, row in relation["files"].items()),
             "helper input relation scope changed")
+    current_union = _union_source_inputs(source)
+    if current_union is not None:
+        restored, union, evidence = current_union
+        products = {name: raw for name, raw in restored.items()
+                    if union["files"][name]["domain"] == "product"}
+        actual = {name: evidence["complete_source_tuple"][name] for name in products}
+        return products, {
+            "relation": evidence["relation"],
+            "source_pair": "frozen-current-union-" + union["current_product_source_commit"][:7],
+            "current_product_source_commit": union["current_product_source_commit"],
+            "relation_current_product_source_commit": union["current_product_source_commit"],
+            "historical_input_commit": union["historical_input_commit"],
+            "current_files": actual, "complete_source_tuple": actual,
+            "historical_input_files": {name: union["files"][name]["historical_input"] for name in products},
+            "current_union": evidence, "historical_admission_only": True,
+            "current_product_qualified": False, "historical_pass_relabelled": False,
+            "production_activated": False}
     complete_actual = {}
     for name in helper["files"]:
         current, mode = regular(source, name)

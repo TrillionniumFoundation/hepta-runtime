@@ -57,6 +57,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_current_source.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_binutils_source_custody.py'
@@ -179,6 +180,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_current_source.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_binutils_source_custody.py'
@@ -333,7 +335,7 @@ jobs:
             asm
       - name: Check current preparation source mapping and process ownership
         run: |
-          python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_controls.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
 
       - name: Materialize explicit historical public58 qualification source
