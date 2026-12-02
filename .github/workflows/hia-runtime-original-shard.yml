@@ -15,6 +15,9 @@ on:
       native-sha256:
         required: true
         type: string
+      native-transport-sha256:
+        required: true
+        type: string
       prepared-sha256:
         required: true
         type: string
@@ -124,7 +127,18 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ inputs.runtime-sha }}-${{ inputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Restore every native byte, mode and original admission binding
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_evidence_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --runtime-sha "${{ inputs.runtime-sha }}" \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "${{ inputs.invocation }}" \
+            --native-sha256 "${{ inputs.native-sha256 }}" \
+            --expected-sha256 "${{ inputs.native-transport-sha256 }}"
 
       - name: Execute every complete original recipe in this group
         id: shard

@@ -99,8 +99,11 @@ def identity(path, *, copy_to=None):
             "mode": stat.S_IMODE(before.st_mode)}
 
 
-def tree_inventory(root):
+def tree_inventory(root, *, exclude_files=()):
     root = ordinary_root(root)
+    excluded = frozenset(exclude_files)
+    for name in excluded:
+        relative(name)
     files, directories = {}, {"": stat.S_IMODE(root.stat().st_mode)}
     require(directories[""] <= 0o777, "transport directory has special permission bits")
     for base, names, leaves in os.walk(root, followlinks=False):
@@ -110,10 +113,24 @@ def tree_inventory(root):
             info = path.lstat()
             require(stat.S_ISDIR(info.st_mode) and not path.is_symlink()
                     and stat.S_IMODE(info.st_mode) <= 0o777, "transport refuses directory aliases or special modes")
-            directories[path.relative_to(root).as_posix()] = stat.S_IMODE(info.st_mode)
+            relative_name = path.relative_to(root).as_posix()
+            require(relative_name not in excluded, "only ordinary files may be deferred")
+            directories[relative_name] = stat.S_IMODE(info.st_mode)
         for name in sorted(leaves):
             path = Path(base) / name
-            files[path.relative_to(root).as_posix()] = identity(path)
+            relative_name = path.relative_to(root).as_posix()
+            if relative_name in excluded:
+                try:
+                    info = path.lstat()
+                    require(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode)
+                            and stat.S_IMODE(info.st_mode) <= 0o777,
+                            "deferred source must still be an ordinary file")
+                except FileNotFoundError:
+                    # An explicitly deferred atomic publication may rename its
+                    # pending file. The caller must later bind every final byte.
+                    pass
+            else:
+                files[relative_name] = identity(path)
     return {"files": files, "directories": directories}
 
 
@@ -140,12 +157,12 @@ def validate_inventory(inventory):
                                 if parent.as_posix() != "."), "transport directory parent is missing")
 
 
-def pack_tree(qualification, output):
+def pack_tree(qualification, output, *, exclude_files=()):
     """Pack each distinct complete content once; all file paths remain in the map."""
     qualification, output = ordinary_root(qualification), ordinary_root(output, fresh=True)
     require(not output.is_relative_to(qualification) and not qualification.is_relative_to(output),
             "independent source transport root required")
-    before = tree_inventory(qualification)
+    before = tree_inventory(qualification, exclude_files=exclude_files)
     validate_inventory(before)
     output.mkdir(mode=0o700)
     written = {}
@@ -164,7 +181,8 @@ def pack_tree(qualification, output):
                 require(identity(qualification / name, copy_to=stream) == expected,
                         "source changed before archive copy: " + name)
             written[key] = {k: v for k, v in expected.items() if k != "mode"}
-    require(tree_inventory(qualification) == before, "complete source changed during transport packing")
+    require(tree_inventory(qualification, exclude_files=exclude_files) == before,
+            "complete source changed during transport packing")
     return before, identity(output / OBJECTS)
 
 
