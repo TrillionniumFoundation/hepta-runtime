@@ -211,7 +211,7 @@ struct Node {
 	analytic_audit: Option<super::analytic_terminal::AuditRow>,
 }
 
-fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
+pub(super) fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
 	let belief = sigmoid(encoded.out[3]);
 	[
 		0.,

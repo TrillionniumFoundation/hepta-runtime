@@ -28,11 +28,11 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-pub mod complete_graph;
-pub mod numeric_profile;
 pub mod analytic_terminal;
 pub mod b49;
+pub mod complete_graph;
 pub mod confidence_gauge;
+pub mod numeric_profile;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;

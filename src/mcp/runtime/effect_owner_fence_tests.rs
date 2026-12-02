@@ -254,9 +254,9 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_call",
 		"weight_close",
 		"workdir",
-			"weight_artifact_analytic_terminal_guard",
+		"weight_artifact_analytic_terminal_guard",
 		"weight_artifact_bellman_selector_guard",
-]
+	]
 	.into_iter()
 	.collect();
 	let retained: BTreeSet<&str> = [

@@ -59,6 +59,7 @@ on:
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_binutils_custody.py'
+      - '.github/scripts/test_hia_native_binutils_source_custody.py'
       - '.github/scripts/hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
@@ -180,6 +181,7 @@ on:
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_binutils_custody.py'
+      - '.github/scripts/test_hia_native_binutils_source_custody.py'
       - '.github/scripts/hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
@@ -292,6 +294,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_binutils_source_custody.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
           python3 -I -B runtime/tests/hia_native/test_shell_capture_lineage_controls.py -v
           python3 -I -B runtime/tests/hia_native/test_public_lifecycle_source_successor.py -v
@@ -364,6 +367,7 @@ jobs:
       - name: Capture exact binutils packages and actual producer tool bytes
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py capture \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}"
@@ -388,6 +392,7 @@ jobs:
         id: binutils
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py seal \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
@@ -484,6 +489,7 @@ jobs:
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
@@ -642,6 +648,7 @@ jobs:
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
@@ -963,6 +970,7 @@ jobs:
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ needs.native_collect.outputs.invocation }}" \
@@ -1124,6 +1132,7 @@ jobs:
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ needs.native_collect.outputs.invocation }}" \
@@ -1290,6 +1299,7 @@ jobs:
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
             --artifact "$RUNNER_TEMP/hia-native-binutils" \
             --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
             --invocation "${{ needs.native_collect.outputs.invocation }}" \

@@ -23,6 +23,8 @@ import tarfile
 
 SCHEMA = "hepta.runtime.binutils-package-custody.v1"
 TOOLS = ("as", "objcopy", "ld")
+SELF = ".github/scripts/hia_native_binutils_custody.py"
+SOURCE_OWNER = "metadata/source-owner.json"
 MAX_PACKAGE = 128 * 1024 * 1024
 MAX_SET = 512 * 1024 * 1024
 HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -256,20 +258,50 @@ def tool_pins():
 
 
 def package_rows():
-    rows = command(["dpkg-query", "-W", "-f=${source:Package}\t${binary:Package}\t${Version}\t${Architecture}\n"]).decode().splitlines()
+    rows = command(["dpkg-query", "-W", "-f=${source:Package}\t${binary:Package}\t${Version}\t${Architecture}\t${Status}\n"]).decode().splitlines()
     result = []
     for line in rows:
-        source, name, version, arch = line.split("\t")
-        if source != "binutils":
+        source, name, version, arch, status = line.split("\t")
+        if source != "binutils" or status != "install ok installed":
             continue
         need(PACKAGE.fullmatch(name) and arch in ("all", "amd64")
              and re.fullmatch(r"[0-9A-Za-z.+:~_-]+", version), "binutils package metadata differs")
         result.append({"name": name, "version": version, "architecture": arch})
     need(1 <= len(result) <= 64, "binutils package set is empty or unexpectedly large")
+    need({"binutils", "binutils-common", "binutils-x86-64-linux-gnu", "libbinutils"}
+         <= {p["name"].split(":")[0] for p in result},
+         "complete installed Ubuntu binutils package family required")
     return sorted(result, key=lambda x: x["name"])
 
 
-def capture(root, source_head, invocation):
+def source_identity(source, expected_head):
+    """Bind the actual executing owner to complete current Git bytes and mode."""
+    source = Path(source).absolute()
+    need(source.resolve(strict=True) == source and source.is_dir(),
+         "ordinary current package-owner source required")
+    path = source / SELF
+    with HeldPath(path, owned=True) as held:
+        raw = held.read(MAX_PACKAGE)
+        current, _ = read(Path(__file__).absolute())
+        need(raw == current, "executing package owner differs from current source")
+        head = command(["git", "-C", str(source), "rev-parse", "HEAD"]).decode().strip()
+        tree = command(["git", "-C", str(source), "rev-parse", "HEAD^{tree}"]).decode().strip()
+        need(head == expected_head and COMMIT.fullmatch(head) and COMMIT.fullmatch(tree),
+             "package owner current source head or tree differs")
+        record = command(["git", "-C", str(source), "ls-tree", "-z", head, "--", SELF])
+        expected_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        expected_mode = "100755" if stat.S_IMODE(held.before.st_mode) == 0o755 else "100644"
+        need(stat.S_IMODE(held.before.st_mode) in (0o644, 0o755)
+             and record == (expected_mode + " blob " + expected_blob + "\t" + SELF + "\0").encode(),
+             "current package owner complete Git bytes or mode differs")
+        held.check()
+    return {"commit": head, "tree": tree,
+            "owner": {"path": SELF, "bytes": len(raw),
+                      "sha256": hashlib.sha256(raw).hexdigest(),
+                      "mode": stat.S_IMODE(held.before.st_mode), "git_blob": expected_blob}}
+
+
+def capture(root, source_head, invocation, *, source=None):
     runner_only()
     parameters(source_head, invocation)
     root = Path(root).absolute()
@@ -279,8 +311,13 @@ def capture(root, source_head, invocation):
     root.mkdir(mode=0o700)
     (root / "packages").mkdir(mode=0o700)
     (root / "metadata").mkdir(mode=0o700)
+    owner = source_identity(source, source_head) if source is not None else None
+    if owner is not None:
+        write_new(root / SOURCE_OWNER, encoded(owner))
+    installed = package_rows()
     command(["sudo", "apt-get", "update"])
-    command(["sudo", "apt-get", "install", "--no-install-recommends", "-y", "binutils"])
+    command(["sudo", "apt-get", "install", "--only-upgrade", "--no-install-recommends", "-y",
+             *[package["name"] for package in installed]])
     packages = package_rows()
     tools = tool_pins()
     need({v["package"] for v in tools.values()} <= {p["name"] for p in packages},
@@ -315,6 +352,8 @@ def capture(root, source_head, invocation):
     need(tool_pins() == tools and package_rows() == [{k: p[k] for k in ("name", "version", "architecture")} for p in packages],
          "producer package or tool identity changed during capture")
     check_package_tools(root, packages, tools)
+    need(owner is None or source_identity(source, source_head) == owner,
+         "package owner source changed during complete capture")
     manifest = {"schema": SCHEMA, "source_head": source_head, "invocation": invocation,
                 "packages": packages, "tools": tools, "files": inventory(root),
                 "historical_evidence_requalified": False}
@@ -322,7 +361,7 @@ def capture(root, source_head, invocation):
     return manifest
 
 
-def verify(root, source_head, invocation, expected_sha256, prepared_sha256):
+def verify(root, source_head, invocation, expected_sha256, prepared_sha256, *, source=None):
     parameters(source_head, invocation)
     need(HEX.fullmatch(expected_sha256) and HEX.fullmatch(prepared_sha256), "transport digest is malformed")
     root = Path(root).absolute()
@@ -342,6 +381,11 @@ def verify(root, source_head, invocation, expected_sha256, prepared_sha256):
          and captured["invocation"] == invocation and captured["historical_evidence_requalified"] is False,
          "package capture source identity or scope differs")
     expected_files = {"capture.json"}
+    if source is not None:
+        source_raw = read(root / SOURCE_OWNER, 1024 * 1024, owned=True)[0]
+        need(strict_json(source_raw) == source_identity(source, source_head),
+             "package owner current source binding differs")
+        expected_files.add(SOURCE_OWNER)
     names = set()
     need(1 <= len(captured["packages"]) <= 64, "invalid package inventory")
     for package in captured["packages"]:
@@ -380,7 +424,7 @@ def verify(root, source_head, invocation, expected_sha256, prepared_sha256):
     return captured
 
 
-def seal(root, source_head, invocation, prepared_sha256):
+def seal(root, source_head, invocation, prepared_sha256, *, source=None):
     runner_only()
     parameters(source_head, invocation)
     need(HEX.fullmatch(prepared_sha256), "prepared identity is malformed")
@@ -396,16 +440,16 @@ def seal(root, source_head, invocation, prepared_sha256):
     raw = encoded(value)
     write_new(root / "transport.json", raw)
     digest = hashlib.sha256(raw).hexdigest()
-    verify(root, source_head, invocation, digest, prepared_sha256)
+    verify(root, source_head, invocation, digest, prepared_sha256, source=source)
     return digest
 
 
-def install(root, source_head, invocation, expected_sha256, prepared_sha256):
+def install(root, source_head, invocation, expected_sha256, prepared_sha256, *, source=None):
     runner_only()
-    captured = verify(root, source_head, invocation, expected_sha256, prepared_sha256)
+    captured = verify(root, source_head, invocation, expected_sha256, prepared_sha256, source=source)
     paths = [str(Path(root).absolute() / p["path"]) for p in captured["packages"]]
     command(["sudo", "dpkg", "--install", *paths])
-    verify(root, source_head, invocation, expected_sha256, prepared_sha256)
+    verify(root, source_head, invocation, expected_sha256, prepared_sha256, source=source)
     need(tool_pins() == captured["tools"], "installed as/objcopy/ld differ from the actual producer")
     installed = {p["name"]: p for p in package_rows()}
     for p in captured["packages"]:
@@ -417,9 +461,12 @@ def install(root, source_head, invocation, expected_sha256, prepared_sha256):
 
 
 def main():
+    need(sys.flags.isolated == 1 and sys.flags.optimize == 0 and sys.dont_write_bytecode,
+         "package custody requires -I -B and enabled assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("capture", "seal", "verify", "install"))
     parser.add_argument("--artifact", required=True, type=Path)
+    parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--source-head", required=True)
     parser.add_argument("--invocation", required=True)
     parser.add_argument("--prepared-sha256")
@@ -428,16 +475,16 @@ def main():
     args = parser.parse_args()
     base = (args.artifact, args.source_head, args.invocation)
     if args.action == "capture":
-        result = capture(*base)
+        result = capture(*base, source=args.source)
     elif args.action == "seal":
-        digest = seal(*base, args.prepared_sha256)
+        digest = seal(*base, args.prepared_sha256, source=args.source)
         if args.github_output:
             with args.github_output.open("a") as stream:
                 stream.write("toolchain_sha256=" + digest + "\n")
         result = {"status": "PASS", "transport_sha256": digest}
     else:
         function = verify if args.action == "verify" else install
-        result = function(*base, args.expected_sha256, args.prepared_sha256)
+        result = function(*base, args.expected_sha256, args.prepared_sha256, source=args.source)
     print(json.dumps(result, sort_keys=True))
 
 

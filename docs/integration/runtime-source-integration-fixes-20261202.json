@@ -1,0 +1,67 @@
+{
+  "all_original_twenty_one_small_kernel_methods_unchanged": true,
+  "binutils": {
+    "active_workflow_call_counts": {
+      ".github/workflows/hia-runtime-native.yml": 7,
+      ".github/workflows/hia-runtime-original-shard.yml": 1
+    },
+    "actual_package_payload_and_metadata_checks_preserved": true,
+    "all_cli_actions_require_current_source": true,
+    "complete_source_full9_terminal_equal": true,
+    "legacy_pure_verification_protocol_retained": true,
+    "new_current_source_controls": 10,
+    "original_control_counts": [
+      18,
+      8
+    ],
+    "packages_installed_in_development": false,
+    "results": [
+      {
+        "elapsed": 0.33751798095181584,
+        "returncode": 0,
+        "test": "test_hia_native_binutils_custody.py"
+      },
+      {
+        "elapsed": 0.488226065877825,
+        "returncode": 0,
+        "test": "test_hia_native_toolchain.py"
+      },
+      {
+        "elapsed": 0.6744834631681442,
+        "returncode": 0,
+        "test": "test_hia_native_binutils_source_custody.py"
+      }
+    ],
+    "whole_installed_source_package_family_refreshed": true
+  },
+  "current_source_qualification_pending": true,
+  "full_runtime_ci_pass": false,
+  "original_compile_failure_preserved": true,
+  "parent": "f7b9940993a60f5121ea2213b5045c1bfc913a8a",
+  "real_initial_compiler_errors": [
+    "Missing parent Work and NumericProfile imports in explicitly LegacyV1 diagnostic",
+    "Incoming analytic sibling requires the original pub(super) score helper visibility"
+  ],
+  "rustfmt_full_diff_sha256": "6667029dd99790197a60e8d6371c5adef0d235e6b5e83b28a7423c31058ad45e",
+  "schema": "hepta.runtime.final-source-integration-fixes.v1",
+  "semantic_splices": [
+    {
+      "after": "use super::{hex, public_features, readout, sha, state_bits, sum_fixed, Engine, NumericProfile, State, Work};",
+      "before": "use super::{hex, public_features, readout, sha, state_bits, sum_fixed, Engine, State};",
+      "complete_inverse_equal": true,
+      "path": "src/mcp/weight_semantic/single_state_diagnostic.rs",
+      "postimage_sha256": "3420c8ea5a839e9f551e331e2de86f3d312c2a34ce187e97cb7f9b4ef16f722f",
+      "preimage_sha256": "1d2f615870f8b7116013d0f9f87f23019ed08f10ecff48322b7fa56f4813d980",
+      "reason": "Import the exact parent LegacyV1 profile and Work types used by the reviewed adapter"
+    },
+    {
+      "after": "pub(super) fn scores(encoded: &EncodedPrediction) -> [f64; 6] {",
+      "before": "fn scores(encoded: &EncodedPrediction) -> [f64; 6] {",
+      "complete_inverse_equal": true,
+      "path": "src/mcp/weight_semantic/policy.rs",
+      "postimage_sha256": "8436cb767fdbc15aeb8d5a6bd9b1eed8703679f31073c5f6509cc0da9e028caa",
+      "preimage_sha256": "1c2e466a8c8197169b42444b6c11e27166336f688728893027c7575ebef36a7f",
+      "reason": "Restore incoming DD sibling visibility; preserve the complete score body"
+    }
+  ]
+}

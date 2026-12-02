@@ -15,7 +15,9 @@
 // limitations under the License.
 //! Fixed fit11/GEN[0] first-mismatch localization. No graph or optimizer call.
 use super::super::{Checkpoint, Public};
-use super::{hex, public_features, readout, sha, state_bits, sum_fixed, Engine, State};
+use super::{
+	hex, public_features, readout, sha, state_bits, sum_fixed, Engine, NumericProfile, State, Work,
+};
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

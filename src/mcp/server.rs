@@ -52,8 +52,8 @@ use super::weight_confidence_gauge_owned;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
-use super::weight_terminal_permutation;
 use super::weight_span_artifact;
+use super::weight_terminal_permutation;
 use super::McpToolCall;
 use super::{hia_contract, hia_provider};
 use super::{
