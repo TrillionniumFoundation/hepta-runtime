@@ -133,6 +133,7 @@ impl<T> Progress<T> {
 		// The scratch buffer belongs to this admitted step and is dropped on
 		// every pending response. No raw payload accumulates between requests.
 		let mut raw = Vec::new();
+		let read_before = self.read_next;
 		while self.read_next < self.names.len() {
 			if budget.started.elapsed() >= limits.time {
 				return Ok(false);
@@ -223,10 +224,12 @@ impl<T> Progress<T> {
 			self.read_next += 1;
 		}
 		drop(raw);
-		// Keep the final membership and named-inode fences in one bounded step,
-		// just as the original observation did. Yield before this fence, never
-		// remember a partial final fence across an unbounded caller pause.
-		if budget.started.elapsed() >= limits.time / 2 {
+		// The full final fence gets its own existing bounded step. The same
+		// continuous worker immediately resumes it against the original total
+		// deadline; callers and pending polls cannot grant another work budget.
+		// Never mix the last raw reads with only the remainder of a fence step,
+		// and never retain a partially completed final fence between steps.
+		if self.read_next != read_before {
 			return Ok(false);
 		}
 		if let Some(capture) = &self.capture {
@@ -307,6 +310,10 @@ impl<T> Progress<T> {
 		))
 	}
 }
+
+#[cfg(test)]
+#[path = "jobs_inventory_progress_tests.rs"]
+mod tests;
 
 impl Progress<()> {
 	pub(in super::super) fn validate_step(
