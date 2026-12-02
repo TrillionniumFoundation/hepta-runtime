@@ -226,7 +226,7 @@ pub fn describe(checkpoint_json: &str) -> Result<CircuitIRV1> {
 		checkpoint_json.len() <= MAX_CHECKPOINT_BYTES,
 		"circuit checkpoint byte budget"
 	);
-	let value: Value = crate::mcp::rea_evidence::parse_unique_json(checkpoint_json.as_bytes())?;
+	let value: Value = super::unique_json::parse_unique_json(checkpoint_json.as_bytes())?;
 	let checkpoint: Checkpoint =
 		serde_json::from_value(value.clone()).context("circuit checkpoint schema")?;
 	ensure!(
