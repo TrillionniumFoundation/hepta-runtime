@@ -18,7 +18,7 @@ import stat
 import sys
 
 RELATION = "native/batch_plan_input_original_source_relation_v1.json"
-RELATION_SHA256 = "1c43c99fc5bc6bda3f15e5d14eab7d877f65eb12e6d84976891eb51d57d3fbec"
+RELATION_SHA256 = "7fe5bd6db54f941bc575bb3202d9c8579b775162fb8871b8ded0de922dd7f967"
 REFERENCE = "native/historical_batch_input_original/server.rs"
 REFERENCE_SHA256 = "ea43d13d2e870188abc33afca771eb3f5ecacdf982a56467c7b7c2fa0fa81d0d"
 SERVER = "src/mcp/server.rs"
