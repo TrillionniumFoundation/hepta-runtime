@@ -1,0 +1,381 @@
+﻿2026-11-30T08:04:25.6273323Z Current runner version: '2.338.2'
+2026-11-30T08:04:25.6294282Z ##[group]Runner Image Provisioner
+2026-11-30T08:04:25.6294987Z Hosted Compute Agent
+2026-11-30T08:04:25.6295364Z Version: 20261111.635
+2026-11-30T08:04:25.6295782Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T08:04:25.6296240Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T08:04:25.6296693Z Worker ID: {96847951-8a40-483e-9b27-b565e797d916}
+2026-11-30T08:04:25.6297156Z Region: westus3
+2026-11-30T08:04:25.6297503Z Cloud: Azure
+2026-11-30T08:04:25.6297835Z ##[endgroup]
+2026-11-30T08:04:25.6298968Z ##[group]Operating System
+2026-11-30T08:04:25.6299415Z Ubuntu
+2026-11-30T08:04:25.6299804Z 24.04.5
+2026-11-30T08:04:25.6300132Z LTS
+2026-11-30T08:04:25.6300448Z ##[endgroup]
+2026-11-30T08:04:25.6300841Z ##[group]Runner Image
+2026-11-30T08:04:25.6301255Z Image: ubuntu-24.04
+2026-11-30T08:04:25.6301636Z Version: 20261122.23.1
+2026-11-30T08:04:25.6302439Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T08:04:25.6303366Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T08:04:25.6304017Z ##[endgroup]
+2026-11-30T08:04:25.6304934Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T08:04:25.6306242Z Contents: read
+2026-11-30T08:04:25.6306635Z Metadata: read
+2026-11-30T08:04:25.6307034Z ##[endgroup]
+2026-11-30T08:04:25.6308492Z Secret source: Actions
+2026-11-30T08:04:25.6309106Z Cache mode: write
+2026-11-30T08:04:25.6309541Z Prepare workflow directory
+2026-11-30T08:04:25.6528002Z Prepare all required actions
+2026-11-30T08:04:25.6561362Z Getting action download info
+2026-11-30T08:04:25.9534316Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T08:04:26.0560688Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T08:04:26.2442613Z Complete job name: controls
+2026-11-30T08:04:26.2969183Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T08:04:26.2969694Z with:
+2026-11-30T08:04:26.2969946Z   ref: 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:26.2970267Z   persist-credentials: false
+2026-11-30T08:04:26.2970576Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:04:26.2972719Z   token: ***
+2026-11-30T08:04:26.2972943Z   ssh-strict: true
+2026-11-30T08:04:26.2973178Z   ssh-user: git
+2026-11-30T08:04:26.2973406Z   clean: true
+2026-11-30T08:04:26.2973644Z   sparse-checkout-cone-mode: true
+2026-11-30T08:04:26.2973921Z   fetch-depth: 1
+2026-11-30T08:04:26.2974375Z   fetch-tags: false
+2026-11-30T08:04:26.2974618Z   show-progress: true
+2026-11-30T08:04:26.2974858Z   lfs: false
+2026-11-30T08:04:26.2975081Z   submodules: false
+2026-11-30T08:04:26.2975323Z   set-safe-directory: true
+2026-11-30T08:04:26.2975591Z   allow-unsafe-pr-checkout: false
+2026-11-30T08:04:26.2975959Z ##[endgroup]
+2026-11-30T08:04:26.5275928Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:04:26.5277056Z ##[group]Getting Git version info
+2026-11-30T08:04:26.5277448Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:04:26.5277986Z [command]/usr/bin/git version
+2026-11-30T08:04:26.5368061Z git version 2.56.1
+2026-11-30T08:04:26.5380127Z ##[endgroup]
+2026-11-30T08:04:26.5387578Z Temporarily overriding HOME='/home/runner/work/_temp/6ead1e47-e30f-453b-bad7-1b0a5078cef0' before making global git config changes
+2026-11-30T08:04:26.5388820Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:04:26.5391802Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:04:26.5437795Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:04:26.5440075Z ##[group]Determining repository object format
+2026-11-30T08:04:26.5441232Z ##[endgroup]
+2026-11-30T08:04:26.5442158Z ##[group]Initializing the repository
+2026-11-30T08:04:26.5444301Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:04:26.5559443Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T08:04:26.5560728Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T08:04:26.5561734Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T08:04:26.5562500Z hint: call:
+2026-11-30T08:04:26.5562947Z hint:
+2026-11-30T08:04:26.5563494Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T08:04:26.5564263Z hint:
+2026-11-30T08:04:26.5564885Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T08:04:26.5565797Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T08:04:26.5566578Z hint:
+2026-11-30T08:04:26.5567039Z hint: 	git branch -m <name>
+2026-11-30T08:04:26.5567542Z hint:
+2026-11-30T08:04:26.5568247Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T08:04:26.5596632Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T08:04:26.5606856Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:04:26.5657636Z ##[endgroup]
+2026-11-30T08:04:26.5658265Z ##[group]Disabling automatic garbage collection
+2026-11-30T08:04:26.5660437Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T08:04:26.5693538Z ##[endgroup]
+2026-11-30T08:04:26.5694650Z ##[group]Setting up auth
+2026-11-30T08:04:26.5695211Z Removing SSH command configuration
+2026-11-30T08:04:26.5699235Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:04:26.5734810Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:04:26.6070239Z Removing HTTP extra header
+2026-11-30T08:04:26.6075200Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:04:26.6115343Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:04:26.6298505Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:04:26.6302472Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:04:26.6339590Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:04:26.6526106Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T08:04:26.6567530Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:26.6604175Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:26.6639988Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:26.6676408Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:26.6711516Z ##[endgroup]
+2026-11-30T08:04:26.6716048Z ##[group]Fetching the repository
+2026-11-30T08:04:26.6716687Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:29.4190434Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:04:29.4192106Z  * branch            314605d41c5191a51f0f0cec096c1b97fe308824 -> FETCH_HEAD
+2026-11-30T08:04:29.4198547Z [command]/usr/bin/git rev-parse --verify --quiet 314605d41c5191a51f0f0cec096c1b97fe308824^{object}
+2026-11-30T08:04:29.4236230Z 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:29.4240569Z ##[endgroup]
+2026-11-30T08:04:29.4241766Z ##[group]Determining the checkout info
+2026-11-30T08:04:29.4243279Z ##[endgroup]
+2026-11-30T08:04:29.4244554Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T08:04:29.4304736Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T08:04:29.4341024Z ##[group]Checking out the ref
+2026-11-30T08:04:29.4343143Z [command]/usr/bin/git checkout --progress --force 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:29.9221881Z Note: switching to '314605d41c5191a51f0f0cec096c1b97fe308824'.
+2026-11-30T08:04:29.9222247Z 
+2026-11-30T08:04:29.9222430Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T08:04:29.9222759Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T08:04:29.9223077Z state without impacting any branches by switching back to a branch.
+2026-11-30T08:04:29.9223270Z 
+2026-11-30T08:04:29.9223399Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T08:04:29.9223682Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T08:04:29.9223829Z 
+2026-11-30T08:04:29.9223912Z   git switch -c <new-branch-name>
+2026-11-30T08:04:29.9224245Z 
+2026-11-30T08:04:29.9224357Z Or undo this operation with:
+2026-11-30T08:04:29.9224531Z 
+2026-11-30T08:04:29.9224629Z   git switch -
+2026-11-30T08:04:29.9224749Z 
+2026-11-30T08:04:29.9224975Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T08:04:29.9225251Z 
+2026-11-30T08:04:29.9225726Z HEAD is now at 314605d fix(wsp): bind native bias ownership changes in frozen source inventories
+2026-11-30T08:04:29.9264537Z ##[endgroup]
+2026-11-30T08:04:29.9316914Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T08:04:29.9350567Z 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:29.9357930Z ##[group]Removing auth
+2026-11-30T08:04:29.9358211Z Removing SSH command configuration
+2026-11-30T08:04:29.9360740Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:04:29.9398639Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:04:29.9590512Z Removing HTTP extra header
+2026-11-30T08:04:29.9592763Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:04:29.9629862Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:04:29.9817717Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:04:29.9819702Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:04:29.9855590Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T08:04:29.9856137Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T08:04:29.9856475Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T08:04:29.9856701Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T08:04:29.9863623Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-11-30T08:04:29.9897641Z /home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:29.9911935Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-65fa3c01\-36fc\-4660\-a91b\-ba05f00d9702\.config
+2026-11-30T08:04:29.9954769Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-11-30T08:04:29.9985092Z /home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:29.9992004Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-65fa3c01\-36fc\-4660\-a91b\-ba05f00d9702\.config
+2026-11-30T08:04:30.0031166Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T08:04:30.0063362Z /github/runner_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:30.0068215Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-65fa3c01\-36fc\-4660\-a91b\-ba05f00d9702\.config
+2026-11-30T08:04:30.0107933Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T08:04:30.0137651Z /github/runner_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config
+2026-11-30T08:04:30.0142365Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-65fa3c01\-36fc\-4660\-a91b\-ba05f00d9702\.config
+2026-11-30T08:04:30.0179908Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:04:30.0368139Z Removing credentials config '/home/runner/work/_temp/git-credentials-65fa3c01-36fc-4660-a91b-ba05f00d9702.config'
+2026-11-30T08:04:30.0375545Z ##[endgroup]
+2026-11-30T08:04:30.0641719Z ##[group]Run test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+2026-11-30T08:04:30.0642086Z [36;1mtest "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"[0m
+2026-11-30T08:04:30.0642413Z [36;1mrustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy[0m
+2026-11-30T08:04:30.0642690Z [36;1mrustup default 1.95.0[0m
+2026-11-30T08:04:30.0642857Z [36;1mrustc --version[0m
+2026-11-30T08:04:30.0679202Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:04:30.0679388Z env:
+2026-11-30T08:04:30.0679566Z   EXPECTED_HEAD: 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:30.0679768Z ##[endgroup]
+2026-11-30T08:04:30.1205213Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:04:30.3020298Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:04:30.3020877Z info: downloading 5 components
+2026-11-30T08:04:37.1862954Z 
+2026-11-30T08:04:37.1924446Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:04:37.1924737Z 
+2026-11-30T08:04:37.2162155Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:04:37.2168787Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:04:37.2169008Z 
+2026-11-30T08:04:37.2224520Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:04:37.2224714Z 
+2026-11-30T08:04:37.2320514Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:04:37.2367913Z ##[group]Run cargo fmt --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+2026-11-30T08:04:37.2368420Z [36;1mcargo fmt --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --all -- --config-path rustfmt.toml[0m
+2026-11-30T08:04:37.2368721Z [36;1mpython3 - <<'PY'[0m
+2026-11-30T08:04:37.2368868Z [36;1mimport json, pathlib, subprocess[0m
+2026-11-30T08:04:37.2369115Z [36;1mfor name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():[0m
+2026-11-30T08:04:37.2369642Z [36;1m    print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))[0m
+2026-11-30T08:04:37.2369907Z [36;1mPY[0m
+2026-11-30T08:04:37.2370026Z [36;1mgit diff --exit-code[0m
+2026-11-30T08:04:37.2406599Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:04:37.2406747Z ##[endgroup]
+2026-11-30T08:04:37.9113671Z ##[group]Run python3 qualification/renewal_exact_envelope_20261129/run_controls.py bind
+2026-11-30T08:04:37.9114013Z [36;1mpython3 qualification/renewal_exact_envelope_20261129/run_controls.py bind[0m
+2026-11-30T08:04:37.9148081Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:04:37.9148226Z ##[endgroup]
+2026-11-30T08:04:37.9418502Z EXACT_BUILD {"protocol_sha256": "e077240a68de9699e32a0de2b1c8f8704aca4694384a7ae9595d5e5d45c4a284", "source": "314605d41c5191a51f0f0cec096c1b97fe308824", "source_sha256": {"qualification/renewal_exact_envelope_20261129/Cargo.lock": "c23aa4848064f29c1fe054301e95fbb49df452532a7c8c9a3ef5dd9e24dd122e", "qualification/renewal_exact_envelope_20261129/Cargo.toml": "876b953fa8524fa646232471cb4e424418007e5781278ca5c8ccb8c6518295fe", "qualification/renewal_exact_envelope_20261129/run_controls.py": "3db8acba0e564cb7e6fede04799156d9458c6ed8d0d39d0e26644f23d62fabb9", "qualification/renewal_exact_envelope_20261129/src/lib.rs": "5f0bf21c31b14cb5bef8db36f6a7daa751e07898fb95818bcea7e790ea8bce57", "src/mcp/weight_semantic.rs": "2179d17098930cedc0aafe5bd818c0d2889cc752525d1a52289d51b642e6c626", "src/mcp/weight_semantic/complete_graph.rs": "f511125a3d643d42560fc772b23109e042b830e9fd24c57ec063416246aaafe0", "src/mcp/weight_semantic/complete_graph_tests.rs": "dfc54363ebb0faaa13302627f7c7b7239fd27a08967ffe628d120fda990125d5", "src/mcp/weight_semantic/exact_envelope.rs": "e52a712dd9677bb3074f812867523f7634c580201a6bb1465d229566c57f6500", "src/mcp/weight_semantic/exact_envelope_tests.rs": "27229b9219788fbeb8623cb02c21e9b523176f3f5d5b4617e1ee3dec543cde70", "src/mcp/weight_semantic/fixed_dyadic.rs": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7", "src/mcp/weight_semantic/lib.rs": "e4810aa617881061c9b1899a7ebdf2348a0ee68fc59584cbe9db7ce9e48a1b7a"}, "source_verified": true}
+2026-11-30T08:04:37.9474859Z ##[group]Run cargo test --locked --release --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --lib --no-run
+2026-11-30T08:04:37.9475335Z [36;1mcargo test --locked --release --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --lib --no-run[0m
+2026-11-30T08:04:37.9475787Z [36;1mcargo clippy --locked --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --all-targets -- -D warnings[0m
+2026-11-30T08:04:37.9508904Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:04:37.9509051Z ##[endgroup]
+2026-11-30T08:04:37.9801568Z     Updating crates.io index
+2026-11-30T08:04:38.0503455Z  Downloading crates ...
+2026-11-30T08:04:38.1061208Z   Downloaded crypto-common v0.2.2
+2026-11-30T08:04:38.1164829Z   Downloaded block-buffer v0.12.1
+2026-11-30T08:04:38.1194164Z   Downloaded hybrid-array v0.4.15
+2026-11-30T08:04:38.1209815Z   Downloaded digest v0.11.3
+2026-11-30T08:04:38.1244478Z   Downloaded cpufeatures v0.3.1
+2026-11-30T08:04:38.1256444Z   Downloaded cfg-if v1.0.5
+2026-11-30T08:04:38.1278636Z   Downloaded autocfg v1.5.1
+2026-11-30T08:04:38.1314545Z   Downloaded itoa v1.0.19
+2026-11-30T08:04:38.1368818Z   Downloaded zmij v1.0.23
+2026-11-30T08:04:38.1400678Z   Downloaded anyhow v1.0.104
+2026-11-30T08:04:38.1435338Z   Downloaded unicode-ident v1.0.27
+2026-11-30T08:04:38.1461816Z   Downloaded serde_derive v1.0.229
+2026-11-30T08:04:38.1485995Z   Downloaded proc-macro2 v1.0.107
+2026-11-30T08:04:38.1508719Z   Downloaded typenum v1.20.1
+2026-11-30T08:04:38.1533850Z   Downloaded num-bigint v0.5.1
+2026-11-30T08:04:38.1566790Z   Downloaded memchr v2.8.3
+2026-11-30T08:04:38.1604153Z   Downloaded serde v1.0.229
+2026-11-30T08:04:38.1627479Z   Downloaded serde_json v1.0.151
+2026-11-30T08:04:38.1678171Z   Downloaded serde_core v1.0.229
+2026-11-30T08:04:38.1698115Z   Downloaded num-traits v0.2.19
+2026-11-30T08:04:38.1715482Z   Downloaded const-oid v0.10.3
+2026-11-30T08:04:38.1731166Z   Downloaded sha2 v0.11.0
+2026-11-30T08:04:38.1755835Z   Downloaded quote v1.0.47
+2026-11-30T08:04:38.1773689Z   Downloaded num-integer v0.1.47
+2026-11-30T08:04:38.1784185Z   Downloaded syn v3.0.10
+2026-11-30T08:04:38.2184533Z    Compiling proc-macro2 v1.0.107
+2026-11-30T08:04:38.2184860Z    Compiling autocfg v1.5.1
+2026-11-30T08:04:38.2185077Z    Compiling typenum v1.20.1
+2026-11-30T08:04:38.2185287Z    Compiling unicode-ident v1.0.27
+2026-11-30T08:04:38.2661919Z    Compiling quote v1.0.47
+2026-11-30T08:04:38.4045680Z    Compiling serde_core v1.0.229
+2026-11-30T08:04:38.4625574Z    Compiling num-traits v0.2.19
+2026-11-30T08:04:38.5426069Z    Compiling zmij v1.0.23
+2026-11-30T08:04:38.9215305Z    Compiling hybrid-array v0.4.15
+2026-11-30T08:04:39.0315188Z    Compiling syn v3.0.10
+2026-11-30T08:04:39.1703203Z    Compiling serde_json v1.0.151
+2026-11-30T08:04:39.2395209Z    Compiling block-buffer v0.12.1
+2026-11-30T08:04:39.2476931Z    Compiling crypto-common v0.2.2
+2026-11-30T08:04:39.3720417Z    Compiling const-oid v0.10.3
+2026-11-30T08:04:39.5446463Z    Compiling anyhow v1.0.104
+2026-11-30T08:04:39.6735223Z    Compiling serde v1.0.229
+2026-11-30T08:04:39.7996214Z    Compiling digest v0.11.3
+2026-11-30T08:04:39.9235322Z    Compiling num-integer v0.1.47
+2026-11-30T08:04:40.2740800Z    Compiling itoa v1.0.19
+2026-11-30T08:04:40.3397322Z    Compiling cfg-if v1.0.5
+2026-11-30T08:04:40.3634259Z    Compiling memchr v2.8.3
+2026-11-30T08:04:40.4095493Z    Compiling cpufeatures v0.3.1
+2026-11-30T08:04:40.4364497Z    Compiling sha2 v0.11.0
+2026-11-30T08:04:40.4845445Z    Compiling num-bigint v0.5.1
+2026-11-30T08:04:40.6717388Z    Compiling serde_derive v1.0.229
+2026-11-30T08:04:43.4713108Z    Compiling hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T08:04:45.8820808Z     Finished `release` profile [optimized] target(s) in 7.92s
+2026-11-30T08:04:45.8897027Z   Executable unittests src/lib.rs (qualification/renewal_exact_envelope_20261129/target/release/deps/hepta_renewal_exact_envelope_research-e4a20982831f624f)
+2026-11-30T08:04:45.9525959Z    Compiling proc-macro2 v1.0.107
+2026-11-30T08:04:45.9532363Z    Compiling autocfg v1.5.1
+2026-11-30T08:04:45.9532750Z    Compiling quote v1.0.47
+2026-11-30T08:04:45.9533168Z     Checking typenum v1.20.1
+2026-11-30T08:04:46.0603501Z    Compiling unicode-ident v1.0.27
+2026-11-30T08:04:46.1264190Z    Compiling serde_core v1.0.229
+2026-11-30T08:04:46.1785322Z    Compiling num-traits v0.2.19
+2026-11-30T08:04:46.2655025Z    Compiling zmij v1.0.23
+2026-11-30T08:04:46.5515690Z     Checking hybrid-array v0.4.15
+2026-11-30T08:04:46.7084281Z    Compiling syn v3.0.10
+2026-11-30T08:04:46.7245467Z    Compiling serde v1.0.229
+2026-11-30T08:04:46.8537080Z     Checking block-buffer v0.12.1
+2026-11-30T08:04:46.8585743Z     Checking crypto-common v0.2.2
+2026-11-30T08:04:46.9085407Z    Compiling serde_json v1.0.151
+2026-11-30T08:04:46.9995152Z    Compiling anyhow v1.0.104
+2026-11-30T08:04:47.1302885Z     Checking const-oid v0.10.3
+2026-11-30T08:04:47.1986432Z     Checking digest v0.11.3
+2026-11-30T08:04:47.2417134Z     Checking num-integer v0.1.47
+2026-11-30T08:04:47.3623584Z     Checking cfg-if v1.0.5
+2026-11-30T08:04:47.3819902Z     Checking itoa v1.0.19
+2026-11-30T08:04:47.3875030Z     Checking cpufeatures v0.3.1
+2026-11-30T08:04:47.4009652Z     Checking memchr v2.8.3
+2026-11-30T08:04:47.4427722Z     Checking sha2 v0.11.0
+2026-11-30T08:04:47.6525058Z     Checking num-bigint v0.5.1
+2026-11-30T08:04:48.2167852Z    Compiling serde_derive v1.0.229
+2026-11-30T08:04:49.3799666Z     Checking hepta-renewal-exact-envelope-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_exact_envelope_20261129)
+2026-11-30T08:04:50.1234715Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.20s
+2026-11-30T08:04:50.1308759Z ##[group]Run python3 qualification/renewal_exact_envelope_20261129/run_controls.py run
+2026-11-30T08:04:50.1309229Z [36;1mpython3 qualification/renewal_exact_envelope_20261129/run_controls.py run[0m
+2026-11-30T08:04:50.1343532Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:04:50.1343679Z ##[endgroup]
+2026-11-30T08:04:50.3062181Z     Finished `release` profile [optimized] target(s) in 0.03s
+2026-11-30T08:04:50.3062743Z      Running unittests src/lib.rs (qualification/renewal_exact_envelope_20261129/target/release/deps/hepta_renewal_exact_envelope_research-e4a20982831f624f)
+2026-11-30T08:04:50.3063235Z 
+2026-11-30T08:04:50.3063287Z running 21 tests
+2026-11-30T08:04:50.3070069Z test core::complete_graph::complete_graph_tests::belief_action_is_not_replaced_by_analytic_terminal_oracle ... COMPLETE_GRAPH_CONTROL {"content_sha256":"0894662117ef801aeb1725587933a2dcebbcf14653b2256d5a4438a4df7ef75f","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3071092Z ok
+2026-11-30T08:04:50.3072042Z test core::complete_graph::complete_graph_tests::deterministic_failure_and_delay_keep_legal_complete_support ... COMPLETE_GRAPH_CONTROL {"content_sha256":"aa7c5bf0ff1a1caeeb0f0bac05f6cbbbe6ce71621a57e589eda1ff4b8dd7f7e5","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":26,"head_forwards":26,"hidden_forwards":26,"law_terminal_evaluations":26,"mass_cache_states":7,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":33,"weight_writes":0,"zero_probability_outcomes_omitted":14}}
+2026-11-30T08:04:50.3073000Z ok
+2026-11-30T08:04:50.3073930Z test core::complete_graph::complete_graph_tests::every_retained_state_is_reachable_via_positive_complete_edges ... COMPLETE_GRAPH_CONTROL {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3075102Z ok
+2026-11-30T08:04:50.3076012Z test core::complete_graph::complete_graph_tests::fee_bit_differences_are_real_distinct_network_states ... COMPLETE_GRAPH_CONTROL {"content_sha256":"00e896fcf4a5563d9f7d338f84e9f73849e2117019312f7a1a8771c62de74adc","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":694,"head_forwards":694,"hidden_forwards":694,"law_terminal_evaluations":694,"mass_cache_states":239,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":787,"weight_writes":0,"zero_probability_outcomes_omitted":0}}
+2026-11-30T08:04:50.3076951Z ok
+2026-11-30T08:04:50.3077171Z test core::complete_graph::complete_graph_tests::fixed_pairwise49_has_known_dyadic_word_and_zero_identity ... ok
+2026-11-30T08:04:50.3077561Z test core::complete_graph::complete_graph_tests::fixed_pairwise85_has_known_dyadic_word_and_zero_identity ... ok
+2026-11-30T08:04:50.3078627Z test core::complete_graph::complete_graph_tests::full_graph_matches_independent_combinatorial_count ... COMPLETE_GRAPH_CONTROL {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3079559Z ok
+2026-11-30T08:04:50.3080037Z test core::complete_graph::complete_graph_tests::malformed_law_and_source_bytes_fail_before_graph_generation ... ok
+2026-11-30T08:04:50.3080432Z test core::complete_graph::complete_graph_tests::rejected_source_claims_and_budget_never_return_partial_graph ... ok
+2026-11-30T08:04:50.3081637Z test core::complete_graph::complete_graph_tests::source_and_readout_identity_repeat_without_time_in_content_hash ... COMPLETE_GRAPH_CONTROL {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3083370Z COMPLETE_GRAPH_CONTROL {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3084913Z COMPLETE_GRAPH_CONTROL {"content_sha256":"ed9609047aaa6a970be69704dec3aa44c476a2e34f1016e7f01ebdc3d9fa8651","external_source_authenticated":false,"fit":11,"real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3085679Z ok
+2026-11-30T08:04:50.3085888Z test core::complete_graph::complete_graph_tests::state_key_preserves_every_feature_relevant_word ... ok
+2026-11-30T08:04:50.3086258Z test exact_envelope::exact_envelope_tests::arithmetic_size_and_deadline_refusals_prove_no_infeasibility ... ok
+2026-11-30T08:04:50.3087268Z test exact_envelope::exact_envelope_tests::boolean_positive_support_survives_underflow_and_nonunit_exact_row_mass ... EXACT_GRAPH_SOURCE {"content_sha256":"290bcbd4bf5fe87ff5f19974dc56e40a53a80a6e3e8f42edf7935a110d7f5067","real_checkpoint":false,"work":{"decision_nodes":782,"head_forwards":782,"hidden_forwards":782,"law_terminal_evaluations":782,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":912,"weight_writes":0,"zero_probability_outcomes_omitted":0}}
+2026-11-30T08:04:50.3090880Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79","exact_proof_bytes":160620,"exact_proof_content_sha256":"244e977119d5ba902c68b0e9bc2f854e71fee60d7e8746c00a244422514e319e","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"290bcbd4bf5fe87ff5f19974dc56e40a53a80a6e3e8f42edf7935a110d7f5067","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"b99b637604ffcba2fdfeb71cd0602b73f6f3c966c3ba8003a25481a1e1d25223","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"0","exponent2":0},"initial_gap":{"coefficient_hex":"0","exponent2":0},"initial_upper":{"coefficient_hex":"0","exponent2":0},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":6749,"decision_nodes_completed":782,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":912,"comparisons":1406,"conversions":2606,"multiplications":912,"subtractions":913},"positive_outcomes_evaluated":912,"support_edges_visited":912}}
+2026-11-30T08:04:50.3093722Z ok
+2026-11-30T08:04:50.3093997Z test exact_envelope::exact_envelope_tests::exact_binary64_extremes_and_nonfinite_refusal ... ok
+2026-11-30T08:04:50.3094460Z test exact_envelope::exact_envelope_tests::exact_decimal_sum_is_not_a_rounded_float_comparison ... ok
+2026-11-30T08:04:50.3095443Z test exact_envelope::exact_envelope_tests::exhaustive_deterministic_paths_and_closed_form_match_reverse_bellman ... EXACT_GRAPH_SOURCE {"content_sha256":"76307c69a9911fd18e7a6321b8ca5b1741ae34baf61ca8c6f140dfe839933ac3","real_checkpoint":false,"work":{"decision_nodes":28,"head_forwards":28,"hidden_forwards":28,"law_terminal_evaluations":28,"mass_cache_states":7,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":42,"weight_writes":0,"zero_probability_outcomes_omitted":24}}
+2026-11-30T08:04:50.3098996Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"8c359de0fe489c927d66ddfa9edff7da91c4f7cd92590e5ce1019eae6467dd16","exact_proof_bytes":6023,"exact_proof_content_sha256":"afdf04de91487644e7f5c22d844baba45560c3d2a7d76345fca75b420e0691e9","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"76307c69a9911fd18e7a6321b8ca5b1741ae34baf61ca8c6f140dfe839933ac3","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"0f37276fd48ecd89db9bf6ae4b2840cb4805692436f4d7758bfe434c721223c3","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"-1","exponent2":0},"initial_gap":{"coefficient_hex":"3","exponent2":-1},"initial_upper":{"coefficient_hex":"1","exponent2":-1},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":309,"decision_nodes_completed":28,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":42,"comparisons":70,"conversions":112,"multiplications":42,"subtractions":43},"positive_outcomes_evaluated":42,"support_edges_visited":8}}
+2026-11-30T08:04:50.3102378Z EXACT_EXHAUSTIVE_REFERENCE {"paths":127,"real_checkpoint":false,"work":{"arithmetic_operations_attempted":633,"decision_nodes_completed":0,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":126,"comparisons":127,"conversions":253,"subtractions":127},"positive_outcomes_evaluated":0,"support_edges_visited":0}}
+2026-11-30T08:04:50.3103105Z ok
+2026-11-30T08:04:50.3103938Z test exact_envelope::exact_envelope_tests::expired_composite_deadline_returns_no_partial_certificate ... EXACT_GRAPH_SOURCE {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3105169Z ok
+2026-11-30T08:04:50.3105991Z test exact_envelope::exact_envelope_tests::known_six_wait_fees_give_exact_three_quarters_policy_gap ... EXACT_GRAPH_SOURCE {"content_sha256":"28537d0caeaadea4af0738f6151870124704529e68045e7ab9a7eab18c843ec5","real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3109547Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"ab933da9ccad9b3934b4021daf4a0ad1872532682f97f8a58627e6e96bed2d4b","exact_proof_bytes":97784,"exact_proof_content_sha256":"70546b403295d0cd2ccea3ab36f311938775ca8a87dba54ddf846ce25426426e","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"28537d0caeaadea4af0738f6151870124704529e68045e7ab9a7eab18c843ec5","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"17298a4d4d7e22d5daca7de76a846d45e3f2d5a83909aed6693493ca8bee50ff","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"-3","exponent2":-2},"initial_gap":{"coefficient_hex":"3","exponent2":-2},"initial_upper":{"coefficient_hex":"0","exponent2":0},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":4339,"decision_nodes_completed":469,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":704,"comparisons":821,"conversions":1405,"multiplications":704,"subtractions":705},"positive_outcomes_evaluated":468,"support_edges_visited":0}}
+2026-11-30T08:04:50.3112447Z ok
+2026-11-30T08:04:50.3112682Z test exact_envelope::exact_envelope_tests::positive_underflow_products_and_signed_cancellation_remain_exact ... ok
+2026-11-30T08:04:50.3113690Z test exact_envelope::exact_envelope_tests::proof_binding_changes_with_source_head_even_when_value_ties ... EXACT_GRAPH_SOURCE {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3118311Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79","exact_proof_bytes":96374,"exact_proof_content_sha256":"00c1d4a6029db3ff6f1745c44fe14dd2884af16e459d9c2f8b57cb1c39988072","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"0","exponent2":0},"initial_gap":{"coefficient_hex":"0","exponent2":0},"initial_upper":{"coefficient_hex":"0","exponent2":0},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":3631,"decision_nodes_completed":469,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":468,"comparisons":821,"conversions":1405,"multiplications":468,"subtractions":469},"positive_outcomes_evaluated":468,"support_edges_visited":468}}
+2026-11-30T08:04:50.3121779Z EXACT_GRAPH_SOURCE {"content_sha256":"aa1eebba884664f25690c8be2aaac30a309a20196dbbe9ec8857e8f741c554e9","real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3125293Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"bf89aabfee260dcfe4ff8f693a6c967c876298cb2b525c0a8e679ac72eb9353f","exact_proof_bytes":96374,"exact_proof_content_sha256":"26d62f740b21bcfb7e41709f0f2e1f1f963bc0c7c3fcf95c88b16fef17cad776","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"aa1eebba884664f25690c8be2aaac30a309a20196dbbe9ec8857e8f741c554e9","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"0","exponent2":0},"initial_gap":{"coefficient_hex":"0","exponent2":0},"initial_upper":{"coefficient_hex":"0","exponent2":0},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":4339,"decision_nodes_completed":469,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":704,"comparisons":821,"conversions":1405,"multiplications":704,"subtractions":705},"positive_outcomes_evaluated":468,"support_edges_visited":468}}
+2026-11-30T08:04:50.3128090Z ok
+2026-11-30T08:04:50.3128925Z test exact_envelope::exact_envelope_tests::zero_utility_ties_have_complete_optimal_union_and_canonical_stop ... EXACT_GRAPH_SOURCE {"content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","real_checkpoint":false,"work":{"decision_nodes":469,"head_forwards":469,"hidden_forwards":469,"law_terminal_evaluations":469,"mass_cache_states":469,"neural_gradients":0,"numerical_optimizer_calls":0,"positive_edges":468,"weight_writes":0,"zero_probability_outcomes_omitted":116}}
+2026-11-30T08:04:50.3132373Z EXACT_ENVELOPE_CONTROL {"identity":{"actual_quality_or_fresh_data_measured":false,"checkpoint_sha256":"1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79","exact_proof_bytes":96374,"exact_proof_content_sha256":"00c1d4a6029db3ff6f1745c44fe14dd2884af16e459d9c2f8b57cb1c39988072","exact_values_for_represented_graph":true,"external_source_authenticated":false,"graph_content_sha256":"eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378","graph_source_sha256":"09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74","optimum_over_bounded_neural_parameters_proved":false,"original_host_numeric_parity_verified":false,"production_adoption_eligible":false,"profile":"hepta.renewal.complete-fixed-b-exact-envelope.v1","public_sha256":"404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc","source_hash_scope":["weight_semantic/exact_envelope.rs","weight_semantic/fixed_dyadic.rs"],"source_sha256":"bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a","weight_edit_authority_granted":false},"initial_current":{"coefficient_hex":"0","exponent2":0},"initial_gap":{"coefficient_hex":"0","exponent2":0},"initial_upper":{"coefficient_hex":"0","exponent2":0},"real_checkpoint":false,"work":{"arithmetic_operations_attempted":3631,"decision_nodes_completed":469,"head_forwards":0,"hidden_forwards":0,"maximum_integer_bits":53,"neural_gradients":0,"numerical_optimizer_calls":0,"operations_by_kind":{"additions":468,"comparisons":821,"conversions":1405,"multiplications":468,"subtractions":469},"positive_outcomes_evaluated":468,"support_edges_visited":468}}
+2026-11-30T08:04:50.3135363Z ok
+2026-11-30T08:04:50.3135416Z 
+2026-11-30T08:04:50.3135550Z test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+2026-11-30T08:04:50.3135806Z 
+2026-11-30T08:04:50.3135811Z 
+2026-11-30T08:04:50.3164157Z EXACT_RESULT {"all_pass": true, "complete_cost_unknown": false, "cost_scope": "Already-built Cargo and descendants actually waited; forced-group-kill descendants remain unknown; build/lint separate", "declared_existing_partial_cap_control": "one synthetic hidden/head readout before refusal", "exact_value_controls": [{"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79", "exact_proof_bytes": 160620, "exact_proof_content_sha256": "244e977119d5ba902c68b0e9bc2f854e71fee60d7e8746c00a244422514e319e", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "290bcbd4bf5fe87ff5f19974dc56e40a53a80a6e3e8f42edf7935a110d7f5067", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "b99b637604ffcba2fdfeb71cd0602b73f6f3c966c3ba8003a25481a1e1d25223", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "0", "exponent2": 0}, "initial_gap": {"coefficient_hex": "0", "exponent2": 0}, "initial_upper": {"coefficient_hex": "0", "exponent2": 0}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 6749, "decision_nodes_completed": 782, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 912, "comparisons": 1406, "conversions": 2606, "multiplications": 912, "subtractions": 913}, "positive_outcomes_evaluated": 912, "support_edges_visited": 912}}, {"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "8c359de0fe489c927d66ddfa9edff7da91c4f7cd92590e5ce1019eae6467dd16", "exact_proof_bytes": 6023, "exact_proof_content_sha256": "afdf04de91487644e7f5c22d844baba45560c3d2a7d76345fca75b420e0691e9", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "76307c69a9911fd18e7a6321b8ca5b1741ae34baf61ca8c6f140dfe839933ac3", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "0f37276fd48ecd89db9bf6ae4b2840cb4805692436f4d7758bfe434c721223c3", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "-1", "exponent2": 0}, "initial_gap": {"coefficient_hex": "3", "exponent2": -1}, "initial_upper": {"coefficient_hex": "1", "exponent2": -1}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 309, "decision_nodes_completed": 28, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 42, "comparisons": 70, "conversions": 112, "multiplications": 42, "subtractions": 43}, "positive_outcomes_evaluated": 42, "support_edges_visited": 8}}, {"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "ab933da9ccad9b3934b4021daf4a0ad1872532682f97f8a58627e6e96bed2d4b", "exact_proof_bytes": 97784, "exact_proof_content_sha256": "70546b403295d0cd2ccea3ab36f311938775ca8a87dba54ddf846ce25426426e", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "28537d0caeaadea4af0738f6151870124704529e68045e7ab9a7eab18c843ec5", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "17298a4d4d7e22d5daca7de76a846d45e3f2d5a83909aed6693493ca8bee50ff", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "-3", "exponent2": -2}, "initial_gap": {"coefficient_hex": "3", "exponent2": -2}, "initial_upper": {"coefficient_hex": "0", "exponent2": 0}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 4339, "decision_nodes_completed": 469, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 704, "comparisons": 821, "conversions": 1405, "multiplications": 704, "subtractions": 705}, "positive_outcomes_evaluated": 468, "support_edges_visited": 0}}, {"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79", "exact_proof_bytes": 96374, "exact_proof_content_sha256": "00c1d4a6029db3ff6f1745c44fe14dd2884af16e459d9c2f8b57cb1c39988072", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "0", "exponent2": 0}, "initial_gap": {"coefficient_hex": "0", "exponent2": 0}, "initial_upper": {"coefficient_hex": "0", "exponent2": 0}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 3631, "decision_nodes_completed": 469, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 468, "comparisons": 821, "conversions": 1405, "multiplications": 468, "subtractions": 469}, "positive_outcomes_evaluated": 468, "support_edges_visited": 468}}, {"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "bf89aabfee260dcfe4ff8f693a6c967c876298cb2b525c0a8e679ac72eb9353f", "exact_proof_bytes": 96374, "exact_proof_content_sha256": "26d62f740b21bcfb7e41709f0f2e1f1f963bc0c7c3fcf95c88b16fef17cad776", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "aa1eebba884664f25690c8be2aaac30a309a20196dbbe9ec8857e8f741c554e9", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "0", "exponent2": 0}, "initial_gap": {"coefficient_hex": "0", "exponent2": 0}, "initial_upper": {"coefficient_hex": "0", "exponent2": 0}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 4339, "decision_nodes_completed": 469, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 704, "comparisons": 821, "conversions": 1405, "multiplications": 704, "subtractions": 705}, "positive_outcomes_evaluated": 468, "support_edges_visited": 468}}, {"identity": {"actual_quality_or_fresh_data_measured": false, "checkpoint_sha256": "1ee42072e389f5ba060a70cb32d1fd6f40b866c6bc2523041c01b5fe85168d79", "exact_proof_bytes": 96374, "exact_proof_content_sha256": "00c1d4a6029db3ff6f1745c44fe14dd2884af16e459d9c2f8b57cb1c39988072", "exact_values_for_represented_graph": true, "external_source_authenticated": false, "graph_content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "graph_source_sha256": "09e62d89f217226702b384838d22f216dc06fd0719a0aed2dde00b6c8df7eb74", "optimum_over_bounded_neural_parameters_proved": false, "original_host_numeric_parity_verified": false, "production_adoption_eligible": false, "profile": "hepta.renewal.complete-fixed-b-exact-envelope.v1", "public_sha256": "404a3ec6f8dea0bdf09d320d696babdb11caf19b5f0ec3633780eac3d046dcdc", "source_hash_scope": ["weight_semantic/exact_envelope.rs", "weight_semantic/fixed_dyadic.rs"], "source_sha256": "bb1f912ebb3e97c50a1558897cd87012601da76f0d2296fce99212b82f4c152a", "weight_edit_authority_granted": false}, "initial_current": {"coefficient_hex": "0", "exponent2": 0}, "initial_gap": {"coefficient_hex": "0", "exponent2": 0}, "initial_upper": {"coefficient_hex": "0", "exponent2": 0}, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 3631, "decision_nodes_completed": 469, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 468, "comparisons": 821, "conversions": 1405, "multiplications": 468, "subtractions": 469}, "positive_outcomes_evaluated": 468, "support_edges_visited": 468}}], "existing_source_controls": [{"content_sha256": "0894662117ef801aeb1725587933a2dcebbcf14653b2256d5a4438a4df7ef75f", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "aa7c5bf0ff1a1caeeb0f0bac05f6cbbbe6ce71621a57e589eda1ff4b8dd7f7e5", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 26, "head_forwards": 26, "hidden_forwards": 26, "law_terminal_evaluations": 26, "mass_cache_states": 7, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 33, "weight_writes": 0, "zero_probability_outcomes_omitted": 14}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "00e896fcf4a5563d9f7d338f84e9f73849e2117019312f7a1a8771c62de74adc", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 694, "head_forwards": 694, "hidden_forwards": 694, "law_terminal_evaluations": 694, "mass_cache_states": 239, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 787, "weight_writes": 0, "zero_probability_outcomes_omitted": 0}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "ed9609047aaa6a970be69704dec3aa44c476a2e34f1016e7f01ebdc3d9fa8651", "external_source_authenticated": false, "fit": 11, "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}], "exit_code": 0, "independent_exhaustive_reference": [{"paths": 127, "real_checkpoint": false, "work": {"arithmetic_operations_attempted": 633, "decision_nodes_completed": 0, "head_forwards": 0, "hidden_forwards": 0, "maximum_integer_bits": 53, "neural_gradients": 0, "numerical_optimizer_calls": 0, "operations_by_kind": {"additions": 126, "comparisons": 127, "conversions": 253, "subtractions": 127}, "positive_outcomes_evaluated": 0, "support_edges_visited": 0}}], "neural_gradients": 0, "new_exact_source_graphs": [{"content_sha256": "290bcbd4bf5fe87ff5f19974dc56e40a53a80a6e3e8f42edf7935a110d7f5067", "real_checkpoint": false, "work": {"decision_nodes": 782, "head_forwards": 782, "hidden_forwards": 782, "law_terminal_evaluations": 782, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 912, "weight_writes": 0, "zero_probability_outcomes_omitted": 0}}, {"content_sha256": "76307c69a9911fd18e7a6321b8ca5b1741ae34baf61ca8c6f140dfe839933ac3", "real_checkpoint": false, "work": {"decision_nodes": 28, "head_forwards": 28, "hidden_forwards": 28, "law_terminal_evaluations": 28, "mass_cache_states": 7, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 42, "weight_writes": 0, "zero_probability_outcomes_omitted": 24}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "28537d0caeaadea4af0738f6151870124704529e68045e7ab9a7eab18c843ec5", "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "aa1eebba884664f25690c8be2aaac30a309a20196dbbe9ec8857e8f741c554e9", "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}, {"content_sha256": "eafc581b7d279951d290e4bf32676a12839224972a8b665d1c370f5d0cbee378", "real_checkpoint": false, "work": {"decision_nodes": 469, "head_forwards": 469, "hidden_forwards": 469, "law_terminal_evaluations": 469, "mass_cache_states": 469, "neural_gradients": 0, "numerical_optimizer_calls": 0, "positive_edges": 468, "weight_writes": 0, "zero_probability_outcomes_omitted": 116}}], "numerical_optimizer_calls": 0, "process_reaped": true, "promotion": false, "real_checkpoint_calls": 0, "source": "314605d41c5191a51f0f0cec096c1b97fe308824", "timed_out": false, "waited_child_cpu_seconds": 0.145427, "wall_seconds": 0.1454487010000065, "weight_writes": 0}
+2026-11-30T08:04:50.3266509Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T08:04:50.3266731Z with:
+2026-11-30T08:04:50.3266929Z   name: renewal-native-exact-envelope-314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:04:50.3267184Z   path: /home/runner/work/_temp/renewal-exact-envelope
+2026-11-30T08:04:50.3267357Z   if-no-files-found: ignore
+2026-11-30T08:04:50.3267487Z   compression-level: 6
+2026-11-30T08:04:50.3267605Z   overwrite: false
+2026-11-30T08:04:50.3267722Z   include-hidden-files: false
+2026-11-30T08:04:50.3267852Z ##[endgroup]
+2026-11-30T08:04:50.4446198Z (node:3359) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T08:04:50.4446607Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T08:04:50.4504891Z With the provided path, there will be 3 files uploaded
+2026-11-30T08:04:50.4505979Z Artifact name is valid!
+2026-11-30T08:04:50.4506596Z Root directory input is valid!
+2026-11-30T08:04:50.7782895Z Beginning upload of artifact content to blob storage
+2026-11-30T08:04:50.8004216Z (node:3359) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T08:04:51.0341708Z Uploaded bytes 6850
+2026-11-30T08:04:51.0974240Z Finished uploading artifact content to blob storage!
+2026-11-30T08:04:51.0974823Z SHA256 digest of uploaded artifact zip is fb1919ce67ba257c483a72e4ca805497d05191e591ed3a5dcb1334998bf468d5
+2026-11-30T08:04:51.0975259Z Finalizing artifact upload
+2026-11-30T08:04:51.5188402Z Artifact renewal-native-exact-envelope-314605d41c5191a51f0f0cec096c1b97fe308824.zip successfully finalized. Artifact ID 15357148218
+2026-11-30T08:04:51.5189704Z Artifact renewal-native-exact-envelope-314605d41c5191a51f0f0cec096c1b97fe308824 has been successfully uploaded! Final size is 6850 bytes. Artifact ID is 15357148218
+2026-11-30T08:04:51.5194467Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46378591989/artifacts/15357148218
+2026-11-30T08:04:51.5394467Z Post job cleanup.
+2026-11-30T08:04:51.5983576Z [command]/usr/bin/git version
+2026-11-30T08:04:51.6013693Z git version 2.56.1
+2026-11-30T08:04:51.6071162Z Temporarily overriding HOME='/home/runner/work/_temp/9e6a6779-c2a0-41fb-983b-f0fb54f403e3' before making global git config changes
+2026-11-30T08:04:51.6071842Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:04:51.6074428Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:04:51.6108086Z Removing SSH command configuration
+2026-11-30T08:04:51.6112611Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:04:51.6149186Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:04:51.6372750Z Removing HTTP extra header
+2026-11-30T08:04:51.6379230Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:04:51.6416909Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:04:51.6651076Z Removing includeIf entries pointing to credentials config files
+2026-11-30T08:04:51.6656416Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:04:51.6700487Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:04:51.7032704Z Cleaning up orphan processes
+2026-11-30T08:04:51.7271515Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

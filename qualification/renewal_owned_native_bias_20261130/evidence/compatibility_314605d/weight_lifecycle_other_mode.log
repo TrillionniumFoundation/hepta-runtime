@@ -1,0 +1,580 @@
+﻿2026-11-30T08:05:16.4981492Z Current runner version: '2.338.2'
+2026-11-30T08:05:16.5002558Z ##[group]Runner Image Provisioner
+2026-11-30T08:05:16.5003312Z Hosted Compute Agent
+2026-11-30T08:05:16.5003832Z Version: 20261111.635
+2026-11-30T08:05:16.5004371Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T08:05:16.5005048Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T08:05:16.5005629Z Worker ID: {2a151986-562c-46ee-b53b-f1856a7bcd1e}
+2026-11-30T08:05:16.5006201Z Region: westus2
+2026-11-30T08:05:16.5006966Z Cloud: Azure
+2026-11-30T08:05:16.5007522Z ##[endgroup]
+2026-11-30T08:05:16.5008815Z ##[group]Operating System
+2026-11-30T08:05:16.5009374Z Ubuntu
+2026-11-30T08:05:16.5009808Z 24.04.5
+2026-11-30T08:05:16.5010317Z LTS
+2026-11-30T08:05:16.5010772Z ##[endgroup]
+2026-11-30T08:05:16.5011269Z ##[group]Runner Image
+2026-11-30T08:05:16.5011832Z Image: ubuntu-24.04
+2026-11-30T08:05:16.5012320Z Version: 20261122.23.1
+2026-11-30T08:05:16.5013404Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T08:05:16.5014686Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T08:05:16.5015511Z ##[endgroup]
+2026-11-30T08:05:16.5016468Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T08:05:16.5018226Z Contents: read
+2026-11-30T08:05:16.5018733Z Metadata: read
+2026-11-30T08:05:16.5019364Z ##[endgroup]
+2026-11-30T08:05:16.5021033Z Secret source: Actions
+2026-11-30T08:05:16.5021858Z Cache mode: write
+2026-11-30T08:05:16.5022448Z Prepare workflow directory
+2026-11-30T08:05:16.5334326Z Prepare all required actions
+2026-11-30T08:05:16.5388802Z Getting action download info
+2026-11-30T08:05:16.8670685Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-30T08:05:17.0780573Z Download action repository 'dtolnay/rust-toolchain@1.95.0' (SHA:1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0)
+2026-11-30T08:05:17.2353913Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-11-30T08:05:17.5354949Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T08:05:17.7813495Z Complete job name: worker (no-default-features)
+2026-11-30T08:05:17.8549003Z ##[group]Run actions/checkout@v4
+2026-11-30T08:05:17.8549675Z with:
+2026-11-30T08:05:17.8550058Z   ref: 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:05:17.8550552Z   persist-credentials: false
+2026-11-30T08:05:17.8551012Z   repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:05:17.8554019Z   token: ***
+2026-11-30T08:05:17.8554365Z   ssh-strict: true
+2026-11-30T08:05:17.8554713Z   ssh-user: git
+2026-11-30T08:05:17.8555048Z   clean: true
+2026-11-30T08:05:17.8555405Z   sparse-checkout-cone-mode: true
+2026-11-30T08:05:17.8555814Z   fetch-depth: 1
+2026-11-30T08:05:17.8556153Z   fetch-tags: false
+2026-11-30T08:05:17.8556498Z   show-progress: true
+2026-11-30T08:05:17.8556979Z   lfs: false
+2026-11-30T08:05:17.8557305Z   submodules: false
+2026-11-30T08:05:17.8557689Z   set-safe-directory: true
+2026-11-30T08:05:17.8558096Z   allow-unsafe-pr-checkout: false
+2026-11-30T08:05:17.8558643Z env:
+2026-11-30T08:05:17.8558960Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:17.8559371Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:17.8559769Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:17.8560151Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:17.8560500Z ##[endgroup]
+2026-11-30T08:05:18.6744687Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-11-30T08:05:18.6746839Z ##[group]Getting Git version info
+2026-11-30T08:05:18.6747894Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:05:18.6749327Z [command]/usr/bin/git version
+2026-11-30T08:05:18.6809165Z git version 2.56.1
+2026-11-30T08:05:18.6827302Z ##[endgroup]
+2026-11-30T08:05:18.6840665Z Temporarily overriding HOME='/home/runner/work/_temp/07074e99-2305-47b5-a617-248999e3f099' before making global git config changes
+2026-11-30T08:05:18.6842608Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:05:18.6845747Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:05:18.6888619Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-11-30T08:05:18.6893102Z ##[group]Initializing the repository
+2026-11-30T08:05:18.6896572Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:05:18.6978353Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T08:05:18.6979804Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T08:05:18.6980837Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T08:05:18.6981525Z hint: call:
+2026-11-30T08:05:18.6981875Z hint:
+2026-11-30T08:05:18.6982334Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T08:05:18.6982876Z hint:
+2026-11-30T08:05:18.6983386Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T08:05:18.6984711Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T08:05:18.6985777Z hint:
+2026-11-30T08:05:18.6986368Z hint: 	git branch -m <name>
+2026-11-30T08:05:18.6987184Z hint:
+2026-11-30T08:05:18.6987923Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T08:05:18.6989116Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-11-30T08:05:18.6997234Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:05:18.7701614Z ##[endgroup]
+2026-11-30T08:05:18.7702368Z ##[group]Disabling automatic garbage collection
+2026-11-30T08:05:18.7711719Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T08:05:18.7747029Z ##[endgroup]
+2026-11-30T08:05:18.7747754Z ##[group]Setting up auth
+2026-11-30T08:05:18.7753044Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:05:18.7793104Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:05:18.8149841Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:05:18.8188128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:05:18.8396534Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:05:18.8435209Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:05:18.8639695Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T08:05:18.9400931Z ##[endgroup]
+2026-11-30T08:05:18.9411706Z ##[group]Fetching the repository
+2026-11-30T08:05:18.9413022Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:05:21.8414603Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-11-30T08:05:21.8417103Z  * branch            314605d41c5191a51f0f0cec096c1b97fe308824 -> FETCH_HEAD
+2026-11-30T08:05:21.8421299Z ##[endgroup]
+2026-11-30T08:05:21.8422895Z ##[group]Determining the checkout info
+2026-11-30T08:05:21.8424687Z ##[endgroup]
+2026-11-30T08:05:21.8425856Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T08:05:21.8504896Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T08:05:21.8537899Z ##[group]Checking out the ref
+2026-11-30T08:05:21.8540340Z [command]/usr/bin/git checkout --progress --force 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:05:22.3752691Z Note: switching to '314605d41c5191a51f0f0cec096c1b97fe308824'.
+2026-11-30T08:05:22.3753566Z 
+2026-11-30T08:05:22.3753797Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T08:05:22.3754246Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T08:05:22.3754697Z state without impacting any branches by switching back to a branch.
+2026-11-30T08:05:22.3754964Z 
+2026-11-30T08:05:22.3755159Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T08:05:22.3755549Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T08:05:22.3755780Z 
+2026-11-30T08:05:22.3755896Z   git switch -c <new-branch-name>
+2026-11-30T08:05:22.3756055Z 
+2026-11-30T08:05:22.3756207Z Or undo this operation with:
+2026-11-30T08:05:22.3756351Z 
+2026-11-30T08:05:22.3756449Z   git switch -
+2026-11-30T08:05:22.3756592Z 
+2026-11-30T08:05:22.3756993Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T08:05:22.3757299Z 
+2026-11-30T08:05:22.3757528Z HEAD is now at 314605d fix(wsp): bind native bias ownership changes in frozen source inventories
+2026-11-30T08:05:22.4034337Z ##[endgroup]
+2026-11-30T08:05:22.4080605Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T08:05:22.4110243Z 314605d41c5191a51f0f0cec096c1b97fe308824
+2026-11-30T08:05:22.4118327Z ##[group]Removing auth
+2026-11-30T08:05:22.4121354Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:05:22.4155724Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:05:22.4366614Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:05:22.4396077Z http.https://github.com/.extraheader
+2026-11-30T08:05:22.4402989Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T08:05:22.4437490Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:05:22.4649197Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:05:22.4683269Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:05:22.4886467Z ##[endgroup]
+2026-11-30T08:05:22.5182444Z ##[group]Run dtolnay/rust-toolchain@1.95.0
+2026-11-30T08:05:22.5182746Z with:
+2026-11-30T08:05:22.5182961Z   components: clippy,rustfmt
+2026-11-30T08:05:22.5183192Z env:
+2026-11-30T08:05:22.5183385Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:22.5183609Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:22.5183843Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:22.5184081Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:22.5184301Z ##[endgroup]
+2026-11-30T08:05:22.5233109Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-11-30T08:05:22.5320629Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-11-30T08:05:22.5321035Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-11-30T08:05:22.5321502Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-11-30T08:05:22.5321982Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-11-30T08:05:22.5322253Z [36;1m  exit 1[0m
+2026-11-30T08:05:22.5322600Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-11-30T08:05:22.5322997Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-11-30T08:05:22.5323449Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:22.5323879Z [36;1m  else[0m
+2026-11-30T08:05:22.5324228Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:22.5324804Z [36;1m  fi[0m
+2026-11-30T08:05:22.5325082Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-11-30T08:05:22.5325531Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:22.5325921Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-11-30T08:05:22.5326362Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:22.5326960Z [36;1melse[0m
+2026-11-30T08:05:22.5327168Z [36;1m  delimiter=EOF[0m
+2026-11-30T08:05:22.5327450Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-11-30T08:05:22.5327876Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:22.5328232Z [36;1mfi[0m
+2026-11-30T08:05:22.5370628Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:22.5370981Z env:
+2026-11-30T08:05:22.5371187Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:22.5371414Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:22.5371655Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:22.5371881Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:22.5372087Z   toolchain: 1.95.0
+2026-11-30T08:05:22.5372285Z ##[endgroup]
+2026-11-30T08:05:22.5470633Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=23]
+2026-11-30T08:05:22.5474564Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-11-30T08:05:22.5503976Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-11-30T08:05:22.5504392Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-11-30T08:05:22.5539455Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:22.5539771Z env:
+2026-11-30T08:05:22.5539969Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:22.5540193Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:22.5540445Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:22.5540673Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:22.5540887Z ##[endgroup]
+2026-11-30T08:05:22.5600574Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=12]
+2026-11-30T08:05:22.5602480Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-11-30T08:05:22.5629728Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-11-30T08:05:22.5630248Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-11-30T08:05:22.5630878Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-11-30T08:05:22.5631487Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-11-30T08:05:22.5631748Z [36;1mfi[0m
+2026-11-30T08:05:22.5665124Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:22.5665430Z env:
+2026-11-30T08:05:22.5665630Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:22.5665852Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:22.5666088Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:22.5666312Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:22.5666533Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:22.5666913Z ##[endgroup]
+2026-11-30T08:05:22.5723854Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=12]
+2026-11-30T08:05:22.5725801Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-11-30T08:05:22.5731617Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-11-30T08:05:22.5741478Z ##[start-action display=rustup toolchain install 1.95.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-11-30T08:05:22.5763457Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-11-30T08:05:22.5764010Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-11-30T08:05:22.5764535Z [36;1mflags=()[0m
+2026-11-30T08:05:22.5764792Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-11-30T08:05:22.5765142Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-11-30T08:05:22.5765564Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-11-30T08:05:22.5765924Z [36;1mlog=$(mktemp)[0m
+2026-11-30T08:05:22.5766168Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-11-30T08:05:22.5766411Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-11-30T08:05:22.5767081Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-11-30T08:05:22.5767545Z [36;1m    break[0m
+2026-11-30T08:05:22.5767743Z [36;1m  else[0m
+2026-11-30T08:05:22.5767951Z [36;1m    status=$?[0m
+2026-11-30T08:05:22.5768159Z [36;1m  fi[0m
+2026-11-30T08:05:22.5768435Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-11-30T08:05:22.5768889Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-11-30T08:05:22.5769290Z [36;1m    exit "$status"[0m
+2026-11-30T08:05:22.5769510Z [36;1m  fi[0m
+2026-11-30T08:05:22.5769822Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-11-30T08:05:22.5770178Z [36;1m  sleep 30[0m
+2026-11-30T08:05:22.5770387Z [36;1mdone[0m
+2026-11-30T08:05:22.5804419Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:22.5804718Z env:
+2026-11-30T08:05:22.5804922Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:22.5805146Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:22.5805380Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:22.5805604Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:22.5805823Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:22.5806057Z   toolchain: 1.95.0
+2026-11-30T08:05:22.5806272Z   targets: 
+2026-11-30T08:05:22.5806471Z   components: clippy,rustfmt
+2026-11-30T08:05:22.5829808Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-11-30T08:05:22.5830182Z ##[endgroup]
+2026-11-30T08:05:23.0049135Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:05:23.1694302Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:05:23.1694811Z info: downloading 5 components
+2026-11-30T08:05:30.3923601Z 
+2026-11-30T08:05:30.3990218Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:05:30.3990528Z 
+2026-11-30T08:05:30.4185140Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7844]
+2026-11-30T08:05:30.4193187Z ##[start-action display=rustup default 1.95.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-11-30T08:05:30.4214734Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-11-30T08:05:30.4215056Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-11-30T08:05:30.4254250Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.4254545Z env:
+2026-11-30T08:05:30.4254709Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.4254896Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.4255089Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.4255275Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.4255450Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.4255653Z   toolchain: 1.95.0
+2026-11-30T08:05:30.4255816Z ##[endgroup]
+2026-11-30T08:05:30.4347418Z info: using existing install for 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:05:30.4353938Z info: default toolchain set to 1.95.0-x86_64-unknown-linux-gnu
+2026-11-30T08:05:30.4354256Z 
+2026-11-30T08:05:30.4416530Z   1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:05:30.4417057Z 
+2026-11-30T08:05:30.4432333Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=23]
+2026-11-30T08:05:30.4435484Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-11-30T08:05:30.4455450Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-11-30T08:05:30.4456126Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-11-30T08:05:30.4456639Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-11-30T08:05:30.4457234Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-11-30T08:05:30.4493346Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.4493617Z env:
+2026-11-30T08:05:30.4493791Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.4493979Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.4494176Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.4494368Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.4494561Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.4494764Z   toolchain: 1.95.0
+2026-11-30T08:05:30.4494931Z ##[endgroup]
+2026-11-30T08:05:30.4778362Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=34]
+2026-11-30T08:05:30.4780578Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-11-30T08:05:30.4800934Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-11-30T08:05:30.4801256Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-11-30T08:05:30.4801512Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-11-30T08:05:30.4801743Z [36;1mfi[0m
+2026-11-30T08:05:30.4839825Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.4840093Z env:
+2026-11-30T08:05:30.4840257Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.4840438Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.4840630Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.4840821Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.4841012Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.4841209Z ##[endgroup]
+2026-11-30T08:05:30.4897647Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=11]
+2026-11-30T08:05:30.4899450Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-11-30T08:05:30.4918699Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-11-30T08:05:30.4918995Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-11-30T08:05:30.4919401Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-11-30T08:05:30.4919645Z [36;1mfi[0m
+2026-11-30T08:05:30.4954562Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.4954842Z env:
+2026-11-30T08:05:30.4955010Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.4955202Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.4955405Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.4955608Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.4955811Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.4956016Z ##[endgroup]
+2026-11-30T08:05:30.5012825Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=11]
+2026-11-30T08:05:30.5015610Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-11-30T08:05:30.5035754Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-11-30T08:05:30.5036170Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-11-30T08:05:30.5036888Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-11-30T08:05:30.5037482Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-11-30T08:05:30.5037942Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-11-30T08:05:30.5038349Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-11-30T08:05:30.5038908Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-11-30T08:05:30.5039342Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-11-30T08:05:30.5039735Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-11-30T08:05:30.5040004Z [36;1m  fi[0m
+2026-11-30T08:05:30.5040160Z [36;1mfi[0m
+2026-11-30T08:05:30.5074832Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.5075103Z env:
+2026-11-30T08:05:30.5075265Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.5075446Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.5075638Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.5075824Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.5076005Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.5076209Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:30.5076388Z   toolchain: 1.95.0
+2026-11-30T08:05:30.5076559Z ##[endgroup]
+2026-11-30T08:05:30.5341340Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=32]
+2026-11-30T08:05:30.5345057Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-11-30T08:05:30.5365654Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-11-30T08:05:30.5366266Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-11-30T08:05:30.5366943Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-11-30T08:05:30.5367322Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-11-30T08:05:30.5367567Z [36;1mfi[0m
+2026-11-30T08:05:30.5407688Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.5407961Z env:
+2026-11-30T08:05:30.5408124Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.5408329Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.5408528Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.5408719Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.5408906Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.5409122Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:30.5409316Z   toolchain: 1.95.0
+2026-11-30T08:05:30.5409483Z ##[endgroup]
+2026-11-30T08:05:30.5569271Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=22]
+2026-11-30T08:05:30.5573369Z ##[start-action display=rustc +1.95.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-11-30T08:05:30.5619124Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-11-30T08:05:30.5619415Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-11-30T08:05:30.5655488Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:30.5655759Z env:
+2026-11-30T08:05:30.5655925Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.5656111Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.5656333Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.5656521Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.5656699Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.5657093Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:30.5657283Z   toolchain: 1.95.0
+2026-11-30T08:05:30.5657451Z ##[endgroup]
+2026-11-30T08:05:30.5801080Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-11-30T08:05:30.5801416Z binary: rustc
+2026-11-30T08:05:30.5801718Z commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-11-30T08:05:30.5802109Z commit-date: 2026-04-14
+2026-11-30T08:05:30.5802377Z host: x86_64-unknown-linux-gnu
+2026-11-30T08:05:30.5802656Z release: 1.95.0
+2026-11-30T08:05:30.5802834Z LLVM version: 22.1.2
+2026-11-30T08:05:30.5815848Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=24]
+2026-11-30T08:05:30.5935451Z ##[group]Run Swatinem/rust-cache@v2
+2026-11-30T08:05:30.5935682Z with:
+2026-11-30T08:05:30.5935943Z   workspaces: qualification/weight_lifecycle_runtime_20261122 -> target
+2026-11-30T08:05:30.5936415Z   key: lifecycle-no-default-features
+2026-11-30T08:05:30.5936632Z   prefix-key: v0-rust
+2026-11-30T08:05:30.5936955Z   add-job-id-key: true
+2026-11-30T08:05:30.5937148Z   add-rust-environment-hash-key: true
+2026-11-30T08:05:30.5937363Z   cache-targets: true
+2026-11-30T08:05:30.5937540Z   cache-all-crates: false
+2026-11-30T08:05:30.5937736Z   cache-workspace-crates: false
+2026-11-30T08:05:30.5937932Z   save-if: true
+2026-11-30T08:05:30.5938101Z   cache-provider: github
+2026-11-30T08:05:30.5938282Z   cache-bin: true
+2026-11-30T08:05:30.5938449Z   lookup-only: false
+2026-11-30T08:05:30.5938617Z   cmd-format: {0}
+2026-11-30T08:05:30.5938774Z env:
+2026-11-30T08:05:30.5938936Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:30.5939117Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:30.5939330Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:30.5939530Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:30.5939712Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:30.5939916Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:30.5940102Z ##[endgroup]
+2026-11-30T08:05:31.1859068Z ##[group]Cache Configuration
+2026-11-30T08:05:31.1859697Z Cache Provider:
+2026-11-30T08:05:31.1860037Z     github
+2026-11-30T08:05:31.1860363Z Workspaces:
+2026-11-30T08:05:31.1861402Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122
+2026-11-30T08:05:31.1862233Z Cache Paths:
+2026-11-30T08:05:31.1862841Z     /home/runner/.cargo/bin
+2026-11-30T08:05:31.1863203Z     /home/runner/.cargo/.crates.toml
+2026-11-30T08:05:31.1863579Z     /home/runner/.cargo/.crates2.json
+2026-11-30T08:05:31.1863937Z     /home/runner/.cargo/registry
+2026-11-30T08:05:31.1864247Z     /home/runner/.cargo/git
+2026-11-30T08:05:31.1864874Z     /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/target
+2026-11-30T08:05:31.1865521Z Restore Key:
+2026-11-30T08:05:31.1865924Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7
+2026-11-30T08:05:31.1866438Z Cache Key:
+2026-11-30T08:05:31.1867037Z     v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-885b72dd
+2026-11-30T08:05:31.1867561Z .. Prefix:
+2026-11-30T08:05:31.1867915Z   - v0-rust-lifecycle-no-default-features-worker-Linux-x64
+2026-11-30T08:05:31.1868341Z .. Environment considered:
+2026-11-30T08:05:31.1868627Z   - Rust Versions:
+2026-11-30T08:05:31.1869033Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-11-30T08:05:31.1869630Z     - 1.95.0 x86_64-unknown-linux-gnu 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-11-30T08:05:31.1870091Z   - CARGO_BUILD_JOBS
+2026-11-30T08:05:31.1870358Z   - CARGO_HOME
+2026-11-30T08:05:31.1870640Z   - CARGO_INCREMENTAL
+2026-11-30T08:05:31.1870917Z   - CARGO_PROFILE_DEV_DEBUG
+2026-11-30T08:05:31.1871229Z   - CARGO_PROFILE_TEST_DEBUG
+2026-11-30T08:05:31.1871528Z   - CARGO_TERM_COLOR
+2026-11-30T08:05:31.1871793Z .. Lockfiles considered:
+2026-11-30T08:05:31.1872392Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.lock
+2026-11-30T08:05:31.1873315Z   - /home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122/Cargo.toml
+2026-11-30T08:05:31.1874205Z ##[endgroup]
+2026-11-30T08:05:31.1874352Z 
+2026-11-30T08:05:31.1874460Z ... Restoring cache ...
+2026-11-30T08:05:31.6670621Z Cache hit for: v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-885b72dd
+2026-11-30T08:05:32.9641776Z Received 29360128 of 363671090 (8.1%), 28.0 MBs/sec
+2026-11-30T08:05:33.9646566Z Received 180355072 of 363671090 (49.6%), 86.0 MBs/sec
+2026-11-30T08:05:34.9668122Z Received 339738624 of 363671090 (93.4%), 108.0 MBs/sec
+2026-11-30T08:05:35.1525820Z Received 363671090 of 363671090 (100.0%), 108.8 MBs/sec
+2026-11-30T08:05:35.1527063Z Cache Size: ~347 MB (363671090 B)
+2026-11-30T08:05:35.1618087Z [command]/usr/bin/tar -xf /home/runner/work/_temp/c6e707f0-0da7-4dfb-9670-ffd40e62cfeb/cache.tzst -P -C /home/runner/work/hepta-runtime/hepta-runtime --use-compress-program unzstd
+2026-11-30T08:05:36.6922372Z Cache restored successfully
+2026-11-30T08:05:36.7062405Z Restored from cache key "v0-rust-lifecycle-no-default-features-worker-Linux-x64-a64b19c7-885b72dd" full match: true.
+2026-11-30T08:05:36.7731646Z ##[group]Run mkdir -p evidence
+2026-11-30T08:05:36.7731925Z [36;1mmkdir -p evidence[0m
+2026-11-30T08:05:36.7732141Z [36;1mrustc -Vv > evidence/rustc.txt[0m
+2026-11-30T08:05:36.7732371Z [36;1mcargo -V > evidence/cargo.txt[0m
+2026-11-30T08:05:36.7732642Z [36;1mgit rev-parse HEAD > evidence/source-commit.txt[0m
+2026-11-30T08:05:36.7732991Z [36;1msha256sum Cargo.toml Cargo.lock > evidence/source-manifests.sha256[0m
+2026-11-30T08:05:36.7733480Z [36;1mif ! cargo metadata --locked --format-version 1 > evidence/metadata.json 2> evidence/metadata.stderr; then[0m
+2026-11-30T08:05:36.7733923Z [36;1m  cp Cargo.lock evidence/retained-input-Cargo.lock[0m
+2026-11-30T08:05:36.7734356Z [36;1m  cargo metadata --format-version 1 > evidence/lock-repair.stdout 2> evidence/lock-repair.stderr || true[0m
+2026-11-30T08:05:36.7734782Z [36;1m  cp Cargo.lock evidence/proposed-Cargo.lock[0m
+2026-11-30T08:05:36.7735020Z [36;1m  exit 1[0m
+2026-11-30T08:05:36.7735187Z [36;1mfi[0m
+2026-11-30T08:05:36.7773564Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T08:05:36.7773845Z env:
+2026-11-30T08:05:36.7774012Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:36.7774210Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:36.7774413Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:36.7774618Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:36.7774808Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:36.7775023Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:36.7775212Z   CACHE_ON_FAILURE: false
+2026-11-30T08:05:36.7775391Z ##[endgroup]
+2026-11-30T08:05:38.8152341Z ##[group]Run cargo fmt -- --check
+2026-11-30T08:05:38.8152721Z [36;1mcargo fmt -- --check[0m
+2026-11-30T08:05:38.8153260Z [36;1m/usr/bin/time -v -o evidence/check.time cargo check --locked --all-targets --no-default-features[0m
+2026-11-30T08:05:38.8154172Z [36;1m/usr/bin/time -v -o evidence/clippy.time cargo clippy --locked --all-targets --no-default-features -- -D warnings[0m
+2026-11-30T08:05:38.8154850Z [36;1m/usr/bin/time -v -o evidence/test.time cargo test --locked --no-default-features -- --test-threads=1[0m
+2026-11-30T08:05:38.8193835Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:05:38.8194046Z env:
+2026-11-30T08:05:38.8194216Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:05:38.8194415Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:05:38.8194626Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:05:38.8194827Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:05:38.8195020Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:05:38.8195240Z   CARGO_TERM_COLOR: always
+2026-11-30T08:05:38.8195466Z   CACHE_ON_FAILURE: false
+2026-11-30T08:05:38.8195651Z ##[endgroup]
+2026-11-30T08:05:39.0249611Z [1m[92m    Checking[0m hepta-semantic-source-adapter-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_semantic_adapter_20261120)
+2026-11-30T08:05:39.0266141Z [1m[92m    Checking[0m ruzstd v0.9.1 (/home/runner/work/hepta-runtime/hepta-runtime/vendor/ruzstd)
+2026-11-30T08:05:39.4008562Z [1m[92m    Checking[0m hepta-weight-recovery-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_recovery_runtime_20261122)
+2026-11-30T08:05:39.4061986Z [1m[92m    Checking[0m hepta-continuation-runtime-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_continuation_runtime_20261121)
+2026-11-30T08:05:39.6382113Z [1m[92m    Checking[0m hepta-avtext-lookup-text-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/avtext_lookup_text_20261128)
+2026-11-30T08:05:39.7844887Z [1m[92m    Checking[0m hepta-runtime v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime)
+2026-11-30T08:05:39.8011201Z [1m[92m    Checking[0m hepta-value-intent-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_value_intent_20261121)
+2026-11-30T08:05:39.9890175Z [1m[92m    Checking[0m hepta-full-native-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_full_native_20261121)
+2026-11-30T08:05:40.2001879Z [1m[92m    Checking[0m hepta-weight-program-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_program_runtime_20261122)
+2026-11-30T08:06:03.9201543Z [1m[92m    Checking[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T08:06:04.1810338Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 25.29s
+2026-11-30T08:06:04.3849053Z [1m[92m    Checking[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T08:06:04.7518093Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 0.52s
+2026-11-30T08:06:04.9401385Z [1m[92m   Compiling[0m hepta-semantic-source-adapter-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_semantic_adapter_20261120)
+2026-11-30T08:06:04.9457413Z [1m[92m   Compiling[0m ruzstd v0.9.1 (/home/runner/work/hepta-runtime/hepta-runtime/vendor/ruzstd)
+2026-11-30T08:06:07.1333229Z [1m[92m   Compiling[0m hepta-continuation-runtime-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_continuation_runtime_20261121)
+2026-11-30T08:06:08.2909279Z [1m[92m   Compiling[0m hepta-value-intent-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_value_intent_20261121)
+2026-11-30T08:06:09.3961037Z [1m[92m   Compiling[0m hepta-weight-recovery-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_recovery_runtime_20261122)
+2026-11-30T08:06:10.7265849Z [1m[92m   Compiling[0m hepta-avtext-lookup-text-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/avtext_lookup_text_20261128)
+2026-11-30T08:06:10.9389349Z [1m[92m   Compiling[0m hepta-runtime v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime)
+2026-11-30T08:06:11.8612162Z [1m[92m   Compiling[0m hepta-weight-program-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_program_runtime_20261122)
+2026-11-30T08:06:15.1113693Z [1m[92m   Compiling[0m hepta-full-native-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_full_native_20261121)
+2026-11-30T08:08:36.5834490Z [1m[92m   Compiling[0m hepta-weight-lifecycle-study v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/weight_lifecycle_runtime_20261122)
+2026-11-30T08:08:40.2677209Z [1m[92m    Finished[0m `test` profile [optimized] target(s) in 2m 35s
+2026-11-30T08:08:40.2849064Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/hepta_weight_lifecycle_study-9f74b3ebc535fd1f)
+2026-11-30T08:08:40.2862166Z 
+2026-11-30T08:08:40.2862435Z running 6 tests
+2026-11-30T08:08:40.2869095Z test lifecycle_tests::acceptance_requires_strict_gain_and_all_preservation_tasks ... ok
+2026-11-30T08:08:40.3155070Z test lifecycle_tests::bounded_reads_refuse_symlinks_and_writes_are_create_only ... ok
+2026-11-30T08:08:40.3156098Z test lifecycle_tests::local_gzip_location_cannot_replace_or_choose_ambiguous_origin ... ok
+2026-11-30T08:08:40.3157807Z test lifecycle_tests::local_owner_configuration_validates_without_remote_capabilities ... ok
+2026-11-30T08:08:40.3158466Z test lifecycle_tests::paths_and_output_names_cannot_escape ... ok
+2026-11-30T08:08:40.3158997Z test lifecycle_tests::pins_check_actual_bytes_and_length ... ok
+2026-11-30T08:08:40.3159317Z 
+2026-11-30T08:08:40.3159607Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+2026-11-30T08:08:40.3159911Z 
+2026-11-30T08:08:40.3162448Z [1m[92m     Running[0m tests/parser_entry.rs (target/debug/deps/parser_entry-077b9d7ac7dbba24)
+2026-11-30T08:08:40.3171322Z 
+2026-11-30T08:08:40.3171442Z running 1 test
+2026-11-30T08:08:40.3229356Z test canonical_parser_accepts_readonly_fd_under_stricter_inherited_limits ... ok
+2026-11-30T08:08:40.3229996Z 
+2026-11-30T08:08:40.3230231Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-11-30T08:08:40.3230638Z 
+2026-11-30T08:08:40.3344548Z ##[group]Run /usr/bin/time -v -o evidence/build.time cargo build --locked --no-default-features --bin hepta-weight-lifecycle-study
+2026-11-30T08:08:40.3345257Z [36;1m/usr/bin/time -v -o evidence/build.time cargo build --locked --no-default-features --bin hepta-weight-lifecycle-study[0m
+2026-11-30T08:08:40.3345812Z [36;1mcp target/debug/hepta-weight-lifecycle-study evidence/worker-no-default-features[0m
+2026-11-30T08:08:40.3346280Z [36;1msha256sum evidence/worker-no-default-features > evidence/worker.sha256[0m
+2026-11-30T08:08:40.3346681Z [36;1mldd evidence/worker-no-default-features > evidence/worker.ldd[0m
+2026-11-30T08:08:40.3383284Z shell: /usr/bin/bash -e {0}
+2026-11-30T08:08:40.3383490Z env:
+2026-11-30T08:08:40.3383659Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:08:40.3383847Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:08:40.3384054Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:08:40.3384252Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:08:40.3384469Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:08:40.3384675Z   CARGO_TERM_COLOR: always
+2026-11-30T08:08:40.3384864Z   CACHE_ON_FAILURE: false
+2026-11-30T08:08:40.3385045Z ##[endgroup]
+2026-11-30T08:08:40.4863536Z [1m[92m    Finished[0m `dev` profile [optimized] target(s) in 0.13s
+2026-11-30T08:08:40.5297209Z ##[group]Run actions/upload-artifact@v4
+2026-11-30T08:08:40.5297465Z with:
+2026-11-30T08:08:40.5297677Z   name: native-weight-lifecycle-no-default-features
+2026-11-30T08:08:40.5298004Z   path: qualification/weight_lifecycle_runtime_20261122/evidence/
+2026-11-30T08:08:40.5298288Z   include-hidden-files: true
+2026-11-30T08:08:40.5298500Z   if-no-files-found: error
+2026-11-30T08:08:40.5298688Z   retention-days: 14
+2026-11-30T08:08:40.5298869Z   compression-level: 6
+2026-11-30T08:08:40.5299049Z   overwrite: false
+2026-11-30T08:08:40.5299218Z env:
+2026-11-30T08:08:40.5299399Z   CARGO_INCREMENTAL: 0
+2026-11-30T08:08:40.5299580Z   CARGO_PROFILE_DEV_DEBUG: 0
+2026-11-30T08:08:40.5299775Z   CARGO_PROFILE_TEST_DEBUG: 0
+2026-11-30T08:08:40.5299971Z   CARGO_BUILD_JOBS: 2
+2026-11-30T08:08:40.5300166Z   CARGO_HOME: /home/runner/.cargo
+2026-11-30T08:08:40.5300368Z   CARGO_TERM_COLOR: always
+2026-11-30T08:08:40.5300561Z   CACHE_ON_FAILURE: false
+2026-11-30T08:08:40.5300747Z ##[endgroup]
+2026-11-30T08:08:40.6637178Z (node:3012) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T08:08:40.6637871Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T08:08:40.6712478Z With the provided path, there will be 13 files uploaded
+2026-11-30T08:08:40.6716489Z Artifact name is valid!
+2026-11-30T08:08:40.6717258Z Root directory input is valid!
+2026-11-30T08:08:41.0481953Z Beginning upload of artifact content to blob storage
+2026-11-30T08:08:41.3597684Z (node:3012) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T08:08:42.2702861Z Uploaded bytes 4341730
+2026-11-30T08:08:42.3482021Z Finished uploading artifact content to blob storage!
+2026-11-30T08:08:42.3482829Z SHA256 digest of uploaded artifact zip is 25f66510b390f58ab82097370dbcf65a737394660f1ba7311d4a23b01cc1f3e8
+2026-11-30T08:08:42.3484221Z Finalizing artifact upload
+2026-11-30T08:08:42.7722587Z Artifact native-weight-lifecycle-no-default-features.zip successfully finalized. Artifact ID 15357722214
+2026-11-30T08:08:42.7723507Z Artifact native-weight-lifecycle-no-default-features has been successfully uploaded! Final size is 4341730 bytes. Artifact ID is 15357722214
+2026-11-30T08:08:42.7728722Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46378591933/artifacts/15357722214
+2026-11-30T08:08:42.7919467Z Post job cleanup.
+2026-11-30T08:08:42.8919203Z Cache up-to-date.
+2026-11-30T08:08:42.9060988Z Post job cleanup.
+2026-11-30T08:08:42.9834871Z [command]/usr/bin/git version
+2026-11-30T08:08:42.9873465Z git version 2.56.1
+2026-11-30T08:08:42.9908884Z Temporarily overriding HOME='/home/runner/work/_temp/5ec8da35-5ea7-4b6a-8cce-ab5b8710ca62' before making global git config changes
+2026-11-30T08:08:42.9917797Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T08:08:42.9918974Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-11-30T08:08:42.9953840Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T08:08:42.9989651Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T08:08:43.0282550Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T08:08:43.0338960Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T08:08:43.0587542Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T08:08:43.0618143Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T08:08:43.0988318Z Cleaning up orphan processes
+2026-11-30T08:08:43.1317341Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
