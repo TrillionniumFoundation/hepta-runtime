@@ -17,6 +17,13 @@ pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
 pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
 pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 
+#[path = "policy_selector.rs"]
+pub mod selector;
+#[path = "selector_exact.rs"]
+pub mod selector_exact;
+#[path = "selector_graph.rs"]
+pub mod selector_graph;
+
 #[derive(Clone)]
 enum Candidate {
 	Network(Box<Checkpoint>),
@@ -476,6 +483,16 @@ fn compare_world(
 		normalized_requested,
 		AuditRetention::Omit,
 	)?;
+	compare_nodes(&nodes, &id, pin, deadline, normalized)
+}
+
+fn compare_nodes(
+	nodes: &[Node],
+	id: &str,
+	pin: &str,
+	deadline: Instant,
+	normalized: Option<NormalizedLaw>,
+) -> Result<Value> {
 	let n = nodes.len();
 	let mut order: Vec<_> = (0..n).collect();
 	order.sort_by_key(|i| std::cmp::Reverse((nodes[*i].state.tick, *i)));

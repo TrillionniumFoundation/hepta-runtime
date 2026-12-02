@@ -44,6 +44,7 @@ use super::runtime;
 use super::weight_analytic_terminal;
 use super::weight_b49;
 use super::weight_bellman;
+use super::weight_bellman_selector;
 use super::weight_certificate;
 use super::weight_confidence_gauge;
 use super::weight_policy;
@@ -322,6 +323,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_policy_semantic_roundtrip",
 	"weight_artifact_confidence_gauge_guard",
 	"weight_artifact_analytic_terminal_guard",
+	"weight_artifact_bellman_selector_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3100,6 +3102,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_analytic_terminal::Params>,
 	) -> Result<String, String> {
 		weight_analytic_terminal::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Qualify Explicit Bellman Envelope Selector With Original Inverse",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = false,
+			open_world_hint = false
+		),
+		description = "Authenticate the original renewal checkpoint and a distinct canonical control carrier: immutable original 4324 words, frozen reference Q147, and an exact zero/one selector. The reference score program is explicitly Q147 plus bank[7] analytic terminals 1-2*p and 2*p-1, without a sigmoid; its displacement obeys the original fixed R0/B0. Only the one structural selector word is edited. Selector zero invokes the original six scores with original Belief. Selector one internally reconstructs complete causal States and raw branch/fee words, computes exact point-law L=max(V_KEEP,V_reference), retains the reference action iff Q_L>=L, otherwise uses the baseline witness. A bounded exact dyadic proof checks every State. The unchanged shared-posterior interval Delta arithmetic independently requires noninferiority to both KEEP and the reference; strict uniform-cohort net gain is required only over KEEP. Point proof never substitutes for unresolved interval evidence. One 30-second deadline, at most 2 schedules, 4096 states/world, 8192 total, 32768-bit dyadics, 3M operations and 150M limb iterations. No caller graph, hidden state, posterior, scores, action table or certificate. Plan is read-only. Roundtrip uses the unchanged Standard artifact owner, inverses all carrier bytes, preserves the original base, and freshly replays the full original-score cohort. This is a control-program extension, not one neural parameter learning an optimum. No model adoption, external-law authentication, fresh holdout, calibrated recurring planning cost, or crash-compensation claim."
+	)]
+	async fn weight_artifact_bellman_selector_guard(
+		&self,
+		Parameters(params): Parameters<weight_bellman_selector::Params>,
+	) -> Result<String, String> {
+		weight_bellman_selector::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

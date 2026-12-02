@@ -76,6 +76,7 @@ pub mod weight_analytic_terminal;
 pub mod weight_artifact;
 pub mod weight_b49;
 pub mod weight_bellman;
+pub mod weight_bellman_selector;
 pub mod weight_binary_choice;
 pub mod weight_certificate;
 pub mod weight_confidence_gauge;

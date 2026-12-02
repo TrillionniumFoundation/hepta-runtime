@@ -636,6 +636,37 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 	] {
 		assert!(analytic.input_schema["properties"].get(excluded).is_none());
 	}
+	let selector = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_bellman_selector_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_bellman_selector_guard"));
+	assert_eq!(selector.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"reference_checkpoint_json",
+		"worlds",
+		"declared_reference_import_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(selector.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for name in [
+		"state_graph",
+		"hidden",
+		"posterior",
+		"scores",
+		"actions",
+		"certificate",
+		"maximum_update_l2_norm",
+	] {
+		assert!(selector.input_schema["properties"].get(name).is_none());
+	}
 	let span = tools
 		.iter()
 		.find(|tool| tool.name == "weight_artifact_span_preflight")
