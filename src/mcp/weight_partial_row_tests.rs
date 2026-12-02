@@ -35,6 +35,7 @@ fn word_wire_rejects_wrong_extent_uppercase_and_nonfinite_words() {
 
 #[test]
 fn phase_and_row_schema_do_not_accept_unregistered_fields_or_kinds() {
+	assert!(serde_json::from_value::<Operation>(json!({"phase":"hidden"})).is_ok());
 	assert!(serde_json::from_value::<Operation>(json!({"phase":"hidden","row":0})).is_err());
 	assert!(serde_json::from_value::<Operation>(json!({"phase":"full_encoder"})).is_err());
 	let digest = "a".repeat(64);
@@ -72,7 +73,7 @@ fn public_json_parsers_reject_duplicate_keys_at_every_depth() {
 		declared_trace_manifest_sha256: "a".repeat(64),
 		input_sha256: "b".repeat(64),
 		expected_rows: 1,
-		operation: Operation::Hidden,
+		operation: Operation::Hidden {},
 	};
 	assert!(admit(spec).is_err());
 }

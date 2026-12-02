@@ -19,7 +19,7 @@ pub const MAX_CHECKPOINT_BYTES: usize = 1024 * 1024;
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "phase", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operation {
-	Hidden,
+	Hidden {},
 	Readouts {
 		selected_row: usize,
 	},
@@ -186,7 +186,7 @@ pub fn admit(spec: Spec) -> Result<Program> {
 	let model = core::admit(checkpoint)?;
 	let mut counters = core::Counters::default();
 	let family = match &spec.operation {
-		Operation::Hidden => None,
+		Operation::Hidden {} => None,
 		Operation::Readouts { selected_row } => {
 			Some(model.family(*selected_row, 0., &mut counters)?)
 		}
@@ -251,7 +251,7 @@ impl Program {
 		);
 		let output = match (&self.operation, input) {
 			(
-				Operation::Hidden,
+				Operation::Hidden {},
 				Input::Hidden {
 					key,
 					bank7_f64_le_hex,
