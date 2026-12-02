@@ -1506,3 +1506,127 @@ mod shared_cosine_protocol;
 #[cfg(target_os = "linux")]
 #[path = "rea_model_session_shared_cosine_compile_protocol_tests.rs"]
 mod shared_cosine_compiler_protocol;
+
+/// The real MCP boundary must preserve an opaque inner JSON string rather than
+/// round its admitted numeric tokens through the outer argument Value map.
+#[tokio::test(flavor = "multi_thread")]
+async fn runtime_conditional_compile_raw_json_over_real_mcp() {
+	const CHILD: &str = "HEPTA_TEST_CONDITIONAL_COMPILE_MCP_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
+		command
+			.args([
+				"mcp::server::server_tests::runtime_conditional_compile_raw_json_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.kill_on_drop(true);
+		let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+			.await
+			.expect("isolated conditional MCP test completes")
+			.unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::PermissionsExt;
+		tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+			.await
+			.unwrap();
+	}
+	let config_path = root.path().join("runtime.json");
+	let config_json = json!({
+		"state_dir": state,
+		"hosts": {"fixture": {
+			"ssh_target": "never-connect.invalid", "platform": "linux",
+			"remote_state_dir": "/never-launch",
+			"allow_execute": false, "allow_pty": false, "allow_write": false
+		}}
+	});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config_json).unwrap())
+		.await
+		.unwrap();
+	let config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let tools = client.list_tools(None).await.unwrap();
+	let tool = tools
+		.tools
+		.iter()
+		.find(|tool| tool.name == "weight_conditional_compile")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_conditional_compile"));
+	let annotations = tool.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(true));
+	assert_eq!(annotations.destructive_hint, Some(false));
+	assert_eq!(annotations.idempotent_hint, Some(true));
+	assert_eq!(annotations.open_world_hint, Some(false));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	let properties = tool.input_schema["properties"].as_object().unwrap();
+	assert_eq!(properties.len(), 2);
+	assert_eq!(properties["request_json"]["type"], "string");
+	assert_eq!(properties["request_json"]["maxLength"], 65536);
+
+	let raw = " \n{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[-0],[1]],\"next_utilities\":[[1180591620717411303424],[1180591620717411303425]],\"next_observation_cells\":[-0,1]}\n";
+	let arguments = json!({
+		"request_json": raw,
+		"expected_request_sha256": "6e83b381251825035ad87cda4563baa8cd1487b8a9d34f65aa07ff4b01a6511a"
+	});
+	let result = client
+		.call_tool(
+			CallToolRequestParams::new("weight_conditional_compile")
+				.with_arguments(arguments.as_object().unwrap().clone()),
+		)
+		.await
+		.unwrap();
+	assert_eq!(result.is_error, Some(false));
+	let ContentBlock::Text(text) = &result.content[0] else {
+		panic!("text result");
+	};
+	let value: serde_json::Value = serde_json::from_str(&text.text).unwrap();
+	assert_eq!(result.structured_content, Some(value.clone()));
+	assert_eq!(value["request_bytes"], 209);
+	assert_eq!(
+		value["analysis"]["input_sha256"],
+		arguments["expected_request_sha256"]
+	);
+	assert_eq!(
+		value["analysis"]["coefficient_driver_by_utility"],
+		json!([["1"]])
+	);
+	assert_eq!(
+		value["analysis"]["conditional_utility_mean"],
+		json!(["2361183241434822606849/2"])
+	);
+	assert_eq!(value["checkpoint_edit_authorized"], false);
+	assert_eq!(value["stochastic_fbsde_global_qualified"], false);
+	assert_eq!(value["actual_checkpoint_tensor_binding"], "UNAVAILABLE");
+	assert_eq!(value["model_forward_count"], 0);
+
+	let mut changed = arguments.clone();
+	changed["expected_request_sha256"] = json!("0".repeat(64));
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_conditional_compile", changed).await;
+	assert!(failed && text.contains("SHA256 mismatch"), "{text}");
+	let mut unknown = arguments;
+	unknown["checkpoint"] = json!("not admitted");
+	let response = client
+		.call_tool(
+			CallToolRequestParams::new("weight_conditional_compile")
+				.with_arguments(unknown.as_object().unwrap().clone()),
+		)
+		.await;
+	assert!(response.is_err() || response.unwrap().is_error == Some(true));
+}

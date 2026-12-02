@@ -43,6 +43,7 @@ use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_conditional_compile_mcp;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -309,6 +310,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
 	"weight_bellman_plan",
+	"weight_conditional_compile",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
@@ -2940,6 +2942,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_bellman::BellmanPlanParams>,
 	) -> Result<String, String> {
 		weight_bellman::plan(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Analyze Exact Finite-Law Conditional Coefficients",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Analyze caller-declared finite conditional probabilities, driver increments, utilities and observation cells with the bounded native exact rational compiler. Pass the complete inner JSON as request_json plus its exact UTF-8 SHA256; do not round or reserialize integer tokens through floating point. At most 65536 inner bytes, 32 support atoms, four driver and eight target coordinates, 80-bit inputs, 16384-bit intermediates and 200000 counted arithmetic operations. One nonqueued worker retains admission after caller cancellation and shares a cooperative five-second deadline through encoding. Returns identical structured and text JSON with the original analysis and byte/source identities. is_error marks invalid inner input or transport failure; a valid mathematical refusal such as DENY_NONADAPTED_DRIVER, DENY_SINGULAR_CURRENT_PROFILE or REQUIRES_* remains a completed analysis. Always inspect analysis.status; is_error=false never authorizes edits. Supplied law and observer remain unverified, tensor binding is UNAVAILABLE, and checkpoint edit, shared-head, efficacy and global stochastic NDU qualification remain false. No checkpoint access, model evaluation or mutation."
+	)]
+	async fn weight_conditional_compile(
+		&self,
+		Parameters(params): Parameters<weight_conditional_compile_mcp::ConditionalCompileParams>,
+	) -> Result<CallToolResult, String> {
+		weight_conditional_compile_mcp::analyze(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
