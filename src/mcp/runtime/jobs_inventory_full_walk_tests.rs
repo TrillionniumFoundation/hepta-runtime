@@ -140,7 +140,7 @@ fn real_cohort_full_walk_qualification() {
 			pages += 1;
 			last_validation = value["source_validation"].clone();
 			request.cursor = value["next_cursor"].as_str().map(str::to_owned);
-			if pages % 10 == 0 || request.cursor.is_none() {
+			if pages.is_multiple_of(10) || request.cursor.is_none() {
 				println!(
 					"{}",
 					json!({"benchmark":"private_real_cohort_full_walk", "phase":"progress", "pages":pages,
