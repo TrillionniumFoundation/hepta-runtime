@@ -110,8 +110,8 @@ fn both_certified_directions_move_only_the_existing_words() {
 		assert_eq!(decision.candidate_action(), expected_action);
 		assert!(decision.swapped());
 		assert_eq!(decision.keep_reason(), None);
-		for index in 0..4 {
-			assert_eq!(scores[index].to_bits(), after[index].to_bits());
+		for (old, new) in scores[..4].iter().zip(&after[..4]) {
+			assert_eq!(old.to_bits(), new.to_bits());
 		}
 		assert_eq!(after[4].to_bits(), scores[5].to_bits());
 		assert_eq!(after[5].to_bits(), scores[4].to_bits());
@@ -333,10 +333,10 @@ fn finite_grid_masks_ties_and_directions_match_the_independent_argmax_contract()
 				assert_eq!(decision.candidate_action(), expected);
 				assert_eq!(independent_first_max(&decision.scores(), &legal), expected);
 				assert_eq!(decision.policy_gate_calls(), usize::from(eligible));
-				for index in 0..4 {
-					assert_eq!(scores[index].to_bits(), decision.scores()[index].to_bits());
-				}
 				let after = decision.scores();
+				for (old, new) in scores[..4].iter().zip(&after[..4]) {
+					assert_eq!(old.to_bits(), new.to_bits());
+				}
 				assert!(
 					(after[4].to_bits() == scores[4].to_bits()
 						&& after[5].to_bits() == scores[5].to_bits())
