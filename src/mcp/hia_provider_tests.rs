@@ -778,8 +778,8 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 			changed["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
 				json!(foreign);
 			hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
-			let error = validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0)
-				.unwrap_err();
+			let error =
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
 			assert!(error.to_string().contains("proof native selection differs"));
 		}
 	}
