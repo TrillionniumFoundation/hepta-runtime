@@ -587,6 +587,19 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.unwrap();
 	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 2);
 	assert!(weight.input_schema["$defs"].is_object());
+	let span = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_span_preflight")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_span_preflight"));
+	assert_eq!(span.input_schema["additionalProperties"], false);
+	let exact = &span.input_schema["$defs"]["ExactF64SpanParams"];
+	assert_eq!(exact["additionalProperties"], false);
+	assert_eq!(exact["properties"]["columns"]["maximum"], 192);
+	assert!(exact["required"]
+		.as_array()
+		.unwrap()
+		.contains(&json!("parent_sha256")));
 }
 
 /// The served tool list carries no generator noise and keeps every parameter.

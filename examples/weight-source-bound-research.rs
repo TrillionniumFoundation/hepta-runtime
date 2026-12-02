@@ -13,6 +13,7 @@ use hepta_runtime::mcp::{
 	},
 	weight_binary_choice, weight_exact_rank,
 	weight_guard::{f16::CoupledF16EvaluationParams, source_bound_f32},
+	weight_span, weight_span_artifact,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -24,6 +25,12 @@ const MAX_INPUT_BYTES: u64 = 2 * 1024 * 1024;
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum ResearchOperation {
+	ArtifactSpanPreflight {
+		params: Box<weight_span_artifact::Params>,
+	},
+	ExactF64SpanPreflight {
+		params: Box<weight_span::SpanParams>,
+	},
 	ExactF32ProtectionRank {
 		params: Box<weight_exact_rank::ExactRankParams>,
 	},
@@ -138,6 +145,10 @@ async fn run(args: &[String]) -> Result<()> {
 		.context("invalid bounded research request")?;
 	runtime::init_runtime(config)?;
 	let result = match request {
+		ResearchOperation::ArtifactSpanPreflight { params } => {
+			serde_json::from_str(&weight_span_artifact::preflight(*params).await?)?
+		}
+		ResearchOperation::ExactF64SpanPreflight { params } => weight_span::evaluate(*params)?,
 		ResearchOperation::ExactF32ProtectionRank { params } => {
 			weight_exact_rank::evaluate(*params)?
 		}

@@ -48,6 +48,7 @@ use super::weight_confidence_gauge;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
+use super::weight_span_artifact;
 use super::McpToolCall;
 use super::{hia_contract, hia_provider};
 use super::{
@@ -311,6 +312,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
+	"weight_artifact_span_preflight",
 	"weight_bellman_plan",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
@@ -2926,6 +2928,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_ridge::RidgePlanParams>,
 	) -> Result<String, String> {
 		weight_ridge::plan(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Preflight an Exact Protected Weight Edit",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Read a complete-SHA-pinned confined safetensors path or verified private weight artifact, bind exact F64/F32 tensor element indices and original bytes, then check C D=0 and K D=R with exact F64 dyadic Bareiss arithmetic. At most 192 coordinates per output, eight outputs (1536 selected elements), 256 total rows, 2 MiB request, 2 GiB file and 4 MiB selected tensor; one nonqueued worker retains its permit through arithmetic after caller cancellation. Returns EXACT_INCONSISTENT, LOWER_BOUND_EXCEEDS_RADIUS or NOT_EXCLUDED. NOT_EXCLUDED is not radius feasibility or edit acceptance. Resource exhaustion remains an error. Matrices and generator SHA are supplied and not reexecuted; no circuit inference, represented-weight/nonlinear preservation, gradient steps, artifact creation, held-out quality or live adoption."
+	)]
+	async fn weight_artifact_span_preflight(
+		&self,
+		Parameters(params): Parameters<weight_span_artifact::Params>,
+	) -> Result<String, String> {
+		weight_span_artifact::preflight(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
