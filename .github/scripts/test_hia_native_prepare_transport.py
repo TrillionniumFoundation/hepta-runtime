@@ -186,6 +186,12 @@ class InvocationTransportControls(unittest.TestCase):
                  self.reader.SCOPED_PROOF_MAP,
                  *json.loads((ROOT / self.reader.SCOPED_PROOF_MAP).read_bytes())["files"],
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]
+        # The complete current reader admits the full final source tuple.
+        # Keep every original control body; give its synthetic fixture all
+        # unchanged authorities and actual current members before normalization.
+        complete = json.loads((ROOT / self.reader.COMPLETE_SOURCE_MAP).read_bytes())
+        names.extend([self.reader.COMPLETE_SOURCE_MAP, self.reader.COMPLETE_SOURCE_READER,
+                      *complete["files"], *complete["retained_authorities"]])
         for name in names:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
