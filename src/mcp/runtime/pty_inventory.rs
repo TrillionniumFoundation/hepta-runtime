@@ -97,7 +97,10 @@ pub(super) fn page(
 	// Durable dpty-* identities precede pty-* identities. Taking at least `limit`
 	// durable rows before merging cannot skip a durable row behind a legacy cursor.
 	rows.sort_by(|a, b| a["session_id"].as_str().cmp(&b["session_id"].as_str()));
-	if rows.windows(2).any(|pair| pair[0]["session_id"] == pair[1]["session_id"]) {
+	if rows
+		.windows(2)
+		.any(|pair| pair[0]["session_id"] == pair[1]["session_id"])
+	{
 		bail!("duplicate PTY inventory identity");
 	}
 	if source_has_more && rows.is_empty() {

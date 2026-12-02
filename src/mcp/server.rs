@@ -4435,7 +4435,8 @@ impl ServerHandler for OctofsServer {
 	) -> Result<CallToolResponse, ErrorData> {
 		let diagnostic_context = runtime::jobs::trace::Context::from_request(&request);
 		runtime::jobs::trace::scope(diagnostic_context, async {
-			let request_diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Request);
+			let request_diagnostic =
+				runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Request);
 			use runtime::request_audit::AuditCompletion;
 			#[cfg(target_os = "linux")]
 			if super::hia_wire_candidate::selected()
@@ -4487,7 +4488,8 @@ impl ServerHandler for OctofsServer {
 				"request_history" | "request_archive" | "usage_stats"
 			);
 			let ticket = if enabled && !metadata_observer {
-				let diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditBegin);
+				let diagnostic =
+					runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditBegin);
 				let scope = self
 					.owner_binding
 					.resolve(&context, self.search_owner.as_ref().as_deref())
@@ -4526,7 +4528,10 @@ impl ServerHandler for OctofsServer {
 					)
 					.await
 					.map_err(|_| {
-						ErrorData::internal_error("request audit unavailable; dispatch refused", None)
+						ErrorData::internal_error(
+							"request audit unavailable; dispatch refused",
+							None,
+						)
 					})?,
 				);
 				diagnostic.finish(true);
@@ -4557,9 +4562,11 @@ impl ServerHandler for OctofsServer {
 			} else {
 				None
 			};
-			let router_diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Router);
+			let router_diagnostic =
+				runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Router);
 			let mut result = if visible {
-				let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+				let call =
+					rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
 				router.call(call).await
 			} else {
 				Err(ErrorData::invalid_params(
@@ -4599,7 +4606,8 @@ impl ServerHandler for OctofsServer {
 				} else {
 					"not_retained_policy"
 				};
-				let diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditFinish);
+				let diagnostic =
+					runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditFinish);
 				let audit_durable = runtime::request_audit::finish(ticket, completion)
 					.await
 					.is_ok();

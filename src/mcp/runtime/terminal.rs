@@ -479,8 +479,7 @@ pub async fn list(
 
 fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Result<Value> {
 	let mut row = summary(record)?;
-	row["created_time_basis"] =
-		json!(record.created_unix_ms.map(|_| "controller_launch_intent"));
+	row["created_time_basis"] = json!(record.created_unix_ms.map(|_| "controller_launch_intent"));
 	// Keep the existing explicit disclosure option. A bounded executable can
 	// still contain private command text; implementation/request digests do not.
 	if !include_launch_metadata {

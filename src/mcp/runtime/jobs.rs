@@ -13,9 +13,9 @@ use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, RwLock, TryLockError, Weak};
 #[cfg(any(not(target_os = "macos"), test))]
 use std::sync::MutexGuard;
+use std::sync::{Arc, Mutex, OnceLock, RwLock, TryLockError, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
@@ -344,7 +344,8 @@ fn save_record_with_registry_gate(
 	inventory_source::before_publish(&path);
 	#[cfg(target_os = "linux")]
 	if crate::mcp::hia_job_receipt::selected(record.idempotency_key.as_deref()) {
-		let result = crate::mcp::hia_job_receipt::publish(&path, &record.id, &record_bytes(record)?);
+		let result =
+			crate::mcp::hia_job_receipt::publish(&path, &record.id, &record_bytes(record)?);
 		diagnostic.finish(result.is_ok());
 		return result;
 	}
@@ -6076,7 +6077,11 @@ async fn read_reuse_status<G>(
 		Err(error) if error.is::<crate::mcp::hia_request_prepare::JobStatusUnavailable>() => Err(error),
 		Err(_) => Ok(unavailable_status(job_id)),
 	};
-	diagnostic.finish(result.as_ref().is_ok_and(|value| value["state"] != "status_unavailable"));
+	diagnostic.finish(
+		result
+			.as_ref()
+			.is_ok_and(|value| value["state"] != "status_unavailable"),
+	);
 	result
 }
 
