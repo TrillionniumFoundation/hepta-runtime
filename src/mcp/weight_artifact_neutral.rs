@@ -285,7 +285,7 @@ async fn read_checked(
 	members(&directory, true).await?;
 	let bytes = rea_files::read_private_bounded(
 		&directory.join("manifest.json"),
-		&[directory.clone()],
+		std::slice::from_ref(&directory),
 		MAX_MANIFEST,
 	)
 	.await?;
@@ -314,7 +314,9 @@ async fn read_checked(
 		"neutral manifest does not describe the canonical original checkpoint"
 	);
 	let model = directory.join("model.safetensors");
-	let actual = rea_files::read_private_bounded(&model, &[directory.clone()], MAX_MODEL).await?;
+	let actual =
+		rea_files::read_private_bounded(&model, std::slice::from_ref(&directory), MAX_MODEL)
+			.await?;
 	ensure!(
 		actual == expected && sha(&actual) == manifest.neutral_sha256,
 		"native neutral complete canonical bytes differ"
