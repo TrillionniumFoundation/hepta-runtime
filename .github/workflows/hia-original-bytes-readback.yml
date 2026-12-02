@@ -1,0 +1,36 @@
+name: Read immutable R2 original bytes failure
+
+on:
+  push:
+    branches: ['review/hia-original-bytes-readback-20261202-3e6458']
+    paths:
+      - '.github/scripts/read_original_bytes_failure.py'
+      - '.github/workflows/hia-original-bytes-readback.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original_readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Read both original ZIPs and every nested archive member
+        env:
+          GH_READBACK_TOKEN: ${{ github.token }}
+        run: python3 -I -B .github/scripts/read_original_bytes_failure.py "$RUNNER_TEMP/readback"
+      - name: Retain full inventories and selected exact original records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-bytes-readback-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/readback/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
