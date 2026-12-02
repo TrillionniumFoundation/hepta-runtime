@@ -580,8 +580,7 @@ pub async fn read_pty_async(params: PtyReadParams) -> Result<String> {
 }
 
 pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
-	inventory::validate_list_params(&params)?;
-	let limit = params.limit.unwrap_or(128).clamp(1, 128);
+	let limit = checked_list_limit(&params)?;
 	let (mut persisted, more) = super::terminal::list(
 		params.host.as_deref(),
 		params.after_session_id.as_deref(),
@@ -591,7 +590,7 @@ pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
 	.await?;
 	let (legacy, legacy_more) = inventory::legacy_rows(&params)?;
 	persisted.extend(legacy);
-	inventory::page(persisted, more || legacy_more, limit, now_ms())
+	render_pty_page(persisted, more || legacy_more, limit)
 }
 
 pub fn read_pty(params: PtyReadParams) -> Result<String> {
@@ -730,15 +729,82 @@ pub async fn close_all_ptys() {
 	}
 }
 
+fn checked_list_limit(params: &PtyListParams) -> Result<usize> {
+	inventory::validate_list_params(params)?;
+	Ok(params.limit.unwrap_or(128).clamp(1, 128))
+}
+
+fn controller_pty_page(
+	sessions: &HashMap<String, PtySession>,
+	params: &PtyListParams,
+	limit: usize,
+) -> Result<(Vec<Value>, bool)> {
+	// Running sessions have no count ceiling. Retain only this page and one
+	// lookahead reference while visiting the existing in-memory registry.
+	let mut selected = BTreeMap::new();
+	for (id, session) in sessions {
+		if id != &session.id || !id.starts_with("pty-") || !valid_name(id) {
+			bail!("PTY registry identity mismatch");
+		}
+		if params
+			.host
+			.as_ref()
+			.is_some_and(|host| host != &session.host)
+			|| params
+				.after_session_id
+				.as_ref()
+				.is_some_and(|after| id <= after)
+		{
+			continue;
+		}
+		if selected.len() == limit + 1 {
+			if selected
+				.last_key_value()
+				.is_some_and(|(last, _)| id >= *last)
+			{
+				continue;
+			}
+			selected.pop_last();
+		}
+		selected.insert(id, session);
+	}
+	let more = selected.len() > limit;
+	let mut values = Vec::with_capacity(selected.len().min(limit));
+	for session in selected.into_values().take(limit) {
+		let status = session
+			.status
+			.lock()
+			.map_err(|_| anyhow!("PTY status lock poisoned"))?
+			.clone();
+		let mut row = json!({
+				"session_id": session.id,
+				"host": session.host,
+				"pid": session.pid, "pid_scope":"controller_ssh",
+				"created_unix_ms": session.created_unix_ms,
+			"created_time_basis":"controller_launch_intent",
+				"persistent_across_runtime_restart":false,
+				"executable":null, "argument_count":null, "request_sha256":null,
+				"terminal_source_sha256":null, "source_identity_scope":null,
+				"arguments_included":false,
+				"status": status,
+		});
+		if params.include_launch_metadata {
+			row["launch_metadata"] = session.launch_metadata.projection();
+			row["arguments_included"] = json!(true);
+		}
+		values.push(row);
+	}
+	Ok((values, more))
+}
+
+fn render_pty_page(sessions: Vec<Value>, source_more: bool, limit: usize) -> Result<String> {
+	inventory::page(sessions, source_more, limit, now_ms())
+}
+
 pub fn list_ptys(params: PtyListParams) -> Result<String> {
-	inventory::validate_list_params(&params)?;
+	let limit = checked_list_limit(&params)?;
 	let (rows, more) = inventory::legacy_rows(&params)?;
-	inventory::page(
-		rows,
-		more,
-		params.limit.unwrap_or(128).clamp(1, 128),
-		now_ms(),
-	)
+	render_pty_page(rows, more, limit)
 }
 
 #[cfg(test)]
@@ -748,3 +814,7 @@ mod tests;
 #[cfg(test)]
 #[path = "pty_operator_tests.rs"]
 mod operator_tests;
+
+#[cfg(test)]
+#[path = "pty_pagination_tests.rs"]
+mod pagination_tests;

@@ -16,7 +16,48 @@ For an explicitly configured operator host, `pty_start` creates a target-owned p
 
 The controller writes a private session reference before invoking the target. Use an `idempotency_key` on `pty_start`; the same key and request return the same identity. Reusing a key with different start parameters is rejected. An ambiguous launch must be reconciled with that identity, not retried with a new key.
 
-Normal controller shutdown and controller SIGKILL do not close persistent operator terminals. After restarting the controller against the same state directory and unchanged host binding, use `pty_list` and the original session ID to read or write the same terminal. Local listing is bounded and returns `inspect_with_pty_read` for persisted records; `pty_read` retrieves live target status. `after_session_id` and `limit` page persistent records. Existing isolated PTYs remain controller-scoped.
+Normal controller shutdown and controller SIGKILL do not close persistent operator terminals. After restarting the controller against the same state directory and unchanged host binding, use `pty_list` and the original session ID to read or write the same terminal. Local listing is bounded and returns `inspect_with_pty_read` for persisted records; `pty_read` retrieves live target status. Existing isolated PTYs remain controller-scoped.
+
+`after_session_id` is one exclusive lexical cursor across persistent and
+controller-scoped sessions. `limit` bounds the combined page to 1 through 128
+records. The complete encoded MCP response stays within 64 KiB; the wire budget
+can shorten a page without splitting a row. Continue `next_after_session_id`
+until null; a page ending at the last
+persistent identity still points to any remaining controller-scoped records.
+The list reports `snapshot_semantics: live_lexicographic_cursor`: a stable
+registry is visited once in identity order, while concurrent additions at or
+before the cursor require a fresh first page. Listing faults remain errors.
+Controller-scoped sessions report null for command and source fields that their
+original records never retained.
+
+Persistent listings include the argument count and complete request digest so
+a retained session can be matched to its original launch. Executable, argv,
+cwd and caller-supplied source claims require `include_launch_metadata: true`.
+That explicit projection can contain sensitive command text; environment keys
+and values are never included. Its `source_identity` remains a caller claim
+with `source_identity_verified: false`, even when it resembles a commit hash.
+The separate executable summary is bounded to 256 UTF-8 bytes.
+
+New persistent records retain the controller-intent creation time and
+`terminal_source_sha256`, a length-framed v2 SHA-256 of the compiled
+`terminal.rs`, `pty.rs`, `pty_inventory.rs` and embedded `terminal_host.py`
+sources. The persisted `terminal_source_scope` identifies that file set;
+the list presents it as `source_identity_scope`. Earlier v1 digests keep their
+original three-file scope, excluding `pty_inventory.rs`. Reads and same-key
+reconciliation never replace a creation digest with the current implementation.
+This measurement does not verify the caller's source claim, the launched
+command or the target process. Installed-image manifests bind the complete
+runtime image separately. Historical records without retained measurements or
+times report null.
+The inventory remains non-authoritative for process state and actual target
+start time; read the same PTY identity for the target owner's observations.
+
+A retained controller intent can exist before the target creates its terminal.
+If the target read fails after discovery, `pty_read` keeps the original identity
+in its tool-error JSON with `outcome: unknown`, `controller_intent_retained: true`
+and `output_complete: false`. This observation neither submits another start nor
+confirms process creation or exit. Continue reading that identity, or reconcile
+the exact original start request using its original idempotency key.
 
 For input, an optional `request_id` deduplicates retries at the still-running terminal owner. Reusing it with different bytes is rejected. The owner records an input digest and byte-count receipt in memory, not plaintext input in metadata. Check `bytes_written` and `complete`: a partial write is not permission to resend the entire payload under a different key. Do not retry input blindly after an unknown transport result without an idempotency key.
 
