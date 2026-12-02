@@ -705,6 +705,8 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 	report["response"] = old_report["response"].clone();
 	report["response"]["result"]["checks"][0]["checker"]["installation"]["native_helpers_sha256"] =
 		json!("e".repeat(64));
+	report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+		json!("ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0");
 	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 
 	let mut unbound = report.clone();
@@ -732,4 +734,53 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 		.unwrap()
 		.remove("native_selection_sha256");
 	assert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());
+}
+
+#[test]
+fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
+	let (legacy, original) = scoped_verification_report();
+	validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
+	let selected = prepare_request(
+		&native_config(),
+		"hia_verify",
+		legacy.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	// These expected values use the Python producer's canonical UTF-8 JSON.
+	for (request, expected, other) in [
+		(
+			legacy,
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+		),
+		(
+			selected,
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+		),
+	] {
+		let mut report = rejected_report(&request);
+		report["response"] = original["response"].clone();
+		if let Some(digest) = &request.profile.native_helpers_sha256 {
+			report["native_helpers_sha256"] = json!(digest);
+			report["response"]["result"]["checks"][0]["checker"]["installation"]
+				["native_helpers_sha256"] = json!(digest);
+		}
+		report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+			json!(expected);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for foreign in [
+			other,
+			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+				json!(foreign);
+			hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+			let error = validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0)
+				.unwrap_err();
+			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
 }
