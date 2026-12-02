@@ -22,6 +22,85 @@ See [repository layout and language boundaries](docs/REPOSITORY_LAYOUT.md) and
 pre-cleanup tree remains in Git, with per-file source commit, path, blob and mode
 records for every retired file.
 
+## Integration qualification boundary
+
+The source union retains the qualified 124-component behavior profile below.
+The imported successor also contains two binary-owner components in its
+126-component builder; their complete public route is still explicitly
+unregistered. Merging these sources does not extend the older qualification
+or activate production. The existing controller and every remaining original
+handler stay available until their matching HIA route and recovery gates pass.
+
+## HIA native implementation
+
+The [HIA native profile](native/README.md) provides executable `.hepta` owners
+and Linux ELF transport packers. The resulting program runs without Python,
+Rust, libc, or a dynamic loader. A pinned Hepta compiler and explicit Python
+build and evidence readers produce and verify the executable.
+
+The default native builder assembles **124 HIA components**: 116 directly linked
+owners and an eight-component shared worker capability in 117 physical containers.
+The graph routes thirteen target handlers: `host_list`, `effective_config`,
+`execution_shadow_admit`, `view`, `workdir`, `directory_create`, `file_move`,
+`directory_move`, `text_editor`, `batch_edit`, `weight_bellman_plan`,
+`extract_lines` and `text_file_write`. The configured catalog advertises eleven
+tools, or eight when runtime configuration is absent; Batch and Bellman have
+actual routes but remain outside that advertised set. Component counts are
+not tool counts.
+
+TextEditor retains shared Local Create/Replace/Delete/Undo owners. The Local
+extract and text-file publisher call chains use the actual configuration,
+SessionOwner, path-policy, Scope, cache, history and lock owners. Current SDK
+connection, metadata admission, get_info, typed text construction, transport
+and shutdown stay in the graph. Protocol peer information is not an identity
+credential.
+
+The bounded publisher lifecycle qualification includes 22 public SDK scenarios
+and eight direct handler-future scenarios on the real two-session pump and
+shared process pool. SDK notification cancellation can leave the handler
+running through its blocking body and post-await Forget. Direct future Drop
+instead follows the original Scope-cancel path and skips that post-await
+Forget. EOF drains both session pumps and closes the shared runtime once.
+These results establish the declared Local domain, not full SDK concurrency
+or Remote execution.
+
+Build and launch the actual default entry with an explicit verified bootstrap:
+
+```sh
+python3 -I -B scripts/hia_native_runtime_mcp_build.py   --hepta /absolute/path/to/pinned/Hepta   --bootstrap /absolute/path/to/verified/bootstrap   --output /absolute/path/to/new-public-build
+/absolute/path/to/new-public-build/build/public-task-batch-extract/runtime-mcp.elf
+```
+
+CI omits `--bootstrap` and freshly compiles all 124 components. The
+[current public qualification](native/runtime_mcp_current_qualification.md)
+binds all 536 source files and the actual default command. The complete new
+publisher regression compares 686 current-native cases with immutable actual
+current-Rust captures, including whole wire, file contents, session/cache,
+history and locks. All 24 native processes keep their original 180-second
+limit, with 60 seconds per exchange. Independent uploaded readers recheck
+the complete captures without executing either implementation.
+
+The dedicated [historical 58-image source profile](tests/hia_native/historical_public58/README.md)
+restores its exact 120 historical files and excludes current-only sources.
+The prior 91-, 102- and 111-component qualifications retain their original
+source identities. The old nine-role 111 result is retained evidence for that
+graph; it is not relabeled as a 124-component result. The current default
+workflow checks the exact candidate or PR head against the qualified
+536-source closure, builds that default entry, and requires the resulting
+ELF to equal the application-qualified current binary.
+
+The production target has 136 registered tool handlers. The current graph
+routes thirteen, leaving **123 unrouted target handlers**. The existing
+production runtime continues to own the remaining filesystem, process,
+host, SSH, HTTP, document, REA and model-worker behavior.
+[The source coverage inventory](native/migration.json) and
+[exact target snapshot](native/migration_target.json) retain these gaps.
+Full SDK, full asynchronous runtime, full handler replacement, production
+activation and removal of the old runtime remain unqualified.
+
+The retained component registry and its eleven native partitions and eight
+original comparison partitions remain separately qualified. Their counts
+and passing results do not imply coverage of the current public graph.
 
 ## Concurrent execution
 
@@ -124,8 +203,16 @@ an observation; use `process_status` for authoritative live status.
 
 The controller prunes idle snapshots toward a four-entry cache target and
 accounts for at most 32 MiB of owned snapshot payload. The entry-count target
-does not refuse additional active readers. Cursors expire five minutes after
-the observation; expired idle entries are removed on subsequent access.
+does not refuse additional active readers. Strict namespace cursors expire five
+minutes after the observation. Captured membership cursors use the independent
+`captured-membership-v1` protocol with a five-minute idle lease. Only consuming a
+successful complete original-byte validation renews that lease, anchored to when
+the validation finished, never the later poll time. Pending polls, completed but
+unclaimed results, failed pages and expired observations cannot extend it. The
+response reports the lease policy, remaining duration, anchor and renewal count.
+Consumption means constructing a successful server response; it does not prove
+that the transport delivered that response to the caller.
+Expired idle entries are removed on subsequent access.
 In-flight entries remain charged until their readers finish. Independent scans
 and render operations have no fixed worker admission ceiling, including cold
 observations not yet published in the cache. A continuation is bound to its original state root,
@@ -136,10 +223,58 @@ the source; it cannot silently resume an older observation.
 Every continuation reads and hashes all original receipt bytes on every host.
 The cache reuses the checked public projection and digest. Filesystem timestamps
 and directory content watches do not prove unchanged content; in particular,
-Linux inotify does not report writes through an existing shared memory mapping. The source limits remain 65,536 records, 128 MiB,
-4 MiB + 64 KiB per record and five seconds; a refusal returns no partial inventory.
-This source candidate still requires dev-host tests and an exact-build Mac
-measurement before it qualifies the observed 1,912-record production workload.
+Linux inotify does not report writes through an existing shared memory mapping.
+Directory names and compact source proofs are admitted against the same 32 MiB
+retained-payload budget as public rows. The count guard is derived from the
+minimum per-record storage, so inventories above 65,536 originals can proceed
+when their actual retained bytes fit. Host filtering reduces retained public
+rows after complete schema validation; every original remains covered by the
+source proof. Continuations share the immutable name table. Strict namespace
+observations check complete membership with one bit per original instead of
+allocating another name table.
+Source work retains its 128 MiB/five-second chunk budget, 4 MiB + 64 KiB per-record
+bound and independent 30-second observation deadline; a refusal returns no
+partial inventory.
+
+An initialized controller holding both original lifetime ownership locks uses
+`captured_membership`: it briefly shares the registry publication gate while
+enumerating the complete member list, then releases the gate before reading
+receipt contents. The response reports the membership capture interval and the
+separate content observation interval, plus the number of original source
+records. New names published after capture are explicitly excluded until a
+fresh first page. A publication replacing any captured member invalidates that
+observation, including changes to private fields or unselected hosts. Root and
+lock-file identities remain pinned and checked; another process cannot gain
+this mode by taking its own unrelated process-local gate.
+The runtime's Rust writer and its admitted native local receipt publisher share
+this boundary. Native publication invalidates a captured member before helper
+admission and keeps the same write guard through its single publication attempt;
+a failed native acknowledgement never falls back to another writer. A separate
+HIA controller's independent state root is outside this observation. Sharing the
+runtime state root requires the same ownership and publication protocol.
+Before renewing a lease, the controller briefly shares the publication gate to
+recheck ownership, directory identity and captured-member events, finalize an
+already bounded page, and commit its lease. Large page preparation runs outside
+the gate. Both preparation and this fence use the exact remaining original
+30-second work budget, capped by the original five-second chunk limit. The
+worker measures the remaining budget with its monotonic deadline after completion
+accounting; displayed milliseconds never grant extra time. Waiting for a caller
+to claim a completed result is idle time, and neither consumes that work allowance
+nor renews the lease. The controller does not reread the entire inventory while
+holding the gate. An expired, invalidated,
+evicted or restarted observation is never revived. Renewal does not exempt a
+session from the same idle-entry and retained-payload bounds.
+
+Linux captured observations retain a dedicated directory event stream and
+reject captured-member events, watch loss and overflow; events for later names
+do not alter the frozen cohort. All platforms retain the complete original
+byte hashes, safe-file metadata checks and final named-inode fences. macOS has
+no directory content watcher in this implementation, so supported publications
+also invalidate captured members through the shared writer gate. Neither mode
+claims an atomic content snapshot. External read-only observations and roots
+without current controller ownership keep `strict_namespace` semantics, where
+any membership change requires restarting the observation. These source
+semantics do not establish that a previously installed runtime has been updated.
 
 ## Native library builds
 

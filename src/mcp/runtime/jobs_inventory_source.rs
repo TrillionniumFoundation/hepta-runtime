@@ -21,17 +21,30 @@ struct Directories {
 }
 
 struct RecordProof {
-	stamp: Stamp,
+	stamp: [u8; 32],
 	sha256: [u8; 32],
+}
+
+#[derive(Clone, Copy, Serialize)]
+pub(super) struct ContentObservation {
+	started_unix_ms: u64,
+	completed_unix_ms: u64,
+	elapsed_ms: u64,
 }
 
 // Pins prevent directory inode reuse while a snapshot is retained. Individual
 // receipts are never trusted from timestamps or directory watch state alone.
 pub(super) struct SourceProof {
 	directories: Directories,
-	names: Vec<String>,
+	names: Arc<Vec<String>>,
 	records: Vec<RecordProof>,
+	capture: Option<Arc<capture::CapturedMembership>>,
+	content_observation: ContentObservation,
 }
+
+#[path = "jobs_inventory_capture.rs"]
+mod capture;
+pub(super) use capture::before_publish;
 
 #[path = "jobs_inventory_progress.rs"]
 mod progress;
@@ -39,19 +52,78 @@ pub(super) use progress::Progress;
 
 impl SourceProof {
 	pub(super) fn retained_bytes(&self) -> usize {
-		self.names.capacity() * std::mem::size_of::<String>()
-			+ self.names.iter().map(String::capacity).sum::<usize>()
+		name_bytes(&self.names)
 			+ self.records.capacity() * std::mem::size_of::<RecordProof>()
+			+ self
+				.capture
+				.as_ref()
+				.map_or(0, |capture| capture.retained_bytes())
+	}
+
+	pub(super) fn invalidated(&self) -> bool {
+		self.capture
+			.as_ref()
+			.is_some_and(|capture| capture.invalidated())
+	}
+
+	pub(super) fn membership_capture(&self) -> Option<capture::CaptureInterval> {
+		self.capture.as_ref().map(|capture| capture.interval())
+	}
+
+	pub(super) fn content_observation(&self) -> ContentObservation {
+		self.content_observation
+	}
+
+	pub(super) fn record_count(&self) -> usize {
+		self.names.len()
+	}
+
+	pub(super) fn with_lease_fence<T>(
+		&self,
+		root: &Path,
+		response_started: Instant,
+		remaining: Duration,
+		finish: impl FnOnce(&Budget) -> Result<T>,
+	) -> Result<T> {
+		let capture = self
+			.capture
+			.as_ref()
+			.context("inventory capture lease unavailable")?;
+		let limits = InventoryLimits::default();
+		let budget = Budget {
+			started: response_started,
+			limits: InventoryLimits {
+				time: limits.time.min(remaining),
+				..limits
+			},
+		};
+		// The same budget includes page preparation before this gate. Only the
+		// final ownership/watch fence, bounded response and lease update share
+		// the gate; original-byte reads and large serialization already finished.
+		let _read = capture::read_gate(&budget)?;
+		self.directories.finish(root)?;
+		capture.check(root, &budget)?;
+		budget.check()?;
+		finish(&budget)
 	}
 }
 
-struct Budget {
+fn name_bytes(names: &Vec<String>) -> usize {
+	// The Arc allocation is charged once by the original observation. A
+	// continuation shares it while the owning snapshot remains charged.
+	2 * std::mem::size_of::<usize>()
+		+ std::mem::size_of::<Vec<String>>()
+		+ names.capacity() * std::mem::size_of::<String>()
+		+ names.iter().map(String::capacity).sum::<usize>()
+}
+
+pub(super) struct Budget {
 	started: Instant,
 	limits: InventoryLimits,
 }
 
 impl Budget {
-	fn check(&self) -> Result<()> {
+	pub(super) fn check(&self) -> Result<()> {
 		if self.started.elapsed() >= self.limits.time {
 			bail!("durable inventory source time budget exceeded; no partial inventory returned");
 		}
@@ -145,6 +217,24 @@ fn stamp(info: &Metadata) -> Stamp {
 	)
 }
 
+fn stamp_digest(value: Stamp) -> [u8; 32] {
+	// Fixed-width framing preserves every field of the original metadata
+	// fence while avoiding a 72-byte tuple per retained receipt.
+	let mut digest = Sha256::new();
+	digest.update(b"hepta-inventory-stat-v1\0");
+	digest.update(value.0.to_le_bytes());
+	digest.update(value.1.to_le_bytes());
+	digest.update(value.2.to_le_bytes());
+	digest.update(value.3.to_le_bytes());
+	digest.update(value.4.to_le_bytes());
+	digest.update(value.5.to_le_bytes());
+	digest.update(value.6.to_le_bytes());
+	digest.update(value.7.to_le_bytes());
+	digest.update(value.8.to_le_bytes());
+	digest.update(value.9.to_le_bytes());
+	digest.finalize().into()
+}
+
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[allow(clippy::unnecessary_cast)] // libc inode/device widths vary across Unix.
 fn named_stamp(base: &File, name: &str) -> Result<Stamp> {
@@ -188,7 +278,11 @@ fn named_stamp(base: &File, name: &str) -> Result<Stamp> {
 	))
 }
 
-fn entries(base: &File, budget: &Budget) -> Result<Vec<String>> {
+fn visit_entries(
+	base: &File,
+	budget: &Budget,
+	mut visit: impl FnMut(&str) -> Result<()>,
+) -> Result<()> {
 	// A new file description keeps repeated membership scans independent.
 	let scan = open_at(Some(base), ".", libc::O_RDONLY | libc::O_DIRECTORY)?;
 	let fd = unsafe { libc::dup(scan.as_raw_fd()) };
@@ -207,7 +301,6 @@ fn entries(base: &File, budget: &Budget) -> Result<Vec<String>> {
 		}
 	}
 	let stream = Stream(pointer);
-	let mut names = Vec::new();
 	loop {
 		budget.check()?;
 		#[cfg(target_os = "linux")]
@@ -232,17 +325,96 @@ fn entries(base: &File, budget: &Budget) -> Result<Vec<String>> {
 			if matches!(value, "." | "..") {
 				continue;
 			}
-			if names.len() >= budget.limits.records.saturating_add(32) {
-				bail!("durable inventory source entry bound exceeded");
-			}
-			names.push(value.to_owned());
+			visit(value)?;
 		}
 	}
-	names.sort();
-	Ok(names
-		.into_iter()
-		.filter(|name| name.ends_with(".json"))
-		.collect())
+	Ok(())
+}
+
+fn entries(
+	base: &File,
+	budget: &Budget,
+	memory_limit: usize,
+	mut reserve: impl FnMut(usize) -> Result<()>,
+) -> Result<Vec<String>> {
+	let mut names = Vec::new();
+	let mut strings_bytes = 0usize;
+	visit_entries(base, budget, |name| {
+		if !name.ends_with(".json") {
+			return Ok(());
+		}
+		if names.len() >= budget.limits.records {
+			bail!("durable inventory source row bound exceeded");
+		}
+		let additional = if names.len() == names.capacity() {
+			256.min(budget.limits.records - names.len())
+		} else {
+			0
+		};
+		let names_capacity = names.capacity() + additional;
+		let projected = 2 * std::mem::size_of::<usize>()
+			+ std::mem::size_of::<Vec<String>>()
+			+ names_capacity * std::mem::size_of::<String>()
+			+ strings_bytes
+			+ name.len();
+		if projected > memory_limit {
+			bail!("durable inventory progress cache byte bound exceeded");
+		}
+		reserve(projected)?;
+		if additional != 0 {
+			names
+				.try_reserve_exact(additional)
+				.context("cannot allocate bounded durable inventory names")?;
+		}
+		let owned = name.to_owned();
+		strings_bytes += owned.capacity();
+		names.push(owned);
+		let actual = 2 * std::mem::size_of::<usize>()
+			+ std::mem::size_of::<Vec<String>>()
+			+ names.capacity() * std::mem::size_of::<String>()
+			+ strings_bytes;
+		if actual > memory_limit {
+			bail!("durable inventory progress cache byte bound exceeded");
+		}
+		reserve(actual)
+	})?;
+	names.sort_unstable();
+	if names.windows(2).any(|pair| pair[0] == pair[1]) {
+		bail!("durable inventory duplicate directory entry");
+	}
+	Ok(names)
+}
+
+fn entries_match(base: &File, budget: &Budget, names: &[String]) -> Result<()> {
+	if names.len() > budget.limits.records {
+		bail!("durable inventory source row bound exceeded");
+	}
+	// Revalidation needs one bit per original, not a second collection of
+	// owned filenames. Duplicate directory entries cannot replace a missing
+	// original: every original must be encountered exactly once.
+	let mut seen = vec![0u64; names.len().div_ceil(64)];
+	let mut count = 0;
+	visit_entries(base, budget, |name| {
+		if !name.ends_with(".json") {
+			return Ok(());
+		}
+		let at = names
+			.binary_search_by(|candidate| candidate.as_str().cmp(name))
+			.map_err(|_| {
+				anyhow::anyhow!("durable inventory membership changed; restart from the first page")
+			})?;
+		let mask = 1u64 << (at % 64);
+		if seen[at / 64] & mask != 0 {
+			bail!("durable inventory duplicate directory entry");
+		}
+		seen[at / 64] |= mask;
+		count += 1;
+		Ok(())
+	})?;
+	if count != names.len() {
+		bail!("durable inventory membership changed; restart from the first page");
+	}
+	Ok(())
 }
 
 fn content_watch(base: &File) -> Option<namespace_version::Version> {
@@ -273,13 +445,19 @@ fn scan<T>(
 	expected: Option<&SourceProof>,
 	mut project: impl FnMut(&str, &[u8]) -> Result<T>,
 ) -> Result<(Vec<T>, SourceProof)> {
+	let started_unix_ms = now_ms().try_into()?;
 	budget.check()?;
 	let directories = Directories::open(root)?;
 	if expected.is_some_and(|old| !directories.same_scope(&old.directories)) {
 		bail!("durable inventory root or directory changed");
 	}
 	let watch = content_watch(&directories.jobs);
-	let names = entries(&directories.jobs, budget)?;
+	let names = Arc::new(entries(
+		&directories.jobs,
+		budget,
+		MAX_INVENTORY_RETAINED_BYTES,
+		|_| Ok(()),
+	)?);
 	if names.len() > budget.limits.records {
 		bail!("durable inventory source row bound exceeded");
 	}
@@ -329,23 +507,23 @@ fn scan<T>(
 		}
 		let sha256: [u8; 32] = Sha256::digest(&raw).into();
 		if let Some(old) = expected {
-			if old.records[index].stamp != before || old.records[index].sha256 != sha256 {
+			if old.records[index].stamp != stamp_digest(before)
+				|| old.records[index].sha256 != sha256
+			{
 				bail!("durable inventory original content changed; restart from the first page");
 			}
 		}
 		rows.push(project(id, &raw)?);
 		records.push(RecordProof {
-			stamp: before,
+			stamp: stamp_digest(before),
 			sha256,
 		});
 	}
 	drop(raw);
-	if entries(&directories.jobs, budget)? != names {
-		bail!("durable inventory membership changed");
-	}
+	entries_match(&directories.jobs, budget, &names)?;
 	for (name, before) in names.iter().zip(&records) {
 		budget.check()?;
-		if named_stamp(&directories.jobs, name)? != before.stamp {
+		if stamp_digest(named_stamp(&directories.jobs, name)?) != before.stamp {
 			bail!("durable inventory metadata changed");
 		}
 	}
@@ -361,6 +539,12 @@ fn scan<T>(
 			directories,
 			names,
 			records,
+			capture: None,
+			content_observation: ContentObservation {
+				started_unix_ms,
+				completed_unix_ms: now_ms().try_into()?,
+				elapsed_ms: budget.started.elapsed().as_millis().try_into()?,
+			},
 		},
 	))
 }

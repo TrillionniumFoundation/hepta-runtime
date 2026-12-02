@@ -44,6 +44,28 @@ also remains in history: its only trigger was a push to its retired diagnostic
 branch. Removing these expired entries does not change host services or runner
 configuration.
 
+## Common native source qualification
+
+`.github/workflows/hia-common-native-integration.yml` reaches exact candidate
+heads on `main`, all `codex/hia-*` branches, and relevant pull-request source
+changes. Automatic events select only the reviewed current tuple in
+`.github/hia-common-source-tuple.json`. An absent distribution or unequal
+Runtime/Hepta catalog bytes produces a retained `HOLD`, without selecting a
+historical compiler or distribution. Manual dispatch still requires both full
+commits and labels a retained historical tuple separately. Source admission
+records the Runtime commit/tree, the selected Hepta and distribution identities,
+the tuple file digest, and the separate unexecuted installed acceptance scope.
+
+After admission, the actual distribution must have the selected source as its
+sole parent. The existing complete distribution reader still requires its
+original add-only bootstrap-directory source relationship. It does not admit a
+current Hepta source that already contains that directory by deleting or
+weakening this historical condition. The native prebuild, cold 180-second plus
+3-second cleanup gate, post-cold build, 1800-second release owner, language
+witnesses and real MCP/SSH campaign retain their original checks and deadlines.
+These helper/hosted-Worker checks do not qualify a whole native Worker or an
+installed running image; those require their own exact-source execution records.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version

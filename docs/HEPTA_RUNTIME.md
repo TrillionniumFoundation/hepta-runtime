@@ -11,7 +11,8 @@ adds an explicit multi-host operations plane.
 - Process execution accepts an executable and argv, not a shell command string.
 - Long jobs keep durable metadata and logs and continue when the MCP transport
   or Hepta Runtime controller restarts.
-- Interactive PTYs are a separate, intentionally ephemeral facility.
+- Interactive PTYs use either target-owned persistent operator terminals or
+  controller-owned isolated sessions, according to the configured host mode.
 - Ordinary execution uses a dedicated unprivileged SSH identity.
 - Root operations are exact named actions configured by an administrator; the
   model cannot supply an arbitrary privileged executable.
@@ -58,7 +59,15 @@ HTTP mode requires a high-entropy token file; every `/mcp` request must carry
 - `process_read`: independent stdout/stderr byte offsets, bounded pagination.
 - `process_wait`: bounded wait, never a new process.
 - `process_cancel`: only stored jobs; no arbitrary PID input.
-- `process_list`: durable controller-side identities.
+- `process_list`: legacy complete inventory of durable controller-side identities,
+  with a 1 MiB MCP response budget. It refuses an oversized inventory without
+  returning a partial result and directs callers to `process_list_page`.
+- `process_list_page`: bounded discovery of the same identities, with a 64 KiB
+  MCP response budget and at most 128 rows per page. Continue `next_cursor`
+  until null, including empty `validation_pending` pages. Pending pages poll the
+  existing observation; they do not restart its work. These are non-atomic
+  local observations, not authoritative live process status. Keep the same host
+  filter on continuations; restart from the first page if a cursor is refused.
 
 On Linux, the dedicated SSH identity can invoke only the no-argument root-owned
 `hepta-runtime-jobctl` binary through a narrow sudoers entry. That binary accepts
@@ -141,11 +150,39 @@ attestation; separate host identity and terminal-effect acceptance remain requir
 
 ### PTY tools
 
-`pty_start/read/write/close/list` provide interactive terminal sessions over
-SSH. Output is held in a bounded offset-addressable ring buffer. PTYs survive
-individual MCP calls and tunnel reconnects while the controller process remains
-alive. They are deliberately terminated when the controller stops and are not
-advertised as restart-persistent.
+`pty_start/read/write/close/list` provide interactive terminal sessions over SSH.
+Operator hosts use a target-account daemon with a full disk archive and durable
+controller references; those terminals survive controller restarts. Isolated
+hosts use controller-owned sessions with a bounded offset-addressable ring and
+do not survive a controller stop. A target reboot does not resume a program.
+Reuse the original operator `idempotency_key` after an uncertain start.
+
+`pty_list` observes local metadata without contacting remote hosts. Persistent
+and controller-owned IDs share one lexical ordering, one page limit (default
+128, clamped to 1..128) and one `next_after_session_id`. Continue that cursor
+until null with the same host filter. Every complete MCP result is bounded to
+64 KiB; the wire budget can produce fewer rows than the requested limit. A row
+too large to fit alone is refused without returning a partial entry, and the
+error directs the caller to omit launch metadata. New IDs before an already
+consumed cursor require a fresh first page. `pty_read` remains the live-status
+observer; listing is explicitly non-atomic and never claims authoritative state.
+
+New receipts retain `created_unix_ms` at controller launch intent. This is not
+confirmed remote process start or elapsed running time. Old receipts without
+the field return null; file modification time is never substituted. A page also
+returns `observed_unix_ms` for the local observation.
+
+Command text is hidden by default. Set `include_launch_metadata: true` to return
+the original `executable`, `args` and `cwd`; argv and paths can contain sensitive
+text. Environment keys and values, SSH targets, remote state directories and
+private archive paths are never part of this projection. Missing source
+information stays null. The optional `source_identity` on `pty_start` accepts a
+caller-observed `revision` (1..128 bytes), optional `repository` (1..1024 bytes)
+and optional `dirty` boolean. It is stored with the controller receipt and bound
+to the original start key. A retry cannot replace this claim. It is labelled
+`source_identity_origin: "caller_supplied"` and `source_identity_verified: false`;
+it is not an inferred Git revision, executable hash, verifier result or remote
+attestation. Changing sources after a launch does not update this stored claim.
 
 ### Read-only inspection
 
@@ -277,7 +314,8 @@ deleted automatically. Inspect or archive them before removal.
 
 - Durable processes survive controller/tunnel restarts, not arbitrary target
   reboots.
-- PTYs are controller-process scoped.
+- Isolated-host PTYs are controller-process scoped. Operator terminals survive
+  controller restarts, but do not resume a running program after target reboot.
 - The controller-side JSONL audit is not yet a tamper-evident hash chain.
 - macOS uses a detached Python supervisor and weaker OS-identity isolation.
 - Remote inspection and descriptor-safe file RPCs require Python 3. Core MCP,
@@ -285,7 +323,7 @@ deleted automatically. Inspect or archive them before removal.
 - Each Linux target retains at most 128 job identities before refusing new
   starts. Archive completed records administratively; do not erase idempotency
   history to make capacity appear available.
-- Job logs are capped at 16 MiB per stream and PTY output at a 4 MiB ring.
+- Job logs are capped at 16 MiB per stream and isolated PTY output at a 4 MiB ring.
   Keep important artifacts in the workspace, not unbounded stdout.
 - Jobs may alter their own workspace/output; outputs are not a proof of trusted
   computation. Audit records are not cryptographic attestations.

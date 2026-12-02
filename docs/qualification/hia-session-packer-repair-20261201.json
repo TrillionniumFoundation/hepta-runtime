@@ -1,0 +1,115 @@
+{
+  "base_runtime_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+  "budgets_changed": false,
+  "compiler": {
+    "compiler_commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+    "compiler_tree": "8d8b0fb8d015fb7edab302498bb9ed4c74ab6f49"
+  },
+  "fresh_controls": {
+    "accepted": 2,
+    "elapsed_seconds": 3.7718737199993484,
+    "fixture_packer_profiles": {
+      "accepted": 2,
+      "refusals": 3
+    },
+    "refusals": 15,
+    "status": "PASS"
+  },
+  "fresh_native": {
+    "counts": {
+      "actual_elf_frames": 320,
+      "actual_elf_processes": 8,
+      "capacity_refusals": 5,
+      "frame_refusals": 44,
+      "native_image_calls": 5043,
+      "reference_rows": 4914,
+      "serialized_latch_calls": 64,
+      "state_refusals": 10
+    },
+    "elapsed_seconds": 39.202783209999325,
+    "raw_streams": {
+      "input.bin.gz": {
+        "bytes": 17128264,
+        "sha256": "a184bc8f231bd85a0f6c2d0c324f3bde76edf5b6815f76f913dd07866c80808b"
+      },
+      "native-output.bin.gz": {
+        "bytes": 33914293,
+        "sha256": "4620a2c534dc3dab565c8feb9068b81b8fd42f771fdde8b9df1e54d7f8fcadbe"
+      },
+      "rows.jsonl.gz": {
+        "bytes": 1084887,
+        "sha256": "f1fe434d5d6f4cab547844dacd130020ebbc9bbb0930d82b898e00e646fea577"
+      }
+    },
+    "status": "PASS"
+  },
+  "fresh_original_rust": {
+    "actual_latch_threads": 64,
+    "actual_poison_events": 9,
+    "actual_sessions": 9,
+    "complete_output_bytes": 33914293,
+    "complete_output_sha256": "4620a2c534dc3dab565c8feb9068b81b8fd42f771fdde8b9df1e54d7f8fcadbe",
+    "original_rows": 4914,
+    "status": "PASS"
+  },
+  "full_common_candidate_qualified": false,
+  "full_native_matrix_qualified": false,
+  "original_failure": {
+    "artifact": 15301244965,
+    "artifact_zip_sha256": "4a4289aad804085afea3e38b0e6a2b33fa14bd34e69c591394f16d3eb9fcfa8d",
+    "error": "session evidence: fixture ELF differs",
+    "historical_failure_relabelled": false,
+    "job": 141278346899,
+    "reproduced_from_retained_complete_artifacts": true,
+    "run": 46240251439
+  },
+  "original_receipt_readback": "PASS",
+  "packer_rebuild": {
+    "actual_elf_frames": 640,
+    "actual_processes": 16,
+    "elapsed_seconds": 79.763968579,
+    "per_process_timeout_seconds": 30,
+    "profiles": [
+      {
+        "actual_elf_frames": 320,
+        "compile_receipt_sha256": "f0c2b753828c4cacdbd3930341135f69250586c04212f1dacf03739ac0476734",
+        "elf_bytes": 75040,
+        "elf_sha256": "f391cc53a8cf45b7cae2569b5121a9e7b8cbeced5dea619fd76a2177f229fe98",
+        "frame_sha256": "05963ddd730fc4b578bdcc9536c0a36401297af48d52b8c5d7b3065491b4a73b",
+        "packer_image_sha256": "5cefb7cefc27ae1d1bddbdeefca2721f00ff6235fa85132744e2fe3e1048889e",
+        "source_sha256": "4367179d1c4776853d5c9542db6582b24be2c59c76ac8d1c347d6373cb297d5a"
+      },
+      {
+        "actual_elf_frames": 320,
+        "compile_receipt_sha256": "92b04f4208d333d393e5876a7612b7eb83d07cb096483609a455d5fe336c5a8c",
+        "elf_bytes": 75200,
+        "elf_sha256": "b1eb032b025ffafed802db48ca8f9a1437ab19ed93f0816a7ef26c4d2cd70700",
+        "frame_sha256": "05963ddd730fc4b578bdcc9536c0a36401297af48d52b8c5d7b3065491b4a73b",
+        "packer_image_sha256": "0d5e04c20dcf341a26ddebde92a361038fcdd3eb6436f8b22f546d25b7786925",
+        "source_sha256": "60c081c08f4f1be4a2585f49ce3f6dffa1a50707df9e0b8383a0396b61589f63"
+      }
+    ],
+    "status": "PASS"
+  },
+  "platform": {
+    "machine": "x86_64",
+    "python": "3.12.14",
+    "rust": "1.95.0 (59807616e 2026-04-14)",
+    "system": "Linux"
+  },
+  "production_activated": false,
+  "schema": "hepta.runtime.session-packer-repair-qualification.v1",
+  "source_files": {
+    "scripts/hia_native_session_qualification.py": {
+      "bytes": 29249,
+      "sha256": "2cced310a03d02cdf0ee081c627146ea1ed1573bb8d47b5193be87dfc308a21d"
+    },
+    "tests/hia_native/test_session_evidence.py": {
+      "bytes": 8634,
+      "sha256": "55251f3d150d36de10e64c2234351c0be4949d035b12fe26adfe5bd8517ed6fb"
+    }
+  },
+  "status": "COMPONENT_PASS",
+  "whole_runtime_replaced": false
+}
