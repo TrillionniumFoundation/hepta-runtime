@@ -40,7 +40,9 @@ identity replaces those operations.
 
 The example accepts absolute SPEC_JSON and INPUT_JSONL paths. The spec binds
 the complete checkpoint SHA, input SHA, declared trace-manifest SHA, phase,
-cardinality and compiled source identity. Each record has the public SHA and
+cardinality and compiled source identity. The existing recursive unique-JSON
+parser rejects duplicate members in the spec, checkpoint and every input row.
+Each record has the public SHA and
 the original State SHA; duplicate pairs are rejected. Float words have one
 lowercase little-endian hexadecimal spelling.
 

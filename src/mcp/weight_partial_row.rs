@@ -6,7 +6,7 @@
 //! Inputs are calculation data, not authenticated causal states or value proofs.
 //! There are no artifact writes, model-pointer effects or production tool routes.
 
-use super::weight_semantic::core::partial_row as core;
+use super::{rea_evidence::parse_unique_json, weight_semantic::core::partial_row as core};
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -102,12 +102,13 @@ fn valid_digest(value: &str) -> bool {
 pub fn implementation_sha256() -> String {
 	let mut hash = Sha256::new();
 	hash.update(b"hepta.original4324.partial-research.owned-source.v1\0");
-	let sources: [(&str, &[u8]); 8] = [
+	let sources: [(&str, &[u8]); 9] = [
 		("wrapper", include_bytes!("weight_partial_row.rs")),
 		("partial_core", include_bytes!("weight_semantic/partial_row.rs")),
 		("original_core", include_bytes!("weight_semantic/lib.rs")),
 		("b49_primitives", include_bytes!("weight_semantic/b49.rs")),
 		("semantic_adapter", include_bytes!("weight_semantic.rs")),
+		("unique_json", include_bytes!("rea_evidence.rs")),
 		("example", include_bytes!("../../examples/weight-partial-row-research.rs")),
 		("Cargo.toml", include_bytes!("../../Cargo.toml")),
 		("Cargo.lock", include_bytes!("../../Cargo.lock")),
@@ -119,6 +120,16 @@ pub fn implementation_sha256() -> String {
 		hash.update(bytes);
 	}
 	hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+pub fn parse_spec(bytes: &[u8]) -> Result<Spec> {
+	ensure!(!bytes.is_empty() && bytes.len() <= 4 * 1024 * 1024, "bounded spec bytes");
+	serde_json::from_value(parse_unique_json(bytes)?).context("partial specification JSON")
+}
+
+pub fn parse_input(bytes: &[u8]) -> Result<Input> {
+	ensure!(!bytes.is_empty() && bytes.len() <= 4096, "bounded input row bytes");
+	serde_json::from_value(parse_unique_json(bytes)?).context("partial row JSON")
 }
 
 pub fn admit(spec: Spec) -> Result<Program> {
@@ -138,7 +149,8 @@ pub fn admit(spec: Spec) -> Result<Program> {
 			&& spec.expected_rows > 0 && spec.expected_rows <= MAX_ROWS,
 		"partial input identity or cardinality"
 	);
-	let model = core::admit(serde_json::from_str(&spec.checkpoint_json).context("checkpoint JSON")?)?;
+	let checkpoint = parse_unique_json(spec.checkpoint_json.as_bytes()).context("checkpoint JSON")?;
+	let model = core::admit(checkpoint)?;
 	let mut counters = core::Counters::default();
 	let family = match &spec.operation {
 		Operation::Hidden => None,

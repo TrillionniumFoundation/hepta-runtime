@@ -47,3 +47,21 @@ fn source_and_key_digests_have_one_lowercase_hex_spelling() {
 	assert!(valid_digest(&first));
 	assert_eq!(first, implementation_sha256());
 }
+
+#[test]
+fn public_json_parsers_reject_duplicate_keys_at_every_depth() {
+	assert!(parse_spec(br#"{"profile":"first","profile":"second"}"#).is_err());
+	assert!(parse_input(br#"{"kind":"hidden","key":{"public_sha256":"a","public_sha256":"b"}}"#).is_err());
+	let checkpoint_json = r#"{"network":{},"network":{}}"#.to_string();
+	let spec = Spec {
+		profile: PROFILE.to_string(),
+		expected_implementation_sha256: implementation_sha256(),
+		expected_checkpoint_sha256: sha256(checkpoint_json.as_bytes()),
+		checkpoint_json,
+		declared_trace_manifest_sha256: "a".repeat(64),
+		input_sha256: "b".repeat(64),
+		expected_rows: 1,
+		operation: Operation::Hidden,
+	};
+	assert!(admit(spec).is_err());
+}

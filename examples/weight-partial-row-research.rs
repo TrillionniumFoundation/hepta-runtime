@@ -57,8 +57,7 @@ async fn run(args: &[String]) -> Result<()> {
 		"usage: weight-partial-row-research ABSOLUTE_SPEC_JSON ABSOLUTE_INPUT_JSONL"
 	);
 	let started = Instant::now();
-	let spec: partial::Spec = serde_json::from_slice(&read_input(&args[1], MAX_SPEC_BYTES).await?)
-		.context("partial specification JSON")?;
+	let spec = partial::parse_spec(&read_input(&args[1], MAX_SPEC_BYTES).await?)?;
 	let input = read_input(&args[2], MAX_TRACE_BYTES).await?;
 	ensure!(partial::sha256(&input) == spec.input_sha256, "entire input SHA256 mismatch");
 	let text = std::str::from_utf8(&input).context("input JSONL UTF8")?;
@@ -95,7 +94,7 @@ async fn run(args: &[String]) -> Result<()> {
 				started.elapsed() < Duration::from_secs(PROCESS_WALL_SECONDS),
 				"partial process cooperative60s deadline"
 			);
-			let row: partial::Input = serde_json::from_str(line).context("partial row JSON")?;
+			let row = partial::parse_input(line.as_bytes())?;
 			parsed_rows += 1;
 			ensure!(seen.insert(row.key().clone()), "duplicate public/state key");
 			program.evaluate(row)
