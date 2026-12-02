@@ -1,0 +1,21 @@
+name: Read original lifecycle lock failure
+on:
+  push:
+    paths:
+      - '.github/workflows/read-fixed-b-lifecycle-failure-20261130.yml'
+      - 'qualification/renewal_fixed_b_registration_20261130/read_lifecycle_failure.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-artifact-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify and read completed public artifacts without rebuilding
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B qualification/renewal_fixed_b_registration_20261130/read_lifecycle_failure.py
