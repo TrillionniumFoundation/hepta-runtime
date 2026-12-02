@@ -1,0 +1,63 @@
+name: WSP Q147 native mathematical controls
+on:
+  push:
+    branches: [research/wsp-q147-native-core-20261129-4cbd]
+  pull_request:
+    paths:
+      - 'qualification/renewal_q147_active_20261129/**'
+      - '.github/workflows/wsp-q147-native-controls.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+      - name: Frozen source formatting
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo fmt --all -- --check --config-path ../../rustfmt.toml
+      - name: Locked check
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo check --locked --all-targets
+      - name: Clippy
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Release mathematical controls
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo test --locked --release --all-targets
+      - name: Format check
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo fmt --all -- --check --config-path ../../rustfmt.toml
+      - name: Build offline worker
+        working-directory: qualification/renewal_q147_active_20261129
+        run: cargo build --locked --release --bin hepta-renewal-q147-active
+      - name: Real binary admission controls
+        working-directory: qualification/renewal_q147_active_20261129
+        run: python3 cli_controls.py target/release/hepta-renewal-q147-active
+      - name: Bind and package the worker
+        working-directory: qualification/renewal_q147_active_20261129
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess,tarfile
+          from pathlib import Path
+          output=Path(os.environ["RUNNER_TEMP"])/"q147-native-worker"
+          output.mkdir()
+          files=[Path("Cargo.toml"),Path("Cargo.lock"),*sorted(Path("src").rglob("*.rs")),Path("target/release/hepta-renewal-q147-active")]
+          result={"schema":"hepta-q147-worker-package-v1","source_commit":os.environ["GITHUB_SHA"],"rustc":subprocess.check_output(["rustc","-Vv"],text=True),"build":"cargo build --locked --release --bin hepta-renewal-q147-active","files":[{"path":str(p),"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in files],"real_models":0}
+          (output/"MANIFEST.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          with tarfile.open(output/"worker.tar","w") as tar:
+              tar.add("target/release/hepta-renewal-q147-active",arcname="q147-active")
+          print(json.dumps(result,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: q147-native-worker
+          path: ${{ runner.temp }}/q147-native-worker
+          retention-days: 7
