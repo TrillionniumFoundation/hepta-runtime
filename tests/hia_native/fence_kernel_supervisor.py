@@ -15,9 +15,10 @@ import signal
 import stat
 import sys
 import time
+import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fence_worker_supervisor import ptrace, registers, syscall_info, word, WALL, TRACEME, SYSCALL, SETOPTIONS, GETEVENTMSG, OPTIONS, MASK
+from fence_worker_supervisor import ptrace, registers, syscall_info, word, owned_task_identity, WALL, TRACEME, SYSCALL, SETOPTIONS, GETEVENTMSG, OPTIONS, MASK
 import ctypes
 
 CASES = ("owner_replace", "owner_touch", "lock_replace", "authority_rebind", "state_rebind",
@@ -44,6 +45,30 @@ def fd_name(pid, descriptor):
         return None
 
 
+def retain_initial_stop(parent, tid, status, live, identities, held):
+    """Keep an owned early stop parked until a traced clone announces it."""
+    assert os.WIFSTOPPED(status)
+    if tid in live:
+        return False
+    assert tid > 0 and tid != parent and tid not in identities and tid not in held
+    assert os.WSTOPSIG(status) == signal.SIGSTOP and status >> 16 == 0
+    assert owned_task_identity(parent, parent) == identities[parent]
+    identity = owned_task_identity(parent, tid)
+    held[tid] = (status, identity)
+    return True
+
+
+def announce_task(parent, notifier, child, live, identities, held):
+    """Admit only the exact GETEVENTMSG child of an already owned task."""
+    assert notifier in live and child > 0 and child not in identities and child not in live
+    assert owned_task_identity(parent, notifier) == identities[notifier]
+    identity = owned_task_identity(parent, child)
+    assert child not in held or held[child][1] == identity
+    live.add(child)
+    identities[child] = identity
+    return held.pop(child, None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
@@ -63,6 +88,8 @@ def main():
         assert stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid() and info.st_mode & 0o777 == 0o700
     events, pending, live, exits = [], {}, set(), {}
     fault_count, partial_done, failure = 0, False, None
+    identities, held, initial_seen, early_stops = {}, {}, set(), []
+    observed_echild, failure_traceback = False, None
     pid = os.fork()
     if pid == 0:
         try:
@@ -112,24 +139,34 @@ def main():
         got, status = os.waitpid(pid, 0)
         assert got == pid and os.WIFSTOPPED(status) and os.WSTOPSIG(status) == signal.SIGTRAP
         assert Path(f"/proc/{pid}/exe").resolve() == executable
+        identities[pid] = owned_task_identity(pid, pid)
         ptrace(SETOPTIONS, pid, 0, OPTIONS)
         ptrace(SYSCALL, pid)
-        while live:
+        while live or held:
             tid, status = os.waitpid(-1, WALL)
             if os.WIFEXITED(status) or os.WIFSIGNALED(status):
                 assert tid in live
                 live.remove(tid)
                 exits[tid] = os.waitstatus_to_exitcode(status)
                 continue
+            if retain_initial_stop(pid, tid, status, live, identities, held):
+                continue
             assert os.WIFSTOPPED(status) and tid in live
+            assert owned_task_identity(pid, tid) == identities[tid]
             sig, event = os.WSTOPSIG(status), status >> 16
             if event == 3:
+                assert sig == signal.SIGTRAP
                 child = ctypes.c_ulonglong()
                 ptrace(GETEVENTMSG, tid, 0, ctypes.byref(child))
-                assert child.value not in live
-                live.add(child.value)
+                initial = announce_task(pid, tid, child.value, live, identities, held)
+                if initial is not None:
+                    assert child.value not in initial_seen
+                    initial_seen.add(child.value)
+                    early_stops.append({"tid": child.value, "status": initial[0], "announced_by": tid})
+                    ptrace(SYSCALL, child.value)
             elif sig == signal.SIGSTOP and tid != pid:
-                pass
+                assert event == 0 and tid not in initial_seen
+                initial_seen.add(tid)
             elif sig == (signal.SIGTRAP | 0x80):
                 op, value = syscall_info(tid)
                 if op == 1:
@@ -214,30 +251,45 @@ def main():
             else:
                 raise AssertionError(("unexpected original/native stop", tid, sig, event))
             ptrace(SYSCALL, tid)
+        try:
+            os.waitpid(-1, WALL | os.WNOHANG)
+        except ChildProcessError:
+            observed_echild = True
+        assert observed_echild and not held and initial_seen == set(identities) - {pid}
         assert fault_count == 1 and exits[pid] == 0 and all(code == 0 for code in exits.values())
         if args.case.endswith("_partial_eio"):
             assert sum(e["kind"] == "actual_kernel_partial_read" for e in events) == 1
     except BaseException as error:
         failure = repr(error)
+        failure_traceback = traceback.format_exc()
         raise
     finally:
-        if live:
+        if not observed_echild:
             try:
                 os.kill(pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-            while live:
-                tid, status = os.waitpid(-1, WALL)
+            while True:
+                try:
+                    tid, status = os.waitpid(-1, WALL)
+                except ChildProcessError:
+                    observed_echild = True
+                    break
                 if os.WIFEXITED(status) or os.WIFSIGNALED(status):
                     live.discard(tid)
+                    held.pop(tid, None)
                     exits[tid] = os.waitstatus_to_exitcode(status)
                 elif os.WIFSTOPPED(status):
+                    owned_task_identity(pid, tid)
                     ptrace(SYSCALL, tid, 0, signal.SIGKILL)
         report = {"schema": "hepta.effect-fence.paired-kernel-control.v1",
                   "status": "PASS" if failure is None else "FAIL", "failure": failure,
                   "case": args.case, "executable_sha256": hashlib.sha256(raw).hexdigest(),
                   "supervisor_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                  "parent_pid": pid, "all_owned_tasks_reaped": not live,
+                  "parent_pid": pid, "all_owned_tasks_reaped": not live and not held and observed_echild,
+                  "all_initial_stops_announced": not held and initial_seen == set(identities) - {pid},
+                  "observed_echild": observed_echild, "initial_stops_before_clone": early_stops,
+                  "failure_traceback": failure_traceback,
                   "exit_statuses": exits, "events": events, "fault_count": fault_count,
                   "complete_effect_fence_owner": False}
         args.report.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")

@@ -71,6 +71,10 @@ KERNEL_CASES = ("owner_replace", "owner_touch", "lock_replace", "authority_rebin
     "root_eintr", "owner_open_eintr", "lock_eintr", "owner_read_eintr", "owner_partial",
     "owner_partial_eio", "owner_close_eio", "job_replace", "job_touch", "jobs_changed",
     "predecessor_rebind", "scan_deadline", "job_read_eintr", "job_partial_eio")
+KERNEL_WAIT_ORDER_CASES = ("clone-before-initial-stop", "initial-stop-before-clone",
+    "owned-worker-announces-child", "multiple-owned-initial-stops", "unknown-noninitial-signal",
+    "unknown-terminal-status", "foreign-thread-group", "duplicate-initial-stop",
+    "unowned-clone-announcer", "changed-held-task-identity", "duplicate-clone-announcement")
 
 
 def exact(actual, expected, message):
@@ -363,10 +367,12 @@ def worker_trace_evidence(root, value, *, mode, inherited, artifact):
 
 def kernel_trace_evidence(root, value, case, binary_sha, *, backend="native"):
     exact({key: value.get(key) for key in ("schema", "status", "failure", "case", "executable_sha256",
-        "all_owned_tasks_reaped", "fault_count", "supervisor_sha256")},
+        "all_owned_tasks_reaped", "fault_count", "supervisor_sha256", "all_initial_stops_announced",
+        "observed_echild", "failure_traceback")},
         {"schema": "hepta.effect-fence.paired-kernel-control.v1", "status": "PASS", "failure": None,
         "case": case, "executable_sha256": binary_sha, "all_owned_tasks_reaped": True, "fault_count": 1,
-        "supervisor_sha256": sha(read(root / "tests/hia_native/fence_kernel_supervisor.py"))},
+        "supervisor_sha256": sha(read(root / "tests/hia_native/fence_kernel_supervisor.py")),
+        "all_initial_stops_announced": True, "observed_echild": True, "failure_traceback": None},
         "paired kernel process identity differs")
     require(backend in ("native", "original"), "effect fence paired kernel backend differs")
     # The pinned original oracle has two Tokio scheduler threads plus its
@@ -379,6 +385,15 @@ def kernel_trace_evidence(root, value, case, binary_sha, *, backend="native"):
             and str(value["parent_pid"]) in value["exit_statuses"]
             and all(type(code) is int and code == 0 for code in value["exit_statuses"].values()),
             "effect fence paired owned task cleanup differs")
+    early = value.get("initial_stops_before_clone")
+    require(type(early) is list and len({row["tid"] for row in early}) == len(early)
+            and all(set(row) == {"tid", "status", "announced_by"}
+                    and type(row["tid"]) is int and row["tid"] != value["parent_pid"]
+                    and str(row["tid"]) in value["exit_statuses"]
+                    and type(row["announced_by"]) is int and row["announced_by"] != row["tid"]
+                    and str(row["announced_by"]) in value["exit_statuses"]
+                    and type(row["status"]) is int and row["status"] == (19 << 8) | 0x7f for row in early),
+            "effect fence initial stop was not bound to an owned clone")
     events = value["events"]
     require(len(events) == (2 if case in ("owner_partial_eio", "job_partial_eio") else 1),
             "effect fence paired event count differs")
@@ -420,6 +435,13 @@ def kernel_trace_evidence(root, value, case, binary_sha, *, backend="native"):
             raise ValueError("effect fence unknown paired kernel event")
         normalized.append(event)
     return normalized
+
+
+def kernel_wait_order_evidence(summary):
+    exact(summary.get("controlled_wait_order_cases"), list(KERNEL_WAIT_ORDER_CASES),
+          "effect fence paired wait-order controls differ")
+    exact(summary.get("controlled_wait_order_native_calls"), 0,
+          "effect fence paired wait-order controls overclaim execution")
 
 
 def rows_evidence(folder, kind, summary):
@@ -574,6 +596,7 @@ def suite_evidence(root, folder, kind, summary, artifacts):
             "fence_async_support.py", "effect_fence_test_support.py")), "serial framing source differs")
         result["real_native_transport"] = transport_evidence(folder, framing, owner=True)
     elif kind == "kernel":
+        kernel_wait_order_evidence(summary)
         require(summary.get("backend") == "native-hia" and summary.get("executable_sha256") == DEFAULT_ELF
                 and summary.get("actual_owned_filesystem_races") is True
                 and summary.get("synthetic_syscall_errors_declared") is True
@@ -701,6 +724,7 @@ def original_owner_result(root, folder, summary, binary_sha, native_folder):
 
 def original_kernel_result(root, folder, summary, binary_sha, native_folder, native_events):
     completion(summary, 3)
+    kernel_wait_order_evidence(summary)
     exact(summary.get("counts"), COUNTS["kernel"], "actual original kernel process domain differs")
     require(summary.get("executable_sha256") == binary_sha and summary.get("backend") == "unchanged-original-rust"
             and summary.get("transport_counts") is None and summary.get("transport_corpus") is None

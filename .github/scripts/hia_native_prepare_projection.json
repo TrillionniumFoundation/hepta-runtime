@@ -247,6 +247,21 @@
           "count": 8,
           "current": "      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}\n      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}\n",
           "old": "      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}\n"
+        },
+        {
+          "count": 1,
+          "current": "# Preparation, every native partition and collection enforce their original\n# 15-minute job budgets, including checkout, complete source reads and retention.\n# Source snapshots read every selected byte afresh through no-follow descriptors.\n# Original groups run independently and retain every required recipe.\n",
+          "old": "# Preparation includes complete historical materialization plus the cold/build/transport\n# lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job\n# envelope so the unchanged inner qualification owners can finish and retain evidence.\n# The system partition observed 814s of unchanged suites after 80s of setup;\n# its old 15-minute envelope cancelled a successful shard during complete upload.\n# Only that partition receives 20 minutes for evidence retention and cleanup.\n# All other native partitions retain 15 minutes; original groups run independently.\n# Collection retains the full aggregate in its own 20-minute evidence envelope.\n"
+        },
+        {
+          "count": 1,
+          "current": "  prepare:\n    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n",
+          "old": "  prepare:\n    name: Fresh full compiler cold gate and all native images\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n"
+        },
+        {
+          "count": 1,
+          "current": "  native_collect:\n    name: Admit every native partition and seal original inputs\n    needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n",
+          "old": "  native_collect:\n    name: Admit every native partition and seal original inputs\n    needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n"
         }
       ],
       "historical_input": {
