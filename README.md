@@ -260,6 +260,12 @@ fresh first page. A publication replacing any captured member invalidates that
 observation, including changes to private fields or unselected hosts. Root and
 lock-file identities remain pinned and checked; another process cannot gain
 this mode by taking its own unrelated process-local gate.
+The runtime's Rust writer and its admitted native local receipt publisher share
+this boundary. Native publication invalidates a captured member before helper
+admission and keeps the same write guard through its single publication attempt;
+a failed native acknowledgement never falls back to another writer. A separate
+HIA controller's independent state root is outside this observation. Sharing the
+runtime state root requires the same ownership and publication protocol.
 Before renewing a lease, the controller briefly shares the publication gate to
 recheck ownership, directory identity and captured-member events, finalize an
 already bounded page, and commit its lease. Large page preparation runs outside

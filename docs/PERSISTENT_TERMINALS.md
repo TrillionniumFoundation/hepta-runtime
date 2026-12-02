@@ -20,7 +20,9 @@ Normal controller shutdown and controller SIGKILL do not close persistent operat
 
 `after_session_id` is one exclusive lexical cursor across persistent and
 controller-scoped sessions. `limit` bounds the combined page to 1 through 128
-records. Continue `next_after_session_id` until null; a page ending at the last
+records. The complete encoded MCP response stays within 64 KiB; the wire budget
+can shorten a page without splitting a row. Continue `next_after_session_id`
+until null; a page ending at the last
 persistent identity still points to any remaining controller-scoped records.
 The list reports `snapshot_semantics: live_lexicographic_cursor`: a stable
 registry is visited once in identity order, while concurrent additions at or
@@ -28,18 +30,25 @@ before the cursor require a fresh first page. Listing faults remain errors.
 Controller-scoped sessions report null for command and source fields that their
 original records never retained.
 
-Persistent listings include argument count and the complete request digest.
-The executable summary (at most 256 UTF-8 bytes), original argv, cwd and caller
-source claims are returned only with include_launch_metadata=true, preserving
-the existing explicit disclosure option. Environment values and keys are never
-returned. Both session kinds share the 64 KiB complete MCP response budget.
-Newly
-created records also retain the controller-intent creation time and
-`terminal_source_sha256`, a length-framed SHA-256 of the compiled `terminal.rs`,
-`pty.rs` and embedded `terminal_host.py` sources. This identity covers those
-three compiled source inputs; installed-image manifests bind the complete
-runtime image separately. Historical records without these fields report null instead
-of substituting the current controller's source or an inferred creation time.
+Persistent listings include the argument count and complete request digest so
+a retained session can be matched to its original launch. Executable, argv,
+cwd and caller-supplied source claims require `include_launch_metadata: true`.
+That explicit projection can contain sensitive command text; environment keys
+and values are never included. Its `source_identity` remains a caller claim
+with `source_identity_verified: false`, even when it resembles a commit hash.
+The separate executable summary is bounded to 256 UTF-8 bytes.
+
+New persistent records retain the controller-intent creation time and
+`terminal_source_sha256`, a length-framed v2 SHA-256 of the compiled
+`terminal.rs`, `pty.rs`, `pty_inventory.rs` and embedded `terminal_host.py`
+sources. The persisted `terminal_source_scope` identifies that file set;
+the list presents it as `source_identity_scope`. Earlier v1 digests keep their
+original three-file scope, excluding `pty_inventory.rs`. Reads and same-key
+reconciliation never replace a creation digest with the current implementation.
+This measurement does not verify the caller's source claim, the launched
+command or the target process. Installed-image manifests bind the complete
+runtime image separately. Historical records without retained measurements or
+times report null.
 The inventory remains non-authoritative for process state and actual target
 start time; read the same PTY identity for the target owner's observations.
 

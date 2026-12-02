@@ -12,8 +12,8 @@ fn session(id: &str, host: &str) -> PtySession {
 		pid: 0,
 		created_unix_ms: 17,
 		launch_metadata: LaunchMetadata {
-			executable: "/fixture".into(),
-			args: Vec::new(),
+			executable: "/PRIVATE_EXECUTABLE".into(),
+			args: vec!["PRIVATE_ARG".into()],
 			cwd: None,
 			source_identity: None,
 		},

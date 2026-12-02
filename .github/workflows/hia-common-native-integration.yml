@@ -185,6 +185,15 @@ jobs:
           /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-common-stage/clang.txt"
           /usr/bin/ld --version > "$RUNNER_TEMP/hia-common-stage/ld.txt"
 
+      - name: Reproduce the shared catalog from the exact source generator
+        id: catalog
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/hia_common_candidate.py catalog \
+            --selection "$RUNNER_TEMP/hia-common-stage/source-tuple-admission.json" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --output "$RUNNER_TEMP/hia-common-stage/catalog-generation.json"
+
       - name: Verify actual detached execution tracing and retained failure receipts
         id: execution_controls
         env:
@@ -210,7 +219,7 @@ jobs:
 
       - name: Construct all native qualification tools from the seven initial roots
         id: prebuild
-        if: ${{ !cancelled() && steps.distribution.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.execution_controls.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.distribution.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.catalog.outcome == 'success' && steps.execution_controls.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B tests/hia_native_execution_trace.py \
@@ -341,6 +350,7 @@ jobs:
           PINS_OUTCOME: ${{ steps.pins.outcome }}
           SOURCES_OUTCOME: ${{ steps.sources.outcome }}
           DISTRIBUTION_OUTCOME: ${{ steps.distribution.outcome }}
+          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
           DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           PREBUILD_OUTCOME: ${{ steps.prebuild.outcome }}
@@ -363,7 +373,7 @@ jobs:
           selected_source = selection.get("hepta_source") or {}
           selected_distribution = selection.get("bootstrap_distribution") or {}
           outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
-                      ("RUNTIME_IDENTITY", "PINS", "SOURCES", "DISTRIBUTION", "DEPENDENCIES", "BUILD",
+                      ("RUNTIME_IDENTITY", "PINS", "SOURCES", "DISTRIBUTION", "CATALOG", "DEPENDENCIES", "BUILD",
                        "PREBUILD", "COLD", "POST", "RELEASE", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS", "EXECUTION_CONTROLS")}
           report = {"schema": "hepta.runtime.common-native-candidate-stages.v2",
                     "status": "PASS" if all(value == "success" for value in outcomes.values()) else "HOLD",

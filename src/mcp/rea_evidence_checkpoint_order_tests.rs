@@ -60,7 +60,6 @@ fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 
 #[cfg(target_os = "linux")]
 #[test]
-#[cfg(target_os = "linux")]
 fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	let (mut value, order) = parse_checkpoint_json(
 		br#"{"__proto__":{"unused":1},"z":{"b":2,"a":1}}"#,
@@ -79,7 +78,6 @@ fn schema_stripped_proto_does_not_invalidate_retained_order() {
 
 #[cfg(target_os = "linux")]
 #[test]
-#[cfg(target_os = "linux")]
 fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	let (value, order) = parse_checkpoint_json(
 		br#"{"1":1,"2":2,"nested":[{"b":2,"a":1}]}"#,

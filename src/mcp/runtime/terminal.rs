@@ -69,16 +69,25 @@ struct TerminalRecord {
 	source_identity: Option<PtySourceIdentity>,
 	#[serde(default)]
 	terminal_source_sha256: Option<String>,
+	#[serde(default)]
+	terminal_source_scope: Option<String>,
 }
+
+const LEGACY_TERMINAL_SOURCE_SCOPE: &str = "terminal.rs+pty.rs+terminal_host.py";
+const TERMINAL_SOURCE_SCOPE: &str = "terminal.rs+pty.rs+pty_inventory.rs+terminal_host.py";
 
 fn terminal_source_digest() -> &'static str {
 	static DIGEST: OnceLock<String> = OnceLock::new();
 	DIGEST.get_or_init(|| {
 		let mut digest = Sha256::new();
-		digest.update(b"hepta-terminal-implementation-v1\0");
+		digest.update(b"hepta-terminal-implementation-v2\0");
 		for (name, bytes) in [
 			("terminal.rs", include_bytes!("terminal.rs").as_slice()),
 			("pty.rs", include_bytes!("pty.rs").as_slice()),
+			(
+				"pty_inventory.rs",
+				include_bytes!("pty_inventory.rs").as_slice(),
+			),
 			("terminal_host.py", SOURCE.as_bytes()),
 		] {
 			digest.update((name.len() as u64).to_le_bytes());
@@ -94,13 +103,28 @@ fn terminal_source_digest() -> &'static str {
 	})
 }
 
-fn summary(record: &TerminalRecord) -> Result<Value> {
+fn summary(record: &TerminalRecord, include_launch_metadata: bool) -> Result<Value> {
 	if record.terminal_source_sha256.as_ref().is_some_and(|value| {
 		value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
 	}) {
 		bail!("invalid persistent terminal source identity");
 	}
-	let executable = record.request["executable"].as_str();
+	let source_scope = match (
+		&record.terminal_source_sha256,
+		&record.terminal_source_scope,
+	) {
+		(Some(_), None) => Some(LEGACY_TERMINAL_SOURCE_SCOPE),
+		(Some(_), Some(scope))
+			if scope == TERMINAL_SOURCE_SCOPE || scope == LEGACY_TERMINAL_SOURCE_SCOPE =>
+		{
+			Some(scope.as_str())
+		}
+		(None, None) => None,
+		_ => bail!("invalid persistent terminal source measurement scope"),
+	};
+	let executable = include_launch_metadata
+		.then(|| record.request["executable"].as_str())
+		.flatten();
 	let executable_bytes = executable.map_or(0, str::len);
 	let executable = executable.map(|value| {
 		let mut end = value.len().min(256);
@@ -119,13 +143,14 @@ fn summary(record: &TerminalRecord) -> Result<Value> {
 		"controller_intent_retained":true,
 		"status":{"state":"inspect_with_pty_read"}, "status_authoritative":false,
 		"created_unix_ms":record.created_unix_ms,
-		"created_time_scope":"controller_intent",
+		"created_time_scope":record.created_unix_ms.map(|_| "controller_intent"),
+		"created_time_basis":record.created_unix_ms.map(|_| "controller_launch_intent"),
 		"executable":executable, "executable_truncated":executable_bytes > 256,
 		"argument_count":record.request["args"].as_array().map(Vec::len),
 		"request_sha256":request_sha256,
 		"terminal_source_sha256":record.terminal_source_sha256,
-		"source_identity_scope":"terminal.rs+pty.rs+terminal_host.py",
-		"arguments_included":false
+		"source_identity_scope":source_scope,
+		"arguments_included":include_launch_metadata
 	}))
 }
 
@@ -149,6 +174,9 @@ async fn load(host_name: &str, id: &str) -> Result<TerminalRecord> {
 			.await
 			.context("unknown persistent terminal")?,
 	)?;
+	if record.session_id != id {
+		bail!("persistent terminal identity differs from the requested receipt");
+	}
 	let host = runtime_config()?.host(host_name)?;
 	if record.host != host_name
 		|| record.ssh_target != host.ssh_target
@@ -334,6 +362,7 @@ pub async fn start(params: &PtyStartParams) -> Result<String> {
 		),
 		source_identity: params.source_identity.clone(),
 		terminal_source_sha256: Some(terminal_source_digest().to_owned()),
+		terminal_source_scope: Some(TERMINAL_SOURCE_SCOPE.to_owned()),
 	};
 	// Durable intent precedes remote effects. A transport failure can be reconciled
 	// using the same key rather than creating a second terminal.
@@ -373,7 +402,20 @@ fn validate_start_retry(
 
 fn retain_read_outcome(record: &TerminalRecord, remote: Result<Value>) -> Result<Value> {
 	match remote {
-		Ok(mut value) if value.is_object() && value.get("error").is_none() => {
+		Ok(mut value)
+			if value.is_object()
+				&& value.get("error").is_none()
+				&& value["text"].is_string()
+				&& value["output_complete"].is_boolean()
+				&& value["offset"]
+					.as_u64()
+					.zip(value["next_offset"].as_u64())
+					.is_some_and(|(offset, next)| next >= offset)
+				&& matches!(
+					value["status"]["state"].as_str(),
+					Some("running" | "exited" | "lost" | "launch_unknown")
+				) =>
+		{
 			value["host"] = json!(record.host);
 			value["session_id"] = json!(record.session_id);
 			value["controller_intent_retained"] = json!(true);
@@ -478,14 +520,7 @@ pub async fn list(
 }
 
 fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Result<Value> {
-	let mut row = summary(record)?;
-	row["created_time_basis"] = json!(record.created_unix_ms.map(|_| "controller_launch_intent"));
-	// Keep the existing explicit disclosure option. A bounded executable can
-	// still contain private command text; implementation/request digests do not.
-	if !include_launch_metadata {
-		row["executable"] = Value::Null;
-		row["executable_truncated"] = json!(false);
-	}
+	let mut row = summary(record, include_launch_metadata)?;
 	if include_launch_metadata {
 		// Project named fields: the request also holds environment secrets, and
 		// private target paths must never be returned with command metadata.
@@ -501,7 +536,6 @@ fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Resu
 			source_identity: record.source_identity.clone(),
 		};
 		row["launch_metadata"] = metadata.projection();
-		row["arguments_included"] = json!(true);
 	}
 	Ok(row)
 }

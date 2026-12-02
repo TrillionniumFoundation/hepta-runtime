@@ -147,6 +147,57 @@ fn captured_membership_covers_replacement_before_first_content_read() {
 		.is_err());
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn captured_membership_invalidates_before_native_receipt_admission_failure() {
+	if child("captured_membership_invalidates_before_native_receipt_admission_failure") {
+		return;
+	}
+	let parent = tempfile::tempdir().unwrap();
+	let root = parent.path().canonicalize().unwrap().join("state");
+	install(&root);
+	let mut original = record("original", "fixture", "PRIVATE_ORIGINAL");
+	original.idempotency_key = Some(format!("hia-agent-{}", "a".repeat(64)));
+	save_record(&original).unwrap();
+	let path = root.join("jobs/original.json");
+	let before = std::fs::read(&path).unwrap();
+	let mut progress = inventory_source::Progress::<()>::begin(
+		&root,
+		InventoryLimits::default(),
+		None,
+		MAX_SNAPSHOT_BYTES,
+		|_| Ok(()),
+	)
+	.unwrap();
+	// Enter the real native-publisher branch, but fail admission before any
+	// child exists. Even this failed attempt must invalidate an old captured
+	// member and must never fall back to the Rust writer.
+	std::env::set_var(
+		"HIA_LOCAL_MCP_JOB_RECEIPT_IMAGE",
+		root.join("missing-native-image"),
+	);
+	std::env::set_var("HIA_LOCAL_MCP_JOB_RECEIPT_SHA256", "0".repeat(64));
+	original.args = vec!["PRIVATE_CHANGED".into()];
+	assert!(crate::mcp::hia_job_receipt::selected(
+		original.idempotency_key.as_deref()
+	));
+	assert!(save_record(&original).is_err());
+	assert_eq!(std::fs::read(&path).unwrap(), before);
+	let error = progress
+		.observe_step(
+			&root,
+			InventoryLimits::default(),
+			|_| None,
+			|_| 0,
+			|_| Ok(()),
+		)
+		.err()
+		.unwrap();
+	assert!(error
+		.to_string()
+		.contains("captured inventory member changed"));
+}
+
 #[test]
 fn captured_membership_publication_gate_wait_uses_the_original_time_budget() {
 	if child("captured_membership_publication_gate_wait_uses_the_original_time_budget") {

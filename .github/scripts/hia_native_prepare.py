@@ -31,6 +31,9 @@ HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c6865
 UNION_MAP = '.github/scripts/hia_native_prepare_current_source_relation.json'
 UNION_MAP_PIN = {'bytes': 232694, 'sha256': '4af7f0a48ab9a51f67e0fe7a325e44bb039e54cb611e0d3bae1b726dae8233c5', 'git_blob': '4cec276fef1973f2dc3c9860af0feb9394deeb9e', 'mode': 420}
 
+FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
+FUSION_PRODUCT_MAP_PIN = {"bytes": 33637, "sha256": "863f28f5001455db801ca6e824ed253decd7017a99250e19248094e1513f4330",
+                          "git_blob": "ad85ea974c21177208d5b8aa763ed128c976d733"}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -394,7 +397,7 @@ def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
     The original relation and its fixed identity remain unchanged. The helper
-    freeze separately binds all three admission inputs, including mod.rs, so
+    and fusion freezes bind all three admission inputs, including mod.rs, so
     neither a mixed tuple nor an unreviewed helper registration can fall back
     to the two-file relation.
     """
@@ -439,19 +442,35 @@ def historical_products(source):
             "current_union": evidence, "historical_admission_only": True,
             "current_product_qualified": False, "historical_pass_relabelled": False,
             "production_activated": False}
+    fusion_raw, _ = regular(source, FUSION_PRODUCT_MAP)
+    require(pin(fusion_raw) == FUSION_PRODUCT_MAP_PIN, "complete frozen fusion input relation changed")
+    fusion = json.loads(fusion_raw)
+    require(fusion["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and fusion["current_product_source_commit"] == "e842026c51466fbdd19ae55c7a6212119f4a764d"
+            and fusion["historical_input_commit"] == relation["historical_input_commit"]
+            and fusion["historical_admission_only"] is True
+            and all(fusion[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                      "historical_pass_relabelled", "production_activated"))
+            and set(fusion["files"]) == set(helper["files"])
+            and all(fusion["files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in helper["files"].items()),
+            "fusion input relation scope changed")
     complete_actual = {}
     for name in helper["files"]:
         current, mode = regular(source, name)
         complete_actual[name] = {**pin(current), "mode": mode}
     helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
+    fusion_frozen = all(complete_actual[name] == row["current"] for name, row in fusion["files"].items())
     legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
                      and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
     retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
-    require(sum((helper_frozen, legacy_frozen, retained)) == 1,
+    require(sum((fusion_frozen, helper_frozen, legacy_frozen, retained)) == 1,
             "production source tuple differs from complete frozen input relations")
-    if helper_frozen:
+    if fusion_frozen:
+        relation, raw = fusion, fusion_raw
+    elif helper_frozen:
         relation, raw = helper, helper_raw
-    frozen = helper_frozen or legacy_frozen
+    frozen = fusion_frozen or helper_frozen or legacy_frozen
     restored = {}
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():

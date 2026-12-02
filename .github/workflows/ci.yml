@@ -341,6 +341,32 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Release MCP replies under stderr backpressure
+        run: |
+          python3 - <<'PYCODE'
+          import hashlib, os, subprocess, sys
+          from pathlib import Path
+          binary = Path("target/release/hepta-runtime").resolve(strict=True)
+          with binary.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          subprocess.run([
+              sys.executable, "-I", "-B", "tests/check_mcp_diagnostic_backpressure.py",
+              "--binary", str(binary), "--expected-binary-sha256", digest,
+              "--expected-source", source,
+              "--output", str(Path(os.environ["RUNNER_TEMP"]) / "mcp-diagnostic-backpressure"),
+          ], check=True)
+          PYCODE
+
+      - name: Retain original stderr backpressure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mcp-diagnostic-backpressure-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mcp-diagnostic-backpressure/
+          if-no-files-found: warn
+          retention-days: 14
+
   runtime-merge-ci:
     name: Rust prospective-merge validation
     if: github.event_name == 'pull_request'
@@ -500,3 +526,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Release MCP replies under stderr backpressure
+        run: |
+          python3 - <<'PYCODE'
+          import hashlib, os, subprocess, sys
+          from pathlib import Path
+          binary = Path("target/release/hepta-runtime").resolve(strict=True)
+          with binary.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          subprocess.run([
+              sys.executable, "-I", "-B", "tests/check_mcp_diagnostic_backpressure.py",
+              "--binary", str(binary), "--expected-binary-sha256", digest,
+              "--expected-source", source,
+              "--output", str(Path(os.environ["RUNNER_TEMP"]) / "mcp-diagnostic-backpressure"),
+          ], check=True)
+          PYCODE
+
+      - name: Retain original stderr backpressure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mcp-diagnostic-backpressure-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mcp-diagnostic-backpressure/
+          if-no-files-found: warn
+          retention-days: 14

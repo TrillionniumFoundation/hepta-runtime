@@ -90,6 +90,9 @@ pub(super) fn page(
 		if !super::valid_name(id)
 			|| id.len() > 96
 			|| !(id.starts_with("dpty-") || id.starts_with("pty-"))
+			|| !id
+				.bytes()
+				.all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 		{
 			bail!("invalid PTY inventory identity");
 		}
@@ -105,6 +108,9 @@ pub(super) fn page(
 	}
 	if source_has_more && rows.is_empty() {
 		bail!("PTY inventory lookahead has no continuation identity");
+	}
+	if !(1..=128).contains(&limit) {
+		bail!("PTY inventory continuation or page bound is invalid");
 	}
 	let mut end = rows.len().min(limit);
 	loop {

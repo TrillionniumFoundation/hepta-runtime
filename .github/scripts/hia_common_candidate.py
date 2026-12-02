@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 CONTRACT_PATH = ".github/hia-common-source-tuple.json"
@@ -196,6 +197,82 @@ def verify(args):
     return 0
 
 
+
+CATALOG_AUTHOR_INPUTS = (
+    "tools/generate_hia_agent_native_contract.py",
+    "tools/hia_retained_proof_method.py",
+    "docs/HIA_AGENT_NATIVE_RUNTIME_CONTRACT.md",
+)
+
+
+def regenerate_catalog(source, expected_source, expected_catalog):
+    """Run original authorship bytes without changing the admitted checkout."""
+    inputs = {}
+    for relative in CATALOG_AUTHOR_INPUTS:
+        path = source / relative
+        require(path.is_file() and not path.is_symlink(), "catalog author input is not regular")
+        raw = path.read_bytes()
+        require(raw == git(source, "show", expected_source + ":" + relative),
+                "catalog author input differs from the selected source")
+        inputs[relative] = raw
+    with tempfile.TemporaryDirectory(prefix="hia-catalog-generation-") as temporary:
+        copied = Path(temporary)
+        for relative, raw in inputs.items():
+            target = copied / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+        program = (
+            "import runpy,sys;from pathlib import Path;"
+            "sys.path.insert(0,sys.argv[1]);"
+            "sys.argv=[str(Path(sys.argv[1])/'tools/generate_hia_agent_native_contract.py')];"
+            "runpy.run_module('tools.generate_hia_agent_native_contract',run_name='__main__')"
+        )
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", program, str(copied)],
+            cwd=copied, capture_output=True, timeout=60)
+        require(result.returncode == 0, "catalog generator failed with exit "
+                + str(result.returncode) + ": " + result.stderr.decode("utf-8", "replace")[-4096:])
+        generated = (copied / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+        require(generated == expected_catalog,
+                "generated catalog bytes differ from the admitted source and Runtime catalog")
+        return {"catalog_sha256": sha(generated),
+                "author_inputs_sha256": {name: sha(raw) for name, raw in inputs.items()},
+                "generator_stdout": result.stdout.decode("utf-8", "strict")}
+
+
+def catalog(args):
+    report = {"schema": "hepta.runtime.common-native-catalog-generation.v1", "status": "HOLD",
+              "blockers": [], "qualification_executed": False, "installed_acceptance": False}
+    try:
+        admission = strict_json(Path(args.selection).read_bytes())
+        require(admission["status"] == "ADMITTED", "source tuple was not admitted")
+        source = Path(args.hepta).resolve(strict=True)
+        runtime = Path(args.runtime_source).resolve(strict=True)
+        expected = admission["selection"]["hepta_source"]
+        source_identity = identity(source, expected["commit"])
+        runtime_identity = identity(runtime, admission["runtime_source"]["commit"])
+        require(runtime_identity == admission["runtime_source"],
+                "Runtime tree differs from tuple admission")
+        require(expected["tree"] is None or source_identity["tree"] == expected["tree"],
+                "Hepta tree differs from tuple admission")
+        raw = (source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+        require(raw == (runtime / CATALOG_PATH).read_bytes(),
+                "actual Hepta and Runtime catalogs differ")
+        require(sha(raw) == admission["runtime_catalog_sha256"],
+                "catalog changed after tuple admission")
+        generation = regenerate_catalog(source, expected["commit"], raw)
+        require(identity(source, expected["commit"]) == source_identity,
+                "catalog generation changed the admitted Hepta checkout")
+        report.update(status="BYTES_MATCHED", runtime_source=runtime_identity,
+                      hepta_source=source_identity, **generation)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        report["blockers"].append(str(exc))
+    write_report(args.output, report)
+    if report["status"] != "BYTES_MATCHED":
+        print("HOLD: " + "; ".join(report["blockers"]), file=sys.stderr)
+        return 1
+    return 0
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -208,8 +285,11 @@ def main():
     checked = commands.add_parser("verify")
     for name in ("selection", "runtime-source", "hepta", "distribution-root", "output"):
         checked.add_argument("--" + name, required=True)
+    generated = commands.add_parser("catalog")
+    for name in ("selection", "runtime-source", "hepta", "output"):
+        generated.add_argument("--" + name, required=True)
     args = parser.parse_args()
-    return select(args) if args.operation == "select" else verify(args)
+    return {"select": select, "verify": verify, "catalog": catalog}[args.operation](args)
 
 
 if __name__ == "__main__":
