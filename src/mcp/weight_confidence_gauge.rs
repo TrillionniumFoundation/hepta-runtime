@@ -77,7 +77,7 @@ pub fn implementation_sha256() -> String {
 }
 
 /// Canonical in-memory import representation; this does not publish a file.
-fn container(checkpoint: &str, base_sha: &str, values: &[f64]) -> Result<Vec<u8>> {
+pub(super) fn container(checkpoint: &str, base_sha: &str, values: &[f64]) -> Result<Vec<u8>> {
 	ensure!(
 		values.len() == gauge::WORDS && values.iter().all(|x| x.is_finite()),
 		"confidence-gauge container geometry"
@@ -274,18 +274,56 @@ async fn compare(program: policy::Program, params: &Params, deadline: Instant) -
 	.context("confidence-gauge value worker failed")?
 }
 
+enum NeutralSource {
+	Workspace,
+	Owned(Box<weight_artifact::neutral::PinnedNeutral>),
+}
+
 async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Result<Value> {
+	run_with_source(params, roots, state, NeutralSource::Workspace).await
+}
+
+pub(super) async fn run_with_owned(
+	params: Params,
+	roots: &[PathBuf],
+	state: &Path,
+	source: weight_artifact::neutral::PinnedNeutral,
+) -> Result<Value> {
+	run_with_source(params, roots, state, NeutralSource::Owned(Box::new(source))).await
+}
+
+async fn run_with_source(
+	params: Params,
+	roots: &[PathBuf],
+	state: &Path,
+	source: NeutralSource,
+) -> Result<Value> {
 	let start = Instant::now();
 	let deadline = start + Duration::from_secs(30);
 	let (program, edits, budget) = prepare(&params)?;
-	for path in [&params.base_path, &params.path] {
-		ensure!(
-			!Path::new(path).starts_with(state),
-			"confidence-gauge input must be a workspace source"
-		);
-	}
+	ensure!(
+		!Path::new(&params.base_path).starts_with(state),
+		"confidence-gauge original must be a workspace source"
+	);
+	let neutral_roots = match &source {
+		NeutralSource::Workspace => {
+			ensure!(
+				!Path::new(&params.path).starts_with(state),
+				"confidence-gauge input must be a workspace source"
+			);
+			roots.to_vec()
+		}
+		NeutralSource::Owned(capability) => {
+			capability.require_source(&params)?;
+			vec![capability.directory().to_path_buf()]
+		}
+	};
 	let (mut base, _) = rea_files::open_confined(Path::new(&params.base_path), roots).await?;
-	let (mut neutral, _) = rea_files::open_confined(Path::new(&params.path), roots).await?;
+	let (mut neutral, neutral_metadata) =
+		rea_files::open_confined(Path::new(&params.path), &neutral_roots).await?;
+	if let NeutralSource::Owned(capability) = &source {
+		capability.require_opened(&neutral_metadata)?;
+	}
 	tokio::time::timeout(Duration::from_secs(60), async {
 		weight_policy::authenticate(
 			&mut base,
@@ -339,11 +377,14 @@ async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Resu
 	}
 	let before = program.before.clone();
 	let after = program.after.clone();
-	let candidate = weight_artifact::apply_with_roots(patch, roots, state, None, None).await?;
+	let candidate =
+		weight_artifact::apply_with_roots(patch, &neutral_roots, state, None, None).await?;
 	let id = candidate["artifact_id"]
 		.as_str()
 		.context("gauge candidate identity missing")?
 		.to_string();
+	#[cfg(all(test, target_os = "linux"))]
+	super::weight_confidence_gauge_owned::tests::after_candidate(state).await;
 	// No ordinary evaluation error escapes publication without the same inverse.
 	let quality = async {
 		let (mut file, _, digest) = weight_artifact::open_pinned_artifact(&id, state).await?;
@@ -430,4 +471,4 @@ pub async fn evaluate(params: Params) -> Result<String> {
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_confidence_gauge_tests.rs"]
-mod tests;
+pub(super) mod tests;

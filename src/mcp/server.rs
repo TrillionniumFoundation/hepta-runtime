@@ -45,6 +45,7 @@ use super::weight_b49;
 use super::weight_bellman;
 use super::weight_certificate;
 use super::weight_confidence_gauge;
+use super::weight_confidence_gauge_owned;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
@@ -318,6 +319,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_belief_semantic_roundtrip",
 	"weight_policy_semantic_roundtrip",
 	"weight_artifact_confidence_gauge_guard",
+	"weight_confidence_gauge_neutral_create",
+	"weight_confidence_gauge_owned_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3058,6 +3061,44 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_confidence_gauge::Params>,
 	) -> Result<String, String> {
 		weight_confidence_gauge::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Create a Native Canonical Confidence-Gauge Neutral",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate an original immutable 4324-word workspace overlay and deterministically construct the canonical 4373-word neutral container in its own private native namespace. Accepts no new weights, formula, destination path or edit-budget override. Appends the original 49 Belief words without altering the 4324-word prefix. Returns a wgn1_ artifact identity after create-new files, fsync, no-replacement publication and complete canonical readback. Identical retries verify and reuse the exact final artifact. Pending entries count toward fixed 128-entry/512-MiB limits. A retained owner survives caller cancellation; process-crash reconciliation is not claimed. This construction executes no model forward and does not activate a production model."
+	)]
+	async fn weight_confidence_gauge_neutral_create(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge_owned::CreateParams>,
+	) -> Result<String, String> {
+		weight_confidence_gauge_owned::create(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Validate an Owned Confidence-Gauge Tail Edit",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Resolve a native wgn1_ canonical-neutral identity to a private, non-serializable Rust source capability and reauthenticate its original workspace checkpoint. Uses the same fixed 4373-word confidence-gauge arithmetic and complete normalized policy Delta guard as the workspace route, over 1..128 schedules. Only the appended 49 words can change through the unchanged Standard 1024-edit budget. Plan is read-only. Roundtrip always creates and verifies the complete inverse to the native neutral container after candidate evaluation, including ordinary evaluation errors. A single retained effect owner survives a dropped caller. Gross all-state noninferiority and pooled gain after declared one-time cost do not prove all-state net gain or calibrated inference cost. No live-model pointer switch, production activation or crash-compensation claim."
+	)]
+	async fn weight_confidence_gauge_owned_guard(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge_owned::Params>,
+	) -> Result<String, String> {
+		weight_confidence_gauge_owned::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

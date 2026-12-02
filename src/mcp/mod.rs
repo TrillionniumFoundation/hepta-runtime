@@ -78,6 +78,7 @@ pub mod weight_bellman;
 pub mod weight_binary_choice;
 pub mod weight_certificate;
 pub mod weight_confidence_gauge;
+pub mod weight_confidence_gauge_owned;
 pub mod weight_config;
 pub mod weight_exact_rank;
 pub mod weight_f16_proposal;

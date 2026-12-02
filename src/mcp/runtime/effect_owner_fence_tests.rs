@@ -244,6 +244,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_belief_semantic_roundtrip",
 		"weight_policy_semantic_roundtrip",
 		"weight_artifact_confidence_gauge_guard",
+		"weight_confidence_gauge_neutral_create",
+		"weight_confidence_gauge_owned_guard",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -376,6 +378,14 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
 				"{weight_confidence_gauge::evaluate(params).await.map_err(|error|error.to_string())}",
 				"Gauge qualification must delegate to its retained owner");
+		} else if name == "weight_confidence_gauge_neutral_create" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge_owned::create(params).await.map_err(|error|error.to_string())}",
+				"Neutral creation must delegate to its retained owner");
+		} else if name == "weight_confidence_gauge_owned_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge_owned::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Owned gauge qualification must delegate to its retained owner");
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -1234,13 +1244,13 @@ fn confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budge
 		.find("run_with_roots(params,&roots,&state).await?")
 		.unwrap();
 	assert!(admission < owner && owner < retained && retained < execution);
-	let operation = compact_owner_body(source, "run_with_roots(");
+	let operation = compact_owner_body(source, "run_with_source(");
 	let base = operation
 		.find("weight_policy::authenticate(&mutbase,")
 		.unwrap();
 	let neutral = operation.find("authenticate(&mutneutral,").unwrap();
 	let forward = operation
-		.find("weight_artifact::apply_with_roots(patch,roots,state,None,None)")
+		.find("weight_artifact::apply_with_roots(patch,&neutral_roots,state,None,None)")
 		.unwrap();
 	let inverse = operation
 		.find("weight_artifact::restore_with_state(")
@@ -1248,4 +1258,41 @@ fn confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budge
 	assert!(base < forward && neutral < forward && forward < inverse);
 	assert!(!source.contains("apply_policy_network_with_roots"));
 	assert!(!source.contains("AdmittedNetworkPatch"));
+}
+
+#[test]
+fn native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions() {
+	let source = include_str!("../weight_confidence_gauge_owned.rs");
+	for (entry, dispatch) in [
+		(
+			"create(",
+			"neutral::create_with_roots(params,&roots,&state).await?",
+		),
+		("evaluate(", "run_with_roots(params,&roots,&state).await?"),
+	] {
+		let body = compact_owner_body(source, entry);
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		let admission = body.find("letadmission=").unwrap();
+		let spawn = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body.find(dispatch).unwrap();
+		assert!(admission < spawn && spawn < retained && retained < operation);
+	}
+	let owner = include_str!("../weight_artifact_neutral.rs");
+	assert!(owner.contains("struct PinnedNeutral"));
+	assert!(!owner.contains("pub manifest:"));
+	assert!(!owner.contains("pub directory:"));
+	assert!(!owner.contains("pub model:"));
+	assert!(!owner.contains("apply_policy_network_with_roots"));
+	let adapter = include_str!("../weight_confidence_gauge.rs");
+	let dispatch = compact_owner_body(adapter, "run_with_source(");
+	assert!(dispatch.contains("capability.require_source(&params)?"));
+	assert!(dispatch.contains("vec![capability.directory().to_path_buf()]"));
+	assert!(dispatch.contains("capability.require_opened(&neutral_metadata)?"));
+	assert!(dispatch
+		.contains("weight_artifact::apply_with_roots(patch,&neutral_roots,state,None,None)"));
+	assert!(!dispatch.contains("roots.push(state"));
 }

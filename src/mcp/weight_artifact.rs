@@ -19,6 +19,9 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_neutral.rs"]
+pub(super) mod neutral;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;

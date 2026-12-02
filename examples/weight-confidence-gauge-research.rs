@@ -4,7 +4,9 @@
 //! Explicit-config confidence-gauge qualification. No service or live pointer.
 
 use anyhow::{bail, Context, Result};
-use hepta_runtime::mcp::{runtime, weight_confidence_gauge as gauge};
+use hepta_runtime::mcp::{
+	runtime, weight_confidence_gauge as gauge, weight_confidence_gauge_owned as owned,
+};
 use serde::Deserialize;
 use std::path::Path;
 use tokio::io::AsyncReadExt;
@@ -17,6 +19,8 @@ enum Request {
 	Audit { params: Box<gauge::Params> },
 	RawPlan { params: Box<gauge::Params> },
 	Guard { params: Box<gauge::Params> },
+	NeutralCreate { params: Box<owned::CreateParams> },
+	OwnedGuard { params: Box<owned::Params> },
 }
 
 async fn read_input(path: &str) -> Result<Vec<u8>> {
@@ -43,6 +47,14 @@ async fn run(args: &[String]) -> Result<()> {
 		println!("{}", gauge::implementation_sha256());
 		return Ok(());
 	}
+	if args.len() == 2 && args[1] == "--creator-implementation-sha256" {
+		println!("{}", owned::creator_implementation_sha256());
+		return Ok(());
+	}
+	if args.len() == 2 && args[1] == "--owned-implementation-sha256" {
+		println!("{}", owned::implementation_sha256());
+		return Ok(());
+	}
 	if args.len() != 3 {
 		bail!("usage: weight-confidence-gauge-research ABSOLUTE_RUNTIME_CONFIG_JSON ABSOLUTE_REQUEST_JSON");
 	}
@@ -56,6 +68,8 @@ async fn run(args: &[String]) -> Result<()> {
 		Request::Audit { params } => gauge::research::audit(*params).await?,
 		Request::RawPlan { params } => gauge::research::raw_plan(*params).await?,
 		Request::Guard { params } => gauge::evaluate(*params).await?,
+		Request::NeutralCreate { params } => owned::create(*params).await?,
+		Request::OwnedGuard { params } => owned::evaluate(*params).await?,
 	};
 	println!("{output}");
 	Ok(())

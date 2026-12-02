@@ -5,7 +5,7 @@
 
 use super::*;
 
-fn source(positive_probability: f64) -> (Value, Value, Value) {
+pub(in crate::mcp) fn source(positive_probability: f64) -> (Value, Value, Value) {
 	let envelope = weight_semantic::weight_semantic_tests::fixture();
 	let request: weight_semantic::core::ReplayParams =
 		serde_json::from_str(&envelope.request_json).unwrap();
@@ -41,7 +41,12 @@ fn source(positive_probability: f64) -> (Value, Value, Value) {
 	(original, candidate, public)
 }
 
-fn request(root: &Path, original: Value, candidate: Value, public: Value) -> Params {
+pub(in crate::mcp) fn request(
+	root: &Path,
+	original: Value,
+	candidate: Value,
+	public: Value,
+) -> Params {
 	let checkpoint_json = original.to_string();
 	let candidate_checkpoint_json = candidate.to_string();
 	let program = policy::admit_confidence_gauge(original, candidate).unwrap();
@@ -90,7 +95,7 @@ fn request(root: &Path, original: Value, candidate: Value, public: Value) -> Par
 	}
 }
 
-fn fixture(root: &Path, p: f64) -> Params {
+pub(in crate::mcp) fn fixture(root: &Path, p: f64) -> Params {
 	let (a, b, w) = source(p);
 	request(root, a, b, w)
 }
