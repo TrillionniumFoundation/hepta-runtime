@@ -75,7 +75,7 @@ impl Fixture {
 			};
 			let filename = format!("{}.json", record.request_id);
 			let directory = archive.directory_for_write(&filename, false).unwrap();
-			save_raw_with_sync(directory, &record, false, true).unwrap();
+			save_raw_with_sync(&directory, &record, false, true).unwrap();
 			entries.push(Entry {
 				stamp: stamp(&archive, &filename).unwrap(),
 				record,
@@ -96,7 +96,7 @@ impl Fixture {
 		let entry = self.entries[number].clone();
 		let filename = format!("{}.json", entry.record.request_id);
 		let directory = self.archive.directory_for_existing(&filename)?;
-		workers.submit(&self.archive, directory, &filename, entry)
+		workers.submit(&self.archive, &directory, &filename, entry)
 	}
 	fn database(&self, entries: impl IntoIterator<Item = Entry>) -> Database {
 		let file = open_at(
@@ -116,7 +116,7 @@ impl Fixture {
 			.map(|entry| {
 				let name = format!("{}.json", entry.record.request_id);
 				let directory = self.archive.directory_for_existing(&name).unwrap();
-				let mut file = open_at(directory, &name, libc::O_RDONLY, 0).unwrap();
+				let mut file = open_at(&directory, &name, libc::O_RDONLY, 0).unwrap();
 				let mut bytes = Vec::new();
 				file.read_to_end(&mut bytes).unwrap();
 				bytes
@@ -1122,7 +1122,7 @@ fn original_worker_batches_keep_each_original_directory_across_shard_boundaries(
 	assert_eq!(good.verified, ORIGINAL_READ_BATCH as u64);
 	good.result.unwrap();
 	let mut wrong = original_batch(&fixture, 0, ORIGINAL_READ_BATCH, deadline);
-	let first_directory = wrong.tasks[0].directory;
+	let first_directory = wrong.tasks[0].directory.clone();
 	wrong.tasks[ORIGINAL_READ_BATCH - 1].directory = first_directory;
 	let bad = perform_original_batch(wrong, &cancelled, deadline, &verify_original_task);
 	assert!(bad.result.is_err());

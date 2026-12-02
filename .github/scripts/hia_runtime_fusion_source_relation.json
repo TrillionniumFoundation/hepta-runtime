@@ -1,7 +1,7 @@
 {
   "schema": "hepta.runtime.fusion-historical-input-relation.v1",
-  "current_product_source_commit": "c304650beee3e2544c3dde3e991adafd5a418bc5",
-  "current_product_source_tree": "d73da09d467039dd152f966e919635e26e869655",
+  "current_product_source_commit": "f51b13633694a141229e19916289b4c453c14b9d",
+  "current_product_source_tree": "b4fa15ea4c54d42dd57267bdcdd1718361fd4bc2",
   "native_input_commit": "491884d89956953e6d1cc279d14c2794f6056669",
   "native_input_tree": "8b90da0e6331d50e43175bccceff96da5ce7f915",
   "historical_admission_only": true,
@@ -172,8 +172,8 @@
     "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json": {
       "current": {
         "bytes": 792077,
-        "sha256": "00b7fdd2eb14a5a28ef2bf8a00622265ea1a923917c617a152d4b2858d0b20ef",
-        "git_blob": "9cc47f8f720e9d7d7eb84d198e42c5cd620c3713",
+        "sha256": "7cf0ba907e4bc529034d21d7730d635eeb71de00472d109bbfe20847f83e1aa4",
+        "git_blob": "4348bb30501a390ba9cb31fde83faf5325b46314",
         "mode": 420
       },
       "native": {
@@ -184,6 +184,18 @@
       },
       "selected_by_original_historical_domain": false,
       "native_to_current_edits": [
+        {
+          "native_lines": [
+            707,
+            709
+          ],
+          "current_lines": [
+            707,
+            709
+          ],
+          "native_text": "        \"sha256\": \"86b2838f15b9f2563ebc479a5ab42aaf79f2cf786f6ad3f8137fdf4b55a7fdd8\",\n        \"bytes\": 49658\n",
+          "current_text": "        \"sha256\": \"798950e7d652930b231cca60acc5013646cf1f63a79522c67015c4f2fafa9085\",\n        \"bytes\": 49752\n"
+        },
         {
           "native_lines": [
             712,
@@ -242,7 +254,77 @@
             2077
           ],
           "native_text": "    \"source_manifest_sha256\": \"8ee453e87c369fe2b92b147af33f6a39f0087a0398eb57037e1f37eec52ae382\"\n",
-          "current_text": "    \"source_manifest_sha256\": \"5090a1bed30f85af830f43d8e37360819c741304f95f148720c1d30fe5145b51\"\n"
+          "current_text": "    \"source_manifest_sha256\": \"7aa8f003e0d6dc5ee8b665b0d7f4b3fb74d52d4a10ff86d2ead74589bcf2163c\"\n"
+        }
+      ]
+    },
+    "src/bin/hepta-effect-ownerctl.rs": {
+      "current": {
+        "bytes": 24763,
+        "sha256": "92ce599a75e3eae49e32eaf72748d21fabfd2da39e1419f0e039f998521705ec",
+        "git_blob": "8cf23c96ab0c6c2e16937ca8adc0ec133c55dbb5",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 24716,
+        "sha256": "5e51419cd66b0233432b565474bd403d4fd79d7b82a4de6bcd11d69179bcc995",
+        "git_blob": "4edc5201cd5c4d263dfa42bcd82456498480fcf1",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            391,
+            392
+          ],
+          "current_lines": [
+            391,
+            392
+          ],
+          "native_text": "\t\t\tlet t = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\t\tlet t = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/jobctl_tests.rs": {
+      "current": {
+        "bytes": 49752,
+        "sha256": "798950e7d652930b231cca60acc5013646cf1f63a79522c67015c4f2fafa9085",
+        "git_blob": "6f84ddd64969a0e73c8477369cbdad0cefce633f",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 49658,
+        "sha256": "86b2838f15b9f2563ebc479a5ab42aaf79f2cf786f6ad3f8137fdf4b55a7fdd8",
+        "git_blob": "fac6085aa8f2d063b93fa7930b096bf131bfba6b",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            45,
+            46
+          ],
+          "current_lines": [
+            45,
+            46
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            168,
+            169
+          ],
+          "current_lines": [
+            168,
+            169
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
         }
       ]
     },
@@ -417,6 +499,47 @@
         }
       ]
     },
+    "src/mcp/runtime/config_identity_tests.rs": {
+      "current": {
+        "bytes": 16535,
+        "sha256": "9d1b5d48c40a43c49c5e18d1dd8d63b807edb9d1de2cdfacfdb68bca1cef2d70",
+        "git_blob": "a12bfd0a0f50aa18929f44f23bcac000856cc6cb",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 14401,
+        "sha256": "7e70192139636be1fe192827a21010ebf5c6e74e1c9d6821c18e371251ab041a",
+        "git_blob": "7149c6b0e41f0cdcbf0b118a6a493f3891ad3f38",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            345,
+            346
+          ],
+          "current_lines": [
+            345,
+            365
+          ],
+          "native_text": "\tfs::create_dir(&non_utf8).unwrap();\n",
+          "current_text": "\tlet created = fs::create_dir(&non_utf8);\n\t#[cfg(target_os = \"macos\")]\n\tif let Err(error) = &created {\n\t\t// APFS refuses this name before normalization can produce a state\n\t\t// directory. Exercise the real default-initialization refusal there;\n\t\t// the independent encoding test below still reaches the receipt guard.\n\t\tassert_eq!(error.raw_os_error(), Some(libc::EILSEQ));\n\t\tlet link = root.path().join(\"state-link\");\n\t\tsymlink(&non_utf8, &link).unwrap();\n\t\tlet (_, _, loaded) = loaded_at(root.path(), &link);\n\t\tlet (config, provenance) = loaded.into_parts();\n\t\tlet runtime = OnceLock::new();\n\t\tlet owner = OnceLock::new();\n\t\tassert!(init_runtime_at(config, Some(provenance), &runtime, &owner).is_err());\n\t\tassert!(runtime.get().is_none());\n\t\tassert!(owner.get().is_none());\n\t\tassert!(!non_utf8.join(\"startup-receipts\").exists());\n\t\treturn;\n\t}\n\tcreated.unwrap();\n"
+        },
+        {
+          "native_lines": [
+            356,
+            356
+          ],
+          "current_lines": [
+            375,
+            409
+          ],
+          "native_text": "",
+          "current_text": "}\n\n#[test]\nfn non_utf8_runtime_encoding_refuses_receipt_before_filesystem_publication() {\n\tlet root = tempfile::tempdir().unwrap();\n\tlet (runtime, owner) = installed_at(root.path());\n\tlet mut installed = runtime.into_inner().unwrap();\n\tlet state = installed.config.state_dir.clone();\n\tlet entries = || {\n\t\tlet mut names: Vec<_> = fs::read_dir(&state)\n\t\t\t.unwrap()\n\t\t\t.map(|entry| entry.unwrap().file_name())\n\t\t\t.collect();\n\t\tnames.sort();\n\t\tnames\n\t};\n\tlet before = entries();\n\tinstalled.config.state_dir = root\n\t\t.path()\n\t\t.join(std::ffi::OsString::from_vec(b\"state-\\xff\".to_vec()));\n\tlet encoding_error = serde_json::to_vec(&installed.config)\n\t\t.unwrap_err()\n\t\t.to_string();\n\tlet error =\n\t\tunix::publish_instance(&installed, owner.get().unwrap(), \"c\".repeat(32)).unwrap_err();\n\tassert_eq!(error.to_string(), encoding_error);\n\tassert_eq!(entries(), before);\n\tassert!(!state.join(\"startup-receipts\").exists());\n\t// Restore only the test-owned in-memory value: the same actual owner and\n\t// provenance must publish successfully once the configuration is encodable.\n\tinstalled.config.state_dir = state.clone();\n\tlet receipt = unix::publish_instance(&installed, owner.get().unwrap(), \"d\".repeat(32)).unwrap();\n\tassert_eq!(receipt.parent().unwrap(), state.join(\"startup-receipts\"));\n\tassert!(receipt.is_file());\n"
+        }
+      ]
+    },
     "src/mcp/runtime/config_inventory_owner_tests.rs": {
       "current": {
         "bytes": 2396,
@@ -438,6 +561,76 @@
           ],
           "native_text": "",
           "current_text": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! A local publication gate never substitutes for actual controller ownership.\nuse super::*;\nuse std::os::unix::fs::{OpenOptionsExt, PermissionsExt};\n\n#[test]\nfn inventory_owner_keeps_both_locks_and_rejects_other_process_identity() {\n\tlet root = tempfile::tempdir().unwrap();\n\tlet mut owner = claim_controller_state_dir(root.path()).unwrap();\n\towner.verify_bound_root(root.path()).unwrap();\n\tassert!(claim_controller_state_dir(root.path()).is_err());\n\towner.process_id = owner.process_id.wrapping_add(1);\n\tassert!(owner.verify_bound_root(root.path()).is_err());\n}\n\n#[test]\nfn inventory_owner_rejects_replaced_symlinked_and_linked_lock_names() {\n\tfor name in [\"controller.owner.lock\", \"controller.lock\"] {\n\t\tfor kind in [\"replacement\", \"symlink\", \"hardlink\"] {\n\t\t\tlet root = tempfile::tempdir().unwrap();\n\t\t\tlet owner = claim_controller_state_dir(root.path()).unwrap();\n\t\t\tlet lock = root.path().join(name);\n\t\t\tlet original = root.path().join(\"retained-original\");\n\t\t\tstd::fs::rename(&lock, &original).unwrap();\n\t\t\tmatch kind {\n\t\t\t\t\"replacement\" => {\n\t\t\t\t\tstd::fs::OpenOptions::new()\n\t\t\t\t\t\t.write(true)\n\t\t\t\t\t\t.create_new(true)\n\t\t\t\t\t\t.mode(0o600)\n\t\t\t\t\t\t.open(&lock)\n\t\t\t\t\t\t.unwrap();\n\t\t\t\t}\n\t\t\t\t\"symlink\" => std::os::unix::fs::symlink(&original, &lock).unwrap(),\n\t\t\t\t_ => std::fs::hard_link(&original, &lock).unwrap(),\n\t\t\t}\n\t\t\tassert!(\n\t\t\t\towner.verify_bound_root(root.path()).is_err(),\n\t\t\t\t\"{name}: {kind}\"\n\t\t\t);\n\t\t}\n\t}\n}\n\n#[test]\nfn inventory_owner_pins_root_and_rejects_an_alternate_directory() {\n\tlet parent = tempfile::tempdir().unwrap();\n\tlet root = prepare_controller_state_dir(&parent.path().join(\"state\")).unwrap();\n\tlet owner = claim_controller_state_dir(&root).unwrap();\n\tstd::fs::rename(&root, parent.path().join(\"old-state\")).unwrap();\n\tstd::fs::create_dir(&root).unwrap();\n\tstd::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();\n\tlet replacement = claim_controller_state_dir(&root).unwrap();\n\treplacement.verify_bound_root(&root).unwrap();\n\tassert!(owner.verify_bound_root(&root).is_err());\n}\n\n#[test]\nfn unconfigured_process_does_not_claim_inventory_writer_coordination() {\n\tlet root = tempfile::tempdir().unwrap();\n\tlet _held = claim_controller_state_dir(root.path()).unwrap();\n\tassert!(!inventory_owner_is_current(root.path()).unwrap());\n}\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/effect_owner_fence_acquisition_tests.rs": {
+      "current": {
+        "bytes": 8873,
+        "sha256": "52403f6b809950b3102fac6c8ee843f7aa5028ad8b6b2ff5acd86cd524bd36bb",
+        "git_blob": "6cba70af918dd46d9801e56a9fde289bb97b0f17",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 8826,
+        "sha256": "4d294479590c8179fd241a9ecf7bd125345dc8768e11aa6dfcfa2ed383247b10",
+        "git_blob": "69c878983c38c77ac7b36afd57ca9cfa6f1b57ea",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            23,
+            24
+          ],
+          "current_lines": [
+            23,
+            24
+          ],
+          "native_text": "\t\tlet temp = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\tlet temp = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/effect_owner_fence_tests.rs": {
+      "current": {
+        "bytes": 35545,
+        "sha256": "ca4936753ef5f1380c927568ff7d7ce2c84af74973ae1c5805561856b2b8dae2",
+        "git_blob": "b39bc99b6b9d78cd0740dee4ea0488cafeb8fd86",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 35451,
+        "sha256": "ce68ca7235b528bf91378ad75db6818117ef6ac97f753a60d3c4b8a309e6ae99",
+        "git_blob": "0899ff06cc2b44e108973009a1f9af039c404a15",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            19,
+            20
+          ],
+          "current_lines": [
+            19,
+            20
+          ],
+          "native_text": "\t\tlet temp = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\tlet temp = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            937,
+            938
+          ],
+          "current_lines": [
+            937,
+            938
+          ],
+          "native_text": "\t\tlet t = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\tlet t = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
         }
       ]
     },
@@ -2106,6 +2299,64 @@
         }
       ]
     },
+    "src/mcp/runtime/jobs_security_tests.rs": {
+      "current": {
+        "bytes": 32153,
+        "sha256": "efe0b911772ade852a7ae826bf7c596db4c65ffe9e8620d88c59cc132f1e2ede",
+        "git_blob": "43d6caa764d51ffd6110afbbb096180bf033c549",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 32061,
+        "sha256": "4882b7d40a7baeabc1d05c8195c5f0db3e934e7d8df208c75443049831be2341",
+        "git_blob": "c784de4c00e6d8db236190a98e6b49ebccdfaca1",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            15,
+            16
+          ],
+          "current_lines": [
+            15,
+            18
+          ],
+          "native_text": "use tempfile::tempdir;\n",
+          "current_text": "fn tempdir() -> std::io::Result<tempfile::TempDir> {\n\ttempfile::tempdir_in(std::env::temp_dir().canonicalize()?)\n}\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/operation_async_tests.rs": {
+      "current": {
+        "bytes": 30804,
+        "sha256": "f97702e1188c96a8f7798475a8933308996e2186d9d9e924fea54032419b7d0d",
+        "git_blob": "36875ecfffc987023e1dd47b3ec28afbb33bc469",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 30757,
+        "sha256": "671019d889592f7993679916f022058a19ca9b5e1859140552b80f107f51e65d",
+        "git_blob": "74192e39b71e8d4fba9f762f3465541e57471f1a",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            221,
+            222
+          ],
+          "current_lines": [
+            221,
+            222
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
     "src/mcp/runtime/pty.rs": {
       "current": {
         "bytes": 24124,
@@ -2308,6 +2559,1037 @@
         }
       ]
     },
+    "src/mcp/runtime/request_archive_content.rs": {
+      "current": {
+        "bytes": 35997,
+        "sha256": "ef53125cd6b0983ed193f038383db2f6122de3a5cfe311f1b9989788a085eb58",
+        "git_blob": "943b6839119a124ad8d5275411d75b26984db856",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 35976,
+        "sha256": "2696a7357e011a1f24621b4242cb8e40357e83d52c656a03475c6374d29dc2c9",
+        "git_blob": "32b5ce04c08e400b8eb4b16248c2cd295308fbc3",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            677,
+            678
+          ],
+          "current_lines": [
+            677,
+            678
+          ],
+          "native_text": "\tdirectory: &'a File,\n",
+          "current_text": "\tdirectory: Arc<File>,\n"
+        },
+        {
+          "native_lines": [
+            924,
+            925
+          ],
+          "current_lines": [
+            924,
+            925
+          ],
+          "native_text": "\t\tdirectory: &'env File,\n",
+          "current_text": "\t\tdirectory: &Arc<File>,\n"
+        },
+        {
+          "native_lines": [
+            936,
+            937
+          ],
+          "current_lines": [
+            936,
+            937
+          ],
+          "native_text": "\t\t\tdirectory,\n",
+          "current_text": "\t\t\tdirectory: directory.clone(),\n"
+        },
+        {
+          "native_lines": [
+            1068,
+            1069
+          ],
+          "current_lines": [
+            1068,
+            1069
+          ],
+          "native_text": "\tlet actual = read_original(task.archive, task.directory, &task.filename, task.deadline)?;\n",
+          "current_text": "\tlet actual = read_original(task.archive, &task.directory, &task.filename, task.deadline)?;\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_content_parallel_tests.rs": {
+      "current": {
+        "bytes": 35795,
+        "sha256": "4f4ba357446f0842fee06cfc3b21d097bc7caecc0fb75503ed1c715c18caf322",
+        "git_blob": "1681ef30abf4abaccc5ec6bb0342d6007c6a0320",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 35784,
+        "sha256": "6605e36a6cd4cc737cdb3a478fdd2debd9b42412208cb61c9e3760f15491ce72",
+        "git_blob": "c530fc4566ad495b9409a29fc4ece61eb731fc25",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            77,
+            78
+          ],
+          "current_lines": [
+            77,
+            78
+          ],
+          "native_text": "\t\t\tsave_raw_with_sync(directory, &record, false, true).unwrap();\n",
+          "current_text": "\t\t\tsave_raw_with_sync(&directory, &record, false, true).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            98,
+            99
+          ],
+          "current_lines": [
+            98,
+            99
+          ],
+          "native_text": "\t\tworkers.submit(&self.archive, directory, &filename, entry)\n",
+          "current_text": "\t\tworkers.submit(&self.archive, &directory, &filename, entry)\n"
+        },
+        {
+          "native_lines": [
+            118,
+            119
+          ],
+          "current_lines": [
+            118,
+            119
+          ],
+          "native_text": "\t\t\t\tlet mut file = open_at(directory, &name, libc::O_RDONLY, 0).unwrap();\n",
+          "current_text": "\t\t\t\tlet mut file = open_at(&directory, &name, libc::O_RDONLY, 0).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            1124,
+            1125
+          ],
+          "current_lines": [
+            1124,
+            1125
+          ],
+          "native_text": "\tlet first_directory = wrong.tasks[0].directory;\n",
+          "current_text": "\tlet first_directory = wrong.tasks[0].directory.clone();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_content_tests.rs": {
+      "current": {
+        "bytes": 63140,
+        "sha256": "e6e5b018c92ad74a0358997dedd8c230a4178b6b54ae28282caf7b1432b9826e",
+        "git_blob": "a335c83ceb3bf52cae8b0212ad81b9dcd878c16f",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 63125,
+        "sha256": "160561d751b607c0991a147e210432eb3299ec131449655ecaeb0e31e886c4e6",
+        "git_blob": "6d9360b908fa64ddaf4e3240e38f5b8a2526ee63",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            277,
+            278
+          ],
+          "current_lines": [
+            277,
+            278
+          ],
+          "native_text": "\t\tlet observed = read_original(&archive, directory, &filename, budget()).unwrap();\n",
+          "current_text": "\t\tlet observed = read_original(&archive, &directory, &filename, budget()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            279,
+            280
+          ],
+          "current_lines": [
+            279,
+            280
+          ],
+          "native_text": "\t\tassert!(observed.stamp == stamp_at(directory, &filename).unwrap());\n",
+          "current_text": "\t\tassert!(observed.stamp == stamp_at(&directory, &filename).unwrap());\n"
+        },
+        {
+          "native_lines": [
+            288,
+            289
+          ],
+          "current_lines": [
+            288,
+            289
+          ],
+          "native_text": "\t\tlet repeated = read_original(&archive, directory, &filename, budget()).unwrap();\n",
+          "current_text": "\t\tlet repeated = read_original(&archive, &directory, &filename, budget()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            1127,
+            1128
+          ],
+          "current_lines": [
+            1127,
+            1128
+          ],
+          "native_text": "\tlet result = read_original_with_trace(archive, directory, filename, budget(), &mut trace);\n",
+          "current_text": "\tlet result = read_original_with_trace(archive, &directory, filename, budget(), &mut trace);\n"
+        },
+        {
+          "native_lines": [
+            1146,
+            1147
+          ],
+          "current_lines": [
+            1146,
+            1147
+          ],
+          "native_text": "\t\t\t.fence_record_stat_component(&component, directory)\n",
+          "current_text": "\t\t\t.fence_record_stat_component(&component, &directory)\n"
+        },
+        {
+          "native_lines": [
+            1149,
+            1150
+          ],
+          "current_lines": [
+            1149,
+            1150
+          ],
+          "native_text": "\t\t\tstamp_from_stat(fresh).unwrap() == stamp_at_component(directory, &component).unwrap()\n",
+          "current_text": "\t\t\tstamp_from_stat(fresh).unwrap() == stamp_at_component(&directory, &component).unwrap()\n"
+        },
+        {
+          "native_lines": [
+            1151,
+            1152
+          ],
+          "current_lines": [
+            1151,
+            1152
+          ],
+          "native_text": "\t\tlet observed = read_original(&archive, directory, &filename, budget()).unwrap();\n",
+          "current_text": "\t\tlet observed = read_original(&archive, &directory, &filename, budget()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            1322,
+            1323
+          ],
+          "current_lines": [
+            1322,
+            1323
+          ],
+          "native_text": "\t\t.fence_record_stat_component(&component, directory)\n",
+          "current_text": "\t\t.fence_record_stat_component(&component, &directory)\n"
+        },
+        {
+          "native_lines": [
+            1330,
+            1331
+          ],
+          "current_lines": [
+            1330,
+            1331
+          ],
+          "native_text": "\tassert!(stamp_from_stat(raw).unwrap() == stamp_at_component(directory, &component).unwrap());\n",
+          "current_text": "\tassert!(stamp_from_stat(raw).unwrap() == stamp_at_component(&directory, &component).unwrap());\n"
+        },
+        {
+          "native_lines": [
+            1337,
+            1338
+          ],
+          "current_lines": [
+            1337,
+            1338
+          ],
+          "native_text": "\t\tread_original_with_trace(&archive, directory, &filename, Instant::now(), &mut trace)\n",
+          "current_text": "\t\tread_original_with_trace(&archive, &directory, &filename, Instant::now(), &mut trace)\n"
+        },
+        {
+          "native_lines": [
+            1694,
+            1695
+          ],
+          "current_lines": [
+            1694,
+            1695
+          ],
+          "native_text": "\t\tdirectory,\n",
+          "current_text": "\t\t&directory,\n"
+        },
+        {
+          "native_lines": [
+            1721,
+            1722
+          ],
+          "current_lines": [
+            1721,
+            1722
+          ],
+          "native_text": "\t\tlet owned = read_original(&archive, directory, &filename, budget()).unwrap();\n",
+          "current_text": "\t\tlet owned = read_original(&archive, &directory, &filename, budget()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            1724,
+            1725
+          ],
+          "current_lines": [
+            1724,
+            1725
+          ],
+          "native_text": "\t\t\tdirectory,\n",
+          "current_text": "\t\t\t&directory,\n"
+        },
+        {
+          "native_lines": [
+            1880,
+            1881
+          ],
+          "current_lines": [
+            1880,
+            1881
+          ],
+          "native_text": "\t\t\tdirectory,\n",
+          "current_text": "\t\t\t&directory,\n"
+        },
+        {
+          "native_lines": [
+            1897,
+            1898
+          ],
+          "current_lines": [
+            1897,
+            1898
+          ],
+          "native_text": "\t\tdirectory,\n",
+          "current_text": "\t\t&directory,\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_darwin_pins.rs": {
+      "current": {
+        "bytes": 5147,
+        "sha256": "d64726e7805e9f3e12df3a29480aa210390bf0cc0d77ed31ef00e3226813f16e",
+        "git_blob": "04c041bdf6b2946dd62e19f09769a225dea120f7",
+        "mode": 420
+      },
+      "native": null,
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            0,
+            0
+          ],
+          "current_lines": [
+            0,
+            149
+          ],
+          "native_text": "",
+          "current_text": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! A Mach fileport retains the original fileglob without reserving an FD slot.\n//! This module is compiled only on macOS. Directory names are still checked by\n//! Archive before and after every operation; a port never authorizes a new name.\nuse anyhow::{anyhow, bail, Result};\nuse std::fs::File;\nuse std::os::fd::{AsRawFd, FromRawFd};\nuse std::os::unix::fs::MetadataExt;\nuse std::sync::{Arc, Mutex, Weak};\n\n// The 2 * 32 original-reader lanes run only with the online AuditStoreGuard\n// (verify_usage_members -> verify_members_in_mode). It remains borrowed until\n// every child has joined. That same exclusive STORE_LOCK guards the <= 32\n// publication cohort, so these two descriptor sets cannot coexist. The online\n// walk can retain one next shard in addition to its 64 admitted reader tasks.\n//\n// Mac cold verification is serial; the index database becomes available only\n// after build/validation. Its separate directory-observation stage holds at\n// most four shard Arcs: consumer, queued window, blocked send, and current walk.\n// The two identity-join workers instead open one original at a time. Those\n// stages can overlap a publication and its one temporary layout-fence shard,\n// still below this window. Linux shared-page admission is unavailable on Mac.\n// Root/legacy/cache descriptors are not counted here: this is a per-layout\n// bound on materialized shard FDs, not a process-wide RLIMIT guarantee. Keep\n// the window independent of the complete 256-inode pin set; never evict a live\n// holder or silently omit a directory when admission is exhausted.\nconst MAX_ACTIVE_DESCRIPTORS: usize = 96;\n\nunsafe extern \"C\" {\n\tfn fileport_makeport(fd: libc::c_int, port: *mut libc::c_uint) -> libc::c_int;\n\tfn fileport_makefd(port: libc::c_uint) -> libc::c_int;\n\tstatic mach_task_self_: libc::c_uint;\n\tfn mach_port_deallocate(task: libc::c_uint, port: libc::c_uint) -> libc::c_int;\n}\n\npub(super) struct DirectoryPin {\n\tport: libc::c_uint,\n\tidentity: (u64, u64),\n}\n\nimpl DirectoryPin {\n\tpub(super) fn new(file: File) -> Result<Self> {\n\t\tlet metadata = file.metadata()?;\n\t\tif !metadata.is_dir() {\n\t\t\tbail!(\"request archive directory pin requires a directory\");\n\t\t}\n\t\tlet mut port = 0;\n\t\t// The caller opened and validated this exact descriptor with O_NOFOLLOW.\n\t\t// makeport adds its own fileglob reference before this File can close.\n\t\tif unsafe { fileport_makeport(file.as_raw_fd(), &mut port) } < 0 {\n\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t}\n\t\tif port == 0 {\n\t\t\tbail!(\"request archive directory pin unavailable\");\n\t\t}\n\t\tOk(Self {\n\t\t\tport,\n\t\t\tidentity: (metadata.dev(), metadata.ino()),\n\t\t})\n\t}\n\n\tfn materialize(&self) -> Result<File> {\n\t\t// This creates an FD for the retained fileglob, without a path lookup.\n\t\t// The original vnode remains pinned even while every FD has been closed.\n\t\tlet descriptor = unsafe { fileport_makefd(self.port) };\n\t\tif descriptor < 0 {\n\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t}\n\t\t// Own the new FD immediately so every subsequent refusal closes it.\n\t\tlet file = unsafe { File::from_raw_fd(descriptor) };\n\t\tlet flags = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFD) };\n\t\tif flags < 0 {\n\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t}\n\t\tlet metadata = file.metadata()?;\n\t\tif flags & libc::FD_CLOEXEC == 0\n\t\t\t|| !metadata.is_dir()\n\t\t\t|| (metadata.dev(), metadata.ino()) != self.identity\n\t\t{\n\t\t\tbail!(\"request archive retained directory identity changed\");\n\t\t}\n\t\tOk(file)\n\t}\n}\n\nimpl Drop for DirectoryPin {\n\tfn drop(&mut self) {\n\t\t// Exactly this value owns the send right returned by makeport. Releasing\n\t\t// it drops the last kernel pin when no materialized File remains alive.\n\t\tunsafe {\n\t\t\tmach_port_deallocate(mach_task_self_, self.port);\n\t\t}\n\t}\n}\n\npub(super) struct Shards {\n\tpins: Vec<DirectoryPin>,\n\tactive: Mutex<Vec<Weak<File>>>,\n}\n\nimpl Shards {\n\tpub(super) fn new(pins: Vec<DirectoryPin>) -> Self {\n\t\tlet active = (0..pins.len()).map(|_| Weak::new()).collect();\n\t\tSelf {\n\t\t\tpins,\n\t\t\tactive: Mutex::new(active),\n\t\t}\n\t}\n\n\tpub(super) fn get(&self, index: usize) -> Result<Arc<File>> {\n\t\tlet pin = self\n\t\t\t.pins\n\t\t\t.get(index)\n\t\t\t.ok_or_else(|| anyhow!(\"request archive shard index unavailable\"))?;\n\t\tlet mut active = self\n\t\t\t.active\n\t\t\t.lock()\n\t\t\t.map_err(|_| anyhow!(\"request archive descriptor window unavailable\"))?;\n\t\tif let Some(file) = active[index].upgrade() {\n\t\t\treturn Ok(file);\n\t\t}\n\t\tif active\n\t\t\t.iter()\n\t\t\t.filter(|file| file.strong_count() != 0)\n\t\t\t.count() >= MAX_ACTIVE_DESCRIPTORS\n\t\t{\n\t\t\tbail!(\"request archive active descriptor window exhausted\");\n\t\t}\n\t\tlet file = Arc::new(pin.materialize()?);\n\t\tactive[index] = Arc::downgrade(&file);\n\t\tOk(file)\n\t}\n\n\tpub(super) fn index_of(&self, directory: &File) -> Result<Option<usize>> {\n\t\tlet active = self\n\t\t\t.active\n\t\t\t.lock()\n\t\t\t.map_err(|_| anyhow!(\"request archive descriptor window unavailable\"))?;\n\t\tOk(active.iter().position(|file| {\n\t\t\tfile.upgrade()\n\t\t\t\t.is_some_and(|file| file.as_raw_fd() == directory.as_raw_fd())\n\t\t}))\n\t}\n}\n\n#[cfg(test)]\n#[path = \"request_archive_darwin_pins_tests.rs\"]\nmod tests;\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_darwin_pins_tests.rs": {
+      "current": {
+        "bytes": 7961,
+        "sha256": "947d66df2d47d745dcb11d082cd177f9f9bd8d2563a86e596c7cdb3dcc47b864",
+        "git_blob": "79abe9963f1ba86d302ed4dfe4a782da9c382779",
+        "mode": 420
+      },
+      "native": null,
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            0,
+            0
+          ],
+          "current_lines": [
+            0,
+            241
+          ],
+          "native_text": "",
+          "current_text": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\nuse super::*;\nuse std::fs::OpenOptions;\nuse std::os::unix::fs::{OpenOptionsExt, PermissionsExt};\n\nunsafe extern \"C\" {\n\tfn mach_port_get_refs(\n\t\ttask: libc::c_uint,\n\t\tport: libc::c_uint,\n\t\tright: libc::c_int,\n\t\treferences: *mut libc::c_uint,\n\t) -> libc::c_int;\n}\n\nfn open_directory(path: &std::path::Path) -> File {\n\tOpenOptions::new()\n\t\t.read(true)\n\t\t.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)\n\t\t.open(path)\n\t\t.unwrap()\n}\n\nfn fixture() -> (tempfile::TempDir, Shards, Vec<(u64, u64)>) {\n\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tlet mut pins = Vec::new();\n\tlet mut identities = Vec::new();\n\tfor index in 0..256 {\n\t\tlet path = root.path().join(format!(\"{index:02x}\"));\n\t\tstd::fs::create_dir(&path).unwrap();\n\t\tstd::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();\n\t\tlet file = open_directory(&path);\n\t\tlet metadata = file.metadata().unwrap();\n\t\tidentities.push((metadata.dev(), metadata.ino()));\n\t\tpins.push(DirectoryPin::new(file).unwrap());\n\t}\n\t(root, Shards::new(pins), identities)\n}\n\nfn port_references(port: libc::c_uint) -> Result<libc::c_uint, libc::c_int> {\n\tlet mut references = 0;\n\tlet status = unsafe { mach_port_get_refs(mach_task_self_, port, 0, &mut references) };\n\tif status == 0 {\n\t\tOk(references)\n\t} else {\n\t\tErr(status)\n\t}\n}\n\n#[test]\nfn complete_pin_set_retains_inodes_without_256_open_descriptors() {\n\tlet before = std::fs::read_dir(\"/dev/fd\").unwrap().count();\n\tlet (_root, shards, identities) = fixture();\n\tassert_eq!(std::fs::read_dir(\"/dev/fd\").unwrap().count(), before);\n\tfor (index, identity) in identities.iter().enumerate() {\n\t\tlet file = shards.get(index).unwrap();\n\t\tlet metadata = file.metadata().unwrap();\n\t\tassert_eq!((metadata.dev(), metadata.ino()), *identity);\n\t\tassert_ne!(\n\t\t\tunsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFD) } & libc::FD_CLOEXEC,\n\t\t\t0\n\t\t);\n\t\tassert_eq!(shards.index_of(&file).unwrap(), Some(index));\n\t}\n\tassert_eq!(std::fs::read_dir(\"/dev/fd\").unwrap().count(), before);\n}\n\n#[test]\nfn window_refuses_the_97th_descriptor_without_losing_any_pin_then_reopens_after_release() {\n\tlet (_root, shards, identities) = fixture();\n\tlet mut held: Vec<_> = (0..MAX_ACTIVE_DESCRIPTORS)\n\t\t.map(|index| shards.get(index).unwrap())\n\t\t.collect();\n\tlet original_ports: Vec<_> = shards.pins.iter().map(|pin| pin.port).collect();\n\tfor _ in 0..3 {\n\t\tassert!(shards\n\t\t\t.get(MAX_ACTIVE_DESCRIPTORS)\n\t\t\t.unwrap_err()\n\t\t\t.to_string()\n\t\t\t.contains(\"descriptor window exhausted\"));\n\t\tassert!(Arc::ptr_eq(&held[0], &shards.get(0).unwrap()));\n\t\tassert!(original_ports\n\t\t\t.iter()\n\t\t\t.all(|port| port_references(*port) == Ok(1)));\n\t}\n\tdrop(held.pop());\n\tlet reopened = shards.get(MAX_ACTIVE_DESCRIPTORS).unwrap();\n\tlet metadata = reopened.metadata().unwrap();\n\tassert_eq!(\n\t\t(metadata.dev(), metadata.ino()),\n\t\tidentities[MAX_ACTIVE_DESCRIPTORS]\n\t);\n\tdrop(reopened);\n\tdrop(held);\n\tfor index in 0..256 {\n\t\tlet file = shards.get(index).unwrap();\n\t\tassert_eq!(shards.index_of(&file).unwrap(), Some(index));\n\t}\n}\n\n#[test]\nfn materialized_file_alias_is_not_an_authorized_archive_descriptor() {\n\tlet (_root, shards, _) = fixture();\n\tlet file = shards.get(19).unwrap();\n\tlet alias = file.try_clone().unwrap();\n\tassert_eq!(\n\t\tfile.metadata().unwrap().ino(),\n\t\talias.metadata().unwrap().ino()\n\t);\n\tassert_ne!(file.as_raw_fd(), alias.as_raw_fd());\n\tassert_eq!(shards.index_of(&file).unwrap(), Some(19));\n\tassert_eq!(shards.index_of(&alias).unwrap(), None);\n\tassert!(Arc::ptr_eq(&file, &shards.get(19).unwrap()));\n}\n\n#[test]\nfn same_inode_port_never_authorizes_replaced_or_symlinked_directory_names() {\n\tlet (root, shards, identities) = fixture();\n\tlet directory = open_directory(root.path());\n\tlet original = root.path().join(\"00\");\n\tlet retained = root.path().join(\"retained\");\n\tstd::fs::rename(&original, &retained).unwrap();\n\tstd::fs::create_dir(&original).unwrap();\n\tstd::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o700)).unwrap();\n\tlet file = shards.get(0).unwrap();\n\tassert_eq!(\n\t\t(\n\t\t\tfile.metadata().unwrap().dev(),\n\t\t\tfile.metadata().unwrap().ino()\n\t\t),\n\t\tidentities[0]\n\t);\n\tassert!(super::super::named_shard_directory(&directory, \"00\", &file).is_err());\n\tdrop(file);\n\tstd::fs::remove_dir(&original).unwrap();\n\tstd::os::unix::fs::symlink(root.path().join(\"01\"), &original).unwrap();\n\tlet file = shards.get(0).unwrap();\n\tassert!(super::super::named_shard_directory(&directory, \"00\", &file).is_err());\n\tdrop(file);\n\tstd::fs::remove_file(&original).unwrap();\n\tstd::fs::rename(&retained, &original).unwrap();\n\tlet file = shards.get(0).unwrap();\n\tsuper::super::named_shard_directory(&directory, \"00\", &file).unwrap();\n}\n\n#[test]\nfn concurrent_repeated_access_retains_one_registered_descriptor_until_all_holders_leave() {\n\tlet (_root, shards, _) = fixture();\n\tlet shards = Arc::new(shards);\n\tlet file = shards.get(7).unwrap();\n\tstd::thread::scope(|scope| {\n\t\tfor _ in 0..8 {\n\t\t\tlet expected = &file;\n\t\t\tlet shards = &shards;\n\t\t\tscope.spawn(move || {\n\t\t\t\tfor _ in 0..64 {\n\t\t\t\t\tlet held = shards.get(7).unwrap();\n\t\t\t\t\tassert!(Arc::ptr_eq(expected, &held));\n\t\t\t\t\tassert_eq!(shards.index_of(&held).unwrap(), Some(7));\n\t\t\t\t}\n\t\t\t});\n\t\t}\n\t});\n\tlet original = shards.pins[7].identity;\n\tdrop(file);\n\tassert!(shards.active.lock().unwrap()[7].upgrade().is_none());\n\tlet file = shards.get(7).unwrap();\n\tassert_eq!(\n\t\t(\n\t\t\tfile.metadata().unwrap().dev(),\n\t\t\tfile.metadata().unwrap().ino()\n\t\t),\n\t\toriginal\n\t);\n}\n\n#[test]\nfn dropping_complete_and_partial_pin_owners_releases_every_send_right() {\n\tlet (_root, shards, _) = fixture();\n\tlet ports: Vec<_> = shards.pins.iter().map(|pin| pin.port).collect();\n\tassert!(ports.iter().all(|port| port_references(*port) == Ok(1)));\n\tdrop(shards);\n\tassert!(ports.iter().all(|port| port_references(*port).is_err()));\n\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tlet mut partial = Vec::new();\n\tlet mut ports = Vec::new();\n\tfor _ in 0..7 {\n\t\tlet pin = DirectoryPin::new(open_directory(root.path())).unwrap();\n\t\tports.push(pin.port);\n\t\tpartial.push(pin);\n\t}\n\tlet invalid = File::open(\"/dev/null\").unwrap();\n\tassert!(DirectoryPin::new(invalid).is_err());\n\tdrop(partial);\n\tassert!(ports.iter().all(|port| port_references(*port).is_err()));\n}\n\n#[test]\nfn failed_kernel_materialization_never_registers_a_descriptor_or_loses_other_pins() {\n\tlet (_root, mut shards, _) = fixture();\n\t// A null Mach name exercises the actual kernel makefd error path without\n\t// altering the process descriptor limit or closing another owner's FD.\n\tshards.pins[0] = DirectoryPin {\n\t\tport: 0,\n\t\tidentity: (0, 0),\n\t};\n\tlet before = std::fs::read_dir(\"/dev/fd\").unwrap().count();\n\tfor _ in 0..3 {\n\t\tassert!(shards.get(0).is_err());\n\t\tassert!(shards.active.lock().unwrap()[0].upgrade().is_none());\n\t\tassert_eq!(std::fs::read_dir(\"/dev/fd\").unwrap().count(), before);\n\t\tassert!(shards.pins[1..]\n\t\t\t.iter()\n\t\t\t.all(|pin| port_references(pin.port) == Ok(1)));\n\t}\n\tlet file = shards.get(1).unwrap();\n\tassert_eq!(shards.index_of(&file).unwrap(), Some(1));\n}\n\n#[test]\nfn identity_refusal_closes_the_new_fd_without_releasing_the_original_pin() {\n\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tlet mut pin = DirectoryPin::new(open_directory(root.path())).unwrap();\n\tlet original_identity = pin.identity;\n\tpin.identity.1 ^= 1;\n\tlet before = std::fs::read_dir(\"/dev/fd\").unwrap().count();\n\tfor _ in 0..3 {\n\t\tassert!(pin\n\t\t\t.materialize()\n\t\t\t.unwrap_err()\n\t\t\t.to_string()\n\t\t\t.contains(\"retained directory identity changed\"));\n\t\tassert_eq!(std::fs::read_dir(\"/dev/fd\").unwrap().count(), before);\n\t\tassert_eq!(port_references(pin.port), Ok(1));\n\t}\n\tpin.identity = original_identity;\n\tlet file = pin.materialize().unwrap();\n\tassert_eq!(file.metadata().unwrap().ino(), original_identity.1);\n\tdrop(file);\n\tassert_eq!(std::fs::read_dir(\"/dev/fd\").unwrap().count(), before);\n}\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_directory.rs": {
+      "current": {
+        "bytes": 17647,
+        "sha256": "9f0fbe8d2944edb80961d5d7a197c0eb7c4d41eebf6862d28c77c844b218c662",
+        "git_blob": "31d76413a0d9aada29f060a8e68ad9c9431ceccb",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 17477,
+        "sha256": "49496a418c7ab759cbba066f5ddc95673e015e6a9e5269ef206ff332f59e8825",
+        "git_blob": "a0f389b17d774dbe4e10bfef4fb4e3c4f6596d59",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            138,
+            139
+          ],
+          "current_lines": [
+            138,
+            139
+          ],
+          "native_text": "\t\tlet (sender, receiver) = std::sync::mpsc::sync_channel::<(&File, Vec<NameHint>)>(1);\n",
+          "current_text": "\t\tlet (sender, receiver) = std::sync::mpsc::sync_channel::<(Arc<File>, Vec<NameHint>)>(1);\n"
+        },
+        {
+          "native_lines": [
+            141,
+            142
+          ],
+          "current_lines": [
+            141,
+            142
+          ],
+          "native_text": "\t\t\tlet mut physical: Option<&File> = None;\n",
+          "current_text": "\t\t\tlet mut physical: Option<Arc<File>> = None;\n"
+        },
+        {
+          "native_lines": [
+            151,
+            152
+          ],
+          "current_lines": [
+            151,
+            154
+          ],
+          "native_text": "\t\t\t\t\t\t&& physical.is_some_and(|prior| !std::ptr::eq(prior, directory))\n",
+          "current_text": "\t\t\t\t\t\t&& physical\n\t\t\t\t\t\t\t.as_ref()\n\t\t\t\t\t\t\t.is_some_and(|prior| !Arc::ptr_eq(prior, directory))\n"
+        },
+        {
+          "native_lines": [
+            154,
+            154
+          ],
+          "current_lines": [
+            156,
+            157
+          ],
+          "native_text": "",
+          "current_text": "\t\t\t\t\t\t\t.take()\n"
+        },
+        {
+          "native_lines": [
+            160,
+            161
+          ],
+          "current_lines": [
+            163,
+            169
+          ],
+          "native_text": "\t\t\t\t\tphysical = Some(directory);\n",
+          "current_text": "\t\t\t\t\tif physical\n\t\t\t\t\t\t.as_ref()\n\t\t\t\t\t\t.is_none_or(|prior| !Arc::ptr_eq(prior, directory))\n\t\t\t\t\t{\n\t\t\t\t\t\tphysical = Some(directory.clone());\n\t\t\t\t\t}\n"
+        },
+        {
+          "native_lines": [
+            172,
+            173
+          ],
+          "current_lines": [
+            180,
+            181
+          ],
+          "native_text": "\t\t\t\t\t\t\t.send((directory, full))\n",
+          "current_text": "\t\t\t\t\t\t\t.send((directory.clone(), full))\n"
+        },
+        {
+          "native_lines": [
+            189,
+            190
+          ],
+          "current_lines": [
+            197,
+            198
+          ],
+          "native_text": "\t\t\t\t\tdirectory,\n",
+          "current_text": "\t\t\t\t\t&directory,\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_index.rs": {
+      "current": {
+        "bytes": 88706,
+        "sha256": "5185585ca223b6f64b43488fdd288edcfef6cb4bb6a697874fa1d4e1f14c8880",
+        "git_blob": "4f4d3f925821ca3755cf114c09e8db4ae238c9da",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 88702,
+        "sha256": "1e9b09402344924e77d55d8b989c63315719b32dc076476bb0232724f9481859",
+        "git_blob": "822a864449a35d493e25c1029ec6472c95a1a592",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            594,
+            595
+          ],
+          "current_lines": [
+            594,
+            595
+          ],
+          "native_text": "\tstamp_at(directory, filename)\n",
+          "current_text": "\tstamp_at(&directory, filename)\n"
+        },
+        {
+          "native_lines": [
+            2307,
+            2308
+          ],
+          "current_lines": [
+            2307,
+            2308
+          ],
+          "native_text": "\tmatch open_at(directory, &staging, libc::O_RDONLY | libc::O_NONBLOCK, 0) {\n",
+          "current_text": "\tmatch open_at(&directory, &staging, libc::O_RDONLY | libc::O_NONBLOCK, 0) {\n"
+        },
+        {
+          "native_lines": [
+            2312,
+            2313
+          ],
+          "current_lines": [
+            2312,
+            2313
+          ],
+          "native_text": "\tlet original = open_at(directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n",
+          "current_text": "\tlet original = open_at(&directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n"
+        },
+        {
+          "native_lines": [
+            2317,
+            2318
+          ],
+          "current_lines": [
+            2317,
+            2318
+          ],
+          "native_text": "\tlet entry = content::read_original(archive, directory, filename, deadline)?;\n",
+          "current_text": "\tlet entry = content::read_original(archive, &directory, filename, deadline)?;\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_store.rs": {
+      "current": {
+        "bytes": 40613,
+        "sha256": "5ea23e68890ec09002bf4fc53833dc42375b17b80457c266ad6eeb6e5bfcd9e3",
+        "git_blob": "3dde8439971dd36ca981687cf5ff781e965094ae",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 39570,
+        "sha256": "efecc499d8032f06230e5048dfe2daf65d74560ab171aed707c187653e511c48",
+        "git_blob": "4396ace2acebe53b5469fa62f3b7530accd5cf46",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            69,
+            69
+          ],
+          "current_lines": [
+            69,
+            78
+          ],
+          "native_text": "",
+          "current_text": "#[cfg(target_os = \"macos\")]\n#[path = \"request_archive_darwin_pins.rs\"]\nmod darwin_pins;\n\n#[cfg(target_os = \"macos\")]\ntype Shards = darwin_pins::Shards;\n#[cfg(not(target_os = \"macos\"))]\ntype Shards = Vec<Arc<File>>;\n\n"
+        },
+        {
+          "native_lines": [
+            71,
+            72
+          ],
+          "current_lines": [
+            80,
+            81
+          ],
+          "native_text": "\tshards: Vec<Arc<File>>,\n",
+          "current_text": "\tshards: Shards,\n"
+        },
+        {
+          "native_lines": [
+            75,
+            75
+          ],
+          "current_lines": [
+            84,
+            114
+          ],
+          "native_text": "",
+          "current_text": "}\n\nimpl Layout {\n\tfn shard(&self, index: usize) -> Result<Arc<File>> {\n\t\t#[cfg(target_os = \"macos\")]\n\t\t{\n\t\t\tself.shards.get(index)\n\t\t}\n\t\t#[cfg(not(target_os = \"macos\"))]\n\t\t{\n\t\t\tself.shards\n\t\t\t\t.get(index)\n\t\t\t\t.cloned()\n\t\t\t\t.ok_or_else(|| anyhow!(\"request archive shard index unavailable\"))\n\t\t}\n\t}\n\n\tfn target_index(&self, directory: &File) -> Result<Option<usize>> {\n\t\t#[cfg(target_os = \"macos\")]\n\t\t{\n\t\t\tself.shards.index_of(directory)\n\t\t}\n\t\t#[cfg(not(target_os = \"macos\"))]\n\t\t{\n\t\t\tOk(self\n\t\t\t\t.shards\n\t\t\t\t.iter()\n\t\t\t\t.position(|file| file.as_raw_fd() == directory.as_raw_fd()))\n\t\t}\n\t}\n"
+        },
+        {
+          "native_lines": [
+            738,
+            739
+          ],
+          "current_lines": [
+            777,
+            778
+          ],
+          "native_text": "\t\t\tlet shard = Arc::new(open_at(\n",
+          "current_text": "\t\t\tlet shard = open_at(\n"
+        },
+        {
+          "native_lines": [
+            743,
+            744
+          ],
+          "current_lines": [
+            782,
+            783
+          ],
+          "native_text": "\t\t\t)?);\n",
+          "current_text": "\t\t\t)?;\n"
+        },
+        {
+          "native_lines": [
+            747,
+            748
+          ],
+          "current_lines": [
+            786,
+            790
+          ],
+          "native_text": "\t\t\tshards.push(shard);\n",
+          "current_text": "\t\t\t#[cfg(target_os = \"macos\")]\n\t\t\tshards.push(darwin_pins::DirectoryPin::new(shard)?);\n\t\t\t#[cfg(not(target_os = \"macos\"))]\n\t\t\tshards.push(Arc::new(shard));\n"
+        },
+        {
+          "native_lines": [
+            749,
+            754
+          ],
+          "current_lines": [
+            791,
+            801
+          ],
+          "native_text": "\t\tlet mut watched = Vec::with_capacity(SHARDS + 2);\n\t\twatched.push(self.0.legacy.clone());\n\t\twatched.push(root.clone());\n\t\twatched.extend(shards.iter().cloned());\n\t\tlet watch = super::super::namespace_version::ContentWatchSet::new(&watched)?;\n",
+          "current_text": "\t\t#[cfg(target_os = \"macos\")]\n\t\tlet (shards, watch) = (darwin_pins::Shards::new(shards), None);\n\t\t#[cfg(not(target_os = \"macos\"))]\n\t\tlet watch = {\n\t\t\tlet mut watched = Vec::with_capacity(SHARDS + 2);\n\t\t\twatched.push(self.0.legacy.clone());\n\t\t\twatched.push(root.clone());\n\t\t\twatched.extend(shards.iter().cloned());\n\t\t\tsuper::super::namespace_version::ContentWatchSet::new(&watched)?\n\t\t};\n"
+        },
+        {
+          "native_lines": [
+            966,
+            968
+          ],
+          "current_lines": [
+            1013,
+            1016
+          ],
+          "native_text": "\t\t\t\tnamed_directory(&layout.root, entry, &layout.shards[index])?;\n\t\t\t\tif identity(&layout.shards[index].metadata()?) != layout.anchor.shards[index] {\n",
+          "current_text": "\t\t\t\tlet shard = layout.shard(index)?;\n\t\t\t\tnamed_directory(&layout.root, entry, &shard)?;\n\t\t\t\tif identity(&shard.metadata()?) != layout.anchor.shards[index] {\n"
+        },
+        {
+          "native_lines": [
+            1026,
+            1027
+          ],
+          "current_lines": [
+            1074,
+            1075
+          ],
+          "native_text": "\tfn shard_for(&self, id: &str) -> Result<Option<&File>> {\n",
+          "current_text": "\tfn shard_for(&self, id: &str) -> Result<Option<Arc<File>>> {\n"
+        },
+        {
+          "native_lines": [
+            1031,
+            1033
+          ],
+          "current_lines": [
+            1079,
+            1081
+          ],
+          "native_text": "\t\tlet shard = &layout.shards[index];\n\t\tnamed_shard_directory(&layout.root, &id[..2], shard)?;\n",
+          "current_text": "\t\tlet shard = layout.shard(index)?;\n\t\tnamed_shard_directory(&layout.root, &id[..2], &shard)?;\n"
+        },
+        {
+          "native_lines": [
+            1036,
+            1037
+          ],
+          "current_lines": [
+            1084,
+            1085
+          ],
+          "native_text": "\tpub(super) fn existing_directory(&self, filename: &str) -> Result<Option<&File>> {\n",
+          "current_text": "\tpub(super) fn existing_directory(&self, filename: &str) -> Result<Option<Arc<File>>> {\n"
+        },
+        {
+          "native_lines": [
+            1048,
+            1049
+          ],
+          "current_lines": [
+            1096,
+            1097
+          ],
+          "native_text": "\t) -> Result<Option<&File>> {\n",
+          "current_text": "\t) -> Result<Option<Arc<File>>> {\n"
+        },
+        {
+          "native_lines": [
+            1061,
+            1062
+          ],
+          "current_lines": [
+            1109,
+            1110
+          ],
+          "native_text": "\t) -> Result<Option<(&File, libc::stat)>> {\n",
+          "current_text": "\t) -> Result<Option<(Arc<File>, libc::stat)>> {\n"
+        },
+        {
+          "native_lines": [
+            1064,
+            1065
+          ],
+          "current_lines": [
+            1112,
+            1113
+          ],
+          "native_text": "\t\tlet sharded = match shard {\n",
+          "current_text": "\t\tlet sharded = match &shard {\n"
+        },
+        {
+          "native_lines": [
+            1070,
+            1071
+          ],
+          "current_lines": [
+            1118,
+            1119
+          ],
+          "native_text": "\t\t\t(Some(metadata), None) => Ok(Some((self.legacy(), metadata))),\n",
+          "current_text": "\t\t\t(Some(metadata), None) => Ok(Some((self.0.legacy.clone(), metadata))),\n"
+        },
+        {
+          "native_lines": [
+            1076,
+            1077
+          ],
+          "current_lines": [
+            1124,
+            1125
+          ],
+          "native_text": "\tpub(super) fn directory_for_existing(&self, filename: &str) -> Result<&File> {\n",
+          "current_text": "\tpub(super) fn directory_for_existing(&self, filename: &str) -> Result<Arc<File>> {\n"
+        },
+        {
+          "native_lines": [
+            1081,
+            1082
+          ],
+          "current_lines": [
+            1129,
+            1130
+          ],
+          "native_text": "\tpub(super) fn directory_for_write(&self, filename: &str, replacing: bool) -> Result<&File> {\n",
+          "current_text": "\tpub(super) fn directory_for_write(&self, filename: &str, replacing: bool) -> Result<Arc<File>> {\n"
+        },
+        {
+          "native_lines": [
+            1087,
+            1088
+          ],
+          "current_lines": [
+            1135,
+            1136
+          ],
+          "native_text": "\t\t\t(None, false) => Ok(self.shard_for(id)?.unwrap_or_else(|| self.legacy())),\n",
+          "current_text": "\t\t\t(None, false) => Ok(self.shard_for(id)?.unwrap_or_else(|| self.0.legacy.clone())),\n"
+        },
+        {
+          "native_lines": [
+            1101,
+            1104
+          ],
+          "current_lines": [
+            1149,
+            1150
+          ],
+          "native_text": "\t\t\t.shards\n\t\t\t.iter()\n\t\t\t.position(|value| value.as_raw_fd() == directory.as_raw_fd())\n",
+          "current_text": "\t\t\t.target_index(directory)?\n"
+        },
+        {
+          "native_lines": [
+            1165,
+            1166
+          ],
+          "current_lines": [
+            1211,
+            1212
+          ],
+          "native_text": "\t\tif layout.shards[shard_index(prefix)].as_raw_fd() != directory.as_raw_fd() {\n",
+          "current_text": "\t\tif layout.shard(shard_index(prefix))?.as_raw_fd() != directory.as_raw_fd() {\n"
+        },
+        {
+          "native_lines": [
+            1175,
+            1177
+          ],
+          "current_lines": [
+            1221,
+            1223
+          ],
+          "native_text": "\t\tlet record = super::read_record(directory, filename)?;\n\t\tself.fence_record(filename, directory)?;\n",
+          "current_text": "\t\tlet record = super::read_record(&directory, filename)?;\n\t\tself.fence_record(filename, &directory)?;\n"
+        },
+        {
+          "native_lines": [
+            1181,
+            1184
+          ],
+          "current_lines": [
+            1227,
+            1230
+          ],
+          "native_text": "\tpub(super) fn walk<'a>(\n\t\t&'a self,\n\t\tmut visit: impl FnMut(&'a File, &str, u64) -> Result<()>,\n",
+          "current_text": "\tpub(super) fn walk(\n\t\t&self,\n\t\tmut visit: impl FnMut(&Arc<File>, &str, u64) -> Result<()>,\n"
+        },
+        {
+          "native_lines": [
+            1195,
+            1197
+          ],
+          "current_lines": [
+            1241,
+            1243
+          ],
+          "native_text": "\tpub(super) fn walk_with_finish<'a, S>(\n\t\t&'a self,\n",
+          "current_text": "\tpub(super) fn walk_with_finish<S>(\n\t\t&self,\n"
+        },
+        {
+          "native_lines": [
+            1198,
+            1199
+          ],
+          "current_lines": [
+            1244,
+            1245
+          ],
+          "native_text": "\t\tvisit: impl FnMut(&mut S, &'a File, &str, u64) -> Result<()>,\n",
+          "current_text": "\t\tvisit: impl FnMut(&mut S, &Arc<File>, &str, u64) -> Result<()>,\n"
+        },
+        {
+          "native_lines": [
+            1209,
+            1212
+          ],
+          "current_lines": [
+            1255,
+            1258
+          ],
+          "native_text": "\tpub(super) fn walk_for_complete_identity_join<'a>(\n\t\t&'a self,\n\t\tmut visit: impl FnMut(&'a File, &str, u64) -> Result<()>,\n",
+          "current_text": "\tpub(super) fn walk_for_complete_identity_join(\n\t\t&self,\n\t\tmut visit: impl FnMut(&Arc<File>, &str, u64) -> Result<()>,\n"
+        },
+        {
+          "native_lines": [
+            1221,
+            1223
+          ],
+          "current_lines": [
+            1267,
+            1269
+          ],
+          "native_text": "\tfn walk_members<'a, S>(\n\t\t&'a self,\n",
+          "current_text": "\tfn walk_members<S>(\n\t\t&self,\n"
+        },
+        {
+          "native_lines": [
+            1224,
+            1225
+          ],
+          "current_lines": [
+            1270,
+            1271
+          ],
+          "native_text": "\t\tmut visit: impl FnMut(&mut S, &'a File, &str, u64) -> Result<()>,\n",
+          "current_text": "\t\tmut visit: impl FnMut(&mut S, &Arc<File>, &str, u64) -> Result<()>,\n"
+        },
+        {
+          "native_lines": [
+            1234,
+            1235
+          ],
+          "current_lines": [
+            1280,
+            1281
+          ],
+          "native_text": "\t\t\tvisit(state, self.legacy(), filename, inode)\n",
+          "current_text": "\t\t\tvisit(state, &self.0.legacy, filename, inode)\n"
+        },
+        {
+          "native_lines": [
+            1238,
+            1240
+          ],
+          "current_lines": [
+            1284,
+            1287
+          ],
+          "native_text": "\t\t\tfor (index, shard) in layout.shards.iter().enumerate() {\n\t\t\t\twalk_directory_with_inode(shard, |filename, inode| {\n",
+          "current_text": "\t\t\tfor index in 0..SHARDS {\n\t\t\t\tlet shard = layout.shard(index)?;\n\t\t\t\twalk_directory_with_inode(&shard, |filename, inode| {\n"
+        },
+        {
+          "native_lines": [
+            1251,
+            1252
+          ],
+          "current_lines": [
+            1298,
+            1299
+          ],
+          "native_text": "\t\t\t\t\tvisit(state, shard, filename, inode)\n",
+          "current_text": "\t\t\t\t\tvisit(state, &shard, filename, inode)\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_archive_store_tests.rs": {
+      "current": {
+        "bytes": 41818,
+        "sha256": "c25df24365dc55adba1df1d6bcf46e6c079b329ddf5d4f09e1ff6427dfcea104",
+        "git_blob": "4c53cad4a8eb78e0aad626b09ae2cae160c7221c",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 41672,
+        "sha256": "95d6ebd4a7a8eede5f254b051a8447e98735cd38a9882248228e24574c7308a7",
+        "git_blob": "d4ba9768905fad29387ee82a7734279dc9ff96e4",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            93,
+            94
+          ],
+          "current_lines": [
+            93,
+            94
+          ],
+          "native_text": "\t\t\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\t\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            331,
+            332
+          ],
+          "current_lines": [
+            331,
+            332
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            724,
+            725
+          ],
+          "current_lines": [
+            724,
+            725
+          ],
+          "native_text": "\t\t.fence_record(&name, &archive.0.layout.get().unwrap().shards[0xa5])\n",
+          "current_text": "\t\t.fence_record(&name, &archive.0.layout.get().unwrap().shard(0xa5).unwrap())\n"
+        },
+        {
+          "native_lines": [
+            727,
+            728
+          ],
+          "current_lines": [
+            727,
+            731
+          ],
+          "native_text": "\t\t.fence_record_component(&component, &archive.0.layout.get().unwrap().shards[0xa5])\n",
+          "current_text": "\t\t.fence_record_component(\n\t\t\t&component,\n\t\t\t&archive.0.layout.get().unwrap().shard(0xa5).unwrap()\n\t\t)\n"
+        },
+        {
+          "native_lines": [
+            743,
+            745
+          ],
+          "current_lines": [
+            746,
+            748
+          ],
+          "native_text": "\t\tarchive.fence_record(&name, held).unwrap();\n\t\tarchive.fence_record_component(&component, held).unwrap();\n",
+          "current_text": "\t\tarchive.fence_record(&name, &held).unwrap();\n\t\tarchive.fence_record_component(&component, &held).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            761,
+            762
+          ],
+          "current_lines": [
+            764,
+            765
+          ],
+          "native_text": "\t\tlet wrong = &layout.shards[(usize::from(prefix) + 1) % SHARDS];\n",
+          "current_text": "\t\tlet wrong = &layout.shard((usize::from(prefix) + 1) % SHARDS).unwrap();\n"
+        },
+        {
+          "native_lines": [
+            788,
+            790
+          ],
+          "current_lines": [
+            791,
+            793
+          ],
+          "native_text": "\tlet shard = archive.0.layout.get().unwrap().shards[0x23].as_ref();\n\tfor held in [archive.legacy(), shard] {\n",
+          "current_text": "\tlet shard = archive.0.layout.get().unwrap().shard(0x23).unwrap();\n\tfor held in [archive.legacy(), shard.as_ref()] {\n"
+        },
+        {
+          "native_lines": [
+            951,
+            952
+          ],
+          "current_lines": [
+            954,
+            955
+          ],
+          "native_text": "\tlet held = &archive.0.layout.get().unwrap().shards[0x34];\n",
+          "current_text": "\tlet held = &archive.0.layout.get().unwrap().shard(0x34).unwrap();\n"
+        }
+      ]
+    },
     "src/mcp/runtime/request_async_tests.rs": {
       "current": {
         "bytes": 48963,
@@ -2331,6 +3613,206 @@
           "current_lines": [
             41,
             42
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_audit.rs": {
+      "current": {
+        "bytes": 68416,
+        "sha256": "f46929b9db76670cad4191e603f9dbb4aa842ccd8d13e943e456ed8c64344588",
+        "git_blob": "d18e6f4690debf2933e39fba2683f8202d0d988f",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 68414,
+        "sha256": "b5189f2923153ffa83d0b45a7cdf89873b0f17ebbe6ec1b174c05bab291d73da",
+        "git_blob": "984668cfdfcee0a7eb00de14e02086f5ad90bcc0",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            1308,
+            1309
+          ],
+          "current_lines": [
+            1308,
+            1309
+          ],
+          "native_text": "\t\tsave_raw_with_sync(directory, record, replacing, sync_directory)\n",
+          "current_text": "\t\tsave_raw_with_sync(&directory, record, replacing, sync_directory)\n"
+        },
+        {
+          "native_lines": [
+            1310,
+            1311
+          ],
+          "current_lines": [
+            1310,
+            1311
+          ],
+          "native_text": "\tarchive.fence_record(&filename, directory)?;\n",
+          "current_text": "\tarchive.fence_record(&filename, &directory)?;\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_audit_batch.rs": {
+      "current": {
+        "bytes": 23785,
+        "sha256": "9cf1d8fe5314b57e8f416902984d8e8a312e44768075fbe4303af8a980f63087",
+        "git_blob": "9b55c6ab1f68fad297f878629ec89e5e6e6170c9",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 23638,
+        "sha256": "fa621b3a000cf997f334b1057cbb882badac2362e2171e6cb3f7a744b2267ecb",
+        "git_blob": "c6060b14977e588079cacc3dd76b30593dfb7f35",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            389,
+            391
+          ],
+          "current_lines": [
+            389,
+            391
+          ],
+          "native_text": "fn save_archives<'a>(\n\tarchive: &'a Archive,\n",
+          "current_text": "fn save_archives(\n\tarchive: &Archive,\n"
+        },
+        {
+          "native_lines": [
+            393,
+            394
+          ],
+          "current_lines": [
+            393,
+            394
+          ],
+          "native_text": ") -> (Vec<Result<()>>, Vec<&'a File>) {\n",
+          "current_text": ") -> (Vec<Result<()>>, Vec<Arc<File>>) {\n"
+        },
+        {
+          "native_lines": [
+            395,
+            396
+          ],
+          "current_lines": [
+            395,
+            396
+          ],
+          "native_text": "\tlet mut remember = |directory: &'a File| {\n",
+          "current_text": "\tlet mut remember = |directory: Arc<File>| {\n"
+        },
+        {
+          "native_lines": [
+            398,
+            399
+          ],
+          "current_lines": [
+            398,
+            399
+          ],
+          "native_text": "\t\t\t.any(|value: &&File| value.as_raw_fd() == directory.as_raw_fd())\n",
+          "current_text": "\t\t\t.any(|value: &Arc<File>| value.as_raw_fd() == directory.as_raw_fd())\n"
+        },
+        {
+          "native_lines": [
+            447,
+            448
+          ],
+          "current_lines": [
+            447,
+            448
+          ],
+          "native_text": "\t\t\t\t\t\tremember(directory);\n",
+          "current_text": "\t\t\t\t\t\tremember(directory.clone());\n"
+        },
+        {
+          "native_lines": [
+            467,
+            468
+          ],
+          "current_lines": [
+            467,
+            472
+          ],
+          "native_text": "\tlet mut results = index::publication_batch(archive, &records, || staging(&writes))\n",
+          "current_text": "\tlet staged: Vec<_> = writes\n\t\t.iter()\n\t\t.map(|(directory, record, replacing)| (directory.as_ref(), *record, *replacing))\n\t\t.collect();\n\tlet mut results = index::publication_batch(archive, &records, || staging(&staged))\n"
+        },
+        {
+          "native_lines": [
+            492,
+            493
+          ],
+          "current_lines": [
+            496,
+            497
+          ],
+          "native_text": "\tdirectories: &[&File],\n",
+          "current_text": "\tdirectories: &[Arc<File>],\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_audit_batch_tests.rs": {
+      "current": {
+        "bytes": 44358,
+        "sha256": "8ff5feddf198deba6fa96052d1ad6d88e0b58817459c151a291c79fafe1faa96",
+        "git_blob": "a6e08e11cb0fdf4d5fe371463c05c5c123a5851e",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 44357,
+        "sha256": "2131fe7be9d0a1896487bf3b076ee5e3e6f52967b9fcf484464725c94a5bd140",
+        "git_blob": "0c6a0e79f26b0739f28f6cac7d9f4377a29e0fd0",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            84,
+            85
+          ],
+          "current_lines": [
+            84,
+            85
+          ],
+          "native_text": "\t\t\t\tarchive\n",
+          "current_text": "\t\t\t\t&archive\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_audit_lookup_tests.rs": {
+      "current": {
+        "bytes": 3583,
+        "sha256": "1f1941378245390b029d521346188b909c35f86a86f510425f43f63ab74e201d",
+        "git_blob": "9a24f163e9cf8ca9aea218d1fd27f1620d598599",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 3536,
+        "sha256": "e7762fb74b3bd2de70c5e8cf70cd5d594f19146f28f86deb0994d13f2c380be3",
+        "git_blob": "58223639f59b711f0cdaac9fbe0bd943367a42f7",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            8,
+            9
+          ],
+          "current_lines": [
+            8,
+            9
           ],
           "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
           "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
@@ -2459,6 +3941,122 @@
           ],
           "native_text": "",
           "current_text": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Audit diagnostic privacy and bounded writer isolation controls.\nuse super::*;\nuse std::sync::{Arc, Condvar, Mutex};\n\n// Match main.rs::MessageVisitor, including its deliberate rejection of all\n// structured fields except message. Capture the emitted line instead of\n// writing stderr so this exercises the real tracing event representation.\nstruct MessageVisitor<'a>(&'a mut String);\n\nimpl tracing::field::Visit for MessageVisitor<'_> {\n\tfn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {\n\t\tif field.name() == \"message\" {\n\t\t\tlet _ = std::fmt::write(self.0, format_args!(\"{:?}\", value));\n\t\t}\n\t}\n\n\tfn record_str(&mut self, field: &tracing::field::Field, value: &str) {\n\t\tif field.name() == \"message\" {\n\t\t\tself.0.push_str(value);\n\t\t}\n\t}\n}\n\nstruct MessageOnlySubscriber {\n\tlines: Arc<Mutex<Vec<String>>>,\n}\n\nimpl tracing::Subscriber for MessageOnlySubscriber {\n\tfn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {\n\t\tmetadata.level() <= &tracing::Level::WARN\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tlet mut line = format!(\"[{}] \", event.metadata().level());\n\t\tevent.record(&mut MessageVisitor(&mut line));\n\t\tself.lines.lock().unwrap().push(line);\n\t}\n\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n}\n\n#[test]\nfn actual_message_only_subscriber_receives_all_diagnostics_without_sensitive_context() {\n\tlet lines = Arc::new(Mutex::new(Vec::new()));\n\tlet subscriber = MessageOnlySubscriber {\n\t\tlines: Arc::clone(&lines),\n\t};\n\tlet error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))\n\t\t.context(\"sensitive-owner-token-path-and-payload-fixture\");\n\ttracing::subscriber::with_default(subscriber, || {\n\t\t// This control must lose its structured value, exactly like main.rs.\n\t\ttracing::warn!(target: \"hepta_request_audit_trace\",\n\t\t\tstage = \"invisible-structured-control\", \"control message\");\n\t\temit(Event {\n\t\t\tstage: \"file_sync_worker\",\n\t\t\tunix_ms: 1792580060123,\n\t\t\telapsed_us: 2245123,\n\t\t\tcohort: 8,\n\t\t\tslot: Some(3),\n\t\t\tfailed: true,\n\t\t\tcause: cause(&error),\n\t\t\tdropped: 0,\n\t\t});\n\t\temit(Event {\n\t\t\tstage: \"store_lock_wait\",\n\t\t\tunix_ms: 1792580060223,\n\t\t\telapsed_us: 123456,\n\t\t\tcohort: 0,\n\t\t\tslot: None,\n\t\t\tfailed: false,\n\t\t\tcause: Cause {\n\t\t\t\tcode: \"none\",\n\t\t\t\terrno: None,\n\t\t\t},\n\t\t\tdropped: 0,\n\t\t});\n\t\temit(Event {\n\t\t\tstage: \"trace_events_dropped\",\n\t\t\tunix_ms: 1792580060323,\n\t\t\telapsed_us: 0,\n\t\t\tcohort: 0,\n\t\t\tslot: None,\n\t\t\tfailed: false,\n\t\t\tcause: Cause {\n\t\t\t\tcode: \"none\",\n\t\t\t\terrno: None,\n\t\t\t},\n\t\t\tdropped: 7,\n\t\t});\n\t});\n\tlet lines = lines.lock().unwrap();\n\tassert_eq!(lines.len(), 4);\n\tassert_eq!(lines[0], \"[WARN] control message\");\n\tfor expected in [\n\t\t\"stage=file_sync_worker\",\n\t\t\"unix_ms=1792580060123\",\n\t\t\"elapsed_us=2245123\",\n\t\t\"cohort=8\",\n\t\t\"slot=Some(3)\",\n\t\t\"failed=true\",\n\t\t\"cause=io_\",\n\t\t\"errno=Some(5)\",\n\t\t\"dropped_events=0\",\n\t] {\n\t\tassert!(\n\t\t\tlines[1].contains(expected),\n\t\t\t\"missing {expected}: {}\",\n\t\t\tlines[1]\n\t\t);\n\t}\n\tfor expected in [\n\t\t\"stage=store_lock_wait\",\n\t\t\"unix_ms=1792580060223\",\n\t\t\"elapsed_us=123456\",\n\t\t\"cohort=0\",\n\t\t\"slot=None\",\n\t\t\"failed=false\",\n\t\t\"cause=none\",\n\t\t\"errno=None\",\n\t] {\n\t\tassert!(\n\t\t\tlines[2].contains(expected),\n\t\t\t\"missing {expected}: {}\",\n\t\t\tlines[2]\n\t\t);\n\t}\n\tassert!(lines[3].contains(\"stage=trace_events_dropped\"));\n\tassert!(lines[3].contains(\"dropped_events=7\"));\n\tassert!(lines\n\t\t.iter()\n\t\t.all(|line| !line.contains(\"sensitive\") && !line.contains(\"invisible-structured-control\")));\n}\n\n#[test]\nfn diagnostic_cause_retains_io_errno_through_context_without_emitting_context() {\n\tlet error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))\n\t\t.context(\"sensitive-owner-token-path-and-payload-fixture\");\n\tlet detail = cause(&error);\n\tassert_eq!(detail.errno, Some(5));\n\tassert!(detail.code.starts_with(\"io_\"));\n\tassert!(!format!(\"{detail:?}\").contains(\"sensitive\"));\n}\n\n#[test]\nfn unrecognized_internal_text_is_never_in_the_diagnostic_vocabulary() {\n\tlet error = anyhow::anyhow!(\"sensitive-owner-token-path-and-payload-fixture\");\n\tassert_eq!(\n\t\tcause(&error),\n\t\tCause {\n\t\t\tcode: \"internal_other\",\n\t\t\terrno: None\n\t\t}\n\t);\n}\n\ntype WriterGate = Arc<(Mutex<bool>, Condvar)>;\n\nstruct ReleaseWriter(WriterGate);\n\nimpl Drop for ReleaseWriter {\n\tfn drop(&mut self) {\n\t\t*self.0 .0.lock().unwrap() = true;\n\t\tself.0 .1.notify_all();\n\t}\n}\n\nstruct BlockedSubscriber {\n\tgate: WriterGate,\n\tentered: mpsc::SyncSender<std::thread::ThreadId>,\n\tfirst: std::sync::atomic::AtomicBool,\n\ttimed_out: Arc<std::sync::atomic::AtomicBool>,\n\tlines: Arc<Mutex<Vec<String>>>,\n\tobserved: mpsc::Sender<String>,\n}\n\nimpl tracing::Subscriber for BlockedSubscriber {\n\tfn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {\n\t\ttrue\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tif !self.first.swap(true, Ordering::SeqCst) {\n\t\t\tself.entered.send(std::thread::current().id()).unwrap();\n\t\t}\n\t\t// Model the real subscriber's blocked stderr writer, including every\n\t\t// concurrent emitter. The fallback prevents a failed control hanging CI.\n\t\tlet (released, timed) = self\n\t\t\t.gate\n\t\t\t.1\n\t\t\t.wait_timeout_while(\n\t\t\t\tself.gate.0.lock().unwrap(),\n\t\t\t\tDuration::from_secs(10),\n\t\t\t\t|released| !*released,\n\t\t\t)\n\t\t\t.unwrap();\n\t\tif timed.timed_out() && !*released {\n\t\t\tself.timed_out.store(true, Ordering::SeqCst);\n\t\t}\n\t\tdrop(released);\n\t\tlet mut line = String::new();\n\t\tevent.record(&mut MessageVisitor(&mut line));\n\t\tself.lines.lock().unwrap().push(line.clone());\n\t\tlet _ = self.observed.send(line);\n\t}\n}\n\nstruct Fixture {\n\tentered: mpsc::Receiver<std::thread::ThreadId>,\n\tobserved: mpsc::Receiver<String>,\n\ttimed_out: Arc<std::sync::atomic::AtomicBool>,\n\tlines: Arc<Mutex<Vec<String>>>,\n\trelease: ReleaseWriter,\n}\n\nfn blocked_subscriber() -> Fixture {\n\tlet gate = Arc::new((Mutex::new(false), Condvar::new()));\n\tlet (entered, entering) = mpsc::sync_channel(1);\n\tlet (observed, observations) = mpsc::channel();\n\tlet timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));\n\tlet lines = Arc::new(Mutex::new(Vec::new()));\n\ttracing::subscriber::set_global_default(BlockedSubscriber {\n\t\tgate: gate.clone(),\n\t\tentered,\n\t\tfirst: std::sync::atomic::AtomicBool::new(false),\n\t\ttimed_out: timed_out.clone(),\n\t\tlines: lines.clone(),\n\t\tobserved,\n\t})\n\t.unwrap();\n\tFixture {\n\t\tentered: entering,\n\t\tobserved: observations,\n\t\ttimed_out,\n\t\tlines,\n\t\trelease: ReleaseWriter(gate),\n\t}\n}\n\nfn writer_event(stage: &'static str) -> Event {\n\tEvent {\n\t\tstage,\n\t\tunix_ms: 123,\n\t\telapsed_us: 0,\n\t\tcohort: 1,\n\t\tslot: None,\n\t\tfailed: false,\n\t\tcause: Cause {\n\t\t\tcode: \"none\",\n\t\t\terrno: None,\n\t\t},\n\t\tdropped: 0,\n\t}\n}\n\n#[test]\nfn blocked_subscriber_keeps_queue_bounded_and_current_thread_executor_live() {\n\tlet fixture = blocked_subscriber();\n\tlet mut buffer = Buffer::new();\n\tassert!(buffer._worker.is_some());\n\tbuffer.enqueue(writer_event(\"blocked_writer\"));\n\tbuffer.request_flush();\n\tlet writer = fixture\n\t\t.entered\n\t\t.recv_timeout(Duration::from_secs(5))\n\t\t.unwrap();\n\tassert_ne!(writer, std::thread::current().id());\n\tlet started = Instant::now();\n\ttokio::runtime::Builder::new_current_thread()\n\t\t.enable_all()\n\t\t.build()\n\t\t.unwrap()\n\t\t.block_on(async {\n\t\t\tfor _ in 0..MAX_EVENTS + 17 {\n\t\t\t\tbuffer.enqueue(writer_event(\"queued_while_blocked\"));\n\t\t\t\tbuffer.request_flush();\n\t\t\t}\n\t\t\ttokio::time::timeout(Duration::from_secs(2), async {\n\t\t\t\ttokio::task::yield_now().await;\n\t\t\t\ttokio::time::sleep(Duration::from_millis(1)).await;\n\t\t\t})\n\t\t\t.await\n\t\t\t.unwrap();\n\t\t});\n\tassert!(started.elapsed() < Duration::from_secs(2));\n\tassert_eq!(buffer.dropped.load(Ordering::Relaxed), 17);\n\tassert!(fixture.lines.lock().unwrap().is_empty());\n\tdrop(fixture.release);\n\tlet worker = buffer._worker.take().unwrap();\n\tdrop(buffer);\n\tworker.join().unwrap();\n\tlet lines = fixture.lines.lock().unwrap();\n\tassert_eq!(lines.len(), MAX_EVENTS + 2);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=blocked_writer \"))\n\t\t\t.count(),\n\t\t1\n\t);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=queued_while_blocked \"))\n\t\t\t.count(),\n\t\tMAX_EVENTS\n\t);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=trace_events_dropped \")\n\t\t\t\t&& line.contains(\"dropped_events=17\"))\n\t\t\t.count(),\n\t\t1\n\t);\n\tassert!(!fixture.timed_out.load(Ordering::SeqCst));\n}\n\n#[cfg(unix)]\n#[test]\nfn actual_audit_refusal_returns_while_diagnostic_subscriber_is_blocked() {\n\tuse std::os::unix::fs::PermissionsExt;\n\tstd::env::set_var(\"HEPTA_REQUEST_AUDIT_TRACE\", \"1\");\n\tlet fixture = blocked_subscriber();\n\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tstd::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();\n\tlet config = serde_json::from_value(serde_json::json!({\n\t\t\"state_dir\":root.path(),\n\t\t\"hosts\":{\"fixture\":{\"ssh_target\":\"never-connect.invalid\",\n\t\t\t\"remote_state_dir\":\"/private/audit-trace-fixture\", \"platform\":\"linux\",\n\t\t\t\"execution_mode\":\"operator\"}}\n\t}))\n\t.unwrap();\n\tcrate::mcp::runtime::config::init_runtime(config).unwrap();\n\tlet refused = root.path().join(\"request-audit\");\n\tstd::fs::write(&refused, b\"owned audit directory refusal\").unwrap();\n\tbuffer().enqueue(writer_event(\"blocked_writer\"));\n\tbuffer().request_flush();\n\tlet writer = fixture\n\t\t.entered\n\t\t.recv_timeout(Duration::from_secs(5))\n\t\t.unwrap();\n\tassert_ne!(writer, std::thread::current().id());\n\tlet started = Instant::now();\n\ttokio::runtime::Builder::new_current_thread()\n\t\t.enable_all()\n\t\t.build()\n\t\t.unwrap()\n\t\t.block_on(async {\n\t\t\tlet result = tokio::time::timeout(\n\t\t\t\tDuration::from_secs(2),\n\t\t\t\tsuper::super::begin_with_read(&\"a\".repeat(64), \"effective_config\", None),\n\t\t\t)\n\t\t\t.await\n\t\t\t.unwrap();\n\t\t\tlet error = result.err().unwrap().to_string();\n\t\t\tassert!(error.contains(\"request was not dispatched\"));\n\t\t\tassert!(!error.contains(&root.path().display().to_string()));\n\t\t\ttokio::time::timeout(Duration::from_secs(2), tokio::task::yield_now())\n\t\t\t\t.await\n\t\t\t\t.unwrap();\n\t\t});\n\tassert!(started.elapsed() < Duration::from_secs(2));\n\tassert_eq!(\n\t\tstd::fs::read(&refused).unwrap(),\n\t\tb\"owned audit directory refusal\"\n\t);\n\tassert!(!root.path().join(\"request-archive-v11\").exists());\n\tassert!(fixture.lines.lock().unwrap().is_empty());\n\tdrop(fixture.release);\n\tlet deadline = Instant::now() + Duration::from_secs(5);\n\tloop {\n\t\tlet remaining = deadline.checked_duration_since(Instant::now()).unwrap();\n\t\tlet line = fixture.observed.recv_timeout(remaining).unwrap();\n\t\tassert!(!line.contains(&root.path().display().to_string()));\n\t\tif line.contains(\"stage=begin_with_read_inner_failure \") {\n\t\t\tbreak;\n\t\t}\n\t}\n\tassert!(!fixture.timed_out.load(Ordering::SeqCst));\n}\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_results_growth_tests.rs": {
+      "current": {
+        "bytes": 20929,
+        "sha256": "cb9c6a236aa845e82dc06f8ead5613a474199f67be85ac524cc0497eed90e9b3",
+        "git_blob": "62784d53abf7cbe6d74ce62c515dd0b05a1c554e",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 20882,
+        "sha256": "27fc6c5dfe5c4e84b1a8492292d01e55c7bdb02a2d78013a935a695d05171b28",
+        "git_blob": "3bb55c4d809d2b7c9d86052f9adcf01042b9d1d0",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            27,
+            28
+          ],
+          "current_lines": [
+            27,
+            28
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_results_read_workers_tests.rs": {
+      "current": {
+        "bytes": 9401,
+        "sha256": "86220afe84d11341262b227146eb52669f928fe916ff186ca8e76e2de8846591",
+        "git_blob": "ae19bae4fca4a8b7b8f6da6f3c0ceb5d042eddd7",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 9354,
+        "sha256": "a244d39a15274ebb9beb43ca16beb9b9638f04f10bfd4321c7d83aac8cb31e66",
+        "git_blob": "91db61e3db7a928f87a6eaed7de998c5d172d56f",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            23,
+            24
+          ],
+          "current_lines": [
+            23,
+            24
+          ],
+          "native_text": "\t\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\t\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_results_tests.rs": {
+      "current": {
+        "bytes": 32848,
+        "sha256": "aea1eb4303778382eab6c0d6397bc0d4b4d91cc893c0b4576da94a3d70d4e43e",
+        "git_blob": "ee4d1b49353e2302ae95053c42bde642da62a8bb",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 32801,
+        "sha256": "995e860bd315ca5196e7eb53a167c54657369425a1c51f604fbe39ab1e691c2c",
+        "git_blob": "edbe5612da44424a86fd532c7ac6df63222ef73b",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            27,
+            28
+          ],
+          "current_lines": [
+            27,
+            28
+          ],
+          "native_text": "\tlet root = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/ssh_tests.rs": {
+      "current": {
+        "bytes": 5980,
+        "sha256": "9b2f720ea5962a5477f95a34ae6a3cfa7122b4f9012512196ef07ab7e8ba5de2",
+        "git_blob": "d6bfd22d3f8512c838b334bec3b83c2dccd12ddb",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 5933,
+        "sha256": "5c34fa56fb2098a5c2c6523165c2fd30731784532e14d178c9e5156ef912b957",
+        "git_blob": "3e6b4a8c5536b9c1f924cea510389c77515965f5",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            152,
+            153
+          ],
+          "current_lines": [
+            152,
+            153
+          ],
+          "native_text": "\tlet fixture = tempfile::tempdir().unwrap();\n",
+          "current_text": "\tlet fixture = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n"
         }
       ]
     },

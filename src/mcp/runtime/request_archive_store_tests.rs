@@ -91,7 +91,7 @@ fn frozen_named_directory(directory: &File, filename: &str, held: &File) -> Resu
 fn buffered_directory_fences_match_frozen_policy_after_real_path_mutations() {
 	for component in [ARCHIVE_NAME, "00", "a5", "ff"] {
 		for mutation in 0..6 {
-			let root = tempfile::tempdir().unwrap();
+			let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 			std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 			let parent = File::open(root.path()).unwrap();
 			let path = root.path().join(component);
@@ -329,7 +329,7 @@ fn flat_shared_probe_retains_the_original_directory_size_boundary() {
 }
 
 fn fixture() -> (tempfile::TempDir, Archive) {
-	let root = tempfile::tempdir().unwrap();
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	let archive = open_archive(root.path()).unwrap();
 	(root, archive)
@@ -722,10 +722,13 @@ fn record_fence_preserves_legacy_before_and_after_layout_activation() {
 	assert!(archive.fence_record(&name, &alias).is_err());
 	assert!(archive.fence_record_component(&component, &alias).is_err());
 	assert!(archive
-		.fence_record(&name, &archive.0.layout.get().unwrap().shards[0xa5])
+		.fence_record(&name, &archive.0.layout.get().unwrap().shard(0xa5).unwrap())
 		.is_err());
 	assert!(archive
-		.fence_record_component(&component, &archive.0.layout.get().unwrap().shards[0xa5])
+		.fence_record_component(
+			&component,
+			&archive.0.layout.get().unwrap().shard(0xa5).unwrap()
+		)
 		.is_err());
 }
 
@@ -741,8 +744,8 @@ fn record_fence_checks_exact_held_fd_across_shard_prefix_boundaries() {
 		let component = super::name(&name).unwrap();
 		save_archive_with_sync(&archive, &value, false, true).unwrap();
 		let held = archive.directory_for_existing(&name).unwrap();
-		archive.fence_record(&name, held).unwrap();
-		archive.fence_record_component(&component, held).unwrap();
+		archive.fence_record(&name, &held).unwrap();
+		archive.fence_record_component(&component, &held).unwrap();
 		let alias = held.try_clone().unwrap();
 		assert_eq!(
 			identity(&held.metadata().unwrap()),
@@ -759,7 +762,7 @@ fn record_fence_checks_exact_held_fd_across_shard_prefix_boundaries() {
 			.unwrap_err()
 			.to_string()
 			.contains("record changed physical namespace"));
-		let wrong = &layout.shards[(usize::from(prefix) + 1) % SHARDS];
+		let wrong = &layout.shard((usize::from(prefix) + 1) % SHARDS).unwrap();
 		assert!(archive
 			.fence_record(&name, wrong)
 			.unwrap_err()
@@ -786,8 +789,8 @@ fn record_fence_rejects_duplicate_namespaces_for_both_held_targets() {
 	let duplicate = root.path().join(SHARD_ROOT).join("23").join(&name);
 	let bytes = std::fs::read(&original).unwrap();
 	std::fs::copy(&original, &duplicate).unwrap();
-	let shard = archive.0.layout.get().unwrap().shards[0x23].as_ref();
-	for held in [archive.legacy(), shard] {
+	let shard = archive.0.layout.get().unwrap().shard(0x23).unwrap();
+	for held in [archive.legacy(), shard.as_ref()] {
 		assert!(archive
 			.fence_record(&name, held)
 			.unwrap_err()
@@ -949,7 +952,7 @@ fn wrong_shard_and_replaced_target_never_enter_the_logical_namespace() {
 	let value = record(0x34, 1);
 	let component = super::name(&filename(&value)).unwrap();
 	save_archive_with_sync(&archive, &value, false, true).unwrap();
-	let held = &archive.0.layout.get().unwrap().shards[0x34];
+	let held = &archive.0.layout.get().unwrap().shard(0x34).unwrap();
 	archive.fence_record_component(&component, held).unwrap();
 	let invalid = root.path().join(SHARD_ROOT).join("34").join("invalid.json");
 	std::fs::write(&invalid, b"invalid").unwrap();

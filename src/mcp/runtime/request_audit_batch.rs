@@ -387,16 +387,16 @@ fn prepare_begin(
 	Ok(ticket)
 }
 
-fn save_archives<'a>(
-	archive: &'a Archive,
+fn save_archives(
+	archive: &Archive,
 	tickets: &[(usize, bool, RequestTicket)],
 	staging: &mut impl FnMut(&[(&File, &Record, bool)]) -> Vec<Result<()>>,
-) -> (Vec<Result<()>>, Vec<&'a File>) {
+) -> (Vec<Result<()>>, Vec<Arc<File>>) {
 	let mut directories = Vec::new();
-	let mut remember = |directory: &'a File| {
+	let mut remember = |directory: Arc<File>| {
 		if !directories
 			.iter()
-			.any(|value: &&File| value.as_raw_fd() == directory.as_raw_fd())
+			.any(|value: &Arc<File>| value.as_raw_fd() == directory.as_raw_fd())
 		{
 			directories.push(directory);
 		}
@@ -445,7 +445,7 @@ fn save_archives<'a>(
 					)
 				}) {
 					Ok(directory) => {
-						remember(directory);
+						remember(directory.clone());
 						writes.push((directory, &ticket.record, replacing));
 						prepared.push(None);
 					}
@@ -465,7 +465,11 @@ fn save_archives<'a>(
 		}
 	}
 	let records: Vec<_> = writes.iter().map(|(_, record, _)| *record).collect();
-	let mut results = index::publication_batch(archive, &records, || staging(&writes))
+	let staged: Vec<_> = writes
+		.iter()
+		.map(|(directory, record, replacing)| (directory.as_ref(), *record, *replacing))
+		.collect();
+	let mut results = index::publication_batch(archive, &records, || staging(&staged))
 		.into_iter()
 		.zip(&writes)
 		.enumerate()
@@ -490,7 +494,7 @@ fn save_archives<'a>(
 
 fn synchronize_archives(
 	archive: &Archive,
-	directories: &[&File],
+	directories: &[Arc<File>],
 	barrier: &mut impl FnMut(&File, Barrier) -> Result<()>,
 ) -> Result<()> {
 	let mut failed = None;
