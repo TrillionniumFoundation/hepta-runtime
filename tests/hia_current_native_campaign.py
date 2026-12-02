@@ -142,8 +142,39 @@ def validate_lifecycle(parent, child, raw_parent, parent_path):
             "lifecycle report changed its public execution scope")
 
 
+def validate_listing(listing, catalog_raw):
+    """Bind actual discovery schemas to the same frozen installed catalog."""
+    catalog = strict_json(catalog_raw)
+    require(type(catalog) is dict
+            and catalog.get("schema") == "hepta.hia.agent-native-tool-catalog.v1"
+            and type(catalog.get("tools")) is list and len(catalog["tools"]) == 11,
+            "complete current source tool catalog required")
+    declared = catalog["tools"]
+    require(all(type(row) is dict and type(row.get("name")) is str for row in declared),
+            "source catalog omitted named tool rows")
+    expected_names = {row["name"] for row in declared}
+    require(len(expected_names) == 11, "source catalog repeated a tool name")
+    require(type(listing) is list
+            and all(type(row) is dict and type(row.get("name")) is str for row in listing),
+            "actual MCP listing omitted complete named tool rows")
+    names = [row["name"] for row in listing]
+    require(len(names) == len(set(names))
+            and {name for name in names if name.startswith("hia_")} == expected_names,
+            "actual MCP listing changed or repeated the complete HIA tool domain")
+    expected = [{"title": row["name"].replace("_", " ").upper(), **row} for row in declared]
+    actual = [row for row in listing if row["name"] in expected_names]
+    def canonical(value):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True,
+                          separators=(",", ":")).encode("utf-8")
+    raw_actual = canonical(actual)
+    require(raw_actual == canonical(expected),
+            "actual MCP listing changed a frozen schema, annotation, description, title or order")
+    return {"source_catalog": pin(catalog_raw), "canonical_published_hia_rows": pin(raw_actual),
+            "tool_count": 11, "all_published_names_unique": True}
+
+
 def run_profiles(runtime, source, output, expected_runtime, expected_hepta, environment,
-                 target, consumer, lifecycle, record):
+                 target, consumer, lifecycle, record, catalog_raw):
     parent_path = output / "acceptance/report.json"
     child_path = output / "lifecycle/report.json"
     shared = ["--runtime-source", runtime, "--hepta", source,
@@ -156,6 +187,11 @@ def run_profiles(runtime, source, output, expected_runtime, expected_hepta, envi
         record()
     raw_parent = parent_path.read_bytes()
     parent = lifecycle.validate_parent(strict_json(raw_parent), expected_runtime, expected_hepta)
+    published_catalog = validate_listing(parent.get("tools_list"), catalog_raw)
+    require(parent.get("native_catalog_sha256") == digest(catalog_raw)
+            and parent.get("legacy_runtime_catalog_sha256") == digest(catalog_raw)
+            and parent.get("legacy_runtime_catalog_identical") is True,
+            "actual installed and Runtime catalog identities differ")
     command = [sys.executable, "-I", "-B", runtime / "tests/hia_current_native_lifecycle.py",
                *shared, "--parent-report", parent_path, "--parent-report-sha256", digest(raw_parent),
                "--output", child_path.parent]
@@ -230,7 +266,7 @@ def campaign(args):
         ssh.start()
         report["ssh_target"] = ssh.target
         report["result"] = run_profiles(runtime, source, output, args.expected_runtime_source,
-            expected_hepta, ssh.env, ssh.target, consumer, lifecycle, save)
+            expected_hepta, ssh.env, ssh.target, consumer, lifecycle, save, catalog)
         require(common.source_identity(runtime, args.expected_runtime_source) == admission["runtime_source"]
                 and common.source_identity(source, expected_hepta) == observed
                 and select_source(runtime, args.expected_runtime_source) == admission,

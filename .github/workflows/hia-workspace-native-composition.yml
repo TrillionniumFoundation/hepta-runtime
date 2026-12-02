@@ -1,0 +1,189 @@
+name: Installed native workspace composition
+
+on:
+  push:
+    branches: [main, 'codex/hia-*']
+    paths:
+      - '.github/hia-current-native-source.json'
+      - '.github/workflows/hia-workspace-native-composition.yml'
+      - 'tests/hia_workspace_native_*.py'
+      - 'tests/test_hia_workspace_native_composition.py'
+      - 'docs/hia-workspace-native-composition.md'
+  pull_request:
+    paths:
+      - '.github/hia-current-native-source.json'
+      - '.github/workflows/hia-workspace-native-composition.yml'
+      - 'tests/hia_workspace_native_*.py'
+      - 'tests/test_hia_workspace_native_composition.py'
+      - 'docs/hia-workspace-native-composition.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  controls:
+    name: Workspace refusal controls and actual loaded-observer control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Run source-only authority and refusal controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-workspace-controls"
+          python -I -B tests/test_hia_workspace_native_composition.py -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-workspace-controls/controls.log"
+      - name: Exercise the independent loaded-byte observer on an explicitly hosted C control
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/hia-workspace-controls/observer-control.c" <<'C'
+          __attribute__((noinline)) static unsigned char dependency(unsigned char x) {
+              return (unsigned char)(x + 7);
+          }
+          unsigned char transform(unsigned char x) {
+              return dependency(x);
+          }
+          C
+          gcc -shared -fPIC -O0 -nostdlib -Wl,-z,noexecstack -Wl,--build-id=none \
+            "$RUNNER_TEMP/hia-workspace-controls/observer-control.c" \
+            -o "$RUNNER_TEMP/hia-workspace-controls/observer-control.so"
+          chmod 600 "$RUNNER_TEMP/hia-workspace-controls/observer-control.so"
+          image_sha=$(sha256sum "$RUNNER_TEMP/hia-workspace-controls/observer-control.so" | cut -d' ' -f1)
+          python -I -B tests/hia_workspace_native_loaded.py \
+            --image "$RUNNER_TEMP/hia-workspace-controls/observer-control.so" --sha256 "$image_sha" \
+            --output "$RUNNER_TEMP/hia-workspace-controls/observer-only-loaded.json"
+          python -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-workspace-controls'
+          value = json.loads((root / 'observer-only-loaded.json').read_bytes())
+          assert value['status'] == 'PASS' and value['abi_cases'] == 256
+          assert value['independent_machine_semantics_proved'] is False
+          assert value['adoption_authorized'] is False
+          (root / 'control-scope.json').write_text(json.dumps({
+              'scope': 'HOST_C_OBSERVER_CONTROL_ONLY',
+              'HIA_product_executed': False, 'HIA_machine_proof_issued': False,
+              'same_package_workspace_qualified': False,
+              'actual_loaded_PT_LOAD_and_u8_ABI_observed': True}, sort_keys=True, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hia-workspace-observer-controls-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-workspace-controls/
+          if-no-files-found: error
+          retention-days: 14
+
+  installed:
+    name: Original installed gates then same-package workspace (HOLD without call proof)
+    needs: controls
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-24.04
+    # The original stages retain their own unchanged deadlines and counts.
+    # This aggregate adds one separately bounded workspace consumer.
+    timeout-minutes: 360
+    steps:
+      - name: Checkout the exact reviewed Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Read the existing immutable source and complete catalog contract
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-workspace-stage"
+          python -I -B tests/hia_current_native_campaign.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --github-env "$GITHUB_ENV" --output "$RUNNER_TEMP/hia-workspace-stage/source-admission.json"
+      - name: Checkout the exact current Hepta product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_CURRENT_SOURCE_SHA }}
+          path: hia-source
+          persist-credentials: false
+      - name: Admit the same-package native workspace role before spending build budgets
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python -I -B tests/hia_workspace_native_campaign.py \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --output "$RUNNER_TEMP/hia-workspace-member-admission" --preflight
+      - name: Install the unchanged original native qualification dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-workspace-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-workspace-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-workspace-llvm.asc" /usr/share/keyrings/hia-workspace-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-workspace-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-workspace-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server time
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-workspace-stage/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-workspace-stage/clang.txt"
+          uname -a > "$RUNNER_TEMP/hia-workspace-stage/uname.txt"
+          lscpu --json > "$RUNNER_TEMP/hia-workspace-stage/lscpu.json"
+      - name: Run original acceptance and lifecycle followed by the installed workspace consumer
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          /usr/bin/time --verbose --output "$RUNNER_TEMP/hia-workspace-stage/resources.txt" \
+            python -I -B tests/hia_workspace_native_campaign.py \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --output "$RUNNER_TEMP/hia-workspace-native" \
+            2>&1 | tee "$RUNNER_TEMP/hia-workspace-stage/campaign.log"
+      - name: Retain real outcomes and complete evidence without owned SSH private keys
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-workspace-stage"
+          python -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          output = root / 'hia-workspace-stage'
+          for name in ('hia-workspace-member-admission', 'hia-workspace-native'):
+              report = root / name / 'campaign.json'
+              if report.is_file() and not report.is_symlink():
+                  raw = report.read_bytes()
+                  (output / (name + '-report.json')).write_bytes(raw)
+                  value = json.loads(raw)
+                  print('WORKSPACE_REPORT ' + name + ' ' + json.dumps({
+                      key: value[key] for key in ('schema', 'status', 'error', 'blockers',
+                          'original_profiles_completed', 'workspace_path_completed',
+                          'qualification_executed', 'cleanup_errors') if key in value},
+                      sort_keys=True))
+                  print('WORKSPACE_REPORT_SHA256 ' + name + ' ' + hashlib.sha256(raw).hexdigest())
+          PY
+          if test -d "$RUNNER_TEMP/hia-workspace-native"; then
+            tar --exclude='./ssh/private' -czf "$RUNNER_TEMP/hia-workspace-stage/workspace-native-evidence.tar.gz" \
+              -C "$RUNNER_TEMP/hia-workspace-native" .
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hia-workspace-native-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-workspace-stage/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 14
