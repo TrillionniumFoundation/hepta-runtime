@@ -153,6 +153,24 @@ pub(in super::super) fn wait_finished(cache: &Arc<Mutex<SnapshotCache>>) {
 	}
 }
 
+pub(in super::super) fn exhaust_completed_validation_budget(cache: &Arc<Mutex<SnapshotCache>>) {
+	let cache = cache.lock().unwrap();
+	assert_eq!(cache.pending.len(), 1);
+	let mut state = cache.pending[0].state.lock().unwrap();
+	let State::Ready(Completed::Validate {
+		remaining,
+		interval,
+		..
+	}) = &mut *state
+	else {
+		panic!("expected a completely validated fixture");
+	};
+	// Simulate exhausted completion work without sleeping for thirty seconds.
+	// The presentation interval deliberately still looks comfortably in budget.
+	assert!(interval.elapsed_ms < MAX_OBSERVATION_TIME.as_millis() as u64);
+	*remaining = Duration::ZERO;
+}
+
 #[test]
 fn background_validation_finishes_without_any_continuation_call() {
 	let (_owner, root) = fixture();

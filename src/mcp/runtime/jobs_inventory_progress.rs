@@ -6,10 +6,14 @@ use super::*;
 
 pub(in super::super) struct Progress<T> {
 	directories: Directories,
-	names: Vec<String>,
+	names: Arc<Vec<String>>,
 	records: Vec<RecordProof>,
 	rows: Vec<T>,
 	watch: Option<namespace_version::Version>,
+	capture: Option<Arc<capture::CapturedMembership>>,
+	content_started: Instant,
+	content_started_unix_ms: u64,
+	content_observation: Option<ContentObservation>,
 	read_next: usize,
 	complete: bool,
 	validating: bool,
@@ -34,33 +38,65 @@ impl<T> Progress<T> {
 		if expected.is_some_and(|old| !directories.same_scope(&old.directories)) {
 			bail!("durable inventory root or directory changed");
 		}
-		let watch = content_watch(&directories.jobs);
-		let names = entries(&directories.jobs, &budget)?;
-		if names.len() > limits.records {
-			bail!("durable inventory source row bound exceeded");
-		}
-		if expected.is_some_and(|old| old.names != names) {
-			bail!("durable inventory membership changed; restart from the first page");
-		}
+		let capture = if let Some(old) = expected {
+			old.capture.clone()
+		} else if super::super::super::config::inventory_owner_is_current(root)? {
+			Some(capture::CapturedMembership::begin(
+				root,
+				&directories,
+				&budget,
+				memory_limit,
+				|bytes| reserve(std::mem::size_of::<Self>() + bytes),
+			)?)
+		} else {
+			None
+		};
+		let watch = if capture.is_none() {
+			content_watch(&directories.jobs)
+		} else {
+			None
+		};
+		let names = if let Some(capture) = &capture {
+			capture.check(root, &budget)?;
+			capture.names()
+		} else if let Some(old) = expected {
+			entries_match(&directories.jobs, &budget, &old.names)?;
+			old.names.clone()
+		} else {
+			Arc::new(entries(
+				&directories.jobs,
+				&budget,
+				memory_limit,
+				|bytes| reserve(std::mem::size_of::<Self>() + bytes),
+			)?)
+		};
 		let validating = expected.is_some();
 		let count = if validating { 0 } else { names.len() };
 		let retained_bytes = std::mem::size_of::<Self>()
-			+ names.capacity() * std::mem::size_of::<String>()
-			+ names.iter().map(String::capacity).sum::<usize>()
-			+ count * std::mem::size_of::<RecordProof>()
-			+ count * std::mem::size_of::<T>();
+			+ if validating { 0 } else { name_bytes(&names) }
+			+ if validating {
+				0
+			} else {
+				capture
+					.as_ref()
+					.map_or(0, |capture| capture.retained_bytes())
+			} + count * std::mem::size_of::<RecordProof>();
 		if retained_bytes > memory_limit {
 			bail!("durable inventory progress cache byte bound exceeded");
 		}
 		reserve(retained_bytes)?;
 		let records = Vec::with_capacity(count);
-		let rows = Vec::with_capacity(count);
+		let rows = Vec::new();
 		Ok(Self {
 			directories,
 			names,
 			records,
 			rows,
 			watch,
+			capture,
+			content_started: Instant::now(),
+			content_started_unix_ms: now_ms().try_into()?,
+			content_observation: None,
 			read_next: 0,
 			complete: false,
 			validating,
@@ -74,7 +110,7 @@ impl<T> Progress<T> {
 		root: &Path,
 		limits: InventoryLimits,
 		expected: Option<&SourceProof>,
-		mut project: impl FnMut(&str, &[u8]) -> Result<T>,
+		mut project: impl FnMut(&str, &[u8]) -> Result<Option<T>>,
 		heap_bytes: impl Fn(&T) -> usize,
 		mut reserve: impl FnMut(usize) -> Result<()>,
 	) -> Result<bool> {
@@ -90,6 +126,9 @@ impl<T> Progress<T> {
 			bail!("durable inventory source row bound exceeded");
 		}
 		self.directories.finish(root)?;
+		if let Some(capture) = &self.capture {
+			capture.check(root, &budget)?;
+		}
 		let mut consumed = 0u64;
 		// The scratch buffer belongs to this admitted step and is dropped on
 		// every pending response. No raw payload accumulates between requests.
@@ -136,24 +175,48 @@ impl<T> Progress<T> {
 			}
 			let sha256: [u8; 32] = Sha256::digest(&raw).into();
 			if let Some(old) = expected {
-				if old.records[index].stamp != before || old.records[index].sha256 != sha256 {
+				if old.records[index].stamp != stamp_digest(before)
+					|| old.records[index].sha256 != sha256
+				{
 					bail!(
 						"durable inventory original content changed; restart from the first page"
 					);
 				}
 			} else {
-				let row = project(id, &raw)?;
-				self.retained_bytes = self
-					.retained_bytes
-					.checked_add(heap_bytes(&row))
-					.context("durable inventory progress byte overflow")?;
-				if self.retained_bytes > self.memory_limit {
-					bail!("durable inventory progress cache byte bound exceeded");
+				if let Some(row) = project(id, &raw)? {
+					let additional = if self.rows.len() == self.rows.capacity() {
+						128.min(self.names.len() - self.read_next)
+					} else {
+						0
+					};
+					let previous_capacity = self.rows.capacity();
+					self.retained_bytes = self
+						.retained_bytes
+						.checked_add(heap_bytes(&row))
+						.and_then(|bytes| bytes.checked_add(additional * std::mem::size_of::<T>()))
+						.context("durable inventory progress byte overflow")?;
+					if self.retained_bytes > self.memory_limit {
+						bail!("durable inventory progress cache byte bound exceeded");
+					}
+					reserve(self.retained_bytes)?;
+					if additional != 0 {
+						self.rows
+							.try_reserve_exact(additional)
+							.context("cannot allocate bounded durable inventory rows")?;
+					}
+					self.retained_bytes += self
+						.rows
+						.capacity()
+						.saturating_sub(previous_capacity + additional)
+						* std::mem::size_of::<T>();
+					if self.retained_bytes > self.memory_limit {
+						bail!("durable inventory progress cache byte bound exceeded");
+					}
+					reserve(self.retained_bytes)?;
+					self.rows.push(row);
 				}
-				reserve(self.retained_bytes)?;
-				self.rows.push(row);
 				self.records.push(RecordProof {
-					stamp: before,
+					stamp: stamp_digest(before),
 					sha256,
 				});
 			}
@@ -166,26 +229,37 @@ impl<T> Progress<T> {
 		if budget.started.elapsed() >= limits.time / 2 {
 			return Ok(false);
 		}
-		if entries(&self.directories.jobs, &budget)? != self.names {
-			bail!("durable inventory membership changed");
+		if let Some(capture) = &self.capture {
+			capture.check(root, &budget)?;
+		} else {
+			entries_match(&self.directories.jobs, &budget, &self.names)?;
 		}
 		let records = expected.map_or(self.records.as_slice(), |old| old.records.as_slice());
 		for (index, name) in self.names.iter().enumerate() {
 			budget.check()?;
-			if named_stamp(&self.directories.jobs, name)? != records[index].stamp {
+			if stamp_digest(named_stamp(&self.directories.jobs, name)?) != records[index].stamp {
 				bail!("durable inventory metadata changed");
 			}
 		}
 		// Also catch membership changes during the final named-inode fence.
-		if entries(&self.directories.jobs, &budget)? != self.names {
-			bail!("durable inventory membership changed");
+		if let Some(capture) = &self.capture {
+			capture.check(root, &budget)?;
+		} else {
+			entries_match(&self.directories.jobs, &budget, &self.names)?;
 		}
 		self.directories.finish(root)?;
-		let after = content_watch(&self.directories.jobs);
-		if self.watch.is_some() && !same_content_watch(self.watch, after) {
-			bail!("durable inventory content watch changed during observation");
+		if self.capture.is_none() {
+			let after = content_watch(&self.directories.jobs);
+			if self.watch.is_some() && !same_content_watch(self.watch, after) {
+				bail!("durable inventory content watch changed during observation");
+			}
 		}
 		budget.check()?;
+		self.content_observation = Some(ContentObservation {
+			started_unix_ms: self.content_started_unix_ms,
+			completed_unix_ms: now_ms().try_into()?,
+			elapsed_ms: self.content_started.elapsed().as_millis().try_into()?,
+		});
 		self.complete = true;
 		Ok(true)
 	}
@@ -194,7 +268,7 @@ impl<T> Progress<T> {
 		&mut self,
 		root: &Path,
 		limits: InventoryLimits,
-		mut project: impl FnMut(JobRecordData<ValidatedJobString>) -> T,
+		mut project: impl FnMut(JobRecordData<ValidatedJobString>) -> Option<T>,
 		heap_bytes: impl Fn(&T) -> usize,
 		reserve: impl FnMut(usize) -> Result<()>,
 	) -> Result<bool> {
@@ -225,6 +299,10 @@ impl<T> Progress<T> {
 				directories: self.directories,
 				names: self.names,
 				records: self.records,
+				capture: self.capture,
+				content_observation: self
+					.content_observation
+					.context("inventory content interval unavailable")?,
 			},
 		))
 	}
@@ -239,6 +317,13 @@ impl Progress<()> {
 	) -> Result<bool> {
 		// Byte-for-byte equality with the fully decoded original proves the
 		// complete schema too; private and unselected-host fields remain covered.
-		self.step(root, limits, Some(proof), |_, _| Ok(()), |_| 0, |_| Ok(()))
+		self.step(
+			root,
+			limits,
+			Some(proof),
+			|_, _| Ok(None),
+			|_| 0,
+			|_| Ok(()),
+		)
 	}
 }

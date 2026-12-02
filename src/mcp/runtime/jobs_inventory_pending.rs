@@ -7,7 +7,7 @@ use inventory_source::Progress;
 use std::sync::atomic::AtomicUsize;
 use std::thread::JoinHandle;
 
-const MAX_OBSERVATION_TIME: Duration = Duration::from_secs(30);
+pub(super) const MAX_OBSERVATION_TIME: Duration = Duration::from_secs(30);
 const MAX_ERROR_BYTES: usize = 2048;
 
 enum Work {
@@ -25,6 +25,9 @@ enum Completed {
 		snapshot: Arc<Snapshot>,
 		after: String,
 		interval: ObservationInterval,
+		validated: Instant,
+		deadline: Instant,
+		remaining: Duration,
 	},
 }
 
@@ -105,7 +108,8 @@ impl Pending {
 			"observation_started_unix_ms":self.started.get().map(|(_, unix)| unix),
 			"observation_deadline_seconds":MAX_OBSERVATION_TIME.as_secs(),
 			"observer_mode":"continuous_background", "observation_atomic":false,
-			"snapshot_semantics":"registry_metadata_at_observation"
+			"snapshot_semantics":"registry_metadata_at_observation",
+			"lease":self.original.as_ref().map(|snapshot| snapshot.lease_status(Instant::now())).transpose()?
 		}))?)
 	}
 }
@@ -285,12 +289,24 @@ fn run_work(
 							time: remaining,
 							..step_limits
 						},
-						|record| InventoryRow {
-							id: record.id,
-							host: record.host,
-							created_unix_ms: record.created_unix_ms,
-							execution_mode: record.execution_mode,
-							launch_state: record.launch_state,
+						|record| {
+							// Complete schema and identity validation precede this
+							// projection for every host. Only selected public rows
+							// need retained memory; source proofs cover all originals.
+							if pending
+								.host
+								.as_ref()
+								.is_some_and(|host| *host != record.host)
+							{
+								return None;
+							}
+							Some(InventoryRow {
+								id: record.id,
+								host: record.host,
+								created_unix_ms: record.created_unix_ms,
+								execution_mode: record.execution_mode,
+								launch_state: record.launch_state,
+							})
 						},
 						|row| row.id.capacity() + row.host.capacity() + row.launch_state.capacity(),
 						|bytes| reserve(cache, pending, bytes),
@@ -351,6 +367,11 @@ fn run_work(
 						snapshot,
 						after,
 						interval,
+						validated: Instant::now(),
+						deadline: started
+							.checked_add(total_budget)
+							.context("inventory work deadline exceeds monotonic range")?,
+						remaining: Duration::ZERO,
 					})
 				}
 				Work::Observe(None) => bail!("inventory observation unavailable"),
@@ -381,11 +402,20 @@ fn worker_body(
 		Ok((completed, bytes))
 	});
 	match result {
-		Ok((completed, bytes)) => {
+		Ok((mut completed, bytes)) => {
+			// The old work payload has already dropped. Account for the concrete
+			// completion before measuring the remaining original work budget.
+			shrink_after_drop(cache, pending, bytes);
 			if let Ok(mut state) = pending.state.lock() {
+				if let Completed::Validate {
+					deadline,
+					remaining,
+					..
+				} = &mut completed
+				{
+					*remaining = deadline.saturating_duration_since(Instant::now());
+				}
 				*state = State::Ready(completed);
-				drop(state);
-				shrink_after_drop(cache, pending, bytes);
 			}
 		}
 		Err(error) => {
@@ -535,13 +565,34 @@ pub(super) fn resume(
 			snapshot,
 			after,
 			interval,
+			validated,
+			remaining,
+			..
 		}) => {
+			let response_started = Instant::now();
 			if snapshot.expired(Instant::now()) {
 				Err(anyhow::anyhow!(
 					"inventory snapshot expired or invalidated; restart from the first page"
 				))
 			} else {
-				render(&snapshot, params, Some(&after), Some(interval)).map(|(text, _)| text)
+				prepare_validation_page(&snapshot, params, &after, interval).and_then(|bounded| {
+					snapshot.consume_validation(
+						validated,
+						interval,
+						response_started,
+						remaining,
+						|lease| {
+							render_with_lease(
+								&snapshot,
+								&bounded,
+								Some(&after),
+								Some(interval),
+								lease,
+							)
+							.map(|(text, _, _)| text)
+						},
+					)
+				})
 			}
 		}
 		State::Failed(message) => Err(anyhow::anyhow!(message)),
