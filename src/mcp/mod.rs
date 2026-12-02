@@ -77,6 +77,7 @@ pub mod weight_b49;
 pub mod weight_bellman;
 pub mod weight_binary_choice;
 pub mod weight_certificate;
+pub mod weight_circuit;
 pub mod weight_confidence_gauge;
 pub mod weight_confidence_gauge_owned;
 pub mod weight_config;

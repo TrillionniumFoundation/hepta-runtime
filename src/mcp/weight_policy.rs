@@ -512,4 +512,4 @@ pub async fn evaluate(params: Params) -> Result<String> {
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_policy_tests.rs"]
-mod tests;
+pub(super) mod tests;
