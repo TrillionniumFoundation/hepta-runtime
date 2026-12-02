@@ -405,9 +405,21 @@ impl RuntimeConfig {
 struct ControllerLocks {
 	_owner: std::fs::File,
 	_legacy: std::fs::File,
+	#[cfg(unix)]
+	root: std::fs::File,
+	#[cfg(unix)]
+	process_id: u32,
 }
 
 fn claim_controller_state_dir(state_dir: &Path) -> Result<ControllerLocks> {
+	#[cfg(unix)]
+	let root = {
+		use std::os::unix::fs::OpenOptionsExt;
+		std::fs::OpenOptions::new()
+			.read(true)
+			.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_DIRECTORY)
+			.open(state_dir)?
+	};
 	let open = |name: &str, legacy: bool| -> Result<std::fs::File> {
 		let path = state_dir.join(name);
 		let mut options = std::fs::OpenOptions::new();
@@ -453,10 +465,71 @@ fn claim_controller_state_dir(state_dir: &Path) -> Result<ControllerLocks> {
 	// both FDs excludes an old controller that recognizes only one filename.
 	let owner = open("controller.owner.lock", false)?;
 	let legacy = open("controller.lock", true)?;
-	Ok(ControllerLocks {
+	let locks = ControllerLocks {
 		_owner: owner,
 		_legacy: legacy,
-	})
+		#[cfg(unix)]
+		root,
+		#[cfg(unix)]
+		process_id: std::process::id(),
+	};
+	#[cfg(unix)]
+	locks.verify_bound_root(state_dir)?;
+	Ok(locks)
+}
+
+#[cfg(unix)]
+impl ControllerLocks {
+	fn verify_bound_root(&self, path: &Path) -> Result<()> {
+		use std::os::unix::fs::MetadataExt;
+		let held = self.root.metadata()?;
+		let named = std::fs::symlink_metadata(path)?;
+		let identity = |info: &std::fs::Metadata| (info.dev(), info.ino(), info.uid(), info.mode());
+		if self.process_id != std::process::id()
+			|| !held.is_dir()
+			|| !named.is_dir()
+			|| identity(&held) != identity(&named)
+		{
+			bail!("controller ownership root binding changed");
+		}
+		for (name, file) in [
+			("controller.owner.lock", &self._owner),
+			("controller.lock", &self._legacy),
+		] {
+			let held = file.metadata()?;
+			let named = std::fs::symlink_metadata(path.join(name))?;
+			if !held.is_file()
+				|| !named.is_file()
+				|| held.nlink() != 1
+				|| named.nlink() != 1
+				|| held.uid() != unsafe { libc::geteuid() }
+				|| held.mode() & 0o077 != 0
+				|| identity(&held) != identity(&named)
+			{
+				bail!("controller ownership lock binding changed");
+			}
+		}
+		Ok(())
+	}
+}
+
+/// A process-local publication gate is meaningful only for the actual owner of
+/// this configured root. Inherited FDs, rebound lock names and other roots do
+/// not establish that authority. This never acquires or releases either lock.
+#[cfg(unix)]
+pub(super) fn inventory_owner_is_current(root: &Path) -> Result<bool> {
+	let Some(installed) = RUNTIME_CONFIG.get() else {
+		return Ok(false);
+	};
+	if installed.config.state_dir != root {
+		return Ok(false);
+	}
+	let owner = CONTROLLER_OWNER
+		.get()
+		.context("controller inventory ownership is not installed")?;
+	owner.verify_bound_root(root)?;
+	validate_controller_state_root(&owner.root.metadata()?, unsafe { libc::geteuid() })?;
+	Ok(true)
 }
 
 #[cfg(unix)]
@@ -929,3 +1002,7 @@ pub fn check_remote_write(alias: &str, path: &str) -> Result<()> {
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "config_inventory_owner_tests.rs"]
+mod inventory_owner_tests;

@@ -60,6 +60,7 @@ fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 
 #[cfg(target_os = "linux")]
 #[test]
+#[cfg(target_os = "linux")]
 fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	let (mut value, order) = parse_checkpoint_json(
 		br#"{"__proto__":{"unused":1},"z":{"b":2,"a":1}}"#,
@@ -78,6 +79,7 @@ fn schema_stripped_proto_does_not_invalidate_retained_order() {
 
 #[cfg(target_os = "linux")]
 #[test]
+#[cfg(target_os = "linux")]
 fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	let (value, order) = parse_checkpoint_json(
 		br#"{"1":1,"2":2,"nested":[{"b":2,"a":1}]}"#,
@@ -108,4 +110,40 @@ fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	)
 	.is_err());
 	assert!(order.checkpoint_order(&value, &mut 0).is_err());
+}
+
+#[test]
+fn numeric_key_classification_is_available_on_every_platform() {
+	for (key, expected) in [
+		("0", Some(0)),
+		("1", Some(1)),
+		("4294967294", Some(u32::MAX - 1)),
+		("4294967295", None),
+		("01", None),
+		("-1", None),
+		("1.0", None),
+		("", None),
+	] {
+		assert_eq!(array_index(key), expected, "{key}");
+	}
+}
+
+#[test]
+fn checkpoint_rebuild_checks_complete_key_order_on_every_platform() {
+	let value = json!({"1":1,"2":2,"01":3,"z":4});
+	let restore = |keys: &[&str]| {
+		ObjectOrder::from_checkpoint_order(
+			&value,
+			vec![StoredObjectOrder {
+				path: Vec::new(),
+				keys: keys.iter().map(|key| (*key).to_owned()).collect(),
+			}],
+		)
+	};
+	let order = restore(&["1", "2", "z", "01"]).unwrap();
+	assert_eq!(order.keys(&[]).unwrap(), ["1", "2", "z", "01"]);
+	assert!(restore(&["2", "1", "z", "01"]).is_err());
+	assert!(restore(&["z", "1", "2", "01"]).is_err());
+	assert!(restore(&["1", "2", "z", "z"]).is_err());
+	assert!(restore(&["1", "2", "z"]).is_err());
 }

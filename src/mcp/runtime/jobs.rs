@@ -13,9 +13,9 @@ use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, RwLock, TryLockError, Weak};
 #[cfg(any(not(target_os = "macos"), test))]
-use std::sync::{MutexGuard, TryLockError};
+use std::sync::MutexGuard;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
@@ -74,7 +74,6 @@ const MAX_RECENT_COLD_KEY_BYTES: usize = 2 * 1024;
 const MAX_COLD_TARGET_KEY_BYTES: usize = 3 * MAX_COLD_DEMAND_BYTES;
 // Coordinate only this owner process's local metadata reads/publications.
 // Guards remain inside synchronous functions, never across remote awaits.
-#[cfg(not(target_os = "macos"))]
 static REGISTRY_ACCESS: RwLock<()> = RwLock::new(());
 #[cfg(any(not(target_os = "macos"), test))]
 const MAX_REUSE_HITS: usize = 4096;
@@ -172,7 +171,7 @@ pub struct ProcessListParams {
 pub struct ProcessListPageParams {
 	#[serde(default)]
 	pub host: Option<String>,
-	/// Opaque controller-local snapshot cursor. Changes, expiry or restart require a fresh first page.
+	/// Opaque controller-local cursor. Captured membership uses a five-minute idle lease renewed only by consumed complete validations; strict namespace retains absolute expiry. Refusal or restart requires a fresh first page.
 	#[serde(default)]
 	pub cursor: Option<String>,
 	/// At most 128 identities per page, additionally bounded to a 64 KiB wire response.
@@ -341,6 +340,8 @@ fn save_record_with_registry_gate(
 		.write()
 		.map_err(|_| anyhow::anyhow!("job registry write lock unavailable"))?;
 	let path = record_path()?;
+	#[cfg(unix)]
+	inventory_source::before_publish(&path);
 	#[cfg(target_os = "linux")]
 	if crate::mcp::hia_job_receipt::selected(record.idempotency_key.as_deref()) {
 		let result = crate::mcp::hia_job_receipt::publish(&path, &record.id, &record_bytes(record)?);
@@ -369,6 +370,12 @@ fn save_record_at(path: &Path, record: &JobRecord) -> Result<()> {
 }
 
 fn save_record_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
+	#[cfg(target_os = "macos")]
+	let _publication = REGISTRY_ACCESS
+		.write()
+		.map_err(|_| anyhow::anyhow!("job registry write lock unavailable"))?;
+	#[cfg(target_os = "macos")]
+	inventory_source::before_publish(path);
 	let tmp = path.with_extension(format!("json.tmp.{}", std::process::id()));
 	// The durable identity must remain readable by the bounded recovery path.
 	// Reject an oversized request before creating a receipt or remote effect.
@@ -6815,6 +6822,9 @@ fn inventory_page_rows_at(
 }
 
 #[cfg(any(unix, test))]
+const MAX_INVENTORY_RETAINED_BYTES: usize = 32 * 1024 * 1024;
+
+#[cfg(any(unix, test))]
 #[derive(Clone, Copy)]
 struct InventoryLimits {
 	records: usize,
@@ -6827,7 +6837,11 @@ struct InventoryLimits {
 impl Default for InventoryLimits {
 	fn default() -> Self {
 		Self {
-			records: 65_536,
+			// A valid name, its owned String slot and the two source digests
+			// consume at least this much. Actual byte admission, including
+			// selected public rows, usually refuses before this derived bound.
+			records: MAX_INVENTORY_RETAINED_BYTES
+				/ (std::mem::size_of::<String>() + 64 + ".json".len() + 1),
 			bytes: 128 * 1024 * 1024,
 			record_bytes: 4 * 1024 * 1024 + 64 * 1024,
 			time: Duration::from_secs(5),

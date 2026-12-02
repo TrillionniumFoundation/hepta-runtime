@@ -61,12 +61,72 @@ struct TerminalRecord {
 	remote_state_dir: String,
 	job_dir: String,
 	request: Value,
-	// Old receipts have neither field. Absence is unknown, not an inferred
-	// launch time from an administrator copying or restoring a file.
+	// Missing historical values remain unknown; caller source claims and the
+	// measured terminal implementation identity are independent fields.
 	#[serde(default)]
 	created_unix_ms: Option<u128>,
 	#[serde(default)]
 	source_identity: Option<PtySourceIdentity>,
+	#[serde(default)]
+	terminal_source_sha256: Option<String>,
+}
+
+fn terminal_source_digest() -> &'static str {
+	static DIGEST: OnceLock<String> = OnceLock::new();
+	DIGEST.get_or_init(|| {
+		let mut digest = Sha256::new();
+		digest.update(b"hepta-terminal-implementation-v1\0");
+		for (name, bytes) in [
+			("terminal.rs", include_bytes!("terminal.rs").as_slice()),
+			("pty.rs", include_bytes!("pty.rs").as_slice()),
+			("terminal_host.py", SOURCE.as_bytes()),
+		] {
+			digest.update((name.len() as u64).to_le_bytes());
+			digest.update(name.as_bytes());
+			digest.update((bytes.len() as u64).to_le_bytes());
+			digest.update(bytes);
+		}
+		digest
+			.finalize()
+			.iter()
+			.map(|byte| format!("{byte:02x}"))
+			.collect()
+	})
+}
+
+fn summary(record: &TerminalRecord) -> Result<Value> {
+	if record.terminal_source_sha256.as_ref().is_some_and(|value| {
+		value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
+	}) {
+		bail!("invalid persistent terminal source identity");
+	}
+	let executable = record.request["executable"].as_str();
+	let executable_bytes = executable.map_or(0, str::len);
+	let executable = executable.map(|value| {
+		let mut end = value.len().min(256);
+		while !value.is_char_boundary(end) {
+			end -= 1;
+		}
+		&value[..end]
+	});
+	let request_sha256: String = Sha256::digest(serde_json::to_vec(&record.request)?)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect();
+	Ok(json!({
+		"session_id":record.session_id, "host":record.host,
+		"persistent_across_runtime_restart":true,
+		"controller_intent_retained":true,
+		"status":{"state":"inspect_with_pty_read"}, "status_authoritative":false,
+		"created_unix_ms":record.created_unix_ms,
+		"created_time_scope":"controller_intent",
+		"executable":executable, "executable_truncated":executable_bytes > 256,
+		"argument_count":record.request["args"].as_array().map(Vec::len),
+		"request_sha256":request_sha256,
+		"terminal_source_sha256":record.terminal_source_sha256,
+		"source_identity_scope":"terminal.rs+pty.rs+terminal_host.py",
+		"arguments_included":false
+	}))
 }
 
 fn directory() -> Result<PathBuf> {
@@ -267,8 +327,13 @@ pub async fn start(params: &PtyStartParams) -> Result<String> {
 		remote_state_dir: host.remote_state_dir.clone(),
 		job_dir: format!("{}/terminals/{id}", host.remote_state_dir),
 		request: req,
-		created_unix_ms: Some(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()),
+		created_unix_ms: Some(
+			u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())
+				.context("terminal creation time exceeds JSON range")?
+				.into(),
+		),
 		source_identity: params.source_identity.clone(),
+		terminal_source_sha256: Some(terminal_source_digest().to_owned()),
 	};
 	// Durable intent precedes remote effects. A transport failure can be reconciled
 	// using the same key rather than creating a second terminal.
@@ -306,15 +371,42 @@ fn validate_start_retry(
 	Ok(())
 }
 
+fn retain_read_outcome(record: &TerminalRecord, remote: Result<Value>) -> Result<Value> {
+	match remote {
+		Ok(mut value) if value.is_object() && value.get("error").is_none() => {
+			value["host"] = json!(record.host);
+			value["session_id"] = json!(record.session_id);
+			value["controller_intent_retained"] = json!(true);
+			Ok(value)
+		}
+		_ => {
+			// The controller writes its intent before dispatch. Discovery can
+			// therefore precede target creation, or survive a missing target ACK.
+			// Preserve that known identity without guessing whether launch occurred.
+			let mut value = unknown_pty_outcome(&record.host, &record.session_id, "read", true);
+			value["controller_intent_retained"] = json!(true);
+			value["status_authoritative"] = json!(false);
+			value["status"] = json!({"state":"target_observation_unavailable"});
+			value["output_complete"] = json!(false);
+			value["reconcile_warning"] = json!("The controller retains this launch intent, but the target terminal could not be observed. Keep this host and session identity; inspect again or reconcile the exact original start request. This result does not confirm that a target process was created or exited.");
+			// Keep the existing tool-error result; the JSON body adds a stable
+			// identity and unknown observation without turning a failed read
+			// into a successful empty page.
+			Err(anyhow::anyhow!(serde_json::to_string(&value)?))
+		}
+	}
+}
+
 pub async fn read(params: &PtyReadParams) -> Result<String> {
 	let record = load(&params.host, &params.session_id).await?;
-	Ok(serde_json::to_string(
-		&rpc(
-			&record,
-			json!({"op":"read","offset":params.offset,"limit":params.limit,"raw_bytes":params.raw_bytes}),
-		)
-		.await?,
-	)?)
+	let remote = rpc(
+		&record,
+		json!({"op":"read","offset":params.offset,"limit":params.limit,"raw_bytes":params.raw_bytes}),
+	)
+	.await;
+	Ok(serde_json::to_string(&retain_read_outcome(
+		&record, remote,
+	)?)?)
 }
 
 pub async fn write(params: &PtyWriteParams) -> Result<String> {
@@ -367,6 +459,9 @@ pub async fn list(
 	for id in ids {
 		let record: TerminalRecord =
 			serde_json::from_slice(&tokio::fs::read(record_path(&id)?).await?)?;
+		if record.session_id != id {
+			bail!("persistent terminal record identity mismatch");
+		}
 		if host_name.is_some_and(|h| h != record.host) {
 			continue;
 		}
@@ -383,13 +478,15 @@ pub async fn list(
 }
 
 fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Result<Value> {
-	let mut row = json!({
-		"session_id": record.session_id, "host": record.host,
-		"created_unix_ms": record.created_unix_ms,
-		"created_time_basis": record.created_unix_ms.map(|_| "controller_launch_intent"),
-		"persistent_across_runtime_restart": true,
-		"status": {"state": "inspect_with_pty_read"},
-	});
+	let mut row = summary(record)?;
+	row["created_time_basis"] =
+		json!(record.created_unix_ms.map(|_| "controller_launch_intent"));
+	// Keep the existing explicit disclosure option. A bounded executable can
+	// still contain private command text; implementation/request digests do not.
+	if !include_launch_metadata {
+		row["executable"] = Value::Null;
+		row["executable_truncated"] = json!(false);
+	}
 	if include_launch_metadata {
 		// Project named fields: the request also holds environment secrets, and
 		// private target paths must never be returned with command metadata.
@@ -405,6 +502,7 @@ fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Resu
 			source_identity: record.source_identity.clone(),
 		};
 		row["launch_metadata"] = metadata.projection();
+		row["arguments_included"] = json!(true);
 	}
 	Ok(row)
 }

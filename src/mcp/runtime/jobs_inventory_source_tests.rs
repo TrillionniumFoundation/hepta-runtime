@@ -96,7 +96,7 @@ fn continuation_hashes_private_bytes_even_if_every_stamp_matches() {
 	// Model a filesystem with no useful timestamp distinction. The production
 	// proof is never caller-controlled; this deliberately makes the old stamp
 	// equal to the new file so only a full original-content check can refuse it.
-	source.records[0].stamp = stamp(&std::fs::metadata(&path).unwrap());
+	source.records[0].stamp = stamp_digest(stamp(&std::fs::metadata(&path).unwrap()));
 	let error = validate(&root, InventoryLimits::default(), &source).unwrap_err();
 	assert!(error.to_string().contains("original content changed"));
 }
@@ -109,6 +109,59 @@ fn descriptor_stat_matches_the_original_opened_metadata_stamp() {
 		named_stamp(&directories.jobs, "original.json").unwrap(),
 		stamp(&std::fs::metadata(&path).unwrap())
 	);
+}
+
+#[test]
+fn compact_metadata_binding_preserves_every_original_fence_field() {
+	let base: Stamp = (1, 2, 3, 4, 5, 6, -7, 8, -9, 10);
+	for field in 0..10 {
+		let mut changed = base;
+		match field {
+			0 => changed.0 += 1,
+			1 => changed.1 += 1,
+			2 => changed.2 += 1,
+			3 => changed.3 += 1,
+			4 => changed.4 += 1,
+			5 => changed.5 += 1,
+			6 => changed.6 += 1,
+			7 => changed.7 += 1,
+			8 => changed.8 += 1,
+			9 => changed.9 += 1,
+			_ => unreachable!(),
+		}
+		assert_ne!(stamp_digest(base), stamp_digest(changed), "field {field}");
+	}
+}
+
+#[test]
+fn name_admission_counts_original_json_and_keeps_the_byte_limit() {
+	let (_owner, root, _path) = fixture();
+	for index in 0..40 {
+		std::fs::write(root.join(format!("jobs/receipt-{index}.tmp")), []).unwrap();
+	}
+	let directories = Directories::open(&root).unwrap();
+	let budget = Budget {
+		started: Instant::now(),
+		limits: InventoryLimits {
+			records: 1,
+			..InventoryLimits::default()
+		},
+	};
+	let mut charged = 0;
+	let names = entries(&directories.jobs, &budget, 1024, |bytes| {
+		charged = bytes;
+		Ok(())
+	})
+	.unwrap();
+	assert_eq!(names, ["original.json"]);
+	assert_eq!(charged, name_bytes(&names));
+	entries_match(&directories.jobs, &budget, &names).unwrap();
+	assert!(entries(&directories.jobs, &budget, charged - 1, |_| Ok(())).is_err());
+	std::fs::write(root.join("jobs/new.json"), []).unwrap();
+	assert!(entries_match(&directories.jobs, &budget, &names).is_err());
+	std::fs::remove_file(root.join("jobs/new.json")).unwrap();
+	std::fs::remove_file(root.join("jobs/original.json")).unwrap();
+	assert!(entries_match(&directories.jobs, &budget, &names).is_err());
 }
 
 #[test]
