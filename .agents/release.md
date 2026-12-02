@@ -66,6 +66,29 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+## Complete native evidence transport
+
+The native collection job keeps its original 15-minute limit. After the original
+`original-native.json` seal has been produced, the current transport preserves
+every regular file, directory and permission in one zstd TAR, independently
+decodes and compares every member, and binds the transport to the unchanged
+native seal, invocation and exact current Runtime source. Packing and restoration
+each have a 60-second owned process deadline with 3-second cleanup.
+
+The workflow passes the resulting transport seal digest to all eight original
+groups and the final join. Each receiver restores a fresh complete native tree
+and then runs the existing original native admission without changing its
+source, location, file, directory, recipe or evidence checks. A transport receipt
+alone grants no native or Rust qualification. Unix fixture links and special
+files remain inside the original complete fixture archives; the outer admitted
+tree must contain ordinary files and directories. Complete original recipes,
+source reads, child budgets and enclosing job limits remain unchanged.
+
+Failed transport keeps its original native admission diagnostics and any partial
+archive; it cannot advance the downstream original groups. The final-machine
+compression experiment is a sizing and byte-preservation measurement, not a pass
+for this native collection job. The complete current invocation must execute.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
