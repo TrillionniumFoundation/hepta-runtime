@@ -1,0 +1,113 @@
+{
+  "schema": "hepta.runtime.current-bootstrap-transport-review.v1",
+  "runtime_parent": {
+    "commit": "f92d0a14d39216d244367085edf807444d0688d0",
+    "tree": "21dacf2cf1130a347bf77a98d4a226b9e660b083"
+  },
+  "selection": {
+    "hepta_source": {
+      "commit": "123097b282009b2b70717dd12dfdfaba7e2a16cc",
+      "tree": "40dab2874c2ff047aa70e65943d2e613f0bfd38c",
+      "catalog_sha256": "f1c10babb9443f4b2e8b5cd4a22929f99fd8d82468609bfa04bb99a465e20e6c"
+    },
+    "bootstrap_distribution": {
+      "commit": "aa124235a1bd9505e1dfdca384bb529fd5521d4e",
+      "tree": "6ae3e3e972dfe972e3be922cbe7b73178b3ca3d7",
+      "parent": "123097b282009b2b70717dd12dfdfaba7e2a16cc"
+    }
+  },
+  "scope": "Current distribution custody and exact source staging; independent of fresh native execution or installation.",
+  "tests": [
+    {
+      "command": "python -I -B tests/test_hia_native_bootstrap_distribution.py -v",
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_seconds": 2.457
+    },
+    {
+      "command": "python -I -B -m unittest discover -s scripts -p test_runtime_ci_contract.py -v",
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_seconds": 1.801
+    }
+  ],
+  "actual_original_rejection": {
+    "expected": "reject original current format",
+    "source": "123097b282009b2b70717dd12dfdfaba7e2a16cc",
+    "distribution": "aa124235a1bd9505e1dfdca384bb529fd5521d4e",
+    "error": {
+      "type": "RuntimeError",
+      "message": "bootstrap distribution changed files outside its sole added directory"
+    },
+    "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 7, in <module>\n  File \"/home/agent/hepta-p0-20ed0eea1ba2/runtime-distribution-current/tests/hia_native_bootstrap_distribution.py\", line 98, in admit_distribution\n    custody.require(not any(name.startswith(prefix) for name in source_tree)\n  File \"/home/agent/hepta-p0-20ed0eea1ba2/runtime-distribution-current/tests/hia_native_helper_mcp_integration.py\", line 47, in require\n    raise RuntimeError(message)\nRuntimeError: bootstrap distribution changed files outside its sole added directory\n",
+    "elapsed_ns": 783870792
+  },
+  "actual_admission": {
+    "passed": true,
+    "native_sources": 1881,
+    "native_source_bytes": 340182754,
+    "native_source_manifest_sha256": "28df6b5a104adf385f1f553f0e24a5bf322d458434855b874d0ae32bb2b1b8b5",
+    "distribution_files": 19,
+    "declared_publication_paths": 13,
+    "inherited_evidence_files": 6,
+    "elapsed_ns": 2050092565
+  },
+  "actual_staging": {
+    "passed": true,
+    "controls": [
+      {
+        "label": "actual-stage-and-independent-readback",
+        "passed": true
+      },
+      {
+        "label": "actual-byte-drift:hia-cold-build",
+        "refused": true,
+        "message": "staged native executable differs from its admitted distribution: hia-cold-build",
+        "elapsed_ns": 1968487338
+      },
+      {
+        "label": "actual-byte-drift:source/examples/hia_bootstrap/cold_qualification_driver.hepta",
+        "refused": true,
+        "message": "staged native source differs from its frozen source: examples/hia_bootstrap/cold_qualification_driver.hepta",
+        "elapsed_ns": 2183061839
+      },
+      {
+        "label": "actual-executable-mode-drift",
+        "refused": true,
+        "message": "staged native executable differs from its admitted distribution: hia-seed-assembly",
+        "elapsed_ns": 1988495779
+      },
+      {
+        "label": "actual-undeclared-directory",
+        "refused": true,
+        "message": "native bootstrap staging has missing or undeclared paths",
+        "elapsed_ns": 1927721621
+      }
+    ],
+    "restored_stage_readback": true,
+    "elapsed_ns": 18474907512
+  },
+  "source_files": {
+    "tests/hia_native_bootstrap_distribution.py": {
+      "bytes": 36924,
+      "sha256": "50c03d4c151e434d2d6c26d8f2b33c0c8b6030c3fcccd4915354e955eeb6cca0",
+      "git_blob": "0b677380c42d79e16bf4ed50c08a9330332664a5"
+    },
+    "tests/test_hia_native_bootstrap_distribution.py": {
+      "bytes": 33593,
+      "sha256": "222139e8897bbb334c798202013684a934264b652afef25d4583bc67c35dcf4a",
+      "git_blob": "0815e4564b32688ce30071112772e0491f24b962"
+    }
+  },
+  "evidence": {
+    "path": "docs/qualification/20261202-current-bootstrap-transport/original-evidence.tar.gz",
+    "bytes": 21073,
+    "sha256": "1bf96c3dba713085485fa98c7c4a6b224800e0b90798dc42b7093fe5c3aaf53f"
+  },
+  "fresh_native_cold_qualified": false,
+  "installed_native_qualified": false,
+  "whole_worker_native": false,
+  "production_activated": false
+}
