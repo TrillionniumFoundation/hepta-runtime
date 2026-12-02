@@ -587,6 +587,26 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.unwrap();
 	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 2);
 	assert!(weight.input_schema["$defs"].is_object());
+	let weight_schema = serde_json::to_string(&weight.input_schema).unwrap();
+	for operation in ["f32_span_prepare", "f32_span_roundtrip", "f32_span_recover"] {
+		assert!(
+			weight_schema.contains(operation),
+			"missing registered {operation}"
+		);
+	}
+	let input = &weight.input_schema["$defs"]["SpanGuardInput"];
+	assert_eq!(input["additionalProperties"], false);
+	for field in [
+		"guard",
+		"protected_inputs",
+		"target_increments",
+		"feature_generator_sha256",
+	] {
+		assert!(input["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(field)));
+	}
 	let span = tools
 		.iter()
 		.find(|tool| tool.name == "weight_artifact_span_preflight")
@@ -595,7 +615,7 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 	assert_eq!(span.input_schema["additionalProperties"], false);
 	let exact = &span.input_schema["$defs"]["ExactF64SpanParams"];
 	assert_eq!(exact["additionalProperties"], false);
-	assert_eq!(exact["properties"]["columns"]["maximum"], 192);
+	assert_eq!(exact["properties"]["columns"]["maximum"], 256);
 	assert!(exact["required"]
 		.as_array()
 		.unwrap()

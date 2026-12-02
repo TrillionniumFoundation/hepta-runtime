@@ -18,8 +18,16 @@ fn main() -> Result<()> {
 		raw.len() <= 2 * 1024 * 1024,
 		"preflight request exceeds 2 MiB"
 	);
-	let params = serde_json::from_slice(&raw).context("exact span request JSON")?;
-	let result = weight_span::evaluate(params)?;
+	let arguments: Vec<_> = std::env::args().skip(1).collect();
+	let result = match arguments.as_slice() {
+		[] => {
+			weight_span::evaluate(serde_json::from_slice(&raw).context("exact span request JSON")?)?
+		}
+		[mode] if mode == "--represented-candidate" => weight_span::candidate::evaluate(
+			serde_json::from_slice(&raw).context("represented span request JSON")?,
+		)?,
+		_ => anyhow::bail!("expected no arguments or --represented-candidate"),
+	};
 	let mut out = std::io::stdout().lock();
 	serde_json::to_writer(&mut out, &result)?;
 	out.write_all(b"\n")?;

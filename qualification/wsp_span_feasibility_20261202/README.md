@@ -73,7 +73,7 @@ response fields. The result is not an authorization token or deployment gate.
 
 ## Resource bounds
 
-- At most 192 coordinates per output, eight outputs, 1536 selected elements,
+- At most 256 coordinates per output, eight outputs, 2048 selected elements,
   and 256 protected plus edit rows.
 - At most 8192 reduced integer bits, 16385 transient numerator bits,
   8,000,000 accounted arithmetic operations, and a 64 KiB core response.
@@ -101,11 +101,80 @@ candidate test reuses the existing artifact owner and verifies its canonical
 inverse and the unchanged original file. The registry test checks the actual MCP
 macro-generated closed request schema.
 
-The scope is a bounded linear rejection stage. Candidate construction, exact
-represented-displacement checks, nonlinear behavior validation, independent
-quality evaluation and rollback remain distinct responsibilities. Existing REA
-session and artifact transaction owners continue to control publication and
-recovery; this entry introduces no alternate adoption path.
+The read-only preflight remains a bounded linear rejection stage. A separate
+represented-candidate verifier and session composition are described below.
+Candidate construction, nonlinear behavior validation and independent quality
+evaluation remain distinct responsibilities. Existing REA session and artifact
+transaction owners continue to control publication and recovery; neither entry
+introduces an alternate adoption path.
+
+## Represented candidate verification
+
+The standalone runner accepts `--represented-candidate` with a `CandidateParams`
+JSON object. It contains `constraints` in the original `SpanParams` shape and
+before/after finite F64 little-endian byte strings with independent SHA-256 pins.
+Both operands use `D[coordinate,output]` order. The verifier converts operands to
+integers before subtracting, so even two exactly widened F32 operands such as
+`before=2^100` and `after=1` cannot lose the unit term to a rounded F64 subtraction.
+
+The same bounded call checks the existential preflight, each equation `C D=0`
+and `K D=R`, and the joint exact Frobenius radius. It returns distinct represented
+protection, target and radius failures, or
+`REPRESENTED_LINEAR_CONSTRAINTS_SATISFIED`. A candidate that passes must also have
+`NOT_EXCLUDED` from the preflight. The reverse implication is false: another
+candidate might satisfy the constraints while this particular candidate does not.
+The arithmetic-only entry does not authenticate a file or accept an edit.
+
+Synthetic regressions include protection-breaking candidates in feasible systems,
+F32 rounding that breaks an ideal target, the large F32 operand example above,
+subnormal defects, floating-difference overflow, and coordinate-major multioutput
+layout. A 256-coordinate control touches the last coordinate to detect truncation.
+
+## Compose with an existing REA session
+
+`rea_model_session_weight` adds three variants to its existing F32 profile. The
+caller still selects an existing owned session, complete parent SHA, a full stored
+F32 `[outputs,columns]` weight tensor and a separate read-only F32 bias tensor.
+The matrix has at most 256 columns and eight outputs. The original 1024 edited
+element limit, 64 guard input rows, 1 MiB request, owner fence and 420-second total
+response cutoff remain in force. An F64 tensor returns
+`UNSUPPORTED_F64_SESSION_TRANSACTION`; no implicit conversion or coordinate
+truncation is performed.
+
+| Variant | Required input | Result |
+| --- | --- | --- |
+| `f32_span_prepare` | `request` containing the existing `guard`, `protected_inputs`, `target_increments`, and declared `feature_generator_sha256` | Authenticates actual parent, matrix, edited old bytes and stored bias; reports exact candidate qualification and the original journal ID without a forward, journal or candidate publication. |
+| `f32_span_roundtrip` | Identical `request` and `expected_journal_id` from preparation | Reauthenticates and rechecks the represented candidate, then uses the existing fixed-row guard and canonical inverse for both passing and failing behavioral outcomes. An unqualified span candidate never reaches publication. |
+| `f32_span_recover` | Original `journal_id`, `expected_candidate_sha256`, optional `candidate_artifact_id`, and original `span_contract_sha256` | Uses the saved original intent and inverse with the same session authority, without opening the old source, rerunning the span solver or replaying its forward. |
+
+`protected_inputs` are full input rows C. K is exactly `guard.inputs`; both are
+F32 and widened losslessly for exact arithmetic. `target_increments` is the F64
+matrix R with one value per guard row/output. All unedited coordinates have zero
+displacement. The original prepare path independently authenticates every edited
+old operand and the complete parent and matrix payload before the proof is
+reported as source-bound. The original transaction rechecks those bindings before
+publication and preserves every unedited byte.
+
+A server-derived contract hash covers the complete guard, C, R, declared upstream
+generator pin, original server authority and an explicitly listed implementation
+source bundle. The hash becomes part of the server-created authority serialized
+in the existing journal. Changing a protected feature, target, generator pin,
+parent, owner or guard cannot reuse the prepared identity. The hash is an identity
+pin, not a new authorization token. Recovery verifies it against the saved intent.
+
+This is an exact real-linear constraint for represented parameters. It does not
+prove identical F32 accumulation, nonlinear preservation, upstream feature
+provenance, independent holdout quality or whole-model improvement. The original
+fixed-row behavioral guard remains separate. A byte-identical candidate can pass
+zero-displacement constraints but cannot claim strict gain. Passing candidates
+are still reversed; these operations do not adopt a model or modify a live pointer.
+
+The session regression uses real temporary safetensors and the actual retained
+owner. It covers passing and failing behavioral guards, conflicting protection,
+feasible-but-wrong candidates, rounded targets, stale old bytes, changed contract
+identity, a byte-identical no-gain control, explicit F64 refusal, and original-intent
+recovery after the source file has been removed. Stateful session tests require
+process isolation as specified by the repository's nextest workflow.
 
 ## Local reproduction
 

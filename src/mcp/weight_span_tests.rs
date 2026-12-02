@@ -143,3 +143,16 @@ fn bareiss_scales_rows_with_a_zero_pivot_coefficient() {
 	let result = evaluate(request(3, &c, &[0., 0., 5.], &[1.], 0.2_f64.next_down())).unwrap();
 	assert_eq!(result["status"], "LOWER_BOUND_EXCEEDS_RADIUS");
 }
+
+#[test]
+fn complete_256_coordinate_profile_keeps_the_last_coordinate_and_the_same_budgets() {
+	let mut c = vec![0.; 256];
+	c[0] = 1.;
+	let mut k = vec![0.; 256];
+	k[255] = 1.;
+	let result = evaluate(request(256, &c, &k, &[0.5], 0.5)).unwrap();
+	assert_eq!(result["status"], "NOT_EXCLUDED");
+	assert_eq!(result["columns"], 256);
+	assert_eq!(result["exact_protected_rank"], 1);
+	assert!(evaluate(request(257, &[], &vec![0.; 257], &[0.], 1.)).is_err());
+}

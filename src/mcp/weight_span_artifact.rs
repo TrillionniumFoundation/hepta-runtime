@@ -37,13 +37,13 @@ impl schemars::JsonSchema for weight_span::SpanParams {
 			"properties":{
 				"parent_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
 				"feature_generator_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$","description":"Caller-declared frozen generator identity; the generator is not executed."},
-				"columns":{"type":"integer","minimum":1,"maximum":192},
+				"columns":{"type":"integer","minimum":1,"maximum":256},
 				"outputs":{"type":"integer","minimum":1,"maximum":8},
 				"protected_rows":{"type":"integer","minimum":0,"maximum":256},
 				"edit_rows":{"type":"integer","minimum":1,"maximum":256},
-				"protected_f64_le_hex":{"type":"string","maxLength":786432,"pattern":"^[0-9a-f]*$","description":"Row-major C; protected_rows plus edit_rows must be at most 256."},
+				"protected_f64_le_hex":{"type":"string","maxLength":1048576,"pattern":"^[0-9a-f]*$","description":"Row-major C; protected_rows plus edit_rows must be at most 256."},
 				"expected_protected_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
-				"edit_f64_le_hex":{"type":"string","maxLength":786432,"pattern":"^[0-9a-f]*$","description":"Row-major K; finite little-endian F64 bytes."},
+				"edit_f64_le_hex":{"type":"string","maxLength":1048576,"pattern":"^[0-9a-f]*$","description":"Row-major K; finite little-endian F64 bytes."},
 				"expected_edit_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
 				"residual_f64_le_hex":{"type":"string","maxLength":32768,"pattern":"^[0-9a-f]*$","description":"Row-major R, with edit_rows by outputs entries."},
 				"expected_residual_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
@@ -95,7 +95,7 @@ pub fn implementation_sha256() -> String {
 fn validate(params: &Params) -> Result<()> {
 	let p = &params.preflight;
 	ensure!(
-		(1..=192).contains(&p.columns)
+		(1..=256).contains(&p.columns)
 			&& (1..=8).contains(&p.outputs)
 			&& p.protected_rows <= 256
 			&& (1..=256).contains(&p.edit_rows)
@@ -263,13 +263,17 @@ pub(super) async fn with_roots(
 	)
 }
 
-pub async fn preflight(params: Params) -> Result<String> {
-	validate(&params)?;
-	let permit = PLANNERS
+pub(super) fn planner_permit() -> Result<OwnedSemaphorePermit> {
+	PLANNERS
 		.get_or_init(|| Arc::new(Semaphore::new(1)))
 		.clone()
 		.try_acquire_owned()
-		.context("native artifact span planner is busy; no queued work")?;
+		.context("native artifact span planner is busy; no queued work")
+}
+
+pub async fn preflight(params: Params) -> Result<String> {
+	validate(&params)?;
+	let permit = planner_permit()?;
 	let config = runtime::runtime_config()?;
 	let result = tokio::time::timeout(
 		Duration::from_secs(60),

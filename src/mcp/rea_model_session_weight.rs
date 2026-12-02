@@ -21,6 +21,8 @@ use crate::mcp::{
 
 #[path = "rea_model_session_smallhcsn.rs"]
 pub(in crate::mcp) mod smallhcsn;
+#[path = "rea_model_session_span.rs"]
+pub(in crate::mcp) mod span;
 #[path = "rea_model_session_weight_transaction.rs"]
 mod transaction;
 
@@ -69,6 +71,23 @@ pub enum SessionWeightOperation {
 		expected_candidate_sha256: String,
 		candidate_artifact_id: Option<String>,
 	},
+	/// Authenticate actual F32 operands and check exact protection, target and radius.
+	#[serde(rename = "f32_span_prepare")]
+	SpanPrepare { request: Box<span::SpanGuardInput> },
+	/// The same original owner executes and reverses only a represented-span-qualified candidate.
+	#[serde(rename = "f32_span_roundtrip")]
+	SpanRoundtrip {
+		request: Box<span::SpanGuardInput>,
+		expected_journal_id: String,
+	},
+	/// Inverse only, bound to the original saved span contract and journal.
+	#[serde(rename = "f32_span_recover")]
+	SpanRecover {
+		journal_id: String,
+		expected_candidate_sha256: String,
+		candidate_artifact_id: Option<String>,
+		span_contract_sha256: String,
+	},
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -107,6 +126,9 @@ pub(in crate::mcp) struct SessionAuthority {
 	parent_sha256: String,
 	source_path: String,
 	allowed_readout: ReadoutScope,
+	/// Server-derived contract pin becomes part of the existing immutable intent.
+	#[serde(skip_serializing_if = "Option::is_none")]
+	span_contract_sha256: Option<String>,
 	#[serde(skip)]
 	lease: Arc<Lease>,
 }
@@ -217,6 +239,15 @@ async fn admit(
 		),
 	] {
 		let row = super::index::tensor(&directory, &manifest, name).await?;
+		if row["dtype"] == "F64"
+			&& matches!(
+				&params.operation,
+				SessionWeightOperation::SpanPrepare { .. }
+					| SessionWeightOperation::SpanRoundtrip { .. }
+					| SessionWeightOperation::SpanRecover { .. }
+			) {
+			bail!("UNSUPPORTED_F64_SESSION_TRANSACTION: represented span transactions require stored F32 weights and bias; no dtype conversion is performed");
+		}
 		if row["name"] != *name
 			|| row["dtype"] != "F32"
 			|| row["shape"] != json!(shape)
@@ -235,6 +266,7 @@ async fn admit(
 		parent_sha256: manifest.source_sha256,
 		source_path: manifest.source_path,
 		allowed_readout: params.readout.clone(),
+		span_contract_sha256: None,
 		lease: Arc::new(Lease {
 			owner: owner.into(),
 		}),
@@ -285,7 +317,7 @@ async fn run_for_owner(
 	// restart it; after publication the retained owner task still completes compensation.
 	tokio::time::timeout_at(
 		deadline,
-		execute_for_owner(params, owner, credential_bound, owner_admission),
+		Box::pin(execute_for_owner(params, owner, credential_bound, owner_admission)),
 	)
 	.await
 	.context("session weight response deadline exceeded; an admitted original owner task may still finish; recover only the prepared journal identity")?
@@ -298,13 +330,30 @@ async fn execute_for_owner(
 	owner_admission: AdmissionPermit,
 ) -> Result<String> {
 	serde_json::to_writer(&mut BoundedRequest(0), &params)?;
-	let authority = tokio::time::timeout(
+	let mut authority = tokio::time::timeout(
 		Duration::from_secs(60),
 		admit(&params, owner, credential_bound),
 	)
 	.await
 	.context("REA weight session admission exceeded 60 seconds; no effect requested")??;
+	match &params.operation {
+		SessionWeightOperation::SpanPrepare { request }
+		| SessionWeightOperation::SpanRoundtrip { request, .. } => {
+			authority.span_contract_sha256 = Some(span::contract_sha256(request, &authority)?);
+		}
+		SessionWeightOperation::SpanRecover {
+			span_contract_sha256,
+			..
+		} => {
+			if !weight_config::valid_sha256(span_contract_sha256) {
+				bail!("span recovery requires the original complete span contract SHA-256");
+			}
+			authority.span_contract_sha256 = Some(span_contract_sha256.clone());
+		}
+		_ => {}
+	}
 	let authority_sha = super::hash(&serde_json::to_vec(&authority)?);
+	let span_contract_sha = authority.span_contract_sha256.clone();
 	let session_id = params.session_id.clone();
 	let result = match params.operation {
 		SessionWeightOperation::Prepare { request } => {
@@ -322,6 +371,12 @@ async fn execute_for_owner(
 			journal_id,
 			expected_candidate_sha256,
 			candidate_artifact_id,
+		}
+		| SessionWeightOperation::SpanRecover {
+			journal_id,
+			expected_candidate_sha256,
+			candidate_artifact_id,
+			..
 		} => {
 			crate::mcp::weight_artifact::cohort::f32_recovery::run_for_session(
 				crate::mcp::weight_artifact::cohort::f32_recovery::RecoveryParams {
@@ -339,10 +394,28 @@ async fn execute_for_owner(
 			)
 			.await?
 		}
+		SessionWeightOperation::SpanPrepare { request } => {
+			let _owner_admission = owner_admission;
+			// Keep the composed authentication/solver future off the MCP worker stack.
+			Box::pin(span::prepare(*request, authority)).await?
+		}
+		SessionWeightOperation::SpanRoundtrip {
+			request,
+			expected_journal_id,
+		} => {
+			Box::pin(span::roundtrip(
+				*request,
+				expected_journal_id,
+				authority,
+				owner_admission,
+			))
+			.await?
+		}
 	};
 	let report = json!({
 		"schema":"hepta.rea.session-weight-research.v1","session_id":session_id,
 		"session_authority_sha256":authority_sha,"result":result,
+		"span_contract_sha256":span_contract_sha,
 		"credential_metadata_resume":credential_bound,"authenticated_chatgpt_caller_isolation":false,
 		"authorization":"existing REA session owner and exact current policy; selected F32 matrix only",
 		"paths_derived_from_session":true,"accepted_for_activation":false,
@@ -360,6 +433,7 @@ async fn execute_for_owner(
 	serde_json::to_string(&json!({
 		"schema":"hepta.rea.session-weight-research.v1","session_id":session_id,
 		"session_authority_sha256":authority_sha,"detail_omitted_for_wire_budget":true,
+		"span_contract_sha256":span_contract_sha,
 		"credential_metadata_resume":credential_bound,"authenticated_chatgpt_caller_isolation":false,
 		"journal_id":report["result"]["journal_id"],
 		"candidate":report["result"]["candidate"],

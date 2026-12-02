@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
 
 const MAX_ROWS: usize = 256;
-const MAX_COLUMNS: usize = 192;
+const MAX_COLUMNS: usize = 256;
 const MAX_OUTPUTS: usize = 8;
 const MAX_INTEGER_BITS: u64 = 8192;
 const MAX_WORK: u64 = 8_000_000;
@@ -423,6 +423,9 @@ pub fn evaluate(params: SpanParams) -> Result<Value> {
 	result["native_wall_seconds"] = json!(start.elapsed().as_secs_f64());
 	Ok(result)
 }
+
+#[path = "weight_span_candidate.rs"]
+pub mod candidate;
 
 #[cfg(test)]
 #[path = "weight_span_tests.rs"]

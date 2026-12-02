@@ -554,6 +554,271 @@ async fn session_roundtrip_and_source_missing_original_intent_recovery() {
 	assert!(!fs::try_exists(&case.path).await.unwrap());
 }
 
+fn span_prepare_params(case: &Case, input: span::SpanGuardInput) -> SessionWeightParams {
+	let mut params = case.params.clone();
+	params.operation = SessionWeightOperation::SpanPrepare {
+		request: Box::new(input),
+	};
+	params
+}
+
+fn span_roundtrip_params(
+	case: &Case,
+	input: span::SpanGuardInput,
+	id: &str,
+) -> SessionWeightParams {
+	let mut params = case.params.clone();
+	params.operation = SessionWeightOperation::SpanRoundtrip {
+		request: Box::new(input),
+		expected_journal_id: id.into(),
+	};
+	params
+}
+
+#[test]
+fn session_span_response_future_has_a_bounded_worker_frame() {
+	fn frame<A, F>(_: impl FnOnce(A) -> F) -> usize {
+		std::mem::size_of::<F>()
+	}
+	let call_bytes = frame(|params| call(params, OWNER_A));
+	let execute_bytes =
+		frame(|(params, admission)| execute_for_owner(params, OWNER_A, true, admission));
+	let span_prepare_bytes = frame(|(input, authority)| span::prepare(input, authority));
+	let span_roundtrip_bytes = frame(|(input, journal, authority, admission)| {
+		span::roundtrip(input, journal, authority, admission)
+	});
+	eprintln!("future frames: call={call_bytes}, execute={execute_bytes}, span_prepare={span_prepare_bytes}, span_roundtrip={span_roundtrip_bytes}");
+	// An outer response future must not multiply the full transaction frame on
+	// a default two-MiB worker stack. Retained compensation remains unchanged.
+	assert!(call_bytes < 128 * 1024);
+	assert!(span_prepare_bytes < 128 * 1024);
+	assert!(span_roundtrip_bytes < 128 * 1024);
+}
+
+#[tokio::test]
+async fn represented_span_is_bound_to_real_f32_bytes_original_intent_and_inverse() {
+	eprintln!("span scenario entered");
+	let case = fixture().await;
+	eprintln!("span fixture admitted");
+	let input = span::SpanGuardInput {
+		guard: case.input.clone(),
+		protected_inputs: vec![vec![0., 1.]],
+		target_increments: vec![vec![1., 0.]],
+		feature_generator_sha256: "5".repeat(64),
+	};
+	let prepared = call(span_prepare_params(&case, input.clone()), OWNER_A)
+		.await
+		.unwrap();
+	eprintln!("span first preparation complete");
+	let preparation = &prepared["result"];
+	assert_eq!(preparation["span_candidate_qualified"], true);
+	assert_eq!(
+		preparation["span"]["proof"]["status"],
+		"REPRESENTED_LINEAR_CONSTRAINTS_SATISFIED"
+	);
+	assert_eq!(
+		preparation["span"]["edit_operand_bytes_independently_authenticated"],
+		true
+	);
+	assert_eq!(preparation["forward_calls"], 0);
+	assert_eq!(preparation["journal_written"], false);
+	assert_eq!(preparation["expected_candidate_sha256"], case.candidate_sha);
+	let id = preparation["journal_id"].as_str().unwrap();
+	let contract = preparation["span_contract_sha256"].as_str().unwrap();
+	assert_eq!(prepared["span_contract_sha256"], contract);
+	eprintln!("span starting conflict controls");
+
+	// Exact inconsistency cannot reach the original artifact owner.
+	let mut conflict = input.clone();
+	conflict.protected_inputs = conflict.guard.inputs.clone();
+	let rejected = call(span_prepare_params(&case, conflict.clone()), OWNER_A)
+		.await
+		.unwrap();
+	assert_eq!(
+		rejected["result"]["span"]["proof"]["preflight"]["status"],
+		"EXACT_INCONSISTENT"
+	);
+	assert_eq!(rejected["result"]["span_candidate_qualified"], false);
+	let rejected = call(
+		span_roundtrip_params(
+			&case,
+			conflict,
+			rejected["result"]["journal_id"].as_str().unwrap(),
+		),
+		OWNER_A,
+	)
+	.await
+	.unwrap();
+	assert_eq!(rejected["result"]["candidate_published"], false);
+	eprintln!("span conflict controls complete");
+
+	// A different candidate could satisfy C, but this actual candidate does not.
+	let mut wrong = input.clone();
+	wrong.guard.inputs = vec![vec![1., 0.]];
+	wrong.protected_inputs = vec![vec![1., 1.]];
+	wrong.guard.maximum_update_l2_norm = 2.;
+	let wrong = call(span_prepare_params(&case, wrong), OWNER_A)
+		.await
+		.unwrap();
+	assert_eq!(
+		wrong["result"]["span"]["proof"]["preflight"]["status"],
+		"NOT_EXCLUDED"
+	);
+	assert_eq!(
+		wrong["result"]["span"]["proof"]["status"],
+		"REPRESENTED_PROTECTION_VIOLATION"
+	);
+	assert_eq!(wrong["result"]["span_candidate_qualified"], false);
+
+	// The ideal target is halfway between F32 grid points and is not the stored delta.
+	let mut rounded = input.clone();
+	let increment = 3. * 2_f64.powi(-24);
+	rounded.guard.edits[0].replacement_hex = ((1. + increment) as f32)
+		.to_le_bytes()
+		.iter()
+		.map(|x| format!("{x:02x}"))
+		.collect();
+	rounded.target_increments[0][0] = increment;
+	let rounded = call(span_prepare_params(&case, rounded), OWNER_A)
+		.await
+		.unwrap();
+	assert_eq!(
+		rounded["result"]["span"]["proof"]["status"],
+		"REPRESENTED_TARGET_VIOLATION"
+	);
+	assert_eq!(rounded["result"]["span_candidate_qualified"], false);
+	let mut stale = input.clone();
+	stale.guard.edits[0].expected_hex = "00000000".into();
+	stale.guard.maximum_update_l2_norm = 3.;
+	assert!(call(span_prepare_params(&case, stale), OWNER_A)
+		.await
+		.is_err());
+	let mut changed_contract = input.clone();
+	changed_contract.feature_generator_sha256 = "6".repeat(64);
+	let changed = call(span_roundtrip_params(&case, changed_contract, id), OWNER_A)
+		.await
+		.unwrap_err();
+	assert!(changed
+		.to_string()
+		.contains("prepared original journal identity"));
+	assert!(journals(&case).await.is_empty());
+	assert!(!fs::try_exists(case.state.join("weight-artifacts-v1"))
+		.await
+		.unwrap());
+	assert_eq!(fs::read(&case.path).await.unwrap(), case.source);
+
+	let report = call(span_roundtrip_params(&case, input.clone(), id), OWNER_A)
+		.await
+		.unwrap();
+	eprintln!("span good roundtrip complete");
+	let result = &report["result"];
+	assert_eq!(result["span_candidate_qualified"], true);
+	assert_eq!(result["guard"]["accepted"], true);
+	assert_eq!(result["research_roundtrip_verified"], true);
+	assert_eq!(result["restoration"]["sha256"], case.params.parent_sha256);
+	assert_eq!(fs::read(&case.path).await.unwrap(), case.source);
+	let intent_path = case
+		.state
+		.join("weight-guard-journal-v1")
+		.join(id)
+		.join("intent.json");
+	let original_intent = fs::read(&intent_path).await.unwrap();
+	let intent: Value = serde_json::from_slice(&original_intent).unwrap();
+	assert_eq!(
+		intent["session_authority"]["span_contract_sha256"],
+		contract
+	);
+	assert!(
+		call(span_roundtrip_params(&case, input.clone(), id), OWNER_A)
+			.await
+			.is_err()
+	);
+
+	// Span validity is independent of the fixed-row behavioral guard.
+	let mut failing = input.clone();
+	failing.guard.objective = Objective::SquaredError {
+		targets: vec![vec![1.5, 1.5]],
+	};
+	let failed_plan = call(span_prepare_params(&case, failing.clone()), OWNER_A)
+		.await
+		.unwrap();
+	let failed = call(
+		span_roundtrip_params(
+			&case,
+			failing,
+			failed_plan["result"]["journal_id"].as_str().unwrap(),
+		),
+		OWNER_A,
+	)
+	.await
+	.unwrap();
+	assert_eq!(failed["result"]["span_candidate_qualified"], true);
+	assert_eq!(failed["result"]["guard"]["accepted"], false);
+	assert_eq!(failed["result"]["research_roundtrip_verified"], true);
+	assert_eq!(fs::read(&case.path).await.unwrap(), case.source);
+
+	// A byte-identical candidate passes exact zero constraints but cannot invent gain.
+	let mut noop = input.clone();
+	noop.guard.edits[0].replacement_hex = noop.guard.edits[0].expected_hex.clone();
+	noop.guard.maximum_update_l2_norm = 0.;
+	noop.target_increments = vec![vec![0., 0.]];
+	let noop_plan = call(span_prepare_params(&case, noop.clone()), OWNER_A)
+		.await
+		.unwrap();
+	assert_eq!(
+		noop_plan["result"]["expected_candidate_sha256"],
+		case.params.parent_sha256
+	);
+	let noop_result = call(
+		span_roundtrip_params(
+			&case,
+			noop,
+			noop_plan["result"]["journal_id"].as_str().unwrap(),
+		),
+		OWNER_A,
+	)
+	.await
+	.unwrap();
+	assert_eq!(noop_result["result"]["span_candidate_qualified"], true);
+	assert_eq!(noop_result["result"]["guard"]["accepted"], false);
+	assert_eq!(
+		noop_result["result"]["restoration"]["sha256"],
+		case.params.parent_sha256
+	);
+	assert_eq!(fs::read(&case.path).await.unwrap(), case.source);
+
+	let mut f64_scope = span_prepare_params(&case, input);
+	f64_scope.readout.weight_tensor = "physics".into();
+	let unsupported = call(f64_scope, OWNER_A).await.unwrap_err();
+	assert!(unsupported
+		.to_string()
+		.contains("UNSUPPORTED_F64_SESSION_TRANSACTION"));
+	fs::remove_file(&case.path).await.unwrap();
+	let mut recover = case.params.clone();
+	recover.operation = SessionWeightOperation::SpanRecover {
+		journal_id: id.into(),
+		expected_candidate_sha256: case.candidate_sha.clone(),
+		candidate_artifact_id: result["candidate"]["artifact_id"]
+			.as_str()
+			.map(str::to_owned),
+		span_contract_sha256: "7".repeat(64),
+	};
+	assert!(call(recover.clone(), OWNER_A).await.is_err());
+	if let SessionWeightOperation::SpanRecover {
+		span_contract_sha256,
+		..
+	} = &mut recover.operation
+	{
+		*span_contract_sha256 = contract.into();
+	}
+	let recovered = call(recover, OWNER_A).await.unwrap();
+	assert_eq!(recovered["result"]["restoration_verified"], true);
+	assert_eq!(recovered["result"]["parent_forward_replayed"], false);
+	assert_eq!(recovered["result"]["original_source_path_opened"], false);
+	assert_eq!(fs::read(intent_path).await.unwrap(), original_intent);
+	assert!(!fs::try_exists(&case.path).await.unwrap());
+}
+
 #[tokio::test]
 async fn owner_session_and_legacy_recovery_cannot_cross_bound_intent() {
 	let case = fixture().await;
