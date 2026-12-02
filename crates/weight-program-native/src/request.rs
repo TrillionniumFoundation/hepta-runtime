@@ -181,6 +181,12 @@ pub enum Request {
 		evidence: Box<crate::full_network::diagnostic::Evidence>,
 		include_component_plans: bool,
 	},
+	#[serde(rename = "compile_neuron_charge244_bump_floor")]
+	CompileNeuronCharge244BumpFloor {
+		baseline: crate::full_network::FullCheckpoint,
+		anchor: crate::full_network::FullCheckpoint,
+		evidence: Box<crate::full_network::bump_floor::Evidence>,
+	},
 	#[serde(rename = "compile_neuron_charge244_gpi")]
 	CompileNeuronCharge244Gpi {
 		baseline: crate::full_network::FullCheckpoint,

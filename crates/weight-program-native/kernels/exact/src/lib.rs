@@ -23,8 +23,9 @@ pub mod integer;
 pub mod wire;
 
 pub use graph::{
-	decode_word, Dyadic, Edge, ExactValue, GpiCompilation, GpiPolicySource, GpiWork, Graph,
-	Maximum, Node, MAX_POLICIES, MAX_STATES,
+	decode_word, validate_bump_words, BumpFloorCompilation, BumpFloorWork, Dyadic, Edge,
+	ExactValue, GpiCompilation, GpiPolicySource, GpiWork, Graph, Maximum, Node, MAX_POLICIES,
+	MAX_STATES,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
