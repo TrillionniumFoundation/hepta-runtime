@@ -112,6 +112,11 @@ fn certify(
 }
 pub fn run(request: Request) -> Result<Value> {
 	match request {
+		Request::CompileNeuronCharge244BumpFloor {
+			baseline,
+			anchor,
+			evidence,
+		} => crate::full_network::bump_floor::compile(baseline, anchor, *evidence),
 		Request::CompileNeuronCharge244Gpi {
 			baseline,
 			component,
