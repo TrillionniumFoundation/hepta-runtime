@@ -6,7 +6,11 @@
 use anyhow::{bail, ensure, Context, Result};
 use hepta_runtime::mcp::weight_partial_row as partial;
 use serde_json::{json, Value};
-use std::{collections::HashSet, path::Path, time::{Duration, Instant}};
+use std::{
+	collections::HashSet,
+	path::Path,
+	time::{Duration, Instant},
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, BufWriter};
 
 const MAX_SPEC_BYTES: u64 = 4 * 1024 * 1024;
@@ -16,17 +20,27 @@ const MAX_OUTPUT_BYTES: usize = 128 * 1024 * 1024;
 const PROCESS_WALL_SECONDS: u64 = 60;
 
 async fn read_input(path: &str, limit: u64) -> Result<Vec<u8>> {
-	ensure!(Path::new(path).is_absolute(), "explicit absolute input path required");
+	ensure!(
+		Path::new(path).is_absolute(),
+		"explicit absolute input path required"
+	);
 	let path_meta = tokio::fs::symlink_metadata(path).await?;
-	ensure!(path_meta.is_file() && !path_meta.file_type().is_symlink(), "regular input required");
+	ensure!(
+		path_meta.is_file() && !path_meta.file_type().is_symlink(),
+		"regular input required"
+	);
 	let mut file = tokio::fs::File::open(path).await?;
 	let before = file.metadata().await?;
-	ensure!(before.is_file() && before.len() <= limit, "input size limit");
+	ensure!(
+		before.is_file() && before.len() <= limit,
+		"input size limit"
+	);
 	let mut bytes = Vec::new();
 	(&mut file).take(limit + 1).read_to_end(&mut bytes).await?;
 	let after = file.metadata().await?;
 	ensure!(
-		bytes.len() as u64 == before.len() && before.len() == after.len()
+		bytes.len() as u64 == before.len()
+			&& before.len() == after.len()
 			&& bytes.len() as u64 <= limit,
 		"input size changed during bounded read"
 	);
@@ -40,7 +54,9 @@ async fn emit(
 ) -> Result<()> {
 	let mut bytes = serde_json::to_vec(value)?;
 	bytes.push(b'\n');
-	let next = bytes_written.checked_add(bytes.len()).context("output length overflow")?;
+	let next = bytes_written
+		.checked_add(bytes.len())
+		.context("output length overflow")?;
 	ensure!(next <= MAX_OUTPUT_BYTES, "partial output byte limit");
 	output.write_all(&bytes).await?;
 	*bytes_written = next;
@@ -59,13 +75,22 @@ async fn run(args: &[String]) -> Result<()> {
 	let started = Instant::now();
 	let spec = partial::parse_spec(&read_input(&args[1], MAX_SPEC_BYTES).await?)?;
 	let input = read_input(&args[2], MAX_TRACE_BYTES).await?;
-	ensure!(partial::sha256(&input) == spec.input_sha256, "entire input SHA256 mismatch");
+	ensure!(
+		partial::sha256(&input) == spec.input_sha256,
+		"entire input SHA256 mismatch"
+	);
 	let text = std::str::from_utf8(&input).context("input JSONL UTF8")?;
-	ensure!(text.ends_with('\n') && !text.contains('\r'), "LF-terminated JSONL required");
+	ensure!(
+		text.ends_with('\n') && !text.contains('\r'),
+		"LF-terminated JSONL required"
+	);
 	let lines: Vec<_> = text.split_terminator('\n').collect();
 	ensure!(
-		lines.len() == spec.expected_rows && lines.len() <= partial::MAX_ROWS
-			&& lines.iter().all(|line| !line.is_empty() && line.len() <= MAX_LINE_BYTES),
+		lines.len() == spec.expected_rows
+			&& lines.len() <= partial::MAX_ROWS
+			&& lines
+				.iter()
+				.all(|line| !line.is_empty() && line.len() <= MAX_LINE_BYTES),
 		"fixed input cardinality or line byte limit"
 	);
 	let mut output = BufWriter::new(tokio::io::stdout());
@@ -73,12 +98,17 @@ async fn run(args: &[String]) -> Result<()> {
 	let mut program = match partial::admit(spec) {
 		Ok(program) => program,
 		Err(error) => {
-			emit(&mut output, &json!({
-				"kind":"admission_failed","error":format!("{error:#}"),
-				"full_encoder_calls":0,"hidden_dot_requested":0,"head_dot_requested":0,
-				"admission_parameter_bias_additions_upper_bound":3,
-				"causal_state_or_value_authenticated":false,"effect_authority":false
-			}), &mut output_bytes).await?;
+			emit(
+				&mut output,
+				&json!({
+					"kind":"admission_failed","error":format!("{error:#}"),
+					"full_encoder_calls":0,"hidden_dot_requested":0,"head_dot_requested":0,
+					"admission_parameter_bias_additions_upper_bound":3,
+					"causal_state_or_value_authenticated":false,"effect_authority":false
+				}),
+				&mut output_bytes,
+			)
+			.await?;
 			output.flush().await?;
 			return Err(error);
 		}
@@ -117,7 +147,9 @@ async fn run(args: &[String]) -> Result<()> {
 	summary["process_wall_limit_seconds"] = json!(PROCESS_WALL_SECONDS);
 	summary["input_bytes"] = json!(input.len());
 	summary["prior_output_bytes"] = json!(output_bytes);
-	summary["error"] = failure.as_ref().map_or(Value::Null, |error| json!(format!("{error:#}")));
+	summary["error"] = failure
+		.as_ref()
+		.map_or(Value::Null, |error| json!(format!("{error:#}")));
 	emit(&mut output, &summary, &mut output_bytes).await?;
 	output.flush().await?;
 	if let Some(error) = failure {
@@ -131,5 +163,8 @@ async fn run(args: &[String]) -> Result<()> {
 
 fn main() -> Result<()> {
 	let args: Vec<_> = std::env::args().collect();
-	tokio::runtime::Builder::new_current_thread().enable_all().build()?.block_on(run(&args))
+	tokio::runtime::Builder::new_current_thread()
+		.enable_all()
+		.build()?
+		.block_on(run(&args))
 }

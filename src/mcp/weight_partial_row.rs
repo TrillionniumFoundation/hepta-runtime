@@ -20,8 +20,13 @@ pub const MAX_CHECKPOINT_BYTES: usize = 1024 * 1024;
 #[serde(tag = "phase", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operation {
 	Hidden,
-	Readouts { selected_row: usize },
-	Bias { selected_row: usize, beta_f64_le_hex: String },
+	Readouts {
+		selected_row: usize,
+	},
+	Bias {
+		selected_row: usize,
+		beta_f64_le_hex: String,
+	},
 }
 
 #[derive(Deserialize)]
@@ -92,11 +97,17 @@ pub struct Program {
 }
 
 pub fn sha256(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 
 fn valid_digest(value: &str) -> bool {
-	value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+	value.len() == 64
+		&& value
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub fn implementation_sha256() -> String {
@@ -104,12 +115,18 @@ pub fn implementation_sha256() -> String {
 	hash.update(b"hepta.original4324.partial-research.owned-source.v1\0");
 	let sources: [(&str, &[u8]); 9] = [
 		("wrapper", include_bytes!("weight_partial_row.rs")),
-		("partial_core", include_bytes!("weight_semantic/partial_row.rs")),
+		(
+			"partial_core",
+			include_bytes!("weight_semantic/partial_row.rs"),
+		),
 		("original_core", include_bytes!("weight_semantic/lib.rs")),
 		("b49_primitives", include_bytes!("weight_semantic/b49.rs")),
 		("semantic_adapter", include_bytes!("weight_semantic.rs")),
 		("unique_json", include_bytes!("rea_evidence.rs")),
-		("example", include_bytes!("../../examples/weight-partial-row-research.rs")),
+		(
+			"example",
+			include_bytes!("../../examples/weight-partial-row-research.rs"),
+		),
 		("Cargo.toml", include_bytes!("../../Cargo.toml")),
 		("Cargo.lock", include_bytes!("../../Cargo.lock")),
 	];
@@ -119,55 +136,81 @@ pub fn implementation_sha256() -> String {
 		hash.update((bytes.len() as u64).to_le_bytes());
 		hash.update(bytes);
 	}
-	hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+	hash.finalize()
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 
 pub fn parse_spec(bytes: &[u8]) -> Result<Spec> {
-	ensure!(!bytes.is_empty() && bytes.len() <= 4 * 1024 * 1024, "bounded spec bytes");
+	ensure!(
+		!bytes.is_empty() && bytes.len() <= 4 * 1024 * 1024,
+		"bounded spec bytes"
+	);
 	serde_json::from_value(parse_unique_json(bytes)?).context("partial specification JSON")
 }
 
 pub fn parse_input(bytes: &[u8]) -> Result<Input> {
-	ensure!(!bytes.is_empty() && bytes.len() <= 4096, "bounded input row bytes");
+	ensure!(
+		!bytes.is_empty() && bytes.len() <= 4096,
+		"bounded input row bytes"
+	);
 	serde_json::from_value(parse_unique_json(bytes)?).context("partial row JSON")
 }
 
 pub fn admit(spec: Spec) -> Result<Program> {
-	ensure!(spec.profile == PROFILE, "unsupported partial research profile");
+	ensure!(
+		spec.profile == PROFILE,
+		"unsupported partial research profile"
+	);
 	ensure!(
 		spec.expected_implementation_sha256 == implementation_sha256(),
 		"compiled partial implementation mismatch"
 	);
 	ensure!(
-		!spec.checkpoint_json.is_empty() && spec.checkpoint_json.len() <= MAX_CHECKPOINT_BYTES
+		!spec.checkpoint_json.is_empty()
+			&& spec.checkpoint_json.len() <= MAX_CHECKPOINT_BYTES
 			&& valid_digest(&spec.expected_checkpoint_sha256)
 			&& sha256(spec.checkpoint_json.as_bytes()) == spec.expected_checkpoint_sha256,
 		"checkpoint source identity or size"
 	);
 	ensure!(
-		valid_digest(&spec.input_sha256) && valid_digest(&spec.declared_trace_manifest_sha256)
-			&& spec.expected_rows > 0 && spec.expected_rows <= MAX_ROWS,
+		valid_digest(&spec.input_sha256)
+			&& valid_digest(&spec.declared_trace_manifest_sha256)
+			&& spec.expected_rows > 0
+			&& spec.expected_rows <= MAX_ROWS,
 		"partial input identity or cardinality"
 	);
-	let checkpoint = parse_unique_json(spec.checkpoint_json.as_bytes()).context("checkpoint JSON")?;
+	let checkpoint =
+		parse_unique_json(spec.checkpoint_json.as_bytes()).context("checkpoint JSON")?;
 	let model = core::admit(checkpoint)?;
 	let mut counters = core::Counters::default();
 	let family = match &spec.operation {
 		Operation::Hidden => None,
-		Operation::Readouts { selected_row } => Some(model.family(*selected_row, 0., &mut counters)?),
-		Operation::Bias { selected_row, beta_f64_le_hex } => {
+		Operation::Readouts { selected_row } => {
+			Some(model.family(*selected_row, 0., &mut counters)?)
+		}
+		Operation::Bias {
+			selected_row,
+			beta_f64_le_hex,
+		} => {
 			let beta = decode::<1>(beta_f64_le_hex)?[0];
 			Some(model.family(*selected_row, beta, &mut counters)?)
 		}
 	};
 	Ok(Program {
-		model, family, operation: spec.operation, counters,
+		model,
+		family,
+		operation: spec.operation,
+		counters,
 		input_sha256: spec.input_sha256,
 		checkpoint_sha256: spec.expected_checkpoint_sha256,
 		trace_manifest_sha256: spec.declared_trace_manifest_sha256,
 		expected_rows: spec.expected_rows,
-		rows_requested: 0, rows_returned: 0,
-		baseline_head_word_mismatches: 0, baseline_score_word_mismatches: 0,
+		rows_requested: 0,
+		rows_returned: 0,
+		baseline_head_word_mismatches: 0,
+		baseline_score_word_mismatches: 0,
 		baseline_action_mismatches: 0,
 	})
 }
@@ -196,7 +239,10 @@ impl Program {
 	}
 
 	pub fn evaluate(&mut self, input: Input) -> Result<Value> {
-		ensure!(self.rows_requested < self.expected_rows, "partial row count exceeded");
+		ensure!(
+			self.rows_requested < self.expected_rows,
+			"partial row count exceeded"
+		);
 		self.rows_requested += 1;
 		let key = input.key();
 		ensure!(
@@ -204,7 +250,13 @@ impl Program {
 			"fixed public/state key digest syntax"
 		);
 		let output = match (&self.operation, input) {
-			(Operation::Hidden, Input::Hidden { key, bank7_f64_le_hex }) => {
+			(
+				Operation::Hidden,
+				Input::Hidden {
+					key,
+					bank7_f64_le_hex,
+				},
+			) => {
 				let bank7 = decode::<1>(&bank7_f64_le_hex)?[0];
 				let row = core::common_hidden(bank7, &mut self.counters)?;
 				json!({"kind":"hidden","key":key,"bank7_f64_le_hex":words(&[bank7]),
@@ -212,19 +264,31 @@ impl Program {
 					"row_affine_f64_le_hex":words(&[row.affine]),
 					"common_hidden_f64_le_hex":words(&[row.hidden])})
 			}
-			(Operation::Readouts { .. }, Input::Readouts {
-				key, baseline_hidden49_f64_le_hex, common_hidden_f64_le_hex,
-				expected_base_heads_f64_le_hex, expected_base_scores_f64_le_hex, legal,
-			}) => {
+			(
+				Operation::Readouts { .. },
+				Input::Readouts {
+					key,
+					baseline_hidden49_f64_le_hex,
+					common_hidden_f64_le_hex,
+					expected_base_heads_f64_le_hex,
+					expected_base_scores_f64_le_hex,
+					legal,
+				},
+			) => {
 				let hidden = decode::<49>(&baseline_hidden49_f64_le_hex)?;
-				ensure!(hidden[48].to_bits() == 1_f64.to_bits(), "H49 bias word must be exact+1");
+				ensure!(
+					hidden[48].to_bits() == 1_f64.to_bits(),
+					"H49 bias word must be exact+1"
+				);
 				let before_hidden: [f64; 48] = hidden[..48].try_into().context("fixed H48")?;
 				let new_hidden = decode::<1>(&common_hidden_f64_le_hex)?[0];
 				let expected_heads = decode::<4>(&expected_base_heads_f64_le_hex)?;
 				let expected_scores = decode::<6>(&expected_base_scores_f64_le_hex)?;
 				core::action(&expected_scores, &legal)?;
 				let family = self.family.as_ref().context("internal readout family")?;
-				let row = self.model.readouts(family, &before_hidden, new_hidden, &mut self.counters)?;
+				let row =
+					self.model
+						.readouts(family, &before_hidden, new_hidden, &mut self.counters)?;
 				let head_mismatches = mismatches(&row.before_heads, &expected_heads);
 				let score_mismatches = mismatches(&row.before_scores, &expected_scores);
 				let before_action = core::action(&row.before_scores, &legal)?;
@@ -243,14 +307,25 @@ impl Program {
 					"baseline_action":before_action,"expected_baseline_action":expected_action,
 					"candidate_action_beta_zero":core::action(&row.candidate_scores,&legal)?})
 			}
-			(Operation::Bias { .. }, Input::Bias {
-				key, candidate_q_dots_f64_le_hex, candidate_belief_logit_f64_le_hex, legal,
-			}) => {
+			(
+				Operation::Bias { .. },
+				Input::Bias {
+					key,
+					candidate_q_dots_f64_le_hex,
+					candidate_belief_logit_f64_le_hex,
+					legal,
+				},
+			) => {
 				let dots = decode::<3>(&candidate_q_dots_f64_le_hex)?;
 				let belief = decode::<1>(&candidate_belief_logit_f64_le_hex)?[0];
-				ensure!(legal[0] && legal[4] && legal[5], "fixed STOP/terminal legality required");
+				ensure!(
+					legal[0] && legal[4] && legal[5],
+					"fixed STOP/terminal legality required"
+				);
 				let family = self.family.as_ref().context("internal bias family")?;
-				let (heads, scores) = self.model.realize_bias(family, &dots, belief, &mut self.counters)?;
+				let (heads, scores) =
+					self.model
+						.realize_bias(family, &dots, belief, &mut self.counters)?;
 				json!({"kind":"bias","key":key,"selected_row":family.row(),
 					"candidate_heads_f64_le_hex":words(&heads),
 					"candidate_scores_f64_le_hex":words(&scores),
@@ -264,7 +339,8 @@ impl Program {
 
 	pub fn summary(&self, complete: bool) -> Value {
 		let parity = self.baseline_head_word_mismatches == 0
-			&& self.baseline_score_word_mismatches == 0 && self.baseline_action_mismatches == 0;
+			&& self.baseline_score_word_mismatches == 0
+			&& self.baseline_action_mismatches == 0;
 		json!({"kind":if complete {"complete"} else {"failed_prefix"},
 			"status":if !complete {"PARTIAL_CALCULATION_FAILED_PREFIX"}
 				else if parity {"PARTIAL_CALCULATION_COMPLETE"}
@@ -285,7 +361,10 @@ impl Program {
 }
 
 fn mismatches<const N: usize>(left: &[f64; N], right: &[f64; N]) -> usize {
-	left.iter().zip(right).filter(|(a,b)| a.to_bits() != b.to_bits()).count()
+	left.iter()
+		.zip(right)
+		.filter(|(a, b)| a.to_bits() != b.to_bits())
+		.count()
 }
 
 fn nibble(value: u8) -> Result<u8> {
@@ -311,8 +390,11 @@ fn decode<const N: usize>(text: &str) -> Result<[f64; N]> {
 }
 
 fn words(values: &[f64]) -> String {
-	values.iter().flat_map(|value| value.to_le_bytes())
-		.map(|byte| format!("{byte:02x}")).collect()
+	values
+		.iter()
+		.flat_map(|value| value.to_le_bytes())
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 
 #[cfg(test)]

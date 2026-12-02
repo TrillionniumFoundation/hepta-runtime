@@ -33,9 +33,21 @@ fn full_hidden(network: &Network, input: &[f64; 85]) -> [f64; 48] {
 fn sparse_hidden_matches_full85_fold_with_finite_omitted_features() {
 	let mut row = [0.; 85];
 	row[83] = KAPPA;
-	for bank7 in [-0., 0., 0.25, 0.5, 0.5000000000000001, 1., 1.0000000000000002] {
+	for bank7 in [
+		-0.,
+		0.,
+		0.25,
+		0.5,
+		0.5000000000000001,
+		1.,
+		1.0000000000000002,
+	] {
 		let mut features: [f64; 85] = std::array::from_fn(|index| {
-			if index % 2 == 0 { -(index as f64) * 1e100 } else { (index as f64) * 1e100 }
+			if index % 2 == 0 {
+				-(index as f64) * 1e100
+			} else {
+				(index as f64) * 1e100
+			}
 		});
 		features[83] = bank7;
 		let expected_dot = dot(&row, &features);
@@ -63,7 +75,9 @@ fn partial_readouts_match_the_full_edited_body_and_original_fold() {
 	let mut counts = Counters::default();
 	let family = baseline.family(17, 0.0625, &mut counts).unwrap();
 	let common = common_hidden(input[83], &mut counts).unwrap();
-	let partial = baseline.readouts(&family, &before_hidden, common.hidden, &mut counts).unwrap();
+	let partial = baseline
+		.readouts(&family, &before_hidden, common.hidden, &mut counts)
+		.unwrap();
 	let mut edited = baseline.network.clone();
 	edited.w1[17].fill(0.);
 	edited.w1[17][83] = KAPPA;
@@ -80,9 +94,8 @@ fn partial_readouts_match_the_full_edited_body_and_original_fold() {
 			assert_eq!(before.to_bits(), after.to_bits());
 		}
 	}
-	let expected_heads: [f64; 4] = std::array::from_fn(|index| {
-		dot(&edited.w2[index], &after_hidden) + edited.b2[index]
-	});
+	let expected_heads: [f64; 4] =
+		std::array::from_fn(|index| dot(&edited.w2[index], &after_hidden) + edited.b2[index]);
 	let expected_before: [f64; 4] = std::array::from_fn(|index| {
 		dot(&baseline.network.w2[index], &before_hidden) + baseline.network.b2[index]
 	});
@@ -99,9 +112,9 @@ fn partial_readouts_match_the_full_edited_body_and_original_fold() {
 	assert_eq!(counts.sigmoid_requested, 2);
 	assert_eq!(counts.sigmoid_returned, 2);
 	let dots: [f64; 3] = partial.candidate_dots[..3].try_into().unwrap();
-	let (realized_heads, realized_scores) = baseline.realize_bias(
-		&family, &dots, partial.candidate_heads[3], &mut counts,
-	).unwrap();
+	let (realized_heads, realized_scores) = baseline
+		.realize_bias(&family, &dots, partial.candidate_heads[3], &mut counts)
+		.unwrap();
 	for (actual, expected) in realized_heads.iter().zip(partial.candidate_heads) {
 		assert_eq!(actual.to_bits(), expected.to_bits());
 	}
@@ -122,8 +135,12 @@ fn common_bias_can_collapse_a_continuation_tie_in_actual_binary64() {
 	let mut counts = Counters::default();
 	let unshifted = baseline.family(0, 0., &mut counts).unwrap();
 	let shifted = baseline.family(0, BETA_LIMIT, &mut counts).unwrap();
-	let (_, before) = baseline.realize_bias(&unshifted, &dots, 0., &mut counts).unwrap();
-	let (_, after) = baseline.realize_bias(&shifted, &dots, 0., &mut counts).unwrap();
+	let (_, before) = baseline
+		.realize_bias(&unshifted, &dots, 0., &mut counts)
+		.unwrap();
+	let (_, after) = baseline
+		.realize_bias(&shifted, &dots, 0., &mut counts)
+		.unwrap();
 	assert_eq!(action(&before, &legal).unwrap(), 2);
 	assert_eq!(after[1].to_bits(), after[2].to_bits());
 	assert_eq!(action(&after, &legal).unwrap(), 1);
@@ -135,7 +152,9 @@ fn invalid_inputs_do_not_silently_consume_hidden_or_head_calculations() {
 	let baseline = model();
 	let mut counts = Counters::default();
 	assert!(baseline.family(48, 0., &mut counts).is_err());
-	assert!(baseline.family(0, BETA_LIMIT + f64::EPSILON, &mut counts).is_err());
+	assert!(baseline
+		.family(0, BETA_LIMIT + f64::EPSILON, &mut counts)
+		.is_err());
 	assert_eq!(counts.parameter_bias_additions, 0);
 	assert!(common_hidden(f64::NAN, &mut counts).is_err());
 	assert!(common_hidden(-0.25, &mut counts).is_err());
@@ -143,7 +162,9 @@ fn invalid_inputs_do_not_silently_consume_hidden_or_head_calculations() {
 	let family = baseline.family(0, 0., &mut counts).unwrap();
 	let mut hidden = [0.; 48];
 	hidden[2] = f64::INFINITY;
-	assert!(baseline.readouts(&family, &hidden, 0., &mut counts).is_err());
+	assert!(baseline
+		.readouts(&family, &hidden, 0., &mut counts)
+		.is_err());
 	assert_eq!(counts.head_dot_requested, 0);
 	assert!(action(&[0.; 6], &[true, true, true, true, false, true]).is_err());
 	assert!(action(&[f64::NAN; 6], &[true; 6]).is_err());

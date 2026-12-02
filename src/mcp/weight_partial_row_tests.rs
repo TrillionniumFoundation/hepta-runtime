@@ -7,7 +7,15 @@ use super::*;
 
 #[test]
 fn f64_word_wire_preserves_both_zero_signs_and_subnormals() {
-	let values = [0., -0., f64::from_bits(1), -f64::from_bits(1), 1., -1., f64::MAX];
+	let values = [
+		0.,
+		-0.,
+		f64::from_bits(1),
+		-f64::from_bits(1),
+		1.,
+		-1.,
+		f64::MAX,
+	];
 	let wire = words(&values);
 	let decoded = decode::<7>(&wire).unwrap();
 	for (actual, expected) in decoded.iter().zip(values) {
@@ -51,7 +59,10 @@ fn source_and_key_digests_have_one_lowercase_hex_spelling() {
 #[test]
 fn public_json_parsers_reject_duplicate_keys_at_every_depth() {
 	assert!(parse_spec(br#"{"profile":"first","profile":"second"}"#).is_err());
-	assert!(parse_input(br#"{"kind":"hidden","key":{"public_sha256":"a","public_sha256":"b"}}"#).is_err());
+	assert!(
+		parse_input(br#"{"kind":"hidden","key":{"public_sha256":"a","public_sha256":"b"}}"#)
+			.is_err()
+	);
 	let checkpoint_json = r#"{"network":{},"network":{}}"#.to_string();
 	let spec = Spec {
 		profile: PROFILE.to_string(),

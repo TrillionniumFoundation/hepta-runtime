@@ -66,7 +66,8 @@ pub struct Readouts {
 }
 
 pub fn admit(checkpoint: Value) -> Result<Model> {
-	let model: Checkpoint = serde_json::from_value(checkpoint).context("partial original checkpoint")?;
+	let model: Checkpoint =
+		serde_json::from_value(checkpoint).context("partial original checkpoint")?;
 	let n = &model.network;
 	ensure!(
 		matrix_ok(&n.w1, 48, 85)
@@ -83,18 +84,26 @@ pub fn admit(checkpoint: Value) -> Result<Model> {
 		(normal * half).to_bits() == 1_u64 << 51,
 		"partial helper requires gradual subnormal products"
 	);
-	Ok(Model { network: model.network })
+	Ok(Model {
+		network: model.network,
+	})
 }
 
 impl Model {
 	pub fn family(&self, row: usize, beta: f64, counters: &mut Counters) -> Result<Family> {
 		ensure!(row < 48, "selected row outside the fixed48");
-		ensure!(bounded(beta, -BETA_LIMIT, BETA_LIMIT), "beta outside the frozen box");
+		ensure!(
+			bounded(beta, -BETA_LIMIT, BETA_LIMIT),
+			"beta outside the frozen box"
+		);
 		let mut q_bias = [0.; 3];
 		for (index, value) in q_bias.iter_mut().enumerate() {
 			counters.parameter_bias_additions += 1;
 			*value = self.network.b2[index] + beta;
-			ensure!(bounded(*value, -1e6, 1e6), "serialized Q bias exceeds native admission");
+			ensure!(
+				bounded(*value, -1e6, 1e6),
+				"serialized Q bias exceeds native admission"
+			);
 		}
 		Ok(Family { row, q_bias })
 	}
@@ -107,8 +116,7 @@ impl Model {
 		counters: &mut Counters,
 	) -> Result<Readouts> {
 		ensure!(
-			before_hidden.iter().all(|x| bounded(*x, -1., 1.))
-				&& bounded(new_hidden, -1., 1.),
+			before_hidden.iter().all(|x| bounded(*x, -1., 1.)) && bounded(new_hidden, -1., 1.),
 			"captured hidden words must be finite within[-1,1]"
 		);
 		let mut after_hidden = *before_hidden;
@@ -118,11 +126,19 @@ impl Model {
 		let mut candidate_heads = [0.; 4];
 		let mut belief = [0.; 48];
 		belief[family.row] = BELIEF_SCALE;
-		for (index, ((before, candidate_dot), candidate_head)) in before_heads.iter_mut()
-			.zip(candidate_dots.iter_mut()).zip(candidate_heads.iter_mut()).enumerate() {
+		for (index, ((before, candidate_dot), candidate_head)) in before_heads
+			.iter_mut()
+			.zip(candidate_dots.iter_mut())
+			.zip(candidate_heads.iter_mut())
+			.enumerate()
+		{
 			*before = readout(
-				&self.network.w2[index], before_hidden, self.network.b2[index], counters,
-			)?.1;
+				&self.network.w2[index],
+				before_hidden,
+				self.network.b2[index],
+				counters,
+			)?
+			.1;
 			let (weights, bias): (&[f64], f64) = if index < 3 {
 				(&self.network.w2[index], family.q_bias[index])
 			} else {
@@ -167,7 +183,10 @@ impl Model {
 /// Finite omitted feature values only change zero-product signs; a +0 starting
 /// sum under nearest-even makes those signs immaterial before the single term.
 pub fn common_hidden(bank7: f64, counters: &mut Counters) -> Result<HiddenRow> {
-	ensure!(bank7.is_finite() && bank7 >= 0., "raw bank7 must be finite and nonnegative");
+	ensure!(
+		bank7.is_finite() && bank7 >= 0.,
+		"raw bank7 must be finite and nonnegative"
+	);
 	let mut row = [0.; 85];
 	let mut input = [0.; 85];
 	row[83] = KAPPA;
@@ -182,8 +201,15 @@ pub fn common_hidden(bank7: f64, counters: &mut Counters) -> Result<HiddenRow> {
 	counters.tanh_requested += 1;
 	let hidden = affine.tanh();
 	counters.tanh_returned += 1;
-	ensure!(bounded(hidden, -1., 1.), "nonfinite or out-of-range inserted tanh");
-	Ok(HiddenRow { dot: dot_value, affine, hidden })
+	ensure!(
+		bounded(hidden, -1., 1.),
+		"nonfinite or out-of-range inserted tanh"
+	);
+	Ok(HiddenRow {
+		dot: dot_value,
+		affine,
+		hidden,
+	})
 }
 
 fn readout(
@@ -204,18 +230,37 @@ fn readout(
 }
 
 fn scores(heads: &[f64; 4], counters: &mut Counters) -> Result<[f64; 6]> {
-	ensure!(heads.iter().all(|x| x.is_finite()), "nonfinite partial head input");
+	ensure!(
+		heads.iter().all(|x| x.is_finite()),
+		"nonfinite partial head input"
+	);
 	counters.sigmoid_requested += 1;
 	let belief = sigmoid(heads[3]);
 	counters.sigmoid_returned += 1;
-	let scores = [0., heads[0], heads[1], heads[2], 1. - 2. * belief, 2. * belief - 1.];
-	ensure!(scores.iter().all(|x| x.is_finite()), "nonfinite partial scores");
+	let scores = [
+		0.,
+		heads[0],
+		heads[1],
+		heads[2],
+		1. - 2. * belief,
+		2. * belief - 1.,
+	];
+	ensure!(
+		scores.iter().all(|x| x.is_finite()),
+		"nonfinite partial scores"
+	);
 	Ok(scores)
 }
 
 pub fn action(scores: &[f64; 6], legal: &[bool; 6]) -> Result<usize> {
-	ensure!(legal[0] && legal[4] && legal[5], "fixed STOP/terminal legality required");
-	ensure!(scores.iter().all(|x| x.is_finite()), "finite scores required");
+	ensure!(
+		legal[0] && legal[4] && legal[5],
+		"fixed STOP/terminal legality required"
+	);
+	ensure!(
+		scores.iter().all(|x| x.is_finite()),
+		"finite scores required"
+	);
 	Ok(b49::chosen(scores, legal))
 }
 
