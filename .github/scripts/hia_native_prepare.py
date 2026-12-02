@@ -29,7 +29,7 @@ PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c76
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
 UNION_MAP = '.github/scripts/hia_native_prepare_current_source_relation.json'
-UNION_MAP_PIN = {'bytes': 232694, 'sha256': '4af7f0a48ab9a51f67e0fe7a325e44bb039e54cb611e0d3bae1b726dae8233c5', 'git_blob': '4cec276fef1973f2dc3c9860af0feb9394deeb9e', 'mode': 420}
+UNION_MAP_PIN = {'bytes': 232614, 'sha256': 'a2f9b69bbf4c8142a53093083c73fdca22aee671c9131628c052cb157dd46bf7', 'git_blob': '9a0e90f1e8e58be5488797b99c76f1f20970f644', 'mode': 420}
 
 FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
 FUSION_PRODUCT_MAP_PIN = {"bytes": 33637, "sha256": "863f28f5001455db801ca6e824ed253decd7017a99250e19248094e1513f4330",
@@ -324,8 +324,10 @@ def _union_source_inputs(source):
                 "historical_pass_relabelled": False, "production_activated": False},
             "union input relation scope changed")
         authorities = relation["retained_authorities"]
-        require(set(authorities) == {MAP, PRODUCT_MAP, HELPER_PRODUCT_MAP},
+        require(set(authorities) == {MAP, PRODUCT_MAP, HELPER_PRODUCT_MAP, FUSION_PRODUCT_MAP},
                 "union retained authority inventory differs")
+        require(authorities[FUSION_PRODUCT_MAP] == {**FUSION_PRODUCT_MAP_PIN, "mode": 0o644},
+                "union frozen fusion authority differs")
         names = set(relation["files"]) | set(authorities) | {UNION_MAP}
         _union_open_directories(source, names, opened)
         identities = {UNION_MAP: initial}

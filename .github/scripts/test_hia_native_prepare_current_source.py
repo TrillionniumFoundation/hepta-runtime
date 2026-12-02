@@ -36,7 +36,9 @@ class CurrentUnionSourceControls(unittest.TestCase):
         self.source = self.base / "source"
         self.relation = json.loads((ROOT / prepare.UNION_MAP).read_bytes())
         names = set(self.relation["files"]) | set(self.relation["retained_authorities"])
-        names.update((prepare.UNION_MAP, prepare.SELF))
+        names.update((prepare.UNION_MAP, prepare.SELF, prepare.CATALOG,
+                      prepare.CATALOG_REFERENCE, prepare.CATALOG_TESTS,
+                      prepare.CATALOG_TESTS_REFERENCE))
         for name in names:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)

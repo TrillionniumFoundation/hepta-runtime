@@ -3,7 +3,9 @@
 Only the original six-control workflow-budget method needs the original 20094
 launcher. The other historical relation controls use the current launcher with
 their complete retained inputs. All process and snapshot methods run against
-the physical current launcher. No historical result qualifies current code.
+the physical current launcher. The five fusion and seven catalog methods use
+this same current launcher with their complete retained workflow inputs and
+fixed additional source tuples. No historical result qualifies current code.
 """
 from __future__ import annotations
 import argparse
@@ -26,8 +28,8 @@ TEST = ".github/scripts/test_hia_native_prepare.py"
 CURRENT_TEST = ".github/scripts/test_hia_native_prepare_current_source.py"
 REFERENCE = ".github/scripts/hia_native_prepare_controls_reference.json"
 REFERENCE_PIN = {'bytes': 1076356, 'sha256': '8f80d1157e7b9238504a14ce6f9031720d0cb2c5f66d54affb19b5791e6ecf93', 'git_blob': '5d21cabbe8f7ec8a4a2b7cecbb3993a222cd422b', 'mode': 420}
-LAUNCHER_PIN = {'bytes': 51732, 'sha256': '94ba9c4eb54398897f7938235f02a59cf6fe6c52e12288a7840ab64b0d928eb4', 'git_blob': '4e63e66c19c98003861378ee6b84e20d6bb885a3', 'mode': 420}
-TEST_PIN = {'bytes': 32013, 'sha256': 'c716e7ee56be1a64828fcbbdeaa1bee11e1dcb76b292403cb527adfcf78293d8', 'git_blob': '880619bd50576fa1dbee440264385279b3d5de03', 'mode': 420}
+LAUNCHER_PIN = {'bytes': 57757, 'sha256': '49d6909d9088ab03a6186b58467693c15f01f8931ed338b6354ba64caace461c', 'git_blob': 'cab1f75a2f910609daa49a0f6c2fac1ae6f8ee71', 'mode': 420}
+TEST_PIN = {'bytes': 44453, 'sha256': '6cdb4af6de7db88990e19b93d72bd6aaf42d4a231fe74ef922514fd1fba8dae0', 'git_blob': '0ebed295a3f0b3917c8db9624df62b50a3557b06', 'mode': 420}
 SIX_CONTROL_METHOD = "HistoricalInputControls.test_complete_inverse_keeps_qualification_budgets_and_all_six_controls"
 
 
@@ -145,12 +147,20 @@ def main():
     launcher, launcher_pin = read(ROOT, PREPARE)
     require(test_pin == TEST_PIN and launcher_pin == LAUNCHER_PIN,
             "complete current launcher or retained method source differs")
-    original_methods = methods(current_test)
-    require(len(original_methods) == 28, "complete original preparation method inventory differs")
+    current_methods = methods(current_test)
+    require(len(current_methods) == 40, "complete current preparation method inventory differs")
     retained_test = base64.b64decode(reference["files"][TEST]["base64"], validate=True)
-    retained_methods = methods(retained_test)
-    require(len(retained_methods) == 28 and all(original_methods.get(n) == raw
-            for n, raw in retained_methods.items()), "retained original method bodies changed")
+    original_methods = methods(retained_test)
+    require(len(original_methods) == 28 and all(current_methods.get(n) == raw
+            for n, raw in original_methods.items()), "retained original method bodies changed")
+    fusion = sorted(n for n in current_methods if n.startswith("FusionProductInputControls."))
+    catalog = sorted(n for n in current_methods if n.startswith("CatalogInputControls."))
+    additional_selection = [*fusion, *catalog]
+    require(len(fusion) == 5 and len(catalog) == 7
+            and len(additional_selection) == len(set(additional_selection)) == 12
+            and not set(additional_selection).intersection(original_methods)
+            and set(original_methods) | set(additional_selection) == set(current_methods),
+            "complete additional source-domain partition differs")
     historical = sorted(n for n in original_methods if n.startswith(
         ("HistoricalInputControls.", "HelperProductInputControls.")) and n != SIX_CONTROL_METHOD)
     physical = sorted(n for n in original_methods if n.startswith(
@@ -162,10 +172,14 @@ def main():
     current_prepare = load(ROOT, PREPARE, "hia_controls_current_prepare", LAUNCHER_PIN)
     admitted = current_prepare._union_source_inputs(ROOT)
     require(admitted is not None, "physical current source tuple is not admitted")
+    catalog_names = (current_prepare.CATALOG, current_prepare.CATALOG_REFERENCE,
+                     current_prepare.CATALOG_TESTS, current_prepare.CATALOG_TESTS_REFERENCE)
+    catalog_admitted = current_prepare.historical_catalog(ROOT)
     names = set(admitted[1]["files"]) | set(admitted[1]["retained_authorities"])
-    names.update((SELF, PREPARE, TEST, CURRENT_TEST, REFERENCE, current_prepare.UNION_MAP))
+    names.update((SELF, PREPARE, TEST, CURRENT_TEST, REFERENCE, current_prepare.UNION_MAP,
+                  *catalog_names))
     before = capture(ROOT, names)
-    results = []
+    results, additional_results = [], []
     with tempfile.TemporaryDirectory(prefix="hia-prepare-original-domains-") as temp:
         base = Path(temp)
         retained, current_inputs = base / "original-20094", base / "current-reader-original-inputs"
@@ -174,34 +188,55 @@ def main():
         for name, raw in ((PREPARE, launcher), (TEST, current_test)):
             (current_inputs / name).write_bytes(raw)
             (current_inputs / name).chmod(0o644)
+        additional_inputs = (current_prepare.FUSION_PRODUCT_MAP, *catalog_names)
+        for name in additional_inputs:
+            raw, value = read(ROOT, name)
+            require(value["mode"] == 0o644, "additional source input mode differs")
+            path = current_inputs / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as stream:
+                stream.write(raw)
+            path.chmod(value["mode"])
+        current_input_names = set(reference["files"]) | set(additional_inputs)
         retained_before = capture(retained, reference["files"])
-        current_before = capture(current_inputs, reference["files"])
+        current_before = capture(current_inputs, current_input_names)
         results.append(run_methods(retained, [SIX_CONTROL_METHOD], "retained_20094_controls",
                                    2 if args.verbose else 1))
         results.append(run_methods(current_inputs, historical, "current_reader_retained_inputs",
                                    2 if args.verbose else 1, TEST_PIN))
         results.append(run_methods(ROOT, physical, "physical_current_controls",
                                    2 if args.verbose else 1, TEST_PIN))
+        additional_results.append(run_methods(
+            current_inputs, fusion, "current_reader_frozen_fusion_inputs",
+            2 if args.verbose else 1, TEST_PIN))
+        additional_results.append(run_methods(
+            current_inputs, catalog, "current_reader_frozen_catalog_inputs",
+            2 if args.verbose else 1, TEST_PIN))
         require(capture(retained, reference["files"]) == retained_before
-                and capture(current_inputs, reference["files"]) == current_before,
-                "explicit original source view changed during controls")
+                and capture(current_inputs, current_input_names) == current_before,
+                "explicit complete source view changed during controls")
     current_module = load(ROOT, CURRENT_TEST, "current_union_source_controls")
     suite = unittest.defaultTestLoader.loadTestsFromModule(current_module)
     count = suite.countTestCases()
-    require(count > 0, "current source controls are absent")
+    require(count == 14, "complete current source control inventory differs")
     result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1).run(suite)
     current_result = {"tests_run": result.testsRun, "expected": count, "pass": result.wasSuccessful(),
                       "failures": len(result.failures), "errors": len(result.errors),
                       "skipped": len(result.skipped)}
-    require(capture(ROOT, names) == before and current_prepare._union_source_inputs(ROOT) == admitted,
+    require(capture(ROOT, names) == before and current_prepare._union_source_inputs(ROOT) == admitted
+            and current_prepare.historical_catalog(ROOT) == catalog_admitted,
             "complete current source or parent changed during controls")
-    passed = all(row["pass"] and row["skipped"] == 0 for row in results)
+    passed = all(row["pass"] and row["skipped"] == 0 for row in [*results, *additional_results])
     passed = passed and current_result["pass"] and result.testsRun == count and not result.skipped
     report = {"schema": "hepta.runtime.preparation-explicit-controls.v1",
               "status": "PASS" if passed else "FAIL", "original_methods": 28,
-              "original_domains": results, "current_source_controls": current_result,
+              "original_domains": results, "additional_source_domains": additional_results,
+              "complete_preparation_methods": 40, "additional_source_methods": 12,
+              "current_source_controls": current_result,
               "original_method_body_sha256": {n: hashlib.sha256(raw).hexdigest()
                                                for n, raw in original_methods.items()},
+              "additional_method_body_sha256": {n: hashlib.sha256(current_methods[n]).hexdigest()
+                                                 for n in additional_selection},
               "complete_current_source_terminal_equal": True,
               "current_source": before, "retained_reference": reference_pin,
               "current_workflow_qualified": False, "native_or_rust_executed": False,
