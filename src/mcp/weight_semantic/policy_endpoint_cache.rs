@@ -6,9 +6,9 @@
 //! This audit profile accepts previously captured raw endpoint words only for
 //! arithmetic comparison. It is not a policy-value guard or a causal graph certificate.
 
-use super::{history, NormalizedLaw};
 use super::super::policy_interval::Band;
 use super::super::{b49, hex, sha, Checkpoint, Engine, Public, State};
+use super::{history, NormalizedLaw};
 use anyhow::{ensure, Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -66,9 +66,16 @@ impl CompiledEndpointLaw {
 	}
 
 	fn bytes(&self) -> Vec<u8> {
-		self.table.iter().flatten().flat_map(|band| {
-			band.lo.to_le_bytes().into_iter().chain(band.hi.to_le_bytes())
-		}).collect()
+		self.table
+			.iter()
+			.flatten()
+			.flat_map(|band| {
+				band.lo
+					.to_le_bytes()
+					.into_iter()
+					.chain(band.hi.to_le_bytes())
+			})
+			.collect()
 	}
 }
 
@@ -142,7 +149,9 @@ fn fixed_rounding() -> Result<()> {
 fn decode<const N: usize>(value: &str) -> Result<[f64; N]> {
 	ensure!(
 		value.len() == N * 16
-			&& value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+			&& value
+				.bytes()
+				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
 		"endpoint audit requires exact lowercase little-endian F64 words"
 	);
 	let mut result = [0.; N];
@@ -158,7 +167,11 @@ fn decode<const N: usize>(value: &str) -> Result<[f64; N]> {
 }
 
 fn band_bytes(band: Band) -> Vec<u8> {
-	band.lo.to_le_bytes().into_iter().chain(band.hi.to_le_bytes()).collect()
+	band.lo
+		.to_le_bytes()
+		.into_iter()
+		.chain(band.hi.to_le_bytes())
+		.collect()
 }
 
 fn same_words(left: Band, right: Band) -> bool {
@@ -188,10 +201,18 @@ pub fn audit(params: AuditParams) -> Result<Value> {
 			&& sha(params.checkpoint_json.as_bytes()) == params.expected_checkpoint_sha256,
 		"cached-endpoint checkpoint commitment"
 	);
-	ensure!((1..=MAX_WORLDS).contains(&params.worlds.len()), "cached-endpoint world budget");
+	ensure!(
+		(1..=MAX_WORLDS).contains(&params.worlds.len()),
+		"cached-endpoint world budget"
+	);
 	let count = params.worlds.iter().try_fold(0_usize, |sum, world| {
-		ensure!((1..=MAX_WORLD_ROWS).contains(&world.rows.len()), "cached-endpoint per-world row budget");
-		let total = sum.checked_add(world.rows.len()).context("cached-endpoint row overflow")?;
+		ensure!(
+			(1..=MAX_WORLD_ROWS).contains(&world.rows.len()),
+			"cached-endpoint per-world row budget"
+		);
+		let total = sum
+			.checked_add(world.rows.len())
+			.context("cached-endpoint row overflow")?;
 		ensure!(total <= MAX_ROWS, "cached-endpoint total row budget");
 		Ok::<_, anyhow::Error>(total)
 	})?;
@@ -204,12 +225,18 @@ pub fn audit(params: AuditParams) -> Result<Value> {
 	let law = NormalizedLaw::new(&engine.model)?;
 	let compiled = CompiledEndpointLaw::compile(&law)?;
 	let table_bytes = compiled.bytes();
-	ensure!(table_bytes.len() == FACTOR_COUNT * 16, "cached-endpoint table extent");
+	ensure!(
+		table_bytes.len() == FACTOR_COUNT * 16,
+		"cached-endpoint table extent"
+	);
 	let mut factors = Vec::with_capacity(FACTOR_COUNT);
 	for (ell, row) in compiled.table.iter().enumerate() {
 		for (m, value) in row.iter().enumerate() {
 			let original = law.factors(ell, m, 6, 0)?;
-			ensure!(same_words(*value, original), "cached factor differs from native reference");
+			ensure!(
+				same_words(*value, original),
+				"cached factor differs from native reference"
+			);
 			factors.push(json!({"ell":ell,"m":m,"f64_le_hex":hex(&band_bytes(*value))}));
 		}
 	}
@@ -220,23 +247,42 @@ pub fn audit(params: AuditParams) -> Result<Value> {
 	let mut historical_hash = Sha256::new();
 	let mut visited = 0_usize;
 	for (world_index, world) in params.worlds.iter().enumerate() {
-		ensure!(Instant::now() < deadline, "cached-endpoint cooperative deadline");
-		ensure!(schedules.insert(world.expected_public_sha256.clone()), "duplicate public schedule in cache audit");
-		let task = if world_index == 0 { first_public.clone() } else { public(world)? };
+		ensure!(
+			Instant::now() < deadline,
+			"cached-endpoint cooperative deadline"
+		);
+		ensure!(
+			schedules.insert(world.expected_public_sha256.clone()),
+			"duplicate public schedule in cache audit"
+		);
+		let task = if world_index == 0 {
+			first_public.clone()
+		} else {
+			public(world)?
+		};
 		if world_index != 0 {
 			let _admitted = Engine::new(model.clone(), task.clone(), deadline)?;
 		}
 		let mut keys = HashSet::new();
 		let mut state_hash = Sha256::new();
 		for row in &world.rows {
-			ensure!(Instant::now() < deadline, "cached-endpoint cooperative deadline");
+			ensure!(
+				Instant::now() < deadline,
+				"cached-endpoint cooperative deadline"
+			);
 			let key = b49::full_key(&row.state)?;
-			ensure!(sha(&key) == row.state_sha256 && keys.insert(key.clone()), "cached-endpoint state identity or duplicate");
+			ensure!(
+				sha(&key) == row.state_sha256 && keys.insert(key.clone()),
+				"cached-endpoint state identity or duplicate"
+			);
 			let raw = decode::<1>(&row.raw_endpoint_f64_le_hex)?[0];
 			let expected = decode::<2>(&row.expected_endpoint_f64_le_hex)?;
 			let reference = law.endpoint(&task, &row.state, raw)?;
 			let cached = compiled.endpoint(&task, &row.state, raw)?;
-			ensure!(same_words(reference, cached), "cached endpoint differs from native uncached endpoint");
+			ensure!(
+				same_words(reference, cached),
+				"cached endpoint differs from native uncached endpoint"
+			);
 			ensure!(
 				reference.lo.to_bits() == expected[0].to_bits()
 					&& reference.hi.to_bits() == expected[1].to_bits(),
