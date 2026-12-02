@@ -108,8 +108,8 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     prepare.HELPER_PRODUCT_MAP, prepare.FUSION_PRODUCT_MAP,
-                     *product["files"], *helper["files"]]:
+                     prepare.HELPER_PRODUCT_MAP, prepare.FUSION_PRODUCT_MAP, prepare.JOINT_PRODUCT_MAP,
+                     *product["files"], *helper["files"], *prepare.JOINT_EXTRA_INPUTS]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
@@ -473,6 +473,101 @@ class FusionProductInputControls(unittest.TestCase):
         target = self.source / "src/mcp/server.rs"
         current = target.read_bytes()
         target.write_bytes(current + b"\n// changed after source mapping\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.verify_source_map(self.source, output, evidence)
+        target.write_bytes(current)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+
+class JointProductInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.joint = json.loads((self.source / prepare.JOINT_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.joint["files"].items():
+            target = self.source / name
+            raw = self.original[name] = target.read_bytes()
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777},
+                             row["historical_input"])
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            self.assertEqual({**prepare.pin(raw), "mode": target.stat().st_mode & 0o777}, row["current"])
+            target.write_bytes(raw)
+
+    def test_all_seven_joint_inputs_preserve_the_original_reference_domain(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(restored, self.original)
+        self.assertEqual(len(restored), 7)
+        self.assertEqual(set(relation["complete_source_tuple"]), set(self.original))
+        self.assertEqual(relation["source_pair"], "frozen-current-482afde")
+        self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
+        self.assertTrue(relation["historical_admission_only"])
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+        output, evidence = self.base / "joint-historical-input", self.base / "joint-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name, raw in self.original.items():
+            self.assertEqual((output / name).read_bytes(), raw)
+            self.assertEqual((output / name).stat().st_mode & 0o777,
+                             self.joint["files"][name]["historical_input"]["mode"])
+
+    def test_each_mixed_or_unknown_joint_byte_and_mode_is_refused(self):
+        for name, old in self.original.items():
+            target = self.source / name
+            current, mode = target.read_bytes(), target.stat().st_mode & 0o777
+            for raw in (old, current + b"\n// unreviewed joint input\n"):
+                with self.subTest(name=name, change="bytes"):
+                    target.write_bytes(raw)
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                    target.write_bytes(current)
+            target.chmod(0o600)
+            try:
+                with self.subTest(name=name, change="mode"), self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                    prepare.historical_products(self.source)
+            finally:
+                target.chmod(mode)
+
+    def test_joint_inputs_cannot_fall_back_to_a_smaller_helper_relation(self):
+        helper = json.loads((self.source / prepare.HELPER_PRODUCT_MAP).read_bytes())
+        for name, row in helper["files"].items():
+            raw = self.original[name]
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            (self.source / name).write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_joint_source_and_its_self_described_relation_cannot_change_together(self):
+        name = "src/mcp/hia_tool_catalog.json"
+        target = self.source / name
+        changed = target.read_bytes() + b"\n"
+        target.write_bytes(changed)
+        row = self.joint["files"][name]
+        row["current"] = {**prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        row["edits"] = [{"historical": self.original[name].decode(),
+                         "current": changed.decode(), "count": 1}]
+        (self.source / prepare.JOINT_PRODUCT_MAP).write_text(json.dumps(self.joint))
+        with self.assertRaisesRegex(ValueError, "complete frozen joint input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_joint_terminal_source_drift_and_qualification_relabelling_are_refused(self):
+        output, evidence = self.base / "joint-historical-input", self.base / "joint-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        target = self.source / "src/main.rs"
+        current = target.read_bytes()
+        target.write_bytes(current + b"\n")
         with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
             prepare.verify_source_map(self.source, output, evidence)
         target.write_bytes(current)
