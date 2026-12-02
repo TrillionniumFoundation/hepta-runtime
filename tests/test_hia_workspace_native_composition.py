@@ -163,20 +163,33 @@ class LoadedObservationControls(unittest.TestCase):
 
 class CampaignAuthorityControls(unittest.TestCase):
     def test_source_admission_requires_same_package_recipe_and_preserves_member_bound(self):
+        # These are actual D2 release-member rows; installed entrypoint names
+        # such as hia-source-build / hia-mcp-service belong to another layer.
         roles = [
-            "hia-workspace-compile\toriginal_packer.hepta\trole.hepta=original.hepta",
-            "hia-source-build\toriginal_packer.hepta\trole.hepta=original.hepta",
-            "hia-mcp-service\toriginal_packer.hepta\trole.hepta=original.hepta",
+            "hia-worker-port\tmcp_stdio_packer.hepta",
+            "hia-workspace-compile\tcore_workspace_pipeline_packer.hepta\thia-workspace-compile.hepta=core_workspace_json.hepta\tcore_admission.hepta=core_admission.hepta\tcore_json_frontend.hepta=core_json_frontend.hepta\tselfhost.hepta=selfhost.hepta",
+            "hia-release-owner\trelease_owner_packer.hepta\thia-release-owner.hepta=release_owner.hepta\trelease_dag.hepta=release_dag.hepta\tsha256_stream.hepta=sha256_stream.hepta",
+            "hia-source-capture\tsource_capture_packer.hepta\thia-source-capture.hepta=source_capture.hepta\tsha256_stream.hepta=sha256_stream.hepta",
+            "hia-worker-install-owner\tworker_install_owner_packer.hepta\thia-worker-install-owner.hepta=worker_install_owner.hepta\tworker_install_dag.hepta=worker_install_dag.hepta\tsha256_stream.hepta=sha256_stream.hepta",
             "\t".join(owner.ROLE)]
-        raw = ("members\t4\n" + "\n".join(roles) + "\n").encode()
+        raw = ("members\t6\n" + "\n".join(roles) + "\n").encode()
         admitted = owner.recipe_admission(raw)
-        self.assertEqual((admitted["members_excluding_header"], admitted["lines_including_header"]), (4, 5))
+        self.assertEqual((admitted["members_excluding_header"], admitted["lines_including_header"]), (6, 7))
         self.assertFalse(admitted["qualification_executed"])
-        cases = [raw.replace(b"members\t4", b"members\t3"),
-                 raw.replace(b"members\t4", b"members\t257"),
+        self.assertNotIn(b"hia-source-build", raw)
+        self.assertNotIn(b"hia-mcp-service", raw)
+        cases = [raw.replace(b"members\t6", b"members\t5"),
+                 raw.replace(b"members\t6", b"members\t257"),
                  raw.replace(b"core_workspace_json_packer.hepta", b"other_packer.hepta"),
-                 ("members\t3\n" + "\n".join(roles[:-1]) + "\n").encode(),
-                 ("members\t5\n" + "\n".join(roles + [roles[-1]]) + "\n").encode()]
+                 ("members\t5\n" + "\n".join(roles[:-1]) + "\n").encode(),
+                 ("members\t7\n" + "\n".join(roles + [roles[-1]]) + "\n").encode()]
+        for name in owner.MEMBER_ROLES:
+            missing = [row for row in roles if row.split("\t")[0] != name]
+            cases.append(("members\t5\n" + "\n".join(missing) + "\n").encode())
+        # Installed source/service entries cannot substitute for their actual
+        # source-generation and worker member recipes.
+        cases.extend((raw.replace(b"hia-source-capture", b"hia-source-build"),
+                      raw.replace(b"hia-worker-port", b"hia-mcp-service")))
         for damaged in cases:
             with self.subTest(raw=damaged[:100]), self.assertRaises(ValueError):
                 owner.recipe_admission(damaged)

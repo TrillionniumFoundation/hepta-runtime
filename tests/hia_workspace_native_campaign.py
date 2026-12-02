@@ -23,6 +23,8 @@ import traceback
 RECIPE = "examples/hia_bootstrap/release_member_sources.tsv"
 ROLE = ["hia-workspace-json", "core_workspace_json_packer.hepta",
         "hia-workspace-json.hepta=core_workspace_json.hepta"]
+MEMBER_ROLES = ("hia-workspace-compile", "hia-source-capture", "hia-worker-port",
+                "hia-release-owner", "hia-worker-install-owner")
 SOURCES = ("examples/hia_bootstrap/core_workspace_json.hepta",
            "examples/hia_bootstrap/core_workspace_json_packer.hepta",
            "examples/hia_bootstrap/source_filter_member.hepta")
@@ -73,8 +75,11 @@ def recipe_admission(raw):
     selected = [row for row in members if row[0] == ROLE[0]]
     require(selected == [ROLE],
             "same-package workspace bridge is absent or has another source/policy recipe")
-    require("hia-workspace-compile" in names and "hia-source-build" in names and "hia-mcp-service" in names,
-            "original package compiler/source/MCP roles are missing")
+    # This table lists generated release members. Source-bootstrap and installed
+    # MCP entrypoints are bound by the unchanged original acceptance/lifecycle;
+    # their names are not members of this table.
+    require(all(name in names for name in MEMBER_ROLES),
+            "original workspace/source/release/worker member roles are missing")
     return {"members_excluding_header": declared, "lines_including_header": len(rows),
             "workspace_recipe": selected[0], "recipe": pin(raw), "qualification_executed": False}
 
