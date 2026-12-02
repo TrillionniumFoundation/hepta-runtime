@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +60,43 @@ if mode=='source-change':(root/'identity').write_text('changed')
 if mode in ('cancel','observe-failure','descendant'):
     while True:time.sleep(.01)
 raise SystemExit(7 if mode=='failure' else 0)
+'''
+
+VIEW_SCHEDULE_FIXTURE = r'''
+from pathlib import Path
+import json,sys,time
+root=Path(sys.argv[1]);name=sys.argv[2];fail_regex=sys.argv[3]=='1'
+def wait(marker):
+    deadline=time.monotonic()+4
+    while not (root/marker).exists():
+        if time.monotonic()>deadline:raise RuntimeError('missing concurrent child: '+marker)
+        time.sleep(.005)
+def completed(suite):
+    report=json.loads((root/'result.json').read_bytes())
+    rows=[row for row in report['checks'] if row['name']==suite]
+    assert len(rows)==1 and rows[0]['exit_code']==0 and not rows[0]['timed_out']
+if name=='test_runtime_mcp_evidence.py':
+    assert not (root/'regex-started').exists() and not (root/'filesystem-started').exists()
+elif name=='test_view_search_public.py':
+    completed('test_runtime_mcp_evidence.py')
+    (root/'literal-started').write_text('ready')
+    wait('regex-started')
+elif name=='test_view_regex_search_public.py':
+    completed('test_runtime_mcp_evidence.py')
+    (root/'regex-started').write_text('ready')
+    wait('literal-started')
+    (root/'regex-finished').write_text('ready')
+elif name=='test_filesystem_public.py':
+    completed('test_runtime_mcp_evidence.py')
+    assert (root/'regex-finished').is_file()
+    (root/'filesystem-started').write_text('ready')
+    if not fail_regex:wait('regex-evidence-started')
+elif name=='test_view_regex_search_public_evidence.py':
+    completed('test_view_regex_search_public.py')
+    (root/'regex-evidence-started').write_text('ready')
+    wait('filesystem-started')
+print(json.dumps({'actual':name,'fixture_only':True}),flush=True)
+raise SystemExit(9 if fail_regex and name=='test_view_regex_search_public.py' else 0)
 '''
 
 
@@ -150,6 +188,9 @@ class OwnerControls(unittest.TestCase):
 class ScheduleControls(unittest.TestCase):
     def test_complete_domain_and_order_are_fixed(self):
         self.assertEqual(len(m.plan("view", m.VIEW_TESTS)["tests"]), 20)
+        self.assertEqual(m.plan("view", m.VIEW_TESTS)["early"],
+                         ["test_runtime_mcp.py", "test_view_regex_search_public.py", "test_filesystem_public.py"])
+        self.assertEqual(m.plan("view", m.VIEW_TESTS)["maximum_additional_lanes"], 1)
         self.assertEqual(len(m.plan("system", m.SYSTEM_TESTS)["tests"]), 56)
         for tests in (m.VIEW_TESTS[:-1], m.VIEW_TESTS + (m.VIEW_TESTS[0],), tuple(reversed(m.VIEW_TESTS))):
             with self.assertRaisesRegex(ValueError, "complete partition"):
@@ -217,6 +258,51 @@ class ScheduleControls(unittest.TestCase):
                 schedule.collect("early.py")
             with self.assertRaisesRegex(ValueError, "failed during drain"):
                 schedule.close()
+
+    def view_schedule(self, root, report, *, fail_regex=False):
+        # Exercise the unchanged process runner and all twenty scheduler slots.
+        # These handshake children qualify scheduling, not native tool behavior.
+        fixture = root / "view-schedule-fixture.py"
+        fixture.write_text(VIEW_SCHEDULE_FIXTURE)
+        commands = {name: [sys.executable, "-I", "-B", str(fixture), str(root), name,
+                           "1" if fail_regex else "0"] for name in m.VIEW_TESTS}
+        pipeline = SimpleNamespace(q=SimpleNamespace(ROOT=ROOT,
+            native_commands=lambda *_: commands, record_check=q.record_check, save_report=q.save_report))
+        return m.scheduled_checks(pipeline, root, report, "view", m.VIEW_TESTS, os.environ)
+
+    def test_real_public_search_overlap_after_mcp_evidence_with_ordered_collection(self):
+        with tempfile.TemporaryDirectory(prefix="hia-public-search-schedule-") as folder:
+            root = Path(folder)
+            report = {"phase": "native_components", "checks": [{"name": "compiler-full-cold"}]}
+            result = self.view_schedule(root, report)
+            self.assertEqual(result["status"], "COMPLETE")
+            self.assertEqual([row["name"] for row in report["checks"][1:]], list(m.VIEW_TESTS))
+            self.assertEqual(set(result["receipts"]), set(m.EARLY["view"]))
+            self.assertTrue(all(row["timeout_seconds"] == 180 and row["exit_code"] == 0
+                                for row in report["checks"][1:]))
+            self.assertEqual(json.loads((root / "result.json").read_bytes()), report)
+            for name in m.EARLY["view"]:
+                path = root / "current-native-schedule-view" / (name + ".execution.json")
+                self.assertEqual(m.pin(path), result["receipts"][name])
+                self.assertEqual(json.loads(path.read_bytes())["checks"],
+                                 [row for row in report["checks"] if row["name"] == name])
+
+    def test_failed_public_regex_retains_failure_and_drains_queued_filesystem(self):
+        with tempfile.TemporaryDirectory(prefix="hia-public-search-refusal-") as folder:
+            root = Path(folder)
+            report = {"phase": "native_components", "checks": [{"name": "compiler-full-cold"}]}
+            with self.assertRaisesRegex(RuntimeError, "test_view_regex_search_public.py failed"):
+                self.view_schedule(root, report, fail_regex=True)
+            rows = {row["name"]: row for row in report["checks"][1:]}
+            self.assertEqual(rows["test_view_regex_search_public.py"]["exit_code"], 9)
+            self.assertEqual(rows["test_filesystem_public.py"]["exit_code"], 0)
+            self.assertNotIn("test_view_regex_search_public_evidence.py", rows)
+            self.assertFalse((root / "regex-evidence-started").exists())
+            self.assertTrue(all(row["timeout_seconds"] == 180 for row in rows.values()))
+            self.assertEqual(json.loads((root / "result.json").read_bytes()), report)
+            for name in m.EARLY["view"]:
+                path = root / "current-native-schedule-view" / (name + ".execution.json")
+                self.assertEqual(json.loads(path.read_bytes())["checks"], [rows[name]])
 
 
 class AdmissionControls(unittest.TestCase):
@@ -343,6 +429,8 @@ complete historical native artifacts and cannot qualify the full collector.
         baseline = json.loads(path.read_bytes())
         controls = [lambda v: v["plan"]["tests"].pop(),
                     lambda v: v["receipts"].pop("test_filesystem_public.py"),
+                    lambda v: v["receipts"].pop("test_view_regex_search_public.py"),
+                    lambda v: v["plan"]["early"].remove("test_view_regex_search_public.py"),
                     lambda v: v.update(historical_pass_relabelled=True),
                     lambda v: v["receipts"]["test_runtime_mcp.py"].update(sha256="0" * 64)]
         for index, edit in enumerate(controls):
