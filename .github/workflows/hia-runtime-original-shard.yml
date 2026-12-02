@@ -21,6 +21,9 @@ on:
       prepared-source-sha256:
         required: true
         type: string
+      toolchain-sha256:
+        required: true
+        type: string
     outputs:
       sha256:
         description: Exact successful original shard seal
@@ -102,6 +105,20 @@ jobs:
           EXPECTED_RUNTIME_SHA: ${{ inputs.runtime-sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
 
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-${{ inputs.runtime-sha }}-${{ inputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-toolchain/
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "${{ inputs.invocation }}" \
+            --expected-sha256 "${{ inputs.toolchain-sha256 }}"
 
       - name: Download the exact admitted native source and corpus artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
