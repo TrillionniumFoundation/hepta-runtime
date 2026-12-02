@@ -65,7 +65,10 @@ fn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {
 	let mut observed = BTreeMap::new();
 	for tool in declared {
 		let name = tool["name"].as_str().unwrap();
-		assert!(observed.insert(name, ()).is_none(), "duplicate deployed tool");
+		assert!(
+			observed.insert(name, ()).is_none(),
+			"duplicate deployed tool"
+		);
 		let mut application = tool.as_object().unwrap().clone();
 		let title = application.remove("title").unwrap();
 		assert_eq!(title, name.replace('_', " ").to_uppercase());
