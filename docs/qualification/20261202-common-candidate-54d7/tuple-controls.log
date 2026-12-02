@@ -1,0 +1,63 @@
+{"schema": "hepta.runtime.frozen-tuple-controls.v1", "runtime_base": "39f31e2b90d0bb3e67b89d88c54962704b95dca7", "source": "54d7b04d7e4d37d83bbecfe49257ebfd8cb31c90", "distribution": "bc6f13ba801ad277af458ddd711d0b0b169ce880", "tuple_sha256": "5c14393a8f6250fd6498e670d1dc4f15d185639b6976f38be4926cee32ecba06", "returncode": 0, "elapsed_ns": 1616075953, "environment_setup": "private bin/python symlink to existing /usr/bin/python3 for original workflow invocation", "prior_failure": "original host lacked python command; original test script and rejection retained", "production_activated": false, "native_qualified": false}
+test_actual_distribution_parent_and_checked_out_trees_are_required (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_actual_distribution_parent_and_checked_out_trees_are_required) ... ok
+test_authorized_observer_is_explicit_and_requires_actual_controls (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_authorized_observer_is_explicit_and_requires_actual_controls) ... ok
+test_automatic_events_preserve_the_frozen_tuple (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_automatic_events_preserve_the_frozen_tuple) ... ok
+test_catalog_difference_and_absent_distribution_are_both_retained (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_catalog_difference_and_absent_distribution_are_both_retained) ... ok
+test_catalog_generation_is_required_before_runtime_and_native_builds (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_catalog_generation_is_required_before_runtime_and_native_builds) ... ok
+test_checked_in_current_and_historical_sources_are_independent (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_checked_in_current_and_historical_sources_are_independent) ... ok
+test_current_distribution_requires_reviewed_tree_and_exact_source_parent (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_current_distribution_requires_reviewed_tree_and_exact_source_parent) ... ok
+test_generator_drift_and_execution_failure_are_retained_holds (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_generator_drift_and_execution_failure_are_retained_holds) ... HOLD: generated catalog bytes differ from the admitted source and Runtime catalog
+HOLD: catalog generator failed with exit 1: Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import runpy,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);sys.argv=[str(Path(sys.argv[1])/'tools/generate_hia_agent_native_contract.py')];runpy.run_module('tools.generate_hia_agent_native_contract',run_name='__main__')
+                                                                                                                                                             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 229, in run_module
+  File "<frozen runpy>", line 88, in _run_code
+  File "/var/tmp/hia-catalog-generation-fovu67w9/tools/generate_hia_agent_native_contract.py", line 7, in <module>
+    raise RuntimeError('fixture author failure')
+RuntimeError: fixture author failure
+Error in sys.excepthook:
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 238, in partial_apport_excepthook
+    return apport_excepthook(binary, exc_type, exc_obj, exc_tb)
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 122, in apport_excepthook
+    report["ExecutableTimestamp"] = str(int(os.stat(binary).st_mtime))
+                                            ~~~~~~~^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/hia-catalog-generation-fovu67w9/-c'
+
+Original exception was:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import runpy,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);sys.argv=[str(Path(sys.argv[1])/'tools/generate_hia_agent_native_contract.py')];runpy.run_module('tools.generate_hia_agent_native_contract',run_name='__main__')
+                                                                                                                                                             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 229, in run_module
+  File "<frozen runpy>", line 88, in _run_code
+  File "/var/tmp/hia-catalog-generation-fovu67w9/tools/generate_hia_agent_native_contract.py", line 7, in <module>
+    raise RuntimeError('fixture author failure')
+RuntimeError: fixture author failure
+
+ok
+test_generator_reproduces_catalog_without_mutating_either_checkout (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_generator_reproduces_catalog_without_mutating_either_checkout) ... ok
+test_identity_admission_cannot_claim_installed_execution (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_identity_admission_cannot_claim_installed_execution) ... ok
+test_manual_dispatch_publishes_only_its_two_exact_pins (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_manual_dispatch_publishes_only_its_two_exact_pins) ... ok
+test_manual_historical_tuple_has_distinct_scope (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_manual_historical_tuple_has_distinct_scope) ... ok
+test_manual_inputs_are_required_data_and_admitted_before_checkout (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_manual_inputs_are_required_data_and_admitted_before_checkout) ... ok
+test_missing_current_distribution_cannot_fall_back_to_historical_or_manual_pins (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_missing_current_distribution_cannot_fall_back_to_historical_or_manual_pins) ... ok
+test_missing_or_noncanonical_manual_pins_never_fall_back (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_missing_or_noncanonical_manual_pins_never_fall_back) ... ok
+test_modified_author_source_is_refused_before_execution (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_modified_author_source_is_refused_before_execution) ... HOLD: selected checkout has modified tracked source
+ok
+test_selected_tuple_keeps_distribution_execution_and_budget_gates (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_selected_tuple_keeps_distribution_execution_and_budget_gates) ... ok
+test_unified_and_source_integration_pushes_reach_common_qualification (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_unified_and_source_integration_pushes_reach_common_qualification) ... ok
+test_wrong_runtime_commit_refuses_before_selecting_dependencies (test_runtime_ci_contract.CommonNativeCandidateContractTests.test_wrong_runtime_commit_refuses_before_selecting_dependencies) ... ok
+test_each_lane_keeps_locked_feature_matrix_and_isolated_tests (test_runtime_ci_contract.RuntimeCiContractTests.test_each_lane_keeps_locked_feature_matrix_and_isolated_tests) ... ok
+test_guard_regressions_run_in_each_lane (test_runtime_ci_contract.RuntimeCiContractTests.test_guard_regressions_run_in_each_lane) ... ok
+test_head_is_checkout_bound_before_rust (test_runtime_ci_contract.RuntimeCiContractTests.test_head_is_checkout_bound_before_rust) ... ok
+test_local_runner_keeps_both_feature_modes_and_zero_retries (test_runtime_ci_contract.RuntimeCiContractTests.test_local_runner_keeps_both_feature_modes_and_zero_retries) ... ok
+test_main_and_hia_branches_trigger_push_and_pull_request_ci (test_runtime_ci_contract.RuntimeCiContractTests.test_main_and_hia_branches_trigger_push_and_pull_request_ci) ... ok
+test_merge_is_independently_checkout_bound (test_runtime_ci_contract.RuntimeCiContractTests.test_merge_is_independently_checkout_bound) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 1.537s
+
+OK
+
