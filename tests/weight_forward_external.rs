@@ -461,6 +461,10 @@ fn full_policy_guard_fixture(profile: &str) {
 	})).unwrap()).unwrap();
 	let sources: &[(&str, &[u8])] = &[
 		(
+			"src/mcp/weight_semantic/confidence_gauge.rs",
+			include_bytes!("../src/mcp/weight_semantic/confidence_gauge.rs"),
+		),
+		(
 			"src/mcp/weight_semantic/b49.rs",
 			include_bytes!("../src/mcp/weight_semantic/b49.rs"),
 		),
