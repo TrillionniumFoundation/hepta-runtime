@@ -540,7 +540,11 @@ fn policy_roundtrip_moves_its_single_admission_into_the_retained_owner() {
 		.find("run_with_roots(params,&roots,&state).await?")
 		.unwrap();
 	assert!(admission < owner && owner < retained && retained < execution);
-	let operation = compact_owner_body(source, "run_with_roots(");
+	let wrapper = compact_owner_body(source, "run_with_roots(");
+	assert!(wrapper.contains("run_with_roots_until(params,roots,state,None).await"));
+	let session = compact_owner_body(source, "run_session_attempt(");
+	assert!(session.contains("run_with_roots_until(params,roots,state,Some(outer_deadline)).await"));
+	let operation = compact_owner_body(source, "run_with_roots_until(");
 	let authentication = operation.find("authenticate(&mutfile,").unwrap();
 	let forward = operation
 		.find("weight_artifact::apply_policy_network_with_roots(")
@@ -1476,4 +1480,36 @@ fn analytic_terminal_and_bellman_guards_retain_the_original_effect_owner() {
 		assert!(admission < owner && owner < retained && retained < operation);
 		assert!(body.contains("let_worker=worker;"));
 	}
+}
+
+#[test]
+fn finite_weight_session_retains_one_effect_admission_across_all_native_attempts() {
+	let source = include_str!("../weight_session.rs");
+	let body = compact_owner_body(source, "run(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_roots(");
+	assert!(!operation.contains("effect_owner_fence::admit_new_effect"));
+	assert!(operation
+		.contains("weight_policy::run_session_attempt(request,roots,state,deadline).await"));
+	let durable = operation
+		.find("persist_admitted(&owner,index,&admitted,&counters,deadline).await?")
+		.unwrap();
+	let count = operation
+		.find("counters.native_guard_calls_started+=1;")
+		.unwrap();
+	let dispatch = operation
+		.find("weight_policy::run_session_attempt(")
+		.unwrap();
+	assert!(durable < count && count < dispatch);
+	assert!(operation.contains("inverse_matches(id,&params,&source,state).await"));
 }
