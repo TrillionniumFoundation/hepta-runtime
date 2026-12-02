@@ -4,7 +4,6 @@
 //! Actual tracing, bounded UTF-8 formatting and backpressured writer controls.
 
 use super::*;
-use std::fmt::Write as _;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
