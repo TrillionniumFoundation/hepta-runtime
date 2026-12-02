@@ -1,0 +1,25 @@
+name: WSP existing native worker byte relay
+on:
+  push:
+    branches: [research/wsp-q147-artifact-relay-20261129-4cbd]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  relay:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the existing qualified public artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: q147-native-worker
+          run-id: 46281675177
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/original-qualified-worker
+      - name: Verify and relay existing bytes without executing them
+        run: python3 qualification/renewal_q147_active_validation_20261129/relay_worker.py "$RUNNER_TEMP/original-qualified-worker"
