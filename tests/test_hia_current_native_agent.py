@@ -458,5 +458,248 @@ class FreshAgentProxyControls(unittest.TestCase):
             self.assertEqual(first["output"], str(one.resolve()))
 
 
+class ColdObserverExecutionControls(unittest.TestCase):
+    """Synthetic refusal fixtures only; actual MCP execution is a separate gate."""
+
+    def fixture(self):
+        def reference(name, digit):
+            return {"id": name, "sha256": digit * 64, "uri": "hia://artifacts/" + name}
+        context = {"id": "context", "sha256": "c" * 64}
+        baseline, candidate = reference("baseline-machine", "1"), reference("candidate-machine", "2")
+        build, verification = reference("build", "3"), reference("proof", "4")
+        task = {"workload": {"cases": [
+                    {"function": "transform", "arguments": [x],
+                     "expected": {"status": "returned", "values": [x + 17]}}
+                    for x in range(2)], "warmup_iterations": 0, "repetitions": 1},
+                "objective": {"metric": "artifact_bytes"},
+                "cost_policy": {"external_costs": {"model_tokens": None,
+                    "model_wall_ns": None, "discovery_wall_ns": None}}}
+        context_arguments = {"workload": reference("workload", "5"), "objective": reference("objective", "6")}
+        arguments = {"catalog_sha256": "a" * 64, "context": context, "request_key": "private/cold",
+                     "baseline_artifact": baseline, "candidate_artifact": candidate,
+                     "build_receipt": build, "verification_receipts": [verification]}
+        documents, results = {}, {}
+        def content_reference(name, value):
+            return {"id": name, "sha256": sha256(agent.encoded(value)).hexdigest(),
+                    "uri": "hia://artifacts/" + name}
+        for phase, elapsed in (("original", 10), ("recovered", 20)):
+            observations = []
+            for index, case in enumerate(task["workload"]["cases"]):
+                value = {"status": "returned", "values": case["expected"]["values"]}
+                native = {**value, "mismatch": False, "elapsed_ns": str(elapsed + index)}
+                observations.append({"index": index, "function": case["function"],
+                    "arguments": case["arguments"], "baseline_vm": copy.deepcopy(value),
+                    "candidate_vm": copy.deepcopy(value), "baseline_native": copy.deepcopy(native),
+                    "candidate_native": copy.deepcopy(native)})
+            runs = {}
+            for arm in ("baseline", "candidate"):
+                native = {"schema": "hepta.hia.agent.native-observation.v1",
+                    "artifact_sha256": arguments[arm + "_artifact"]["sha256"], "complete": True,
+                    "planned_cases": 2, "completed_cases": 2, "warmup": 0, "repetitions": 1,
+                    "measured_calls": 2, "observations": [row[arm + "_native"] for row in observations]}
+                runs[arm] = {"normal": {"status": "returned", "termination_confirmed": True,
+                    "started": True, "returncode": 0, "report": native}, "traps": []}
+            measurements = {"schema": "hepta.hia.agent.measurements.v1", "context": context,
+                **context_arguments, "baseline_artifact": baseline, "candidate_artifact": candidate,
+                "metric": "artifact_bytes", "baseline_value": "200", "candidate_value": "100",
+                "planned_cases": 2, "planned_workload_complete": True, "outcome": "improved",
+                "observations": observations, "native_runs": runs}
+            costs = {"schema": "hepta.hia.agent.cost-ledger.v1", "context": context,
+                "failed_attempts_retained": True, "external_costs_complete": False,
+                "external_costs": task["cost_policy"]["external_costs"],
+                "native_child_wall_ns": str(elapsed * 100)}
+            result_value = {"baseline_artifact": baseline, "candidate_artifact": candidate,
+                "report_complete": True, "planned_workload_complete": True,
+                "termination_confirmed": True, "outcome": "improved", "adopted": False,
+                "measurements": content_reference("measure-" + phase, measurements),
+                "full_cost_ledger": content_reference("cost-" + phase, costs)}
+            receipt = {"schema": "hepta.hia.agent.evaluation.v1", "context": context,
+                "installation": {"catalog_sha256": "a" * 64},
+                "baseline_core_sha256": "b" * 64, "candidate_core_sha256": "d" * 64,
+                "build_receipt": build, "verification_receipts": [verification], **result_value}
+            result_value["evaluation_receipt"] = content_reference("evaluation-" + phase, receipt)
+            documents[phase] = {"evaluation_receipt": receipt, "measurements": measurements,
+                                "full_cost_ledger": costs}
+            results[phase] = result_value
+        return task, context_arguments, arguments, results["original"], results["recovered"], documents
+
+    def test_complete_original_and_recovered_native_results_allow_real_timing_differences(self):
+        fixture = self.fixture()
+        actual = agent.verify_cold_results(*fixture)
+        self.assertEqual(actual["planned_cases"], 2)
+        self.assertTrue(actual["same_registered_results"])
+        self.assertTrue(actual["complete_baseline_and_candidate_native_execution"])
+        self.assertEqual(actual["actor"], "observer")
+        self.assertFalse(actual["second_model_turn"])
+        self.assertFalse(actual["live_loaded_memory_bytes_proved"])
+        self.assertTrue(actual["live_byte_proof_requires_same_release_loaded_byte_gate"])
+
+    def test_changed_task_machine_result_workload_or_terminal_cannot_qualify(self):
+        mutations = (
+            lambda f: f[4].update(candidate_artifact={"id": "foreign"}),
+            lambda f: f[4].update(evaluation_receipt=f[3]["evaluation_receipt"]),
+            lambda f: f[5]["recovered"]["measurements"].update(workload={"id": "foreign"}),
+            lambda f: f[5]["recovered"]["measurements"].update(planned_workload_complete=False),
+            lambda f: f[5]["recovered"]["measurements"]["observations"].pop(),
+            lambda f: f[5]["recovered"]["measurements"]["observations"][1].update(index=0),
+            lambda f: f[5]["recovered"]["measurements"]["observations"][0]["candidate_native"].update(values=[99]),
+            lambda f: f[5]["recovered"]["measurements"]["observations"][0]["candidate_native"].update(mismatch=True),
+            lambda f: f[5]["recovered"]["measurements"]["native_runs"]["candidate"]["normal"].update(started=False),
+            lambda f: f[5]["recovered"]["measurements"]["native_runs"]["candidate"]["normal"].update(termination_confirmed=False),
+            lambda f: f[5]["recovered"]["measurements"]["native_runs"]["candidate"]["normal"]["report"].update(artifact_sha256="f" * 64),
+            lambda f: f[5]["recovered"]["measurements"]["native_runs"]["candidate"]["normal"]["report"].update(completed_cases=1),
+            lambda f: f[5]["recovered"]["measurements"]["native_runs"]["candidate"]["normal"]["report"].update(measured_calls=1),
+            lambda f: f[5]["recovered"]["evaluation_receipt"].update(context={"id": "foreign"}),
+            lambda f: f[5]["recovered"]["evaluation_receipt"].update(installation={}),
+            lambda f: f[5]["recovered"]["full_cost_ledger"].update(external_costs_complete=True),
+            lambda f: f[5]["recovered"]["full_cost_ledger"].update(native_child_wall_ns="0"),
+        )
+        for index, mutate in enumerate(mutations):
+            fixture = self.fixture()
+            mutate(fixture)
+            with self.subTest(mutation=index), self.assertRaises(ValueError):
+                agent.verify_cold_results(*fixture)
+
+    def test_only_a_new_private_key_changes_the_original_evaluation_request(self):
+        _, _, arguments, original, _, _ = self.fixture()
+        arguments["request_key"] = "private/model-original"
+        call = {"tool": "hia_evaluate", "arguments": arguments, "response": envelope(original)}
+        scenario = {"evaluation": original, "build": {"native_artifact": arguments["candidate_artifact"],
+                                                     "build_receipt": arguments["build_receipt"]}}
+        bound = {"context": arguments["context"]}
+        selected, actual = agent.cold_evaluation_request([call], scenario, bound, descriptor(), "private/cold")
+        self.assertEqual(selected, call)
+        self.assertEqual({key: value for key, value in actual.items() if key != "request_key"},
+                         {key: value for key, value in arguments.items() if key != "request_key"})
+        self.assertEqual(arguments["request_key"], "private/model-original")
+        for key in ("foreign/cold", "private/model-original"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                agent.cold_evaluation_request([call], scenario, bound, descriptor(), key)
+        for field in ("context", "baseline_artifact", "candidate_artifact", "build_receipt", "catalog_sha256"):
+            bad = copy.deepcopy(call)
+            bad["arguments"][field] = "other"
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                agent.cold_evaluation_request([bad], scenario, bound, descriptor(), "private/cold")
+
+    def schema(self):
+        catalog = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        return next(row for row in catalog["tools"] if row["name"] == "hia_evaluate")
+
+    def responses(self):
+        _, _, arguments, _, recovered, _ = self.fixture()
+        operation = {"host": "fixture", "job_id": "cold-job", "request_sha256": "e" * 64,
+                     "report_artifact": None}
+        accepted = {"contract_version": "hepta.hia.agent-native.v1", "request_id": "accepted-request",
+                    "status": "accepted", "operation": operation}
+        completed = {"contract_version": "hepta.hia.agent-native.v1", "request_id": "completed-request",
+                     "status": "completed", "result": recovered}
+        return arguments, accepted, completed
+
+    class Transport:
+        def __init__(self, responses):
+            self.responses = responses
+            self.timeout = 180
+            self.calls = []
+        def rpc(self, method, params):
+            self.calls.append((method, copy.deepcopy(params), self.timeout))
+            return result(self.responses.pop(0))
+
+    def test_accepted_repeats_exact_request_under_one_deadline_and_original_schema(self):
+        arguments, accepted, completed = self.responses()
+        transport = self.Transport([accepted, completed])
+        record, journal = [], []
+        actual = agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
+                                     time.monotonic() + 3, lambda: journal.append(copy.deepcopy(record)))
+        self.assertEqual(actual, completed)
+        self.assertEqual(len(transport.calls), 2)
+        self.assertEqual(transport.calls[0][:2], transport.calls[1][:2])
+        self.assertLessEqual(transport.calls[1][2], transport.calls[0][2])
+        self.assertEqual(transport.timeout, 180)
+        self.assertEqual(record[0]["operation"]["job_id"], "cold-job")
+        self.assertEqual(journal[0][0]["responses"], [])
+
+    def test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch(self):
+        from jsonschema import ValidationError
+        arguments, accepted, completed = self.responses()
+        changed = copy.deepcopy(accepted)
+        changed["operation"]["job_id"] = "foreign-job"
+        malformed = copy.deepcopy(completed)
+        malformed["result"]["planned_workload_complete"] = 1
+        unknown = {**copy.deepcopy(accepted), "status": "unknown",
+            "error": {"code": "UNKNOWN", "phase": "execution", "message": "original outcome unknown",
+                      "retry_action": "observe_original", "details_artifact": None}}
+        for responses in ([accepted, changed], [unknown], [malformed]):
+            transport, record = self.Transport(copy.deepcopy(responses)), []
+            with self.subTest(responses=responses), self.assertRaises((ValueError, ValidationError)):
+                agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
+                                    time.monotonic() + 3, lambda: None)
+            self.assertEqual(len(transport.calls), len(responses))
+            self.assertEqual(transport.timeout, 180)
+            self.assertTrue(all(row[1]["arguments"] == arguments for row in transport.calls))
+        transport = self.Transport([completed])
+        with self.assertRaises(ValueError):
+            agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), [],
+                                time.monotonic() - 1, lambda: None)
+        self.assertEqual(transport.calls, [])
+
+    def test_new_native_job_must_bind_key_success_witness_and_preserve_original_jobs(self):
+        _, _, arguments, _, _, _ = self.fixture()
+        before = {"old.json": {"sha256": "a" * 64, "bytes": 10}}
+        key = "hia-agent-" + sha256(agent.encoded({"tool": "hia_evaluate",
+                                                  "key": arguments["request_key"]})).hexdigest()
+        row = {"pin": {"sha256": "b" * 64, "bytes": 20},
+            "record": {"id": "cold-job", "host": "fixture", "idempotency_key": key},
+            "query": {"job_id": "cold-job", "request_digest": "c" * 64},
+            "observed": {"job_id": "cold-job", "terminal_publication_confirmed": True,
+                         "automatic_retry": False, "exit_code": 0},
+            "terminal": {"sha256": "d" * 64, "bytes": 100},
+            "witness": {"exit_sha256": "d" * 64}}
+        after = {"old.json": {"pin": before["old.json"]}, "cold-job.json": row}
+        self.assertEqual(agent.verify_cold_job(before, after, arguments)["job_id"], "cold-job")
+        mutations = (
+            lambda a: a.pop("cold-job.json"),
+            lambda a: a.update(other=copy.deepcopy(a["cold-job.json"])),
+            lambda a: a["old.json"].update(pin={"sha256": "f" * 64}),
+            lambda a: a["cold-job.json"]["record"].update(idempotency_key="hia-agent-" + "f" * 64),
+            lambda a: a["cold-job.json"]["observed"].update(exit_code=1),
+            lambda a: a["cold-job.json"]["observed"].update(exit_code=False),
+            lambda a: a["cold-job.json"]["observed"].update(terminal_publication_confirmed=False),
+            lambda a: a["cold-job.json"]["witness"].update(exit_sha256="f" * 64),
+        )
+        for index, mutate in enumerate(mutations):
+            changed = copy.deepcopy(after)
+            mutate(changed)
+            with self.subTest(mutation=index), self.assertRaises(ValueError):
+                agent.verify_cold_job(before, changed, arguments)
+        with self.assertRaises(ValueError):
+            agent.verify_cold_job(before, after, arguments, {"host": "fixture", "job_id": "other"})
+
+    def test_artifact_pages_preserve_original_bytes_and_reject_foreign_digest_or_cursor(self):
+        import base64
+        raw = b'{"actual":"original bytes"}'
+        reference = {"id": "artifact", "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/artifact"}
+        pages = [{"artifact": reference, "encoding": "utf8", "content": raw[:10].decode(),
+                  "next_cursor": "original-cursor"},
+                 {"artifact": reference, "encoding": "base64", "content": base64.b64encode(raw[10:]).decode(),
+                  "next_cursor": None}]
+        calls = []
+        def call(tool, arguments):
+            calls.append((tool, copy.deepcopy(arguments)))
+            return {"result": pages.pop(0)}
+        self.assertEqual(agent.observer_read_artifact(call, reference, "a" * 64), raw)
+        self.assertEqual(calls[1][1]["cursor"], "original-cursor")
+        for mutation in ("digest", "identity", "cursor"):
+            bad = {"artifact": reference, "encoding": "utf8", "content": raw.decode(), "next_cursor": None}
+            if mutation == "digest":
+                bad["content"] += " "
+            elif mutation == "identity":
+                bad["artifact"] = {**reference, "id": "foreign"}
+            else:
+                bad["next_cursor"] = "repeated"
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                agent.observer_read_artifact(lambda *_: {"result": bad}, reference, "a" * 64)
+
+
+
 if __name__ == "__main__":
     unittest.main()

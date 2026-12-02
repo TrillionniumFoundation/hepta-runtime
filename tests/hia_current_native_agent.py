@@ -565,6 +565,232 @@ def verify_task_binding(calls, task, scenario):
             "complete_registered_task_unchanged": True}
 
 
+def cold_evaluation_request(calls, scenario, task_binding, descriptor, request_key):
+    """Reuse the Agent's admitted request body; only a fresh observer key differs."""
+    matches = [row for row in calls if row["tool"] == "hia_evaluate"
+               and row["response"].get("status") == "completed"
+               and row["response"]["result"] == scenario["evaluation"]]
+    require(len(matches) == 1, "cold execution lacks the Agent's original evaluation")
+    original = matches[0]
+    arguments = copy.deepcopy(original["arguments"])
+    require(arguments.get("catalog_sha256") == descriptor["catalog_sha256"]
+            and arguments.get("context") == task_binding["context"]
+            and arguments.get("candidate_artifact") == scenario["build"]["native_artifact"]
+            and all(arguments.get(key) == scenario["evaluation"].get(key)
+                    for key in ("baseline_artifact", "candidate_artifact"))
+            and arguments.get("build_receipt") == scenario["build"]["build_receipt"],
+            "cold execution changed the Agent's context, machine artifact or build")
+    require(type(request_key) is str and request_key.startswith(descriptor["request_prefix"])
+            and request_key not in {row["arguments"].get("request_key") for row in calls},
+            "cold execution must use a new private request key")
+    arguments["request_key"] = request_key
+    return original, arguments
+
+
+def observer_call(transport, tool, arguments, schema, record, deadline, journal):
+    """One bounded original request, with schema-checked same-key observations."""
+    from jsonschema import Draft202012Validator
+    require(tool in ("hia_evaluate", "hia_read"), "unregistered cold observer tool")
+    original = encoded(arguments)
+    Draft202012Validator(schema["inputSchema"]).validate(arguments)
+    operation = None
+    original_timeout = transport.timeout
+    attempt = {"tool": tool, "arguments": copy.deepcopy(arguments), "responses": []}
+    record.append(attempt)
+    journal()
+    try:
+        while True:
+            remaining = deadline - time.monotonic()
+            require(remaining > 0, "cold observer shared RPC deadline expired; original outcome retained")
+            transport.timeout = min(original_timeout, remaining)
+            response = domain_result(transport.rpc("tools/call", {
+                "name": tool, "arguments": strict_json(original)}))
+            attempt["responses"].append(copy.deepcopy(response))
+            journal()
+            Draft202012Validator(schema["outputSchema"]).validate(response)
+            require(encoded(arguments) == original, "cold observer changed its original request")
+            if response["status"] == "accepted":
+                selected = {key: response["operation"][key]
+                            for key in ("host", "job_id", "request_sha256")}
+                require(operation is None or selected == operation,
+                        "cold observer accepted another original native operation")
+                operation = selected
+                attempt["operation"] = selected
+                time.sleep(min(0.05, max(0, deadline - time.monotonic())))
+                continue
+            require(response["status"] == "completed",
+                    "cold observer retained a non-completed original outcome: " + response["status"])
+            require(time.monotonic() <= deadline, "cold observer response exceeded its shared deadline")
+            return response
+    finally:
+        transport.timeout = original_timeout
+
+
+def observer_read_artifact(call, artifact, catalog_sha256):
+    """Read every original page, then bind the exact retained bytes to the issued digest."""
+    import base64
+    raw = bytearray()
+    cursor, seen = None, set()
+    while True:
+        arguments = {"catalog_sha256": catalog_sha256, "artifact": artifact, "max_bytes": 65536}
+        if cursor is not None:
+            arguments["cursor"] = cursor
+        page = call("hia_read", arguments)["result"]
+        require(page["artifact"] == artifact, "cold artifact page selected another immutable artifact")
+        chunk = (page["content"].encode("utf-8") if page["encoding"] == "utf8"
+                 else base64.b64decode(page["content"], validate=True))
+        raw.extend(chunk)
+        require(len(raw) <= 8 << 20, "cold artifact read exceeded its complete-byte bound")
+        cursor = page["next_cursor"]
+        if cursor is None:
+            break
+        require(chunk and cursor not in seen, "cold artifact cursor stalled or repeated")
+        seen.add(cursor)
+    raw = bytes(raw)
+    require(pin(raw)["sha256"] == artifact["sha256"], "cold artifact bytes differ from their issued digest")
+    return raw
+
+
+def verify_cold_job(before, after, arguments, operation=None):
+    """A new evaluation must own a new, witnessed zero-exit native job."""
+    require(all(name in after and after[name]["pin"] == digest for name, digest in before.items()),
+            "cold evaluation changed or removed an original Agent job")
+    added = set(after) - set(before)
+    require(len(added) == 1, "cold evaluation did not create exactly one new native job")
+    name = next(iter(added))
+    row = after[name]
+    expected_key = "hia-agent-" + pin(encoded({"tool": "hia_evaluate",
+                                               "key": arguments["request_key"]}))["sha256"]
+    observed = row["observed"]
+    require(row["record"].get("idempotency_key") == expected_key
+            and row["record"].get("id") == row["query"]["job_id"]
+            and observed.get("job_id") == row["query"]["job_id"]
+            and observed.get("terminal_publication_confirmed") is True
+            and observed.get("automatic_retry") is False
+            and type(observed.get("exit_code")) is int and observed["exit_code"] == 0
+            and row["witness"].get("exit_sha256") == row["terminal"]["sha256"],
+            "cold evaluation lacks its exact original successful native terminal")
+    if operation is not None:
+        require(operation["job_id"] == row["query"]["job_id"]
+                and operation["host"] == row["record"]["host"],
+                "accepted cold operation belongs to another native job")
+    return {"job_record": name, "job_id": row["query"]["job_id"],
+            "request_digest": row["query"]["request_digest"], "idempotency_key": expected_key,
+            "record": row["pin"], "terminal": row["terminal"], "witness": row["witness"]}
+
+
+def verify_cold_results(task, context_arguments, arguments, original, recovered, documents):
+    """Compare actual scalar results; timing differences are retained, never equated."""
+    stable = ("baseline_artifact", "candidate_artifact", "report_complete",
+              "planned_workload_complete", "termination_confirmed", "outcome", "adopted")
+    require(all(recovered.get(key) == original.get(key) for key in stable)
+            and all(recovered.get(key) is True for key in
+                    ("report_complete", "planned_workload_complete", "termination_confirmed"))
+            and recovered.get("adopted") is False and recovered.get("outcome") == "improved"
+            and recovered["evaluation_receipt"] != original["evaluation_receipt"],
+            "cold evaluation changed the result contract or replayed the old receipt")
+    require(task["objective"]["metric"] == "artifact_bytes",
+            "cold observer requires the registered artifact-size objective")
+    cases = task["workload"]["cases"]
+    require(cases and all(case["expected"]["status"] == "returned" for case in cases),
+            "cold observer supports only this registered returned-scalar task")
+    projections, sizes = [], []
+    for phase, result in (("original", original), ("recovered", recovered)):
+        receipt = documents[phase]["evaluation_receipt"]
+        measurements = documents[phase]["measurements"]
+        costs = documents[phase]["full_cost_ledger"]
+        require(type(costs) is dict and costs.get("schema") == "hepta.hia.agent.cost-ledger.v1"
+                and costs.get("context") == arguments["context"]
+                and costs.get("failed_attempts_retained") is True
+                and costs.get("external_costs_complete") is False
+                and costs.get("external_costs") == task["cost_policy"]["external_costs"]
+                and type(costs.get("native_child_wall_ns")) is str
+                and costs["native_child_wall_ns"].isascii() and costs["native_child_wall_ns"].isdigit()
+                and int(costs["native_child_wall_ns"]) > 0,
+                "cold cost ledger changed its context, omitted execution cost or invented model cost")
+        require(receipt.get("schema") == "hepta.hia.agent.evaluation.v1"
+                and measurements.get("schema") == "hepta.hia.agent.measurements.v1",
+                "cold execution artifact schema differs")
+        for key in ("context", "baseline_artifact", "candidate_artifact", "build_receipt",
+                    "verification_receipts"):
+            require(receipt.get(key) == arguments[key], "cold receipt changed " + key)
+        for key in (*stable, "measurements", "full_cost_ledger"):
+            require(receipt.get(key) == result[key], "cold receipt differs from original MCP result: " + key)
+        require(measurements.get("context") == arguments["context"]
+                and all(measurements.get(key) == arguments[key] for key in
+                        ("baseline_artifact", "candidate_artifact"))
+                and all(measurements.get(key) == context_arguments[key] for key in ("workload", "objective"))
+                and measurements.get("metric") == task["objective"]["metric"]
+                and measurements.get("outcome") == result["outcome"]
+                and measurements.get("planned_workload_complete") is True
+                and type(measurements.get("planned_cases")) is int
+                and measurements["planned_cases"] == len(cases),
+                "cold measurement changed the immutable task or omitted its workload")
+        sizes.append(tuple(measurements.get(key) for key in ("baseline_value", "candidate_value")))
+        observations = measurements.get("observations")
+        require(type(observations) is list and len(observations) == len(cases),
+                "cold measurement omitted a registered case")
+        projection = []
+        for index, (case, row) in enumerate(zip(cases, observations)):
+            require(type(row.get("index")) is int and row["index"] == index
+                    and row.get("function") == case["function"] and row.get("arguments") == case["arguments"],
+                    "cold measurement reordered or changed a registered case")
+            values = {}
+            for kind in ("baseline_vm", "candidate_vm", "baseline_native", "candidate_native"):
+                value = row.get(kind)
+                require(type(value) is dict and value.get("status") == "returned"
+                        and value.get("values") == case["expected"]["values"]
+                        and value.get("buffers", []) == case["expected"].get("buffers", []),
+                        "cold scalar result differs from its registered expectation")
+                if kind.endswith("_native"):
+                    require(value.get("mismatch") is False, "cold native result reported a mismatch")
+                values[kind] = {key: value[key] for key in ("status", "values", "buffers", "trap_code")
+                                if key in value}
+            projection.append({"index": index, "function": case["function"],
+                               "arguments": case["arguments"], "results": values})
+        for arm in ("baseline", "candidate"):
+            run = measurements["native_runs"][arm]
+            normal = run.get("normal")
+            native = None if not isinstance(normal, dict) else normal.get("report")
+            require(run.get("traps") == [] and type(normal) is dict
+                    and normal.get("status") == "returned" and normal.get("termination_confirmed") is True
+                    and normal.get("started") is True and type(normal.get("returncode")) is int
+                    and normal["returncode"] == 0 and type(native) is dict
+                    and native.get("schema") == "hepta.hia.agent.native-observation.v1"
+                    and native.get("artifact_sha256") == arguments[arm + "_artifact"]["sha256"]
+                    and native.get("complete") is True
+                    and all(type(native.get(key)) is int and native[key] == len(cases)
+                            for key in ("planned_cases", "completed_cases"))
+                    and type(native.get("warmup")) is int
+                    and native["warmup"] == task["workload"]["warmup_iterations"]
+                    and type(native.get("repetitions")) is int
+                    and native["repetitions"] == task["workload"]["repetitions"]
+                    and type(native.get("measured_calls")) is int
+                    and native["measured_calls"] == len(cases) * task["workload"]["repetitions"]
+                    and native.get("observations") == [row[arm + "_native"] for row in observations],
+                    "cold measurement lacks complete actual execution of the original machine artifact")
+        projections.append(projection)
+    require(sizes[0] == sizes[1]
+            and all(type(value) is str and value.isascii() and value.isdigit() for value in sizes[0])
+            and 0 < int(sizes[0][1]) < int(sizes[0][0]),
+            "cold immutable artifact-size observation changed")
+    require(projections[0] == projections[1], "cold execution changed the Agent's original scalar results")
+    old, new = (documents[phase]["evaluation_receipt"] for phase in ("original", "recovered"))
+    require(type(old.get("installation")) is dict and old["installation"]
+            and all(type(old.get(key)) is str and re.fullmatch("[0-9a-f]{64}", old[key])
+                    for key in ("baseline_core_sha256", "candidate_core_sha256"))
+            and all(old[key] == new.get(key) for key in
+                    ("installation", "baseline_core_sha256", "candidate_core_sha256")),
+            "cold receipt changed its installation or Core identity")
+    return {"planned_cases": len(cases), "same_registered_results": True,
+            "complete_baseline_and_candidate_native_execution": True,
+            "result_projection_sha256": pin(encoded(projections[0]))["sha256"],
+            "timing_metrics_compared_for_equality": False, "actual_cost_ledgers_retained": True,
+            "actor": "observer", "second_model_turn": False,
+            "live_loaded_memory_bytes_proved": False,
+            "live_byte_proof_requires_same_release_loaded_byte_gate": True}
+
+
 def fresh_namespace(output, runtime_head, hepta_head):
     """Bind a new private request namespace once; cold replay reuses its descriptor."""
     require(re.fullmatch("[0-9a-f]{40}", runtime_head) is not None
@@ -640,7 +866,10 @@ def main(argv=None):
     workspace = private / "agent-workspace"
     workspace.mkdir(mode=0o700)
     report = {"schema": SCHEMA, "status": "HOLD", "checks": {}, "cleanup_errors": [],
-              "claims": {"real_fresh_agent": False, "capability_isolation_proved": False,
+              "claims": {"real_fresh_agent": False,
+                          "agent_candidate_reexecutes_after_service_restart": False,
+                          "agent_candidate_live_loaded_memory_bytes_proved": False,
+                          "capability_isolation_proved": False,
                          "model_training_exposure_known": False, "held_out_maintenance_qualified": False,
                          "NDU_advantage_qualified": False, "complete_monetary_cost_known": False,
                          "production_activated": False},
@@ -944,10 +1173,63 @@ def main(argv=None):
         replay = transport.call(original["tool"], original["arguments"])
         require(replay == original["response"] and {name: row["pin"] for name, row in jobs().items()} == before,
                 "cold service restart changed the original Agent response or original jobs")
-        close_transport()
         report["restart_replay"] = {"original_call": original, "response": replay,
                                     "jobs_before_and_after": before}
         report["checks"]["new_service_process_replays_exact_original_agent_request_without_new_job"] = True
+        evaluation_call, evaluation_arguments = cold_evaluation_request(
+            calls, scenario, report["task_binding"], descriptor,
+            prefix + "observer-cold-evaluate-" + os.urandom(12).hex())
+        context_arguments = next(row["arguments"] for row in calls
+            if row["tool"] == "hia_context" and row["response"].get("status") == "completed"
+            and row["response"]["result"]["context"] == report["task_binding"]["context"])
+        recovery_started = time.monotonic()
+        recovery = {"actor": "observer", "second_model_turn": False,
+            "original_agent_evaluation": evaluation_call, "request": evaluation_arguments,
+            "same_context_workload_and_remaining_execution_budget": True,
+            "shared_observer_deadline_seconds": 180, "rpc_calls": [], "artifacts": {},
+            "live_loaded_memory_bytes_proved": False,
+            "live_byte_proof_requires_same_release_loaded_byte_gate": True}
+        report["restart_execution"] = recovery
+        persist()  # Retain the one new key and complete body before its first dispatch.
+        deadline = recovery_started + 180
+        def recovered_call(tool, arguments):
+            return observer_call(transport, tool, arguments, tools[tool],
+                                 recovery["rpc_calls"], deadline, persist)
+        response = recovered_call("hia_evaluate", evaluation_arguments)
+        recovery["response"] = response
+        evaluated_jobs = reconcile(False)
+        operation = recovery["rpc_calls"][0].get("operation")
+        recovery["native_job"] = verify_cold_job(before, evaluated_jobs, evaluation_arguments, operation)
+        documents = {}
+        for phase, result in (("original", scenario["evaluation"]), ("recovered", response["result"])):
+            documents[phase] = {}
+            recovery["artifacts"][phase] = {}
+            for name in ("evaluation_receipt", "measurements", "full_cost_ledger"):
+                reference = result[name]
+                raw = observer_read_artifact(recovered_call, reference, catalog_sha)
+                path = output / ("restart-" + phase + "-" + name + ".json")
+                with path.open("xb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                require(pin(keep(path))["sha256"] == reference["sha256"],
+                        "retained cold evidence differs from its original artifact")
+                documents[phase][name] = strict_json(raw)
+                recovery["artifacts"][phase][name] = {"reference": reference,
+                    "path": path.name, **pin(raw)}
+                persist()
+        recovery["verification"] = verify_cold_results(task, context_arguments, evaluation_arguments,
+            scenario["evaluation"], response["result"], documents)
+        final_jobs = reconcile(False)
+        require(all(name in final_jobs and final_jobs[name]["pin"] == row["pin"]
+                    for name, row in evaluated_jobs.items()),
+                "cold evidence reads changed an original native job")
+        recovery["retained_read_jobs"] = sorted(set(final_jobs) - set(evaluated_jobs))
+        recovery["elapsed_seconds"] = time.monotonic() - recovery_started
+        require(recovery["elapsed_seconds"] <= 180, "cold observer exceeded its shared deadline")
+        close_transport()
+        report["checks"]["agent_candidate_executes_complete_original_workload_after_service_restart"] = True
+        report["claims"]["agent_candidate_reexecutes_after_service_restart"] = True
         require(public.installed_binding(installation, base, catalog_raw)[3] == binding,
                 "original native installation changed")
         inputs.unchanged()
