@@ -32,6 +32,11 @@ ARTIFACT_SIZE = 4062516141
 ARTIFACT_SHA256 = "5a895738e037368f6f3d4c4dfd7268e8057a80bb8d398f0a0eb7c098a397d4cf"
 ARTIFACT_NAME = "hia-runtime-native-" + ORIGINAL_HEAD + "-1"
 PAYLOAD = "failure-evidence.tar.zst"
+EXPORTED_REPORTS = frozenset({
+    "manifest.json", "diagnostics.json", "diagnostics/result.json",
+    "diagnostics/historical-public-source.json", "initial.json",
+    "archive-owner.process.json", "archive-stream-copy.json", "tar.process.json",
+})
 REPORT_LIMIT = 64 << 20
 BUNDLE_LIMIT = 128 << 20
 ZIP_LOGICAL_LIMIT = 16 << 30
@@ -206,7 +211,10 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             names.add(name)
             logical += info.file_size
             require(logical <= ZIP_LOGICAL_LIMIT, "ZIP logical size exceeds observer bound")
-            keep = not info.is_dir() and name != PAYLOAD
+            # Retain the explicit complete report set. Raw stdout/stderr streams
+            # are still fully read, CRC/SHA checked, and bound by the original
+            # diagnostic manifest; their bytes remain in the original artifact.
+            keep = not info.is_dir() and name in EXPORTED_REPORTS
             if keep:
                 require(info.file_size <= report_limit, "complete report exceeds per-file export bound")
                 retained += info.file_size
@@ -232,7 +240,10 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             row = {"member": name, "bytes": size, "sha256": digest.hexdigest(),
                    "crc32": format(crc & 0xffffffff, "08x"),
                    "compressed_bytes": info.compress_size, "directory": info.is_dir(),
-                   "retained_complete": keep}
+                   "retained_complete": keep,
+                   "export_selection": "explicit_complete_report" if keep else
+                                       "directory" if info.is_dir() else
+                                       "not_selected_by_report_allowlist"}
             require(size == info.file_size and crc & 0xffffffff == info.CRC,
                     "complete ZIP member CRC or length differs")
             entries.append(row)
@@ -261,13 +272,14 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             "original retained Unix archive pin differs from full ZIP member")
     require(diagnostics == {"files": manifest["diagnostics"], "scan_error": None},
             "original diagnostic manifests disagree")
+    complete_members = {row['member']: row for row in entries if not row['directory']}
     for name, row in manifest["diagnostics"].items():
         member = "diagnostics/" + name
-        require(row["complete"] is True and row["destination"] == member and member in selected,
+        require(row["complete"] is True and row["destination"] == member and member in complete_members,
                 "original complete diagnostic is absent")
-        require(row["copy"] == {key: selected[member][key] for key in ("bytes", "sha256")},
-                "original diagnostic pin differs from exported complete bytes")
-    require({name for name in selected if name.startswith("diagnostics/")}
+        require(row["copy"] == {key: complete_members[member][key] for key in ("bytes", "sha256")},
+                "original diagnostic pin differs from fully read ZIP member bytes")
+    require({name for name in complete_members if name.startswith("diagnostics/")}
             == {"diagnostics/" + name for name in manifest["diagnostics"]},
             "unbound diagnostic member in original artifact")
     require(type(result) is dict and type(source) is dict, "source result is not an object")
@@ -275,6 +287,8 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             "all_zip_member_crc_verified": True, "all_zip_member_sha256_recorded": True,
             "zip": expected, "entries": entries, "retained_bytes": retained,
             "retained_files": len(selected), "large_payload_exported": False,
+            "diagnostic_raw_streams_exported": False,
+            "report_export_allowlist": sorted(EXPORTED_REPORTS),
             "original_result_status": result.get("status"),
             "original_result_schema": result.get("schema"),
             "source_binding_files": {name: {key: selected[name][key] for key in ("bytes", "sha256")}

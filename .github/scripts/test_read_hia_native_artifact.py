@@ -75,10 +75,26 @@ class ReadbackControls(unittest.TestCase):
         for row in report["entries"]:
             self.assertEqual({key: row[key] for key in ("bytes", "sha256")}, pin(files[row["member"]]))
             destination = self.root / "reports/files" / row["member"]
-            if row["member"] == reader.PAYLOAD:
+            if row['member'] not in reader.EXPORTED_REPORTS:
                 self.assertFalse(destination.exists())
             else:
                 self.assertEqual(destination.read_bytes(), files[row["member"]])
+
+    def test_large_unselected_diagnostic_still_fully_read_and_manifest_bound(self):
+        files = fixture()
+        raw = b'complete raw diagnostic stream' * 10000
+        files['diagnostics/large.stdout'] = raw
+        manifest = json.loads(files['manifest.json'])
+        manifest['diagnostics']['large.stdout'] = {
+            'complete': True, 'destination': 'diagnostics/large.stdout', 'copy': pin(raw)}
+        files['manifest.json'] = reader.encode(manifest)
+        files['diagnostics.json'] = reader.encode({'files': manifest['diagnostics'], 'scan_error': None})
+        report = self.read(self.package(files), report_limit=10000, bundle_limit=10000)
+        actual = next(row for row in report['entries'] if row['member'] == 'diagnostics/large.stdout')
+        self.assertEqual({key: actual[key] for key in ('bytes', 'sha256')}, pin(raw))
+        self.assertFalse(actual['retained_complete'])
+        self.assertEqual(actual['export_selection'], 'not_selected_by_report_allowlist')
+        self.assertFalse((self.root / 'reports/files/diagnostics/large.stdout').exists())
 
     def test_wrong_whole_archive_digest_rejected(self):
         path = self.package()
