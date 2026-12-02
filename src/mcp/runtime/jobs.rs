@@ -2147,6 +2147,8 @@ fn append_audit_with(
 	let preparation = prepared.path.parent().map_or(Ok(()), |parent| {
 		std::fs::create_dir_all(parent).map_err(anyhow::Error::from)
 	});
+	#[cfg(test)]
+	pty_audit_tests::observe_append(&prepared);
 	let mut readiness = AUDIT_LOCK
 		.get_or_init(|| Mutex::new(None))
 		.lock()
@@ -2269,6 +2271,28 @@ pub(crate) fn audit(action: &str, host: &str, subject: &str, outcome: &Value) ->
 	append_audit(prepare_audit(action, host, subject, outcome)?)
 }
 
+pub(super) async fn audit_async(
+	action: &str,
+	host: &str,
+	subject: &str,
+	outcome: &Value,
+) -> Result<()> {
+	// Freeze identity, destination, timestamp and event bytes before suspension.
+	// A cancelled caller cannot cancel an already handed-off durable append.
+	let prepared = prepare_audit(action, host, subject, outcome)?;
+	run_owned_audit(prepared, append_audit).await
+}
+
+async fn run_owned_audit(
+	prepared: PreparedAudit,
+	append: impl FnOnce(PreparedAudit) -> Result<()> + Send + 'static,
+) -> Result<()> {
+	match tokio::task::spawn_blocking(move || append(prepared)).await {
+		Ok(result) => result,
+		Err(_) => Err(anyhow::anyhow!("Runtime audit writer unavailable")),
+	}
+}
+
 fn observation_audit_unavailable() -> anyhow::Error {
 	anyhow::anyhow!("Existing job observation completion audit unavailable")
 }
@@ -2278,10 +2302,9 @@ async fn run_observation_audit(
 	append: impl FnOnce(PreparedAudit) -> Result<()> + Send + 'static,
 ) -> Result<()> {
 	// The actual append owns its frozen event after request cancellation.
-	match tokio::task::spawn_blocking(move || append(prepared)).await {
-		Ok(Ok(())) => Ok(()),
-		_ => Err(observation_audit_unavailable()),
-	}
+	run_owned_audit(prepared, append)
+		.await
+		.map_err(|_| observation_audit_unavailable())
 }
 
 async fn observation_completion_audit(
@@ -6797,6 +6820,10 @@ mod pending_admission_tests;
 #[cfg(test)]
 #[path = "jobs_cancel_io_tests.rs"]
 mod cancel_io_tests;
+
+#[cfg(test)]
+#[path = "jobs_pty_audit_tests.rs"]
+mod pty_audit_tests;
 
 #[cfg(all(test, unix))]
 #[path = "jobs_registry_coalescing_tests.rs"]
