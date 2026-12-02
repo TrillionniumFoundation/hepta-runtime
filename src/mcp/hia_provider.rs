@@ -507,6 +507,13 @@ fn assemble_request(
 	})
 }
 
+fn native_selection_sha256(profile: &HiaWorkerProfile) -> Result<String> {
+	Ok(sha256(&canonical(&json!({
+		"schema":"hepta.hia.agent.proof-native-selection.v1",
+		"native_helpers_sha256":profile.native_helpers_sha256
+	}))?))
+}
+
 fn validate_result_bindings(
 	tool: &str,
 	arguments: &Value,
@@ -559,6 +566,8 @@ fn validate_result_bindings(
 		if let Some(digest) = &profile.native_helpers_sha256 {
 			installation["native_helpers_sha256"] = json!(digest);
 		}
+		// Bind the proof selection to the admitted bundle, including its absence.
+		let native_selection_sha256 = native_selection_sha256(profile)?;
 		for check in checks {
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
@@ -582,6 +591,11 @@ fn validate_result_bindings(
 			}
 			if check["checker"]["installation"] != installation {
 				bail!("HIA proof checker differs from the admitted installation");
+			}
+			if check["checker"]["native_selection_sha256"].as_str()
+				!= Some(native_selection_sha256.as_str())
+			{
+				bail!("HIA proof native selection differs from the admitted installation");
 			}
 		}
 	}
@@ -654,16 +668,10 @@ fn check_response(prepared: &PreparedRequest, response: Value) -> Result<Value> 
 }
 
 #[cfg(target_os = "linux")]
-async fn admit_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32) -> Result<Value> {
-	if !super::hia_wire_candidate::terminal_selected() {
-		return validate_report(prepared, stdout, exit_code);
-	}
-	if stdout.len() > MAX_WORKER_BYTES {
-		bail!("HIA worker report exceeds its retention bound");
-	}
+fn terminal_expectations(prepared: &PreparedRequest) -> Result<Value> {
 	let request = &prepared.worker;
 	let profile = &prepared.profile;
-	let expected = json!({
+	Ok(json!({
 		"tool": request.tool,
 		"request_sha256": request.request_sha256,
 		"profile_sha256": request.profile_sha256,
@@ -672,7 +680,19 @@ async fn admit_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32)
 		"backend_sha256": profile.backend_sha256,
 		"native_helpers_sha256": profile.native_helpers_sha256,
 		"arguments": request.arguments,
-	});
+		"native_selection_sha256": native_selection_sha256(profile)?,
+	}))
+}
+
+#[cfg(target_os = "linux")]
+async fn admit_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32) -> Result<Value> {
+	if !super::hia_wire_candidate::terminal_selected() {
+		return validate_report(prepared, stdout, exit_code);
+	}
+	if stdout.len() > MAX_WORKER_BYTES {
+		bail!("HIA worker report exceeds its retention bound");
+	}
+	let expected = terminal_expectations(prepared)?;
 	let response = super::hia_wire_candidate::admit_terminal(&expected, stdout, exit_code).await?;
 	// HIA has already matched the prepared arguments to any completed result.
 	// The independent owner schema remains mandatory before publication.

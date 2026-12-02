@@ -349,6 +349,94 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
                         self.selector.verify(args)
                     self.assertFalse(args.output.exists())
 
+
+    def generated_catalog_fixture(self, root, generated=b"catalog", fail=False):
+        runtime, source = root / "runtime", root / "hepta"
+        for folder in (runtime, source):
+            folder.mkdir()
+        (runtime / "src/mcp").mkdir(parents=True)
+        (runtime / "src/mcp/hia_tool_catalog.json").write_bytes(b"catalog")
+        (source / "tools").mkdir()
+        (source / "docs").mkdir()
+        (source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").write_bytes(b"catalog")
+        (source / "docs/HIA_AGENT_NATIVE_RUNTIME_CONTRACT.md").write_text("source contract")
+        (source / "tools/hia_retained_proof_method.py").write_text("CATALOG = " + repr(generated) + "\n")
+        author = (
+            "from pathlib import Path\n"
+            "from tools.hia_retained_proof_method import CATALOG\n"
+            "root = Path(__file__).resolve().parents[1]\n"
+            "assert (root/'docs/HIA_AGENT_NATIVE_RUNTIME_CONTRACT.md').read_text() == 'source contract'\n"
+            "(root/'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json').write_bytes(CATALOG)\n"
+            "(root/'docs/author-only-output').write_text('isolated')\n"
+        )
+        if fail:
+            author += "raise RuntimeError('fixture author failure')\n"
+        (source / "tools/generate_hia_agent_native_contract.py").write_text(author)
+        def git(where, *arguments):
+            return subprocess.check_output(("git", "-C", str(where),
+                "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *arguments),
+                stderr=subprocess.PIPE).decode().strip()
+        for folder in (runtime, source):
+            git(folder, "init", "--quiet")
+            git(folder, "add", ".")
+            git(folder, "commit", "--quiet", "--message", "Catalog fixture")
+        source_identity = self.selector.identity(source, git(source, "rev-parse", "HEAD"))
+        runtime_identity = self.selector.identity(runtime, git(runtime, "rev-parse", "HEAD"))
+        selection = {"status": "ADMITTED", "runtime_source": runtime_identity,
+            "runtime_catalog_sha256": hashlib.sha256(b"catalog").hexdigest(),
+            "selection": {"hepta_source": {**source_identity,
+                "catalog_sha256": hashlib.sha256(b"catalog").hexdigest()}}}
+        selected = root / "selection.json"
+        selected.write_text(json.dumps(selection))
+        return SimpleNamespace(selection=selected, runtime_source=runtime, hepta=source,
+                               output=root / "generation.json")
+
+    def test_generator_reproduces_catalog_without_mutating_either_checkout(self):
+        with tempfile.TemporaryDirectory(prefix="hia-generator-matched-") as temporary:
+            args = self.generated_catalog_fixture(Path(temporary))
+            self.assertEqual(self.selector.catalog(args), 0)
+            report = json.loads(args.output.read_bytes())
+            self.assertEqual(report["status"], "BYTES_MATCHED")
+            self.assertEqual(report["catalog_sha256"], hashlib.sha256(b"catalog").hexdigest())
+            self.assertEqual(set(report["author_inputs_sha256"]), set(self.selector.CATALOG_AUTHOR_INPUTS))
+            self.assertFalse(report["qualification_executed"])
+            self.assertFalse(report["installed_acceptance"])
+            for checkout in (args.hepta, args.runtime_source):
+                self.assertEqual(self.selector.git(checkout, "status", "--porcelain"), b"")
+            self.assertFalse((args.hepta / "docs/author-only-output").exists())
+
+    def test_generator_drift_and_execution_failure_are_retained_holds(self):
+        for generated, fail, reason in ((b"foreign", False, "generated catalog bytes differ"),
+                                        (b"catalog", True, "catalog generator failed")):
+            with self.subTest(generated=generated, fail=fail):
+                with tempfile.TemporaryDirectory(prefix="hia-generator-held-") as temporary:
+                    args = self.generated_catalog_fixture(Path(temporary), generated, fail)
+                    self.assertEqual(self.selector.catalog(args), 1)
+                    report = json.loads(args.output.read_bytes())
+                    self.assertEqual(report["status"], "HOLD")
+                    self.assertTrue(any(reason in item for item in report["blockers"]))
+                    self.assertFalse(report["qualification_executed"])
+
+    def test_modified_author_source_is_refused_before_execution(self):
+        with tempfile.TemporaryDirectory(prefix="hia-generator-modified-") as temporary:
+            args = self.generated_catalog_fixture(Path(temporary))
+            (args.hepta / "tools/hia_retained_proof_method.py").write_text("raise RuntimeError('unbound')\n")
+            self.assertEqual(self.selector.catalog(args), 1)
+            report = json.loads(args.output.read_bytes())
+            self.assertEqual(report["status"], "HOLD")
+            self.assertTrue(any("modified tracked source" in item for item in report["blockers"]))
+            self.assertNotIn("author_inputs_sha256", report)
+
+    def test_catalog_generation_is_required_before_runtime_and_native_builds(self):
+        generation = self.source.index("- name: Reproduce the shared catalog from the exact source generator")
+        self.assertLess(self.source.index("- name: Install external qualification prerequisites"), generation)
+        self.assertLess(generation, self.source.index("- name: Build the exact Runtime candidate"))
+        prebuild = self.source.split("      - name: Construct all native qualification tools", 1)[1]
+        prebuild = prebuild.split("\n      - name: ", 1)[0]
+        self.assertIn("steps.catalog.outcome == 'success'", prebuild)
+        self.assertIn("CATALOG_OUTCOME: ${{ steps.catalog.outcome }}", self.source)
+        self.assertIn('"DISTRIBUTION", "CATALOG", "DEPENDENCIES"', self.source)
+
     def test_selected_tuple_keeps_distribution_execution_and_budget_gates(self):
         for required in (
             "ref: ${{ env.HEPTA_SOURCE_SHA }}",
