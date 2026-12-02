@@ -18,8 +18,8 @@ use clap::Parser;
 use tracing::Level;
 
 mod cli;
-mod weight_policy;
 mod mcp_logging;
+mod weight_policy;
 use hepta_runtime::mcp;
 
 use cli::{Cli, Commands};
