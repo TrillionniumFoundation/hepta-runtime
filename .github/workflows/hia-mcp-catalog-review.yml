@@ -1,0 +1,125 @@
+name: Review current MCP catalog and original D telemetry
+
+on:
+  push:
+    branches: ['codex/review-mcp-catalog-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls-and-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the isolated review source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install the qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+
+      - name: Run all original consumers and full discovery refusal controls
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-contract-review"
+          python -I -B tests/test_hia_current_native_acceptance.py -v 2>&1 | tee "$RUNNER_TEMP/hia-contract-review/acceptance-controls.log"
+          python -I -B tests/test_hia_current_native_lifecycle.py -v 2>&1 | tee "$RUNNER_TEMP/hia-contract-review/lifecycle-controls.log"
+          python -I -B tests/test_hia_current_native_protocol.py -v 2>&1 | tee "$RUNNER_TEMP/hia-contract-review/protocol-controls.log"
+          python -I -B tests/test_hia_current_native_campaign.py -v 2>&1 | tee "$RUNNER_TEMP/hia-contract-review/campaign-controls.log"
+
+      - name: Download only the existing D failure diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-contract-review"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15629202103 \
+            > "$RUNNER_TEMP/hia-contract-review/metadata.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15629202103/zip \
+            > "$RUNNER_TEMP/hia-contract-review/diagnostics.zip"
+
+      - name: Verify all diagnostic bytes and report original CPU and phase observations
+        if: always()
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, struct, zipfile
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-contract-review'
+          expected = '8edbf884909924e0450c2bb69daee76934a71f02fb12cef3a9682892e49fd63c'
+          metadata = json.loads((root / 'metadata.json').read_bytes())
+          assert metadata['id'] == 15629202103 and metadata['size_in_bytes'] == 39034
+          assert metadata['workflow_run']['id'] == 46922456060
+          assert metadata['workflow_run']['head_sha'] == '5bd5434015f94ac19bf2860bfc78f625914dc1fe'
+          raw = (root / 'diagnostics.zip').read_bytes()
+          assert len(raw) == 39034 and hashlib.sha256(raw).hexdigest() == expected
+          assert metadata['digest'] == 'sha256:' + expected
+          with zipfile.ZipFile(root / 'diagnostics.zip') as archive:
+              items = archive.infolist()
+              assert len(items) == len({item.filename for item in items})
+              assert all(item.file_size <= 16 << 20 for item in items)
+              assert sum(item.file_size for item in items) <= 33 << 20
+              assert archive.testzip() is None
+              inventory = json.loads(archive.read('inventory.json'))
+              declared = {row['path']: row for row in inventory['files'] if row['status'] == 'COPIED'}
+              assert set(archive.namelist()) == set(declared) | {'inventory.json'}
+              for name, row in declared.items():
+                  data = archive.read(name)
+                  assert len(data) == row['bytes'] and hashlib.sha256(data).hexdigest() == row['sha256']
+              report = {'schema': 'hepta.runtime.current-native-original-telemetry-readback.v1',
+                  'status': 'VERIFIED_ORIGINAL_DIAGNOSTICS', 'original_run': 46922456060,
+                  'artifact': {'id': 15629202103, 'bytes': len(raw), 'sha256': expected},
+                  'consumer_replayed': False, 'original_failure_reclassified_as_pass': False}
+              cpu = json.loads(archive.read('host-and-phase/lscpu.json'))
+              fields = {'Architecture:', 'CPU(s):', 'Model name:', 'Vendor ID:', 'CPU max MHz:',
+                  'CPU min MHz:', 'Thread(s) per core:', 'Core(s) per socket:', 'Socket(s):',
+                  'Hypervisor vendor:', 'Virtualization type:'}
+              report['cpu'] = [row for row in cpu['lscpu'] if row['field'] in fields]
+              report['original_resource_usage'] = archive.read('host-and-phase/campaign-resources.txt').decode()
+              report['cgroup'] = {name: archive.read(name).decode() for name in declared
+                  if name.startswith('host-and-phase/cgroup-')}
+              events = [json.loads(line) for line in archive.read('host-and-phase/native-progress.jsonl').splitlines()]
+              phases = {}
+              for event in events:
+                  if event.get('kind') == 'phase_observation':
+                      entry = phases.setdefault(event['phase'], {'first': event})
+                      entry['last'] = event
+              report['phase_observations'] = [{'phase': name,
+                  'first_observed_ns': entry['first']['monotonic_ns'],
+                  'last_observed_ns': entry['last']['monotonic_ns'],
+                  'observed_span_ns': entry['last']['monotonic_ns'] - entry['first']['monotonic_ns'],
+                  'final_journal': entry['last']['journal'], 'final_archive': entry['last']['archive']}
+                  for name, entry in sorted(phases.items())]
+              report['sampled_spans_are_not_native_exact_or_cpu_durations'] = True
+              report['observer_errors'] = [row for row in events if row.get('kind') == 'observation_error']
+              report['observer_terminal'] = [row for row in events if row.get('kind') == 'observer_stopped']
+              samples = [row for row in events if row.get('kind') == 'cpu_sample']
+              report['cpu_samples'] = {'count': len(samples), 'first': samples[0], 'last': samples[-1]}
+              report['native_owners'] = {}
+              for name in declared:
+                  data = archive.read(name)
+                  if data[:8] == b'HIACOR01' and len(data) >= 256:
+                      fields = struct.unpack_from('<32Q', data)
+                      report['native_owners'][name] = {'status': fields[1], 'child_exit': fields[9],
+                          'timed_out': fields[10], 'work_limit': fields[6],
+                          'work_ns': fields[19] - fields[4], 'cleanup_ns': fields[23] - fields[19]}
+          (root / 'telemetry.json').write_text(json.dumps(report, sort_keys=True, indent=2) + '\n')
+          for key, value in report.items():
+              print('ORIGINAL_D_TELEMETRY ' + key + ' ' + json.dumps(value, sort_keys=True))
+          PY
+
+      - name: Retain the complete original diagnostics and review controls
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-mcp-catalog-review-and-original-D-telemetry-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-contract-review/
+          if-no-files-found: error
+          retention-days: 14

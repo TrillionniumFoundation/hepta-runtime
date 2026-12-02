@@ -28,12 +28,21 @@ def module(name):
 campaign = module("hia_current_native_campaign")
 lifecycle = module("hia_current_native_lifecycle")
 RUNTIME, HEPTA = "a" * 40, "b" * 40
+CATALOG = (Path(__file__).resolve().parents[1] / "src/mcp/hia_tool_catalog.json").read_bytes()
+
+
+def published_tools():
+    rows = [{"title": row["name"].replace("_", " ").upper(), **row}
+            for row in json.loads(CATALOG)["tools"]]
+    return rows + [{"name": name} for name in ("request_history", "request_archive", "usage_stats")]
 
 
 def parent():
     return {"schema": "hepta.runtime.current-native-installed-consumer.v1", "status": "PASS",
         "sources": {"runtime": {"commit": RUNTIME}, "hepta": {"commit": HEPTA}},
         "checks": dict.fromkeys(lifecycle.PARENT_CHECKS, True), "cleanup_errors": [],
+        "tools_list": published_tools(), "native_catalog_sha256": campaign.digest(CATALOG),
+        "legacy_runtime_catalog_sha256": campaign.digest(CATALOG), "legacy_runtime_catalog_identical": True,
         "claims": {"production_activated": False, "general_runtime_136_handlers_replaced": False},
         "original_native_jobs": {"one": {"observed": {"terminal_publication_confirmed": True}}},
         "installed_binding": {"roles": {"actual-role": campaign.pin(b"installed")}},
@@ -133,6 +142,43 @@ class SourceAdmissionControls(unittest.TestCase):
         self.assertEqual(selected.identity, "SOURCE")
 
 
+
+class ListingControls(unittest.TestCase):
+    def test_actual_published_schema_and_annotation_rows_match_frozen_catalog(self):
+        result = campaign.validate_listing(published_tools(), CATALOG)
+        self.assertEqual(result["source_catalog"], campaign.pin(CATALOG))
+        self.assertEqual(result["tool_count"], 11)
+        self.assertTrue(result["all_published_names_unique"])
+
+    def test_foreign_schema_types_annotations_titles_and_names_are_refused(self):
+        for kind in ("input-schema", "output-schema", "bool-as-int", "annotation-type",
+                     "description", "title", "duplicate", "missing", "order", "foreign-hia"):
+            with self.subTest(kind=kind):
+                rows = published_tools()
+                if kind == "input-schema":
+                    rows[0]["inputSchema"]["properties"]["catalog_sha256"]["pattern"] = ".*"
+                elif kind == "output-schema":
+                    rows[0]["outputSchema"]["properties"]["status"]["enum"].append("foreign")
+                elif kind == "bool-as-int":
+                    rows[0]["inputSchema"]["additionalProperties"] = 0
+                elif kind == "annotation-type":
+                    rows[0]["annotations"]["readOnlyHint"] = 0
+                elif kind == "description":
+                    rows[0]["description"] += " changed"
+                elif kind == "title":
+                    rows[0]["title"] = "foreign"
+                elif kind == "duplicate":
+                    rows.append(copy.deepcopy(rows[0]))
+                elif kind == "missing":
+                    rows.pop(0)
+                elif kind == "order":
+                    rows[0], rows[1] = rows[1], rows[0]
+                else:
+                    rows.append({"name": "hia_unreviewed"})
+                with self.assertRaises(ValueError):
+                    campaign.validate_listing(rows, CATALOG)
+
+
 class SequencingControls(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-current-campaign-sequence-")
@@ -166,7 +212,7 @@ class SequencingControls(unittest.TestCase):
     def run_profiles(self):
         return campaign.run_profiles(self.root / "runtime", self.root / "hepta", self.root,
             RUNTIME, HEPTA, {"SSH_AUTH_SOCK": "/owned/socket"}, "ssh://owner@127.0.0.1:1234",
-            SimpleNamespace(capture_owned=self.invoke), lifecycle, lambda: None)
+            SimpleNamespace(capture_owned=self.invoke), lifecycle, lambda: None, CATALOG)
 
     def test_parent_precedes_lifecycle_with_exact_receipt_and_one_existing_endpoint(self):
         result = self.run_profiles()
@@ -175,6 +221,12 @@ class SequencingControls(unittest.TestCase):
         self.assertEqual(first[0][first[0].index("--ssh-target") + 1], "ssh://owner@127.0.0.1:1234")
         self.assertEqual(first[2]["env"], second[2]["env"])
         self.assertEqual(result["installed_binding"], self.receipt["installed_binding"])
+
+    def test_changed_published_schema_never_launches_lifecycle(self):
+        self.receipt["tools_list"][0]["inputSchema"]["additionalProperties"] = 0
+        with self.assertRaisesRegex(ValueError, "actual MCP listing changed"):
+            self.run_profiles()
+        self.assertEqual([row[1] for row in self.calls], ["acceptance"])
 
     def test_failed_parent_never_launches_lifecycle(self):
         self.fail_parent = True
