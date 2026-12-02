@@ -41,6 +41,14 @@ BINARIES = (
         "target/release/examples/weight-session-research",
         "bin/weight-session-research",
     ),
+    (
+        "target/release/examples/weight-partial-row-research",
+        "bin/weight-partial-row-research",
+    ),
+    (
+        "target/release/examples/weight-original4324-research",
+        "bin/weight-original4324-research",
+    ),
 )
 
 
