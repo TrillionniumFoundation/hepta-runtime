@@ -7,7 +7,9 @@ use super::*;
 #[test]
 fn duplicated_or_ambiguous_requests_are_rejected_before_owner_access() {
 	let pin = "0".repeat(64);
-	let valid = format!(r#"{{"expected_implementation_sha256":"{pin}","operation":{{"kind":"inspect","path":"/private/model.safetensors","expected_sha256":"{pin}"}}}}"#);
+	let valid = format!(
+		r#"{{"expected_implementation_sha256":"{pin}","operation":{{"kind":"inspect","path":"/private/model.safetensors","expected_sha256":"{pin}"}}}}"#
+	);
 	assert!(serde_json::from_str::<Request>(&valid).is_ok());
 	let duplicate = valid.replacen("\"path\":", "\"path\":\"/first\",\"path\":", 1);
 	assert!(serde_json::from_str::<Request>(&duplicate).is_err());

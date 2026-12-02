@@ -36,12 +36,27 @@ enum Operation {
 
 fn implementation_sha256() -> String {
 	let sources: &[(&str, &[u8])] = &[
-		("example", include_bytes!("weight-generic-artifact-research.rs")),
-		("weight_tensor", include_bytes!("../src/mcp/weight_tensor.rs")),
-		("weight_artifact", include_bytes!("../src/mcp/weight_artifact.rs")),
+		(
+			"example",
+			include_bytes!("weight-generic-artifact-research.rs"),
+		),
+		(
+			"weight_tensor",
+			include_bytes!("../src/mcp/weight_tensor.rs"),
+		),
+		(
+			"weight_artifact",
+			include_bytes!("../src/mcp/weight_artifact.rs"),
+		),
 		("rea_model", include_bytes!("../src/mcp/rea_model.rs")),
-		("rea_model_parser", include_bytes!("../src/mcp/rea_model_parser.rs")),
-		("rea_model_worker", include_bytes!("../src/mcp/rea_model_worker.rs")),
+		(
+			"rea_model_parser",
+			include_bytes!("../src/mcp/rea_model_parser.rs"),
+		),
+		(
+			"rea_model_worker",
+			include_bytes!("../src/mcp/rea_model_worker.rs"),
+		),
 		("rea_files", include_bytes!("../src/mcp/rea_files.rs")),
 		("Cargo.toml", include_bytes!("../Cargo.toml")),
 		("Cargo.lock", include_bytes!("../Cargo.lock")),
@@ -62,11 +77,29 @@ fn same_metadata(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
 	{
 		use std::os::unix::fs::MetadataExt;
 		(
-			a.dev(), a.ino(), a.len(), a.mode(), a.uid(), a.gid(), a.nlink(),
-			a.mtime(), a.mtime_nsec(), a.ctime(), a.ctime_nsec(),
+			a.dev(),
+			a.ino(),
+			a.len(),
+			a.mode(),
+			a.uid(),
+			a.gid(),
+			a.nlink(),
+			a.mtime(),
+			a.mtime_nsec(),
+			a.ctime(),
+			a.ctime_nsec(),
 		) == (
-			b.dev(), b.ino(), b.len(), b.mode(), b.uid(), b.gid(), b.nlink(),
-			b.mtime(), b.mtime_nsec(), b.ctime(), b.ctime_nsec(),
+			b.dev(),
+			b.ino(),
+			b.len(),
+			b.mode(),
+			b.uid(),
+			b.gid(),
+			b.nlink(),
+			b.mtime(),
+			b.mtime_nsec(),
+			b.ctime(),
+			b.ctime_nsec(),
 		)
 	}
 	#[cfg(not(unix))]
@@ -87,26 +120,31 @@ async fn read_input(path: &str) -> Result<Vec<u8>> {
 	let mut file = options.open(path).await?;
 	let before = file.metadata().await?;
 	let path_before = tokio::fs::symlink_metadata(path).await?;
-	if !before.is_file() || before.len() > MAX_INPUT_BYTES
-		|| !same_metadata(&before, &path_before)
+	if !before.is_file() || before.len() > MAX_INPUT_BYTES || !same_metadata(&before, &path_before)
 	{
 		bail!("research input is not a stable bounded regular file");
 	}
 	#[cfg(unix)]
 	{
 		use std::os::unix::fs::MetadataExt;
-		if before.nlink() != 1 || before.mode() & 0o777 != 0o600
+		if before.nlink() != 1
+			|| before.mode() & 0o777 != 0o600
 			|| before.uid() != unsafe { libc::geteuid() }
 		{
 			bail!("research input must be private, owned and singly linked");
 		}
 	}
 	let mut bytes = Vec::new();
-	(&mut file).take(MAX_INPUT_BYTES + 1).read_to_end(&mut bytes).await?;
+	(&mut file)
+		.take(MAX_INPUT_BYTES + 1)
+		.read_to_end(&mut bytes)
+		.await?;
 	let after = file.metadata().await?;
 	let path_after = tokio::fs::symlink_metadata(path).await?;
-	if bytes.len() as u64 != before.len() || bytes.len() as u64 > MAX_INPUT_BYTES
-		|| !same_metadata(&before, &after) || !same_metadata(&before, &path_after)
+	if bytes.len() as u64 != before.len()
+		|| bytes.len() as u64 > MAX_INPUT_BYTES
+		|| !same_metadata(&before, &after)
+		|| !same_metadata(&before, &path_after)
 	{
 		bail!("research input changed while being captured");
 	}
@@ -115,12 +153,14 @@ async fn read_input(path: &str) -> Result<Vec<u8>> {
 
 async fn inspect(path: String, expected_sha256: String) -> Result<Value> {
 	if expected_sha256.len() != 64
-		|| !expected_sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+		|| !expected_sha256
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 	{
 		bail!("inspection requires a complete lowercase source SHA-256");
 	}
-	let report: Value = serde_json::from_str(&rea_model::inspect_model_artifact(
-		rea_model::InspectModelArtifactParams {
+	let report: Value = serde_json::from_str(
+		&rea_model::inspect_model_artifact(rea_model::InspectModelArtifactParams {
 			path,
 			collection: rea_model::Collection::Tensors,
 			offset: 0,
@@ -128,8 +168,9 @@ async fn inspect(path: String, expected_sha256: String) -> Result<Value> {
 			hash: rea_model::HashMode::Full,
 			expected_version: None,
 			expected_header_sha256: None,
-		},
-	).await?)?;
+		})
+		.await?,
+	)?;
 	if report["source"]["full_sha256"].as_str() != Some(expected_sha256.as_str()) {
 		bail!("native inspection differs from the pinned complete source");
 	}
@@ -139,11 +180,15 @@ async fn inspect(path: String, expected_sha256: String) -> Result<Value> {
 async fn roundtrip(params: weight_tensor::PatchTensorParams) -> Result<Value> {
 	let original_sha = params.expected_sha256.clone();
 	let candidate: Value = serde_json::from_str(&weight_artifact::patch(params).await?)?;
-	let id = candidate["artifact_id"].as_str()
+	let id = candidate["artifact_id"]
+		.as_str()
 		.ok_or_else(|| anyhow!("native patch receipt omitted its artifact identity"))?;
-	let inverse: Value = serde_json::from_str(&weight_artifact::restore(
-		weight_artifact::RestoreParams { artifact_id: id.into() },
-	).await?)?;
+	let inverse: Value = serde_json::from_str(
+		&weight_artifact::restore(weight_artifact::RestoreParams {
+			artifact_id: id.into(),
+		})
+		.await?,
+	)?;
 	if inverse["sha256"].as_str() != Some(original_sha.as_str())
 		|| candidate["source_modified"] != false
 		|| inverse["source_modified"] != false
@@ -180,17 +225,21 @@ async fn run(args: &[String]) -> Result<()> {
 	}
 	runtime::init_runtime(config)?;
 	let (operation, result) = match request.operation {
-		Operation::Inspect { path, expected_sha256 } =>
-			("inspect", inspect(path, expected_sha256).await?),
-		Operation::Roundtrip { params } =>
-			("roundtrip", roundtrip(params).await?),
+		Operation::Inspect {
+			path,
+			expected_sha256,
+		} => ("inspect", inspect(path, expected_sha256).await?),
+		Operation::Roundtrip { params } => ("roundtrip", roundtrip(params).await?),
 	};
-	println!("{}", serde_json::to_string(&json!({
-		"schema":"hepta.generic-artifact.research.v1",
-		"implementation_sha256":implementation_sha256(),
-		"operation":operation, "result":result,
-		"model_executed":false, "production_eligible":false
-	}))?);
+	println!(
+		"{}",
+		serde_json::to_string(&json!({
+			"schema":"hepta.generic-artifact.research.v1",
+			"implementation_sha256":implementation_sha256(),
+			"operation":operation, "result":result,
+			"model_executed":false, "production_eligible":false
+		}))?
+	);
 	Ok(())
 }
 
@@ -203,8 +252,11 @@ fn main() -> Result<()> {
 		println!("{}", implementation_sha256());
 		return Ok(());
 	}
-	tokio::runtime::Builder::new_multi_thread().worker_threads(2)
-		.enable_all().build()?.block_on(run(&args))
+	tokio::runtime::Builder::new_multi_thread()
+		.worker_threads(2)
+		.enable_all()
+		.build()?
+		.block_on(run(&args))
 }
 
 #[cfg(test)]
