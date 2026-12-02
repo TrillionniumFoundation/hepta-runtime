@@ -119,5 +119,79 @@
       "terminal_publication_protocol": 1,
       "timed_out": false
     }
+  },
+  "historical_workflow_projection": {
+    "source_candidate": "16cef3a6ed7a5a5bebc35ee7985f3a1a77bcf61b",
+    "first_ci_run": {
+      "run_id": 46928688940,
+      "job_id": 143630817150,
+      "outcome": "FAIL before original preparation",
+      "reason": "Current transport workflows were not yet declared in the exact historical workflow relation.",
+      "tests": 35,
+      "failures": 3,
+      "errors": 9
+    },
+    "change": "Append one exact complete old/current workflow relation for each changed workflow. Retain all prior inverse steps and original historical_input byte/hash identities; do not change the reader, product relations, control assertions, budgets or qualification scope.",
+    "workflow_preimages": {
+      ".github/workflows/hia-runtime-native.yml": {
+        "bytes": 33371,
+        "git_blob": "8f3fe74f12b87effdbaab768166c46093adf5477",
+        "sha256": "eb1e77d1512dbc119f093ca09d66d94f71f4aa20072eeee563c888fdac90beda"
+      },
+      ".github/workflows/hia-runtime-original-shard.yml": {
+        "bytes": 5315,
+        "git_blob": "e515af7de969f7f12b33e306ac17544803e98023",
+        "sha256": "054f6ef46076efa7bba728764847b0337abb66fbac9def57491f460beff91d28"
+      }
+    },
+    "physical_controls": {
+      "host": "desktop",
+      "job_id": "1a237ac6484-e37d-bb3",
+      "tests": 35,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 9.594,
+      "stderr": "...................................\n----------------------------------------------------------------------\nRan 35 tests in 9.594s\n\nOK\n",
+      "terminal": {
+        "at_unix_ms": 1796230385394,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a237ac6484-e37d-bb3",
+        "launch_nonce": "1ba3c1f90cafa65726d484d5885e54ab",
+        "log_bytes": {
+          "stderr": {
+            "seen": 134,
+            "stored": 134
+          },
+          "stdout": {
+            "seen": 0,
+            "stored": 0
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      }
+    },
+    "original_reader_changed": false,
+    "qualification_granted": false
   }
 }
