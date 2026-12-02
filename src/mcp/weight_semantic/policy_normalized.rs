@@ -252,6 +252,10 @@ impl NormalizedLaw {
 	}
 }
 
+/// Separate arithmetic-only partial-evaluation profile; existing endpoint is unchanged.
+#[path = "policy_endpoint_cache.rs"]
+pub mod cache;
+
 #[cfg(test)]
 #[path = "policy_normalized_tests.rs"]
 mod tests;

@@ -40,6 +40,7 @@ pub mod partial_row;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;
+pub use policy_normalized::cache as endpoint_cache_research;
 pub mod terminal_permutation;
 // Compile the shared strict parser once per consumer crate, including the standalone core.
 #[path = "../unique_json.rs"]
