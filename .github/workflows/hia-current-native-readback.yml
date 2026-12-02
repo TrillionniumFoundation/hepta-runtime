@@ -1,0 +1,66 @@
+name: Read original current-native failure archive
+
+on:
+  push:
+    branches: ['codex/hia-*']
+    paths:
+      - '.github/workflows/hia-current-native-readback.yml'
+      - '.github/scripts/hia_current_native_readback.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  readback:
+    name: Verify complete original 46913064167 archive and read exact failures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout readback observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download the existing original artifact without replaying consumers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-original-46913064167"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15622842903 \
+            > "$RUNNER_TEMP/hia-original-46913064167/metadata.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15622842903/zip \
+            > "$RUNNER_TEMP/hia-original-46913064167/artifact.zip"
+
+      - name: Read every original ZIP and tar byte and retain exact reports
+        run: |
+          set -euo pipefail
+          python3 -I -B .github/scripts/hia_current_native_readback.py \
+            --archive "$RUNNER_TEMP/hia-original-46913064167/artifact.zip" \
+            --metadata "$RUNNER_TEMP/hia-original-46913064167/metadata.json" \
+            --output "$RUNNER_TEMP/hia-original-46913064167/readback"
+
+      - name: Retain exact small diagnostic files and complete readback index
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-current-native-original-46913064167-diagnostics-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-46913064167/readback/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Retain the complete checksum-bound original archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-current-native-original-46913064167-complete-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-original-46913064167/artifact.zip
+            ${{ runner.temp }}/hia-original-46913064167/metadata.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

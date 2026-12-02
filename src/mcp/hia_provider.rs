@@ -559,6 +559,12 @@ fn validate_result_bindings(
 		if let Some(digest) = &profile.native_helpers_sha256 {
 			installation["native_helpers_sha256"] = json!(digest);
 		}
+		// Bind the proof selection to the admitted bundle, including its absence.
+		// A valid digest string alone does not identify the configured checker.
+		let native_selection_sha256 = sha256(&canonical(&json!({
+			"schema":"hepta.hia.agent.proof-native-selection.v1",
+			"native_helpers_sha256":profile.native_helpers_sha256
+		}))?);
 		for check in checks {
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
@@ -582,6 +588,11 @@ fn validate_result_bindings(
 			}
 			if check["checker"]["installation"] != installation {
 				bail!("HIA proof checker differs from the admitted installation");
+			}
+			if check["checker"]["native_selection_sha256"].as_str()
+				!= Some(native_selection_sha256.as_str())
+			{
+				bail!("HIA proof native selection differs from the admitted installation");
 			}
 		}
 	}
