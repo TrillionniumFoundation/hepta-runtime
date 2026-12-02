@@ -1,0 +1,117 @@
+name: Financial value readout compiler
+
+on:
+  pull_request:
+    paths:
+      - 'qualification/financial_value_compiler_20261129/**'
+      - '.github/workflows/financial-value-qualification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: financial-value-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+jobs:
+  single-observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: qualification/financial_value_compiler_20261129
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Bind source identity
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p ci-output
+          git rev-parse HEAD > ci-output/source-head.txt
+
+      - name: Install pinned Rust
+        id: toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustc +1.95.0 --version | tee ci-output/rustc.txt
+          cargo +1.95.0 --version | tee ci-output/cargo.txt
+
+      - name: Generate dependency-free lock
+        id: lock
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 generate-lockfile --offline
+          cp Cargo.lock ci-output/Cargo.lock
+
+      - name: Check formatting
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 fmt --all -- --check 2>&1 | tee ci-output/format.log
+
+      - name: Check all targets
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 check --locked --offline --all-targets 2>&1 | tee ci-output/check.log
+
+      - name: Clippy
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 clippy --locked --offline --all-targets -- -D warnings 2>&1 | tee ci-output/clippy.log
+
+      - name: Single-observation and exact-word controls
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 test --locked --offline --all-targets 2>&1 | tee ci-output/tests.log
+
+      - name: Release fixture executable
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          RUSTFLAGS='-D warnings' cargo +1.95.0 build --locked --offline --release
+          ./target/release/hepta-financial-value-compiler | tee ci-output/NATIVE_RESULT.json
+          sha256sum ./target/release/hepta-financial-value-compiler > ci-output/binary.sha256
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("ci-output")
+          manifest = {
+              "schema": "hepta.financial-value.ci-evidence.v1",
+              "source_head": (root / "source-head.txt").read_text().strip(),
+              "root_runtime_release_qualification": False,
+              "production_promotion": False,
+              "files": [
+                  {"path": str(p), "bytes": p.stat().st_size,
+                   "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                  for p in sorted(root.iterdir()) if p.is_file()
+              ],
+          }
+          (root / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("MANIFEST_JSON=" + json.dumps(manifest, separators=(",", ":")))
+          print("CARGO_LOCK_JSON=" + json.dumps((root / "Cargo.lock").read_text()))
+          PY
+
+      - name: Retain every completed gate output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: financial-value-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: qualification/financial_value_compiler_20261129/ci-output/
+          if-no-files-found: warn
+          retention-days: 14
