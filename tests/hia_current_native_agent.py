@@ -585,7 +585,7 @@ def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, worksp
         "--strict-config", "--sandbox", "read-only", "--skip-git-repo-check",
         "--cd", str(workspace), "-m", model]
     settings = {
-        "web_search": '"disabled"', "agents.enabled": "false",
+        "web_search": '"disabled"',
         "sqlite_home": json.dumps(str(output / "cli-state")),
         "log_dir": json.dumps(str(output / "cli-logs")),
         "model_reasoning_effort": '"medium"',
