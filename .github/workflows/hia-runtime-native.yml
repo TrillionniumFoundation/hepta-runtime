@@ -71,6 +71,11 @@ on:
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_native_complete_tree.py'
+      - '.github/scripts/hia_native_tree_transport.py'
+      - '.github/scripts/test_hia_native_tree_transport.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -196,6 +201,11 @@ on:
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_native_complete_tree.py'
+      - '.github/scripts/hia_native_tree_transport.py'
+      - '.github/scripts/test_hia_native_tree_transport.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -305,6 +315,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
           python3 -I -B runtime/tests/hia_native/test_shell_capture_lineage_controls.py -v
           python3 -I -B runtime/tests/hia_native/test_public_lifecycle_source_successor.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_tree_transport.py
 
   prepare:
     name: Fresh full compiler cold gate and all native images
@@ -788,6 +799,21 @@ jobs:
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
           path: ${{ runner.temp }}/hia-native-complete-transport/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Retain incomplete transport and original admission diagnostics
+        if: ${{ always() && steps.native_transport.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-complete-transport-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: |
+            ${{ runner.temp }}/hia-native-complete-transport/
+            ${{ runner.temp }}/hia-runtime-native/original-native.json
+            ${{ runner.temp }}/hia-runtime-native/original-native-report.json
+            ${{ runner.temp }}/hia-runtime-native/result.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
