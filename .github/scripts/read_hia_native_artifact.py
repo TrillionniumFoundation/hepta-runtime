@@ -7,6 +7,8 @@ when the large Unix archive is omitted from the small report package.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import gzip
 import hashlib
 import json
 import os
@@ -20,6 +22,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 import zlib
+
+import ijson
 
 
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
@@ -41,6 +45,10 @@ REPORT_LIMIT = 64 << 20
 BUNDLE_LIMIT = 128 << 20
 ZIP_LOGICAL_LIMIT = 16 << 30
 CHUNK = 1 << 20
+TRANSPORT_PROFILE = "complete-gzip-reports-64MiB-each-128MiB-total.v2"
+PARSER_VERSION = "3.6.0"
+REQUIRED_REPORTS = frozenset({"manifest.json", "diagnostics.json", "diagnostics/result.json",
+                              "diagnostics/historical-public-source.json"})
 
 
 def require(condition, reason):
@@ -93,6 +101,38 @@ def pin_file(path):
     require(identity(path.lstat()) == identity(before) and size == before.st_size,
             "input changed after reading")
     return {"bytes": size, "sha256": digest.hexdigest()}
+
+
+@contextmanager
+def pinned_file(path, expected, label="ZIP"):
+    """Hash and decode through the same admitted ordinary-file descriptor."""
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+            "ordinary single-link archive required")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as stream:
+        require(identity(os.fstat(stream.fileno())) == identity(before),
+                "archive changed before its descriptor was admitted")
+
+        def verify_complete_descriptor():
+            require(identity(os.fstat(stream.fileno())) == identity(before)
+                    and identity(path.lstat()) == identity(before),
+                    "archive descriptor or named identity changed")
+            stream.seek(0)
+            size, digest = 0, hashlib.sha256()
+            for chunk in iter(lambda: stream.read(CHUNK), b""):
+                size += len(chunk)
+                digest.update(chunk)
+            require({"bytes": size, "sha256": digest.hexdigest()} == expected,
+                    "whole " + label + " identity differs on its admitted descriptor")
+            require(identity(os.fstat(stream.fileno())) == identity(before)
+                    and identity(path.lstat()) == identity(before),
+                    "archive changed during complete descriptor readback")
+            stream.seek(0)
+
+        verify_complete_descriptor()
+        yield stream
+        verify_complete_descriptor()
 
 
 def fresh_directory(path):
@@ -195,35 +235,147 @@ def safe_member(info):
     return "/".join(parts)
 
 
+class EncodedReport:
+    """Count the entire gzip output while keeping actual retained bytes bounded.
+
+    Exhausting an export bound does not interrupt reading the original member.
+    A partial file is explicitly renamed and cannot become a complete report.
+    """
+    def __init__(self, path, aggregate, report_limit, bundle_limit):
+        self.stream = path.open("xb")
+        self.aggregate = aggregate
+        self.report_limit = report_limit
+        self.bundle_limit = bundle_limit
+        self.bytes = 0
+        self.stored = 0
+        self.sha256 = hashlib.sha256()
+        self.failure = None
+
+    def write(self, raw):
+        self.bytes += len(raw)
+        self.sha256.update(raw)
+        if self.failure is None:
+            if self.bytes > self.report_limit:
+                self.failure = "complete report exceeds per-file encoded export bound"
+            elif self.aggregate[0] + len(raw) > self.bundle_limit:
+                self.failure = "complete reports exceed aggregate encoded export bound"
+            else:
+                self.stream.write(raw)
+                self.stored += len(raw)
+                self.aggregate[0] += len(raw)
+        return len(raw)
+
+    def flush(self):
+        self.stream.flush()
+
+    def close(self):
+        self.stream.close()
+
+
+def gzip_roundtrip(path, expected, encoded=None):
+    encoded = pin_file(path) if encoded is None else encoded
+    size, digest = 0, hashlib.sha256()
+    with pinned_file(path, encoded, "gzip report") as admitted, gzip.GzipFile(fileobj=admitted, mode="rb") as stream:
+        for chunk in iter(lambda: stream.read(CHUNK), b""):
+            size += len(chunk)
+            require(size <= expected["bytes"], "gzip report exceeds its original full length")
+            digest.update(chunk)
+    require({"bytes": size, "sha256": digest.hexdigest()} == expected,
+            "gzip report does not recover the complete original bytes")
+    require(pin_file(path) == encoded, "gzip report changed during complete roundtrip")
+    return encoded
+
+
+def small_gzip_json(path, encoded):
+    # These are the manifests and source bindings, not the potentially huge
+    # execution result. The original complete gzip stays retained on refusal.
+    with pinned_file(path, encoded, "gzip report") as admitted, gzip.GzipFile(fileobj=admitted, mode="rb") as stream:
+        raw = stream.read(REPORT_LIMIT + 1)
+    require(len(raw) <= REPORT_LIMIT, "structured binding exceeds its parsing bound")
+    return strict_json(raw)
+
+
+def result_summary(stream):
+    """Validate every JSON event without materializing the execution result.
+
+    Duplicate names are rejected in every object, including inside arrays.
+    The pinned parser rejects comments, trailing roots, nonfinite literals,
+    invalid UTF-8, malformed numbers and incomplete documents. Exact integers
+    and Decimal values avoid introducing float overflow into original u64 data.
+    Only optional top-level schema/status strings are retained in this summary.
+    """
+    require(ijson.__version__ == PARSER_VERSION, "streaming JSON parser version differs")
+    stack, summary, root_seen, root_closed, top_key = [], {}, False, False, None
+    try:
+        for event, value in ijson.basic_parse(stream, use_float=False,
+                                              multiple_values=False, allow_comments=False):
+            require(not root_closed, "unexpected value after JSON result")
+            if not root_seen:
+                require(event == "start_map", "source result is not an object")
+                root_seen = True
+            elif len(stack) == 1 and top_key in ("status", "schema") and event in ("start_map", "start_array"):
+                raise ValueError("source result schema/status is not a string")
+            if event == "start_map":
+                stack.append(set())
+            elif event == "start_array":
+                stack.append(None)
+            elif event == "map_key":
+                require(stack and isinstance(stack[-1], set), "invalid JSON map context")
+                require(value not in stack[-1], "duplicate JSON member")
+                stack[-1].add(value)
+                if len(stack) == 1:
+                    top_key = value
+            elif event in ("end_map", "end_array"):
+                require(stack, "unexpected JSON container end")
+                stack.pop()
+                root_closed = not stack
+            elif len(stack) == 1 and top_key in ("status", "schema"):
+                require(event in ("string", "null"), "source result schema/status is not a string")
+                summary[top_key] = value
+            if event in ("number", "double") and hasattr(value, "is_finite"):
+                require(value.is_finite(), "nonfinite JSON value")
+    except ijson.JSONError as error:
+        raise ValueError("invalid complete JSON result") from error
+    require(root_seen and root_closed and not stack, "incomplete JSON result object")
+    return summary
+
+
 def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
                  bundle_limit=BUNDLE_LIMIT):
-    require(pin_file(archive_path) == expected, "whole ZIP identity differs before member reads")
     files = output / "files"
     files.mkdir(mode=0o700, exist_ok=False)
-    before = identity(archive_path.lstat())
-    entries, selected, names, logical, retained = [], {}, set(), 0, 0
-    with zipfile.ZipFile(archive_path, "r") as archive:
+    entries, selected, names, logical = [], {}, set(), 0
+    retained, export_failures, central = [0], [], []
+    with pinned_file(archive_path, expected) as admitted, zipfile.ZipFile(admitted, "r") as archive:
         members = archive.infolist()
         require(0 < len(members) <= 100000, "ZIP member count outside observer bound")
+        # Freeze all declared sizes before any member export. Even a later
+        # export refusal retains the exact member responsible and full scope.
         for info in members:
             name = safe_member(info)
             require(name not in names, "duplicate ZIP member")
             names.add(name)
             logical += info.file_size
             require(logical <= ZIP_LOGICAL_LIMIT, "ZIP logical size exceeds observer bound")
-            # Retain the explicit complete report set. Raw stdout/stderr streams
-            # are still fully read, CRC/SHA checked, and bound by the original
-            # diagnostic manifest; their bytes remain in the original artifact.
+            central.append({"member": name, "bytes": info.file_size,
+                            "compressed_bytes": info.compress_size,
+                            "crc32": format(info.CRC, "08x"), "directory": info.is_dir(),
+                            "compression_method": info.compress_type,
+                            "header_offset": info.header_offset,
+                            "external_attributes": info.external_attr})
+        save(output / "original-zip-central-directory.json",
+             {"zip": expected, "logical_bytes": logical, "entries": central,
+              "source": "declared_central_directory_before_member_readback"})
+        for info, declared_row in zip(members, central):
+            name = declared_row["member"]
             keep = not info.is_dir() and name in EXPORTED_REPORTS
+            writer, encoder, destination = None, None, None
             if keep:
-                require(info.file_size <= report_limit, "complete report exceeds per-file export bound")
-                retained += info.file_size
-                require(retained <= bundle_limit, "complete reports exceed aggregate export bound")
-                destination = files.joinpath(*name.split("/"))
+                destination = files.joinpath(*(name + ".gz").split("/"))
                 destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                writer = destination.open("xb")
-            else:
-                writer = None
+                writer = EncodedReport(destination, retained, report_limit, bundle_limit)
+                encoder = gzip.GzipFile(filename="", mode="wb", fileobj=writer,
+                                        compresslevel=6, mtime=0)
             digest, size, crc = hashlib.sha256(), 0, 0
             try:
                 with archive.open(info, "r") as stream:
@@ -232,34 +384,59 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
                         require(size <= info.file_size, "ZIP member expanded beyond declared length")
                         digest.update(chunk)
                         crc = zlib.crc32(chunk, crc)
-                        if writer is not None:
-                            writer.write(chunk)
+                        if encoder is not None:
+                            encoder.write(chunk)
             finally:
                 if writer is not None:
-                    writer.close()
+                    try:
+                        encoder.close()
+                    finally:
+                        writer.close()
             row = {"member": name, "bytes": size, "sha256": digest.hexdigest(),
                    "crc32": format(crc & 0xffffffff, "08x"),
                    "compressed_bytes": info.compress_size, "directory": info.is_dir(),
-                   "retained_complete": keep,
-                   "export_selection": "explicit_complete_report" if keep else
+                   "retained_complete": keep and writer.failure is None,
+                   "export_selection": "explicit_report_selected" if keep else
                                        "directory" if info.is_dir() else
                                        "not_selected_by_report_allowlist"}
             require(size == info.file_size and crc & 0xffffffff == info.CRC,
                     "complete ZIP member CRC or length differs")
             entries.append(row)
             if keep:
-                require(pin_file(destination) == {"bytes": size, "sha256": row["sha256"]},
-                        "exported complete member differs")
+                if writer.failure is not None:
+                    partial = destination.with_name(destination.name + ".partial")
+                    destination.rename(partial)
+                    destination = partial
+                    export_failures.append({"member": name, "reason": writer.failure,
+                                            "logical_bytes": size, "encoded_bytes": writer.bytes})
+                row["transport"] = {"encoding": "gzip", "path": destination.relative_to(output).as_posix(),
+                    "complete": writer.failure is None, "retained": pin_file(destination),
+                    "whole_encoded_output": {"bytes": writer.bytes, "sha256": writer.sha256.hexdigest()}}
                 selected[name] = row
-    require(identity(archive_path.lstat()) == before and pin_file(archive_path) == expected,
-            "whole ZIP changed during member reads")
-    required = {"manifest.json", "diagnostics.json", "diagnostics/result.json",
-                "diagnostics/historical-public-source.json"}
-    require(required <= set(selected), "original manifest, result or source binding is missing")
-    manifest = strict_json((files / "manifest.json").read_bytes())
-    diagnostics = strict_json((files / "diagnostics.json").read_bytes())
-    result = strict_json((files / "diagnostics/result.json").read_bytes())
-    source = strict_json((files / "diagnostics/historical-public-source.json").read_bytes())
+    # Persist this before checking transport bounds or interpreting any report.
+    # Full readback remains visible even when complete report export is refused.
+    inventory = {"schema": "hepta.runtime.all-member-readback.v2", "zip": expected,
+                 "all_zip_members_read": True, "all_zip_member_crc_verified": True,
+                 "all_zip_member_sha256_recorded": True, "logical_bytes": logical,
+                 "entries": entries, "transport_profile": TRANSPORT_PROFILE,
+                 "encoded_report_limit": report_limit, "encoded_bundle_limit": bundle_limit,
+                 "retained_encoded_bytes": retained[0], "export_failures": export_failures}
+    save(output / "all-member-readback.json", inventory)
+    require(not export_failures, "; ".join(row["member"] + ": " + row["reason"] for row in export_failures))
+    require(REQUIRED_REPORTS <= set(selected), "original manifest, result or source binding is missing")
+    for name, row in selected.items():
+        actual = gzip_roundtrip(output / row["transport"]["path"],
+                                {"bytes": row["bytes"], "sha256": row["sha256"]}, row["transport"]["retained"])
+        require(actual == row["transport"]["whole_encoded_output"] == row["transport"]["retained"],
+                "complete encoded report changed")
+    manifest = small_gzip_json(files / "manifest.json.gz", selected["manifest.json"]["transport"]["retained"])
+    diagnostics = small_gzip_json(files / "diagnostics.json.gz", selected["diagnostics.json"]["transport"]["retained"])
+    with pinned_file(files / "diagnostics/result.json.gz",
+                     selected["diagnostics/result.json"]["transport"]["retained"], "gzip report") as admitted, \
+            gzip.GzipFile(fileobj=admitted, mode="rb") as stream:
+        result = result_summary(stream)
+    source = small_gzip_json(files / "diagnostics/historical-public-source.json.gz",
+                            selected["diagnostics/historical-public-source.json"]["transport"]["retained"])
     require(manifest["schema"] == "hepta.runtime.native-evidence-zstd.v1"
             and manifest["status"] == "COMPLETE" and manifest["diagnostics_complete"] is True
             and manifest["diagnostic_scan_error"] is None and manifest["archive"]["complete"] is True,
@@ -283,16 +460,27 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             == {"diagnostics/" + name for name in manifest["diagnostics"]},
             "unbound diagnostic member in original artifact")
     require(type(result) is dict and type(source) is dict, "source result is not an object")
+    for row in selected.values():
+        require(pin_file(output / row["transport"]["path"]) == row["transport"]["retained"],
+                "complete report changed during interpretation")
     return {"archive_readback_complete": True, "all_zip_members_read": True,
             "all_zip_member_crc_verified": True, "all_zip_member_sha256_recorded": True,
-            "zip": expected, "entries": entries, "retained_bytes": retained,
+            "zip": expected, "entries": entries, "retained_bytes": retained[0],
             "retained_files": len(selected), "large_payload_exported": False,
+            "transport_profile": TRANSPORT_PROFILE, "report_encoding": "gzip",
+            "all_report_bytes_losslessly_roundtripped": True,
+            "result_json_fully_stream_validated": True, "stream_parser_version": ijson.__version__,
+            "central_directory": pin_file(output / "original-zip-central-directory.json"),
+            "all_member_inventory": pin_file(output / "all-member-readback.json"),
             "diagnostic_raw_streams_exported": False,
             "report_export_allowlist": sorted(EXPORTED_REPORTS),
+            "required_report_paths": sorted(REQUIRED_REPORTS),
+            "exported_report_paths": sorted(selected),
+            "optional_allowlisted_reports_absent": sorted(EXPORTED_REPORTS - set(selected)),
             "original_result_status": result.get("status"),
             "original_result_schema": result.get("schema"),
             "source_binding_files": {name: {key: selected[name][key] for key in ("bytes", "sha256")}
-                                     for name in sorted(required)},
+                                     for name in sorted(REQUIRED_REPORTS)},
             "original_qualification_rerun": False, "qualification_transferred_to_observer_source": False}
 
 
@@ -305,10 +493,14 @@ def main():
     fresh_directory(args.output)
     report_dir = args.output / "reports"
     report_dir.mkdir(mode=0o700)
-    receipt = {"schema": "hepta.runtime.original-artifact-readback.v1", "status": "INCOMPLETE",
+    receipt = {"schema": "hepta.runtime.original-artifact-readback.v2", "status": "INCOMPLETE",
                "original_run": ORIGINAL_RUN, "original_head": ORIGINAL_HEAD,
                "artifact_id": ARTIFACT_ID, "original_qualification_rerun": False,
-               "qualification_transferred_to_observer_source": False, "readback": None}
+               "qualification_transferred_to_observer_source": False, "readback": None,
+               "transport_profile": TRANSPORT_PROFILE,
+               "prior_uncompressed_profile_failed_runs_preserved": [46865086544, 46866181669],
+               "encoded_report_limit": REPORT_LIMIT, "encoded_bundle_limit": BUNDLE_LIMIT,
+               "zip_logical_limit_unchanged": ZIP_LOGICAL_LIMIT}
     phase = "observer source"
     try:
         root = Path(__file__).resolve().parents[2]

@@ -27,13 +27,20 @@ jobs:
           sparse-checkout: |
             .github/scripts
             .github/workflows
+      - name: Install pinned streaming reader for complete large JSON reports
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-readback-python"
+          "$RUNNER_TEMP/hia-readback-python/bin/python" -m pip install \
+            --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
       - name: Reject incomplete or mismatched artifact reports
-        run: python3 -I -B .github/scripts/test_read_hia_native_artifact.py
-      - name: Read every original ZIP byte and export complete bounded reports
+        run: '"$RUNNER_TEMP/hia-readback-python/bin/python" -I -B .github/scripts/test_read_hia_native_artifact.py'
+      - name: Read every original ZIP byte and export lossless complete gzip reports
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 -I -B .github/scripts/read_hia_native_artifact.py \
+          "$RUNNER_TEMP/hia-readback-python/bin/python" -I -B .github/scripts/read_hia_native_artifact.py \
             --output "$RUNNER_TEMP/hia-original-artifact-readback"
       - name: Retain actual readback outcome and original report bytes
         if: always()
