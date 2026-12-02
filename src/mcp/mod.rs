@@ -93,6 +93,7 @@ pub mod weight_policy;
 pub mod weight_ridge;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
+pub mod weight_session;
 pub mod weight_smallhcsn;
 pub mod weight_smallhcsn_ndu;
 pub mod weight_smallhcsn_proposal;

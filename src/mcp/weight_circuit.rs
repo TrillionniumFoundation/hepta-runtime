@@ -103,4 +103,4 @@ pub async fn inspect(params: Params) -> Result<String> {
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_circuit_tests.rs"]
-mod tests;
+pub(super) mod tests;

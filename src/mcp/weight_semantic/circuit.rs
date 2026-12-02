@@ -192,7 +192,7 @@ pub fn describe(checkpoint_json: &str) -> Result<CircuitIRV1> {
 		node("current_mass", Operator::CausalMass33, vec![Dependency::CausalState, Dependency::PublicSchedule, Dependency::CheckpointLaw], 33, vec![],
 			"causal completed observations only; initial prior and supplied transition/emission law"),
 		node("predictive_bank", Operator::FixedDeadlineBank9, vec![dependency("current_mass"), Dependency::CausalState, Dependency::PublicSchedule, Dependency::CheckpointLaw], 9, vec![],
-			"horizons min(tick+1,6), min(tick+2,6), 6; thresholds -.5,0,.5; input83 = bank7 = deadline6 sign probability"),
+			"horizons min(tick+1,6), min(tick+2,6), 6; thresholds -.5,0,.5; input83 = bank7 = raw native deadline6 positive-sign mass; independent row-normalized posterior qualification is separate"),
 		node("encoder_input", Operator::Concatenate85, vec![dependency("public_features"), dependency("current_mass"), dependency("predictive_bank")], 85, vec![],
 			"concatenate 43 + 33 + 9 without reordering"),
 	];
@@ -212,7 +212,7 @@ pub fn describe(checkpoint_json: &str) -> Result<CircuitIRV1> {
 		"1 / (1 + exp(-clamp(logit,-700,700))); learned value is not privileged posterior"));
 	nodes.push(node("scores", Operator::SixActionScores,
 		vec![dependency("Q_WAIT"), dependency("Q_READ"), dependency("Q_REPAIR"), dependency("learned_belief")], 6, vec![],
-		"[+0,Q_WAIT,Q_READ,Q_REPAIR,1-2*belief,2*belief-1], exact source operation order"));
+		"[+0,Q_WAIT,Q_READ,Q_REPAIR,1-2*belief,2*belief-1], exact source order; PUT/CALL labels denote this binary sign reward, not pocket4 ACT/ESCALATE or actual option pricing"));
 	nodes.push(node("legal", Operator::LegalActionMask, vec![Dependency::CausalState, Dependency::PublicSchedule], 6, vec![],
 		"terminal State: all false; otherwise STOP and both terminal directions legal; WAIT iff tick<6; READ iff before deadline, budget>0, !broken, no pending and due<=6; REPAIR iff before deadline and broken"));
 	nodes.push(node("action", Operator::FirstLegalStrictMaximum, vec![dependency("scores"), dependency("legal")], 1, vec![],

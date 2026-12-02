@@ -22,7 +22,7 @@ async fn exact_ir_covers_every_word_once_and_preserves_real_input_semantics() {
 	assert_eq!(source.ir.inputs.len(), 85);
 	assert_eq!(source.ir.inputs[3].name, "sunk_charges");
 	assert_eq!(source.ir.inputs[83].name, "bank_7");
-	assert!(source.ir.inputs[83].meaning.contains("deadline6 > 0"));
+	assert!(source.ir.inputs[83].meaning.contains("deadline6 with X > 0"));
 	let mut owners = [0_u8; 4324];
 	for node in &source.ir.nodes {
 		for span in &node.parameters {

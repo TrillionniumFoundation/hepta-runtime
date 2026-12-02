@@ -17,3 +17,11 @@ A private owned session directory binds immutable request/proposals/original byt
 After every published attempt, the session opens the canonical native inverse and compares its entire container bytes against the original captured source, authenticates metadata/checkpoint/payload again, and reopens the unchanged original source. A successful boolean receipt alone is insufficient. Unknown publication or failed restoration stops all later proposals. Ordinary scientific rejection with exact restoration may proceed to the next predeclared candidate. First-qualified-in-frozen-order is explicitly limited; no global optimum or deployed NDU price is invented.
 
 The loop returns research-only typed StopReason, immutable proposal/attempt/result references, actual costs and qualified artifacts. No active serving pointer or original model file is changed.
+
+## First integrated source
+
+The private session owner/controller and sibling controls are now implemented, plus a bounded unique-key JSON research executable. They have not yet been formatted, compiled or executed. The controller invokes actual existing policy admission and fullgraph roundtrip kernels, then independently opens the inverse owner artifact and compares every original byte; tests exercise wrong-direction rejection followed by a passing real candidate, cumulative admission/word budgets, interrupted no-resume, and inverse tampering on completed replay. No evaluator trait or mock result substitutes for these controls.
+
+The science deadline is cooperative, starts before input capture and is never renewed per attempt. Existing compensation is retained after this deadline rather than cancelled mid-inverse. No hard process-crash guarantee is claimed. Owner quota reserves initial bytes plus24MiB for bounded receipts and includes incomplete sessions; proposed captures and journal entries are create-only, private and fsynced. A final member manifest binds the immutable completed journal.
+
+These APIs are native library/research entry points, not newly deployed MCP routes or production serving adapters. NDU remains Unpriced until actual registered host capabilities are supplied. The existing original-source file is read-only; inverse artifacts are separately reconstructed. All physical prices and task-utility conversion require independent typed evidence.
