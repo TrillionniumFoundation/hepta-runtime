@@ -216,3 +216,13 @@ async fn interrupted_session_never_restarts_and_inverse_tampering_invalidates_re
 	tokio::fs::write(path, bytes).await.unwrap();
 	assert!(run_with_roots(params, &roots, &fresh).await.is_err());
 }
+
+#[test]
+fn research_input_rejects_nested_duplicates_and_oversize_before_runtime_use() {
+	assert!(parse_research_json(br#"{"outer":{"same":1,"same":2}}"#).is_err());
+	assert_eq!(
+		parse_research_json(br#"{"outer":{"same":1}}"#).unwrap(),
+		json!({"outer":{"same":1}})
+	);
+	assert!(parse_research_json(&vec![b' '; MAX_SESSION_REQUEST_BYTES + 1]).is_err());
+}

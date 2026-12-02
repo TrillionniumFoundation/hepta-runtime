@@ -4,9 +4,7 @@
 //! Explicit-config native circuit inspection and finite immutable candidate loop.
 
 use anyhow::{bail, Context, Result};
-use hepta_runtime::mcp::{
-	rea_evidence::parse_unique_json, runtime, weight_circuit, weight_session,
-};
+use hepta_runtime::mcp::{runtime, weight_circuit, weight_session};
 use serde::Deserialize;
 use std::path::Path;
 use tokio::io::AsyncReadExt;
@@ -69,12 +67,15 @@ async fn run(args: &[String]) -> Result<()> {
 	if args.len() != 3 {
 		bail!("usage: weight-session-research ABSOLUTE_RUNTIME_CONFIG_JSON ABSOLUTE_REQUEST_JSON");
 	}
-	let config: runtime::RuntimeConfig =
-		serde_json::from_value(parse_unique_json(&read_input(&args[1]).await?)?)
-			.context("explicit runtime configuration")?;
+	let config: runtime::RuntimeConfig = serde_json::from_value(
+		weight_session::parse_research_json(&read_input(&args[1]).await?)?,
+	)
+	.context("explicit runtime configuration")?;
 	config.validate()?;
-	let request: Request = serde_json::from_value(parse_unique_json(&read_input(&args[2]).await?)?)
-		.context("bounded unique-key research request")?;
+	let request: Request = serde_json::from_value(weight_session::parse_research_json(
+		&read_input(&args[2]).await?,
+	)?)
+	.context("bounded unique-key research request")?;
 	runtime::init_runtime(config)?;
 	let result = match request {
 		Request::Inspect { params } => weight_circuit::inspect(*params).await?,

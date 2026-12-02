@@ -24,6 +24,7 @@ use super::{
 
 pub const PROFILE: &str = "hepta.joint-renewal.finite-weight-session.v1";
 const MAX_PROPOSALS: usize = 8;
+const MAX_SESSION_REQUEST_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -110,6 +111,16 @@ pub fn implementation_identities() -> Value {
 		"policy_implementation_sha256":weight_policy::implementation_sha256()})
 }
 
+/// Bounded, duplicate-key rejecting decoding for the explicit research driver.
+/// This pure parser does not initialize a runtime or grant any effect authority.
+pub fn parse_research_json(bytes: &[u8]) -> Result<Value> {
+	ensure!(
+		bytes.len() <= MAX_SESSION_REQUEST_BYTES,
+		"research JSON exceeds 4 MiB"
+	);
+	super::rea_evidence::parse_unique_json(bytes)
+}
+
 fn validate(params: &Params) -> Result<()> {
 	ensure!(
 		cfg!(target_os = "linux")
@@ -121,7 +132,7 @@ fn validate(params: &Params) -> Result<()> {
 		"finite session platform, profile or compiled identity differs"
 	);
 	ensure!(
-		serde_json::to_vec(params)?.len() <= 4 * 1024 * 1024
+		serde_json::to_vec(params)?.len() <= MAX_SESSION_REQUEST_BYTES
 			&& !params.proposals.is_empty()
 			&& params.proposals.len() <= MAX_PROPOSALS
 			&& !params.worlds.is_empty()
