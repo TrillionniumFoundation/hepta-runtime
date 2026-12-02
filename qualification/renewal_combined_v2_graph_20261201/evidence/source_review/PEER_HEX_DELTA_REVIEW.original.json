@@ -1,0 +1,35 @@
+{
+  "schema": "hepta-combined-v2-probe-hex-static-review-v1",
+  "source_commit": "4b6729aff0df92e872e533523bef07d150ef654f",
+  "parent_static_review_blob": "b4e1f9648801505fcd220fb547d24e37d479d5a3",
+  "review": "NO_P0_P1_STATIC_ONLY",
+  "main": {
+    "bytes": 10093,
+    "sha256": "a2b2fd3e34f11fcdb970cd25f12921bdae1ae50ccdd4bcdf5c7a8de3bdff3045"
+  },
+  "scope": [
+    "Two digest LowerHex calls replaced with the same per-byte 02x helper, preserving byte order and leading zeroes.",
+    "Length-framed observer source sequence and its domain separator unchanged; the digest properly changes because main.rs changes.",
+    "Independent stdlib SHA of the three public source/manifest inputs only; no compiled observer invoked.",
+    "Original raw4/state/terminal custody and owner observations remain within the earlier full static review."
+  ],
+  "observer_source_sha256": "46d95403d4a02ea00101bbed7d142729b1c7ecbe91c59f651b94d2261c11c0ae",
+  "combined_core_commit": "629fff589d143fd9aa0a1b5cbe2d4f163ea701ae",
+  "compiled_math_source_sha256": "f8169d5b65658cf7e1a3ebba0726ad4212e7b08e8ef87c2eab69bfe25c41caac",
+  "work": {
+    "tests": 0,
+    "original_input_reads": 0,
+    "graphs": 0,
+    "forwards": 0,
+    "DP_calls": 0,
+    "compiler_calls": 0,
+    "public_source_hash_only": true
+  },
+  "flags": {
+    "compiler_success_claimed": false,
+    "actual_five_graph_parity_qualified": false,
+    "registered_transaction_qualified": false,
+    "quality_improved": false,
+    "production_adoption": false
+  }
+}

@@ -1,0 +1,729 @@
+﻿2026-12-01T01:29:28.8479772Z Current runner version: '2.338.2'
+2026-12-01T01:29:28.8509185Z ##[group]Runner Image Provisioner
+2026-12-01T01:29:28.8510199Z Hosted Compute Agent
+2026-12-01T01:29:28.8511004Z Version: 20261111.635
+2026-12-01T01:29:28.8511837Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-01T01:29:28.8512772Z Build Date: 2026-11-11T01:49:01Z
+2026-12-01T01:29:28.8513798Z Worker ID: {d80a45c3-c136-4ae9-a221-7ed0b4137111}
+2026-12-01T01:29:28.8514700Z Region: eastus2
+2026-12-01T01:29:28.8515441Z Cloud: Azure
+2026-12-01T01:29:28.8516129Z ##[endgroup]
+2026-12-01T01:29:28.8518010Z ##[group]Operating System
+2026-12-01T01:29:28.8519069Z Ubuntu
+2026-12-01T01:29:28.8519712Z 24.04.5
+2026-12-01T01:29:28.8520413Z LTS
+2026-12-01T01:29:28.8521055Z ##[endgroup]
+2026-12-01T01:29:28.8521804Z ##[group]Runner Image
+2026-12-01T01:29:28.8522657Z Image: ubuntu-24.04
+2026-12-01T01:29:28.8523387Z Version: 20261122.23.1
+2026-12-01T01:29:28.8525122Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-01T01:29:28.8527247Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-01T01:29:28.8528548Z ##[endgroup]
+2026-12-01T01:29:28.8530270Z ##[group]GITHUB_TOKEN Permissions
+2026-12-01T01:29:28.8532615Z Contents: read
+2026-12-01T01:29:28.8533467Z Metadata: read
+2026-12-01T01:29:28.8534210Z ##[endgroup]
+2026-12-01T01:29:28.8536638Z Secret source: Actions
+2026-12-01T01:29:28.8537781Z Cache mode: write
+2026-12-01T01:29:28.8538679Z Prepare workflow directory
+2026-12-01T01:29:28.9113491Z Prepare all required actions
+2026-12-01T01:29:28.9194364Z Getting action download info
+2026-12-01T01:29:29.2686368Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-01T01:29:29.4530490Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-01T01:29:29.6820977Z Complete job name: format
+2026-12-01T01:29:29.7519303Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-01T01:29:29.7520205Z with:
+2026-12-01T01:29:29.7520596Z   ref: c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:29.7521077Z   persist-credentials: false
+2026-12-01T01:29:29.7521534Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-01T01:29:29.7524871Z   token: ***
+2026-12-01T01:29:29.7525226Z   ssh-strict: true
+2026-12-01T01:29:29.7525601Z   ssh-user: git
+2026-12-01T01:29:29.7525947Z   clean: true
+2026-12-01T01:29:29.7526305Z   sparse-checkout-cone-mode: true
+2026-12-01T01:29:29.7526721Z   fetch-depth: 1
+2026-12-01T01:29:29.7527062Z   fetch-tags: false
+2026-12-01T01:29:29.7527418Z   show-progress: true
+2026-12-01T01:29:29.7527778Z   lfs: false
+2026-12-01T01:29:29.7528144Z   submodules: false
+2026-12-01T01:29:29.7528529Z   set-safe-directory: true
+2026-12-01T01:29:29.7529068Z   allow-unsafe-pr-checkout: false
+2026-12-01T01:29:29.7529636Z env:
+2026-12-01T01:29:29.7530100Z   EXPECTED_SOURCE: c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:29.7530609Z   CARGO_INCREMENTAL: 0
+2026-12-01T01:29:29.7530973Z   CARGO_BUILD_JOBS: 1
+2026-12-01T01:29:29.7531372Z   CARGO_TERM_COLOR: never
+2026-12-01T01:29:29.7531753Z   OPENBLAS_NUM_THREADS: 1
+2026-12-01T01:29:29.7532126Z   OMP_NUM_THREADS: 1
+2026-12-01T01:29:29.7532473Z   MKL_NUM_THREADS: 1
+2026-12-01T01:29:29.7532829Z   NUMEXPR_NUM_THREADS: 1
+2026-12-01T01:29:29.7533200Z ##[endgroup]
+2026-12-01T01:29:30.1274232Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-01T01:29:30.1276529Z ##[group]Getting Git version info
+2026-12-01T01:29:30.1277518Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-12-01T01:29:30.1278735Z [command]/usr/bin/git version
+2026-12-01T01:29:30.1331203Z git version 2.56.1
+2026-12-01T01:29:30.1350049Z ##[endgroup]
+2026-12-01T01:29:30.1360272Z Temporarily overriding HOME='/home/runner/work/_temp/38af5317-9acb-4d82-817e-d386aa6186d3' before making global git config changes
+2026-12-01T01:29:30.1362414Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T01:29:30.1365264Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-01T01:29:30.1420487Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-12-01T01:29:30.1421882Z ##[group]Determining repository object format
+2026-12-01T01:29:30.1422762Z ##[endgroup]
+2026-12-01T01:29:30.1423334Z ##[group]Initializing the repository
+2026-12-01T01:29:30.1423922Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-01T01:29:30.1509228Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-01T01:29:30.1510077Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-01T01:29:30.1511145Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-01T01:29:30.1512064Z hint: call:
+2026-12-01T01:29:30.1512586Z hint:
+2026-12-01T01:29:30.1513223Z hint: 	git config --global init.defaultBranch <name>
+2026-12-01T01:29:30.1513983Z hint:
+2026-12-01T01:29:30.1514676Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-01T01:29:30.1515762Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-01T01:29:30.1516697Z hint:
+2026-12-01T01:29:30.1517185Z hint: 	git branch -m <name>
+2026-12-01T01:29:30.1517736Z hint:
+2026-12-01T01:29:30.1518471Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-01T01:29:30.1526120Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-12-01T01:29:30.1535200Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-01T01:29:30.1596927Z ##[endgroup]
+2026-12-01T01:29:30.1597814Z ##[group]Disabling automatic garbage collection
+2026-12-01T01:29:30.1601182Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-01T01:29:30.1638011Z ##[endgroup]
+2026-12-01T01:29:30.1639817Z ##[group]Setting up auth
+2026-12-01T01:29:30.1640579Z Removing SSH command configuration
+2026-12-01T01:29:30.1661160Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T01:29:30.1698265Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T01:29:30.2010144Z Removing HTTP extra header
+2026-12-01T01:29:30.2022244Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T01:29:30.2061035Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T01:29:30.2283142Z Removing includeIf entries pointing to credentials config files
+2026-12-01T01:29:30.2287334Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T01:29:30.2324713Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T01:29:30.2529355Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-01T01:29:30.2571282Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:30.2609960Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:30.2647339Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:30.2685391Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:30.2722263Z ##[endgroup]
+2026-12-01T01:29:30.2723197Z ##[group]Fetching the repository
+2026-12-01T01:29:30.2728350Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:32.7158578Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-01T01:29:32.7160234Z  * branch            c4c4625275d8d93dc55b36c8da2e763198387cd6 -> FETCH_HEAD
+2026-12-01T01:29:32.7169957Z [command]/usr/bin/git rev-parse --verify --quiet c4c4625275d8d93dc55b36c8da2e763198387cd6^{object}
+2026-12-01T01:29:32.7203560Z c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:32.7208531Z ##[endgroup]
+2026-12-01T01:29:32.7209815Z ##[group]Determining the checkout info
+2026-12-01T01:29:32.7210846Z ##[endgroup]
+2026-12-01T01:29:32.7213565Z [command]/usr/bin/git sparse-checkout disable
+2026-12-01T01:29:32.7272881Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-01T01:29:32.7313119Z ##[group]Checking out the ref
+2026-12-01T01:29:32.7316875Z [command]/usr/bin/git checkout --progress --force c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:33.2756825Z Note: switching to 'c4c4625275d8d93dc55b36c8da2e763198387cd6'.
+2026-12-01T01:29:33.2757480Z 
+2026-12-01T01:29:33.2757951Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-01T01:29:33.2759199Z changes and commit them, and you can discard any commits you make in this
+2026-12-01T01:29:33.2760120Z state without impacting any branches by switching back to a branch.
+2026-12-01T01:29:33.2760535Z 
+2026-12-01T01:29:33.2760927Z If you want to create a new branch to retain commits you create, you may
+2026-12-01T01:29:33.2762002Z do so (now or later) by using -c with the switch command. Example:
+2026-12-01T01:29:33.2762441Z 
+2026-12-01T01:29:33.2762761Z   git switch -c <new-branch-name>
+2026-12-01T01:29:33.2763106Z 
+2026-12-01T01:29:33.2763449Z Or undo this operation with:
+2026-12-01T01:29:33.2763763Z 
+2026-12-01T01:29:33.2764071Z   git switch -
+2026-12-01T01:29:33.2764356Z 
+2026-12-01T01:29:33.2764785Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-01T01:29:33.2765216Z 
+2026-12-01T01:29:33.2765691Z HEAD is now at c4c4625 research: freeze official combined-v2 graph formatting and two owner controls
+2026-12-01T01:29:33.2796759Z ##[endgroup]
+2026-12-01T01:29:33.2845234Z [command]/usr/bin/git log -1 --format=%H
+2026-12-01T01:29:33.2876939Z c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:33.2885223Z ##[group]Removing auth
+2026-12-01T01:29:33.2886166Z Removing SSH command configuration
+2026-12-01T01:29:33.2889034Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T01:29:33.2926065Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T01:29:33.3137782Z Removing HTTP extra header
+2026-12-01T01:29:33.3140193Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T01:29:33.3181912Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T01:29:33.3392750Z Removing includeIf entries pointing to credentials config files
+2026-12-01T01:29:33.3394450Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T01:29:33.3428084Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-12-01T01:29:33.3430109Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-12-01T01:29:33.3432062Z includeif.gitdir:/github/workspace/.git.path
+2026-12-01T01:29:33.3433535Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-01T01:29:33.3437846Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-12-01T01:29:33.3470723Z /home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:33.3479598Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-f9256cc9\-c61c\-4e03\-8930\-58552759eaf6\.config
+2026-12-01T01:29:33.3520038Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-12-01T01:29:33.3551294Z /home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:33.3559668Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-f9256cc9\-c61c\-4e03\-8930\-58552759eaf6\.config
+2026-12-01T01:29:33.3598313Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-01T01:29:33.3629669Z /github/runner_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:33.3635112Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-f9256cc9\-c61c\-4e03\-8930\-58552759eaf6\.config
+2026-12-01T01:29:33.3674087Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-01T01:29:33.3702977Z /github/runner_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config
+2026-12-01T01:29:33.3708696Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-f9256cc9\-c61c\-4e03\-8930\-58552759eaf6\.config
+2026-12-01T01:29:33.3749413Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T01:29:33.3964854Z Removing credentials config '/home/runner/work/_temp/git-credentials-f9256cc9-c61c-4e03-8930-58552759eaf6.config'
+2026-12-01T01:29:33.3973337Z ##[endgroup]
+2026-12-01T01:29:33.4172154Z ##[group]Run python3 -B qualification/renewal_combined_v2_graph_20261201/run_official.py format "$RUNNER_TEMP/combined-v2-format"
+2026-12-01T01:29:33.4173647Z [36;1mpython3 -B qualification/renewal_combined_v2_graph_20261201/run_official.py format "$RUNNER_TEMP/combined-v2-format"[0m
+2026-12-01T01:29:33.4215712Z shell: /usr/bin/bash -e {0}
+2026-12-01T01:29:33.4216448Z env:
+2026-12-01T01:29:33.4217181Z   EXPECTED_SOURCE: c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:33.4218001Z   CARGO_INCREMENTAL: 0
+2026-12-01T01:29:33.4218714Z   CARGO_BUILD_JOBS: 1
+2026-12-01T01:29:33.4219552Z   CARGO_TERM_COLOR: never
+2026-12-01T01:29:33.4220249Z   OPENBLAS_NUM_THREADS: 1
+2026-12-01T01:29:33.4220941Z   OMP_NUM_THREADS: 1
+2026-12-01T01:29:33.4221603Z   MKL_NUM_THREADS: 1
+2026-12-01T01:29:33.4222271Z   NUMEXPR_NUM_THREADS: 1
+2026-12-01T01:29:33.4222959Z ##[endgroup]
+2026-12-01T01:29:33.4826127Z c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:33.4830889Z COMBINED_V2_COMMAND {"argv": ["git", "rev-parse", "HEAD"], "direct_child_reaped": true, "name": "checkout", "pid": 2212, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 41, "sha256": "8e76bfda98d33b6a20b5da95339015c6ee253e6b8efc8b617db350c4ee8e5bd5"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.001313, "wall_seconds": 0.023545381999994675}
+2026-12-01T01:29:40.5632107Z 
+2026-12-01T01:29:40.5632773Z   1.95.0-x86_64-unknown-linux-gnu installed - rustc 1.95.0 (59807616e 2026-04-14)
+2026-12-01T01:29:40.5633496Z 
+2026-12-01T01:29:40.5633673Z info: syncing channel updates for 1.95.0-x86_64-unknown-linux-gnu
+2026-12-01T01:29:40.5634073Z info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+2026-12-01T01:29:40.5634415Z info: downloading 4 components
+2026-12-01T01:29:40.5636507Z COMBINED_V2_COMMAND {"argv": ["rustup", "toolchain", "install", "1.95.0", "--profile", "minimal", "--component", "rustfmt"], "direct_child_reaped": true, "name": "toolchain", "pid": 2213, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 173, "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"}, "stdout": {"bytes": 84, "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"}, "timeout_seconds": 240, "waited_cpu_seconds_prefix": 6.846102000000001, "wall_seconds": 7.080065978999997}
+2026-12-01T01:29:40.5805625Z rustc 1.95.0 (59807616e 2026-04-14)
+2026-12-01T01:29:40.5806159Z binary: rustc
+2026-12-01T01:29:40.5806503Z commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+2026-12-01T01:29:40.5806856Z commit-date: 2026-04-14
+2026-12-01T01:29:40.5807077Z host: x86_64-unknown-linux-gnu
+2026-12-01T01:29:40.5807286Z release: 1.95.0
+2026-12-01T01:29:40.5807467Z LLVM version: 22.1.2
+2026-12-01T01:29:40.5811241Z COMBINED_V2_COMMAND {"argv": ["rustc", "+1.95.0", "--version", "--verbose"], "direct_child_reaped": true, "name": "rustc", "pid": 2250, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 196, "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.010808999999999513, "wall_seconds": 0.016862359000000993}
+2026-12-01T01:29:40.5899782Z cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+2026-12-01T01:29:40.5904811Z COMBINED_V2_COMMAND {"argv": ["cargo", "+1.95.0", "--version"], "direct_child_reaped": true, "name": "cargo", "pid": 2256, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 36, "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.007669000000000814, "wall_seconds": 0.00893018099999665}
+2026-12-01T01:29:40.6077851Z COMBINED_V2_COMMAND {"argv": ["rustfmt", "+1.95.0", "--edition", "2021", "--config", "skip_children=true", "qualification/renewal_combined_v2_graph_20261201/src/main.rs"], "direct_child_reaped": true, "name": "format", "pid": 2261, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "timeout_seconds": 60, "waited_cpu_seconds_prefix": 0.013168999999998987, "wall_seconds": 0.01665183599999409}
+2026-12-01T01:29:40.8290201Z diff --git a/qualification/renewal_combined_v2_graph_20261201/src/main.rs b/qualification/renewal_combined_v2_graph_20261201/src/main.rs
+2026-12-01T01:29:40.8291034Z index 291a1a5..6b93dc2 100644
+2026-12-01T01:29:40.8291570Z --- a/qualification/renewal_combined_v2_graph_20261201/src/main.rs
+2026-12-01T01:29:40.8292011Z +++ b/qualification/renewal_combined_v2_graph_20261201/src/main.rs
+2026-12-01T01:29:40.8292307Z @@ -7,7 +7,7 @@
+2026-12-01T01:29:40.8295192Z  use anyhow::{ensure, Context, Result};
+2026-12-01T01:29:40.8295714Z  use hepta_renewal_exact_envelope_research::complete_graph::{generate_until, GraphParams};
+2026-12-01T01:29:40.8296152Z  use hepta_renewal_exact_envelope_research::core::numeric_profile::{
+2026-12-01T01:29:40.8296469Z -    math_source_sha256, NumericProfile,
+2026-12-01T01:29:40.8296721Z +	math_source_sha256, NumericProfile,
+2026-12-01T01:29:40.8297214Z  };
+2026-12-01T01:29:40.8297432Z  use serde::Deserialize;
+2026-12-01T01:29:40.8297636Z  use serde_json::{json, Value};
+2026-12-01T01:29:40.8297973Z @@ -27,207 +27,293 @@ const PROFILE: NumericProfile = NumericProfile::FusedTanhExp235V2;
+2026-12-01T01:29:40.8298343Z  #[derive(Deserialize)]
+2026-12-01T01:29:40.8298539Z  #[serde(deny_unknown_fields)]
+2026-12-01T01:29:40.8298732Z  struct Case {
+2026-12-01T01:29:40.8299098Z -    fit: u32,
+2026-12-01T01:29:40.8299271Z -    world_index: u32,
+2026-12-01T01:29:40.8299464Z -    expected_rows: usize,
+2026-12-01T01:29:40.8299663Z -    params: GraphParams,
+2026-12-01T01:29:40.8299850Z +	fit: u32,
+2026-12-01T01:29:40.8300008Z +	world_index: u32,
+2026-12-01T01:29:40.8300181Z +	expected_rows: usize,
+2026-12-01T01:29:40.8300365Z +	params: GraphParams,
+2026-12-01T01:29:40.8300535Z  }
+2026-12-01T01:29:40.8300679Z  
+2026-12-01T01:29:40.8300832Z  #[derive(Deserialize)]
+2026-12-01T01:29:40.8301020Z  #[serde(deny_unknown_fields)]
+2026-12-01T01:29:40.8301219Z  struct Request {
+2026-12-01T01:29:40.8301393Z -    schema: String,
+2026-12-01T01:29:40.8301682Z -    scope: String,
+2026-12-01T01:29:40.8301946Z -    input_commitment_sha256: String,
+2026-12-01T01:29:40.8302181Z -    expected_probe_source_sha256: String,
+2026-12-01T01:29:40.8302416Z -    expected_math_source_sha256: String,
+2026-12-01T01:29:40.8302642Z -    cases: Vec<Case>,
+2026-12-01T01:29:40.8302828Z +	schema: String,
+2026-12-01T01:29:40.8302992Z +	scope: String,
+2026-12-01T01:29:40.8303176Z +	input_commitment_sha256: String,
+2026-12-01T01:29:40.8303394Z +	expected_probe_source_sha256: String,
+2026-12-01T01:29:40.8303622Z +	expected_math_source_sha256: String,
+2026-12-01T01:29:40.8303829Z +	cases: Vec<Case>,
+2026-12-01T01:29:40.8303999Z  }
+2026-12-01T01:29:40.8304138Z  
+2026-12-01T01:29:40.8304301Z  fn hash(bytes: &[u8]) -> String {
+2026-12-01T01:29:40.8304527Z -    format!("{:x}", Sha256::digest(bytes))
+2026-12-01T01:29:40.8304759Z +	format!("{:x}", Sha256::digest(bytes))
+2026-12-01T01:29:40.8304962Z  }
+2026-12-01T01:29:40.8305108Z  
+2026-12-01T01:29:40.8305268Z  fn digest(text: &str) -> bool {
+2026-12-01T01:29:40.8305583Z -    text.len() == 64 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+2026-12-01T01:29:40.8305892Z +	text.len() == 64
+2026-12-01T01:29:40.8306058Z +		&& text
+2026-12-01T01:29:40.8306217Z +			.bytes()
+2026-12-01T01:29:40.8306425Z +			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+2026-12-01T01:29:40.8306668Z  }
+2026-12-01T01:29:40.8306955Z  
+2026-12-01T01:29:40.8307124Z  fn probe_source_sha256() -> String {
+2026-12-01T01:29:40.8307349Z -    let mut state = Sha256::new();
+2026-12-01T01:29:40.8307649Z -    state.update(b"hepta.combined-v2-five-graph-observer-source.v1\0");
+2026-12-01T01:29:40.8307958Z -    for (name, bytes) in [
+2026-12-01T01:29:40.8308193Z -        ("src/main.rs", include_bytes!("main.rs").as_slice()),
+2026-12-01T01:29:40.8308495Z -        ("Cargo.toml", include_bytes!("../Cargo.toml").as_slice()),
+2026-12-01T01:29:40.8308922Z -    ] {
+2026-12-01T01:29:40.8309199Z -        state.update((name.len() as u64).to_le_bytes());
+2026-12-01T01:29:40.8309477Z -        state.update(name.as_bytes());
+2026-12-01T01:29:40.8309779Z -        state.update((bytes.len() as u64).to_le_bytes());
+2026-12-01T01:29:40.8310027Z -        state.update(bytes);
+2026-12-01T01:29:40.8310218Z -    }
+2026-12-01T01:29:40.8310388Z -    format!("{:x}", state.finalize())
+2026-12-01T01:29:40.8310616Z +	let mut state = Sha256::new();
+2026-12-01T01:29:40.8310916Z +	state.update(b"hepta.combined-v2-five-graph-observer-source.v1\0");
+2026-12-01T01:29:40.8311214Z +	for (name, bytes) in [
+2026-12-01T01:29:40.8311435Z +		("src/main.rs", include_bytes!("main.rs").as_slice()),
+2026-12-01T01:29:40.8311721Z +		("Cargo.toml", include_bytes!("../Cargo.toml").as_slice()),
+2026-12-01T01:29:40.8311965Z +	] {
+2026-12-01T01:29:40.8312148Z +		state.update((name.len() as u64).to_le_bytes());
+2026-12-01T01:29:40.8312391Z +		state.update(name.as_bytes());
+2026-12-01T01:29:40.8312622Z +		state.update((bytes.len() as u64).to_le_bytes());
+2026-12-01T01:29:40.8312979Z +		state.update(bytes);
+2026-12-01T01:29:40.8313161Z +	}
+2026-12-01T01:29:40.8313322Z +	format!("{:x}", state.finalize())
+2026-12-01T01:29:40.8313525Z  }
+2026-12-01T01:29:40.8313687Z  
+2026-12-01T01:29:40.8313854Z  fn mxcsr() -> Result<u32> {
+2026-12-01T01:29:40.8314187Z -    hepta_renewal_exp235_terminal::admitted_mxcsr().map_err(|error| anyhow::anyhow!(error))
+2026-12-01T01:29:40.8314656Z +	hepta_renewal_exp235_terminal::admitted_mxcsr().map_err(|error| anyhow::anyhow!(error))
+2026-12-01T01:29:40.8314989Z  }
+2026-12-01T01:29:40.8315127Z  
+2026-12-01T01:29:40.8315287Z  fn description() -> Value {
+2026-12-01T01:29:40.8315474Z -    json!({
+2026-12-01T01:29:40.8315695Z -        "schema":"hepta.combined-v2-probe-description.v1",
+2026-12-01T01:29:40.8315982Z -        "graph_profile":PROFILE.graph_profile(),
+2026-12-01T01:29:40.8316254Z -        "probe_source_sha256":probe_source_sha256(),
+2026-12-01T01:29:40.8316515Z -        "math_source_sha256":math_source_sha256(),
+2026-12-01T01:29:40.8316843Z -        "request_cap":REQUEST_CAP,"frame_cap":FRAME_CAP,"response_cap":RESPONSE_CAP,
+2026-12-01T01:29:40.8317218Z -        "graphs_in_description":0,"hidden_forwards_in_description":0,
+2026-12-01T01:29:40.8317519Z -        "head_forwards_in_description":0,"dp_calls":0,
+2026-12-01T01:29:40.8317782Z -        "source_hash_is_not_binary_attestation":true
+2026-12-01T01:29:40.8318005Z -    })
+2026-12-01T01:29:40.8318161Z +	json!({
+2026-12-01T01:29:40.8318358Z +		"schema":"hepta.combined-v2-probe-description.v1",
+2026-12-01T01:29:40.8318624Z +		"graph_profile":PROFILE.graph_profile(),
+2026-12-01T01:29:40.8319178Z +		"probe_source_sha256":probe_source_sha256(),
+2026-12-01T01:29:40.8319430Z +		"math_source_sha256":math_source_sha256(),
+2026-12-01T01:29:40.8319736Z +		"request_cap":REQUEST_CAP,"frame_cap":FRAME_CAP,"response_cap":RESPONSE_CAP,
+2026-12-01T01:29:40.8320099Z +		"graphs_in_description":0,"hidden_forwards_in_description":0,
+2026-12-01T01:29:40.8320389Z +		"head_forwards_in_description":0,"dp_calls":0,
+2026-12-01T01:29:40.8320645Z +		"source_hash_is_not_binary_attestation":true
+2026-12-01T01:29:40.8320879Z +	})
+2026-12-01T01:29:40.8321031Z  }
+2026-12-01T01:29:40.8321184Z  
+2026-12-01T01:29:40.8321331Z  struct Output {
+2026-12-01T01:29:40.8321499Z -    file: File,
+2026-12-01T01:29:40.8321667Z -    written: usize,
+2026-12-01T01:29:40.8321841Z +	file: File,
+2026-12-01T01:29:40.8321996Z +	written: usize,
+2026-12-01T01:29:40.8322281Z  }
+2026-12-01T01:29:40.8322423Z  
+2026-12-01T01:29:40.8322567Z  impl Output {
+2026-12-01T01:29:40.8322738Z -    fn new() -> Result<Self> {
+2026-12-01T01:29:40.8323031Z -        // The authenticated Python owner supplies a private regular stdout file.
+2026-12-01T01:29:40.8323443Z -        let file = File::from(unsafe { BorrowedFd::borrow_raw(1) }.try_clone_to_owned()?);
+2026-12-01T01:29:40.8323842Z -        ensure!(file.metadata()?.is_file(), "retained regular stdout required");
+2026-12-01T01:29:40.8324165Z -        let mut answer = Self { file, written: 0 };
+2026-12-01T01:29:40.8324412Z -        answer.file.write_all(MAGIC)?;
+2026-12-01T01:29:40.8324628Z -        answer.file.sync_all()?;
+2026-12-01T01:29:40.8324837Z -        answer.written = MAGIC.len();
+2026-12-01T01:29:40.8325038Z -        Ok(answer)
+2026-12-01T01:29:40.8325196Z -    }
+2026-12-01T01:29:40.8325351Z +	fn new() -> Result<Self> {
+2026-12-01T01:29:40.8325625Z +		// The authenticated Python owner supplies a private regular stdout file.
+2026-12-01T01:29:40.8326011Z +		let file = File::from(unsafe { BorrowedFd::borrow_raw(1) }.try_clone_to_owned()?);
+2026-12-01T01:29:40.8326307Z +		ensure!(
+2026-12-01T01:29:40.8326465Z +			file.metadata()?.is_file(),
+2026-12-01T01:29:40.8326671Z +			"retained regular stdout required"
+2026-12-01T01:29:40.8326868Z +		);
+2026-12-01T01:29:40.8327043Z +		let mut answer = Self { file, written: 0 };
+2026-12-01T01:29:40.8327271Z +		answer.file.write_all(MAGIC)?;
+2026-12-01T01:29:40.8327476Z +		answer.file.sync_all()?;
+2026-12-01T01:29:40.8327674Z +		answer.written = MAGIC.len();
+2026-12-01T01:29:40.8327980Z +		Ok(answer)
+2026-12-01T01:29:40.8328133Z +	}
+2026-12-01T01:29:40.8328276Z  
+2026-12-01T01:29:40.8328473Z -    fn emit(&mut self, kind: u8, value: &Value) -> Result<()> {
+2026-12-01T01:29:40.8328916Z -        let bytes = serde_json::to_vec(value)?;
+2026-12-01T01:29:40.8329249Z -        ensure!(bytes.len() <= FRAME_CAP, "one returned frame cap");
+2026-12-01T01:29:40.8329537Z -        let length = 1 + 8 + 32 + bytes.len();
+2026-12-01T01:29:40.8329844Z -        ensure!(self.written + length <= RESPONSE_CAP, "complete response cap");
+2026-12-01T01:29:40.8330151Z -        self.file.write_all(&[kind])?;
+2026-12-01T01:29:40.8330413Z -        self.file.write_all(&(bytes.len() as u64).to_le_bytes())?;
+2026-12-01T01:29:40.8330711Z -        self.file.write_all(&Sha256::digest(&bytes))?;
+2026-12-01T01:29:40.8330955Z -        self.file.write_all(&bytes)?;
+2026-12-01T01:29:40.8331166Z -        self.file.sync_all()?;
+2026-12-01T01:29:40.8331365Z -        self.written += length;
+2026-12-01T01:29:40.8331566Z -        Ok(())
+2026-12-01T01:29:40.8331720Z -    }
+2026-12-01T01:29:40.8331922Z +	fn emit(&mut self, kind: u8, value: &Value) -> Result<()> {
+2026-12-01T01:29:40.8332194Z +		let bytes = serde_json::to_vec(value)?;
+2026-12-01T01:29:40.8332457Z +		ensure!(bytes.len() <= FRAME_CAP, "one returned frame cap");
+2026-12-01T01:29:40.8332727Z +		let length = 1 + 8 + 32 + bytes.len();
+2026-12-01T01:29:40.8332928Z +		ensure!(
+2026-12-01T01:29:40.8333102Z +			self.written + length <= RESPONSE_CAP,
+2026-12-01T01:29:40.8333317Z +			"complete response cap"
+2026-12-01T01:29:40.8333507Z +		);
+2026-12-01T01:29:40.8333668Z +		self.file.write_all(&[kind])?;
+2026-12-01T01:29:40.8333919Z +		self.file.write_all(&(bytes.len() as u64).to_le_bytes())?;
+2026-12-01T01:29:40.8334194Z +		self.file.write_all(&Sha256::digest(&bytes))?;
+2026-12-01T01:29:40.8334430Z +		self.file.write_all(&bytes)?;
+2026-12-01T01:29:40.8334628Z +		self.file.sync_all()?;
+2026-12-01T01:29:40.8334814Z +		self.written += length;
+2026-12-01T01:29:40.8334995Z +		Ok(())
+2026-12-01T01:29:40.8335133Z +	}
+2026-12-01T01:29:40.8335273Z  }
+2026-12-01T01:29:40.8335409Z  
+2026-12-01T01:29:40.8335553Z  #[derive(Default)]
+2026-12-01T01:29:40.8335722Z  struct Prefix {
+2026-12-01T01:29:40.8335895Z -    calls_attempted: usize,
+2026-12-01T01:29:40.8336098Z -    calls_returned: usize,
+2026-12-01T01:29:40.8336286Z -    graphs_retained: usize,
+2026-12-01T01:29:40.8336475Z -    returned_work: Vec<Value>,
+2026-12-01T01:29:40.8336786Z -    active_fit: Option<u32>,
+2026-12-01T01:29:40.8336989Z -    mode_before: Option<u32>,
+2026-12-01T01:29:40.8337183Z +	calls_attempted: usize,
+2026-12-01T01:29:40.8337367Z +	calls_returned: usize,
+2026-12-01T01:29:40.8337549Z +	graphs_retained: usize,
+2026-12-01T01:29:40.8337727Z +	returned_work: Vec<Value>,
+2026-12-01T01:29:40.8337913Z +	active_fit: Option<u32>,
+2026-12-01T01:29:40.8338098Z +	mode_before: Option<u32>,
+2026-12-01T01:29:40.8338272Z  }
+2026-12-01T01:29:40.8338411Z  
+2026-12-01T01:29:40.8338664Z  fn study(output: &mut Output, prefix: &mut Prefix, started: Instant) -> Result<()> {
+2026-12-01T01:29:40.8339170Z -    let mut bytes = Vec::new();
+2026-12-01T01:29:40.8339456Z -    std::io::stdin().take((REQUEST_CAP + 1) as u64).read_to_end(&mut bytes)?;
+2026-12-01T01:29:40.8339844Z -    ensure!(!bytes.is_empty() && bytes.len() <= REQUEST_CAP, "whole bounded request");
+2026-12-01T01:29:40.8340246Z -    let request: Request = serde_json::from_slice(&bytes).context("request schema")?;
+2026-12-01T01:29:40.8340692Z -    ensure!(request.schema == "hepta.combined-v2-five-graph-request.v1", "request identity");
+2026-12-01T01:29:40.8341177Z -    ensure!(matches!(request.scope.as_str(), "ORIGINAL_FIVE_GEN0_V2" | "PUBLIC_OWNER_ONLY"), "scope");
+2026-12-01T01:29:40.8341636Z -    ensure!(digest(&request.input_commitment_sha256), "whole input commitment");
+2026-12-01T01:29:40.8342088Z -    ensure!(request.expected_probe_source_sha256 == probe_source_sha256(), "probe source commitment");
+2026-12-01T01:29:40.8342568Z -    ensure!(request.expected_math_source_sha256 == math_source_sha256(), "math source commitment");
+2026-12-01T01:29:40.8343121Z -    ensure!(request.cases.len() == FITS.len(), "five cases, no subset substitution");
+2026-12-01T01:29:40.8343526Z -    // Every source string and expected identity is checked before the first graph.
+2026-12-01T01:29:40.8343874Z -    for (case, fit) in request.cases.iter().zip(FITS) {
+2026-12-01T01:29:40.8344260Z -        ensure!(case.fit == fit && (1..=8192).contains(&case.expected_rows), "fixed fit order / row cap");
+2026-12-01T01:29:40.8344724Z -        ensure!(case.params.profile == PROFILE.graph_profile(), "explicit combined profile");
+2026-12-01T01:29:40.8345226Z -        ensure!(case.params.checkpoint_json.len() <= 1 << 20 && case.params.public_json.len() <= 16 << 10,
+2026-12-01T01:29:40.8345580Z -                "source byte caps");
+2026-12-01T01:29:40.8345953Z -        ensure!(digest(&case.params.expected_checkpoint_sha256) && digest(&case.params.expected_public_sha256),
+2026-12-01T01:29:40.8346346Z -                "source digest syntax");
+2026-12-01T01:29:40.8346701Z -        ensure!(hash(case.params.checkpoint_json.as_bytes()) == case.params.expected_checkpoint_sha256
+2026-12-01T01:29:40.8347161Z -            && hash(case.params.public_json.as_bytes()) == case.params.expected_public_sha256,
+2026-12-01T01:29:40.8347494Z -            "whole five-source barrier");
+2026-12-01T01:29:40.8347695Z -    }
+2026-12-01T01:29:40.8347865Z -    prefix.mode_before = Some(mxcsr()?);
+2026-12-01T01:29:40.8348081Z -    output.emit(1, &json!({
+2026-12-01T01:29:40.8348357Z -        "schema":"hepta.combined-v2-admitted.v1","request_sha256":hash(&bytes),
+2026-12-01T01:29:40.8348708Z -        "input_commitment_sha256":request.input_commitment_sha256,
+2026-12-01T01:29:40.8349219Z -        "source":description(),"mxcsr_before":prefix.mode_before,
+2026-12-01T01:29:40.8349538Z -        "all_five_source_bytes_admitted":true,"scope":request.scope
+2026-12-01T01:29:40.8349794Z -    }))?;
+2026-12-01T01:29:40.8349993Z -    let deadline = started + Duration::from_secs(38);
+2026-12-01T01:29:40.8350286Z -    for (ordinal, case) in request.cases.iter().enumerate() {
+2026-12-01T01:29:40.8350606Z -        ensure!(Instant::now() < deadline, "shared five-graph deadline");
+2026-12-01T01:29:40.8350895Z -        prefix.active_fit = Some(case.fit);
+2026-12-01T01:29:40.8351122Z -        prefix.calls_attempted += 1;
+2026-12-01T01:29:40.8351545Z -        output.emit(2, &json!({"fit":case.fit,"ordinal":ordinal,"world_index":case.world_index,
+2026-12-01T01:29:40.8351999Z -            "call_attempt":prefix.calls_attempted,"returned_before":prefix.calls_returned}))?;
+2026-12-01T01:29:40.8352370Z -        let graph = generate_until(&case.params, deadline)?;
+2026-12-01T01:29:40.8352632Z -        prefix.calls_returned += 1;
+2026-12-01T01:29:40.8352917Z -        prefix.returned_work.push(serde_json::to_value(graph.work())?);
+2026-12-01T01:29:40.8353205Z -        let mode_after = mxcsr();
+2026-12-01T01:29:40.8353418Z -        let identity = graph.identity();
+2026-12-01T01:29:40.8353650Z -        let content = serde_json::to_vec(&(
+2026-12-01T01:29:40.8353958Z -            identity.profile, &identity.checkpoint_sha256, &identity.public_sha256,
+2026-12-01T01:29:40.8354355Z -            identity.score_arithmetic, identity.encoder_arithmetic, graph.nodes(),
+2026-12-01T01:29:40.8354659Z -        ))?;
+2026-12-01T01:29:40.8354912Z -        let content_hash_recomputed = hash(&content) == identity.content_sha256;
+2026-12-01T01:29:40.8355298Z -        // Preserve the full successful return before checking the expected result.
+2026-12-01T01:29:40.8355704Z -        output.emit(3, &json!({"fit":case.fit,"ordinal":ordinal,"world_index":case.world_index,
+2026-12-01T01:29:40.8356028Z +	let mut bytes = Vec::new();
+2026-12-01T01:29:40.8356219Z +	std::io::stdin()
+2026-12-01T01:29:40.8356392Z +		.take((REQUEST_CAP + 1) as u64)
+2026-12-01T01:29:40.8356594Z +		.read_to_end(&mut bytes)?;
+2026-12-01T01:29:40.8356774Z +	ensure!(
+2026-12-01T01:29:40.8356963Z +		!bytes.is_empty() && bytes.len() <= REQUEST_CAP,
+2026-12-01T01:29:40.8357299Z +		"whole bounded request"
+2026-12-01T01:29:40.8357474Z +	);
+2026-12-01T01:29:40.8357733Z +	let request: Request = serde_json::from_slice(&bytes).context("request schema")?;
+2026-12-01T01:29:40.8358033Z +	ensure!(
+2026-12-01T01:29:40.8358257Z +		request.schema == "hepta.combined-v2-five-graph-request.v1",
+2026-12-01T01:29:40.8358526Z +		"request identity"
+2026-12-01T01:29:40.8358690Z +	);
+2026-12-01T01:29:40.8358929Z +	ensure!(
+2026-12-01T01:29:40.8359073Z +		matches!(
+2026-12-01T01:29:40.8359239Z +			request.scope.as_str(),
+2026-12-01T01:29:40.8359464Z +			"ORIGINAL_FIVE_GEN0_V2" | "PUBLIC_OWNER_ONLY"
+2026-12-01T01:29:40.8359682Z +		),
+2026-12-01T01:29:40.8359829Z +		"scope"
+2026-12-01T01:29:40.8359971Z +	);
+2026-12-01T01:29:40.8360111Z +	ensure!(
+2026-12-01T01:29:40.8360280Z +		digest(&request.input_commitment_sha256),
+2026-12-01T01:29:40.8360504Z +		"whole input commitment"
+2026-12-01T01:29:40.8360677Z +	);
+2026-12-01T01:29:40.8360816Z +	ensure!(
+2026-12-01T01:29:40.8361041Z +		request.expected_probe_source_sha256 == probe_source_sha256(),
+2026-12-01T01:29:40.8361315Z +		"probe source commitment"
+2026-12-01T01:29:40.8361491Z +	);
+2026-12-01T01:29:40.8361636Z +	ensure!(
+2026-12-01T01:29:40.8361840Z +		request.expected_math_source_sha256 == math_source_sha256(),
+2026-12-01T01:29:40.8362100Z +		"math source commitment"
+2026-12-01T01:29:40.8362287Z +	);
+2026-12-01T01:29:40.8362437Z +	ensure!(
+2026-12-01T01:29:40.8362601Z +		request.cases.len() == FITS.len(),
+2026-12-01T01:29:40.8362820Z +		"five cases, no subset substitution"
+2026-12-01T01:29:40.8363019Z +	);
+2026-12-01T01:29:40.8363264Z +	// Every source string and expected identity is checked before the first graph.
+2026-12-01T01:29:40.8363606Z +	for (case, fit) in request.cases.iter().zip(FITS) {
+2026-12-01T01:29:40.8363848Z +		ensure!(
+2026-12-01T01:29:40.8364057Z +			case.fit == fit && (1..=8192).contains(&case.expected_rows),
+2026-12-01T01:29:40.8364322Z +			"fixed fit order / row cap"
+2026-12-01T01:29:40.8364514Z +		);
+2026-12-01T01:29:40.8364667Z +		ensure!(
+2026-12-01T01:29:40.8364865Z +			case.params.profile == PROFILE.graph_profile(),
+2026-12-01T01:29:40.8365131Z +			"explicit combined profile"
+2026-12-01T01:29:40.8365316Z +		);
+2026-12-01T01:29:40.8365466Z +		ensure!(
+2026-12-01T01:29:40.8365691Z +			case.params.checkpoint_json.len() <= 1 << 20
+2026-12-01T01:29:40.8366081Z +				&& case.params.public_json.len() <= 16 << 10,
+2026-12-01T01:29:40.8366449Z +			"source byte caps"
+2026-12-01T01:29:40.8366686Z +		);
+2026-12-01T01:29:40.8366857Z +		ensure!(
+2026-12-01T01:29:40.8367045Z +			digest(&case.params.expected_checkpoint_sha256)
+2026-12-01T01:29:40.8367310Z +				&& digest(&case.params.expected_public_sha256),
+2026-12-01T01:29:40.8367551Z +			"source digest syntax"
+2026-12-01T01:29:40.8367734Z +		);
+2026-12-01T01:29:40.8367873Z +		ensure!(
+2026-12-01T01:29:40.8368148Z +			hash(case.params.checkpoint_json.as_bytes()) == case.params.expected_checkpoint_sha256
+2026-12-01T01:29:40.8368579Z +				&& hash(case.params.public_json.as_bytes()) == case.params.expected_public_sha256,
+2026-12-01T01:29:40.8369095Z +			"whole five-source barrier"
+2026-12-01T01:29:40.8369280Z +		);
+2026-12-01T01:29:40.8369419Z +	}
+2026-12-01T01:29:40.8369589Z +	prefix.mode_before = Some(mxcsr()?);
+2026-12-01T01:29:40.8369797Z +	output.emit(
+2026-12-01T01:29:40.8369951Z +		1,
+2026-12-01T01:29:40.8370094Z +		&json!({
+2026-12-01T01:29:40.8370341Z +			"schema":"hepta.combined-v2-admitted.v1","request_sha256":hash(&bytes),
+2026-12-01T01:29:40.8370686Z +			"input_commitment_sha256":request.input_commitment_sha256,
+2026-12-01T01:29:40.8370993Z +			"source":description(),"mxcsr_before":prefix.mode_before,
+2026-12-01T01:29:40.8371297Z +			"all_five_source_bytes_admitted":true,"scope":request.scope
+2026-12-01T01:29:40.8371547Z +		}),
+2026-12-01T01:29:40.8371691Z +	)?;
+2026-12-01T01:29:40.8371922Z +	let deadline = started + Duration::from_secs(38);
+2026-12-01T01:29:40.8372203Z +	for (ordinal, case) in request.cases.iter().enumerate() {
+2026-12-01T01:29:40.8372544Z +		ensure!(Instant::now() < deadline, "shared five-graph deadline");
+2026-12-01T01:29:40.8372952Z +		prefix.active_fit = Some(case.fit);
+2026-12-01T01:29:40.8373180Z +		prefix.calls_attempted += 1;
+2026-12-01T01:29:40.8373371Z +		output.emit(
+2026-12-01T01:29:40.8373532Z +			2,
+2026-12-01T01:29:40.8373755Z +			&json!({"fit":case.fit,"ordinal":ordinal,"world_index":case.world_index,
+2026-12-01T01:29:40.8374160Z +            "call_attempt":prefix.calls_attempted,"returned_before":prefix.calls_returned}),
+2026-12-01T01:29:40.8374474Z +		)?;
+2026-12-01T01:29:40.8374665Z +		let graph = generate_until(&case.params, deadline)?;
+2026-12-01T01:29:40.8374912Z +		prefix.calls_returned += 1;
+2026-12-01T01:29:40.8375101Z +		prefix
+2026-12-01T01:29:40.8375256Z +			.returned_work
+2026-12-01T01:29:40.8375457Z +			.push(serde_json::to_value(graph.work())?);
+2026-12-01T01:29:40.8375688Z +		let mode_after = mxcsr();
+2026-12-01T01:29:40.8375885Z +		let identity = graph.identity();
+2026-12-01T01:29:40.8376101Z +		let content = serde_json::to_vec(&(
+2026-12-01T01:29:40.8376309Z +			identity.profile,
+2026-12-01T01:29:40.8376497Z +			&identity.checkpoint_sha256,
+2026-12-01T01:29:40.8376699Z +			&identity.public_sha256,
+2026-12-01T01:29:40.8376893Z +			identity.score_arithmetic,
+2026-12-01T01:29:40.8377093Z +			identity.encoder_arithmetic,
+2026-12-01T01:29:40.8377284Z +			graph.nodes(),
+2026-12-01T01:29:40.8377440Z +		))?;
+2026-12-01T01:29:40.8377692Z +		let content_hash_recomputed = hash(&content) == identity.content_sha256;
+2026-12-01T01:29:40.8378069Z +		// Preserve the full successful return before checking the expected result.
+2026-12-01T01:29:40.8378358Z +		output.emit(
+2026-12-01T01:29:40.8378510Z +			3,
+2026-12-01T01:29:40.8378731Z +			&json!({"fit":case.fit,"ordinal":ordinal,"world_index":case.world_index,
+2026-12-01T01:29:40.8379258Z              "graph":graph,"mxcsr_after_graph":mode_after.as_ref().ok(),
+2026-12-01T01:29:40.8379582Z -            "content_hash_recomputed":content_hash_recomputed}))?;
+2026-12-01T01:29:40.8379853Z -        prefix.graphs_retained += 1;
+2026-12-01T01:29:40.8380077Z -        mode_after?;
+2026-12-01T01:29:40.8380350Z -        ensure!(content_hash_recomputed, "typed graph content hash recomputation");
+2026-12-01T01:29:40.8380772Z -        ensure!(graph.identity().fit == case.fit && graph.nodes().len() == case.expected_rows,
+2026-12-01T01:29:40.8381136Z -                "returned source fit and full expected graph size");
+2026-12-01T01:29:40.8381565Z -        ensure!(graph.identity().profile == PROFILE.graph_profile()
+2026-12-01T01:29:40.8382017Z -            && graph.identity().numeric_math_source_sha256.as_deref() == Some(request.expected_math_source_sha256.as_str()),
+2026-12-01T01:29:40.8382432Z -            "returned explicit source profile");
+2026-12-01T01:29:40.8382739Z -        ensure!(graph.work().raw4_words_retained == 4 * graph.nodes().len()
+2026-12-01T01:29:40.8383060Z -            && graph.identity().raw4_f64_le_sha256.is_some()
+2026-12-01T01:29:40.8383376Z -            && graph.nodes().iter().all(|node| node.raw4_f64_le_words.is_some()),
+2026-12-01T01:29:40.8383690Z -            "all actual raw4 words retained");
+2026-12-01T01:29:40.8383922Z -        prefix.active_fit = None;
+2026-12-01T01:29:40.8384118Z -    }
+2026-12-01T01:29:40.8384352Z -    ensure!(Instant::now() < deadline, "final native shared deadline");
+2026-12-01T01:29:40.8384637Z -    output.emit(4, &json!({
+2026-12-01T01:29:40.8384915Z -        "schema":"hepta.combined-v2-native-completion.v1","complete":true,
+2026-12-01T01:29:40.8385347Z -        "graph_calls_attempted":prefix.calls_attempted,"graph_calls_returned":prefix.calls_returned,
+2026-12-01T01:29:40.8385802Z -        "graphs_retained":prefix.graphs_retained,"returned_work":prefix.returned_work,
+2026-12-01T01:29:40.8386241Z -        "mxcsr_after":mxcsr()?,"wall_seconds_before_final_frame":started.elapsed().as_secs_f64(),
+2026-12-01T01:29:40.8386662Z -        "unreturned_graph_work_unknown":false,"dp_calls":0,"optimizer_calls":0,
+2026-12-01T01:29:40.8387024Z -        "gradients":0,"weight_writes":0,"quality":false,"adoption":false
+2026-12-01T01:29:40.8387394Z -    }))?;
+2026-12-01T01:29:40.8387546Z -    Ok(())
+2026-12-01T01:29:40.8387753Z +            "content_hash_recomputed":content_hash_recomputed}),
+2026-12-01T01:29:40.8387999Z +		)?;
+2026-12-01T01:29:40.8388167Z +		prefix.graphs_retained += 1;
+2026-12-01T01:29:40.8388357Z +		mode_after?;
+2026-12-01T01:29:40.8388520Z +		ensure!(
+2026-12-01T01:29:40.8388690Z +			content_hash_recomputed,
+2026-12-01T01:29:40.8389009Z +			"typed graph content hash recomputation"
+2026-12-01T01:29:40.8389224Z +		);
+2026-12-01T01:29:40.8389372Z +		ensure!(
+2026-12-01T01:29:40.8389619Z +			graph.identity().fit == case.fit && graph.nodes().len() == case.expected_rows,
+2026-12-01T01:29:40.8389954Z +			"returned source fit and full expected graph size"
+2026-12-01T01:29:40.8390189Z +		);
+2026-12-01T01:29:40.8390335Z +		ensure!(
+2026-12-01T01:29:40.8390529Z +			graph.identity().profile == PROFILE.graph_profile()
+2026-12-01T01:29:40.8390822Z +				&& graph.identity().numeric_math_source_sha256.as_deref()
+2026-12-01T01:29:40.8391121Z +					== Some(request.expected_math_source_sha256.as_str()),
+2026-12-01T01:29:40.8391387Z +			"returned explicit source profile"
+2026-12-01T01:29:40.8391587Z +		);
+2026-12-01T01:29:40.8391727Z +		ensure!(
+2026-12-01T01:29:40.8391932Z +			graph.work().raw4_words_retained == 4 * graph.nodes().len()
+2026-12-01T01:29:40.8392217Z +				&& graph.identity().raw4_f64_le_sha256.is_some()
+2026-12-01T01:29:40.8392446Z +				&& graph
+2026-12-01T01:29:40.8392603Z +					.nodes()
+2026-12-01T01:29:40.8392755Z +					.iter()
+2026-12-01T01:29:40.8392939Z +					.all(|node| node.raw4_f64_le_words.is_some()),
+2026-12-01T01:29:40.8393178Z +			"all actual raw4 words retained"
+2026-12-01T01:29:40.8393378Z +		);
+2026-12-01T01:29:40.8393549Z +		prefix.active_fit = None;
+2026-12-01T01:29:40.8393731Z +	}
+2026-12-01T01:29:40.8393954Z +	ensure!(Instant::now() < deadline, "final native shared deadline");
+2026-12-01T01:29:40.8394224Z +	output.emit(
+2026-12-01T01:29:40.8394378Z +		4,
+2026-12-01T01:29:40.8394520Z +		&json!({
+2026-12-01T01:29:40.8394752Z +			"schema":"hepta.combined-v2-native-completion.v1","complete":true,
+2026-12-01T01:29:40.8395175Z +			"graph_calls_attempted":prefix.calls_attempted,"graph_calls_returned":prefix.calls_returned,
+2026-12-01T01:29:40.8395615Z +			"graphs_retained":prefix.graphs_retained,"returned_work":prefix.returned_work,
+2026-12-01T01:29:40.8396150Z +			"mxcsr_after":mxcsr()?,"wall_seconds_before_final_frame":started.elapsed().as_secs_f64(),
+2026-12-01T01:29:40.8396577Z +			"unreturned_graph_work_unknown":false,"dp_calls":0,"optimizer_calls":0,
+2026-12-01T01:29:40.8396939Z +			"gradients":0,"weight_writes":0,"quality":false,"adoption":false
+2026-12-01T01:29:40.8397195Z +		}),
+2026-12-01T01:29:40.8397339Z +	)?;
+2026-12-01T01:29:40.8397481Z +	Ok(())
+2026-12-01T01:29:40.8397627Z  }
+2026-12-01T01:29:40.8397765Z  
+2026-12-01T01:29:40.8397927Z  fn main() -> Result<()> {
+2026-12-01T01:29:40.8398176Z -    let arguments: Vec<_> = std::env::args().skip(1).collect();
+2026-12-01T01:29:40.8398476Z -    if arguments.as_slice() == ["--describe"] {
+2026-12-01T01:29:40.8398726Z -        println!("{}", description());
+2026-12-01T01:29:40.8399037Z -        return Ok(());
+2026-12-01T01:29:40.8399209Z -    }
+2026-12-01T01:29:40.8399449Z -    ensure!(arguments.is_empty(), "no runtime option or profile override");
+2026-12-01T01:29:40.8399755Z -    let started = Instant::now();
+2026-12-01T01:29:40.8399974Z -    let mut output = Output::new()?;
+2026-12-01T01:29:40.8400195Z -    let mut prefix = Prefix::default();
+2026-12-01T01:29:40.8400463Z -    if let Err(error) = study(&mut output, &mut prefix, started) {
+2026-12-01T01:29:40.8400742Z -        let message = format!("{error:#}");
+2026-12-01T01:29:40.8400960Z -        let failure = json!({
+2026-12-01T01:29:40.8401236Z -            "schema":"hepta.combined-v2-native-failure.v1","complete":false,
+2026-12-01T01:29:40.8401611Z -            "error_sha256":hash(message.as_bytes()),"active_fit":prefix.active_fit,
+2026-12-01T01:29:40.8402166Z -            "graph_calls_attempted":prefix.calls_attempted,"graph_calls_returned":prefix.calls_returned,
+2026-12-01T01:29:40.8402630Z -            "graphs_retained":prefix.graphs_retained,"returned_work":prefix.returned_work,
+2026-12-01T01:29:40.8403065Z -            "unreturned_graph_work_unknown":prefix.calls_attempted > prefix.calls_returned,
+2026-12-01T01:29:40.8403525Z -            "returned_graph_bytes_may_be_incomplete":prefix.calls_returned > prefix.graphs_retained,
+2026-12-01T01:29:40.8403949Z -            "wall_seconds_prefix":started.elapsed().as_secs_f64(),"no_retry":true
+2026-12-01T01:29:40.8404232Z -        });
+2026-12-01T01:29:40.8404510Z -        // An IO failure can also prevent this final frame; the outer owner retains raw bytes.
+2026-12-01T01:29:40.8404850Z -        let _ = output.emit(5, &failure);
+2026-12-01T01:29:40.8405196Z -        eprintln!("combined-v2 graph attempt failed; error_sha256={}", hash(message.as_bytes()));
+2026-12-01T01:29:40.8405544Z -        std::process::exit(1);
+2026-12-01T01:29:40.8405741Z -    }
+2026-12-01T01:29:40.8405890Z -    Ok(())
+2026-12-01T01:29:40.8406101Z +	let arguments: Vec<_> = std::env::args().skip(1).collect();
+2026-12-01T01:29:40.8406375Z +	if arguments.as_slice() == ["--describe"] {
+2026-12-01T01:29:40.8406602Z +		println!("{}", description());
+2026-12-01T01:29:40.8406806Z +		return Ok(());
+2026-12-01T01:29:40.8406963Z +	}
+2026-12-01T01:29:40.8407113Z +	ensure!(
+2026-12-01T01:29:40.8407275Z +		arguments.is_empty(),
+2026-12-01T01:29:40.8407473Z +		"no runtime option or profile override"
+2026-12-01T01:29:40.8407680Z +	);
+2026-12-01T01:29:40.8407838Z +	let started = Instant::now();
+2026-12-01T01:29:40.8408054Z +	let mut output = Output::new()?;
+2026-12-01T01:29:40.8408268Z +	let mut prefix = Prefix::default();
+2026-12-01T01:29:40.8408526Z +	if let Err(error) = study(&mut output, &mut prefix, started) {
+2026-12-01T01:29:40.8408974Z +		let message = format!("{error:#}");
+2026-12-01T01:29:40.8409189Z +		let failure = json!({
+2026-12-01T01:29:40.8409460Z +			"schema":"hepta.combined-v2-native-failure.v1","complete":false,
+2026-12-01T01:29:40.8409816Z +			"error_sha256":hash(message.as_bytes()),"active_fit":prefix.active_fit,
+2026-12-01T01:29:40.8410242Z +			"graph_calls_attempted":prefix.calls_attempted,"graph_calls_returned":prefix.calls_returned,
+2026-12-01T01:29:40.8410685Z +			"graphs_retained":prefix.graphs_retained,"returned_work":prefix.returned_work,
+2026-12-01T01:29:40.8411369Z +			"unreturned_graph_work_unknown":prefix.calls_attempted > prefix.calls_returned,
+2026-12-01T01:29:40.8411835Z +			"returned_graph_bytes_may_be_incomplete":prefix.calls_returned > prefix.graphs_retained,
+2026-12-01T01:29:40.8412250Z +			"wall_seconds_prefix":started.elapsed().as_secs_f64(),"no_retry":true
+2026-12-01T01:29:40.8412526Z +		});
+2026-12-01T01:29:40.8412800Z +		// An IO failure can also prevent this final frame; the outer owner retains raw bytes.
+2026-12-01T01:29:40.8413131Z +		let _ = output.emit(5, &failure);
+2026-12-01T01:29:40.8413332Z +		eprintln!(
+2026-12-01T01:29:40.8413537Z +			"combined-v2 graph attempt failed; error_sha256={}",
+2026-12-01T01:29:40.8413784Z +			hash(message.as_bytes())
+2026-12-01T01:29:40.8413967Z +		);
+2026-12-01T01:29:40.8414129Z +		std::process::exit(1);
+2026-12-01T01:29:40.8414304Z +	}
+2026-12-01T01:29:40.8414448Z +	Ok(())
+2026-12-01T01:29:40.8414594Z  }
+2026-12-01T01:29:40.8415899Z COMBINED_V2_COMMAND {"argv": ["git", "diff", "--no-ext-diff"], "direct_child_reaped": true, "name": "diff", "pid": 2266, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 19306, "sha256": "842517ea768ad7018732d9854d66513cfc22190a747bd78f5d6a75b8dbecef42"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.2255330000000002, "wall_seconds": 0.2212106570000003}
+2026-12-01T01:29:40.8758341Z FORMATTED_MAIN_BASE64 Ly8gQ29weXJpZ2h0IDIwMjYgTXV2b24gVW4gTGltaXRlZAovLyBDb3B5cmlnaHQgMjAyNiBUcmlsbGlvbm5pdW1Gb3VuZGF0aW9uCi8vIFNQRFgtTGljZW5zZS1JZGVudGlmaWVyOiBBcGFjaGUtMi4wCi8vISBPbmUgZnJhbWVkIG9ic2VydmF0aW9uIG9mIGZpdmUgYWN0dWFsIGNvbWJpbmVkLXByb2ZpbGUgc291cmNlIGdyYXBocy4KLy8hIFRoaXMgYmluYXJ5IG5ldmVyIGFjY2VwdHMgSCwgbG9naXRzLCBlZGdlcywgYSBwbGFuIG9yIGEgdmFsdWUgY2VydGlmaWNhdGUuCgp1c2UgYW55aG93Ojp7ZW5zdXJlLCBDb250ZXh0LCBSZXN1bHR9Owp1c2UgaGVwdGFfcmVuZXdhbF9leGFjdF9lbnZlbG9wZV9yZXNlYXJjaDo6Y29tcGxldGVfZ3JhcGg6OntnZW5lcmF0ZV91bnRpbCwgR3JhcGhQYXJhbXN9Owp1c2UgaGVwdGFfcmVuZXdhbF9leGFjdF9lbnZlbG9wZV9yZXNlYXJjaDo6Y29yZTo6bnVtZXJpY19wcm9maWxlOjp7CgltYXRoX3NvdXJjZV9zaGEyNTYsIE51bWVyaWNQcm9maWxlLAp9Owp1c2Ugc2VyZGU6OkRlc2VyaWFsaXplOwp1c2Ugc2VyZGVfanNvbjo6e2pzb24sIFZhbHVlfTsKdXNlIHNoYTI6OntEaWdlc3QsIFNoYTI1Nn07CnVzZSBzdGQ6OmZzOjpGaWxlOwp1c2Ugc3RkOjppbzo6e1JlYWQsIFdyaXRlfTsKdXNlIHN0ZDo6b3M6OmZkOjpCb3Jyb3dlZEZkOwp1c2Ugc3RkOjp0aW1lOjp7RHVyYXRpb24sIEluc3RhbnR9OwoKY29uc3QgTUFHSUM6ICZbdTg7IDhdID0gYiJSQ0cyMzVWMiI7CmNvbnN0IEZJVFM6IFt1MzI7IDVdID0gWzExLCAyMywgMzcsIDUzLCA3MV07CmNvbnN0IFJFUVVFU1RfQ0FQOiB1c2l6ZSA9IDYgPDwgMjA7CmNvbnN0IEZSQU1FX0NBUDogdXNpemUgPSA0IDw8IDIwOwpjb25zdCBSRVNQT05TRV9DQVA6IHVzaXplID0gMTYgPDwgMjA7CmNvbnN0IFBST0ZJTEU6IE51bWVyaWNQcm9maWxlID0gTnVtZXJpY1Byb2ZpbGU6OkZ1c2VkVGFuaEV4cDIzNVYyOwoKI1tkZXJpdmUoRGVzZXJpYWxpemUpXQojW3NlcmRlKGRlbnlfdW5rbm93bl9maWVsZHMpXQpzdHJ1Y3QgQ2FzZSB7CglmaXQ6IHUzMiwKCXdvcmxkX2luZGV4OiB1MzIsCglleHBlY3RlZF9yb3dzOiB1c2l6ZSwKCXBhcmFtczogR3JhcGhQYXJhbXMsCn0KCiNbZGVyaXZlKERlc2VyaWFsaXplKV0KI1tzZXJkZShkZW55X3Vua25vd25fZmllbGRzKV0Kc3RydWN0IFJlcXVlc3QgewoJc2NoZW1hOiBTdHJpbmcsCglzY29wZTogU3RyaW5nLAoJaW5wdXRfY29tbWl0bWVudF9zaGEyNTY6IFN0cmluZywKCWV4cGVjdGVkX3Byb2JlX3NvdXJjZV9zaGEyNTY6IFN0cmluZywKCWV4cGVjdGVkX21hdGhfc291cmNlX3NoYTI1NjogU3RyaW5nLAoJY2FzZXM6IFZlYzxDYXNlPiwKfQoKZm4gaGFzaChieXRlczogJlt1OF0pIC0+IFN0cmluZyB7Cglmb3JtYXQhKCJ7Onh9IiwgU2hhMjU2OjpkaWdlc3QoYnl0ZXMpKQp9CgpmbiBkaWdlc3QodGV4dDogJnN0cikgLT4gYm9vbCB7Cgl0ZXh0LmxlbigpID09IDY0CgkJJiYgdGV4dAoJCQkuYnl0ZXMoKQoJCQkuYWxsKHxifCBiLmlzX2FzY2lpX2RpZ2l0KCkgfHwgKGInYScuLj1iJ2YnKS5jb250YWlucygmYikpCn0KCmZuIHByb2JlX3NvdXJjZV9zaGEyNTYoKSAtPiBTdHJpbmcgewoJbGV0IG11dCBzdGF0ZSA9IFNoYTI1Njo6bmV3KCk7CglzdGF0ZS51cGRhdGUoYiJoZXB0YS5jb21iaW5lZC12Mi1maXZlLWdyYXBoLW9ic2VydmVyLXNvdXJjZS52MVwwIik7Cglmb3IgKG5hbWUsIGJ5dGVzKSBpbiBbCgkJKCJzcmMvbWFpbi5ycyIsIGluY2x1ZGVfYnl0ZXMhKCJtYWluLnJzIikuYXNfc2xpY2UoKSksCgkJKCJDYXJnby50b21sIiwgaW5jbHVkZV9ieXRlcyEoIi4uL0NhcmdvLnRvbWwiKS5hc19zbGljZSgpKSwKCV0gewoJCXN0YXRlLnVwZGF0ZSgobmFtZS5sZW4oKSBhcyB1NjQpLnRvX2xlX2J5dGVzKCkpOwoJCXN0YXRlLnVwZGF0ZShuYW1lLmFzX2J5dGVzKCkpOwoJCXN0YXRlLnVwZGF0ZSgoYnl0ZXMubGVuKCkgYXMgdTY0KS50b19sZV9ieXRlcygpKTsKCQlzdGF0ZS51cGRhdGUoYnl0ZXMpOwoJfQoJZm9ybWF0ISgiezp4fSIsIHN0YXRlLmZpbmFsaXplKCkpCn0KCmZuIG14Y3NyKCkgLT4gUmVzdWx0PHUzMj4gewoJaGVwdGFfcmVuZXdhbF9leHAyMzVfdGVybWluYWw6OmFkbWl0dGVkX214Y3NyKCkubWFwX2Vycih8ZXJyb3J8IGFueWhvdzo6YW55aG93IShlcnJvcikpCn0KCmZuIGRlc2NyaXB0aW9uKCkgLT4gVmFsdWUgewoJanNvbiEoewoJCSJzY2hlbWEiOiJoZXB0YS5jb21iaW5lZC12Mi1wcm9iZS1kZXNjcmlwdGlvbi52MSIsCgkJImdyYXBoX3Byb2ZpbGUiOlBST0ZJTEUuZ3JhcGhfcHJvZmlsZSgpLAoJCSJwcm9iZV9zb3VyY2Vfc2hhMjU2Ijpwcm9iZV9zb3VyY2Vfc2hhMjU2KCksCgkJIm1hdGhfc291cmNlX3NoYTI1NiI6bWF0aF9zb3VyY2Vfc2hhMjU2KCksCgkJInJlcXVlc3RfY2FwIjpSRVFVRVNUX0NBUCwiZnJhbWVfY2FwIjpGUkFNRV9DQVAsInJlc3BvbnNlX2NhcCI6UkVTUE9OU0VfQ0FQLAoJCSJncmFwaHNfaW5fZGVzY3JpcHRpb24iOjAsImhpZGRlbl9mb3J3YXJkc19pbl9kZXNjcmlwdGlvbiI6MCwKCQkiaGVhZF9mb3J3YXJkc19pbl9kZXNjcmlwdGlvbiI6MCwiZHBfY2FsbHMiOjAsCgkJInNvdXJjZV9oYXNoX2lzX25vdF9iaW5hcnlfYXR0ZXN0YXRpb24iOnRydWUKCX0pCn0KCnN0cnVjdCBPdXRwdXQgewoJZmlsZTogRmlsZSwKCXdyaXR0ZW46IHVzaXplLAp9CgppbXBsIE91dHB1dCB7CglmbiBuZXcoKSAtPiBSZXN1bHQ8U2VsZj4gewoJCS8vIFRoZSBhdXRoZW50aWNhdGVkIFB5dGhvbiBvd25lciBzdXBwbGllcyBhIHByaXZhdGUgcmVndWxhciBzdGRvdXQgZmlsZS4KCQlsZXQgZmlsZSA9IEZpbGU6OmZyb20odW5zYWZlIHsgQm9ycm93ZWRGZDo6Ym9ycm93X3JhdygxKSB9LnRyeV9jbG9uZV90b19vd25lZCgpPyk7CgkJZW5zdXJlISgKCQkJZmlsZS5tZXRhZGF0YSgpPy5pc19maWxlKCksCgkJCSJyZXRhaW5lZCByZWd1bGFyIHN0ZG91dCByZXF1aXJlZCIKCQkpOwoJCWxldCBtdXQgYW5zd2VyID0gU2VsZiB7IGZpbGUsIHdyaXR0ZW46IDAgfTsKCQlhbnN3ZXIuZmlsZS53cml0ZV9hbGwoTUFHSUMpPzsKCQlhbnN3ZXIuZmlsZS5zeW5jX2FsbCgpPzsKCQlhbnN3ZXIud3JpdHRlbiA9IE1BR0lDLmxlbigpOwoJCU9rKGFuc3dlcikKCX0KCglmbiBlbWl0KCZtdXQgc2VsZiwga2luZDogdTgsIHZhbHVlOiAmVmFsdWUpIC0+IFJlc3VsdDwoKT4gewoJCWxldCBieXRlcyA9IHNlcmRlX2pzb246OnRvX3ZlYyh2YWx1ZSk/OwoJCWVuc3VyZSEoYnl0ZXMubGVuKCkgPD0gRlJBTUVfQ0FQLCAib25lIHJldHVybmVkIGZyYW1lIGNhcCIpOwoJCWxldCBsZW5ndGggPSAxICsgOCArIDMyICsgYnl0ZXMubGVuKCk7CgkJZW5zdXJlISgKCQkJc2VsZi53cml0dGVuICsgbGVuZ3RoIDw9IFJFU1BPTlNFX0NBUCwKCQkJImNvbXBsZXRlIHJlc3BvbnNlIGNhcCIKCQkpOwoJCXNlbGYuZmlsZS53cml0ZV9hbGwoJltraW5kXSk/OwoJCXNlbGYuZmlsZS53cml0ZV9hbGwoJihieXRlcy5sZW4oKSBhcyB1NjQpLnRvX2xlX2J5dGVzKCkpPzsKCQlzZWxmLmZpbGUud3JpdGVfYWxsKCZTaGEyNTY6OmRpZ2VzdCgmYnl0ZXMpKT87CgkJc2VsZi5maWxlLndyaXRlX2FsbCgmYnl0ZXMpPzsKCQlzZWxmLmZpbGUuc3luY19hbGwoKT87CgkJc2VsZi53cml0dGVuICs9IGxlbmd0aDsKCQlPaygoKSkKCX0KfQoKI1tkZXJpdmUoRGVmYXVsdCldCnN0cnVjdCBQcmVmaXggewoJY2FsbHNfYXR0ZW1wdGVkOiB1c2l6ZSwKCWNhbGxzX3JldHVybmVkOiB1c2l6ZSwKCWdyYXBoc19yZXRhaW5lZDogdXNpemUsCglyZXR1cm5lZF93b3JrOiBWZWM8VmFsdWU+LAoJYWN0aXZlX2ZpdDogT3B0aW9uPHUzMj4sCgltb2RlX2JlZm9yZTogT3B0aW9uPHUzMj4sCn0KCmZuIHN0dWR5KG91dHB1dDogJm11dCBPdXRwdXQsIHByZWZpeDogJm11dCBQcmVmaXgsIHN0YXJ0ZWQ6IEluc3RhbnQpIC0+IFJlc3VsdDwoKT4gewoJbGV0IG11dCBieXRlcyA9IFZlYzo6bmV3KCk7CglzdGQ6OmlvOjpzdGRpbigpCgkJLnRha2UoKFJFUVVFU1RfQ0FQICsgMSkgYXMgdTY0KQoJCS5yZWFkX3RvX2VuZCgmbXV0IGJ5dGVzKT87CgllbnN1cmUhKAoJCSFieXRlcy5pc19lbXB0eSgpICYmIGJ5dGVzLmxlbigpIDw9IFJFUVVFU1RfQ0FQLAoJCSJ3aG9sZSBib3VuZGVkIHJlcXVlc3QiCgkpOwoJbGV0IHJlcXVlc3Q6IFJlcXVlc3QgPSBzZXJkZV9qc29uOjpmcm9tX3NsaWNlKCZieXRlcykuY29udGV4dCgicmVxdWVzdCBzY2hlbWEiKT87CgllbnN1cmUhKAoJCXJlcXVlc3Quc2NoZW1hID09ICJoZXB0YS5jb21iaW5lZC12Mi1maXZlLWdyYXBoLXJlcXVlc3QudjEiLAoJCSJyZXF1ZXN0IGlkZW50aXR5IgoJKTsKCWVuc3VyZSEoCgkJbWF0Y2hlcyEoCgkJCXJlcXVlc3Quc2NvcGUuYXNfc3RyKCksCgkJCSJPUklHSU5BTF9GSVZFX0dFTjBfVjIiIHwgIlBVQkxJQ19PV05FUl9PTkxZIgoJCSksCgkJInNjb3BlIgoJKTsKCWVuc3VyZSEoCgkJZGlnZXN0KCZyZXF1ZXN0LmlucHV0X2NvbW1pdG1lbnRfc2hhMjU2KSwKCQkid2hvbGUgaW5wdXQgY29tbWl0bWVudCIKCSk7CgllbnN1cmUhKAoJCXJlcXVlc3QuZXhwZWN0ZWRfcHJvYmVfc291cmNlX3NoYTI1NiA9PSBwcm9iZV9zb3VyY2Vfc2hhMjU2KCksCgkJInByb2JlIHNvdXJjZSBjb21taXRtZW50IgoJKTsKCWVuc3VyZSEoCgkJcmVxdWVzdC5leHBlY3RlZF9tYXRoX3NvdXJjZV9zaGEyNTYgPT0gbWF0aF9zb3VyY2Vfc2hhMjU2KCksCgkJIm1hdGggc291cmNlIGNvbW1pdG1lbnQiCgkpOwoJZW5zdXJlISgKCQlyZXF1ZXN0LmNhc2VzLmxlbigpID09IEZJVFMubGVuKCksCgkJImZpdmUgY2FzZXMsIG5vIHN1YnNldCBzdWJzdGl0dXRpb24iCgkpOwoJLy8gRXZlcnkgc291cmNlIHN0cmluZyBhbmQgZXhwZWN0ZWQgaWRlbnRpdHkgaXMgY2hlY2tlZCBiZWZvcmUgdGhlIGZpcnN0IGdyYXBoLgoJZm9yIChjYXNlLCBmaXQpIGluIHJlcXVlc3QuY2FzZXMuaXRlcigpLnppcChGSVRTKSB7CgkJZW5zdXJlISgKCQkJY2FzZS5maXQgPT0gZml0ICYmICgxLi49ODE5MikuY29udGFpbnMoJmNhc2UuZXhwZWN0ZWRfcm93cyksCgkJCSJmaXhlZCBmaXQgb3JkZXIgLyByb3cgY2FwIgoJCSk7CgkJZW5zdXJlISgKCQkJY2FzZS5wYXJhbXMucHJvZmlsZSA9PSBQUk9GSUxFLmdyYXBoX3Byb2ZpbGUoKSwKCQkJImV4cGxpY2l0IGNvbWJpbmVkIHByb2ZpbGUiCgkJKTsKCQllbnN1cmUhKAoJCQljYXNlLnBhcmFtcy5jaGVja3BvaW50X2pzb24ubGVuKCkgPD0gMSA8PCAyMAoJCQkJJiYgY2FzZS5wYXJhbXMucHVibGljX2pzb24ubGVuKCkgPD0gMTYgPDwgMTAsCgkJCSJzb3VyY2UgYnl0ZSBjYXBzIgoJCSk7CgkJZW5zdXJlISgKCQkJZGlnZXN0KCZjYXNlLnBhcmFtcy5leHBlY3RlZF9jaGVja3BvaW50X3NoYTI1NikKCQkJCSYmIGRpZ2VzdCgmY2FzZS5wYXJhbXMuZXhwZWN0ZWRfcHVibGljX3NoYTI1NiksCgkJCSJzb3VyY2UgZGlnZXN0IHN5bnRheCIKCQkpOwoJCWVuc3VyZSEoCgkJCWhhc2goY2FzZS5wYXJhbXMuY2hlY2twb2ludF9qc29uLmFzX2J5dGVzKCkpID09IGNhc2UucGFyYW1zLmV4cGVjdGVkX2NoZWNrcG9pbnRfc2hhMjU2CgkJCQkmJiBoYXNoKGNhc2UucGFyYW1zLnB1YmxpY19qc29uLmFzX2J5dGVzKCkpID09IGNhc2UucGFyYW1zLmV4cGVjdGVkX3B1YmxpY19zaGEyNTYsCgkJCSJ3aG9sZSBmaXZlLXNvdXJjZSBiYXJyaWVyIgoJCSk7Cgl9CglwcmVmaXgubW9kZV9iZWZvcmUgPSBTb21lKG14Y3NyKCk/KTsKCW91dHB1dC5lbWl0KAoJCTEsCgkJJmpzb24hKHsKCQkJInNjaGVtYSI6ImhlcHRhLmNvbWJpbmVkLXYyLWFkbWl0dGVkLnYxIiwicmVxdWVzdF9zaGEyNTYiOmhhc2goJmJ5dGVzKSwKCQkJImlucHV0X2NvbW1pdG1lbnRfc2hhMjU2IjpyZXF1ZXN0LmlucHV0X2NvbW1pdG1lbnRfc2hhMjU2LAoJCQkic291cmNlIjpkZXNjcmlwdGlvbigpLCJteGNzcl9iZWZvcmUiOnByZWZpeC5tb2RlX2JlZm9yZSwKCQkJImFsbF9maXZlX3NvdXJjZV9ieXRlc19hZG1pdHRlZCI6dHJ1ZSwic2NvcGUiOnJlcXVlc3Quc2NvcGUKCQl9KSwKCSk/OwoJbGV0IGRlYWRsaW5lID0gc3RhcnRlZCArIER1cmF0aW9uOjpmcm9tX3NlY3MoMzgpOwoJZm9yIChvcmRpbmFsLCBjYXNlKSBpbiByZXF1ZXN0LmNhc2VzLml0ZXIoKS5lbnVtZXJhdGUoKSB7CgkJZW5zdXJlIShJbnN0YW50Ojpub3coKSA8IGRlYWRsaW5lLCAic2hhcmVkIGZpdmUtZ3JhcGggZGVhZGxpbmUiKTsKCQlwcmVmaXguYWN0aXZlX2ZpdCA9IFNvbWUoY2FzZS5maXQpOwoJCXByZWZpeC5jYWxsc19hdHRlbXB0ZWQgKz0gMTsKCQlvdXRwdXQuZW1pdCgKCQkJMiwKCQkJJmpzb24hKHsiZml0IjpjYXNlLmZpdCwib3JkaW5hbCI6b3JkaW5hbCwid29ybGRfaW5kZXgiOmNhc2Uud29ybGRfaW5kZXgsCiAgICAgICAgICAgICJjYWxsX2F0dGVtcHQiOnByZWZpeC5jYWxsc19hdHRlbXB0ZWQsInJldHVybmVkX2JlZm9yZSI6cHJlZml4LmNhbGxzX3JldHVybmVkfSksCgkJKT87CgkJbGV0IGdyYXBoID0gZ2VuZXJhdGVfdW50aWwoJmNhc2UucGFyYW1zLCBkZWFkbGluZSk/OwoJCXByZWZpeC5jYWxsc19yZXR1cm5lZCArPSAxOwoJCXByZWZpeAoJCQkucmV0dXJuZWRfd29yawoJCQkucHVzaChzZXJkZV9qc29uOjp0b192YWx1ZShncmFwaC53b3JrKCkpPyk7CgkJbGV0IG1vZGVfYWZ0ZXIgPSBteGNzcigpOwoJCWxldCBpZGVudGl0eSA9IGdyYXBoLmlkZW50aXR5KCk7CgkJbGV0IGNvbnRlbnQgPSBzZXJkZV9qc29uOjp0b192ZWMoJigKCQkJaWRlbnRpdHkucHJvZmlsZSwKCQkJJmlkZW50aXR5LmNoZWNrcG9pbnRfc2hhMjU2LAoJCQkmaWRlbnRpdHkucHVibGljX3NoYTI1NiwKCQkJaWRlbnRpdHkuc2NvcmVfYXJpdGhtZXRpYywKCQkJaWRlbnRpdHkuZW5jb2Rlcl9hcml0aG1ldGljLAoJCQlncmFwaC5ub2RlcygpLAoJCSkpPzsKCQlsZXQgY29udGVudF9oYXNoX3JlY29tcHV0ZWQgPSBoYXNoKCZjb250ZW50KSA9PSBpZGVudGl0eS5jb250ZW50X3NoYTI1NjsKCQkvLyBQcmVzZXJ2ZSB0aGUgZnVsbCBzdWNjZXNzZnVsIHJldHVybiBiZWZvcmUgY2hlY2tpbmcgdGhlIGV4cGVjdGVkIHJlc3VsdC4KCQlvdXRwdXQuZW1pdCgKCQkJMywKCQkJJmpzb24hKHsiZml0IjpjYXNlLmZpdCwib3JkaW5hbCI6b3JkaW5hbCwid29ybGRfaW5kZXgiOmNhc2Uud29ybGRfaW5kZXgsCiAgICAgICAgICAgICJncmFwaCI6Z3JhcGgsIm14Y3NyX2FmdGVyX2dyYXBoIjptb2RlX2FmdGVyLmFzX3JlZigpLm9rKCksCiAgICAgICAgICAgICJjb250ZW50X2hhc2hfcmVjb21wdXRlZCI6Y29udGVudF9oYXNoX3JlY29tcHV0ZWR9KSwKCQkpPzsKCQlwcmVmaXguZ3JhcGhzX3JldGFpbmVkICs9IDE7CgkJbW9kZV9hZnRlcj87CgkJZW5zdXJlISgKCQkJY29udGVudF9oYXNoX3JlY29tcHV0ZWQsCgkJCSJ0eXBlZCBncmFwaCBjb250ZW50IGhhc2ggcmVjb21wdXRhdGlvbiIKCQkpOwoJCWVuc3VyZSEoCgkJCWdyYXBoLmlkZW50aXR5KCkuZml0ID09IGNhc2UuZml0ICYmIGdyYXBoLm5vZGVzKCkubGVuKCkgPT0gY2FzZS5leHBlY3RlZF9yb3dzLAoJCQkicmV0dXJuZWQgc291cmNlIGZpdCBhbmQgZnVsbCBleHBlY3RlZCBncmFwaCBzaXplIgoJCSk7CgkJZW5zdXJlISgKCQkJZ3JhcGguaWRlbnRpdHkoKS5wcm9maWxlID09IFBST0ZJTEUuZ3JhcGhfcHJvZmlsZSgpCgkJCQkmJiBncmFwaC5pZGVudGl0eSgpLm51bWVyaWNfbWF0aF9zb3VyY2Vfc2hhMjU2LmFzX2RlcmVmKCkKCQkJCQk9PSBTb21lKHJlcXVlc3QuZXhwZWN0ZWRfbWF0aF9zb3VyY2Vfc2hhMjU2LmFzX3N0cigpKSwKCQkJInJldHVybmVkIGV4cGxpY2l0IHNvdXJjZSBwcm9maWxlIgoJCSk7CgkJZW5zdXJlISgKCQkJZ3JhcGgud29yaygpLnJhdzRfd29yZHNfcmV0YWluZWQgPT0gNCAqIGdyYXBoLm5vZGVzKCkubGVuKCkKCQkJCSYmIGdyYXBoLmlkZW50aXR5KCkucmF3NF9mNjRfbGVfc2hhMjU2LmlzX3NvbWUoKQoJCQkJJiYgZ3JhcGgKCQkJCQkubm9kZXMoKQoJCQkJCS5pdGVyKCkKCQkJCQkuYWxsKHxub2RlfCBub2RlLnJhdzRfZjY0X2xlX3dvcmRzLmlzX3NvbWUoKSksCgkJCSJhbGwgYWN0dWFsIHJhdzQgd29yZHMgcmV0YWluZWQiCgkJKTsKCQlwcmVmaXguYWN0aXZlX2ZpdCA9IE5vbmU7Cgl9CgllbnN1cmUhKEluc3RhbnQ6Om5vdygpIDwgZGVhZGxpbmUsICJmaW5hbCBuYXRpdmUgc2hhcmVkIGRlYWRsaW5lIik7CglvdXRwdXQuZW1pdCgKCQk0LAoJCSZqc29uISh7CgkJCSJzY2hlbWEiOiJoZXB0YS5jb21iaW5lZC12Mi1uYXRpdmUtY29tcGxldGlvbi52MSIsImNvbXBsZXRlIjp0cnVlLAoJCQkiZ3JhcGhfY2FsbHNfYXR0ZW1wdGVkIjpwcmVmaXguY2FsbHNfYXR0ZW1wdGVkLCJncmFwaF9jYWxsc19yZXR1cm5lZCI6cHJlZml4LmNhbGxzX3JldHVybmVkLAoJCQkiZ3JhcGhzX3JldGFpbmVkIjpwcmVmaXguZ3JhcGhzX3JldGFpbmVkLCJyZXR1cm5lZF93b3JrIjpwcmVmaXgucmV0dXJuZWRfd29yaywKCQkJIm14Y3NyX2FmdGVyIjpteGNzcigpPywid2FsbF9zZWNvbmRzX2JlZm9yZV9maW5hbF9mcmFtZSI6c3RhcnRlZC5lbGFwc2VkKCkuYXNfc2Vjc19mNjQoKSwKCQkJInVucmV0dXJuZWRfZ3JhcGhfd29ya191bmtub3duIjpmYWxzZSwiZHBfY2FsbHMiOjAsIm9wdGltaXplcl9jYWxscyI6MCwKCQkJImdyYWRpZW50cyI6MCwid2VpZ2h0X3dyaXRlcyI6MCwicXVhbGl0eSI6ZmFsc2UsImFkb3B0aW9uIjpmYWxzZQoJCX0pLAoJKT87CglPaygoKSkKfQoKZm4gbWFpbigpIC0+IFJlc3VsdDwoKT4gewoJbGV0IGFyZ3VtZW50czogVmVjPF8+ID0gc3RkOjplbnY6OmFyZ3MoKS5za2lwKDEpLmNvbGxlY3QoKTsKCWlmIGFyZ3VtZW50cy5hc19zbGljZSgpID09IFsiLS1kZXNjcmliZSJdIHsKCQlwcmludGxuISgie30iLCBkZXNjcmlwdGlvbigpKTsKCQlyZXR1cm4gT2soKCkpOwoJfQoJZW5zdXJlISgKCQlhcmd1bWVudHMuaXNfZW1wdHkoKSwKCQkibm8gcnVudGltZSBvcHRpb24gb3IgcHJvZmlsZSBvdmVycmlkZSIKCSk7CglsZXQgc3RhcnRlZCA9IEluc3RhbnQ6Om5vdygpOwoJbGV0IG11dCBvdXRwdXQgPSBPdXRwdXQ6Om5ldygpPzsKCWxldCBtdXQgcHJlZml4ID0gUHJlZml4OjpkZWZhdWx0KCk7CglpZiBsZXQgRXJyKGVycm9yKSA9IHN0dWR5KCZtdXQgb3V0cHV0LCAmbXV0IHByZWZpeCwgc3RhcnRlZCkgewoJCWxldCBtZXNzYWdlID0gZm9ybWF0ISgie2Vycm9yOiN9Iik7CgkJbGV0IGZhaWx1cmUgPSBqc29uISh7CgkJCSJzY2hlbWEiOiJoZXB0YS5jb21iaW5lZC12Mi1uYXRpdmUtZmFpbHVyZS52MSIsImNvbXBsZXRlIjpmYWxzZSwKCQkJImVycm9yX3NoYTI1NiI6aGFzaChtZXNzYWdlLmFzX2J5dGVzKCkpLCJhY3RpdmVfZml0IjpwcmVmaXguYWN0aXZlX2ZpdCwKCQkJImdyYXBoX2NhbGxzX2F0dGVtcHRlZCI6cHJlZml4LmNhbGxzX2F0dGVtcHRlZCwiZ3JhcGhfY2FsbHNfcmV0dXJuZWQiOnByZWZpeC5jYWxsc19yZXR1cm5lZCwKCQkJImdyYXBoc19yZXRhaW5lZCI6cHJlZml4LmdyYXBoc19yZXRhaW5lZCwicmV0dXJuZWRfd29yayI6cHJlZml4LnJldHVybmVkX3dvcmssCgkJCSJ1bnJldHVybmVkX2dyYXBoX3dvcmtfdW5rbm93biI6cHJlZml4LmNhbGxzX2F0dGVtcHRlZCA+IHByZWZpeC5jYWxsc19yZXR1cm5lZCwKCQkJInJldHVybmVkX2dyYXBoX2J5dGVzX21heV9iZV9pbmNvbXBsZXRlIjpwcmVmaXguY2FsbHNfcmV0dXJuZWQgPiBwcmVmaXguZ3JhcGhzX3JldGFpbmVkLAoJCQkid2FsbF9zZWNvbmRzX3ByZWZpeCI6c3RhcnRlZC5lbGFwc2VkKCkuYXNfc2Vjc19mNjQoKSwibm9fcmV0cnkiOnRydWUKCQl9KTsKCQkvLyBBbiBJTyBmYWlsdXJlIGNhbiBhbHNvIHByZXZlbnQgdGhpcyBmaW5hbCBmcmFtZTsgdGhlIG91dGVyIG93bmVyIHJldGFpbnMgcmF3IGJ5dGVzLgoJCWxldCBfID0gb3V0cHV0LmVtaXQoNSwgJmZhaWx1cmUpOwoJCWVwcmludGxuISgKCQkJImNvbWJpbmVkLXYyIGdyYXBoIGF0dGVtcHQgZmFpbGVkOyBlcnJvcl9zaGEyNTY9e30iLAoJCQloYXNoKG1lc3NhZ2UuYXNfYnl0ZXMoKSkKCQkpOwoJCXN0ZDo6cHJvY2Vzczo6ZXhpdCgxKTsKCX0KCU9rKCgpKQp9Cg==
+2026-12-01T01:29:40.9123814Z COMBINED_V2_QUALIFICATION {"DP_calls": 0, "all_waited_child_cpu_seconds_prefix": 7.104595, "commands": [{"argv": ["git", "rev-parse", "HEAD"], "direct_child_reaped": true, "name": "checkout", "pid": 2212, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 41, "sha256": "8e76bfda98d33b6a20b5da95339015c6ee253e6b8efc8b617db350c4ee8e5bd5"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.001313, "wall_seconds": 0.023545381999994675}, {"argv": ["rustup", "toolchain", "install", "1.95.0", "--profile", "minimal", "--component", "rustfmt"], "direct_child_reaped": true, "name": "toolchain", "pid": 2213, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 173, "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"}, "stdout": {"bytes": 84, "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"}, "timeout_seconds": 240, "waited_cpu_seconds_prefix": 6.846102000000001, "wall_seconds": 7.080065978999997}, {"argv": ["rustc", "+1.95.0", "--version", "--verbose"], "direct_child_reaped": true, "name": "rustc", "pid": 2250, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 196, "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.010808999999999513, "wall_seconds": 0.016862359000000993}, {"argv": ["cargo", "+1.95.0", "--version"], "direct_child_reaped": true, "name": "cargo", "pid": 2256, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 36, "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.007669000000000814, "wall_seconds": 0.00893018099999665}, {"argv": ["rustfmt", "+1.95.0", "--edition", "2021", "--config", "skip_children=true", "qualification/renewal_combined_v2_graph_20261201/src/main.rs"], "direct_child_reaped": true, "name": "format", "pid": 2261, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "timeout_seconds": 60, "waited_cpu_seconds_prefix": 0.013168999999998987, "wall_seconds": 0.01665183599999409}, {"argv": ["git", "diff", "--no-ext-diff"], "direct_child_reaped": true, "name": "diff", "pid": 2266, "process_group_observed_absent": true, "returncode": 0, "status": "RETURNED", "stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "stdout": {"bytes": 19306, "sha256": "842517ea768ad7018732d9854d66513cfc22190a747bd78f5d6a75b8dbecef42"}, "timeout_seconds": 15, "waited_cpu_seconds_prefix": 0.2255330000000002, "wall_seconds": 0.2212106570000003}], "commands_cleanup_observed": true, "compiler_calls": 0, "complete": true, "cost_scope": "After runner imports through artifact copying. Nested command/control CPU is included, not additive. Final receipt, print and uploader tail excluded.", "driver_cpu_seconds": 0.018648141000000003, "file_inventory": {"SOURCE_FILES.json": {"bytes": 5291, "sha256": "cd174650c84218757a7f20a7ed22016adca8bdb0863602d5613882f218026ee4"}, "cargo.stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "cargo.stdout": {"bytes": 36, "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"}, "checkout.stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "checkout.stdout": {"bytes": 41, "sha256": "8e76bfda98d33b6a20b5da95339015c6ee253e6b8efc8b617db350c4ee8e5bd5"}, "diff.stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "diff.stdout": {"bytes": 19306, "sha256": "842517ea768ad7018732d9854d66513cfc22190a747bd78f5d6a75b8dbecef42"}, "format.stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "format.stdout": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "rustc.stderr": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "rustc.stdout": {"bytes": 196, "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"}, "source/qualification/renewal_combined_v2_graph_20261201/Cargo.lock": {"bytes": 6602, "sha256": "99d97b19a14d389a6ad2ba4cd825be0394cbf33353f24c73e59594ab54976662"}, "source/qualification/renewal_combined_v2_graph_20261201/Cargo.toml": {"bytes": 537, "sha256": "8a388a4cefe5d066ccaa3beb492efff28d0d2c119cd24b7f69b966a97f71ff57"}, "source/qualification/renewal_combined_v2_graph_20261201/artifacts.py": {"bytes": 6303, "sha256": "2dab964965b623233c553ea1f5c76ea222b91a4d94215dafd6872d4b731f6ebc"}, "source/qualification/renewal_combined_v2_graph_20261201/compare.py": {"bytes": 14529, "sha256": "9db56a83271747004941e07bb1cf9248fbfe0ad6c13e2833f1874ae25066c059"}, "source/qualification/renewal_combined_v2_graph_20261201/entry.py": {"bytes": 3446, "sha256": "ebd069cd8c22099ec836aa46a7f07022131d7629f13297b1441eeffc9503cca5"}, "source/qualification/renewal_combined_v2_graph_20261201/inputs.py": {"bytes": 15969, "sha256": "e683192b111012b56422729bb92045b911c36ba6adb74dce3232023879e399b0"}, "source/qualification/renewal_combined_v2_graph_20261201/native_once.py": {"bytes": 9632, "sha256": "39ad8109dd0455e73af956e9b3be7caa09ca249ede896ada0589b5918f55adc2"}, "source/qualification/renewal_combined_v2_graph_20261201/owner.py": {"bytes": 14014, "sha256": "f15412e2fd591203ed4e5b8c6fcea017348467a2fa8c48108ba2aad3059d5826"}, "source/qualification/renewal_combined_v2_graph_20261201/public_worker.py": {"bytes": 4749, "sha256": "aea802418a8d58840d6baacb20abc977a324dac1a97037fb1b53e8e6f87a9972"}, "source/qualification/renewal_combined_v2_graph_20261201/run_official.py": {"bytes": 10499, "sha256": "93f49245ac4aa0f03ffd539a4b1e8377291738d519f3db990e7850b6df3e083a"}, "source/qualification/renewal_combined_v2_graph_20261201/run_study.py": {"bytes": 10798, "sha256": "5c0b347cb8ddda59821ed8d37f5b99149d527d2055656f0fd428b0bc466c69d6"}, "source/qualification/renewal_combined_v2_graph_20261201/src/main.rs": {"bytes": 10021, "sha256": "deb9d6c48b20a21d44647963f35c9896534f2b28841194dba2a119ab7fc8bba1"}, "source/qualification/renewal_combined_v2_graph_20261201/test_owner.py": {"bytes": 6622, "sha256": "1c30d0c8bceb257c45e0d43d2df9a090d142181f4bf6ecacee1499dfc70890f4"}, "source/qualification/renewal_combined_v2_graph_20261201/vendor/numeric.py": {"bytes": 2117, "sha256": "96520388e7712c8a8e52626e4493147f24f0f6e3f0bbc8c930728ba56151c759"}, "source/qualification/renewal_combined_v2_graph_20261201/vendor/owned_process.py": {"bytes": 12828, "sha256": "1d7f22368b547c8bdf573502e53c019b8f64453de64394904d87de87dbfd9e1a"}, "source/qualification/renewal_combined_v2_graph_20261201/vendor/state_compare.py": {"bytes": 11586, "sha256": "67d9a927977601bc8980148f28e9b88c7f281f7903736287b4aded60fa44d5fa"}, "source/qualification/renewal_exact_envelope_20261129/Cargo.toml": {"bytes": 535, "sha256": "d209bc59c17c857c0f9275a1d941b2266db4701484be87169b75e7b9a1144614"}, "source/qualification/renewal_exact_envelope_20261129/src/lib.rs": {"bytes": 938, "sha256": "5f0bf21c31b14cb5bef8db36f6a7daa751e07898fb95818bcea7e790ea8bce57"}, "source/qualification/renewal_exp235_terminal_20261130/Cargo.toml": {"bytes": 373, "sha256": "6c42ee84a79b458cf579ab1f8cb07ed61db865057c5819d9b893cedd8691fba4"}, "source/qualification/renewal_exp235_terminal_20261130/src/lib.rs": {"bytes": 5712, "sha256": "856d2d704b3acf4e170b47292c4ac5c2c5a83e87c06034baceafaadd18f371fd"}, "source/qualification/renewal_numpy_exp_compat_20261130/Cargo.toml": {"bytes": 276, "sha256": "a171d908b0139057969a80f43f53970fbb18e348348c00c5481e4ac64e54744a"}, "source/qualification/renewal_numpy_exp_compat_20261130/src/constants.rs": {"bytes": 2239, "sha256": "338d790816e6d35e18df8f65abf0fcc3e35e11f9e2a98a36ae6c809c0c126cef"}, "source/qualification/renewal_numpy_exp_compat_20261130/src/lib.rs": {"bytes": 7866, "sha256": "50994322cab032d16f82f4dff65f76e0abb4d19987a028e6f54f762d1bbf545f"}, "source/qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml": {"bytes": 160, "sha256": "b78970ccfe51daa367df04c47c3155a7f127052e57233c00bba04f637a01d1fe"}, "source/qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs": {"bytes": 6878, "sha256": "930241538524b1585ee33c9ca25b3ae0463256e6e90cff66ffcd52437484c938"}, "source/qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs": {"bytes": 3319, "sha256": "319e3f154259144353f92a7d8e90eeaa3967bb3b9a9092c3b1a0e6fe9f3efdb0"}, "source/src/mcp/weight_semantic/complete_graph.rs": {"bytes": 18327, "sha256": "9a4427501d7b26de675a8526b4c9ec03b82c76516d8ffb0a2d4b8a922f46f34c"}, "source/src/mcp/weight_semantic/exact_envelope.rs": {"bytes": 11996, "sha256": "e52a712dd9677bb3074f812867523f7634c580201a6bb1465d229566c57f6500"}, "source/src/mcp/weight_semantic/fixed_dyadic.rs": {"bytes": 5188, "sha256": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"}, "source/src/mcp/weight_semantic/lib.rs": {"bytes": 28266, "sha256": "5f93b64bd366cb267a8bb15f5235e1e295ff786e5f00e42c4bf8697e4d808fdd"}, "source/src/mcp/weight_semantic/numeric_profile.rs": {"bytes": 4959, "sha256": "7d3085db418230883a4a102fafa0b3eb4ead0b31b9c2b4cf978aa38b131d6e27"}, "toolchain.stderr": {"bytes": 173, "sha256": "204c095a70eff9e07c4749798bfdd3f28a20f32743d4b3d040387b40652e5046"}, "toolchain.stdout": {"bytes": 84, "sha256": "fcd9045ed92f6159c49adccbca00fc138f21b838994a7eec4bfcacbe47829bc3"}}, "formatted_changed_files": ["qualification/renewal_combined_v2_graph_20261201/src/main.rs"], "formatted_main": {"bytes": 10021, "sha256": "deb9d6c48b20a21d44647963f35c9896534f2b28841194dba2a119ab7fc8bba1"}, "hidden_or_head_calls": 0, "mode": "format", "old_controls_replayed": false, "original_graph_calls": 0, "original_inputs_opened": 0, "production_adoption": false, "public_owner_controls_completed": 0, "public_owner_controls_requested": 0, "schema": "hepta.combined-v2.official-qualification.v1", "source_commit": "c4c4625275d8d93dc55b36c8da2e763198387cd6", "source_files_verified": 31, "wall_seconds_before_final": 7.375199492999997}
+2026-12-01T01:29:40.9227031Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-01T01:29:40.9227390Z with:
+2026-12-01T01:29:40.9227574Z   name: combined-v2-format
+2026-12-01T01:29:40.9227814Z   path: /home/runner/work/_temp/combined-v2-format
+2026-12-01T01:29:40.9228071Z   include-hidden-files: true
+2026-12-01T01:29:40.9228280Z   if-no-files-found: error
+2026-12-01T01:29:40.9228477Z   retention-days: 14
+2026-12-01T01:29:40.9228652Z   compression-level: 6
+2026-12-01T01:29:40.9228960Z   overwrite: false
+2026-12-01T01:29:40.9229269Z env:
+2026-12-01T01:29:40.9229478Z   EXPECTED_SOURCE: c4c4625275d8d93dc55b36c8da2e763198387cd6
+2026-12-01T01:29:40.9229738Z   CARGO_INCREMENTAL: 0
+2026-12-01T01:29:40.9229911Z   CARGO_BUILD_JOBS: 1
+2026-12-01T01:29:40.9230085Z   CARGO_TERM_COLOR: never
+2026-12-01T01:29:40.9230273Z   OPENBLAS_NUM_THREADS: 1
+2026-12-01T01:29:40.9230449Z   OMP_NUM_THREADS: 1
+2026-12-01T01:29:40.9230614Z   MKL_NUM_THREADS: 1
+2026-12-01T01:29:40.9230819Z   NUMEXPR_NUM_THREADS: 1
+2026-12-01T01:29:40.9231001Z ##[endgroup]
+2026-12-01T01:29:41.0567890Z (node:2279) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-01T01:29:41.0568972Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-01T01:29:41.0744993Z With the provided path, there will be 45 files uploaded
+2026-12-01T01:29:41.0745515Z Artifact name is valid!
+2026-12-01T01:29:41.0745755Z Root directory input is valid!
+2026-12-01T01:29:41.3158268Z Beginning upload of artifact content to blob storage
+2026-12-01T01:29:41.3652491Z (node:2279) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-01T01:29:41.3967431Z Uploaded bytes 99753
+2026-12-01T01:29:41.4073729Z Finished uploading artifact content to blob storage!
+2026-12-01T01:29:41.4074484Z SHA256 digest of uploaded artifact zip is 5008519490512983806e46f3c48e4b8861ffe4644a481ffa2326a5a542cce684
+2026-12-01T01:29:41.4075724Z Finalizing artifact upload
+2026-12-01T01:29:41.7282554Z Artifact combined-v2-format.zip successfully finalized. Artifact ID 15442911459
+2026-12-01T01:29:41.7283175Z Artifact combined-v2-format has been successfully uploaded! Final size is 99753 bytes. Artifact ID is 15442911459
+2026-12-01T01:29:41.7287989Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46553655414/artifacts/15442911459
+2026-12-01T01:29:41.7496523Z Post job cleanup.
+2026-12-01T01:29:41.8194249Z [command]/usr/bin/git version
+2026-12-01T01:29:41.8262954Z git version 2.56.1
+2026-12-01T01:29:41.8295125Z Temporarily overriding HOME='/home/runner/work/_temp/475f6233-2867-41cb-a163-55faea9d8645' before making global git config changes
+2026-12-01T01:29:41.8296258Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T01:29:41.8299487Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-01T01:29:41.8331482Z Removing SSH command configuration
+2026-12-01T01:29:41.8336883Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T01:29:41.8368900Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T01:29:41.8617020Z Removing HTTP extra header
+2026-12-01T01:29:41.8622380Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T01:29:41.8659566Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T01:29:41.8880404Z Removing includeIf entries pointing to credentials config files
+2026-12-01T01:29:41.8887155Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T01:29:41.8926806Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T01:29:41.9287489Z Cleaning up orphan processes
+2026-12-01T01:29:41.9625503Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
