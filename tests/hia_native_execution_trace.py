@@ -25,6 +25,9 @@ import time
 SCHEMA = "hepta.runtime.native-execution-observation.v1"
 ENVIRONMENT = {"PATH": "", "LANG": "C", "LC_ALL": "C", "TZ": "UTC"}
 TRACE_OPTIONS = ["/usr/bin/strace", "-D", "-f", "--seccomp-bpf", "-e", "trace=execve,execveat"]
+SUDO_ENVIRONMENT = ("USER", "LOGNAME", "HOME", "SHELL", "MAIL", "TERM", "SUDO_COMMAND",
+                    "SUDO_USER", "SUDO_UID", "SUDO_GID", "SUDO_HOME", "SUDO_PS1",
+                    "PATH", "LANG", "LC_ALL", "TZ")
 
 
 def require(condition, message):
@@ -83,11 +86,48 @@ def read_json(path):
         return json.load(stream, object_pairs_hook=unique, parse_constant=invalid)
 
 
-def command(argv, directory):
-    return [*TRACE_OPTIONS, "-o", str(directory / "execution.trace"), "--", *argv]
+def trace_account():
+    """Select only this ordinary account; authorization never changes the target."""
+    import pwd
+    require(os.getuid() == os.geteuid() > 0 and os.getgid() == os.getegid() > 0,
+            "authorized tracing requires an ordinary, unchanged calling account")
+    account = pwd.getpwuid(os.getuid())
+    require(account.pw_uid == os.getuid() and account.pw_gid == os.getgid()
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", account.pw_name),
+            "authorized tracing cannot select another account")
+    return {"name": account.pw_name, "uid": account.pw_uid, "gid": account.pw_gid}
 
 
-def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
+def trace_tools():
+    result = {}
+    for name in ("/usr/bin/sudo", "/usr/bin/strace"):
+        # A distribution may publish sudo as a root-owned package symlink.
+        # This explicitly selected host tool is separate from native evidence,
+        # for which ordinary_stream still forbids every symlink.
+        selected = Path(name)
+        alias = selected.lstat()
+        target = selected.resolve(strict=True)
+        metadata = target.stat()
+        require(alias.st_uid == metadata.st_uid == 0
+                and not metadata.st_mode & 0o022
+                and (stat.S_ISREG(alias.st_mode) or stat.S_ISLNK(alias.st_mode)),
+                "authorized trace tool is not a root-owned package executable")
+        result[name] = {"target": str(target), "mode": stat.S_IMODE(metadata.st_mode),
+                        "uid": metadata.st_uid, "gid": metadata.st_gid, **pin(target)}
+    return result
+
+
+def command(argv, directory, account=None):
+    if account is None:
+        return [*TRACE_OPTIONS, "-o", str(directory / "execution.trace"), "--", *argv]
+    require(account == trace_account(), "authorized tracing cannot select another account")
+    environment = [value for name in SUDO_ENVIRONMENT for value in ("-E", name)]
+    environment += [value for name, setting in ENVIRONMENT.items() for value in ("-E", name + "=" + setting)]
+    return ["/usr/bin/sudo", "-n", "--", *TRACE_OPTIONS, "-u", account["name"],
+            *environment, "-o", str(directory / "execution.trace"), "--", *argv]
+
+
+def trace_summary(path, entry, *, expected_pid=None, required_pids=(), environment_count=None):
     """Parse the complete original stream, including paired split syscall lines."""
     pending, terminated, executed = {}, {}, set()
     roots, calls = [], 0
@@ -122,6 +162,10 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
                     require(body.startswith("execve(" + entry_literal + ", ")
                             and re.search(r"\)\s+=\s+0$", body),
                             "native execution trace contains a foreign path executable")
+                    if environment_count is not None:
+                        require(re.search(r", 0x[0-9a-f]+ /\* " + str(environment_count)
+                                          + r" vars \*/\)\s+=\s+0$", body),
+                                "authorized native entry has another environment inventory")
                     roots.append(pid)
                 else:
                     require(re.match(r'^execveat\([0-9]+, "", ', body)
@@ -153,6 +197,15 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     directory = Path(directory).absolute()
     receipt = read_json(directory / "observation.json")
     argv = receipt.get("argv")
+    account = receipt.get("trace_account")
+    if account is not None:
+        require(account == trace_account() and receipt.get("trace_tools") == trace_tools()
+                and type(receipt.get("supervisor_pid")) is int and receipt["supervisor_pid"] > 0
+                and receipt["supervisor_pid"] != receipt.get("pid")
+                and type(receipt.get("supervisor_returncode")) is int
+                and receipt["supervisor_returncode"] == 0
+                and receipt.get("observed_supervisor_terminal") is True,
+                "authorized trace supervisor or ordinary target account differs")
     require(type(expected_argv) is list and bool(expected_argv)
             and all(type(item) is str for item in expected_argv) and Path(expected_argv[0]).is_absolute()
             and type(expected_entry) is dict and set(expected_entry) == {"bytes", "sha256"},
@@ -160,7 +213,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     require(argv == expected_argv, "native execution receipt argv differs from its trusted invocation")
     require(receipt.get("schema") == SCHEMA and receipt.get("status") == "OBSERVED_NATIVE_EXECUTION_PASS"
             and receipt.get("source_commit") == source and receipt.get("stage") == stage
-            and receipt.get("trace_argv") == command(argv, directory)
+            and receipt.get("trace_argv") == command(argv, directory, account)
             and receipt.get("environment") == ENVIRONMENT
             and type(receipt.get("returncode")) is int and receipt["returncode"] == 0
             and type(receipt.get("pid")) is int and receipt["pid"] > 0
@@ -198,7 +251,8 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                 "native owner does not bind the observed successful entry process")
         required_pids.extend((words[2], words[8]))
     parsed = trace_summary(directory / "execution.trace", expected_argv[0],
-                           expected_pid=receipt["pid"], required_pids=required_pids)
+                           expected_pid=receipt["pid"], required_pids=required_pids,
+                           environment_count=len(ENVIRONMENT) if account is not None else None)
     require(receipt.get("trace") == parsed
             and receipt.get("trace_raw") == {key: parsed[key] for key in ("bytes", "sha256")}
             and parsed["execveat"] > 0,
@@ -213,7 +267,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
-def observe(argv, *, directory, source, stage, timeout, result=None):
+def observe(argv, *, directory, source, stage, timeout, result=None, authorized_tracer=False):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
@@ -223,12 +277,20 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         header = stream.read(64)
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
+    account = trace_account() if authorized_tracer else None
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
-           "argv": argv, "trace_argv": command(argv, directory), "environment": dict(ENVIRONMENT),
+           "argv": argv, "trace_argv": command(argv, directory, account), "environment": dict(ENVIRONMENT),
            "entry": pin(argv[0]), "whole_stack_native": False,
            "observer": pin(__file__),
            "observer_timeout": False, "observer_termination_requests": [],
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
+    if account is not None:
+        row.update(trace_account=account, observed_supervisor_terminal=False)
+        # strace opens this ordinary account-owned inode instead of publishing a
+        # root-owned trace that its ordinary consumer could not read back.
+        with (directory / "execution.trace").open("xb"):
+            pass
+        trace_identity = identity((directory / "execution.trace").stat())[:5]
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
     def save():
@@ -236,10 +298,13 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
     child, started = None, time.monotonic_ns()
     save()
     try:
+        if account is not None:
+            row["trace_tools"] = trace_tools()
+            save()
         with (directory / "stdout").open("xb") as stdout, (directory / "stderr").open("xb") as stderr:
             child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
                                      stderr=stderr, env=ENVIRONMENT, start_new_session=True)
-            row["pid"] = child.pid
+            row["supervisor_pid" if account is not None else "pid"] = child.pid
             save()
             try:
                 child.wait(timeout=timeout)
@@ -251,17 +316,35 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
                         os.killpg(child.pid, sig)
                     except ProcessLookupError:
                         pass
+                    except PermissionError as exc:
+                        row.setdefault("observer_cleanup_errors", []).append(
+                            {"signal": sig.name, "type": type(exc).__name__, "message": str(exc)})
                     try:
                         child.wait(timeout=3)
                         break
                     except subprocess.TimeoutExpired:
                         pass
                 raise
-        row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
+        row.update(returncode=child.returncode)
+        if account is not None:
+            row.update(supervisor_returncode=child.returncode,
+                       observed_supervisor_terminal=child.returncode is not None)
+        else:
+            row["observed_entry_process_terminal"] = child.returncode is not None
         require(child.returncode == 0, "native entry returned failure")
         require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
-        row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
+        if account is not None:
+            require(trace_tools() == row["trace_tools"]
+                    and identity((directory / "execution.trace").stat())[:5] == trace_identity,
+                    "authorized tracer or account-owned trace inode changed")
+        row["trace"] = trace_summary(directory / "execution.trace", argv[0],
+            expected_pid=child.pid if account is None else None,
+            environment_count=len(ENVIRONMENT) if account is not None else None)
+        if account is not None:
+            row["pid"] = row["trace"]["entry_pid"]
+            require(row["pid"] != child.pid, "authorized trace supervisor is not distinct from its native entry")
+            row["observed_entry_process_terminal"] = True
         if result is not None:
             row["result"] = pin(result)
             require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
@@ -271,8 +354,12 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         raise
     finally:
         row.update(elapsed_ns=time.monotonic_ns() - started,
-                   returncode=None if child is None else child.poll(),
-                   observed_entry_process_terminal=child is not None and child.returncode is not None)
+                   returncode=None if child is None else child.poll())
+        if account is None:
+            row["observed_entry_process_terminal"] = child is not None and child.returncode is not None
+        else:
+            row.update(supervisor_returncode=None if child is None else child.poll(),
+                       observed_supervisor_terminal=child is not None and child.returncode is not None)
         for name in ("stdout", "stderr", "execution.trace"):
             if (directory / name).exists():
                 try:
@@ -291,12 +378,14 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage", choices=("prebuild", "cold", "post", "release"), required=True)
     parser.add_argument("--result", type=Path)
+    parser.add_argument("--authorized-tracer", action="store_true",
+                        help="use existing noninteractive sudo authority for strace only; keep the native entry as this ordinary account")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(args.argv and args.argv[0] == "--", "native invocation must follow --")
     row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
                   stage=args.stage, timeout=1830 if args.stage == "release" else 360,
-                  result=args.result)
+                  result=args.result, authorized_tracer=args.authorized_tracer)
     print(json.dumps({"status": row["status"], "returncode": row["returncode"],
                       "observation": str(args.output / "observation.json")}))
 
