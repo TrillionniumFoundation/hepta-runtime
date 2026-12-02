@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 
 pub mod analytic_terminal;
 pub mod b49;
+pub mod circuit;
 pub mod complete_graph;
 pub mod confidence_gauge;
 pub mod numeric_profile;

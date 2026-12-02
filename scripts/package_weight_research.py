@@ -37,6 +37,10 @@ BINARIES = (
         "target/release/examples/weight-terminal-permutation-research",
         "bin/weight-terminal-permutation-research",
     ),
+    (
+        "target/release/examples/weight-session-research",
+        "bin/weight-session-research",
+    ),
 )
 
 

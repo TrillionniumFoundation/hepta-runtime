@@ -78,12 +78,12 @@ fn params(root: &Path, original: Value, candidate: Value, public: Value) -> Para
 	}
 }
 
-fn fixture(root: &Path) -> Params {
+pub(in crate::mcp) fn fixture(root: &Path) -> Params {
 	let (a, b, p) = model_and_public();
 	params(root, a, b, p)
 }
 
-fn change_candidate(params: &mut Params, update: impl FnOnce(&mut Value)) {
+pub(in crate::mcp) fn change_candidate(params: &mut Params, update: impl FnOnce(&mut Value)) {
 	let mut candidate: Value = serde_json::from_str(&params.candidate_checkpoint_json).unwrap();
 	update(&mut candidate);
 	params.candidate_checkpoint_json = candidate.to_string();
