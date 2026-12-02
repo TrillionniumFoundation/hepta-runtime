@@ -329,3 +329,17 @@ async fn acquired_shared_fence_outlives_the_acquisition_worker() {
 	);
 	drop(contender);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn invalid_shared_fence_descriptor_is_rejected_without_retry() {
+	let error = acquire_shared_lock(-1).unwrap_err();
+	assert_eq!(error.to_string(), "effect owner shared lock failed");
+	assert_eq!(
+		error
+			.downcast_ref::<std::io::Error>()
+			.unwrap()
+			.raw_os_error(),
+		Some(libc::EBADF)
+	);
+}

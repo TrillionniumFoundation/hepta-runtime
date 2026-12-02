@@ -780,6 +780,66 @@ def generic_call(transport, name, arguments, journal):
     raise RuntimeError("owner tool returned no complete JSON observation")
 
 
+FAILED_WORKER_CAPTURE_BYTES = 512 * 1024
+
+
+def retain_failed_worker_output(transport, job_id, output, journal):
+    """Read the existing operation only; retain binary bytes and original cursors."""
+    require(type(job_id) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job_id),
+            "failed worker has an invalid original job identity")
+    directory = output / "failed-worker-output"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    captured = {name: bytearray() for name in ("stdout", "stderr")}
+    observed = {name: None for name in captured}
+    receipt = {"job_id": job_id, "host": "loopback", "status": "HOLD",
+               "limit_per_stream": FAILED_WORKER_CAPTURE_BYTES, "read_calls": 0}
+    try:
+        for _ in range(FAILED_WORKER_CAPTURE_BYTES // 16384):
+            offsets = {name: len(raw) for name, raw in captured.items()}
+            reply = generic_call(transport, "process_read",
+                {"host": "loopback", "job_id": job_id, "limit": 16384,
+                 "stdout_offset": offsets["stdout"], "stderr_offset": offsets["stderr"]}, journal)
+            receipt["read_calls"] += 1
+            require(reply.get("job_id") == job_id, "failed worker read changed its original job")
+            progressed = False
+            for name in captured:
+                row = reply.get(name)
+                require(type(row) is dict and type(row.get("bytes_hex")) is str
+                        and len(row["bytes_hex"]) <= 32768,
+                        "failed worker read omitted complete binary stream bytes")
+                raw = bytes.fromhex(row["bytes_hex"])
+                require(len(raw) <= 16384 and type(row.get("offset")) is int
+                        and row["offset"] == offsets[name]
+                        and type(row.get("next_offset")) is int
+                        and row["next_offset"] == offsets[name] + len(raw)
+                        and type(row.get("size")) is int and row["size"] >= row["next_offset"]
+                        and type(row.get("eof")) is bool
+                        and (not row["eof"] or row["size"] == row["next_offset"]),
+                        "failed worker read changed its lossless stream cursor")
+                captured[name].extend(raw)
+                observed[name] = {key: row[key] for key in ("next_offset", "size", "eof")}
+                progressed = progressed or bool(raw)
+            if all(row["eof"] for row in observed.values()):
+                receipt["status"] = "COMPLETE"
+                break
+            require(progressed, "failed worker stream made no progress before EOF")
+        else:
+            receipt["status"] = "BOUNDED_PREFIX"
+    except Exception as exc:
+        receipt["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        raise
+    finally:
+        receipt["streams"] = {}
+        for name, raw in captured.items():
+            path = directory / (job_id + "." + name)
+            with path.open("xb") as stream:
+                stream.write(raw)
+            receipt["streams"][name] = {"path": path.name, "retained_bytes": len(raw),
+                "sha256": sha256(raw).hexdigest(), "observation": observed[name]}
+        write_json(directory / (job_id + ".json"), receipt)
+    return receipt
+
+
 def job_ids(transport, journal):
     result = generic_call(transport, "process_list", {"host": "loopback"}, journal)
     require(result.get("inventory_complete") is True, "job inventory was incomplete")
@@ -1149,6 +1209,20 @@ def main(argv=None):
                         if observed.get("terminal_publication_confirmed") is not True:
                             cleanup_errors.append("original job termination unconfirmed: " + job_id)
                 report["cleanup_original_job_ids"] = cleanup_jobs
+
+                failed_jobs = {
+                    row["response"]["operation"]["job_id"]
+                    for row in (client.records if client is not None else [])
+                    if row.get("response", {}).get("status") == "unknown"
+                    and isinstance(row.get("response", {}).get("operation"), dict)
+                    and row["response"]["operation"].get("host") == "loopback"
+                    and isinstance(row["response"]["operation"].get("job_id"), str)
+                }
+                report["failed_worker_outputs"] = []
+                for job_id in sorted(failed_jobs):
+                    require(job_id in cleanup_jobs, "failed report named a foreign owner operation")
+                    report["failed_worker_outputs"].append(
+                        retain_failed_worker_output(transport, job_id, output, journal))
             except Exception as exc:
                 cleanup_errors.append("original job reconciliation: " + str(exc))
         if consumer is not None:
