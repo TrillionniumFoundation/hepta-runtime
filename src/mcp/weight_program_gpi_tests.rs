@@ -86,7 +86,10 @@ fn fixture(conflict: bool) -> Value {
 		"all_state_floor_abstract_policy_exists":true,"source_parameter_writes":0,
 		"states":2,"initial_state_index":0
 	});
-	r["state_ids"] = json!([core_json::sha(b"GPI state 0"), core_json::sha(b"GPI state 1")]);
+	r["state_ids"] = json!([
+		core_json::sha(b"GPI state 0"),
+		core_json::sha(b"GPI state 1")
+	]);
 	for field in ["baseline_actions", "component_actions", "teacher_actions"] {
 		r[field] = json!([0, 0]);
 	}
@@ -111,7 +114,9 @@ fn fixture(conflict: bool) -> Value {
 		"alias_scope":"empty intersection excludes only this sufficient safe family under the common H and same legal mask; different-mask priority compatibility is not checked",
 		"feature_binding_domain":"hepta.weight.native-gpi.x85-models.v1","feature_profile":"hepta.renewal.bound-supplied-x85.native-hidden.v1","head_profile":"hepta.renewal.sum49-separated.native-exp.first-index.v1"
 	});
-	r.as_object_mut().unwrap().extend(scopes.as_object().unwrap().clone());
+	r.as_object_mut()
+		.unwrap()
+		.extend(scopes.as_object().unwrap().clone());
 	r["numeric_profile"] = json!({"mxcsr_control":8064,"separated_word":"0000000000000000","fused_word":"bc90000000000000","underflow_word":"0008000000000000","tiny_add_word":"0000000000000002"});
 	r["work"] = json!({"hidden_forward_rows":2,"head_forward_rows":4,"exact_policy_evaluations":2,
 		"policy_selected_action_rows":4,"policy_selected_edge_terms":0,"safe_action_rows":6,"safe_edge_terms":0,
