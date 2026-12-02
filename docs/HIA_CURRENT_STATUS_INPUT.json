@@ -1,0 +1,1522 @@
+{
+  "schema": "hepta.hia.current-status.v1",
+  "observed_at": "2026-12-02T07:52:32Z",
+  "frozen": {
+    "repositories": {
+      "Hepta": "fd79239bb953215417220aa8d61ee218c4168577",
+      "hepta-runtime": "20094a9de83904d7eed7e00ab7661f0885020c91"
+    },
+    "artifacts": {
+      "compiler": null,
+      "checker": null,
+      "catalog": null,
+      "runtime_image": null,
+      "worker_sources": null
+    }
+  },
+  "github_tracks": [
+    {
+      "repository": "Hepta",
+      "candidate_pr": 1001,
+      "run_ids": [
+        46833037565,
+        46833037720
+      ]
+    },
+    {
+      "repository": "hepta-runtime",
+      "candidate_pr": 275,
+      "run_ids": [
+        46832799606,
+        46836097406
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "object": "Hepta main",
+      "detail": "f33d8da316de8fdf27b504371f1a5310997ff548; read from GitHub during this observation."
+    },
+    {
+      "object": "Runtime main",
+      "detail": "d3d75c30719db966b004756f610007a7c723729e; read from GitHub during this observation."
+    },
+    {
+      "object": "Compiler integration",
+      "detail": "PR #1001, fd79239bb953215417220aa8d61ee218c4168577, tree c7eae4de86b8ae53389259cc5040e003cb16092b; parent a6de1e41bf8c5c2d475cf7e754dafb9943cd6ad8. Only the verified workflow source-identity fix differs from that parent."
+    },
+    {
+      "object": "Runtime predecessor #274",
+      "detail": "PR #274, d7d9f3b03254ea671073afe4100436deb4345aa7; parent 7b647ec2f3de279d2b86b94520a5a7a3e05dc3c0. Five files freeze and restore the exact binutils packages and tool bytes used by the original strong readers."
+    },
+    {
+      "object": "Runtime current candidate #275",
+      "detail": "20094a9de83904d7eed7e00ab7661f0885020c91, tree f32bc4d226b327637889164bf5bd03f74ac1cbd7, parent d7d9f3b03254ea671073afe4100436deb4345aa7. Restores prepare and collector to 15 minutes, reads all source bytes through directory descriptors, and binds early thread stops to an owned clone. Original new-head gates are queued; no predecessor pass is inherited."
+    },
+    {
+      "object": "Payload/state ancestry",
+      "detail": "The Hepta #993 source commit 541f8dbe91adc8ed3f795e7e696e0ba11a2ac7eb is an ancestor of fd79239bb953215417220aa8d61ee218c4168577 (GitHub compare: ahead 2463, behind 0, merge base 541f8dbe91adc8ed3f795e7e696e0ba11a2ac7eb). This is source inclusion, not combined cold or install qualification."
+    },
+    {
+      "object": "ROG compiler source",
+      "detail": "The isolated compiler-gates checkout was observed at a6de1e41bf8c5c2d475cf7e754dafb9943cd6ad8 with 8541 tracked files. Its failed cold run is retained separately from GitHub and from the later fd79239 workflow commit."
+    },
+    {
+      "object": "Runtime native compiler domain",
+      "detail": "The native workflow pins Hepta compiler commit d3e2c90173cf733e42b299d0c4274df4b593a12f. The #274 prepare result therefore does not qualify the Hepta fd79239 compiler candidate."
+    },
+    {
+      "object": "Installed controller image",
+      "detail": "Observed current release 09464736e815-macos-arm64-start-index-6575; runtime SHA-256 1fa85d79460cdd926562f731ea8dfb949d8639fad40a1f872bd8bedffac7a3fc, 17036512 bytes. It is not either current GitHub candidate."
+    },
+    {
+      "object": "Installed controller source provenance",
+      "detail": "Manifest schema hepta-runtime.local-successor-release.v1, base commit 09464736e815940ee4c5bf91d36f6c84a3faee2c, base tree 47d589e794d4cba3104b477af2ee752330231753, 519 source overlays. Exact on-host release-manifest SHA-256 f099de76131bb4b5fd52ebf1f15fc4a1916f5ba5db2bb9675e0d4442dca27b65; canonical sorted source map SHA-256 db03d38074548912160966e6cd15efa2dbd3c32db94357cfe113cd234d610ddc. Built with Rust 1.98.0, unlike the 1.95.0 repository validation domain."
+    },
+    {
+      "object": "Active Worker source",
+      "detail": "The active x230 Worker checkout was observed clean at 2598f4309791d3a023cd5df585ad26810b20c744, tree 4c073a29839eff1e75fbcc6dd28db4108c04160c. Configured worker/source aggregate pin 7f767953145e722f4cf62cbb4e3617fa2f9b388f3940ad926b5bb9a7309ae642; backend pin 929d12c5e99c8df5cc8c138aad7e9d527560b31dd8953126beec0a2920f0febe; catalog pin 61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8."
+    },
+    {
+      "object": "Current manifest read",
+      "detail": "The bounded two-page read of manifest artifact a-7f9b7e5f5bb041c2aa4977e6cdc4b8db (SHA-256 d05cf5c78bed8da1cb9486f307097e4a2303780dd76da1c7ee44bafbee08969c) completed with 7048 combined bytes. Original continuation job 1a2359baf8c-50d7-2550 exited 0 with synced complete output, no timeout/cancellation/truncation. This uses the old installed Worker domain."
+    },
+    {
+      "object": "Retained old manifest failure",
+      "detail": "The earlier read reconciled to original job 1a21262cd97-ffbe-3f8d, exit 127, missing Python executable at that launch. This failure remains a failure; a later readonly request after the executable existed did not rewrite it."
+    },
+    {
+      "object": "Observability implementation",
+      "detail": "The live registry contains more than 120000 job JSON files; the previous 65536-entry source cap refused paging before public page filtering. A separate main-based candidate implements compact source proofs and complete cross-host validation within the original retained-memory and time bounds; it has not replaced the installed source overlay."
+    },
+    {
+      "object": "Predecessor prepare observation",
+      "detail": "Runtime #274 push run 46832799606, prepare job 143293793508: success in 633 seconds including setup and retention, with the configured budget still 1200 seconds. The configured original 900-second budget is restored in #275 and must be independently enforced there."
+    }
+  ],
+  "gates": [
+    {
+      "id": "source_bindings",
+      "conclusion": "unknown",
+      "complete": false,
+      "budget_kind": "not_time_bounded",
+      "detail": "Main, compiler integration, runtime integration, ROG checkout, installed controller and active Worker are now separately identified. A single complete artifact set for the proposed frozen pair is not available."
+    },
+    {
+      "id": "elf_fixture",
+      "conclusion": "not_run",
+      "complete": false,
+      "detail": "The historical fixture mismatch was fixed in runtime #264 and included in the integration ancestry. The exact frozen pair still needs its original same-domain ELF gate.",
+      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/264"
+    },
+    {
+      "id": "native_cold",
+      "conclusion": "failure",
+      "complete": false,
+      "original_budget_seconds": 180,
+      "effective_budget_seconds": 180,
+      "detail": "Hepta #1001 verified native cold failed after the exact-source and 49 original custody controls passed. Decoder/CNF manifests and final machine gates were skipped. Earlier a6de run timed out at 180.006260595 seconds; cleanup 0.040367 seconds is recorded separately.",
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46833037565"
+    },
+    {
+      "id": "runtime_prepare",
+      "conclusion": "not_run",
+      "complete": false,
+      "original_budget_seconds": 900,
+      "effective_budget_seconds": 900,
+      "elapsed_seconds": null,
+      "detail": "Original 15-minute envelope is restored in #275. Complete new-head execution has not yet finished; the successful #274 prepare result is retained as a separate predecessor observation.",
+      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46836097406"
+    },
+    {
+      "id": "runtime_collect",
+      "conclusion": "not_run",
+      "complete": false,
+      "original_budget_seconds": 900,
+      "effective_budget_seconds": 900,
+      "detail": "Original 15-minute envelope is restored in #275. Complete new-head execution has not yet finished; the successful #274 prepare result is retained as a separate predecessor observation.",
+      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46836097406",
+      "elapsed_seconds": null
+    },
+    {
+      "id": "manifest",
+      "conclusion": "success",
+      "complete": true,
+      "original_budget_seconds": 120,
+      "effective_budget_seconds": 120,
+      "detail": "Current bounded readonly manifest continuation completed with original job exit 0 and complete durable output. It is not bound to the proposed new source/image pair; original complete manifest timeout qualification remains open.",
+      "evidence": "operator job x230/1a2359baf8c-50d7-2550; manifest artifact sha256:d05cf5c78bed8da1cb9486f307097e4a2303780dd76da1c7ee44bafbee08969c"
+    },
+    {
+      "id": "payload_state",
+      "conclusion": "success",
+      "complete": true,
+      "budget_kind": "not_time_bounded",
+      "detail": "Git ancestry proves the #993 source is included in the current Hepta candidate. It does not prove that all integrated interfaces, cold and installation pass.",
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/compare/541f8dbe91adc8ed3f795e7e696e0ba11a2ac7eb...fd79239bb953215417220aa8d61ee218c4168577"
+    },
+    {
+      "id": "isa_elf_abi_loaded_bytes",
+      "conclusion": "skipped",
+      "complete": false,
+      "detail": "The current verified workflow stopped at native cold. Source-bound decoder/CNF construction and final ELF/ABI/range/SIMD controls have not executed for the frozen candidate.",
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46833037565"
+    },
+    {
+      "id": "process_inventory",
+      "conclusion": "failure",
+      "complete": false,
+      "original_budget_seconds": 30,
+      "effective_budget_seconds": 30,
+      "detail": "The installed process_list_page refused the live inventory with durable inventory source entry bound exceeded. The separate compact-source candidate awaits real installed-registry canary and qualified integration."
+    },
+    {
+      "id": "pty_metadata",
+      "conclusion": "not_run",
+      "complete": false,
+      "detail": "New intent-bound executable/time/source metadata is implemented in a separate candidate; a source digest identifies terminal implementation scope, not the user's full task Git HEAD or entire runtime image."
+    },
+    {
+      "id": "dispatch_read",
+      "conclusion": "unknown",
+      "complete": false,
+      "detail": "Intermittent dispatch/read transport observations still occur. The candidate preserves original host/session and reports unknown output/effect without converting unavailable reads to empty successful pages or starting replacement tasks."
+    }
+  ],
+  "github_snapshot": {
+    "Hepta": {
+      "complete": true,
+      "candidate_pr": 1001,
+      "runs": [
+        {
+          "id": 46833037565,
+          "head_sha": "fd79239bb953215417220aa8d61ee218c4168577",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T07:40:06Z",
+          "jobs": [
+            {
+              "id": 143294608295,
+              "name": "final-machine-validation",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T07:33:01Z",
+              "completed_at": "2026-12-02T07:40:05Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:33:02Z",
+                  "completed_at": "2026-12-02T07:33:03Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:33:03Z",
+                  "completed_at": "2026-12-02T07:33:09Z"
+                },
+                {
+                  "name": "Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:33:09Z",
+                  "completed_at": "2026-12-02T07:33:16Z"
+                },
+                {
+                  "name": "Install pinned independent solver",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:33:16Z",
+                  "completed_at": "2026-12-02T07:33:17Z"
+                },
+                {
+                  "name": "Check source identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:33:17Z",
+                  "completed_at": "2026-12-02T07:33:18Z"
+                },
+                {
+                  "name": "Check native cold and component custody refusal controls",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:33:18Z",
+                  "completed_at": "2026-12-02T07:33:20Z"
+                },
+                {
+                  "name": "Construct and qualify the actual native cold compiler",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:33:20Z",
+                  "completed_at": "2026-12-02T07:39:35Z"
+                },
+                {
+                  "name": "Build source-bound decoder and CNF manifests",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:39:35Z",
+                  "completed_at": "2026-12-02T07:39:35Z"
+                },
+                {
+                  "name": "Final ELF, ABI, range, SIMD and negative controls",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:39:35Z",
+                  "completed_at": "2026-12-02T07:39:35Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:39:35Z",
+                  "completed_at": "2026-12-02T07:39:35Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:39:35Z",
+                  "completed_at": "2026-12-02T07:40:03Z"
+                },
+                {
+                  "name": "Post Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 21,
+                  "started_at": "2026-12-02T07:40:03Z",
+                  "completed_at": "2026-12-02T07:40:03Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 22,
+                  "started_at": "2026-12-02T07:40:03Z",
+                  "completed_at": "2026-12-02T07:40:03Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 23,
+                  "started_at": "2026-12-02T07:40:03Z",
+                  "completed_at": "2026-12-02T07:40:03Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "3bdc0919ed89ff32ad333ff1073296692dab8ae3c7d99736148727414ca2d16b"
+        },
+        {
+          "id": 46833037720,
+          "head_sha": "fd79239bb953215417220aa8d61ee218c4168577",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T07:40:00Z",
+          "jobs": [
+            {
+              "id": 143294609370,
+              "name": "formal",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T07:32:10Z",
+              "completed_at": "2026-12-02T07:39:59Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:32:10Z",
+                  "completed_at": "2026-12-02T07:32:11Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:32:11Z",
+                  "completed_at": "2026-12-02T07:32:31Z"
+                },
+                {
+                  "name": "Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:32:31Z",
+                  "completed_at": "2026-12-02T07:32:31Z"
+                },
+                {
+                  "name": "Install pinned verification prerequisites",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:32:31Z",
+                  "completed_at": "2026-12-02T07:32:53Z"
+                },
+                {
+                  "name": "Replay every retained abstract model and its axiom dependencies",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:32:53Z",
+                  "completed_at": "2026-12-02T07:33:03Z"
+                },
+                {
+                  "name": "Replay original actual-Core and initialization mutation gates",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:33:03Z",
+                  "completed_at": "2026-12-02T07:33:16Z"
+                },
+                {
+                  "name": "Replay matching native cold and build required proof helpers",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:33:16Z",
+                  "completed_at": "2026-12-02T07:39:31Z"
+                },
+                {
+                  "name": "Verify exact final machine bytes and fail-closed proof controls",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:39:31Z",
+                  "completed_at": "2026-12-02T07:39:31Z"
+                },
+                {
+                  "name": "Bind fresh model checks to actual loaded executable bytes",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:39:31Z",
+                  "completed_at": "2026-12-02T07:39:31Z"
+                },
+                {
+                  "name": "Retain exact-head positive and negative proof evidence",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:39:31Z",
+                  "completed_at": "2026-12-02T07:39:57Z"
+                },
+                {
+                  "name": "Post Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 19,
+                  "started_at": "2026-12-02T07:39:57Z",
+                  "completed_at": "2026-12-02T07:39:57Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 20,
+                  "started_at": "2026-12-02T07:39:57Z",
+                  "completed_at": "2026-12-02T07:39:57Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 21,
+                  "started_at": "2026-12-02T07:39:57Z",
+                  "completed_at": "2026-12-02T07:39:57Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "4a9a4bf1e1603e9c937c5004571c0e40f3c86aefdb60a07ca34ccaa880bbaa65"
+        }
+      ],
+      "main_head": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "main_tree": "378bc0dc613befc7006f1514bd2229357ae0d07c",
+      "candidate_head": "fd79239bb953215417220aa8d61ee218c4168577",
+      "candidate_base": "a6de1e41bf8c5c2d475cf7e754dafb9943cd6ad8"
+    },
+    "hepta-runtime": {
+      "complete": true,
+      "candidate_pr": 275,
+      "runs": [
+        {
+          "id": 46832799606,
+          "head_sha": "d7d9f3b03254ea671073afe4100436deb4345aa7",
+          "event": "push",
+          "status": "queued",
+          "conclusion": null,
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T07:38:52Z",
+          "jobs": [
+            {
+              "id": 143293793137,
+              "name": "Complete Unix archive and process ownership controls",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-02T07:28:07Z",
+              "completed_at": "2026-12-02T07:28:38Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:28:08Z",
+                  "completed_at": "2026-12-02T07:28:09Z"
+                },
+                {
+                  "name": "Checkout exact current archive source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:28:09Z",
+                  "completed_at": "2026-12-02T07:28:19Z"
+                },
+                {
+                  "name": "Verify complete streaming Unix archive preservation and cleanup",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:28:19Z",
+                  "completed_at": "2026-12-02T07:28:36Z"
+                },
+                {
+                  "name": "Post Checkout exact current archive source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:28:36Z",
+                  "completed_at": "2026-12-02T07:28:37Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:28:37Z",
+                  "completed_at": "2026-12-02T07:28:37Z"
+                }
+              ]
+            },
+            {
+              "id": 143293793508,
+              "name": "Fresh full compiler cold gate and all native images",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-02T07:28:19Z",
+              "completed_at": "2026-12-02T07:38:52Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:28:20Z",
+                  "completed_at": "2026-12-02T07:28:21Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:28:21Z",
+                  "completed_at": "2026-12-02T07:28:35Z"
+                },
+                {
+                  "name": "Check current preparation source mapping and process ownership",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:28:35Z",
+                  "completed_at": "2026-12-02T07:28:39Z"
+                },
+                {
+                  "name": "Materialize explicit historical public58 qualification source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:28:39Z",
+                  "completed_at": "2026-12-02T07:32:20Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:32:20Z",
+                  "completed_at": "2026-12-02T07:32:22Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:32:22Z",
+                  "completed_at": "2026-12-02T07:32:25Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:32:25Z",
+                  "completed_at": "2026-12-02T07:32:25Z"
+                },
+                {
+                  "name": "Freeze exact binutils packages for every original strong reader",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:32:25Z",
+                  "completed_at": "2026-12-02T07:32:30Z"
+                },
+                {
+                  "name": "Replay full cold gate, all source controls and all native images",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:32:30Z",
+                  "completed_at": "2026-12-02T07:38:17Z"
+                },
+                {
+                  "name": "Retain the complete original assembler package set",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:38:17Z",
+                  "completed_at": "2026-12-02T07:38:19Z"
+                },
+                {
+                  "name": "Retain fresh cold and native build, including failures",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:38:19Z",
+                  "completed_at": "2026-12-02T07:38:34Z"
+                },
+                {
+                  "name": "Retain this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 12,
+                  "started_at": "2026-12-02T07:38:34Z",
+                  "completed_at": "2026-12-02T07:38:39Z"
+                },
+                {
+                  "name": "Retain current scheduling and historical input mapping evidence",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 13,
+                  "started_at": "2026-12-02T07:38:39Z",
+                  "completed_at": "2026-12-02T07:38:41Z"
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 25,
+                  "started_at": "2026-12-02T07:38:41Z",
+                  "completed_at": "2026-12-02T07:38:41Z"
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 26,
+                  "started_at": "2026-12-02T07:38:41Z",
+                  "completed_at": "2026-12-02T07:38:41Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 27,
+                  "started_at": "2026-12-02T07:38:41Z",
+                  "completed_at": "2026-12-02T07:38:41Z"
+                }
+              ]
+            },
+            {
+              "id": 143299041733,
+              "name": "Complete native partition (system)",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:45:36Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:45:37Z",
+                  "completed_at": "2026-12-02T07:45:38Z"
+                },
+                {
+                  "name": "Install filesystem syscall trace observer",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:45:38Z",
+                  "completed_at": "2026-12-02T07:45:45Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:45:45Z",
+                  "completed_at": "2026-12-02T07:46:01Z"
+                },
+                {
+                  "name": "Download this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:46:01Z",
+                  "completed_at": "2026-12-02T07:46:04Z"
+                },
+                {
+                  "name": "Verify every prepared source byte, mode and original source assertion",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:46:04Z",
+                  "completed_at": "2026-12-02T07:46:36Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:46:36Z",
+                  "completed_at": "2026-12-02T07:46:39Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:46:39Z",
+                  "completed_at": "2026-12-02T07:46:43Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:46:43Z",
+                  "completed_at": "2026-12-02T07:46:43Z"
+                },
+                {
+                  "name": "Download the producer's exact binutils packages",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:46:43Z",
+                  "completed_at": "2026-12-02T07:46:44Z"
+                },
+                {
+                  "name": "Restore and verify every original assembler tool identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:46:44Z",
+                  "completed_at": "2026-12-02T07:46:46Z"
+                },
+                {
+                  "name": "Download this invocation's sealed cold and native build",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:46:46Z",
+                  "completed_at": "2026-12-02T07:46:53Z"
+                },
+                {
+                  "name": "Execute every declared suite in this partition",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": "2026-12-02T07:46:53Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain current partition scheduling and actual process ownership",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain complete partition process and corpus evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Stage failure diagnostics and archive untouched fixtures",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain failure diagnostics and archive, including incomplete archives",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 16,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 31,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 32,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143299041740,
+              "name": "Complete native partition (config)",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:40:52Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:40:53Z",
+                  "completed_at": "2026-12-02T07:40:54Z"
+                },
+                {
+                  "name": "Install filesystem syscall trace observer",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:40:54Z",
+                  "completed_at": "2026-12-02T07:41:00Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:41:00Z",
+                  "completed_at": "2026-12-02T07:41:16Z"
+                },
+                {
+                  "name": "Download this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:41:16Z",
+                  "completed_at": "2026-12-02T07:41:23Z"
+                },
+                {
+                  "name": "Verify every prepared source byte, mode and original source assertion",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:41:23Z",
+                  "completed_at": "2026-12-02T07:41:47Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:41:47Z",
+                  "completed_at": "2026-12-02T07:41:49Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:41:49Z",
+                  "completed_at": "2026-12-02T07:41:53Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:41:53Z",
+                  "completed_at": "2026-12-02T07:41:53Z"
+                },
+                {
+                  "name": "Download the producer's exact binutils packages",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:41:53Z",
+                  "completed_at": "2026-12-02T07:41:54Z"
+                },
+                {
+                  "name": "Restore and verify every original assembler tool identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:41:54Z",
+                  "completed_at": "2026-12-02T07:41:56Z"
+                },
+                {
+                  "name": "Download this invocation's sealed cold and native build",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:41:56Z",
+                  "completed_at": "2026-12-02T07:42:04Z"
+                },
+                {
+                  "name": "Execute every declared suite in this partition",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": "2026-12-02T07:42:04Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain current partition scheduling and actual process ownership",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain complete partition process and corpus evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Stage failure diagnostics and archive untouched fixtures",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain failure diagnostics and archive, including incomplete archives",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 16,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 31,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 32,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143299041757,
+              "name": "Complete native partition (shell)",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:42:36Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:42:37Z",
+                  "completed_at": "2026-12-02T07:42:39Z"
+                },
+                {
+                  "name": "Install filesystem syscall trace observer",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:42:39Z",
+                  "completed_at": "2026-12-02T07:42:46Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:42:46Z",
+                  "completed_at": "2026-12-02T07:43:03Z"
+                },
+                {
+                  "name": "Download this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:43:03Z",
+                  "completed_at": "2026-12-02T07:43:09Z"
+                },
+                {
+                  "name": "Verify every prepared source byte, mode and original source assertion",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:43:09Z",
+                  "completed_at": "2026-12-02T07:43:33Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:43:33Z",
+                  "completed_at": "2026-12-02T07:43:36Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:43:36Z",
+                  "completed_at": "2026-12-02T07:43:41Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:43:41Z",
+                  "completed_at": "2026-12-02T07:43:41Z"
+                },
+                {
+                  "name": "Download the producer's exact binutils packages",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:43:41Z",
+                  "completed_at": "2026-12-02T07:43:42Z"
+                },
+                {
+                  "name": "Restore and verify every original assembler tool identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:43:42Z",
+                  "completed_at": "2026-12-02T07:43:50Z"
+                },
+                {
+                  "name": "Download this invocation's sealed cold and native build",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:43:50Z",
+                  "completed_at": "2026-12-02T07:43:57Z"
+                },
+                {
+                  "name": "Execute every declared suite in this partition",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": "2026-12-02T07:43:57Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain current partition scheduling and actual process ownership",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain complete partition process and corpus evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Stage failure diagnostics and archive untouched fixtures",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain failure diagnostics and archive, including incomplete archives",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 16,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 31,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 32,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143299041771,
+              "name": "Complete native partition (view_components)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143299041776,
+              "name": "Complete native partition (view)",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:40:12Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:40:13Z",
+                  "completed_at": "2026-12-02T07:40:14Z"
+                },
+                {
+                  "name": "Install filesystem syscall trace observer",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:40:14Z",
+                  "completed_at": "2026-12-02T07:40:20Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:40:20Z",
+                  "completed_at": "2026-12-02T07:40:51Z"
+                },
+                {
+                  "name": "Download this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:40:51Z",
+                  "completed_at": "2026-12-02T07:40:54Z"
+                },
+                {
+                  "name": "Verify every prepared source byte, mode and original source assertion",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:40:54Z",
+                  "completed_at": "2026-12-02T07:41:18Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:41:18Z",
+                  "completed_at": "2026-12-02T07:41:21Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:41:21Z",
+                  "completed_at": "2026-12-02T07:41:24Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:41:24Z",
+                  "completed_at": "2026-12-02T07:41:24Z"
+                },
+                {
+                  "name": "Download the producer's exact binutils packages",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:41:24Z",
+                  "completed_at": "2026-12-02T07:41:25Z"
+                },
+                {
+                  "name": "Restore and verify every original assembler tool identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:41:25Z",
+                  "completed_at": "2026-12-02T07:41:27Z"
+                },
+                {
+                  "name": "Download this invocation's sealed cold and native build",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:41:27Z",
+                  "completed_at": "2026-12-02T07:41:34Z"
+                },
+                {
+                  "name": "Execute every declared suite in this partition",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": "2026-12-02T07:41:34Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain current partition scheduling and actual process ownership",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain complete partition process and corpus evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Stage failure diagnostics and archive untouched fixtures",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain failure diagnostics and archive, including incomplete archives",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 16,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 31,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 32,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143299041784,
+              "name": "Complete native partition (storage)",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:44:48Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T07:44:49Z",
+                  "completed_at": "2026-12-02T07:44:50Z"
+                },
+                {
+                  "name": "Install filesystem syscall trace observer",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 2,
+                  "started_at": "2026-12-02T07:44:50Z",
+                  "completed_at": "2026-12-02T07:44:50Z"
+                },
+                {
+                  "name": "Checkout exact runtime source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T07:44:50Z",
+                  "completed_at": "2026-12-02T07:45:05Z"
+                },
+                {
+                  "name": "Download this invocation's complete prepared source",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T07:45:05Z",
+                  "completed_at": "2026-12-02T07:45:07Z"
+                },
+                {
+                  "name": "Verify every prepared source byte, mode and original source assertion",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T07:45:07Z",
+                  "completed_at": "2026-12-02T07:45:31Z"
+                },
+                {
+                  "name": "Checkout pinned HIA compiler",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T07:45:31Z",
+                  "completed_at": "2026-12-02T07:45:34Z"
+                },
+                {
+                  "name": "Install pinned independent Python reference libraries",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T07:45:34Z",
+                  "completed_at": "2026-12-02T07:45:38Z"
+                },
+                {
+                  "name": "Verify exact source head",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T07:45:38Z",
+                  "completed_at": "2026-12-02T07:45:38Z"
+                },
+                {
+                  "name": "Download the producer's exact binutils packages",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T07:45:38Z",
+                  "completed_at": "2026-12-02T07:45:39Z"
+                },
+                {
+                  "name": "Restore and verify every original assembler tool identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T07:45:39Z",
+                  "completed_at": "2026-12-02T07:45:45Z"
+                },
+                {
+                  "name": "Download this invocation's sealed cold and native build",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T07:45:45Z",
+                  "completed_at": "2026-12-02T07:45:51Z"
+                },
+                {
+                  "name": "Execute every declared suite in this partition",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": "2026-12-02T07:45:51Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain current partition scheduling and actual process ownership",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain complete partition process and corpus evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Stage failure diagnostics and archive untouched fixtures",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain failure diagnostics and archive, including incomplete archives",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 16,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout pinned HIA compiler",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 31,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact runtime source",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 32,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143299041815,
+              "name": "Complete native partition (json)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143299041847,
+              "name": "Complete native partition (batch_planning)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143299041850,
+              "name": "Complete native partition (text)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143299041903,
+              "name": "Complete native partition (batch_effects)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143299041937,
+              "name": "Complete native partition (execution)",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:38:52Z",
+              "completed_at": null,
+              "steps": []
+            }
+          ],
+          "observation_sha256": "57cb38917065e3c973e681b6d92d18998c5dbeb84eb83a5316104d1d31263f2e"
+        },
+        {
+          "id": 46836097406,
+          "head_sha": "20094a9de83904d7eed7e00ab7661f0885020c91",
+          "event": "pull_request",
+          "status": "queued",
+          "conclusion": null,
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T07:51:19Z",
+          "jobs": [
+            {
+              "id": 143304803830,
+              "name": "Fresh full compiler cold gate and all native images",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:51:20Z",
+              "completed_at": null,
+              "steps": []
+            },
+            {
+              "id": 143304804156,
+              "name": "Complete Unix archive and process ownership controls",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-02T07:51:20Z",
+              "completed_at": null,
+              "steps": []
+            }
+          ],
+          "observation_sha256": "cced0928288a9de06bba50b668154f95fed49c3e4b38025dcc9b81d50a720daa"
+        }
+      ],
+      "main_head": "d3d75c30719db966b004756f610007a7c723729e",
+      "main_tree": "612e145513961556ac8844b5cc978f9b5175e4d4",
+      "candidate_head": "20094a9de83904d7eed7e00ab7661f0885020c91",
+      "candidate_base": "d7d9f3b03254ea671073afe4100436deb4345aa7"
+    }
+  }
+}
