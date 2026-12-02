@@ -1,0 +1,140 @@
+{
+  "actual_proof_work": {
+    "candidate_edits": 0,
+    "confidence_interval_products": 64512,
+    "exact_hidden_interval_rows": 10752,
+    "exact_policy_DP": 0,
+    "fixed_affine_products": 8268288,
+    "gradients": 0,
+    "head_float_forwards": 0,
+    "model_backbone_forwards": 0,
+    "optimizer_steps": 0,
+    "real_GELU_evaluations": 0,
+    "retained_rows": 42
+  },
+  "actual_response_sha256": "02da61ad4048c3fa80dc1c8ba5f81ced44e07ce5e1db39dddb8577f1243dc22b",
+  "all_exact_fraction_comparisons_passed": 305,
+  "all_hidden_integer_caps_equal": 42,
+  "binary_sha256": "bebc9504cd9467de329b4ef64c05e4b6834e279b352c9d6dd1cf9990c0b77d63",
+  "costs": [
+    {
+      "child_CPU_seconds": 0.057741,
+      "exit_code": 0,
+      "label": "actual_42",
+      "request_sha256": "8a267967ddeaf23e3630c999b113f114b99acf6aa80de44cbf062add85138ce0",
+      "response_sha256": "02da61ad4048c3fa80dc1c8ba5f81ced44e07ce5e1db39dddb8577f1243dc22b",
+      "wall_seconds": 0.05844773817807436
+    },
+    {
+      "child_CPU_seconds": 0.004047999999999999,
+      "exit_code": 2,
+      "label": "injected_caller_norm",
+      "request_sha256": "549b37824412791bdcc41920e4a35a8e1f1a7dc64ed68c461220bffd82f1f9c0",
+      "response_sha256": "70c15b221daa31779179739b2b1c15c025af93f1e836e51f5667be53f121f301",
+      "wall_seconds": 0.004903745837509632
+    },
+    {
+      "child_CPU_seconds": 0.008790000000000006,
+      "exit_code": 2,
+      "label": "feature_sha_mismatch",
+      "request_sha256": "26863b6e0c35ed32e5c598d6c46f00169d2993676048c71ec8ee9a2e40fcc0ca",
+      "response_sha256": "846a4c974d1a1e0f4ce6c92f9049f5f6434f41fde4070e4ffe2a91ad0c1bec0f",
+      "wall_seconds": 0.00940281618386507
+    },
+    {
+      "child_CPU_seconds": 0.007607999999999997,
+      "exit_code": 2,
+      "label": "false_k7_mask",
+      "request_sha256": "23359d06711ccccbfa12db326c797715031b508c301bdc6bddc376a59ca92330",
+      "response_sha256": "356746d846efdae969e75f0fd1c89bd90ea79485796052cdf452ad7a2feb6142",
+      "wall_seconds": 0.008239745162427425
+    },
+    {
+      "child_CPU_seconds": 0.011391,
+      "exit_code": 2,
+      "label": "wrong_k_count",
+      "request_sha256": "4efc9201a1779c7398e34cb98d7e1ddc28689116618dc522228f9643dbbcb1d7",
+      "response_sha256": "7487669b78d9cc7d58d09bb5d4450c0f6bea2a33fd8bb116fe3d352d989f28ca",
+      "wall_seconds": 0.012181343045085669
+    },
+    {
+      "child_CPU_seconds": 0.006462000000000006,
+      "exit_code": 2,
+      "label": "nonfinite_head",
+      "request_sha256": "62120a2b6a9a2ddfdf63cc623d731afcf2830f89d11e24c4a8a6121f9ec74d41",
+      "response_sha256": "6b643de2533615fa732cf4cb9ced812c69374157ff4fa6a4ce9dbfb07ebaf584",
+      "wall_seconds": 0.007334544789046049
+    },
+    {
+      "child_CPU_seconds": 0.0035609999999999947,
+      "exit_code": 2,
+      "label": "unreviewed_source",
+      "request_sha256": "416beb0d865d390b3babb64c330303f7b1bee03b4e8d001a4ba3340b7640c3e4",
+      "response_sha256": "e6582c4a8642718602d669e8a2376c48ba8909d1512c81d01308d5e54d7e9b30",
+      "wall_seconds": 0.00424535758793354
+    }
+  ],
+  "full_runtime_built": false,
+  "minimum_current_remaining_margin_lower": {
+    "coefficient_hex": "743bded155cf035743b0e4f00bc953fb",
+    "denominator_hex": "18493fba64ef",
+    "exponent": -71
+  },
+  "minimum_original_remaining_margin_lower": {
+    "coefficient_hex": "80091b40906d056401bf9da8b",
+    "denominator_hex": "1ab3f",
+    "exponent": -71
+  },
+  "minimum_required_to_current_total_radius_ratio_lower": {
+    "coefficient_hex": "7eb20e1c145ff86b50214c6a68ad335b",
+    "denominator_hex": "76585ec3f57c939",
+    "exponent": -61
+  },
+  "minimum_required_to_original_radius_ratio_lower": {
+    "coefficient_hex": "8b4d9ee88cb6c208df3a08beb",
+    "denominator_hex": "30c2eb3",
+    "exponent": -66
+  },
+  "negative_admission_controls": [
+    {
+      "error": "unknown field `base_norm_upper`, expected one of `schema`, `head`, `adapter`, `parent_adapter`, `resident_source`, `original_model_source`, `features`",
+      "label": "injected_caller_norm",
+      "rejected": true
+    },
+    {
+      "error": "complete SHA-256 binding mismatch",
+      "label": "feature_sha_mismatch",
+      "rejected": true
+    },
+    {
+      "error": "only actual k=7 all-valid masks are admitted",
+      "label": "false_k7_mask",
+      "rejected": true
+    },
+    {
+      "error": "fixed F32 k/255 must encode actual k=7",
+      "label": "wrong_k_count",
+      "rejected": true
+    },
+    {
+      "error": "nonfinite F16 word",
+      "label": "nonfinite_head",
+      "rejected": true
+    },
+    {
+      "error": "unreviewed source semantics",
+      "label": "unreviewed_source",
+      "rejected": true
+    }
+  ],
+  "new_actual_native_proof_calls": 1,
+  "new_holdout_rows": 0,
+  "no_f32_or_full_backbone_certificate": true,
+  "production_eligible": false,
+  "protocol_sha256": "e1f1ff4de79515b4037f82f72910c8df7e36bc06422ce61d0f8a1095a7b2e6fe",
+  "request_sha256": "8a267967ddeaf23e3630c999b113f114b99acf6aa80de44cbf062add85138ce0",
+  "retained_rows": 42,
+  "schema": "hepta.laya.act.native-qualification.v1",
+  "source_binding_sha256": "cc6a9e48365f6c7a60e0261e202ddd10b5b8b63c5b5c09a9e84703f29fa45ba5",
+  "status": "PASS"
+}

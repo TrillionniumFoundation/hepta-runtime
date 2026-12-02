@@ -19,6 +19,10 @@ use crate::integer::Integer;
 use crate::{Error, Result};
 use std::cmp::Ordering;
 
+#[path = "graph_bump_floor.rs"]
+mod bump_floor;
+pub use bump_floor::{validate_bump_words, BumpFloorCompilation, BumpFloorWork};
+
 #[path = "graph_gpi.rs"]
 mod gpi;
 pub use gpi::{GpiCompilation, GpiPolicySource, GpiWork};

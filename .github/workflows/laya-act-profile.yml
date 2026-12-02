@@ -1,0 +1,53 @@
+name: Laya ACT exact-real profile
+
+on:
+  pull_request:
+    paths:
+      - 'crates/laya-act-reachability-native/**'
+      - 'crates/weight-program-native/**'
+      - '.github/workflows/laya-act-profile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laya-act-profile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  RUST_TEST_THREADS: '1'
+
+jobs:
+  native-profile:
+    name: Exact source profile qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact source HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify source identity
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+      - name: Qualify standalone profile
+        working-directory: crates/laya-act-reachability-native
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/laya-act-profile-target
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 fmt --package hepta-laya-act-reachability-native -- --check
+          cargo +1.95.0 test --locked --all-features
+          cargo +1.95.0 test --locked --no-default-features
+          cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings
+          cargo +1.95.0 clippy --locked --all-targets --no-default-features -- -D warnings
+          cargo +1.95.0 build --locked --release --all-features
