@@ -811,64 +811,115 @@ fn ensure_archive_marker(legacy: &File, expected: &str) -> Result<()> {
 	}
 	// This marker is independent of the new archive namespace. Losing both the
 	// archive and its anchor must not look like first-time empty initialization.
-	let mut file = open_at(
+	// Readers do not hold STORE_LOCK: the final name must never expose an empty
+	// or partially written inode, even during first-time concurrent admission.
+	publish_archive_metadata(
 		legacy,
 		ARCHIVE_MARKER,
-		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-		0o600,
-	)?;
-	file.write_all(&serde_json::to_vec(&ArchiveMarker {
-		schema: 2,
-		anchor_sha256: expected.into(),
-	})?)?;
-	file.sync_all()?;
-	legacy.sync_all()?;
+		&serde_json::to_vec(&ArchiveMarker {
+			schema: 2,
+			anchor_sha256: expected.into(),
+		})?,
+	)
+}
+
+/// Consume the staging name atomically without replacing any existing target.
+/// A link/unlink pair would expose nlink=2 to the lock-free readers, whose
+/// private-inode validation correctly accepts only a single link.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn install_archive_metadata_exclusive(directory: &File, staged: &str, target: &str) -> Result<()> {
+	use std::os::fd::AsRawFd;
+	let source = name(staged)?;
+	let target = name(target)?;
+	#[cfg(target_os = "linux")]
+	let status = unsafe {
+		libc::renameat2(
+			directory.as_raw_fd(),
+			source.as_ptr(),
+			directory.as_raw_fd(),
+			target.as_ptr(),
+			libc::RENAME_NOREPLACE,
+		)
+	};
+	#[cfg(target_os = "macos")]
+	let status = unsafe {
+		libc::renameatx_np(
+			directory.as_raw_fd(),
+			source.as_ptr(),
+			directory.as_raw_fd(),
+			target.as_ptr(),
+			libc::RENAME_EXCL,
+		)
+	};
+	if status < 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
 	Ok(())
 }
 
+#[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
+fn install_archive_metadata_exclusive(
+	_directory: &File,
+	_staged: &str,
+	_target: &str,
+) -> Result<()> {
+	bail!("atomic create-only result metadata publication is unavailable on this platform")
+}
+
 #[cfg(unix)]
-fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
+fn publish_archive_metadata(directory: &File, target: &str, bytes: &[u8]) -> Result<()> {
+	publish_archive_metadata_with(
+		directory,
+		target,
+		bytes,
+		|file| Ok(file.sync_all()?),
+		install_archive_metadata_exclusive,
+		|directory| Ok(directory.sync_all()?),
+	)
+}
+
+/// Operation callbacks are local to this publication, allowing the same real
+/// filesystem path to be paused or faulted without a process-global test hook.
+#[cfg(unix)]
+fn publish_archive_metadata_with(
+	directory: &File,
+	target: &str,
+	bytes: &[u8],
+	sync_file: impl FnOnce(&File) -> Result<()>,
+	install: impl FnOnce(&File, &str, &str) -> Result<()>,
+	sync_directory: impl FnOnce(&File) -> Result<()>,
+) -> Result<()> {
 	use std::os::fd::AsRawFd;
-	let temporary = format!(".result-anchor-{}.tmp", new_id()?);
+	if bytes.len() > MAX_RECORD_BYTES {
+		bail!("result archive metadata size refused");
+	}
+	let temporary = format!(".result-metadata-{}.tmp", new_id()?);
 	let mut file = open_at(
-		root,
+		directory,
 		&temporary,
 		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
 		0o600,
 	)?;
 	let result = (|| -> Result<()> {
-		let bytes = serde_json::to_vec(anchor)?;
-		if bytes.len() > MAX_RECORD_BYTES {
-			bail!("result archive anchor size refused");
-		}
-		file.write_all(&bytes)?;
-		file.sync_all()?;
-		let source = name(&temporary)?;
-		let target = name(ARCHIVE_ANCHOR)?;
-		if unsafe {
-			libc::linkat(
-				root.as_raw_fd(),
-				source.as_ptr(),
-				root.as_raw_fd(),
-				target.as_ptr(),
-				0,
-			)
-		} < 0
-		{
-			return Err(std::io::Error::last_os_error().into());
-		}
-		if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
-			return Err(std::io::Error::last_os_error().into());
-		}
-		root.sync_all()?;
+		file.write_all(bytes)?;
+		sync_file(&file)?;
+		install(directory, &temporary, target)?;
+		sync_directory(directory)?;
 		Ok(())
 	})();
 	if result.is_err() {
+		// Never remove the committed name, including after a directory-sync
+		// failure. Only this call's exclusive staging name may be cleaned up.
 		if let Ok(component) = name(&temporary) {
-			unsafe { libc::unlinkat(root.as_raw_fd(), component.as_ptr(), 0) };
+			unsafe { libc::unlinkat(directory.as_raw_fd(), component.as_ptr(), 0) };
 		}
 	}
 	result
+}
+
+#[cfg(unix)]
+fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
+	publish_archive_metadata(root, ARCHIVE_ANCHOR, &serde_json::to_vec(anchor)?)
 }
 
 /// Only initialization owns the global lock. Each call opens the pinned root
@@ -1599,3 +1650,7 @@ mod policy_tests;
 #[cfg(all(test, unix))]
 #[path = "request_results_read_workers_tests.rs"]
 mod read_workers_tests;
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[path = "request_results_publication_tests.rs"]
+mod publication_tests;

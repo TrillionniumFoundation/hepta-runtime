@@ -193,6 +193,23 @@ fn verify_root_path_identity(path: &Path, pinned: &File) -> Result<()> {
 	Ok(())
 }
 
+#[cfg(target_os = "macos")]
+fn retry_darwin_shared_lock(
+	mut attempt: impl FnMut() -> std::io::Result<()>,
+	mut wait: impl FnMut(),
+) -> std::io::Result<()> {
+	loop {
+		match attempt() {
+			Ok(()) => return Ok(()),
+			Err(error) if matches!(error.raw_os_error(), Some(code) if code == libc::EWOULDBLOCK || code == libc::EAGAIN) =>
+			{
+				wait();
+			}
+			Err(error) => return Err(error),
+		}
+	}
+}
+
 #[cfg(unix)]
 fn acquire_from_root(root: &Path, self_owner: &str, self_state: &Path) -> Result<AdmissionPermit> {
 	if !matches!(self_owner, "v4" | "v11") || !self_state.is_absolute() {
@@ -203,6 +220,24 @@ fn acquire_from_root(root: &Path, self_owner: &str, self_state: &Path) -> Result
 	// symlinked ancestors. An unchecked string alone is not an identity pin.
 	let state_fd = open_root(self_state)?;
 	let lock = open_record(&root_fd, ".owner.lock", true)?;
+	#[cfg(target_os = "macos")]
+	{
+		// After EX release Darwin can wake only one queued blocking SH caller
+		// until that SH is released. Re-attempt the same pinned FD without
+		// queuing a blocking kernel waiter; only actual flock success admits.
+		retry_darwin_shared_lock(
+			|| {
+				if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB) } == 0 {
+					Ok(())
+				} else {
+					Err(std::io::Error::last_os_error())
+				}
+			},
+			|| std::thread::sleep(std::time::Duration::from_millis(5)),
+		)
+		.context("effect owner shared lock failed")?;
+	}
+	#[cfg(not(target_os = "macos"))]
 	if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_SH) } != 0 {
 		return Err(std::io::Error::last_os_error()).context("effect owner shared lock failed");
 	}
@@ -278,6 +313,10 @@ fn acquire_from_root(root: &Path, self_owner: &str, self_state: &Path) -> Result
 		epoch: Some(record.epoch),
 	})
 }
+
+#[cfg(all(test, target_os = "macos"))]
+#[path = "effect_owner_fence_darwin_tests.rs"]
+mod darwin_tests;
 
 // The successor's native process_start must not recreate an already accepted
 // V4 command merely because its own new job registry is initially empty.
@@ -628,11 +667,18 @@ fn acquire_from_root(_: &Path, _: &str, _: &Path) -> Result<AdmissionPermit> {
 async fn run_fence_acquisition(
 	acquire: impl FnOnce() -> Result<AdmissionPermit> + Send + 'static,
 ) -> Result<AdmissionPermit> {
+	let diagnostic_context = super::jobs::trace::current();
 	// No worker-count gate precedes the shared/exclusive authority lock. The
 	// returned permit independently retains that authority through the effect.
-	tokio::task::spawn_blocking(acquire)
-		.await
-		.context("effect owner admission worker unavailable")?
+	tokio::task::spawn_blocking(move || {
+		let _context = super::jobs::trace::enter_blocking(diagnostic_context);
+		let diagnostic = super::jobs::trace::Span::new(super::jobs::trace::Stage::OwnerWorker);
+		let result = acquire();
+		diagnostic.finish(result.is_ok());
+		result
+	})
+	.await
+	.context("effect owner admission worker unavailable")?
 }
 
 /// Each selected new-effect tool calls this before allocating an identity.

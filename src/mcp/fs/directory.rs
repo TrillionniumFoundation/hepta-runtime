@@ -20,7 +20,7 @@ use super::remote::{
 };
 use super::search::{self, Matcher};
 use crate::utils::line_hash::line_id_at;
-use anyhow::{bail, Result};
+use anyhow::Result;
 use ignore::{overrides::Override, overrides::OverrideBuilder, WalkBuilder};
 use rayon::prelude::*;
 use std::collections::HashMap;
@@ -45,20 +45,25 @@ fn annotation_cache() -> &'static Mutex<AnnotationCache> {
 fn bytecount_newlines(bytes: &[u8]) -> usize {
 	bytes.iter().filter(|&&b| b == b'\n').count()
 }
-fn annotation_suffix(full_path: &Path, mtime: Option<SystemTime>, len: u64) -> Option<String> {
+fn annotation_suffix(
+	full_path: &Path,
+	mtime: Option<SystemTime>,
+	len: u64,
+) -> Result<String, String> {
 	if let Some(mt) = mtime {
 		if let Some((c_mt, c_len, suffix)) = annotation_cache()
 			.lock()
-			.expect("annotation cache poisoned")
+			.map_err(|_| "annotation cache poisoned".to_owned())?
 			.get(full_path)
 		{
 			if *c_mt == mt && *c_len == len {
-				return Some(suffix.clone());
+				return Ok(suffix.clone());
 			}
 		}
 	}
 
-	let bytes = std::fs::read(full_path).ok()?;
+	let bytes = std::fs::read(full_path)
+		.map_err(|error| format!("cannot read listing annotation: {error}"))?;
 	// Skip likely binary files: NUL-density check on a leading sample.
 	let sample_size = bytes.len().min(512);
 	let null_count = bytes[..sample_size].iter().filter(|&&b| b == 0).count();
@@ -85,14 +90,14 @@ fn annotation_suffix(full_path: &Path, mtime: Option<SystemTime>, len: u64) -> O
 	if let Some(mt) = mtime {
 		let mut cache = annotation_cache()
 			.lock()
-			.expect("annotation cache poisoned");
+			.map_err(|_| "annotation cache poisoned".to_owned())?;
 		// ponytail: crude bound — clear and rebuild lazily instead of tracking LRU.
 		if cache.len() >= ANNOTATION_CACHE_MAX {
 			cache.clear();
 		}
 		cache.insert(full_path.to_path_buf(), (mt, len, suffix.clone()));
 	}
-	Some(suffix)
+	Ok(suffix)
 }
 // `|` predates the rg-compatible matcher and remains a convenient way to pass
 // several ordered -g-style globs through one MCP string. Do not split escaped
@@ -283,10 +288,14 @@ fn build_walker(directory: &str, max_depth: Option<usize>, include_hidden: bool)
 }
 
 // Collect file paths from walker, relative to working_dir
-fn collect_file_paths(builder: &mut WalkBuilder, working_dir: &Path) -> Vec<String> {
+fn collect_file_paths(
+	builder: &mut WalkBuilder,
+	working_dir: &Path,
+) -> Result<Vec<String>, String> {
 	let walker = builder.build();
 	let mut files: Vec<String> = Vec::new();
-	for entry in walker.flatten() {
+	for entry in walker {
+		let entry = entry.map_err(|error| format!("incomplete local directory walk: {error}"))?;
 		let path = entry.path();
 		// The walker already knows the entry type — `path.is_file()` would stat again.
 		if !entry.file_type().is_some_and(|ft| ft.is_file()) {
@@ -306,7 +315,7 @@ fn collect_file_paths(builder: &mut WalkBuilder, working_dir: &Path) -> Vec<Stri
 		files.push(rel);
 	}
 	files.sort();
-	files
+	Ok(files)
 }
 
 // --- Remote directory listing (SFTP) ---
@@ -669,163 +678,193 @@ pub async fn list_directory(call: &McpToolCall, directory: &str) -> Result<Strin
 		.await;
 	}
 
-	let abs_dir = if Path::new(directory).is_absolute() {
-		std::path::PathBuf::from(directory)
-	} else {
-		working_dir.join(directory)
-	};
-	let abs_dir_str = abs_dir.to_string_lossy().to_string();
-
-	let has_content = content.as_ref().is_some_and(|c| !c.trim().is_empty());
-
-	if has_content {
-		// Content search mode
-		let content_pattern = content.unwrap();
-		let regex_flag = call
+	let request = DirectoryRequest {
+		directory: directory.into(),
+		working_dir,
+		pattern,
+		content,
+		max_depth,
+		include_hidden,
+		context_lines,
+		regex_flag: call
 			.parameters
 			.get("regex")
 			.and_then(|v| v.as_bool())
-			.unwrap_or(false);
+			.unwrap_or(false),
+	};
+	#[cfg(target_os = "macos")]
+	{
+		super::local_read::directory(request).await
+	}
+	#[cfg(not(target_os = "macos"))]
+	{
+		tokio::task::spawn_blocking(move || list_directory_sync(request))
+			.await
+			.map_err(|_| anyhow::anyhow!("directory worker failed"))?
+			.map_err(anyhow::Error::msg)
+	}
+}
 
-		// Compile matcher up front so invalid regex fails fast with a clear error.
-		let matcher = Matcher::new(&content_pattern, regex_flag)?;
+// The process boundary transports only readonly input. Session view caches and
+// hints continue to be applied by the original parent-side view functions.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct DirectoryRequest {
+	pub directory: String,
+	pub working_dir: PathBuf,
+	pub pattern: Option<String>,
+	pub content: Option<String>,
+	pub max_depth: Option<usize>,
+	pub include_hidden: bool,
+	pub context_lines: usize,
+	pub regex_flag: bool,
+}
 
-		let output = tokio::task::spawn_blocking(move || -> Result<String, String> {
-			let pattern_matcher = pattern.as_deref().map(build_pattern_matcher).transpose()?;
-			let mut builder = build_walker(&abs_dir_str, max_depth, include_hidden);
-			let mut files = collect_file_paths(&mut builder, &working_dir);
-
-			// The `pattern` glob narrows content search the same way it narrows listing —
-			// silently ignoring it here would search files the caller explicitly excluded.
-			if let Some(ref matcher) = pattern_matcher {
-				apply_pattern(&mut files, matcher);
-				if files.is_empty() {
-					let name_pattern = pattern.as_deref().unwrap_or_default();
-					return Ok(format!("No files matched pattern \"{name_pattern}\"."));
-				}
-			}
-
-			// Parallel per-file scan. Each thread reads + searches independently;
-			// results carry the original index so the final output preserves
-			// the deterministic alphabetic order of `files`.
-			let mut indexed: Vec<(usize, String)> = files
-				.par_iter()
-				.enumerate()
-				.filter_map(|(i, rel_path)| {
-					let full_path = working_dir.join(rel_path);
-
-					// ponytail: files over the view cap are skipped like binaries — loading
-					// a multi-GB artifact into memory (twice, with the lossy copy) is an OOM
-					// hazard, and no real source file is that large.
-					let meta = std::fs::metadata(&full_path).ok()?;
-					if meta.len() > super::file_ops::MAX_VIEW_FILE_BYTES {
-						return None;
-					}
-
-					let bytes = std::fs::read(&full_path).ok()?;
-
-					// Skip likely binary files: NUL-density check on a leading sample.
-					let sample_size = bytes.len().min(512);
-					let null_count = bytes[..sample_size].iter().filter(|&&b| b == 0).count();
-					if null_count > sample_size / 10 {
-						return None;
-					}
-
-					// Lossy UTF-8 conversion lets us search Latin-1, mixed encodings,
-					// and BOM-prefixed UTF-8 files without panicking. Invalid byte
-					// sequences become U+FFFD; line structure is preserved.
-					let file_content = String::from_utf8_lossy(&bytes);
-
-					let blocks = search::search_lines(&file_content, &matcher, context_lines);
-					if blocks.is_empty() {
-						return None;
-					}
-
-					let file_lines: Vec<&str> = file_content.lines().collect();
-
-					let mut rendered_blocks: Vec<String> = Vec::new();
-					for block in &blocks {
-						let mut rendered = Vec::new();
-						for &n in &block.line_numbers {
-							if n <= file_lines.len() {
-								rendered.push(format!(
-									"{}|{}",
-									line_id_at(&file_lines, n),
-									file_lines[n - 1]
-								));
-							}
-						}
-						rendered_blocks.push(rendered.join("\n"));
-					}
-
-					Some((i, format!("{}:\n{}", rel_path, rendered_blocks.join("\n"))))
-				})
-				.collect();
-
-			indexed.sort_by_key(|(i, _)| *i);
-			let file_results: Vec<String> = indexed.into_iter().map(|(_, s)| s).collect();
-			Ok(file_results.join("\n\n"))
-		})
-		.await;
-
-		match output {
-			Ok(Ok(s)) => Ok(s),
-			Ok(Err(e)) => bail!("{}", e),
-			Err(join_err) => bail!("Failed to execute content search: {}", join_err),
-		}
+pub(super) fn list_directory_sync(request: DirectoryRequest) -> Result<String, String> {
+	let DirectoryRequest {
+		directory,
+		working_dir,
+		pattern,
+		content,
+		max_depth,
+		include_hidden,
+		context_lines,
+		regex_flag,
+	} = request;
+	let abs_dir = if Path::new(&directory).is_absolute() {
+		PathBuf::from(&directory)
 	} else {
-		// File listing mode — annotate each file with line count + estimated tokens.
-		let output = tokio::task::spawn_blocking(move || -> Result<String, String> {
-			let pattern_matcher = pattern.as_deref().map(build_pattern_matcher).transpose()?;
-			let mut builder = build_walker(&abs_dir_str, max_depth, include_hidden);
-			let mut files = collect_file_paths(&mut builder, &working_dir);
+		working_dir.join(&directory)
+	};
+	let abs_dir_str = abs_dir.to_string_lossy().to_string();
+	if let Some(content_pattern) = content.filter(|content| !content.trim().is_empty()) {
+		let matcher = Matcher::new(&content_pattern, regex_flag).map_err(|e| e.to_string())?;
+		let pattern_matcher = pattern.as_deref().map(build_pattern_matcher).transpose()?;
+		let mut builder = build_walker(&abs_dir_str, max_depth, include_hidden);
+		let mut files = collect_file_paths(&mut builder, &working_dir)?;
 
-			// Apply glob pattern filter if provided — an unparseable pattern is a caller
-			// error, not a reason to silently return the unfiltered listing.
-			if let Some(ref matcher) = pattern_matcher {
-				apply_pattern(&mut files, matcher);
-				if files.is_empty() {
-					let name_pattern = pattern.as_deref().unwrap_or_default();
-					return Ok(format!("No files matched pattern \"{name_pattern}\"."));
-				}
+		// The `pattern` glob narrows content search the same way it narrows listing —
+		// silently ignoring it here would search files the caller explicitly excluded.
+		if let Some(ref matcher) = pattern_matcher {
+			apply_pattern(&mut files, matcher);
+			if files.is_empty() {
+				let name_pattern = pattern.as_deref().unwrap_or_default();
+				return Ok(format!("No files matched pattern \"{name_pattern}\"."));
 			}
-
-			// Parallel annotation (cached by mtime+len — see annotation_suffix).
-			// Order is preserved via the carried index so output stays alphabetic.
-			let mut indexed: Vec<(usize, String)> = files
-				.par_iter()
-				.enumerate()
-				.map(|(i, rel_path)| {
-					let full_path = working_dir.join(rel_path);
-					let line = match std::fs::metadata(&full_path) {
-						// Annotate oversized files from metadata alone — reading a huge
-						// artifact just to count its lines wastes I/O and memory.
-						Ok(meta) if meta.len() > super::file_ops::MAX_VIEW_FILE_BYTES => {
-							format!("{}\t(large: {}MB)", rel_path, meta.len() / (1024 * 1024))
-						}
-						Ok(meta) => {
-							match annotation_suffix(&full_path, meta.modified().ok(), meta.len()) {
-								Some(suffix) => format!("{}\t{}", rel_path, suffix),
-								None => rel_path.clone(),
-							}
-						}
-						Err(_) => rel_path.clone(),
-					};
-					(i, line)
-				})
-				.collect();
-
-			indexed.sort_by_key(|(i, _)| *i);
-			let lines: Vec<String> = indexed.into_iter().map(|(_, s)| s).collect();
-			Ok(lines.join("\n"))
-		})
-		.await;
-
-		match output {
-			Ok(Ok(s)) => Ok(s),
-			Ok(Err(e)) => bail!("{}", e),
-			Err(join_err) => bail!("Failed to execute directory listing: {}", join_err),
 		}
+
+		// Parallel per-file scan. Each thread reads + searches independently;
+		// results carry the original index so the final output preserves
+		// the deterministic alphabetic order of `files`.
+		let mut indexed: Vec<(usize, String)> = files
+			.par_iter()
+			.enumerate()
+			.map(|(i, rel_path)| -> Result<Option<(usize, String)>, String> {
+				let full_path = working_dir.join(rel_path);
+
+				// ponytail: files over the view cap are skipped like binaries — loading
+				// a multi-GB artifact into memory (twice, with the lossy copy) is an OOM
+				// hazard, and no real source file is that large.
+				let meta = std::fs::metadata(&full_path)
+					.map_err(|error| format!("cannot stat content-search input: {error}"))?;
+				if meta.len() > super::file_ops::MAX_VIEW_FILE_BYTES {
+					return Ok(None);
+				}
+
+				let bytes = std::fs::read(&full_path)
+					.map_err(|error| format!("incomplete content-search read: {error}"))?;
+
+				// Skip likely binary files: NUL-density check on a leading sample.
+				let sample_size = bytes.len().min(512);
+				let null_count = bytes[..sample_size].iter().filter(|&&b| b == 0).count();
+				if null_count > sample_size / 10 {
+					return Ok(None);
+				}
+
+				// Lossy UTF-8 conversion lets us search Latin-1, mixed encodings,
+				// and BOM-prefixed UTF-8 files without panicking. Invalid byte
+				// sequences become U+FFFD; line structure is preserved.
+				let file_content = String::from_utf8_lossy(&bytes);
+
+				let blocks = search::search_lines(&file_content, &matcher, context_lines);
+				if blocks.is_empty() {
+					return Ok(None);
+				}
+
+				let file_lines: Vec<&str> = file_content.lines().collect();
+
+				let mut rendered_blocks: Vec<String> = Vec::new();
+				for block in &blocks {
+					let mut rendered = Vec::new();
+					for &n in &block.line_numbers {
+						if n <= file_lines.len() {
+							rendered.push(format!(
+								"{}|{}",
+								line_id_at(&file_lines, n),
+								file_lines[n - 1]
+							));
+						}
+					}
+					rendered_blocks.push(rendered.join("\n"));
+				}
+
+				Ok(Some((
+					i,
+					format!("{}:\n{}", rel_path, rendered_blocks.join("\n")),
+				)))
+			})
+			.collect::<Result<Vec<_>, _>>()?
+			.into_iter()
+			.flatten()
+			.collect();
+
+		indexed.sort_by_key(|(i, _)| *i);
+		let file_results: Vec<String> = indexed.into_iter().map(|(_, s)| s).collect();
+		Ok(file_results.join("\n\n"))
+	} else {
+		let pattern_matcher = pattern.as_deref().map(build_pattern_matcher).transpose()?;
+		let mut builder = build_walker(&abs_dir_str, max_depth, include_hidden);
+		let mut files = collect_file_paths(&mut builder, &working_dir)?;
+
+		// Apply glob pattern filter if provided — an unparseable pattern is a caller
+		// error, not a reason to silently return the unfiltered listing.
+		if let Some(ref matcher) = pattern_matcher {
+			apply_pattern(&mut files, matcher);
+			if files.is_empty() {
+				let name_pattern = pattern.as_deref().unwrap_or_default();
+				return Ok(format!("No files matched pattern \"{name_pattern}\"."));
+			}
+		}
+
+		// Parallel annotation (cached by mtime+len — see annotation_suffix).
+		// Order is preserved via the carried index so output stays alphabetic.
+		let mut indexed: Vec<(usize, String)> = files
+			.par_iter()
+			.enumerate()
+			.map(|(i, rel_path)| {
+				let full_path = working_dir.join(rel_path);
+				let line = match std::fs::metadata(&full_path) {
+					// Annotate oversized files from metadata alone — reading a huge
+					// artifact just to count its lines wastes I/O and memory.
+					Ok(meta) if meta.len() > super::file_ops::MAX_VIEW_FILE_BYTES => {
+						format!("{}\t(large: {}MB)", rel_path, meta.len() / (1024 * 1024))
+					}
+					Ok(meta) => {
+						format!(
+							"{}\t{}",
+							rel_path,
+							annotation_suffix(&full_path, meta.modified().ok(), meta.len())?
+						)
+					}
+					Err(error) => return Err(format!("incomplete listing metadata: {error}")),
+				};
+				Ok((i, line))
+			})
+			.collect::<Result<Vec<_>, String>>()?;
+
+		indexed.sort_by_key(|(i, _)| *i);
+		let lines: Vec<String> = indexed.into_iter().map(|(_, s)| s).collect();
+		Ok(lines.join("\n"))
 	}
 }
 

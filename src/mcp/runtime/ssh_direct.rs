@@ -74,6 +74,7 @@ struct Request {
 	cancel: Arc<Cancellation>,
 	reply: oneshot::Sender<Result<Output>>,
 	entry: Option<Entry>,
+	diagnostic: Option<super::super::jobs::trace::Context>,
 }
 
 struct ChildState {
@@ -249,10 +250,29 @@ impl Core {
 		// and immediately before physical spawn. Never run it in the caller or
 		// drop its guard on a caller timeout while this original child survives.
 		let entry_guard = request.entry.take().map(|enter| enter()).transpose()?;
+		if let Some(context) = request.diagnostic {
+			context.event(
+				super::super::jobs::trace::Stage::SshSpawnAttempt,
+				"attempt",
+				0,
+				Default::default(),
+			);
+		}
 		let child = request
 			.command
 			.spawn()
 			.with_context(|| format!("failed to start ssh for {}", request.target))?;
+		if let Some(context) = request.diagnostic {
+			context.event(
+				super::super::jobs::trace::Stage::SshSpawned,
+				"spawned",
+				0,
+				super::super::jobs::trace::Numbers {
+					child_pid: child.id().unwrap_or(0),
+					..Default::default()
+				},
+			);
+		}
 		#[cfg(all(test, unix))]
 		{
 			self.hooks.spawned.fetch_add(1, Ordering::AcqRel);
@@ -307,6 +327,14 @@ impl Core {
 
 	async fn execute(&self, mut request: Request) {
 		let result = self.capture(&mut request).await;
+		if let Some(context) = request.diagnostic {
+			context.event(
+				super::super::jobs::trace::Stage::SshReceipt,
+				if result.is_ok() { "ok" } else { "error" },
+				0,
+				Default::default(),
+			);
+		}
 		let _ = request.reply.send(result);
 	}
 
@@ -355,6 +383,14 @@ impl Core {
 		}
 		self.release(&owned).await?;
 		drop(owned);
+		if let Some(context) = request.diagnostic {
+			context.event(
+				super::super::jobs::trace::Stage::SshChildReaped,
+				"confirmed",
+				0,
+				Default::default(),
+			);
+		}
 		// Drop the last original child owner before the reply is published.
 		outcome
 	}
@@ -549,7 +585,16 @@ impl Proxy {
 			cancel: cancel.clone(),
 			reply,
 			entry,
+			diagnostic: super::super::jobs::trace::current(),
 		};
+		if let Some(context) = request.diagnostic {
+			context.event(
+				super::super::jobs::trace::Stage::SshQueued,
+				"prepared",
+				0,
+				Default::default(),
+			);
+		}
 		self.core.active(deadline, &cancel.token)?;
 		self.sender
 			.send(request)

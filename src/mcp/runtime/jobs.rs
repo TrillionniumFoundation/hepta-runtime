@@ -13,7 +13,9 @@ use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, TryLockError, Weak};
+use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
+#[cfg(any(not(target_os = "macos"), test))]
+use std::sync::{MutexGuard, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
@@ -24,7 +26,25 @@ use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
 
 #[path = "jobs_record_projection.rs"]
 mod record_projection;
+#[cfg(any(not(target_os = "macos"), test))]
 use record_projection::BorrowedJobString;
+
+#[path = "jobs_trace.rs"]
+pub(crate) mod trace;
+
+#[cfg(all(target_os = "macos", test))]
+#[path = "jobs_registry_parallel.rs"]
+mod parallel_reader;
+
+#[cfg(target_os = "macos")]
+#[path = "jobs_registry_admission.rs"]
+mod registry_admission;
+
+#[cfg(target_os = "macos")]
+#[path = "jobs_start_index.rs"]
+mod start_index;
+#[cfg(target_os = "macos")]
+pub(super) use start_index::initialize as initialize_start_index;
 
 #[cfg(unix)]
 #[path = "jobs_inventory_cache.rs"]
@@ -39,17 +59,27 @@ type StartLockRegistry = Mutex<HashMap<StartIdentity, Weak<AsyncMutex<()>>>>;
 static START_LOCKS: OnceLock<StartLockRegistry> = OnceLock::new();
 type OwnedStartGuard = Arc<OwnedMutexGuard<()>>;
 static AUDIT_LOCK: OnceLock<Mutex<Option<AuditReadiness>>> = OnceLock::new();
+#[cfg(not(target_os = "macos"))]
 static REUSE_HITS: OnceLock<Mutex<ReuseHitCache>> = OnceLock::new();
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_DEMAND_BYTES: usize = 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_HINT_BYTES: usize = 16 * 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_COHORT_IDENTITIES: usize = 8;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_RECENT_COLD_KEY_BYTES: usize = 2 * 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_TARGET_KEY_BYTES: usize = 3 * MAX_COLD_DEMAND_BYTES;
 // Coordinate only this owner process's local metadata reads/publications.
 // Guards remain inside synchronous functions, never across remote awaits.
+#[cfg(not(target_os = "macos"))]
 static REGISTRY_ACCESS: RwLock<()> = RwLock::new(());
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_REUSE_HITS: usize = 4096;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_IDEMPOTENCY_SCAN_ATTEMPTS: usize = 3;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_CACHED_RECORD_BYTES: u64 = 1024 * 1024;
 const MAX_JOB_RECORD_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_STDIN_BYTES: usize = 1024 * 1024;
@@ -191,6 +221,7 @@ job_record_schema!(
 	serde(bound(deserialize = "Text: Deserialize<'de>"))
 );
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl JobRecordData<BorrowedJobString<'_>> {
 	fn into_owned(self) -> JobRecord {
 		JobRecord {
@@ -281,6 +312,7 @@ fn record_path(id: &str) -> Result<PathBuf> {
 	Ok(jobs_dir()?.join(format!("{id}.json")))
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn with_registry_read<T>(gate: &RwLock<()>, read: impl FnOnce() -> Result<T>) -> Result<T> {
 	let _read = gate
 		.read()
@@ -289,26 +321,37 @@ fn with_registry_read<T>(gate: &RwLock<()>, read: impl FnOnce() -> Result<T>) ->
 }
 
 fn save_record(record: &JobRecord) -> Result<()> {
+	#[cfg(target_os = "macos")]
+	return start_index::publish(record);
+	#[cfg(not(target_os = "macos"))]
 	save_record_with_registry_gate(record, &REGISTRY_ACCESS, || record_path(&record.id))
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn save_record_with_registry_gate(
 	record: &JobRecord,
 	gate: &RwLock<()>,
 	record_path: impl FnOnce() -> Result<PathBuf>,
 ) -> Result<()> {
+	let diagnostic = trace::Span::new(trace::Stage::RecordWrite);
 	// Include path/directory creation and both fsyncs. Every local publication,
 	// including a launch outcome replacing pending metadata, uses this writer.
 	let _write = gate
 		.write()
 		.map_err(|_| anyhow::anyhow!("job registry write lock unavailable"))?;
 	let path = record_path()?;
-	save_record_at(&path, record)
+	let result = save_record_at(&path, record);
+	diagnostic.finish(result.is_ok());
+	result
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn save_record_at(path: &Path, record: &JobRecord) -> Result<()> {
+	save_record_bytes(path, &serde_json::to_vec_pretty(record)?)
+}
+
+fn save_record_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
 	let tmp = path.with_extension(format!("json.tmp.{}", std::process::id()));
-	let bytes = serde_json::to_vec_pretty(record)?;
 	// The durable identity must remain readable by the bounded recovery path.
 	// Reject an oversized request before creating a receipt or remote effect.
 	if bytes.len() as u64 > MAX_JOB_RECORD_BYTES {
@@ -325,7 +368,7 @@ fn save_record_at(path: &Path, record: &JobRecord) -> Result<()> {
 	};
 	#[cfg(not(unix))]
 	let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-	file.write_all(&bytes)?;
+	file.write_all(bytes)?;
 	// The identity must be durable before an external process can be launched.
 	file.sync_all()?;
 	drop(file);
@@ -383,6 +426,7 @@ macro_rules! job_record_reader {
 			expected_id: &str,
 			bytes: & $($input_lifetime)? mut Vec<u8>,
 		) -> Result<$record> {
+			let mut diagnostic = trace::ReadTimer::new();
 			// A symlink or a mismatched identity is not a usable effect-owner receipt.
 			let metadata = std::fs::symlink_metadata(path)
 				.with_context(|| format!("cannot stat durable job record {}", path.display()))?;
@@ -421,11 +465,14 @@ macro_rules! job_record_reader {
 			}
 			// The descriptor length is already bounded. One spare byte lets the same
 			// buffer observe EOF without growing for every unchanged regular receipt.
+			diagnostic.opened();
 			bytes
 				.try_reserve_exact(opened.len() as usize + 1)
 				.context("cannot allocate bounded durable job read buffer")?;
 			let mut bounded = (&file).take(MAX_JOB_RECORD_BYTES + 1);
+			diagnostic.reading();
 			bounded.read_to_end(bytes)?;
+			diagnostic.bytes(bytes.len());
 			if bytes.len() as u64 > MAX_JOB_RECORD_BYTES {
 				bail!("oversized durable job record: {}", path.display());
 			}
@@ -452,11 +499,13 @@ macro_rules! job_record_reader {
 					bail!("durable job receipt changed during read");
 				}
 			}
+			diagnostic.parsing();
 			let record: $record = serde_json::from_slice(bytes)
 				.with_context(|| format!("corrupt job record; durable job receipt {}", path.display()))?;
 			if record.id != expected_id {
 				bail!("durable job filename/identity mismatch: {}", path.display());
 			}
+			diagnostic.complete();
 			Ok(record)
 
 		}
@@ -464,6 +513,7 @@ macro_rules! job_record_reader {
 }
 
 job_record_reader!(read_record_at_into, JobRecord);
+#[cfg(any(not(target_os = "macos"), test))]
 job_record_reader!(
 	read_borrowed_record_at_into<'bytes>,
 	JobRecordData<BorrowedJobString<'bytes>>
@@ -492,6 +542,7 @@ type RegistryEpoch = ();
 
 #[cfg(unix)]
 fn registry_epoch(dir: &Path) -> Result<RegistryEpoch> {
+	let diagnostic = trace::Span::new(trace::Stage::EpochRead);
 	use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 	let directory = OpenOptions::new()
 		.read(true)
@@ -501,7 +552,7 @@ fn registry_epoch(dir: &Path) -> Result<RegistryEpoch> {
 	if !m.is_dir() {
 		bail!("job registry directory identity is not a directory");
 	}
-	Ok(RegistryEpoch {
+	let result = Ok(RegistryEpoch {
 		device: m.dev(),
 		inode: m.ino(),
 		owner: m.uid(),
@@ -511,13 +562,16 @@ fn registry_epoch(dir: &Path) -> Result<RegistryEpoch> {
 		changed_seconds: m.ctime(),
 		changed_nanos: m.ctime_nsec(),
 		content: super::namespace_version::content_version(&directory)?,
-	})
+	});
+	diagnostic.finish(true);
+	result
 }
 #[cfg(not(unix))]
 fn registry_epoch(_dir: &Path) -> Result<RegistryEpoch> {
 	bail!("positive reuse caching requires a Unix registry identity")
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn registry_has_content_watch(epoch: &RegistryEpoch) -> bool {
 	#[cfg(target_os = "linux")]
 	{
@@ -546,17 +600,21 @@ fn same_registry_root(_one: &RegistryEpoch, _other: &RegistryEpoch) -> bool {
 }
 
 #[derive(Debug)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryScanChanged;
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl std::fmt::Display for RegistryScanChanged {
 	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
 		formatter.write_str("idempotency registry changed during scan; no new job may launch")
 	}
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl std::error::Error for RegistryScanChanged {}
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct ReuseHitCache {
 	root: Option<PathBuf>,
 	epoch: Option<RegistryEpoch>,
@@ -570,6 +628,7 @@ struct ReuseHitCache {
 	cold: Arc<RegistryColdScans>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl ReuseHitCache {
 	fn remember_cold_identity(&mut self, identity: &(String, String)) {
 		let incoming = identity.0.len().saturating_add(identity.1.len());
@@ -613,6 +672,7 @@ impl ReuseHitCache {
 }
 
 #[derive(Clone)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct KnownReuseBinding {
 	id: String,
 	// Invalidating a fast hit must not downgrade an originally strict receipt
@@ -621,23 +681,27 @@ struct KnownReuseBinding {
 }
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdScans {
 	gate: Mutex<()>,
 	state: Mutex<RegistryColdState>,
 }
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdState {
 	demands: HashMap<(String, String), usize>,
 	hints: HashMap<(String, String), RegistryColdHint>,
 	active: Option<Vec<(String, String)>>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdLeader<'a> {
 	scans: &'a RegistryColdScans,
 	_gate: MutexGuard<'a, ()>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl Drop for RegistryColdLeader<'_> {
 	fn drop(&mut self) {
 		// Clear membership before the original gate unlocks, including on panic.
@@ -651,6 +715,7 @@ impl Drop for RegistryColdLeader<'_> {
 }
 
 #[derive(Clone)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdHint {
 	epoch: RegistryEpoch,
 	id: String,
@@ -659,11 +724,13 @@ struct RegistryColdHint {
 
 // Only actual workers register demand. No complete receipt, absent result,
 // error or speculative ownership survives the last worker for its key.
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdDemand {
 	scans: Arc<RegistryColdScans>,
 	identity: (String, String),
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl RegistryColdDemand {
 	fn register(scans: Arc<RegistryColdScans>, host: &str, key: &str) -> Result<Option<Self>> {
 		if host.len().saturating_add(key.len()) > MAX_COLD_DEMAND_BYTES {
@@ -825,6 +892,7 @@ impl RegistryColdDemand {
 	}
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl Drop for RegistryColdDemand {
 	fn drop(&mut self) {
 		// Cleanup is required even after a worker panic poisoned the registry.
@@ -843,12 +911,14 @@ impl Drop for RegistryColdDemand {
 	}
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdTarget {
 	identity: (String, String),
 	seen: bool,
 	candidate: Option<(String, [u8; 32])>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl RegistryColdTarget {
 	fn observe(&mut self, record: &JobRecord) -> Result<()> {
 		if record.host == self.identity.0
@@ -869,6 +939,7 @@ impl RegistryColdTarget {
 	}
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryScanObserver<'a, F> {
 	cohort: &'a mut [RegistryColdTarget],
 	after_scan: F,
@@ -907,6 +978,7 @@ fn all_records_in(dir: &Path) -> Result<Vec<JobRecord>> {
 // symlink/hardlink, foreign ownership, mode widening, oversized payload or
 // path/inode replacement may be silently promoted to a known-good job.
 #[cfg(unix)]
+#[cfg(any(not(target_os = "macos"), test))]
 fn read_verified_cached_record(dir: &Path, id: &str) -> Result<JobRecord> {
 	use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 	if !valid_name(id) {
@@ -972,6 +1044,7 @@ fn read_verified_cached_record(dir: &Path, id: &str) -> Result<JobRecord> {
 		.context("cached job record corrupted; never relaunch automatically")
 }
 #[cfg(not(unix))]
+#[cfg(any(not(target_os = "macos"), test))]
 fn read_verified_cached_record(_dir: &Path, _id: &str) -> Result<JobRecord> {
 	bail!("cached job record reads require Unix inode identity")
 }
@@ -1021,6 +1094,7 @@ fn scan_idempotent_binding_with_probe(
 	.map(|(found, _)| found)
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn scan_idempotent_binding_cohort(
 	dir: &Path,
 	host: &str,
@@ -1031,7 +1105,9 @@ fn scan_idempotent_binding_cohort(
 ) -> Result<(Option<JobRecord>, RegistryEpoch)> {
 	let root = epoch_probe(dir)?;
 	for attempt in 0..MAX_IDEMPOTENCY_SCAN_ATTEMPTS {
-		match scan_idempotent_binding_once(
+		let _position = trace::PositionGuard::attempt(attempt as u32 + 1);
+		let diagnostic = trace::Span::new(trace::Stage::Attempt);
+		let result = scan_idempotent_binding_once(
 			dir,
 			host,
 			key,
@@ -1042,7 +1118,24 @@ fn scan_idempotent_binding_cohort(
 				cohort: &mut *observer.cohort,
 				after_scan: || (observer.after_scan)(attempt),
 			},
-		) {
+		);
+		if let Some(context) = trace::current() {
+			context.event(
+				trace::Stage::Attempt,
+				"classification",
+				0,
+				trace::Numbers {
+					attempt: attempt as u32 + 1,
+					changed: result
+						.as_ref()
+						.err()
+						.is_some_and(|error| error.downcast_ref::<RegistryScanChanged>().is_some()),
+					..Default::default()
+				},
+			);
+		}
+		diagnostic.finish(result.is_ok());
+		match result {
 			Err(error)
 				if error.downcast_ref::<RegistryScanChanged>().is_some()
 					&& attempt + 1 < MAX_IDEMPOTENCY_SCAN_ATTEMPTS => {}
@@ -1076,6 +1169,7 @@ fn scan_idempotent_binding_in_with_observer(
 	.map(|(found, _)| found)
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn select_idempotent_record(
 	records: impl IntoIterator<Item = JobRecord>,
 	host: &str,
@@ -1095,12 +1189,14 @@ fn select_idempotent_record(
 	Ok(selected)
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn job_record_binding_digest(record: &JobRecord) -> Result<[u8; 32]> {
 	let mut digest = RequestHashWriter(Sha256::new());
 	serde_json::to_writer(&mut digest, record)?;
 	Ok(digest.0.finalize().into())
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn scan_registry_records(
 	dir: &Path,
 	host: &str,
@@ -1110,6 +1206,7 @@ fn scan_registry_records(
 	scan_registry_records_observed(dir, host, key, fingerprint, &mut [])
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn scan_registry_records_observed(
 	dir: &Path,
 	host: &str,
@@ -1117,13 +1214,32 @@ fn scan_registry_records_observed(
 	fingerprint: bool,
 	cohort: &mut [RegistryColdTarget],
 ) -> Result<(Option<JobRecord>, Option<[u8; 32]>)> {
+	#[cfg(target_os = "macos")]
+	{
+		parallel_reader::scan(dir, host, key, fingerprint, cohort)
+	}
+	#[cfg(not(target_os = "macos"))]
+	{
+		scan_registry_records_observed_serial(dir, host, key, fingerprint, cohort)
+	}
+}
+
+#[cfg(any(not(target_os = "macos"), test))]
+fn scan_registry_records_observed_serial(
+	dir: &Path,
+	host: &str,
+	key: &str,
+	fingerprint: bool,
+	cohort: &mut [RegistryColdTarget],
+) -> Result<(Option<JobRecord>, Option<[u8; 32]>)> {
+	let mut diagnostic = trace::PassGuard::new();
 	#[cfg(all(test, unix))]
 	registry_coalescing_tests::scan_started();
 	let mut found: Option<JobRecord> = None;
 	let mut bytes = Vec::new();
 	let mut digest = fingerprint.then(|| RequestHashWriter(Sha256::new()));
 	if let Some(digest) = &mut digest {
-		digest.write_all(b"hepta-job-registry-stream-v1\0")?;
+		digest.write_all(b"hepta-job-registry-verified-bytes-v2\0")?;
 	}
 	for entry in std::fs::read_dir(dir)? {
 		let entry = entry?;
@@ -1136,40 +1252,45 @@ fn scan_registry_records_observed(
 			.and_then(|name| name.to_str())
 			.context("invalid durable job record name")?;
 		let record = with_record_read_buffer(&mut bytes, |bytes| {
-			if fingerprint {
-				// The no-watch fallback fingerprints every decoded field. Preserve
-				// its owned decode and canonical serialization without projection.
-				return read_record_at_into(&path, expected_id, bytes).map(Some);
+			let record = {
+				// The same complete schema and descriptor checks validate selected
+				// and unrelated records. Retain only originals this scan needs.
+				let projection = read_borrowed_record_at_into(&path, expected_id, bytes)?;
+				let selected = (projection.host == host
+					&& projection.idempotency_key.as_deref() == Some(key))
+					|| cohort.iter().any(|target| {
+						projection.host == target.identity.0
+							&& projection.idempotency_key.as_deref()
+								== Some(target.identity.1.as_str())
+					});
+				selected.then(|| projection.into_owned())
+			};
+			if let Some(digest) = &mut digest {
+				let diagnostic = trace::hash_started();
+				// Bind the exact fully validated input while its read buffer is
+				// still held. Re-encoding every private argv adds work without
+				// strengthening the two complete no-watch source comparisons.
+				digest.write_all(&(expected_id.len() as u64).to_le_bytes())?;
+				digest.write_all(expected_id.as_bytes())?;
+				digest.write_all(&(bytes.len() as u64).to_le_bytes())?;
+				digest.write_all(bytes)?;
+				trace::hash_finished(diagnostic);
 			}
-			let projection = read_borrowed_record_at_into(&path, expected_id, bytes)?;
-			let selected = (projection.host == host
-				&& projection.idempotency_key.as_deref() == Some(key))
-				|| cohort.iter().any(|target| {
-					projection.host == target.identity.0
-						&& projection.idempotency_key.as_deref() == Some(target.identity.1.as_str())
-				});
-			if !selected {
-				return Ok(None);
-			}
-			// Keep only selected originals, borrowing from the descriptor-validated
-			// bytes until now. This neither rereads the file nor reparses the JSON.
-			Ok(Some(projection.into_owned()))
+			Ok(record)
 		})?;
 		let Some(record) = record else { continue };
 		for target in &mut *cohort {
 			target.observe(&record)?;
 		}
-		if let Some(digest) = &mut digest {
-			digest.write_all(&(expected_id.len() as u64).to_le_bytes())?;
-			digest.write_all(expected_id.as_bytes())?;
-			serde_json::to_writer(digest, &record)?;
-		}
 		found =
 			select_idempotent_record(found.into_iter().chain(std::iter::once(record)), host, key)?;
 	}
-	Ok((found, digest.map(|digest| digest.0.finalize().into())))
+	let result = Ok((found, digest.map(|digest| digest.0.finalize().into())));
+	diagnostic.complete();
+	result
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn scan_idempotent_binding_once(
 	dir: &Path,
 	host: &str,
@@ -1192,24 +1313,30 @@ fn scan_idempotent_binding_once(
 		target.seen = false;
 		target.candidate = None;
 	}
-	let (mut found, fingerprint) = scan_registry_records_observed(
-		dir,
-		host,
-		key,
-		!registry_has_content_watch(&before),
-		cohort,
-	)?;
+	let (mut found, fingerprint) = {
+		let _position = trace::PositionGuard::pass(1);
+		scan_registry_records_observed(
+			dir,
+			host,
+			key,
+			!registry_has_content_watch(&before),
+			cohort,
+		)?
+	};
 	#[cfg(all(test, unix))]
 	registry_coalescing_tests::scan_finished();
 	after_scan();
 	if let Some(fingerprint) = fingerprint {
 		// Without a content watch no positive cache is authoritative. Two complete
-		// scans validate every receipt and compare decoded bindings, with memory
-		// bounded by the selected record and one input record. Directory order is
-		// intentionally retained: reordering conservatively retries, never sorts
+		// scans validate every receipt and compare its exact verified bytes, with memory
+		// bounded by selected records and a fixed number of input records. Directory
+		// order is intentionally retained: reordering conservatively retries, never sorts
 		// an unbounded pathname collection or uses a commutative digest.
 		drop(found);
-		let (verified, second) = scan_registry_records(dir, host, key, true)?;
+		let (verified, second) = {
+			let _position = trace::PositionGuard::pass(2);
+			scan_registry_records(dir, host, key, true)?
+		};
 		if second != Some(fingerprint) {
 			return Err(RegistryScanChanged.into());
 		}
@@ -1238,6 +1365,17 @@ fn scan_idempotent_binding_once(
 		found = Some(record);
 	}
 	let after = epoch_probe(dir)?;
+	if let Some(context) = trace::current() {
+		context.event(
+			trace::Stage::LookupEpoch,
+			"compared",
+			0,
+			trace::Numbers {
+				changed: after != before,
+				..Default::default()
+			},
+		);
+	}
 	if !same_registry_root(root, &after) {
 		bail!("idempotency registry root identity changed; reconcile before execution");
 	}
@@ -1247,6 +1385,7 @@ fn scan_idempotent_binding_once(
 	Ok((found, after))
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn prefill_scanned_strict_peers(
 	dir: &Path,
 	cache: &Mutex<ReuseHitCache>,
@@ -1356,6 +1495,7 @@ fn prefill_scanned_strict_peers(
 // Only cache a VERIFIED EXISTING, already launched identity. Unknown keys,
 // pending/uncertain launches, changed registry identity and errors always
 // retain the full historical scan. Never use this cache to authorize a new job.
+#[cfg(any(not(target_os = "macos"), test))]
 fn find_idempotent_in(
 	dir: &Path,
 	host: &str,
@@ -1365,6 +1505,7 @@ fn find_idempotent_in(
 	find_idempotent_in_with_probe(dir, host, key, cache, registry_epoch, || {})
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn find_idempotent_in_with_probe(
 	dir: &Path,
 	host: &str,
@@ -1620,6 +1761,12 @@ fn find_idempotent_in_with_probe(
 	Ok(found)
 }
 
+#[cfg(target_os = "macos")]
+fn find_idempotent(host: &str, key: &str) -> Result<Option<JobRecord>> {
+	start_index::lookup(host, key)
+}
+
+#[cfg(not(target_os = "macos"))]
 fn find_idempotent(host: &str, key: &str) -> Result<Option<JobRecord>> {
 	// Readers may scan concurrently. A local pending/result publication waits
 	// until every lookup, including verified cache reads, has checked its epoch.
@@ -1637,29 +1784,74 @@ fn find_idempotent(host: &str, key: &str) -> Result<Option<JobRecord>> {
 async fn run_registry_lookup(
 	lookup: impl FnOnce() -> Result<Option<JobRecord>> + Send + 'static,
 ) -> Result<Option<JobRecord>> {
+	#[cfg(target_os = "macos")]
+	return run_registry_lookup_with_admission(registry_admission::global(), lookup).await;
+	#[cfg(not(target_os = "macos"))]
 	match tokio::task::spawn_blocking(lookup).await {
 		Ok(result) => result,
 		Err(_) => bail!("job registry lookup worker unavailable"),
 	}
 }
 
+#[cfg(target_os = "macos")]
+async fn run_registry_lookup_with_admission(
+	admission: Arc<registry_admission::Admission>,
+	lookup: impl FnOnce() -> Result<Option<JobRecord>> + Send + 'static,
+) -> Result<Option<JobRecord>> {
+	let context = trace::current();
+	let wait = trace::Span::new(trace::Stage::SlotWait);
+	// Queued scans do not occupy the blocking pool. Once admitted, only the
+	// physical worker releases the slot, even if its awaiting caller disappears.
+	let permit = admission.reader().await?;
+	wait.finish(true);
+	match tokio::task::spawn_blocking(move || {
+		let _trace = trace::enter_blocking(context);
+		let _permit = permit;
+		let diagnostic = trace::Span::new(trace::Stage::LookupWorker);
+		let result = lookup();
+		diagnostic.finish(result.is_ok());
+		result
+	})
+	.await
+	{
+		Ok(result) => result,
+		Err(_) => bail!("job registry lookup worker unavailable"),
+	}
+}
+
 async fn find_idempotent_async(host: &str, key: &str) -> Result<Option<JobRecord>> {
+	// Direct native observations also queue here without a process_start wrapper.
+	// Give those physical readers their own correlation rather than leaving an
+	// unobserved reader able to explain a traced request's slot wait.
+	let context = trace::current().or_else(|| trace::Context::new(host, Some(key)));
 	let host = host.to_owned();
 	let key = key.to_owned();
 	// The caller retains its exact key lock and effect admission fence around
-	// later publication; an unrelated lookup never waits for a capacity permit.
-	run_registry_lookup(move || find_idempotent(&host, &key)).await
+	// later publication. Mac scans wait asynchronously before entering the pool.
+	let diagnostic = trace::Span::with(context, trace::Stage::Lookup);
+	let result = trace::scope(
+		context,
+		run_registry_lookup(move || find_idempotent(&host, &key)),
+	)
+	.await;
+	diagnostic.finish(result.is_ok());
+	result
 }
 
 async fn run_start_io<T: Send + 'static>(
 	ownership: impl Send + 'static,
 	operation: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
+	let context = trace::current();
 	// Transfer custody before the first await. Cancelling a caller cannot
 	// release its exact key lock or owner fence while this publication runs.
 	let result = tokio::task::spawn_blocking(move || {
+		let _trace = trace::enter_blocking(context);
 		let _ownership = ownership;
-		operation()
+		let diagnostic = trace::Span::new(trace::Stage::StartIoWorker);
+		let result = operation();
+		diagnostic.finish(result.is_ok());
+		result
 	})
 	.await;
 	match result {
@@ -1674,6 +1866,33 @@ async fn start_io<T: Send + 'static>(
 	operation: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
 	run_start_io((guard.clone(), owner.clone()), operation).await
+}
+
+async fn run_registry_write_io<T: Send + 'static>(
+	ownership: impl Send + 'static,
+	operation: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+	#[cfg(target_os = "macos")]
+	return run_registry_write_io_with_admission(
+		registry_admission::global(),
+		ownership,
+		operation,
+	)
+	.await;
+	#[cfg(not(target_os = "macos"))]
+	run_start_io(ownership, operation).await
+}
+
+#[cfg(target_os = "macos")]
+async fn run_registry_write_io_with_admission<T: Send + 'static>(
+	admission: Arc<registry_admission::Admission>,
+	ownership: impl Send + 'static,
+	operation: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+	let ticket = admission.writer_interest()?;
+	// No cancellable await before run_start_io transfers the original payload,
+	// key lane, owner authority and writer interest into its physical worker.
+	run_start_io((ownership, ticket), operation).await
 }
 
 async fn start_audit(
@@ -1711,8 +1930,18 @@ async fn publish_pending_with(
 	// Transfer the original payload to its physical publisher. Returning it
 	// after both barriers avoids a second receipt copy while preserving custody
 	// if the awaiting caller is cancelled before or after worker submission.
-	run_start_io(ownership, move || {
+	run_registry_write_io(ownership, move || {
+		let diagnostic = trace::Span::new(trace::Stage::PendingPublication);
 		persist_pending_with(prepared, &record, append, persist)?;
+		diagnostic.finish(true);
+		if let Some(context) = trace::current() {
+			context.event(
+				trace::Stage::PendingPublished,
+				"durable",
+				0,
+				Default::default(),
+			);
+		}
 		Ok(record)
 	})
 	.await
@@ -2087,6 +2316,7 @@ fn append_audit_with(
 	prepared: PreparedAudit,
 	synchronize: impl FnOnce(&std::fs::File) -> Result<()>,
 ) -> Result<()> {
+	let diagnostic = trace::Span::new(trace::Stage::EventsAudit);
 	let preparation = prepared.path.parent().map_or(Ok(()), |parent| {
 		std::fs::create_dir_all(parent).map_err(anyhow::Error::from)
 	});
@@ -2094,13 +2324,15 @@ fn append_audit_with(
 		.get_or_init(|| Mutex::new(None))
 		.lock()
 		.map_err(|_| anyhow::anyhow!("audit lock poisoned"))?;
-	append_audit_prepared_with(
+	let result = append_audit_prepared_with(
 		prepared,
 		&mut readiness,
 		preparation,
 		synchronize,
 		|directory| Ok(directory.sync_all()?),
-	)
+	);
+	diagnostic.finish(result.is_ok());
+	result
 }
 
 fn append_audit_prepared_with(
@@ -3957,9 +4189,22 @@ async fn preserve_launch_outcome_async(
 	// the blocking worker there is no cancellable await, even when writers are busy.
 	let mut retained = preserve_launch_outcome(record, outcome, |_| Ok(()));
 	let publication = record.clone();
-	retained.local_record_pending = run_start_io(ownership, move || persist(&publication))
-		.await
-		.is_err();
+	retained.local_record_pending = run_registry_write_io(ownership, move || {
+		let diagnostic = trace::Span::new(trace::Stage::OutcomePublication);
+		let result = persist(&publication);
+		diagnostic.finish(result.is_ok());
+		if let Some(context) = trace::current() {
+			context.event(
+				trace::Stage::OutcomePublished,
+				if result.is_ok() { "durable" } else { "error" },
+				0,
+				Default::default(),
+			);
+		}
+		result
+	})
+	.await
+	.is_err();
 	retained
 }
 
@@ -4000,9 +4245,12 @@ async fn read_reuse_status<G>(
 	if !retry && record.launch_state == "launched" {
 		drop(start_guard.take());
 	}
-	read_status
+	let diagnostic = trace::Span::new(trace::Stage::ReuseStatus);
+	let result = read_status
 		.await
-		.unwrap_or_else(|_| unavailable_status(&record.id))
+		.unwrap_or_else(|_| unavailable_status(&record.id));
+	diagnostic.finish(result["state"] != "status_unavailable");
+	result
 }
 
 fn retain_cancel_outcome(job_id: &str, outcome: Result<Value>) -> Value {
@@ -4076,6 +4324,7 @@ where
 		"allow_job_network": host.allow_job_network,
 		"allow_detached_fallback": host.allow_detached_fallback,
 	});
+	let diagnostic = trace::Span::new(trace::Stage::SshCall);
 	let launch_result = if record.system_jobctl {
 		run_jobctl_with_entry(
 			host,
@@ -4098,6 +4347,7 @@ where
 		)
 		.await
 	};
+	diagnostic.finish(launch_result.is_ok());
 	Ok(preserve_launch_outcome_async(
 		record,
 		launch_result,
@@ -4190,10 +4440,14 @@ where
 {
 	validate_start(&params)?;
 	let lane = start_lock(&params.host, params.idempotency_key.as_deref())?;
+	let diagnostic = trace::Span::new(trace::Stage::KeyLane);
 	let mut start_guard = Some(Arc::new(lane.lock_owned().await));
+	diagnostic.finish(true);
 	// Cross-process owner fence: retain the shared admission lock from
 	// idempotency lookup through durable intent, launch and response.
+	let diagnostic = trace::Span::new(trace::Stage::OwnerFence);
 	let _owner_admission = super::effect_owner_fence::admit_new_effect().await?;
+	diagnostic.finish(true);
 	let owner_admission = Arc::new(_owner_admission);
 	// The freshly promoted controller must not relaunch a process_start key
 	// previously accepted by V4. Perform the private predecessor lookup while
@@ -4791,6 +5045,10 @@ mod tests;
 #[cfg(test)]
 #[path = "jobs_registry_decode_tests.rs"]
 mod registry_decode_tests;
+
+#[cfg(all(test, unix))]
+#[path = "jobs_registry_raw_fingerprint_tests.rs"]
+mod registry_raw_fingerprint_tests;
 
 #[cfg(test)]
 #[path = "jobs_inventory_streaming_tests.rs"]
