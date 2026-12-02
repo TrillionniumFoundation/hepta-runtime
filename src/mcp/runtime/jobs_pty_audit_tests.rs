@@ -65,6 +65,11 @@ fn runtime() -> tokio::runtime::Runtime {
 
 fn install_fixture() -> tempfile::TempDir {
 	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::PermissionsExt;
+		std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+	}
 	let config = serde_json::from_value(json!({
 		"state_dir":root.path(),
 		"hosts":{"main":{"ssh_target":"never-connect.invalid",
