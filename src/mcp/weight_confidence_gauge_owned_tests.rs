@@ -28,6 +28,10 @@ pub(in crate::mcp) async fn after_candidate(state: &Path) {
 }
 
 async fn make_owned(old: &weight_confidence_gauge::Params, root: &Path, state: &Path) -> Params {
+	// Match the public Runtime's pre-existing private-state contract.
+	let mut state_builder = tokio::fs::DirBuilder::new();
+	state_builder.mode(0o700);
+	state_builder.create(state).await.unwrap();
 	let created = neutral::create_with_roots(
 		CreateParams {
 			profile: neutral::PROFILE.into(),
