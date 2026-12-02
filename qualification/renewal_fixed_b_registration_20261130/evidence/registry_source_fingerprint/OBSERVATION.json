@@ -1,0 +1,58 @@
+{
+  "schema": "hepta.fixed-b.registered-fingerprint-correction-observation.v1",
+  "failed_source": "01cdc304ec8377dc2c3df4a0f470af3346a3c3f3",
+  "corrected_source": "57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c",
+  "correction_scope": "Current server_tests hash/size and existing source_manifest digest only; mathematical code, owner, scientific inputs, operation statuses and historical qualifications unchanged.",
+  "source_mapping_pass": {
+    "run_id": 46478203866,
+    "job_id": 142058021479,
+    "conclusion": "success",
+    "full_log": {
+      "path": "SOURCE_MAPPING_PASS.log",
+      "bytes": 19707,
+      "sha256": "b8aaab6d3d80dcf6d9a8f6d8429486a25ad7d4ba33050c3b75a99dc045cc5da1"
+    },
+    "raw_reference_authenticity": "NOT_REVERIFIED"
+  },
+  "superseded_full_run": {
+    "run_id": 46477383138,
+    "reason": "Known failed local mapping gate. Updated source invokes existing cancel-in-progress policy; do not consume a complete known-stale full run.",
+    "jobs": [
+      {
+        "id": 142055088426,
+        "conclusion": "cancelled",
+        "started_at": "2026-11-30T17:48:29Z",
+        "completed_at": "2026-11-30T17:53:33Z",
+        "full_log": {
+          "path": "SUPERSEDED_EXACT.log",
+          "bytes": 79389,
+          "sha256": "e40e84ba73b4b7f2397653820f451adaa5080dc44aed0c22589d5b787548ea39"
+        },
+        "scope": "Setup/format/all-target check ran; no-default check interrupted. No original scientific trial or release qualification."
+      },
+      {
+        "id": 142055088840,
+        "conclusion": "cancelled",
+        "started_at": "2026-11-30T17:48:29Z",
+        "completed_at": "2026-11-30T17:53:14Z",
+        "full_log": {
+          "path": "SUPERSEDED_MERGE.log",
+          "bytes": 78560,
+          "sha256": "31b00c4b1af812cd28da9d10e5324d64a89ad5da9dd79f1801154f2a79ba807e"
+        },
+        "scope": "Setup/format/all-target check ran; no-default check interrupted. No original scientific trial or release qualification."
+      }
+    ]
+  },
+  "cost": {
+    "complete_job_cpu_seconds": null,
+    "scope": "No gnu-time wrapper for setup/compile; actual timed logs retained. Unmeasured is not zero."
+  },
+  "revised_full_run": {
+    "id": 46478203926,
+    "status": "PENDING",
+    "exact_or_merge_pass_claimed": false
+  },
+  "original_actual_execution": false,
+  "old_numpy_parity": "0/5_UNCHANGED"
+}

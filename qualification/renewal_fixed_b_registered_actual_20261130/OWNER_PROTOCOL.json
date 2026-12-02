@@ -1,6 +1,6 @@
 {
   "schema": "hepta.renewal.registered-fixed-b.owner-protocol.v1",
-  "status": "DRAFT_EXECUTION_FORBIDDEN",
+  "status": "SEALED_FOR_ONE_REGISTERED_FIXED_B_TRIAL",
   "scope": "ORIGINAL_FROZEN_FIT53_GEN0",
   "local_sources": {
     "owned_trial.py": "85e473c7b25fd242de87e9d822f29dd40bf72de9adf3f605f9f9da725783053d",
@@ -10,10 +10,10 @@
   "pins": {
     "process": "8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a",
     "program": "f3fcf62f9c9d551748046cc61831dd09357676f51f95cded9b87004eb5de83c5",
-    "protocol": "e1d1de4738000ffee7e53c6db4618df08771b808293b861fb8dc7b6944cdce19",
+    "protocol": "951e643807667c9e254a0cc5cd4ad2c97ae07bedf76b6b530f5803ce4b51d4ca",
     "mcp_helper": "7c7e504f2227846d6434ba1306454455aea1c3178799def379e5c37f1f54735d",
-    "runtime": null,
-    "profile": null,
+    "runtime": "ecce64802dca4d62fc51ea202e7299d65d6e4833f6dacf24333c759a404052b9",
+    "profile": "e0b77ff5f01775896a5f6016feff6b32a0393d1ff6c3d2e902a2f515d3ed7be9",
     "base_io": "94834ce4fdb2c45568dc13971331c227343d9fd7f057828ff0aebe11de96c8d7",
     "base_source_bytes": "7713d2dd5aae6284768fbcf3ffd1b6ab1ada1676684db3189f83b4d6527c2d1a"
   },
@@ -68,10 +68,7 @@
       "timeout_cleanup_qualified": false
     }
   },
-  "pending": [
-    "Final runtime source/full gates/ELF plus current original numeric profile.",
-    "Metadata-only seal of both protocols before sole authorized original execution."
-  ],
+  "pending": [],
   "original_execution_performed": false,
   "independent_static_review": {
     "path": "qualification/renewal_fixed_b_registered_actual_20261130/evidence/source_review/ROOT_STATIC_REVIEW.json",
@@ -98,5 +95,46 @@
     "native_graph_calls": 0,
     "positive_original_registered_execution_qualified": false,
     "fixture_scope": "Real retained journal, current owner, cancellation fence, corrupt candidate/inverse and closed request/schema controls. Scientific positive path is not exercised here."
-  }
+  },
+  "final_runtime_qualification": {
+    "run": 46478203926,
+    "exact_head_job": 142058468120,
+    "prospective_merge_job": 142058467513,
+    "exact_head": "57aa894dd4714b2da6d27ddfa3c6d65fa3f7b95c",
+    "prospective_merge": "e737bc1be6cbe36d38bd38cca27f1e6be68ee3e2",
+    "source_tree": "48c77d3b98068922a103104a45ab174bf1b324e3",
+    "both_required_jobs": "success",
+    "full_test_counts_each": {
+      "all_features": {
+        "passed": 2949,
+        "skipped": 53
+      },
+      "no_default_features": {
+        "passed": 2892,
+        "skipped": 41
+      }
+    },
+    "release_artifact_id": 15411347839,
+    "whole_release_zip": {
+      "bytes": 14402062,
+      "sha256": "d583c1e0b1c515aa02427f46982de1688328c7ac1d355c54211fdcf5d98af6b1"
+    },
+    "manifest": {
+      "bytes": 1667,
+      "sha256": "e8a4a9948a0b67b1780dd76d4d089f81c1a0671d4fdc0f15491bb1396fd8062a"
+    },
+    "complete_zip_tar_all_members_readback": true,
+    "does_not_qualify_original_scientific_execution": true,
+    "complete_job_logs": {
+      "EXACT_HEAD.log": {
+        "bytes": 1409718,
+        "sha256": "bc6714758d70696f6676d56c4f47eb84389dc32c6630e932d774806d95ce0ec6"
+      },
+      "PROSPECTIVE_MERGE.log": {
+        "bytes": 1386299,
+        "sha256": "cb1b66cc9d45d5272e5873d94e33e73995f04a0960fc8b3d69fbfc766e1e9a62"
+      }
+    }
+  },
+  "final_owner_identity_scope": "Only current boot and Python executable identity; no NumPy/BLAS/dispatch qualification borrowed."
 }
