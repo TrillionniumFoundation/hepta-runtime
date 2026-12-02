@@ -1,0 +1,71 @@
+name: Q147 HTTP original-owner API adapter control
+on:
+  push:
+    branches: ['research/wsp-q147-http-original-trial-20261130-4cbd']
+    paths:
+      - '.github/workflows/wsp-renewal-q147-http-owner.yml'
+      - 'qualification/renewal_q147_http_trial_20261130/test_http_trial.py'
+      - 'qualification/renewal_q147_http_trial_20261130/owned_http.py'
+      - 'qualification/renewal_q147_http_trial_20261130/http_entry.py'
+      - 'qualification/renewal_q147_http_trial_20261130/http_artifacts.py'
+permissions:
+  contents: read
+jobs:
+  original-api-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CORE: qualification/renewal_q147_http_trial_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed public helper and source identities
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast,hashlib,json,os,urllib.request
+          root=Path(os.environ["CORE"]);p=json.loads((root/"OWNER_PROTOCOL.json").read_bytes())
+          for n,h in p["local_sources"].items():
+              b=(root/n).read_bytes();assert hashlib.sha256(b).hexdigest()==h,n;ast.parse(b)
+          helper=Path("tests/rea_model_session_http.py")
+          assert hashlib.sha256(helper.read_bytes()).hexdigest()=="b6fb30835c26739b0982acd607763242d1db407d91083d53162dca0f1aee3818"
+          url="https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b245928863e5b544a120c6d2a1a46ef03900c241/qualification/wsp_renewal_owned_cpu_20261129/owned_process.py"
+          with urllib.request.urlopen(url,timeout=30) as response:b=response.read(32769)
+          assert len(b)==11896 and hashlib.sha256(b).hexdigest()=="8757bcae47d800b077085b07a9d053e4231071c062ca97b44ef2c2e3c1206d9a"
+          (Path(os.environ["RUNNER_TEMP"])/"original_owned_process.py").write_bytes(b)
+          print("PUBLIC_HELPERS_FULL_SHA_PASS")
+          PY
+      - name: Only previously blocked real-owner API control
+        run: |
+          mkdir "$RUNNER_TEMP/http-owner-control"
+          export Q147_HTTP_CONTROL_HELPER="$GITHUB_WORKSPACE/tests/rea_model_session_http.py"
+          export Q147_HTTP_CONTROL_PROCESS="$RUNNER_TEMP/original_owned_process.py"
+          export Q147_HTTP_CONTROL_EVIDENCE="$RUNNER_TEMP/http-owner-control/retained-child"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,resource,subprocess,sys,time
+          out=Path(os.environ["RUNNER_TEMP"])/"http-owner-control"
+          before=resource.getrusage(resource.RUSAGE_CHILDREN);start=time.monotonic()
+          argv=[sys.executable,"-B",str(Path(os.environ["CORE"])/"test_http_trial.py"),"Controls.test_real_original_owner_and_entry_keep_false_result_unqualified","-v"]
+          child=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False)
+          after=resource.getrusage(resource.RUSAGE_CHILDREN)
+          for n,b in [("stdout.log",child.stdout),("stderr.log",child.stderr)]:(out/n).write_bytes(b)
+          result=dict(source_commit=os.environ["EXPECTED_SOURCE"],exit_code=child.returncode,original_models=0,Q147_roundtrips=0,original_controls_rerun=0,
+              complete_waited_child_cpu_seconds=after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,
+              wall_seconds=time.monotonic()-start,
+              files={p.relative_to(out).as_posix():dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in out.rglob("*") if p.is_file()})
+          (out/"COMMAND_RESULT.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          print(child.stdout.decode());print(child.stderr.decode());print("OWNED_HTTP_API_CONTROL "+json.dumps(result,sort_keys=True))
+          raise SystemExit(child.returncode)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: q147-http-owned-api-${{ github.sha }}
+          path: ${{ runner.temp }}/http-owner-control
+          if-no-files-found: warn
+          retention-days: 7
