@@ -1,0 +1,60 @@
+name: HIA exact current source transport
+
+on:
+  push:
+    branches:
+      - artifact/hia-runtime-source-491884-20261202
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Export exact 491884 source bytes without qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read this source transport producer
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: producer
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/export_hia_exact_source.py
+            /tests/test_hia_exact_source_export.py
+          sparse-checkout-cone-mode: false
+
+      - name: Check complete current object custody and refusal controls
+        run: python3 -I -B producer/tests/test_hia_exact_source_export.py
+
+      - name: Read the exact already published source candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 491884d89956953e6d1cc279d14c2794f6056669
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Export every current source path and independently import the complete object pack
+        run: |
+          umask 022
+          python3 -I -B producer/scripts/export_hia_exact_source.py \
+            --source "$GITHUB_WORKSPACE/source" \
+            --expected-head 491884d89956953e6d1cc279d14c2794f6056669 \
+            --expected-tree 8b90da0e6331d50e43175bccceff96da5ce7f915 \
+            --expected-path-count 29837 \
+            --expected-blob-count 12802 \
+            --output "$RUNNER_TEMP/hia-exact-source-491884"
+
+      - name: Retain original source transport result and complete bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-exact-source-491884-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-exact-source-491884/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
