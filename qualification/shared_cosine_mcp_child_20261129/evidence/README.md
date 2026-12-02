@@ -1,0 +1,13 @@
+# Completed native compiler MCP evidence
+
+The fixed release-MCP qualification in [run 46281669673](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46281669673), job 141405027544, completed successfully. The checked-out driver was `ec6725ed9b4d86b301ac495e20c4d418b09b76f8`, Runtime source `969fcf6721b1e9f0b9168dadcf2b33b38467e4d4` and worker source `f6e4fb9e9d3d65f9082fc41744d953c752acd2c9`.
+
+The JSON objects here are lossless JSON-value reconstructions from the completed job's printed records; they are not asserted to reproduce the raw artifact archive byte for byte. Original bounded artifact 15318717963 has archive SHA-256 `9e615baa7025f0a332a44fb2f5c63ead3a41407646d6dc7788c917ee51c84f5d`. The record files and decoded job-log identities are separately pinned in MANIFEST.json.
+
+Exactly one original source-137 compiler execution was observed and completed. All sixteen predefined gates passed. The actual MCP call took 0.7250941920000287 seconds and its F32 candidate SHA was `4eb45c76de364257cebc17f1ef04c8f9614d76d8b45f3e64553548c4c0747a24`, identical to the frozen independent native/Python result. Cost: one analytic gradient, sixteen exact two-sided JVPs, one train context, four DEV contexts, one SVD and one symmetric solve. There were zero held or encoder evaluations and zero optimizer updates.
+
+The independent observer recorded one actual original child, matching sealed ELF and sealed input descriptors, the original claim, input-frame binding and pidfd HUP after completion. Rewrapping under the same owner returned the existing receipt. A new stdio owner was refused without spawning a compiler. Both original MCP parents were reaped.
+
+The focused Runtime source gate [46278877761](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46278877761) passed both feature modes for check and Clippy, all 27 individually executed tests, formatting and frozen mapping. Its actual cancellation/output-cap/reap tests include real ECHILD, transient EINTR, and uncertain waits while a real effect fence and capacity remain retained. The test details here are extracted from that completed job's printed per-test records. Its original artifact is 15318770044.
+
+Full Runtime root exact-head/prospective-merge CI is a separate gate. This evidence does not claim live h deployment, arbitrary network decompilation, complete dynamic-library provenance, independent DEV selection, fresh quality, full-encoder execution, PyTorch container publication by this MCP operation or production adoption. Full .pt byte transformation and framework loading were separately qualified in #198. No raw model, cache, generated head or raw MCP protocol stream is included here.
