@@ -143,16 +143,8 @@ def response_guard(message, state):
     state["pending"].pop(key)
 
 
-def write_all(descriptor, raw):
-    view = memoryview(raw)
-    while view:
-        written = os.write(descriptor, view)
-        require(written > 0, "incomplete pipe write")
-        view = view[written:]
-
-
 def stdio_proxy(descriptor_path, expected_sha256):
-    """Forward exact newline-delimited bytes; log and fsync before each handoff."""
+    """Journal exact lines, then drain both pipe directions without blocking."""
     os.umask(0o077)
     raw = ordinary(descriptor_path, 1 << 20, 0o600)
     require(pin(raw)["sha256"] == expected_sha256, "proxy descriptor changed")
@@ -176,44 +168,81 @@ def stdio_proxy(descriptor_path, expected_sha256):
              ("client.raw", "native.raw", "native.stderr")}
     process = None
     pending = {"client": b"", "native": b""}
+    queues = {"client": bytearray(), "native": bytearray()}
     total = {"client": 0, "native": 0}
+    forwarded = {"client": 0, "native": 0}
+    high_water = {"client": 0, "native": 0}
     closed = set()
+    write_fds, read_fds, previous_blocking = {}, {}, {}
+    child_input_closed = False
     interrupted = False
     deadline = time.monotonic() + MODEL_WALL_SECONDS + 30
+
     def stop(_number, _frame):
         nonlocal interrupted
         interrupted = True
+
+    def drain_child_eof():
+        nonlocal child_input_closed
+        if "client" in closed and not queues["client"] and not child_input_closed:
+            process.stdin.close()
+            child_input_closed = True
+
+    def close_client(reason):
+        nonlocal deadline
+        require(not pending["client"] and not state["pending"],
+                "client closed with an unknown in-flight request")
+        selector.unregister(read_fds["client"])
+        closed.add("client")
+        deadline = min(deadline, time.monotonic() + 3)
+        record["client_shutdown"] = reason
+        drain_child_eof()
+
     for number in (signal.SIGTERM, signal.SIGINT):
         signal.signal(number, stop)
     try:
         process = subprocess.Popen(descriptor["command"], cwd=descriptor["cwd"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=files["native.stderr"],
             env=descriptor["environment"], bufsize=0, start_new_session=False)
-        selector.register(sys.stdin.fileno(), selectors.EVENT_READ, "client")
-        selector.register(process.stdout.fileno(), selectors.EVENT_READ, "native")
-        while "native" not in closed:
+        read_fds = {"client": sys.stdin.fileno(), "native": process.stdout.fileno()}
+        write_fds = {"client": process.stdin.fileno(), "native": sys.stdout.fileno()}
+        for fd in (*read_fds.values(), *write_fds.values()):
+            previous_blocking[fd] = os.get_blocking(fd)
+            os.set_blocking(fd, False)
+        for name, fd in read_fds.items():
+            selector.register(fd, selectors.EVENT_READ, ("read", name))
+        while "native" not in closed or any(queues.values()):
             require(time.monotonic() < deadline, "original Agent wall expired")
             if interrupted and "client" not in closed:
-                require(not pending["client"] and not state["pending"],
-                        "proxy interrupted with an unknown in-flight request")
-                selector.unregister(sys.stdin.fileno())
-                closed.add("client")
-                process.stdin.close()
-                deadline = min(deadline, time.monotonic() + 3)
-                record["client_shutdown"] = "signal_after_complete_requests"
+                close_client("signal_after_complete_requests")
                 interrupted = False
             require(files["native.stderr"].tell() <= 1 << 20, "native stderr limit exceeded")
             for key, _ in selector.select(0.05):
-                name, fd = key.data, key.fd
-                chunk = os.read(fd, 65536)
+                operation, name = key.data
+                if operation == "write":
+                    try:
+                        written = os.write(key.fd, queues[name][:65536])
+                    except (BlockingIOError, InterruptedError):
+                        continue
+                    require(written > 0, "incomplete pipe write")
+                    del queues[name][:written]
+                    forwarded[name] += written
+                    if not queues[name]:
+                        selector.unregister(key.fd)
+                        drain_child_eof()
+                    continue
+                try:
+                    chunk = os.read(key.fd, 65536)
+                except (BlockingIOError, InterruptedError):
+                    continue
                 if not chunk:
-                    selector.unregister(fd)
-                    closed.add(name)
                     require(not pending[name], "truncated JSON-RPC line at EOF")
                     if name == "client":
-                        require(not state["pending"], "client closed with an unknown in-flight request")
-                        process.stdin.close()
-                        deadline = min(deadline, time.monotonic() + 3)
+                        close_client("eof_after_complete_requests")
+                    else:
+                        selector.unregister(key.fd)
+                        closed.add(name)
+                        require("client" in closed, "native exited before the client closed")
                     continue
                 total[name] += len(chunk)
                 require(total[name] <= WIRE_LIMIT, "wire capture exceeded the declared bound")
@@ -231,9 +260,15 @@ def stdio_proxy(descriptor_path, expected_sha256):
                     stream.write(wire)
                     stream.flush()
                     os.fsync(stream.fileno())
-                    write_all(process.stdin.fileno() if name == "client" else sys.stdout.fileno(), wire)
+                    was_empty = not queues[name]
+                    queues[name].extend(wire)
+                    require(len(queues[name]) <= WIRE_LIMIT, "bounded forwarding queue exceeded")
+                    high_water[name] = max(high_water[name], len(queues[name]))
+                    if was_empty:
+                        selector.register(write_fds[name], selectors.EVENT_WRITE, ("write", name))
                 require(len(pending[name]) <= LINE_LIMIT, "oversized pending JSON-RPC line")
-        require("client" in closed and not state["pending"], "native exited before the client closed")
+        require("client" in closed and not state["pending"] and forwarded == total,
+                "original wire handoff or response set is incomplete")
         process.wait(timeout=max(0.01, deadline - time.monotonic()))
         require(process.returncode == 0, "native MCP service did not exit zero")
         require(files["native.stderr"].tell() == 0, "native MCP service emitted stderr")
@@ -253,9 +288,20 @@ def stdio_proxy(descriptor_path, expected_sha256):
                     process.wait(timeout=max(0.01, cleanup_deadline - time.monotonic()))
                 except subprocess.TimeoutExpired:
                     record["cleanup_error"] = "original direct child remains unreaped"
+        for fd in (sys.stdin.fileno(), sys.stdout.fileno()):
+            if fd in previous_blocking:
+                os.set_blocking(fd, previous_blocking[fd])
+        if process is not None:
+            for stream in (process.stdin, process.stdout):
+                if stream is not None:
+                    stream.close()
         record["service_returncode"] = None if process is None else process.returncode
         record["tool_calls"] = state["tool_calls"]
         record["pending_request_count"] = len(state["pending"])
+        record["read_bytes"] = total
+        record["forwarded_bytes"] = forwarded
+        record["queued_bytes"] = {name: len(value) for name, value in queues.items()}
+        record["queue_high_water_bytes"] = high_water
         for stream in files.values():
             stream.flush()
             os.fsync(stream.fileno())
@@ -456,6 +502,80 @@ def verify_scenario(calls, descriptor):
     return {"candidate": candidate, "build": emitted["response"]["result"],
             "evaluation": evaluation, "adoption": adopt["response"]["result"],
             "rollback": rollback["response"]["result"], "replay_call": mutable[0]}
+
+
+
+def verify_task_binding(calls, task, scenario):
+    """The Agent must solve the registered task, not replace its public workload."""
+    complete = [row for row in calls if row["response"].get("status") == "completed"]
+    artifacts = {}
+    for row in complete:
+        if row["tool"] != "hia_artifact" or row["arguments"].get("source", {}).get("kind") != "utf8":
+            continue
+        raw = row["arguments"]["source"]["text"].encode("utf-8")
+        reference = row["response"]["result"]["artifact"]
+        require(reference.get("sha256") == pin(raw)["sha256"], "native artifact digest differs from its original upload")
+        artifacts[encoded(reference)] = raw
+    def document(reference):
+        require(encoded(reference) in artifacts, "task input was not uploaded in this original Agent turn")
+        return strict_json(artifacts[encoded(reference)])
+    baseline = []
+    for row in complete:
+        if row["tool"] != "hia_candidate":
+            continue
+        change = row["arguments"].get("change", {})
+        if change.get("kind") == "import" and change.get("format") == "core-json":
+            if encoded(document(change["source"])) == encoded(task["baseline_core"]):
+                baseline.append(row["response"]["result"]["candidate"])
+    require(len(baseline) == 1, "Agent did not import the exact registered baseline once")
+    baseline = baseline[0]
+    adoption = next(row for row in complete if row["tool"] == "hia_adopt")
+    context = adoption["arguments"]["context"]
+    frozen = [row for row in complete if row["tool"] == "hia_context"
+              and row["response"]["result"]["context"] == context]
+    require(len(frozen) == 1, "adoption lacks its exact original context")
+    arguments = frozen[0]["arguments"]
+    require(arguments.get("baseline_program") == baseline
+            and encoded(document(arguments["workload"])) == encoded(task["workload"])
+            and encoded(document(arguments["objective"])) == encoded(task["objective"]),
+            "Agent changed its registered baseline, objective or complete workload")
+    budget = copy.deepcopy(arguments["budget"])
+    cost = budget.pop("cost_policy")
+    require(encoded(budget) == encoded(task["budget"])
+            and encoded(document(cost)) == encoded(task["cost_policy"]),
+            "Agent changed its registered budget or declared cost domain")
+    candidate = scenario["candidate"]
+    for row in complete:
+        name, value = row["tool"], row["arguments"]
+        if (name in ("hia_adopt", "hia_rollback", "hia_evaluate")
+                or name in ("hia_emit", "hia_verify") and value.get("candidate") in (baseline, candidate)):
+            require(value.get("context") == context, "candidate operation crossed frozen contexts")
+        if name == "hia_verify" and value.get("candidate") == candidate and "behavior_equivalence" in value["claims"]:
+            require(value.get("base_program") == baseline, "behavior proof selected a different baseline")
+        if name == "hia_candidate" and row["response"]["result"]["candidate"] == candidate:
+            require(value.get("context") == context, "candidate import selected a different context")
+    evaluation = next(row for row in complete if row["tool"] == "hia_evaluate"
+                      and row["response"]["result"] == scenario["evaluation"])
+    baseline_builds = [row for row in complete if row["tool"] == "hia_emit"
+                      and row["arguments"].get("candidate") == baseline
+                      and row["response"]["result"].get("native_artifact") ==
+                          evaluation["arguments"]["baseline_artifact"]]
+    require(len(baseline_builds) == 1, "evaluation selected a different baseline machine artifact")
+    return {"baseline": baseline, "context": context,
+            "complete_registered_task_unchanged": True}
+
+
+def fresh_namespace(output, runtime_head, hepta_head):
+    """Bind a new private request namespace once; cold replay reuses its descriptor."""
+    require(re.fullmatch("[0-9a-f]{40}", runtime_head) is not None
+            and re.fullmatch("[0-9a-f]{40}", hepta_head) is not None,
+            "fresh namespace requires exact source identities")
+    value = {"output": str(Path(output).resolve(strict=True)),
+             "runtime": runtime_head, "hepta": hepta_head, "nonce": os.urandom(16).hex()}
+    digest = pin(encoded(value))["sha256"]
+    value["request_prefix"] = "fresh-agent-" + digest + "/"
+    value["target_slot"] = "fresh-agent-" + digest
+    return value
 
 
 def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, workspace, output):
@@ -721,12 +841,14 @@ def main(argv=None):
         service = depot / "hia-mcp-service"
         command = [str(service), str(config_path), pin(config_raw)["sha256"],
                    str(manifest), binding["controller_manifest_sha256"]]
-        prefix = "fresh-agent-" + args.expected_runtime_source[:12] + "-" + args.expected_hepta_source[:12] + "/"
+        namespace = fresh_namespace(output, args.expected_runtime_source, args.expected_hepta_source)
+        prefix = namespace["request_prefix"]
+        report["namespace"] = namespace
         descriptor = {"schema": "hepta.runtime.fresh-agent-proxy.v1", "command": command,
             "cwd": str(source), "output": str(output / "proxy"), "service": pin(keep(service)),
             "bound_inputs": {str(config_path): pin(config_raw), str(manifest): pin(keep(manifest, 1 << 20))},
             "catalog_sha256": catalog_sha, "request_prefix": prefix,
-            "target_slot": prefix[:-1], "environment": environment}
+            "target_slot": namespace["target_slot"], "namespace": namespace, "environment": environment}
         descriptor_path = private / "proxy-descriptor.json"
         save(descriptor_path, descriptor)
         descriptor_raw = keep(descriptor_path, 1 << 20, 0o600)
@@ -753,6 +875,7 @@ def main(argv=None):
                 "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
                 "external_costs_complete": False, "expected_invocations": "0"},
             "catalog_sha256": catalog_sha, "request_prefix": prefix, "target_slot": descriptor["target_slot"],
+            "namespace": namespace,
             "scope": "scalar functional maintenance exercise, not held-out repository maintenance or NDU evidence"}
         task_path = output / "task.json"
         save(task_path, task)
@@ -811,6 +934,7 @@ def main(argv=None):
             Draft202012Validator(tools[row["tool"]]["inputSchema"]).validate(row["arguments"])
             Draft202012Validator(tools[row["tool"]]["outputSchema"]).validate(row["response"])
         scenario = verify_scenario(calls, descriptor)
+        report["task_binding"] = verify_task_binding(calls, task, scenario)
         report["scenario"] = scenario
         report["checks"]["real_fresh_agent_all_eleven_tools_adopt_and_rollback"] = True
         before = {name: row["pin"] for name, row in reconcile(False).items()}
