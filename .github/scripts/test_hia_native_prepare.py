@@ -108,7 +108,9 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"]]:
+                     prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
+                     prepare.CATALOG, prepare.CATALOG_REFERENCE,
+                     prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
@@ -267,6 +269,119 @@ class HistoricalInputControls(unittest.TestCase):
         receipt["current_workflow_qualified"] = True
         path.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(ValueError, "scope or identity"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class CatalogInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+
+    def test_current_catalog_changes_only_inside_the_historical_source_copy(self):
+        current = (self.source / prepare.CATALOG).read_bytes()
+        previous = (self.source / prepare.CATALOG_REFERENCE).read_bytes()
+        self.assertNotEqual(current, previous)
+        output, evidence = self.base / "catalog-input", self.base / "catalog-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual((self.source / prepare.CATALOG).read_bytes(), current)
+        self.assertEqual((output / prepare.CATALOG).read_bytes(), previous)
+        self.assertEqual((output / prepare.CATALOG_TESTS).read_bytes(),
+                         (self.source / prepare.CATALOG_TESTS_REFERENCE).read_bytes())
+        relation = receipt["catalog_input_relation"]
+        self.assertEqual(relation["source_profile"], "current-native")
+        self.assertEqual(relation["only_catalog_difference"], "/transport/protocol")
+        self.assertEqual(relation["current_catalog"], prepare.CATALOG_CURRENT_PIN)
+        self.assertEqual(relation["historical_input_catalog"], prepare.CATALOG_REFERENCE_PIN)
+        self.assertTrue(relation["historical_admission_only"])
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+
+    def test_original_reference_catalog_is_a_distinct_exact_profile(self):
+        previous = (self.source / prepare.CATALOG_REFERENCE).read_bytes()
+        (self.source / prepare.CATALOG).write_bytes(previous)
+        previous_tests = (self.source / prepare.CATALOG_TESTS_REFERENCE).read_bytes()
+        (self.source / prepare.CATALOG_TESTS).write_bytes(previous_tests)
+        restored, relation = prepare.historical_catalog(self.source)
+        self.assertEqual(restored, {prepare.CATALOG: previous, prepare.CATALOG_TESTS: previous_tests})
+        self.assertEqual(relation["source_profile"], "historical-reference-d022649")
+        self.assertIsNone(relation["only_catalog_difference"])
+        self.assertEqual(relation["current_catalog"], prepare.CATALOG_REFERENCE_PIN)
+
+    def test_schema_transport_and_unknown_catalog_bytes_are_refused_before_copy(self):
+        path = self.source / prepare.CATALOG
+        original = path.read_bytes()
+        for mutation in ("schema", "transport", "unknown"):
+            with self.subTest(mutation=mutation):
+                value = json.loads(original)
+                if mutation == "schema":
+                    value["tools"][0]["name"] = "unreviewed_tool"
+                elif mutation == "transport":
+                    value["transport"]["protocol"] = "unreviewed transport"
+                changed = json.dumps(value).encode() if mutation != "unknown" else original + b"\n"
+                path.write_bytes(changed)
+                output, evidence = self.base / "refused-input", self.base / "refused-mapping"
+                with self.assertRaisesRegex(ValueError, "two exact frozen profiles"):
+                    prepare.normalize_source(self.source, output, evidence)
+                self.assertFalse(output.exists())
+                self.assertFalse(evidence.exists())
+                path.write_bytes(original)
+
+    def test_current_and_reference_catalog_cannot_drift_together(self):
+        for name in (prepare.CATALOG, prepare.CATALOG_REFERENCE):
+            path = self.source / name
+            path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "historical catalog fixture changed"):
+            prepare.historical_catalog(self.source)
+
+    def test_catalog_modes_and_redirected_files_are_refused(self):
+        for name in (prepare.CATALOG, prepare.CATALOG_REFERENCE,
+                     prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE):
+            path = self.source / name
+            original = path.read_bytes()
+            with self.subTest(name=name, kind="mode"):
+                path.chmod(0o600)
+                with self.assertRaises(ValueError):
+                    prepare.historical_catalog(self.source)
+                path.chmod(0o644)
+            with self.subTest(name=name, kind="symlink"):
+                target = self.base / "redirected-catalog"
+                target.write_bytes(original)
+                path.unlink()
+                path.symlink_to(target)
+                with self.assertRaises(ValueError):
+                    prepare.historical_catalog(self.source)
+                path.unlink()
+                path.write_bytes(original)
+
+    def test_partial_catalog_control_pairs_and_changed_control_fixture_are_refused(self):
+        for name, fixture in ((prepare.CATALOG, prepare.CATALOG_REFERENCE),
+                              (prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE)):
+            path = self.source / name
+            original = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes((self.source / fixture).read_bytes())
+                with self.assertRaisesRegex(ValueError, "catalog and control source tuple differs"):
+                    prepare.historical_catalog(self.source)
+                path.write_bytes(original)
+        path = self.source / prepare.CATALOG_TESTS_REFERENCE
+        path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "historical catalog controls fixture changed"):
+            prepare.historical_catalog(self.source)
+
+    def test_catalog_receipt_relabelling_and_terminal_source_drift_are_refused(self):
+        output, evidence = self.base / "catalog-input", self.base / "catalog-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        receipt = json.loads(original)
+        receipt["catalog_input_relation"]["source_profile"] = "historical-reference-d022649"
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(original)
+        catalog = self.source / prepare.CATALOG
+        catalog.write_bytes(catalog.read_bytes() + b"\n")
+        with self.assertRaises(ValueError):
             prepare.verify_source_map(self.source, output, evidence)
 
 
