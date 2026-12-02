@@ -69,7 +69,10 @@ fn implementation_sha256() -> String {
 		hash.update((raw.len() as u64).to_le_bytes());
 		hash.update(raw);
 	}
-	format!("{:x}", hash.finalize())
+	hash.finalize()
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 
 fn same_metadata(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
