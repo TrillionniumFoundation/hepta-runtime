@@ -359,3 +359,7 @@ fn half_window(
 #[cfg(test)]
 #[path = "joint_tests.rs"]
 mod tests;
+
+#[path = "joint_events.rs"]
+mod events;
+pub use events::{build_event_plan, EventCell, EventChange, EventLimits, EventPlan, EVENT_PROFILE};

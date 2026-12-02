@@ -1,0 +1,157 @@
+{
+  "DP_calls": 0,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "checkout_identity",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.001413,
+      "wall_seconds": 0.05064897599999796
+    },
+    {
+      "argv": [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal",
+        "--component",
+        "rustfmt"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "toolchain",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 6.912276,
+      "wall_seconds": 7.167711883999999
+    },
+    {
+      "argv": [
+        "rustup",
+        "run",
+        "1.95.0",
+        "rustc",
+        "-vV"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "compiler_identity",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.010704,
+      "wall_seconds": 0.050565079000001845
+    },
+    {
+      "argv": [
+        "rustup",
+        "run",
+        "1.95.0",
+        "rustfmt",
+        "--edition",
+        "2021",
+        "qualification/renewal_affine_ray_envelope_20261130/src/bin/native_incremental_probe.rs"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "format",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.015127999999999999,
+      "wall_seconds": 0.05054497100000077
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "format_diff",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.09967999999999999,
+      "wall_seconds": 0.10065091899999601
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml",
+        "--bin",
+        "native_incremental_probe"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "build",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 30.113505,
+      "wall_seconds": 8.632351239000002
+    }
+  ],
+  "executable": {
+    "bytes": 1090408,
+    "sha256": "f604a16fb35edabe18876f47e12b02cd54565b85ac7965c4cbb43fe9a11cd211"
+  },
+  "format_source_requires_review_and_git_readback_before_private_execution": true,
+  "formatted_probe": {
+    "bytes": 10635,
+    "sha256": "67aa87e6caef3c4b077d76728bd85e20887b2833fd55655b3a8bc39f35aab5ce"
+  },
+  "git_source": "44b028afa73f347371b58de4bb6dd574bc3ba71e",
+  "model_calls": 0,
+  "private_inputs": 0,
+  "schema": "hepta-native-incremental-public-build-v1",
+  "source_files": {
+    "qualification/renewal_affine_ray_envelope_20261130/Cargo.lock": {
+      "bytes": 6052,
+      "sha256": "b4c717793d9ae0ecfa21ba528c7cd6ca6f35d3698cc704f6792c24d9166202a5"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml": {
+      "bytes": 382,
+      "sha256": "5ad7a1776935a856923d08909779331244da0cc4185fc5958d38d9a5fd962f0c"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/src/bin/native_incremental_probe.rs": {
+      "bytes": 10635,
+      "sha256": "67aa87e6caef3c4b077d76728bd85e20887b2833fd55655b3a8bc39f35aab5ce"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/src/enclosure.rs": {
+      "bytes": 5642,
+      "sha256": "c0202a85f7f9df21fdf509789b9c944ef1325910999e5e45a7a84d77fb0139e9"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/src/incremental.rs": {
+      "bytes": 11085,
+      "sha256": "a884bdc0a66822583f63459f825c05db9e1750632fc59cef88c7c0b6f8d6dda5"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/src/joint.rs": {
+      "bytes": 10797,
+      "sha256": "b017c8aadecfa9b72fced3d5ed5f876c70ef347eb0135a0df5f0d805338c37d0"
+    },
+    "qualification/renewal_affine_ray_envelope_20261130/src/lib.rs": {
+      "bytes": 7665,
+      "sha256": "9f9c75a652ab3392bec93f277117585400431582e69f6d24ed4a135048188cb8"
+    },
+    "src/mcp/weight_semantic/fixed_dyadic.rs": {
+      "bytes": 5188,
+      "sha256": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"
+    }
+  },
+  "status": "COMPLETE_PUBLIC_BUILD",
+  "unit_tests": 0,
+  "wall_before_final_record": 16.171720239000003,
+  "wrapper_cpu_cumulative_before_final": 0.049
+}

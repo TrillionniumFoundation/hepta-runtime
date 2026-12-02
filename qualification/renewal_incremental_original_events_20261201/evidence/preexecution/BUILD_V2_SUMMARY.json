@@ -1,0 +1,263 @@
+{
+  "build": {
+    "DP_calls": 0,
+    "commands": [
+      {
+        "argv": [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "checkout_identity",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 0.0016359999999999999,
+        "wall_seconds": 0.050865571999999304
+      },
+      {
+        "argv": [
+          "rustup",
+          "toolchain",
+          "install",
+          "1.95.0",
+          "--profile",
+          "minimal",
+          "--component",
+          "rustfmt"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "toolchain",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 7.3913839999999995,
+        "wall_seconds": 8.023426476000004
+      },
+      {
+        "argv": [
+          "rustup",
+          "run",
+          "1.95.0",
+          "rustc",
+          "-vV"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "compiler_identity",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 0.012511999999999999,
+        "wall_seconds": 0.050751573000006545
+      },
+      {
+        "argv": [
+          "rustup",
+          "run",
+          "1.95.0",
+          "rustfmt",
+          "--edition",
+          "2021",
+          "qualification/renewal_affine_ray_envelope_20261130/src/bin/native_incremental_probe.rs"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "format",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 0.016144,
+        "wall_seconds": 0.05066704600000094
+      },
+      {
+        "argv": [
+          "git",
+          "diff",
+          "--name-only"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "format_diff",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 0.40857099999999996,
+        "wall_seconds": 0.40151706999999703
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "build",
+          "--locked",
+          "--release",
+          "--manifest-path",
+          "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml",
+          "--bin",
+          "native_incremental_probe"
+        ],
+        "exit_code": 0,
+        "leader_reaped": true,
+        "name": "build",
+        "timed_out": false,
+        "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+        "waited_cpu_seconds": 35.726949000000005,
+        "wall_seconds": 10.212577689
+      }
+    ],
+    "executable": {
+      "bytes": 1093744,
+      "sha256": "8fda4bb0cc2d7d52851586cb85c5dd111cce2f8b340b7ad4212e6f74c500b3ee"
+    },
+    "format_source_requires_review_and_git_readback_before_private_execution": true,
+    "formatted_probe": {
+      "bytes": 10995,
+      "sha256": "c8f90bdc26fe1e9e55caa6a0f95ce733c71530e6475a7357e8ef19a6ae2d9f88"
+    },
+    "git_source": "e21c826c6e8d326e05187556f18407d52a41d90d",
+    "model_calls": 0,
+    "private_inputs": 0,
+    "schema": "hepta-native-incremental-public-build-v1",
+    "source_files": {
+      "qualification/renewal_affine_ray_envelope_20261130/Cargo.lock": {
+        "bytes": 6052,
+        "sha256": "b4c717793d9ae0ecfa21ba528c7cd6ca6f35d3698cc704f6792c24d9166202a5"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml": {
+        "bytes": 382,
+        "sha256": "5ad7a1776935a856923d08909779331244da0cc4185fc5958d38d9a5fd962f0c"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/src/bin/native_incremental_probe.rs": {
+        "bytes": 10995,
+        "sha256": "c8f90bdc26fe1e9e55caa6a0f95ce733c71530e6475a7357e8ef19a6ae2d9f88"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/src/enclosure.rs": {
+        "bytes": 5642,
+        "sha256": "c0202a85f7f9df21fdf509789b9c944ef1325910999e5e45a7a84d77fb0139e9"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/src/incremental.rs": {
+        "bytes": 11085,
+        "sha256": "a884bdc0a66822583f63459f825c05db9e1750632fc59cef88c7c0b6f8d6dda5"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/src/joint.rs": {
+        "bytes": 10797,
+        "sha256": "b017c8aadecfa9b72fced3d5ed5f876c70ef347eb0135a0df5f0d805338c37d0"
+      },
+      "qualification/renewal_affine_ray_envelope_20261130/src/lib.rs": {
+        "bytes": 7665,
+        "sha256": "9f9c75a652ab3392bec93f277117585400431582e69f6d24ed4a135048188cb8"
+      },
+      "src/mcp/weight_semantic/fixed_dyadic.rs": {
+        "bytes": 5188,
+        "sha256": "c9d693bed1435439cb743bced66cd4008ec8e6e02fb99e40e7a34f0a8388fdd7"
+      }
+    },
+    "status": "COMPLETE_PUBLIC_BUILD",
+    "unit_tests": 0,
+    "wall_before_final_record": 18.858374886,
+    "wrapper_cpu_cumulative_before_final": 0.064207
+  },
+  "commands": {
+    "build.external.json": {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "qualification/renewal_affine_ray_envelope_20261130/Cargo.toml",
+        "--bin",
+        "native_incremental_probe"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "build",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 35.726949000000005,
+      "wall_seconds": 10.212577689
+    },
+    "checkout_identity.external.json": {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "checkout_identity",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.0016359999999999999,
+      "wall_seconds": 0.050865571999999304
+    },
+    "compiler_identity.external.json": {
+      "argv": [
+        "rustup",
+        "run",
+        "1.95.0",
+        "rustc",
+        "-vV"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "compiler_identity",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.012511999999999999,
+      "wall_seconds": 0.050751573000006545
+    },
+    "format.external.json": {
+      "argv": [
+        "rustup",
+        "run",
+        "1.95.0",
+        "rustfmt",
+        "--edition",
+        "2021",
+        "qualification/renewal_affine_ray_envelope_20261130/src/bin/native_incremental_probe.rs"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "format",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.016144,
+      "wall_seconds": 0.05066704600000094
+    },
+    "format_diff.external.json": {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "format_diff",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 0.40857099999999996,
+      "wall_seconds": 0.40151706999999703
+    },
+    "toolchain.external.json": {
+      "argv": [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal",
+        "--component",
+        "rustfmt"
+      ],
+      "exit_code": 0,
+      "leader_reaped": true,
+      "name": "toolchain",
+      "timed_out": false,
+      "timeout_descendant_cleanup": "normal command exit; build is not a scientific owner qualification",
+      "waited_cpu_seconds": 7.3913839999999995,
+      "wall_seconds": 8.023426476000004
+    }
+  },
+  "schema": "hepta-original-incremental-public-build-summary-v1"
+}

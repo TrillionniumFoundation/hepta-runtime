@@ -1,0 +1,72 @@
+{
+  "schema": "hepta-independent-static-review-v1",
+  "reviewer": "neuron_audit",
+  "date": "2026-11-30",
+  "status": "PASS_STATIC_CONDITIONAL_SCOPE_ONLY",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source_commit": "525c623c656e57be6f521e842e3ec8f87579df31",
+  "directory": "qualification/renewal_affine_ray_envelope_20261130",
+  "reviewed_files": {
+    "src/incremental.rs": {
+      "bytes": 11085,
+      "sha256": "a884bdc0a66822583f63459f825c05db9e1750632fc59cef88c7c0b6f8d6dda5"
+    },
+    "src/incremental_tests.rs": {
+      "bytes": 7287,
+      "sha256": "8bb2a9534f686ba2f9fa8d99c22521a72657043828cdb4385e76c0a8ae7b9af4"
+    },
+    "src/lib.rs": {
+      "bytes": 7665,
+      "sha256": "9f9c75a652ab3392bec93f277117585400431582e69f6d24ed4a135048188cb8"
+    },
+    "INCREMENTAL_THEORY.md": {
+      "bytes": 6395,
+      "sha256": "3c31ff29400cf6dc41043ec170dbaf9cd1ad7e6ab6044313b312c56eb58e5b86"
+    },
+    "INCREMENTAL_PROTOCOL.json": {
+      "bytes": 6123,
+      "sha256": "a4e0927e89b9acde04b55df91b5dd67d3dcdf5ba8b49bb45c3a8c0909e03bde4"
+    }
+  },
+  "python_reference": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "4e1ed7fdc25bb0df2ac71bab6a600c4b89da4449",
+    "directory": "qualification/wsp_affine_ray_bound_20261130/event_sweep_v4",
+    "files": {
+      "incremental_dp.py": {
+        "bytes": 9365,
+        "sha256": "2b1178067b53b9bdeab5913739e0f762ac90a725ead4013b4aab9fdf5630e195"
+      },
+      "ordered_dp.py": {
+        "bytes": 5705,
+        "sha256": "deac4774e46a685c2245989df26d4f1d09df75a46843ad1740e9fbf0737d9485"
+      }
+    }
+  },
+  "findings": [
+    "No blocking P0/P1 found by full static comparison of the listed final Rust kernel, four manufactured controls, theory, protocol, Work and original Python kernels.",
+    "Arithmetic arrays move into private engine ownership. All nodes, action masks, edge triples, finite values and the complete topological permutation are checked. The constructor deliberately does not replay or authenticate caller-supplied parent DP values.",
+    "Predecessors cover all legal nonzero continuation edges, including currently disallowed and nonmaximizing actions. Deduplication affects scheduling only; duplicate arithmetic edges retain their order. Positive and negative zero probabilities are skipped.",
+    "Every changed mask is staged and validated before mutation. All replacements become visible before any node evaluation. BinaryHeap orders by topological rank, so simultaneous descendant and ancestor updates finalize successors first; each node is recomputed at most once.",
+    "Continuation evaluation starts at positive zero and uses separate subtraction, multiplication and left-fold addition in original edge order. Terminal actions are 0/4/5; continuation actions 1/2/3. Ascending-action strict-greater replacement preserves lowest-ID ties and the selected signed-zero word.",
+    "Value propagation compares all64 bits. An action-only tie change with identical value word does not change predecessor arithmetic; a signed-zero change does.",
+    "Validation failures retain usable prior state and a failed attempt. Once mutation starts, any budget/arithmetic/ledger error permanently poisons the engine and retains completed mask/value deltas; values, masks and subsequent updates reject poisoned state.",
+    "Final budget and work checks precede completed counter and receipt completion. After the completion helper returns there is no fallible Result path before the completed record is installed.",
+    "Four new controls cover addition/removal/equal-word stop; nontrivial topological order and dormant/duplicate edges; cancellation versus FMA, signed-zero propagation, and pre/post-mutation failure. No original model or graph is exercised by these controls."
+  ],
+  "limits": [
+    "Conditional equality assumes authenticated initial parent values and unchanged graph, original RN-even gradual binary64 semantics and strict ordinary operations. No runtime FP attestation is performed here.",
+    "20000-state/200000-stored-edge caps bound the accepted engine; they are not an external parser memory cap or durable crash recovery.",
+    "Source, parent DP, numeric environment, shared-head feasibility, quality and promotion flags remain false. This is not a native whole-four-ray or production certificate.",
+    "Parent reports four controls passed run46534609218/job142257127072. This review did not rerun or independently retrieve that execution log."
+  ],
+  "work": {
+    "source_reads_only": true,
+    "tests_run": 0,
+    "original_inputs_read": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "parameter_writes": 0,
+    "primary_probes": 0
+  }
+}
