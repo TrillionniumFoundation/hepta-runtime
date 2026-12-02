@@ -226,3 +226,70 @@ fn research_input_rejects_nested_duplicates_and_oversize_before_runtime_use() {
 	);
 	assert!(parse_research_json(&vec![b' '; MAX_SESSION_REQUEST_BYTES + 1]).is_err());
 }
+
+#[tokio::test]
+async fn durable_admission_failure_never_claims_dispatch_or_restarts_incomplete_session() {
+	let temp = tempfile::tempdir().unwrap();
+	let (_, good) = candidates(temp.path());
+	let params = fixture(temp.path(), vec![good]).await;
+	let roots = [temp.path().to_path_buf()];
+	let source = weight_circuit::inspect_with_roots(&params.circuit, &roots)
+		.await
+		.unwrap();
+	let proposals = capture_proposals(&params, &roots).await.unwrap();
+	let request = policy_request(&params, 0, &proposals[0]).unwrap();
+	let admitted = weight_policy::session_candidate_budget(&request).unwrap();
+	let counters = Counters {
+		attempts_reserved: 1,
+		cumulative_changed_words_reserved: admitted["changed_words"].as_u64().unwrap() as usize,
+		world_evaluation_slots_reserved: params.worlds.len(),
+		native_guard_calls_started: 0,
+	};
+	let state = temp.path().join("state");
+	let request_bytes = serde_json::to_vec(&params).unwrap();
+	let circuit = serde_json::to_vec(&weight_circuit::receipt(&params.circuit, &source)).unwrap();
+	let journal::Claim::New(owner) = journal::claim(
+		&state,
+		&params.session_key,
+		&request_bytes,
+		&source.source_bytes,
+		&circuit,
+		&proposals,
+	)
+	.await
+	.unwrap() else {
+		panic!("fresh private owner required");
+	};
+	let deadline = Instant::now() + Duration::from_secs(30);
+	persist_admitted(&owner, 0, &admitted, &counters, deadline)
+		.await
+		.unwrap();
+	let member = state
+		.join("weight-research-sessions-v1")
+		.join(owner.session_id().unwrap())
+		.join("attempt_00_admitted.json");
+	let original_record = tokio::fs::read(&member).await.unwrap();
+	let value: Value = serde_json::from_slice(&original_record).unwrap();
+	assert_eq!(value["native_guard_dispatch_entered"], false);
+	assert_eq!(value["counters"]["attempts_reserved"], 1);
+	assert_eq!(value["counters"]["native_guard_calls_started"], 0);
+	// The real create_new journal refuses this duplicate immutable member.
+	assert!(persist_admitted(&owner, 0, &admitted, &counters, deadline)
+		.await
+		.is_err());
+	assert_eq!(counters.native_guard_calls_started, 0);
+	assert_eq!(tokio::fs::read(&member).await.unwrap(), original_record);
+	assert_eq!(
+		tokio::fs::read(&params.circuit.path).await.unwrap(),
+		source.source_bytes
+	);
+	assert!(!state.join("weight-artifacts-v1").exists());
+	drop(owner);
+	let refused = run_with_roots(params, &roots, &state).await.unwrap();
+	assert_eq!(
+		refused["stop_reason"],
+		json!(StopReason::InterruptedSessionRequiresReconciliation)
+	);
+	assert_eq!(refused["this_call_native_guard_calls"], 0);
+	assert!(!state.join("weight-artifacts-v1").exists());
+}

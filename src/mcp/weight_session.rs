@@ -276,6 +276,27 @@ async fn verify_replay(
 	Ok(())
 }
 
+async fn persist_admitted(
+	owner: &journal::Owner,
+	index: usize,
+	admitted: &Value,
+	counters: &Counters,
+	deadline: Instant,
+) -> Result<()> {
+	owner
+		.record(
+			&format!("attempt_{index:02}_admitted.json"),
+			&json!({
+				"native_admission":admitted,"counters":counters,
+				"native_guard_dispatch_entered":false,
+				"counter_scope":"current proposal budget reserved; started count contains only earlier kernel entries",
+				"remaining_science_milliseconds":deadline.saturating_duration_since(Instant::now()).as_millis()
+			}),
+		)
+		.await?;
+	Ok(())
+}
+
 pub(super) async fn run_with_roots(
 	params: Params,
 	roots: &[PathBuf],
@@ -398,16 +419,10 @@ pub(super) async fn run_with_roots(
 		}
 		counters.cumulative_changed_words_reserved = next_words;
 		counters.world_evaluation_slots_reserved = next_worlds;
+		persist_admitted(&owner, index, &admitted, &counters, deadline).await?;
+		// A durable admission reserves budget, but is not a dispatched kernel.
+		// Count entry only after that write has completed successfully.
 		counters.native_guard_calls_started += 1;
-		owner
-			.record(
-				&format!("attempt_{index:02}_admitted.json"),
-				&json!({
-					"native_admission":admitted,"counters":counters,
-					"remaining_science_milliseconds":deadline.saturating_duration_since(Instant::now()).as_millis()
-				}),
-			)
-			.await?;
 		let kernel = weight_policy::run_session_attempt(request, roots, state, deadline).await;
 		let mut record = match kernel {
 			Ok(value) => value,
