@@ -1,0 +1,38 @@
+{
+  "checkpoint_gate_changed": false,
+  "input_sha256": "c2cb6714d8652449be07e20a8e4be71b73064e2180426f1ca4e54ccd62d02e71",
+  "native_rust_retested": false,
+  "results": {
+    "disable_avx512": {
+      "disable_cpu_features": "AVX512F,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR,AVX512_KNL,AVX512_KNM",
+      "dispatch": "AVX2",
+      "extension_sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd",
+      "historical_numpy_match": true,
+      "maximum_ulp": 0,
+      "mismatches": 0,
+      "output_sha256": "3819250615d5f949e184691ec4569a919edde7bd233cc2131916fffb159b4bf4",
+      "words": 3164
+    },
+    "disable_avx512_and_avx2": {
+      "disable_cpu_features": "AVX512F,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR,AVX512_KNL,AVX512_KNM,AVX2",
+      "dispatch": "baseline(SSE SSE2 SSE3)",
+      "extension_sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd",
+      "historical_numpy_match": false,
+      "maximum_ulp": 2,
+      "mismatches": 527,
+      "output_sha256": "0fa6e7b37081f874c2b24ba34625d7ba772b3f74b91041675fe72cefd124fc86",
+      "words": 3164
+    },
+    "unmodified": {
+      "disable_cpu_features": "",
+      "dispatch": "AVX512_SKX",
+      "extension_sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd",
+      "historical_numpy_match": true,
+      "maximum_ulp": 0,
+      "mismatches": 0,
+      "output_sha256": "3819250615d5f949e184691ec4569a919edde7bd233cc2131916fffb159b4bf4",
+      "words": 3164
+    }
+  },
+  "scope": "fixed public NumPy dispatch test"
+}
