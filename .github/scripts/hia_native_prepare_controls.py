@@ -1,11 +1,11 @@
-"""Run every retained preparation method in its explicit complete source domain.
+"""Execute every original preparation method once in its complete declared domain.
 
-Only the original six-control workflow-budget method needs the original 20094
-launcher. The other historical relation controls use the current launcher with
-their complete retained inputs. All process and snapshot methods run against
-the physical current launcher. The five fusion and seven catalog methods use
-this same current launcher with their complete retained workflow inputs and
-fixed additional source tuples. No historical result qualifies current code.
+The original 28 methods, the legacy five Fusion and seven catalog methods, the
+six scoped-proof methods, five joint methods and fourteen complete-Fusion
+methods retain their full bodies and complete fixed reader/input domains.
+The physical current reader separately executes its process/snapshot methods
+and the complete-current-source custody controls. Historical PASS is not
+current product or workflow qualification.
 """
 from __future__ import annotations
 import argparse
@@ -15,22 +15,33 @@ import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import stat
 import sys
 import tempfile
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 SELF = ".github/scripts/hia_native_prepare_controls.py"
 PREPARE = ".github/scripts/hia_native_prepare.py"
 TEST = ".github/scripts/test_hia_native_prepare.py"
 CURRENT_TEST = ".github/scripts/test_hia_native_prepare_current_source.py"
+COMPLETE_TEST = ".github/scripts/test_hia_native_prepare_complete_source.py"
 REFERENCE = ".github/scripts/hia_native_prepare_controls_reference.json"
+DOMAINS = ".github/scripts/hia_native_prepare_retained_domains.json"
 REFERENCE_PIN = {'bytes': 1076356, 'sha256': '8f80d1157e7b9238504a14ce6f9031720d0cb2c5f66d54affb19b5791e6ecf93', 'git_blob': '5d21cabbe8f7ec8a4a2b7cecbb3993a222cd422b', 'mode': 420}
-LAUNCHER_PIN = {'bytes': 57757, 'sha256': '49d6909d9088ab03a6186b58467693c15f01f8931ed338b6354ba64caace461c', 'git_blob': 'cab1f75a2f910609daa49a0f6c2fac1ae6f8ee71', 'mode': 420}
-TEST_PIN = {'bytes': 44453, 'sha256': '6cdb4af6de7db88990e19b93d72bd6aaf42d4a231fe74ef922514fd1fba8dae0', 'git_blob': '0ebed295a3f0b3917c8db9624df62b50a3557b06', 'mode': 420}
+DOMAINS_PIN = {'bytes': 1437836, 'sha256': '147927de5ea0bc9c568807fe5aaa61fa2a446c91c8ed7eba6ab0b92a988f7faf', 'git_blob': 'b244502642a3009c2c04e1b39d2e6e710f214627', 'mode': 420}
+LAUNCHER_PIN = {'bytes': 86575, 'sha256': '2ee01ea348134eb36034260b823e9c2decf9744ae90497f668e8da039f71ae98', 'git_blob': '85216a376063876b72bb28c806c7b649e60d98e8', 'mode': 420}
+TEST_PIN = {'bytes': 186032, 'sha256': 'c8f9a24837e1ceab369b6368c41a012789114625d9dd8e8dd9e5e07993d4cf03', 'git_blob': '31bd0924984f22ef1d73c2c20c9115e743439d01', 'mode': 420}
+COMPLETE_TEST_PIN = {'bytes': 19652, 'sha256': '145684be29a4c34d1957e69c0fd204773ebd5787308138583a95e2f83c8d559b', 'git_blob': '3ac848a9c07b1e879b4e27744d1045afb0bf7883', 'mode': 420}
 SIX_CONTROL_METHOD = "HistoricalInputControls.test_complete_inverse_keeps_qualification_budgets_and_all_six_controls"
+FIXED_READERS = {
+    "previous96269": "96269b288b92f6c65d308566a1053deca258f8d7",
+    "scoped_a724": "a724275e27d31aabd6a61ef6e4225364480d50b2",
+    "joint_a10": "a10fd11a73b362a95f1efacb2a612fcb6db352d7",
+    "complete_fusion_4cc": "4cc22e28509b27c368fa49bc4a3f03b12d15fcc6",
+}
 
 
 def require(value, message):
@@ -38,10 +49,13 @@ def require(value, message):
         raise ValueError(message)
 
 
-def identity(path):
-    value = path.lstat()
+def stat_identity(value):
     return (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
             value.st_uid, value.st_gid, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+
+def identity(path):
+    return stat_identity(path.lstat())
 
 
 def pin(raw):
@@ -50,49 +64,83 @@ def pin(raw):
 
 
 def read(root, name):
-    path = root / name
-    require(not Path(name).is_absolute() and ".." not in Path(name).parts
-            and path.resolve(strict=True) == path and stat.S_ISREG(path.lstat().st_mode),
-            "ordinary complete source input required")
-    before = identity(path)
-    raw = path.read_bytes()
-    require(identity(path) == before, "source input changed during read")
-    return raw, {**pin(raw), "mode": stat.S_IMODE(path.lstat().st_mode)}
+    parts = PurePosixPath(name).parts
+    require(name and not PurePosixPath(name).is_absolute() and
+            all(p not in {"", ".", ".."} for p in name.split("/")) and "\\" not in name,
+            "ordinary retained source path required")
+    directories = {}
+    path = root
+    try:
+        for part in (None, *parts[:-1]):
+            if part is not None:
+                path = path / part
+            before = identity(path)
+            require(path.resolve(strict=True) == path and stat.S_ISDIR(before[2]),
+                    "retained source parent is redirected")
+            flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_DIRECTORY
+            fd = os.open(path if part is None else part, flags,
+                         **({} if part is None else {"dir_fd": directories[path.parent][0]}))
+            directories[path] = (fd, before)
+            require(stat_identity(os.fstat(fd)) == before and identity(path) == before,
+                    "retained source opened parent identity differs")
+        target = root / name
+        before = identity(target)
+        require(stat.S_ISREG(before[2]) and before[3] == 1 and 0 <= before[6] <= 16 * 1024 * 1024,
+                "ordinary bounded single-link retained input required")
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     dir_fd=directories[target.parent][0])
+        with os.fdopen(fd, "rb") as stream:
+            require(stat_identity(os.fstat(stream.fileno())) == before,
+                    "retained source opened file identity differs")
+            raw = stream.read(16 * 1024 * 1024 + 1)
+            require(len(raw) == before[6] and stat_identity(os.fstat(stream.fileno())) == before
+                    and identity(target) == before, "retained source changed during complete read")
+        for parent, (descriptor, value) in directories.items():
+            require(stat_identity(os.fstat(descriptor)) == value and identity(parent) == value,
+                    "retained source parent changed during read")
+        return raw, {**pin(raw), "mode": stat.S_IMODE(before[2])}, before
+    finally:
+        for descriptor, _ in directories.values():
+            os.close(descriptor)
 
 
 def capture(root, names):
-    files, directories = {}, {root}
+    parents = {root}
+    for name in names:
+        path = (root / name).parent
+        while path != root:
+            require(path.is_relative_to(root), "captured source escaped root")
+            parents.add(path)
+            path = path.parent
+    before = {str(p): identity(p) for p in sorted(parents)}
+    records = {}
     for name in sorted(names):
-        raw, value = read(root, name)
-        files[name] = {**value, "identity": identity(root / name)}
-        parent = (root / name).parent
-        while parent != root:
-            require(parent.is_relative_to(root), "source parent escaped root")
-            directories.add(parent)
-            parent = parent.parent
-    for path in directories:
-        require(path.resolve(strict=True) == path and path.is_dir() and not path.is_symlink(),
-                "source parent redirected")
-    return {"files": files, "directories": {str(p): identity(p) for p in sorted(directories)}}
+        raw, value, actual = read(root, name)
+        records[name] = {**value, "identity": actual}
+    require(before == {str(p): identity(p) for p in sorted(parents)},
+            "captured source parent changed")
+    return {"files": records, "directories": before}
 
 
 def methods(raw):
     text = raw.decode("utf-8")
-    result = {}
+    result, classes = {}, set()
     for cls in ast.parse(text).body:
         if isinstance(cls, ast.ClassDef):
+            require(cls.name not in classes, "duplicate test class would shadow original methods")
+            classes.add(cls.name)
             for node in cls.body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
                     name = cls.name + "." + node.name
-                    require(name not in result, "duplicate test method")
+                    require(name not in result, "duplicate original test method")
                     result[name] = ast.get_source_segment(text, node).encode()
     return result
 
 
 def load(root, name, label, expected=None):
-    raw, value = read(root, name)
+    raw, value, _ = read(root, name)
     if expected is not None:
-        require(value == expected, "executing complete source input differs")
+        require(value == expected, "complete executing control source differs")
     spec = importlib.util.spec_from_file_location(label, root / name)
     module = importlib.util.module_from_spec(spec)
     sys.modules[label] = module
@@ -100,31 +148,81 @@ def load(root, name, label, expected=None):
     return module
 
 
+def original_files(reference):
+    files = {}
+    for name, row in reference["files"].items():
+        raw = base64.b64decode(row["base64"], validate=True)
+        require(set(row) == {"base64", "bytes", "sha256", "git_blob", "mode"}
+                and pin(raw) == {k: row[k] for k in ("bytes", "sha256", "git_blob")}
+                and row["mode"] == 0o644, "complete original 20094 input differs")
+        files[name] = (raw, row["mode"])
+    return files
+
+
+def retained_files(bundle):
+    require(set(bundle) == {"schema", "views", "payloads", "scope"}
+            and bundle["schema"] == "hepta.runtime.preparation-retained-complete-domains.v1"
+            and bundle["scope"] == {"historical_test_inputs_only": True,
+                "current_workflow_qualified": False, "production_activated": False}
+            and set(bundle["views"]) == set(FIXED_READERS), "complete retained domain scope differs")
+    used = {row["git_blob"] for view in bundle["views"].values() for row in view["files"].values()}
+    require(used == set(bundle["payloads"]), "complete retained payload inventory differs")
+    payloads = {}
+    total = 0
+    for oid, row in bundle["payloads"].items():
+        require(set(row) == {"bytes", "sha256", "git_blob", "encoding", "data"}
+                and row["encoding"] == "gzip+base64" and row["git_blob"] == oid
+                and type(row["bytes"]) is int and 0 <= row["bytes"] <= 16 * 1024 * 1024,
+                "retained complete payload shape differs")
+        compressed = base64.b64decode(row["data"], validate=True)
+        decoder = zlib.decompressobj(31)
+        raw = decoder.decompress(compressed, row["bytes"] + 1)
+        require(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+                and pin(raw) == {k: row[k] for k in ("bytes", "sha256", "git_blob")},
+                "retained complete payload bytes differ")
+        total += len(raw)
+        require(total <= 64 * 1024 * 1024, "retained complete source payload bound exceeded")
+        payloads[oid] = raw
+    views = {}
+    for label, view in bundle["views"].items():
+        require(view["reader_source_commit"] == FIXED_READERS[label]
+                and view["scope"] == {"fixed_complete_reader_and_test_source": True,
+                    "inputs_from_unchanged_fixed_authorities": True, "current_execution_credit": False},
+                "retained reader source identity or qualification scope differs")
+        files = {}
+        for name, row in view["files"].items():
+            raw = payloads[row["git_blob"]]
+            require(set(row) == {"bytes", "sha256", "git_blob", "mode"}
+                    and row["mode"] == 0o644
+                    and pin(raw) == {k: row[k] for k in ("bytes", "sha256", "git_blob")},
+                    "retained source view file differs")
+            files[name] = (raw, row["mode"])
+        views[label] = files
+    return views
+
+
 def materialize(root, files):
     root.mkdir(mode=0o700)
-    for name, value in files.items():
-        raw = base64.b64decode(value["base64"], validate=True)
-        require(set(value) == {"base64", "bytes", "sha256", "git_blob", "mode"}
-                and pin(raw) == {k: value[k] for k in ("bytes", "sha256", "git_blob")}
-                and value["mode"] == 0o644, "complete retained source input differs")
-        require(not Path(name).is_absolute() and ".." not in Path(name).parts, "retained path escaped source")
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
+    for name, (raw, mode) in files.items():
+        require(name and not Path(name).is_absolute() and ".." not in Path(name).parts
+                and "\\" not in name, "retained source view path escaped")
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
             stream.write(raw)
-        path.chmod(value["mode"])
+        target.chmod(mode)
 
 
-def run_methods(root, selectors, label, verbosity, expected_test=None):
-    module = load(root, TEST, label, expected_test)
+def run_methods(root, name, selectors, label, verbosity, expected=None, aliases=None):
+    module = load(root, name, label, expected)
     suite = unittest.defaultTestLoader.loadTestsFromNames(selectors, module)
-    require(suite.countTestCases() == len(selectors), "original method selector inventory differs")
+    require(suite.countTestCases() == len(selectors), "retained method selector inventory differs")
     result = unittest.TextTestRunner(verbosity=verbosity).run(suite)
-    require(result.testsRun == len(selectors), "not every original method executed")
+    require(result.testsRun == len(selectors), "not every retained method executed")
     return {"domain": label, "root": str(root), "methods": selectors,
+            "current_inventory_aliases": aliases or {n: n for n in selectors},
             "tests_run": result.testsRun, "pass": result.wasSuccessful(),
-            "failures": len(result.failures), "errors": len(result.errors),
-            "skipped": len(result.skipped)}
+            "failures": len(result.failures), "errors": len(result.errors), "skipped": len(result.skipped)}
 
 
 def main():
@@ -134,117 +232,125 @@ def main():
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    reference_raw, reference_pin = read(ROOT, REFERENCE)
-    require(reference_pin == REFERENCE_PIN, "complete retained controls reference changed")
+    verbosity = 2 if args.verbose else 1
+    first = capture(ROOT, {SELF, PREPARE, TEST, CURRENT_TEST, COMPLETE_TEST, REFERENCE, DOMAINS})
+    reference_raw, reference_pin, _ = read(ROOT, REFERENCE)
+    bundle_raw, bundle_pin, _ = read(ROOT, DOMAINS)
+    launcher, launcher_pin, _ = read(ROOT, PREPARE)
+    current_test, test_pin, _ = read(ROOT, TEST)
+    complete_test, complete_pin, _ = read(ROOT, COMPLETE_TEST)
+    require(reference_pin == REFERENCE_PIN and bundle_pin == DOMAINS_PIN
+            and launcher_pin == LAUNCHER_PIN and test_pin == TEST_PIN
+            and complete_pin == COMPLETE_TEST_PIN, "complete frozen control input differs")
     reference = json.loads(reference_raw)
     require(set(reference) == {"schema", "source_commit", "source_tree", "files", "scope"}
             and reference["schema"] == "hepta.runtime.preparation-original-controls-source.v1"
             and reference["source_commit"] == "20094a9de83904d7eed7e00ab7661f0885020c91"
             and reference["scope"] == {"historical_test_inputs_only": True,
                 "current_workflow_qualified": False, "production_activated": False},
-            "retained controls source scope differs")
-    current_test, test_pin = read(ROOT, TEST)
-    launcher, launcher_pin = read(ROOT, PREPARE)
-    require(test_pin == TEST_PIN and launcher_pin == LAUNCHER_PIN,
-            "complete current launcher or retained method source differs")
+            "complete original control reference scope differs")
+    bundle = json.loads(bundle_raw)
+    views = retained_files(bundle)
+    original = original_files(reference)
+    original_methods = methods(original[TEST][0])
     current_methods = methods(current_test)
-    require(len(current_methods) == 40, "complete current preparation method inventory differs")
-    retained_test = base64.b64decode(reference["files"][TEST]["base64"], validate=True)
-    original_methods = methods(retained_test)
-    require(len(original_methods) == 28 and all(current_methods.get(n) == raw
-            for n, raw in original_methods.items()), "retained original method bodies changed")
-    fusion = sorted(n for n in current_methods if n.startswith("FusionProductInputControls."))
-    catalog = sorted(n for n in current_methods if n.startswith("CatalogInputControls."))
-    additional_selection = [*fusion, *catalog]
-    require(len(fusion) == 5 and len(catalog) == 7
-            and len(additional_selection) == len(set(additional_selection)) == 12
-            and not set(additional_selection).intersection(original_methods)
-            and set(original_methods) | set(additional_selection) == set(current_methods),
-            "complete additional source-domain partition differs")
-    historical = sorted(n for n in original_methods if n.startswith(
-        ("HistoricalInputControls.", "HelperProductInputControls.")) and n != SIX_CONTROL_METHOD)
-    physical = sorted(n for n in original_methods if n.startswith(
-        ("CurrentProcessControls.", "CompleteSnapshotControls.")))
-    selection = [SIX_CONTROL_METHOD, *historical, *physical]
-    require(len(historical) == 14 and len(physical) == 13
-            and len(selection) == len(set(selection)) == 28
-            and set(selection) == set(original_methods), "original source-domain partition differs")
-    current_prepare = load(ROOT, PREPARE, "hia_controls_current_prepare", LAUNCHER_PIN)
+    previous_methods = methods(views["previous96269"][TEST][0])
+    require(len(original_methods) == 28 and len(previous_methods) == 40 and len(current_methods) == 65
+            and all(current_methods.get(n) == raw for n, raw in original_methods.items())
+            and all(current_methods.get(n) == raw for n, raw in previous_methods.items()),
+            "complete original preparation method bodies changed")
+    physical = sorted(n for n in original_methods if n.startswith(("CurrentProcessControls.", "CompleteSnapshotControls.")))
+    legacy = sorted(n for n in previous_methods if n not in physical and n != SIX_CONTROL_METHOD)
+    require(len(physical) == 13 and len(legacy) == 26 and SIX_CONTROL_METHOD in original_methods,
+            "complete retained 40-method partition differs")
+    selection = [SIX_CONTROL_METHOD, *legacy, *physical]
+    for label, count in (("scoped_a724", 6), ("joint_a10", 5), ("complete_fusion_4cc", 14)):
+        view = bundle["views"][label]
+        frozen_methods = methods(views[label][TEST][0])
+        require(len(view["selectors"]) == count
+                and set(view["current_method_aliases"]) == set(view["selectors"]),
+                "complete retained domain selector inventory differs")
+        for name, alias in view["current_method_aliases"].items():
+            require(frozen_methods[name] == current_methods[alias],
+                    "complete retained original method body differs")
+            selection.append(alias)
+    require(len(selection) == len(set(selection)) == 65 and set(selection) == set(current_methods),
+            "complete 65-method partition is not exhaustive and disjoint")
+    previous_current = methods(views["previous96269"][CURRENT_TEST][0])
+    require(len(previous_current) == 14 and
+            methods(read(ROOT, CURRENT_TEST)[0]) == previous_current,
+            "retained twelve-input source control methods changed")
+    actual_controls = methods(complete_test)
+    require(len(actual_controls) == 20, "complete actual-current control inventory differs")
+    current_prepare = load(ROOT, PREPARE, "physical_current_prepare_controls", LAUNCHER_PIN)
     admitted = current_prepare._union_source_inputs(ROOT)
-    require(admitted is not None, "physical current source tuple is not admitted")
-    catalog_names = (current_prepare.CATALOG, current_prepare.CATALOG_REFERENCE,
-                     current_prepare.CATALOG_TESTS, current_prepare.CATALOG_TESTS_REFERENCE)
-    catalog_admitted = current_prepare.historical_catalog(ROOT)
-    names = set(admitted[1]["files"]) | set(admitted[1]["retained_authorities"])
-    names.update((SELF, PREPARE, TEST, CURRENT_TEST, REFERENCE, current_prepare.UNION_MAP,
-                  *catalog_names))
+    require(admitted is not None and len(admitted[1]["files"]) == 54,
+            "physical complete current source is not admitted")
+    names = (set(admitted[1]["files"]) | set(admitted[1]["retained_authorities"])
+             | {SELF, PREPARE, TEST, CURRENT_TEST, COMPLETE_TEST, REFERENCE, DOMAINS,
+                current_prepare.COMPLETE_SOURCE_MAP, current_prepare.COMPLETE_SOURCE_READER,
+                current_prepare.UNION_MAP})
     before = capture(ROOT, names)
-    results, additional_results = [], []
-    with tempfile.TemporaryDirectory(prefix="hia-prepare-original-domains-") as temp:
-        base = Path(temp)
-        retained, current_inputs = base / "original-20094", base / "current-reader-original-inputs"
-        materialize(retained, reference["files"])
-        materialize(current_inputs, reference["files"])
-        for name, raw in ((PREPARE, launcher), (TEST, current_test)):
-            (current_inputs / name).write_bytes(raw)
-            (current_inputs / name).chmod(0o644)
-        additional_inputs = (current_prepare.FUSION_PRODUCT_MAP, *catalog_names)
-        for name in additional_inputs:
-            raw, value = read(ROOT, name)
-            require(value["mode"] == 0o644, "additional source input mode differs")
-            path = current_inputs / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open("xb") as stream:
-                stream.write(raw)
-            path.chmod(value["mode"])
-        current_input_names = set(reference["files"]) | set(additional_inputs)
-        retained_before = capture(retained, reference["files"])
-        current_before = capture(current_inputs, current_input_names)
-        results.append(run_methods(retained, [SIX_CONTROL_METHOD], "retained_20094_controls",
-                                   2 if args.verbose else 1))
-        results.append(run_methods(current_inputs, historical, "current_reader_retained_inputs",
-                                   2 if args.verbose else 1, TEST_PIN))
-        results.append(run_methods(ROOT, physical, "physical_current_controls",
-                                   2 if args.verbose else 1, TEST_PIN))
-        additional_results.append(run_methods(
-            current_inputs, fusion, "current_reader_frozen_fusion_inputs",
-            2 if args.verbose else 1, TEST_PIN))
-        additional_results.append(run_methods(
-            current_inputs, catalog, "current_reader_frozen_catalog_inputs",
-            2 if args.verbose else 1, TEST_PIN))
-        require(capture(retained, reference["files"]) == retained_before
-                and capture(current_inputs, current_input_names) == current_before,
-                "explicit complete source view changed during controls")
-    current_module = load(ROOT, CURRENT_TEST, "current_union_source_controls")
-    suite = unittest.defaultTestLoader.loadTestsFromModule(current_module)
-    count = suite.countTestCases()
-    require(count == 14, "complete current source control inventory differs")
-    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1).run(suite)
-    current_result = {"tests_run": result.testsRun, "expected": count, "pass": result.wasSuccessful(),
-                      "failures": len(result.failures), "errors": len(result.errors),
-                      "skipped": len(result.skipped)}
-    require(capture(ROOT, names) == before and current_prepare._union_source_inputs(ROOT) == admitted
-            and current_prepare.historical_catalog(ROOT) == catalog_admitted,
-            "complete current source or parent changed during controls")
-    passed = all(row["pass"] and row["skipped"] == 0 for row in [*results, *additional_results])
-    passed = passed and current_result["pass"] and result.testsRun == count and not result.skipped
-    report = {"schema": "hepta.runtime.preparation-explicit-controls.v1",
-              "status": "PASS" if passed else "FAIL", "original_methods": 28,
-              "original_domains": results, "additional_source_domains": additional_results,
-              "complete_preparation_methods": 40, "additional_source_methods": 12,
-              "current_source_controls": current_result,
-              "original_method_body_sha256": {n: hashlib.sha256(raw).hexdigest()
-                                               for n, raw in original_methods.items()},
-              "additional_method_body_sha256": {n: hashlib.sha256(current_methods[n]).hexdigest()
-                                                 for n in additional_selection},
-              "complete_current_source_terminal_equal": True,
-              "current_source": before, "retained_reference": reference_pin,
-              "current_workflow_qualified": False, "native_or_rust_executed": False,
-              "historical_pass_relabelled": False, "production_activated": False}
+    require(capture(ROOT, set(first["files"])) == first, "control source changed before execution")
+    results = []
+    with tempfile.TemporaryDirectory(prefix="hia-prepare-complete-domains-") as temporary:
+        base = Path(temporary)
+        original_root = base / "original-20094"
+        materialize(original_root, original)
+        roots = {}
+        for label, files in views.items():
+            roots[label] = base / label
+            materialize(roots[label], files)
+        previous = load(roots["previous96269"], PREPARE, "previous_96269_reader",
+                        bundle["views"]["previous96269"]["files"][PREPARE])
+        legacy_files = dict(original)
+        for name in (PREPARE, TEST, previous.FUSION_PRODUCT_MAP, previous.CATALOG,
+                     previous.CATALOG_REFERENCE, previous.CATALOG_TESTS, previous.CATALOG_TESTS_REFERENCE):
+            legacy_files[name] = views["previous96269"][name]
+        legacy_root = base / "legacy-inputs-previous-reader"
+        materialize(legacy_root, legacy_files)
+        captures = {"original-20094": capture(original_root, original),
+                    "legacy96269": capture(legacy_root, legacy_files)}
+        captures.update({label: capture(roots[label], files) for label, files in views.items()})
+        results.append(run_methods(original_root, TEST, [SIX_CONTROL_METHOD],
+                                   "original_six_control_budget", verbosity))
+        results.append(run_methods(legacy_root, TEST, legacy,
+                                   "retained_legacy_fusion_catalog_methods", verbosity))
+        results.append(run_methods(ROOT, TEST, physical, "physical_current_process_snapshot",
+                                   verbosity, TEST_PIN))
+        for label in ("scoped_a724", "joint_a10", "complete_fusion_4cc"):
+            view = bundle["views"][label]
+            results.append(run_methods(roots[label], TEST, view["selectors"], label,
+                                       verbosity, view["files"][TEST], view["current_method_aliases"]))
+        retained_controls = run_methods(roots["previous96269"], CURRENT_TEST,
+            sorted(previous_current), "retained_twelve_input_source_controls", verbosity,
+            bundle["views"]["previous96269"]["files"][CURRENT_TEST])
+        require(capture(original_root, original) == captures["original-20094"]
+                and capture(legacy_root, legacy_files) == captures["legacy96269"]
+                and all(capture(roots[label], files) == captures[label] for label, files in views.items()),
+                "complete retained source domain changed during execution")
+    actual_result = run_methods(ROOT, COMPLETE_TEST, sorted(actual_controls),
+                                "physical_current_complete_source_controls", verbosity, COMPLETE_TEST_PIN)
+    require(capture(ROOT, names) == before and current_prepare._union_source_inputs(ROOT) == admitted,
+            "physical complete source or parents changed during controls")
+    passed = all(row["pass"] and not row["skipped"] for row in [*results, retained_controls, actual_result])
+    report = {
+        "schema": "hepta.runtime.preparation-explicit-controls.v2",
+        "status": "PASS" if passed else "FAIL",
+        "original_methods": 28, "complete_preparation_methods": 65,
+        "additional_source_methods": 37, "original_and_additional_domains": results,
+        "retained_twelve_source_controls": retained_controls, "current_source_controls": actual_result,
+        "complete_method_body_sha256": {n: hashlib.sha256(b).hexdigest() for n, b in current_methods.items()},
+        "complete_method_partition": selection,
+        "complete_current_source_terminal_equal": True, "current_source": before,
+        "retained_reference": reference_pin, "retained_domains": bundle_pin,
+        "current_workflow_qualified": False, "native_or_rust_executed": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         with args.report.open("x") as stream:
-            json.dump(report, stream, indent=2, sort_keys=True)
+            json.dump(report, stream, sort_keys=True, indent=2)
             stream.write("\n")
     print(json.dumps({k: v for k, v in report.items() if k != "current_source"}, sort_keys=True))
     return 0 if passed else 1

@@ -626,7 +626,7 @@ def fusion_documentation_fixture(name, relation):
 
 
 
-class FusionProductInputControls(unittest.TestCase):
+class CompleteFusionProductInputControls(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="hia-fusion-complete-relation-")
         self.addCleanup(self.temp.cleanup)

@@ -303,8 +303,46 @@ def _union_inverse(current, row, *, base=False):
     return previous
 
 
+COMPLETE_SOURCE_READER = '.github/scripts/hia_native_prepare_complete_source.py'
+COMPLETE_SOURCE_MAP = '.github/scripts/hia_native_prepare_complete_source_relation.json'
+COMPLETE_SOURCE_READER_PIN = {'bytes': 20880, 'sha256': '8180e3bdf827cdc99132273b0cf48f3081a45bd2f8954e03cca1eb4d9fdc94de', 'git_blob': 'afe354b73f82e5bc9e2c3b08ba7295a5e66cb861', 'mode': 420}
+
+
+def _complete_source_inputs(source):
+    """Load the fixed complete reader only from its descriptor-verified bytes."""
+    source = source.absolute()
+    path = source / COMPLETE_SOURCE_MAP
+    if not path.exists() and not path.is_symlink():
+        return None
+    opened = {}
+    try:
+        _union_open_directories(source, {COMPLETE_SOURCE_MAP, COMPLETE_SOURCE_READER}, opened)
+        raw, mode, initial = _union_regular(source, COMPLETE_SOURCE_READER, opened)
+        require(initial[3] == 1 and len(raw) <= 65536
+                and {**pin(raw), "mode": mode} == COMPLETE_SOURCE_READER_PIN,
+                "complete source reader fixed identity differs")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hia_complete_source_reader", source / COMPLETE_SOURCE_READER)
+        module = importlib.util.module_from_spec(spec)
+        exec(compile(raw, str(source / COMPLETE_SOURCE_READER), "exec"), module.__dict__)
+        restored, relation, evidence = module.capture(source)
+        require(_union_identity(source / COMPLETE_SOURCE_READER) == initial,
+                "complete source reader changed during admission")
+        _union_verify_directories(opened)
+        evidence["executing_source_reader"] = {**pin(raw), "mode": mode}
+        evidence["executing_source_reader_identity"] = list(initial)
+        evidence["executing_source_reader_parents"] = {str(p): list(v) for p, (_, v) in sorted(opened.items())}
+        return restored, relation, evidence
+    finally:
+        for descriptor, _ in opened.values():
+            os.close(descriptor)
+
+
 def _union_source_inputs(source):
     """Admit one fixed complete current tuple; old relations stay independently fixed."""
+    complete = _complete_source_inputs(source)
+    if complete is not None:
+        return complete
     source = source.absolute()
     path = source / UNION_MAP
     if not path.exists() and not path.is_symlink():
@@ -744,8 +782,10 @@ def historical_products(source):
         actual = {name: evidence["complete_source_tuple"][name] for name in products}
         return products, {
             "relation": evidence["relation"],
-            "source_pair": "frozen-current-union-" + union["current_product_source_commit"][:7],
-            "current_product_source_commit": union["current_product_source_commit"],
+            "source_pair": ("frozen-current-union-" + union["current_product_source_commit"][:7]
+                            if evidence.get("current_source_observed", True) else "projected-original-inputs"),
+            "current_product_source_commit": (union["current_product_source_commit"]
+                                              if evidence.get("current_source_observed", True) else None),
             "relation_current_product_source_commit": union["current_product_source_commit"],
             "historical_input_commit": union["historical_input_commit"],
             "current_files": actual, "complete_source_tuple": actual,
@@ -895,6 +935,26 @@ def historical_scoped_proofs(source):
     inverse and forward replay supply the previous provider, fixture and tests
     only inside the independently inventoried historical source directory.
     """
+    complete = _complete_source_inputs(source)
+    if complete is not None:
+        restored, union, evidence = complete
+        names = {"src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
+                 "src/mcp/hia_scoped_proof_fixture.json"}
+        require(names <= set(restored) and all(restored[n] is not None for n in names),
+                "complete scoped-proof original input is absent")
+        return {n: restored[n] for n in names}, {
+            "schema": "hepta.runtime.complete-scoped-proof-historical-input-relation.v1",
+            "relation": union["retained_authorities"][SCOPED_PROOF_MAP],
+            "source_profile": evidence["profile"],
+            "current_binding_source_commit": evidence["current_product_source_commit"],
+            "relation_current_binding_source_commit": "5bd5434015f94ac19bf2860bfc78f625914dc1fe",
+            "historical_input_commit": "5171da56e656575880b914be2e50e2716ffd6111",
+            "current_files": {n: evidence["complete_source_tuple"][n] for n in names},
+            "historical_input_files": {n: union["files"][n]["historical_input"] for n in names},
+            "complete_source_relation": evidence,
+            "historical_admission_only": True, "current_product_qualified": False,
+            "historical_pass_relabelled": False, "production_activated": False,
+        }
     raw, _ = regular(source, SCOPED_PROOF_MAP)
     require(pin(raw) == SCOPED_PROOF_MAP_PIN, "complete scoped-proof input relation changed")
     relation = json.loads(raw)
@@ -964,20 +1024,32 @@ def normalize_source(source, output, evidence):
             and not evidence.is_symlink() and not evidence.is_relative_to(source)
             and not evidence.is_relative_to(output), "fresh independent source evidence required")
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
+    complete = _complete_source_inputs(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
     proofs, proof_relation = historical_scoped_proofs(source)
-    restore = {**workflows, **products, **catalogs, **proofs}
+    restore = {} if complete is None else dict(complete[0])
+    for group in (workflows, products, catalogs, proofs):
+        for name, raw in group.items():
+            require(name not in restore or restore[name] == raw,
+                    "complete historical input domains disagree: " + name)
+            restore[name] = raw
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
-        expected[name] = {**pin(raw), "mode": before[name]["mode"]}
+        if raw is None:
+            require(name in expected, "removed original input is absent from current inventory")
+            del expected[name]
+        else:
+            expected[name] = {**pin(raw), "mode": before[name]["mode"]}
     output.mkdir(mode=0o700)
     evidence.mkdir(mode=0o700)
     for name, identity in before.items():
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == identity, "current source changed before copy: " + name)
+        if name in restore and restore[name] is None:
+            continue
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
@@ -992,14 +1064,17 @@ def normalize_source(source, output, evidence):
             "catalog input relation changed at terminal readback")
     require(historical_scoped_proofs(source) == (proofs, proof_relation),
             "scoped-proof input relation changed at terminal readback")
+    require(_complete_source_inputs(source) == complete,
+            "complete current source changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v5",
+        "schema": "hepta.runtime.native-preparation-source-map.v6",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
         "current_workflows": {name: before[name] for name in workflows},
         "historical_workflows": {name: expected[name] for name in workflows},
+        "complete_source_relation": None if complete is None else complete[2],
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
         "scoped_proof_input_relation": proof_relation,
@@ -1015,7 +1090,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v6"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -1025,19 +1100,30 @@ def verify_source_map(source, historical_input, evidence):
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
     expected = dict(current)
+    complete = _complete_source_inputs(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
     proofs, proof_relation = historical_scoped_proofs(source)
-    restore = {**workflows, **products, **catalogs, **proofs}
+    restore = {} if complete is None else dict(complete[0])
+    for group in (workflows, products, catalogs, proofs):
+        for name, raw in group.items():
+            require(name not in restore or restore[name] == raw,
+                    "complete historical input domains disagree: " + name)
+            restore[name] = raw
     for name, raw in restore.items():
-        expected[name] = {**pin(raw), "mode": current[name]["mode"]}
+        if raw is None:
+            require(name in expected, "removed original input is absent from current inventory")
+            del expected[name]
+        else:
+            expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
             and snapshot(historical_input) == expected, "source-map complete inventory changed")
     require(receipt["source_files"] == len(current) and receipt["current_launcher"] == current[SELF]
             and receipt["current_mapping"] == current[MAP]
             and receipt["current_workflows"] == {name: current[name] for name in workflows}
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
+            and receipt["complete_source_relation"] == (None if complete is None else complete[2])
             and receipt["product_input_relation"] == product_relation
             and receipt["catalog_input_relation"] == catalog_relation
             and receipt["scoped_proof_input_relation"] == proof_relation,
