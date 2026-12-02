@@ -5205,12 +5205,10 @@ impl<'de> Deserialize<'de> for BatchEditParams {
 				match unique.as_slice() {
 					[only] => (*only).clone(),
 					[] => return Err(serde::de::Error::missing_field("path")),
-					_ => {
-						return Err(serde::de::Error::custom(
-							"batch_edit edits a single file, but the operations name different paths; \
+					_ => return Err(serde::de::Error::custom(
+						"batch_edit edits a single file, but the operations name different paths; \
 							 issue one batch_edit per file",
-						));
-					}
+					)),
 				}
 			}
 		};
