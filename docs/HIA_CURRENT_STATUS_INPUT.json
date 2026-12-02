@@ -9,16 +9,16 @@
     }
   ],
   "frozen": {
+    "repositories": {
+      "Hepta": "429f2309a9a24297787592f07260d164e62bf0b0",
+      "hepta-runtime": "73a2913996a46a5d1e3f15f0d776534cf3836164"
+    },
     "artifacts": {
-      "catalog": null,
+      "compiler": null,
       "checker": null,
-      "compiler": "acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9",
+      "catalog": null,
       "runtime_image": null,
       "worker_sources": null
-    },
-    "repositories": {
-      "Hepta": "ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70",
-      "hepta-runtime": "b72485a5edbdc184ead26695a16fe3518b30a8a1"
     }
   },
   "gates": [
@@ -26,61 +26,64 @@
       "budget_kind": "not_time_bounded",
       "complete": false,
       "conclusion": "unknown",
-      "detail": "Published ce9 and 4cc are identified, but final shared F, checker/catalog/Worker/installed image and complete original acceptance are not yet bound. Historical and component source relations are explicit above.",
+      "detail": "Published F9fd/D429 source derivation is fully verified; Runtime73a, pending final overlay and actual installed image are distinct. Full common compiler/checker/catalog/Worker/image identity remains incomplete.",
       "frozen_sha256": null,
       "id": "source_bindings"
     },
     {
       "complete": false,
-      "conclusion": "not_run",
-      "detail": "The historical fixture mismatch was fixed in runtime #264 and included in the integration ancestry. The exact frozen pair still needs its original same-domain ELF gate.",
-      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/264",
+      "conclusion": "skipped",
+      "detail": "Exact current D429 workflow skipped downstream final ELF/ABI/loaded-image controls after actual native-owner construction failure. Component fixture repairs and producer byte custody do not close this original whole-job gate.",
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46974395362",
       "frozen_sha256": null,
       "id": "elf_fixture"
     },
     {
-      "complete": true,
-      "conclusion": "success",
-      "detail": "Actual ce9 / Runtime 491884 original 180+3 cold producer passed. It is not the final F/4cc pair or an independent rerun of the two failed CI domains.",
+      "complete": false,
+      "conclusion": "failure",
+      "detail": "Exact D429 original verified and formal cold jobs reached actual native-owner construction and failed. Complete owner/phase evidence is being read; no unobserved timeout cause or current pass is assigned.",
       "effective_budget_seconds": 180,
-      "elapsed_seconds": 109.076596965,
-      "evidence": "ROG current-native-consumer-ce9-491884-v1 fresh-cold.json",
-      "evidence_sha256": "c647af6bfb0f4bc2b24180b9da55876f143f9d6025779dbf1d71378355406a49",
+      "elapsed_seconds": null,
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46974395362",
+      "evidence_sha256": null,
       "frozen_sha256": null,
       "id": "native_cold",
       "original_budget_seconds": 180
     },
     {
-      "complete": true,
-      "conclusion": "success",
-      "detail": "Original 900-second job succeeded in 894 seconds and the original final aggregate succeeded in #275 run 46836097406. This retained Runtime 20094/historical Hepta d3e2c901 result is not bound to current D/Runtime 491884.",
+      "complete": false,
+      "conclusion": "skipped",
+      "detail": "Current 73a native job failed before original current consumer stages. New F/D tuple lane retains original 900-second prepare and collect and awaits final Runtime overlay. Historical prepare/collect passes remain in prior ledgers.",
       "effective_budget_seconds": 900,
-      "elapsed_seconds": 894,
-      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46836097406",
+      "elapsed_seconds": null,
+      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46966099788",
       "frozen_sha256": null,
       "id": "runtime_prepare",
-      "original_budget_seconds": 900
+      "original_budget_seconds": 900,
+      "evidence_sha256": null
     },
     {
-      "complete": true,
-      "conclusion": "success",
-      "detail": "Original 900-second job succeeded in 824 seconds and the original final aggregate succeeded in #275 run 46836097406. This retained Runtime 20094/historical Hepta d3e2c901 result is not bound to current D/Runtime 491884.",
+      "complete": false,
+      "conclusion": "skipped",
+      "detail": "Current 73a native job failed before original current consumer stages. New F/D tuple lane retains original 900-second prepare and collect and awaits final Runtime overlay. Historical prepare/collect passes remain in prior ledgers.",
       "effective_budget_seconds": 900,
-      "elapsed_seconds": 824,
-      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46836097406",
+      "elapsed_seconds": null,
+      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/46966099788",
       "frozen_sha256": null,
       "id": "runtime_collect",
-      "original_budget_seconds": 900
+      "original_budget_seconds": 900,
+      "evidence_sha256": null
     },
     {
-      "complete": true,
-      "conclusion": "success",
-      "detail": "Current bounded readonly manifest continuation completed with original job exit 0 and complete durable output. It is not bound to the proposed new source/image pair; original complete manifest timeout qualification remains open.",
+      "complete": false,
+      "conclusion": "not_run",
+      "detail": "The actual reference Worker binding and original binder pass are separate from current F9fd/D429 full installed manifest acceptance, which is not yet reached.",
       "effective_budget_seconds": 120,
       "evidence": "operator job x230/1a2359baf8c-50d7-2550; manifest artifact sha256:d05cf5c78bed8da1cb9486f307097e4a2303780dd76da1c7ee44bafbee08969c",
       "frozen_sha256": null,
       "id": "manifest",
-      "original_budget_seconds": 120
+      "original_budget_seconds": 120,
+      "elapsed_seconds": null
     },
     {
       "budget_kind": "not_time_bounded",
@@ -94,19 +97,19 @@
     {
       "complete": false,
       "conclusion": "skipped",
-      "detail": "Original ce9 CI still skips the final loaded-image checks after cold failure. A separate downstream diagnostic timed out; reviewed fixture fixes and native depth controls do not equal the complete original 44-module/600-second job on final F.",
-      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46864513547",
+      "detail": "Exact current D429 workflow skipped downstream final ELF/ABI/loaded-image controls after actual native-owner construction failure. Component fixture repairs and producer byte custody do not close this original whole-job gate.",
+      "evidence": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/46974395362",
       "frozen_sha256": null,
       "id": "isa_elf_abi_loaded_bytes"
     },
     {
       "complete": false,
-      "conclusion": "in_progress",
-      "detail": "Predecessor components and their original CI passed with complete retained evidence. Same-head 4cc fusion original Rust/Mac/native gates are still incomplete; original failures remain preserved and installed control-plane qualification is open.",
+      "conclusion": "failure",
+      "detail": "Actual currently installed image fails paginated durable inventory against 129912 jobs at its retained 65536-record source bound. Private candidate component passes remain separate.",
       "effective_budget_seconds": 30,
       "elapsed_seconds": null,
-      "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/279",
-      "evidence_sha256": "9088e81172b9d9e02b7d213a5a6f18d70495bfa0ef3a51a8569c051fcefd5217",
+      "evidence": "Runtime installed observation and original tool-result custody bc56f28dc402c5fb2f2a359715f358627cb2c254",
+      "evidence_sha256": "065b7f8586c926ca3c40dfed8589c9344524f9fe9c0a96b2b3d8ea71b956e4b6",
       "frozen_sha256": null,
       "id": "process_inventory",
       "original_budget_seconds": 30
@@ -114,7 +117,7 @@
     {
       "complete": false,
       "conclusion": "in_progress",
-      "detail": "Predecessor components and their original CI passed with complete retained evidence. Same-head 4cc fusion original Rust/Mac/native gates are still incomplete; original failures remain preserved and installed control-plane qualification is open.",
+      "detail": "Same-source 73a Mac original both-feature tests and fresh release now pass. Actual installed image still has older inventory/PTY behavior; next final Runtime and installed operational acceptance remain incomplete.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/279",
       "evidence_sha256": "56421d04efa8befbf523d34dc179150f0263550529d0f0332ba7e1a54daf5424",
       "frozen_sha256": null,
@@ -123,7 +126,7 @@
     {
       "complete": false,
       "conclusion": "in_progress",
-      "detail": "Predecessor components and their original CI passed with complete retained evidence. Same-head 4cc fusion original Rust/Mac/native gates are still incomplete; original failures remain preserved and installed control-plane qualification is open.",
+      "detail": "Same-source 73a Mac original both-feature tests and fresh release now pass. Actual installed image still has older inventory/PTY behavior; next final Runtime and installed operational acceptance remain incomplete.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/284",
       "frozen_sha256": null,
       "id": "dispatch_read"
@@ -142,18 +145,20 @@
     {
       "complete": false,
       "conclusion": "not_run",
-      "detail": "Fresh original ce9 cold passed, but ordinary release exited 74 at exact source refusal 18. Later installation and original full interface gates were not reached. New proof/SHA/verifier/fixture/16-route source changes must be frozen together and retested under unchanged original budgets.",
+      "detail": "F9fd/D429 derivation and Runtime73a Mac original feature/release gates have passed, but complete original native install/interface/rebuild acceptance has not run on the next combined Runtime tuple; D429 original cold currently fails.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/282",
       "frozen_sha256": null,
-      "id": "clean_build_install"
+      "id": "clean_build_install",
+      "elapsed_seconds": null
     },
     {
       "complete": false,
       "conclusion": "not_run",
-      "detail": "Fresh original ce9 cold passed, but ordinary release exited 74 at exact source refusal 18. Later installation and original full interface gates were not reached. New proof/SHA/verifier/fixture/16-route source changes must be frozen together and retested under unchanged original budgets.",
+      "detail": "F9fd/D429 derivation and Runtime73a Mac original feature/release gates have passed, but complete original native install/interface/rebuild acceptance has not run on the next combined Runtime tuple; D429 original cold currently fails.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/282",
       "frozen_sha256": null,
-      "id": "public_tool_calls"
+      "id": "public_tool_calls",
+      "elapsed_seconds": null
     },
     {
       "complete": false,
@@ -168,26 +173,29 @@
     {
       "complete": false,
       "conclusion": "not_run",
-      "detail": "Fresh original ce9 cold passed, but ordinary release exited 74 at exact source refusal 18. Later installation and original full interface gates were not reached. New proof/SHA/verifier/fixture/16-route source changes must be frozen together and retested under unchanged original budgets.",
+      "detail": "F9fd/D429 derivation and Runtime73a Mac original feature/release gates have passed, but complete original native install/interface/rebuild acceptance has not run on the next combined Runtime tuple; D429 original cold currently fails.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/282",
       "frozen_sha256": null,
-      "id": "combined_interfaces"
+      "id": "combined_interfaces",
+      "elapsed_seconds": null
     },
     {
       "complete": false,
       "conclusion": "not_run",
-      "detail": "Fresh original ce9 cold passed, but ordinary release exited 74 at exact source refusal 18. Later installation and original full interface gates were not reached. New proof/SHA/verifier/fixture/16-route source changes must be frozen together and retested under unchanged original budgets.",
+      "detail": "F9fd/D429 derivation and Runtime73a Mac original feature/release gates have passed, but complete original native install/interface/rebuild acceptance has not run on the next combined Runtime tuple; D429 original cold currently fails.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/282",
       "frozen_sha256": null,
-      "id": "combined_cold"
+      "id": "combined_cold",
+      "elapsed_seconds": null
     },
     {
       "complete": false,
       "conclusion": "not_run",
-      "detail": "Fresh original ce9 cold passed, but ordinary release exited 74 at exact source refusal 18. Later installation and original full interface gates were not reached. New proof/SHA/verifier/fixture/16-route source changes must be frozen together and retested under unchanged original budgets.",
+      "detail": "F9fd/D429 derivation and Runtime73a Mac original feature/release gates have passed, but complete original native install/interface/rebuild acceptance has not run on the next combined Runtime tuple; D429 original cold currently fails.",
       "evidence": "https://github.com/TrillionniumFoundation/hepta-runtime/pull/282",
       "frozen_sha256": null,
-      "id": "combined_install"
+      "id": "combined_install",
+      "elapsed_seconds": null
     },
     {
       "complete": false,
@@ -360,1451 +368,1281 @@
   ],
   "github_snapshot": {
     "Hepta": {
-      "candidate_base": "ea4cc583d7fa88051284376481b76b234685d7f4",
-      "candidate_head": "ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70",
-      "candidate_pr": 1007,
       "complete": true,
+      "candidate_pr": 1037,
+      "runs": [
+        {
+          "id": 46972027854,
+          "head_sha": "9fd1e4f3a65e55572d0233d8dde0b9f4f88c41ec",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "success",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T21:17:54Z",
+          "jobs": [
+            {
+              "id": 143789071677,
+              "name": "derive-components",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-02T21:13:45Z",
+              "completed_at": "2026-12-02T21:17:53Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T21:13:46Z",
+                  "completed_at": "2026-12-02T21:13:47Z"
+                },
+                {
+                  "name": "Select the isolated development output",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T21:13:47Z",
+                  "completed_at": "2026-12-02T21:13:47Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T21:13:47Z",
+                  "completed_at": "2026-12-02T21:14:02Z"
+                },
+                {
+                  "name": "Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T21:14:02Z",
+                  "completed_at": "2026-12-02T21:14:08Z"
+                },
+                {
+                  "name": "Bind the clean exact source and original construction roots",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T21:14:08Z",
+                  "completed_at": "2026-12-02T21:14:18Z"
+                },
+                {
+                  "name": "Capture the complete committed source inputs before preparation",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T21:14:18Z",
+                  "completed_at": "2026-12-02T21:14:19Z"
+                },
+                {
+                  "name": "Observe actual trace support",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T21:14:19Z",
+                  "completed_at": "2026-12-02T21:14:19Z"
+                },
+                {
+                  "name": "Execute all original native preseed calls",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T21:14:19Z",
+                  "completed_at": "2026-12-02T21:14:34Z"
+                },
+                {
+                  "name": "Qualify the bounded native edge profiles and descriptor custody",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T21:14:34Z",
+                  "completed_at": "2026-12-02T21:15:11Z"
+                },
+                {
+                  "name": "Prepare and read back the complete current source authority",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T21:15:11Z",
+                  "completed_at": "2026-12-02T21:16:31Z"
+                },
+                {
+                  "name": "Observe normal source authoring of all five frontend inputs",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T21:16:31Z",
+                  "completed_at": "2026-12-02T21:16:34Z"
+                },
+                {
+                  "name": "Execute the original seven-stage construction and 180 plus 3 gate",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 12,
+                  "started_at": "2026-12-02T21:16:34Z",
+                  "completed_at": "2026-12-02T21:17:31Z"
+                },
+                {
+                  "name": "Read all original evidence and export the eight bootstrap inputs",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 13,
+                  "started_at": "2026-12-02T21:17:31Z",
+                  "completed_at": "2026-12-02T21:17:33Z"
+                },
+                {
+                  "name": "Construct the frontend twice through the original seven roots",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 14,
+                  "started_at": "2026-12-02T21:17:33Z",
+                  "completed_at": "2026-12-02T21:17:44Z"
+                },
+                {
+                  "name": "Bind exactly thirteen delivery inputs without granting cold qualification",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 15,
+                  "started_at": "2026-12-02T21:17:44Z",
+                  "completed_at": "2026-12-02T21:17:44Z"
+                },
+                {
+                  "name": "Retain actual outcomes including failures and skipped successors",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 16,
+                  "started_at": "2026-12-02T21:17:44Z",
+                  "completed_at": "2026-12-02T21:17:44Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 17,
+                  "started_at": "2026-12-02T21:17:44Z",
+                  "completed_at": "2026-12-02T21:17:45Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 18,
+                  "started_at": "2026-12-02T21:17:45Z",
+                  "completed_at": "2026-12-02T21:17:50Z"
+                },
+                {
+                  "name": "Post Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 35,
+                  "started_at": "2026-12-02T21:17:51Z",
+                  "completed_at": "2026-12-02T21:17:51Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 36,
+                  "started_at": "2026-12-02T21:17:51Z",
+                  "completed_at": "2026-12-02T21:17:51Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 37,
+                  "started_at": "2026-12-02T21:17:51Z",
+                  "completed_at": "2026-12-02T21:17:51Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "5a06769b856343fc7104f7fdf9cdd12091756c45ad1b396b9a543d5acb50f98b"
+        },
+        {
+          "id": 46974395362,
+          "head_sha": "429f2309a9a24297787592f07260d164e62bf0b0",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T21:33:16Z",
+          "jobs": [
+            {
+              "id": 143797686065,
+              "name": "final-machine-validation",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T21:26:50Z",
+              "completed_at": "2026-12-02T21:33:16Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T21:26:50Z",
+                  "completed_at": "2026-12-02T21:26:52Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T21:26:52Z",
+                  "completed_at": "2026-12-02T21:27:11Z"
+                },
+                {
+                  "name": "Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T21:27:11Z",
+                  "completed_at": "2026-12-02T21:27:19Z"
+                },
+                {
+                  "name": "Install pinned independent solver",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T21:27:19Z",
+                  "completed_at": "2026-12-02T21:27:21Z"
+                },
+                {
+                  "name": "Check source identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T21:27:21Z",
+                  "completed_at": "2026-12-02T21:27:23Z"
+                },
+                {
+                  "name": "Check native cold and component custody refusal controls",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T21:27:23Z",
+                  "completed_at": "2026-12-02T21:27:56Z"
+                },
+                {
+                  "name": "Construct and qualify the actual native cold compiler",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 7,
+                  "started_at": "2026-12-02T21:27:56Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Build source-bound decoder and CNF manifests",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 8,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Final ELF, ABI, range, SIMD and negative controls",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 9,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:33:12Z"
+                },
+                {
+                  "name": "Post Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 21,
+                  "started_at": "2026-12-02T21:33:12Z",
+                  "completed_at": "2026-12-02T21:33:12Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 22,
+                  "started_at": "2026-12-02T21:33:12Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 23,
+                  "started_at": "2026-12-02T21:33:13Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "c44df2d1caaeb2eea103d82b88ff6d55fbbbbd107fb719834bff6e2e17bd0755"
+        },
+        {
+          "id": 46974395417,
+          "head_sha": "429f2309a9a24297787592f07260d164e62bf0b0",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T21:33:16Z",
+          "jobs": [
+            {
+              "id": 143797686604,
+              "name": "formal",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T21:26:48Z",
+              "completed_at": "2026-12-02T21:33:15Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T21:26:49Z",
+                  "completed_at": "2026-12-02T21:26:50Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T21:26:50Z",
+                  "completed_at": "2026-12-02T21:27:08Z"
+                },
+                {
+                  "name": "Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T21:27:08Z",
+                  "completed_at": "2026-12-02T21:27:08Z"
+                },
+                {
+                  "name": "Install pinned verification prerequisites",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T21:27:08Z",
+                  "completed_at": "2026-12-02T21:27:29Z"
+                },
+                {
+                  "name": "Replay every retained abstract model and its axiom dependencies",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T21:27:29Z",
+                  "completed_at": "2026-12-02T21:27:38Z"
+                },
+                {
+                  "name": "Replay original actual-Core and initialization mutation gates",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T21:27:38Z",
+                  "completed_at": "2026-12-02T21:27:52Z"
+                },
+                {
+                  "name": "Replay matching native cold and build required proof helpers",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 7,
+                  "started_at": "2026-12-02T21:27:52Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Verify exact final machine bytes and fail-closed proof controls",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 8,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Bind fresh model checks to actual loaded executable bytes",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 9,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:32:28Z"
+                },
+                {
+                  "name": "Retain exact-head positive and negative proof evidence",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T21:32:28Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                },
+                {
+                  "name": "Post Run actions/setup-python@v5",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 19,
+                  "started_at": "2026-12-02T21:33:13Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 20,
+                  "started_at": "2026-12-02T21:33:13Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 21,
+                  "started_at": "2026-12-02T21:33:13Z",
+                  "completed_at": "2026-12-02T21:33:13Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "ad497a8790902d83f097f9866f2784a19c70b7b8dff14831a2b0102c9ffc3b28"
+        }
+      ],
       "main_head": "7ee785c601009ffe1ae4b215fe20cf4e3232391a",
       "main_tree": "89a9a39becf198f0f070e2c5d5bdad014f6605f4",
-      "mergeable": true,
-      "mergeable_state": "unstable",
-      "observed_at": "2026-12-02T19:29:19Z",
-      "runs": [
-        {
-          "conclusion": "failure",
-          "event": "push",
-          "head_sha": "ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70",
-          "id": 46885217202,
-          "jobs": [
-            {
-              "completed_at": "2026-12-02T12:58:19Z",
-              "conclusion": "failure",
-              "id": 143474456048,
-              "name": "final-machine-validation",
-              "started_at": "2026-12-02T12:50:50Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T12:50:52Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T12:50:51Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:13Z",
-                  "conclusion": "success",
-                  "name": "Run actions/checkout@v4",
-                  "number": 2,
-                  "started_at": "2026-12-02T12:50:52Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:20Z",
-                  "conclusion": "success",
-                  "name": "Run actions/setup-python@v5",
-                  "number": 3,
-                  "started_at": "2026-12-02T12:51:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:22Z",
-                  "conclusion": "success",
-                  "name": "Install pinned independent solver",
-                  "number": 4,
-                  "started_at": "2026-12-02T12:51:20Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:24Z",
-                  "conclusion": "success",
-                  "name": "Check source identity",
-                  "number": 5,
-                  "started_at": "2026-12-02T12:51:22Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:42Z",
-                  "conclusion": "success",
-                  "name": "Check native cold and component custody refusal controls",
-                  "number": 6,
-                  "started_at": "2026-12-02T12:51:24Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:57:49Z",
-                  "conclusion": "failure",
-                  "name": "Construct and qualify the actual native cold compiler",
-                  "number": 7,
-                  "started_at": "2026-12-02T12:51:42Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:57:49Z",
-                  "conclusion": "skipped",
-                  "name": "Build source-bound decoder and CNF manifests",
-                  "number": 8,
-                  "started_at": "2026-12-02T12:57:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:57:49Z",
-                  "conclusion": "skipped",
-                  "name": "Final ELF, ABI, range, SIMD and negative controls",
-                  "number": 9,
-                  "started_at": "2026-12-02T12:57:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:57:49Z",
-                  "conclusion": "success",
-                  "name": "Run actions/upload-artifact@v4",
-                  "number": 10,
-                  "started_at": "2026-12-02T12:57:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:16Z",
-                  "conclusion": "success",
-                  "name": "Run actions/upload-artifact@v4",
-                  "number": 11,
-                  "started_at": "2026-12-02T12:57:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:16Z",
-                  "conclusion": "skipped",
-                  "name": "Post Run actions/setup-python@v5",
-                  "number": 21,
-                  "started_at": "2026-12-02T12:58:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:16Z",
-                  "conclusion": "success",
-                  "name": "Post Run actions/checkout@v4",
-                  "number": 22,
-                  "started_at": "2026-12-02T12:58:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:16Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 23,
-                  "started_at": "2026-12-02T12:58:16Z",
-                  "status": "completed"
-                }
-              ]
-            }
-          ],
-          "name": "HIA verified kernels",
-          "observation_sha256": "2095c59eaa1d22b47eb4c6efb761d3435cefc2e2cf17aea62a191c7f3d748d6d",
-          "run_attempt": 1,
-          "status": "completed",
-          "updated_at": "2026-12-02T12:58:19Z"
-        },
-        {
-          "conclusion": "failure",
-          "event": "push",
-          "head_sha": "ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70",
-          "id": 46885217471,
-          "jobs": [
-            {
-              "completed_at": "2026-12-02T12:58:31Z",
-              "conclusion": "failure",
-              "id": 143474456992,
-              "name": "formal",
-              "started_at": "2026-12-02T12:50:50Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T12:50:51Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T12:50:50Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:12Z",
-                  "conclusion": "success",
-                  "name": "Run actions/checkout@v4",
-                  "number": 2,
-                  "started_at": "2026-12-02T12:50:51Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:12Z",
-                  "conclusion": "success",
-                  "name": "Run actions/setup-python@v5",
-                  "number": 3,
-                  "started_at": "2026-12-02T12:51:12Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:33Z",
-                  "conclusion": "success",
-                  "name": "Install pinned verification prerequisites",
-                  "number": 4,
-                  "started_at": "2026-12-02T12:51:12Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:43Z",
-                  "conclusion": "success",
-                  "name": "Replay every retained abstract model and its axiom dependencies",
-                  "number": 5,
-                  "started_at": "2026-12-02T12:51:33Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:51:57Z",
-                  "conclusion": "success",
-                  "name": "Replay original actual-Core and initialization mutation gates",
-                  "number": 6,
-                  "started_at": "2026-12-02T12:51:43Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:03Z",
-                  "conclusion": "failure",
-                  "name": "Replay matching native cold and build required proof helpers",
-                  "number": 7,
-                  "started_at": "2026-12-02T12:51:57Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:03Z",
-                  "conclusion": "skipped",
-                  "name": "Verify exact final machine bytes and fail-closed proof controls",
-                  "number": 8,
-                  "started_at": "2026-12-02T12:58:03Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:03Z",
-                  "conclusion": "skipped",
-                  "name": "Bind fresh model checks to actual loaded executable bytes",
-                  "number": 9,
-                  "started_at": "2026-12-02T12:58:03Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:29Z",
-                  "conclusion": "success",
-                  "name": "Retain exact-head positive and negative proof evidence",
-                  "number": 10,
-                  "started_at": "2026-12-02T12:58:03Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:29Z",
-                  "conclusion": "skipped",
-                  "name": "Post Run actions/setup-python@v5",
-                  "number": 19,
-                  "started_at": "2026-12-02T12:58:29Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:30Z",
-                  "conclusion": "success",
-                  "name": "Post Run actions/checkout@v4",
-                  "number": 20,
-                  "started_at": "2026-12-02T12:58:29Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T12:58:30Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 21,
-                  "started_at": "2026-12-02T12:58:30Z",
-                  "status": "completed"
-                }
-              ]
-            }
-          ],
-          "name": "HIA formal and final machine bytes",
-          "observation_sha256": "8b0768735e47f7927e58fa93c6737dcb0a33808806119b76129f4d1f60da0a5b",
-          "run_attempt": 1,
-          "status": "completed",
-          "updated_at": "2026-12-02T12:58:32Z"
-        }
-      ]
+      "candidate_head": "429f2309a9a24297787592f07260d164e62bf0b0",
+      "candidate_base": "9fd1e4f3a65e55572d0233d8dde0b9f4f88c41ec"
     },
     "hepta-runtime": {
-      "candidate_base": "d3d75c30719db966b004756f610007a7c723729e",
-      "candidate_head": "b72485a5edbdc184ead26695a16fe3518b30a8a1",
-      "candidate_pr": 286,
       "complete": true,
-      "main_head": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
-      "main_tree": "d6b9a47719781b41a9660420ba44b2311b9ef63f",
-      "mergeable": false,
-      "mergeable_state": "dirty",
-      "observed_at": "2026-12-02T19:29:19Z",
+      "candidate_pr": 286,
       "runs": [
         {
-          "conclusion": "success",
+          "id": 46966099922,
+          "head_sha": "73a2913996a46a5d1e3f15f0d776534cf3836164",
           "event": "pull_request",
-          "head_sha": "4cc22e28509b27c368fa49bc4a3f03b12d15fcc6",
-          "id": 46927296901,
-          "jobs": [
-            {
-              "completed_at": "2026-12-02T18:00:18Z",
-              "conclusion": "success",
-              "id": 143625698245,
-              "name": "Rust prospective-merge validation",
-              "started_at": "2026-12-02T16:37:49Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T16:37:51Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T16:37:50Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:09Z",
-                  "conclusion": "success",
-                  "name": "Checkout GitHub prospective merge",
-                  "number": 2,
-                  "started_at": "2026-12-02T16:37:51Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:09Z",
-                  "conclusion": "success",
-                  "name": "Verify checked-out merge identity",
-                  "number": 3,
-                  "started_at": "2026-12-02T16:38:09Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:17Z",
-                  "conclusion": "success",
-                  "name": "Install pinned Rust toolchain",
-                  "number": 4,
-                  "started_at": "2026-12-02T16:38:09Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:25Z",
-                  "conclusion": "success",
-                  "name": "Local qualification guard regressions",
-                  "number": 5,
-                  "started_at": "2026-12-02T16:38:17Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:28Z",
-                  "conclusion": "success",
-                  "name": "Format",
-                  "number": 6,
-                  "started_at": "2026-12-02T16:38:25Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:41:19Z",
-                  "conclusion": "success",
-                  "name": "Check all targets",
-                  "number": 7,
-                  "started_at": "2026-12-02T16:38:28Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:42:45Z",
-                  "conclusion": "success",
-                  "name": "Check all targets without remote filesystem",
-                  "number": 8,
-                  "started_at": "2026-12-02T16:41:19Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:44:12Z",
-                  "conclusion": "success",
-                  "name": "Clippy",
-                  "number": 9,
-                  "started_at": "2026-12-02T16:42:45Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:45:37Z",
-                  "conclusion": "success",
-                  "name": "Clippy without remote filesystem",
-                  "number": 10,
-                  "started_at": "2026-12-02T16:44:12Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:53:47Z",
-                  "conclusion": "success",
-                  "name": "Install pinned nextest",
-                  "number": 11,
-                  "started_at": "2026-12-02T16:45:37Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:53:58Z",
-                  "conclusion": "success",
-                  "name": "Install integration test tools",
-                  "number": 12,
-                  "started_at": "2026-12-02T16:53:47Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:25:35Z",
-                  "conclusion": "success",
-                  "name": "Test in isolated processes",
-                  "number": 13,
-                  "started_at": "2026-12-02T16:53:58Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:49:38Z",
-                  "conclusion": "success",
-                  "name": "Test without remote filesystem in isolated processes",
-                  "number": 14,
-                  "started_at": "2026-12-02T17:25:35Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:49:39Z",
-                  "conclusion": "success",
-                  "name": "Descriptor-relative file safety",
-                  "number": 15,
-                  "started_at": "2026-12-02T17:49:38Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:49:39Z",
-                  "conclusion": "success",
-                  "name": "Frozen REA local mapping checks",
-                  "number": 16,
-                  "started_at": "2026-12-02T17:49:39Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:49:47Z",
-                  "conclusion": "success",
-                  "name": "REA qualification evidence regressions",
-                  "number": 17,
-                  "started_at": "2026-12-02T17:49:39Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:50:57Z",
-                  "conclusion": "success",
-                  "name": "Control-plane regression",
-                  "number": 18,
-                  "started_at": "2026-12-02T17:49:47Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:51:02Z",
-                  "conclusion": "success",
-                  "name": "X230 qualification evidence regressions",
-                  "number": 19,
-                  "started_at": "2026-12-02T17:50:57Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:11Z",
-                  "conclusion": "success",
-                  "name": "Release build",
-                  "number": 20,
-                  "started_at": "2026-12-02T17:51:02Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:11Z",
-                  "conclusion": "success",
-                  "name": "Release JavaScript MCP cancellation and recovery",
-                  "number": 21,
-                  "started_at": "2026-12-02T18:00:11Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:13Z",
-                  "conclusion": "success",
-                  "name": "Retain JavaScript cancellation evidence",
-                  "number": 22,
-                  "started_at": "2026-12-02T18:00:11Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:14Z",
-                  "conclusion": "success",
-                  "name": "Release MCP replies under stderr backpressure",
-                  "number": 23,
-                  "started_at": "2026-12-02T18:00:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:15Z",
-                  "conclusion": "success",
-                  "name": "Retain original stderr backpressure evidence",
-                  "number": 24,
-                  "started_at": "2026-12-02T18:00:14Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:15Z",
-                  "conclusion": "success",
-                  "name": "Post Checkout GitHub prospective merge",
-                  "number": 48,
-                  "started_at": "2026-12-02T18:00:15Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:00:15Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 49,
-                  "started_at": "2026-12-02T18:00:15Z",
-                  "status": "completed"
-                }
-              ]
-            },
-            {
-              "completed_at": "2026-12-02T18:10:21Z",
-              "conclusion": "success",
-              "id": 143625698942,
-              "name": "Rust exact-head validation",
-              "started_at": "2026-12-02T16:37:49Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T16:37:50Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T16:37:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:59Z",
-                  "conclusion": "success",
-                  "name": "Checkout exact source HEAD",
-                  "number": 2,
-                  "started_at": "2026-12-02T16:37:50Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:59Z",
-                  "conclusion": "success",
-                  "name": "Verify checked-out source identity",
-                  "number": 3,
-                  "started_at": "2026-12-02T16:37:59Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:08Z",
-                  "conclusion": "success",
-                  "name": "Install pinned Rust toolchain",
-                  "number": 4,
-                  "started_at": "2026-12-02T16:37:59Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:16Z",
-                  "conclusion": "success",
-                  "name": "Local qualification guard regressions",
-                  "number": 5,
-                  "started_at": "2026-12-02T16:38:08Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:19Z",
-                  "conclusion": "success",
-                  "name": "Format",
-                  "number": 6,
-                  "started_at": "2026-12-02T16:38:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:41:18Z",
-                  "conclusion": "success",
-                  "name": "Check all targets",
-                  "number": 7,
-                  "started_at": "2026-12-02T16:38:19Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:42:45Z",
-                  "conclusion": "success",
-                  "name": "Check all targets without remote filesystem",
-                  "number": 8,
-                  "started_at": "2026-12-02T16:41:18Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:44:16Z",
-                  "conclusion": "success",
-                  "name": "Clippy",
-                  "number": 9,
-                  "started_at": "2026-12-02T16:42:45Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:45:42Z",
-                  "conclusion": "success",
-                  "name": "Clippy without remote filesystem",
-                  "number": 10,
-                  "started_at": "2026-12-02T16:44:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:55:04Z",
-                  "conclusion": "success",
-                  "name": "Install pinned nextest",
-                  "number": 11,
-                  "started_at": "2026-12-02T16:45:42Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:55:14Z",
-                  "conclusion": "success",
-                  "name": "Install integration test tools",
-                  "number": 12,
-                  "started_at": "2026-12-02T16:55:04Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:30:12Z",
-                  "conclusion": "success",
-                  "name": "Test in isolated processes",
-                  "number": 13,
-                  "started_at": "2026-12-02T16:55:14Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:30:13Z",
-                  "conclusion": "success",
-                  "name": "Descriptor-relative file safety",
-                  "number": 14,
-                  "started_at": "2026-12-02T17:30:12Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:30:13Z",
-                  "conclusion": "success",
-                  "name": "Frozen REA local mapping checks",
-                  "number": 15,
-                  "started_at": "2026-12-02T17:30:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:30:22Z",
-                  "conclusion": "success",
-                  "name": "REA qualification evidence regressions",
-                  "number": 16,
-                  "started_at": "2026-12-02T17:30:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:31:45Z",
-                  "conclusion": "success",
-                  "name": "Control-plane regression",
-                  "number": 17,
-                  "started_at": "2026-12-02T17:30:22Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:31:51Z",
-                  "conclusion": "success",
-                  "name": "X230 qualification evidence regressions",
-                  "number": 18,
-                  "started_at": "2026-12-02T17:31:45Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:32:08Z",
-                  "conclusion": "success",
-                  "name": "Unbounded ingress and collector regressions",
-                  "number": 19,
-                  "started_at": "2026-12-02T17:31:51Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T17:59:21Z",
-                  "conclusion": "success",
-                  "name": "Test without remote filesystem in isolated processes",
-                  "number": 20,
-                  "started_at": "2026-12-02T17:32:08Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:16Z",
-                  "conclusion": "success",
-                  "name": "Release build",
-                  "number": 21,
-                  "started_at": "2026-12-02T17:59:21Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:16Z",
-                  "conclusion": "success",
-                  "name": "Release JavaScript MCP cancellation and recovery",
-                  "number": 22,
-                  "started_at": "2026-12-02T18:10:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:17Z",
-                  "conclusion": "success",
-                  "name": "Retain JavaScript cancellation evidence",
-                  "number": 23,
-                  "started_at": "2026-12-02T18:10:16Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:17Z",
-                  "conclusion": "success",
-                  "name": "Release binary REA parser and Linux syscall-denial smoke",
-                  "number": 24,
-                  "started_at": "2026-12-02T18:10:17Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:17Z",
-                  "conclusion": "success",
-                  "name": "Independent Python ZIP writer to shipped Rust worker static checks",
-                  "number": 25,
-                  "started_at": "2026-12-02T18:10:17Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:18Z",
-                  "conclusion": "success",
-                  "name": "Retain independent static ZIP fixtures and result",
-                  "number": 26,
-                  "started_at": "2026-12-02T18:10:17Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:19Z",
-                  "conclusion": "success",
-                  "name": "Release MCP replies under stderr backpressure",
-                  "number": 27,
-                  "started_at": "2026-12-02T18:10:18Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:19Z",
-                  "conclusion": "success",
-                  "name": "Retain original stderr backpressure evidence",
-                  "number": 28,
-                  "started_at": "2026-12-02T18:10:19Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:20Z",
-                  "conclusion": "success",
-                  "name": "Post Checkout exact source HEAD",
-                  "number": 56,
-                  "started_at": "2026-12-02T18:10:19Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T18:10:20Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 57,
-                  "started_at": "2026-12-02T18:10:20Z",
-                  "status": "completed"
-                }
-              ]
-            }
-          ],
-          "name": "Hepta Runtime CI",
-          "observation_sha256": "448109cf6a14e9d251b3669af7f9cf1f0fa77e641fa8c4f89a0601b3191b50d6",
-          "run_attempt": 1,
-          "status": "completed",
-          "updated_at": "2026-12-02T18:10:22Z"
-        },
-        {
-          "conclusion": "failure",
-          "event": "pull_request",
-          "head_sha": "4cc22e28509b27c368fa49bc4a3f03b12d15fcc6",
-          "id": 46927296918,
-          "jobs": [
-            {
-              "completed_at": "2026-12-02T16:37:57Z",
-              "conclusion": "failure",
-              "id": 143625543437,
-              "name": "Fresh full compiler cold gate and all native images",
-              "started_at": "2026-12-02T16:37:33Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T16:37:34Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T16:37:33Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:45Z",
-                  "conclusion": "success",
-                  "name": "Checkout exact runtime source",
-                  "number": 2,
-                  "started_at": "2026-12-02T16:37:34Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "failure",
-                  "name": "Check current preparation source mapping and process ownership",
-                  "number": 3,
-                  "started_at": "2026-12-02T16:37:45Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Materialize explicit historical public58 qualification source",
-                  "number": 4,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Checkout pinned HIA compiler",
-                  "number": 5,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Install pinned independent Python reference libraries",
-                  "number": 6,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Verify exact source head",
-                  "number": 7,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Freeze exact binutils packages for every original strong reader",
-                  "number": 8,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Replay full cold gate, all source controls and all native images",
-                  "number": 9,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "skipped",
-                  "name": "Retain the complete original assembler package set",
-                  "number": 10,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:54Z",
-                  "conclusion": "failure",
-                  "name": "Retain fresh cold and native build, including failures",
-                  "number": 11,
-                  "started_at": "2026-12-02T16:37:54Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:55Z",
-                  "conclusion": "failure",
-                  "name": "Retain this invocation's complete prepared source",
-                  "number": 12,
-                  "started_at": "2026-12-02T16:37:55Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:55Z",
-                  "conclusion": "failure",
-                  "name": "Retain current scheduling and historical input mapping evidence",
-                  "number": 13,
-                  "started_at": "2026-12-02T16:37:55Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:55Z",
-                  "conclusion": "success",
-                  "name": "Post Checkout exact runtime source",
-                  "number": 26,
-                  "started_at": "2026-12-02T16:37:55Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:55Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 27,
-                  "started_at": "2026-12-02T16:37:55Z",
-                  "status": "completed"
-                }
-              ]
-            },
-            {
-              "completed_at": "2026-12-02T16:38:07Z",
-              "conclusion": "success",
-              "id": 143625544125,
-              "name": "Complete Unix archive and process ownership controls",
-              "started_at": "2026-12-02T16:37:32Z",
-              "status": "completed",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T16:37:34Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T16:37:33Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:37:44Z",
-                  "conclusion": "success",
-                  "name": "Checkout exact current archive source",
-                  "number": 2,
-                  "started_at": "2026-12-02T16:37:34Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:05Z",
-                  "conclusion": "success",
-                  "name": "Verify complete streaming Unix archive preservation and cleanup",
-                  "number": 3,
-                  "started_at": "2026-12-02T16:37:44Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:05Z",
-                  "conclusion": "success",
-                  "name": "Post Checkout exact current archive source",
-                  "number": 6,
-                  "started_at": "2026-12-02T16:38:05Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T16:38:05Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
-                  "number": 7,
-                  "started_at": "2026-12-02T16:38:05Z",
-                  "status": "completed"
-                }
-              ]
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625865334,
-              "name": "Admit every native partition and seal original inputs",
-              "started_at": "2026-12-02T16:37:58Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625865490,
-              "name": "Complete native partition (${{ matrix.group }})",
-              "started_at": "2026-12-02T16:37:58Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625867090,
-              "name": "Complete original json recipes",
-              "started_at": "2026-12-02T16:37:58Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625867512,
-              "name": "Complete original state recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625867762,
-              "name": "Complete original config recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625867848,
-              "name": "Complete original batch recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625868064,
-              "name": "Complete original system recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625868448,
-              "name": "Complete original services recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625868475,
-              "name": "Complete original storage recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:37:58Z",
-              "conclusion": "skipped",
-              "id": 143625868518,
-              "name": "Complete original bytes recipes",
-              "started_at": "2026-12-02T16:37:59Z",
-              "status": "completed",
-              "steps": []
-            },
-            {
-              "completed_at": "2026-12-02T16:38:07Z",
-              "conclusion": "skipped",
-              "id": 143625957674,
-              "name": "All native evidence and complete original Rust comparisons",
-              "started_at": "2026-12-02T16:38:07Z",
-              "status": "completed",
-              "steps": []
-            }
-          ],
-          "name": "HIA Runtime Native",
-          "observation_sha256": "a180fe9fc3600f6bdc0475f2b906dd0e618bad11e8ca7f86dd040c7c12267ae6",
-          "run_attempt": 1,
-          "status": "completed",
-          "updated_at": "2026-12-02T16:38:08Z"
-        },
-        {
-          "conclusion": null,
-          "event": "push",
-          "head_sha": "b72485a5edbdc184ead26695a16fe3518b30a8a1",
-          "id": 46947317616,
-          "jobs": [
-            {
-              "completed_at": null,
-              "conclusion": null,
-              "id": 143699102039,
-              "name": "Rust exact-head validation",
-              "started_at": "2026-12-02T19:06:00Z",
-              "status": "in_progress",
-              "steps": [
-                {
-                  "completed_at": "2026-12-02T19:06:02Z",
-                  "conclusion": "success",
-                  "name": "Set up job",
-                  "number": 1,
-                  "started_at": "2026-12-02T19:06:01Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:06:13Z",
-                  "conclusion": "success",
-                  "name": "Checkout exact source HEAD",
-                  "number": 2,
-                  "started_at": "2026-12-02T19:06:02Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:06:13Z",
-                  "conclusion": "success",
-                  "name": "Verify checked-out source identity",
-                  "number": 3,
-                  "started_at": "2026-12-02T19:06:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:06:24Z",
-                  "conclusion": "success",
-                  "name": "Install pinned Rust toolchain",
-                  "number": 4,
-                  "started_at": "2026-12-02T19:06:13Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:06:32Z",
-                  "conclusion": "success",
-                  "name": "Local qualification guard regressions",
-                  "number": 5,
-                  "started_at": "2026-12-02T19:06:24Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:06:35Z",
-                  "conclusion": "success",
-                  "name": "Format",
-                  "number": 6,
-                  "started_at": "2026-12-02T19:06:32Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:09:49Z",
-                  "conclusion": "success",
-                  "name": "Check all targets",
-                  "number": 7,
-                  "started_at": "2026-12-02T19:06:35Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:11:25Z",
-                  "conclusion": "success",
-                  "name": "Check all targets without remote filesystem",
-                  "number": 8,
-                  "started_at": "2026-12-02T19:09:49Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:13:00Z",
-                  "conclusion": "success",
-                  "name": "Clippy",
-                  "number": 9,
-                  "started_at": "2026-12-02T19:11:25Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:14:33Z",
-                  "conclusion": "success",
-                  "name": "Clippy without remote filesystem",
-                  "number": 10,
-                  "started_at": "2026-12-02T19:13:00Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:24:20Z",
-                  "conclusion": "success",
-                  "name": "Install pinned nextest",
-                  "number": 11,
-                  "started_at": "2026-12-02T19:14:33Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": "2026-12-02T19:24:46Z",
-                  "conclusion": "success",
-                  "name": "Install integration test tools",
-                  "number": 12,
-                  "started_at": "2026-12-02T19:24:20Z",
-                  "status": "completed"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Test in isolated processes",
-                  "number": 13,
-                  "started_at": "2026-12-02T19:24:46Z",
-                  "status": "in_progress"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Descriptor-relative file safety",
-                  "number": 14,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Frozen REA local mapping checks",
-                  "number": 15,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "REA qualification evidence regressions",
-                  "number": 16,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Control-plane regression",
-                  "number": 17,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "X230 qualification evidence regressions",
-                  "number": 18,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Unbounded ingress and collector regressions",
-                  "number": 19,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Test without remote filesystem in isolated processes",
-                  "number": 20,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Release build",
-                  "number": 21,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Release JavaScript MCP cancellation and recovery",
-                  "number": 22,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Retain JavaScript cancellation evidence",
-                  "number": 23,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Release binary REA parser and Linux syscall-denial smoke",
-                  "number": 24,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Independent Python ZIP writer to shipped Rust worker static checks",
-                  "number": 25,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Retain independent static ZIP fixtures and result",
-                  "number": 26,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Release MCP replies under stderr backpressure",
-                  "number": 27,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Retain original stderr backpressure evidence",
-                  "number": 28,
-                  "started_at": null,
-                  "status": "pending"
-                },
-                {
-                  "completed_at": null,
-                  "conclusion": null,
-                  "name": "Post Checkout exact source HEAD",
-                  "number": 56,
-                  "started_at": null,
-                  "status": "pending"
-                }
-              ]
-            },
-            {
-              "completed_at": "2026-12-02T19:05:57Z",
-              "conclusion": "skipped",
-              "id": 143699106351,
-              "name": "Rust prospective-merge validation",
-              "started_at": "2026-12-02T19:05:57Z",
-              "status": "completed",
-              "steps": []
-            }
-          ],
-          "name": "Hepta Runtime CI",
-          "observation_sha256": "badd3391b45e47ef725fc767842538d29ef20bec04a659bcde831af23f6d2f55",
-          "run_attempt": 1,
           "status": "in_progress",
-          "updated_at": "2026-12-02T19:06:01Z"
-        },
-        {
-          "conclusion": "success",
-          "event": "push",
-          "head_sha": "b72485a5edbdc184ead26695a16fe3518b30a8a1",
-          "id": 46947350522,
+          "conclusion": null,
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T20:41:23Z",
           "jobs": [
             {
-              "completed_at": "2026-12-02T19:10:31Z",
-              "conclusion": "success",
-              "id": 143699220492,
-              "name": "Complete historical source reference controls",
-              "started_at": "2026-12-02T19:06:10Z",
-              "status": "completed",
+              "id": 143767340083,
+              "name": "Rust prospective-merge validation",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T20:41:23Z",
+              "completed_at": null,
               "steps": [
                 {
-                  "completed_at": "2026-12-02T19:06:12Z",
-                  "conclusion": "success",
                   "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 1,
-                  "started_at": "2026-12-02T19:06:11Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:41:23Z",
+                  "completed_at": "2026-12-02T20:41:25Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:06:24Z",
+                  "name": "Checkout GitHub prospective merge",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
                   "number": 2,
-                  "started_at": "2026-12-02T19:06:12Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:41:25Z",
+                  "completed_at": "2026-12-02T20:41:52Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:08:50Z",
+                  "name": "Verify checked-out merge identity",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Restore exact public207, public190 and writer175 source boundaries",
                   "number": 3,
-                  "started_at": "2026-12-02T19:06:24Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:41:52Z",
+                  "completed_at": "2026-12-02T20:41:52Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:09:02Z",
+                  "name": "Install pinned Rust toolchain",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Check writer source closure and refusal controls",
                   "number": 4,
-                  "started_at": "2026-12-02T19:08:50Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:41:52Z",
+                  "completed_at": "2026-12-02T20:42:00Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:09:31Z",
+                  "name": "Local qualification guard regressions",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Restore the exact retained read source in an independent directory",
                   "number": 5,
-                  "started_at": "2026-12-02T19:09:02Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:42:00Z",
+                  "completed_at": "2026-12-02T20:42:08Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:09:42Z",
+                  "name": "Format",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Check complete retained source projection and original workflow inverses",
                   "number": 6,
-                  "started_at": "2026-12-02T19:09:31Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:42:08Z",
+                  "completed_at": "2026-12-02T20:42:10Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:09:59Z",
+                  "name": "Check all targets",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Restore the exact original reference inputs in an independent source directory",
                   "number": 7,
-                  "started_at": "2026-12-02T19:09:42Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:42:10Z",
+                  "completed_at": "2026-12-02T20:44:46Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:10:15Z",
+                  "name": "Check all targets without remote filesystem",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Check fixed authorities, independent roots and terminal drift",
                   "number": 8,
-                  "started_at": "2026-12-02T19:09:59Z",
-                  "status": "completed"
+                  "started_at": "2026-12-02T20:44:46Z",
+                  "completed_at": "2026-12-02T20:46:05Z"
                 },
                 {
-                  "completed_at": "2026-12-02T19:10:15Z",
+                  "name": "Clippy",
+                  "status": "completed",
                   "conclusion": "success",
-                  "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+                  "number": 9,
+                  "started_at": "2026-12-02T20:46:05Z",
+                  "completed_at": "2026-12-02T20:47:27Z"
+                },
+                {
+                  "name": "Clippy without remote filesystem",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T20:47:27Z",
+                  "completed_at": "2026-12-02T20:48:45Z"
+                },
+                {
+                  "name": "Install pinned nextest",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T20:48:45Z",
+                  "completed_at": "2026-12-02T20:56:40Z"
+                },
+                {
+                  "name": "Install integration test tools",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 12,
+                  "started_at": "2026-12-02T20:56:40Z",
+                  "completed_at": "2026-12-02T20:56:51Z"
+                },
+                {
+                  "name": "Test in isolated processes",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 13,
+                  "started_at": "2026-12-02T20:56:51Z",
+                  "completed_at": "2026-12-02T21:27:59Z"
+                },
+                {
+                  "name": "Test without remote filesystem in isolated processes",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": "2026-12-02T21:27:59Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Descriptor-relative file safety",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 15,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Frozen REA local mapping checks",
+                  "status": "pending",
+                  "conclusion": null,
                   "number": 16,
-                  "started_at": "2026-12-02T19:10:15Z",
-                  "status": "completed"
+                  "started_at": null,
+                  "completed_at": null
                 },
                 {
-                  "completed_at": "2026-12-02T19:10:16Z",
-                  "conclusion": "success",
-                  "name": "Complete job",
+                  "name": "REA qualification evidence regressions",
+                  "status": "pending",
+                  "conclusion": null,
                   "number": 17,
-                  "started_at": "2026-12-02T19:10:16Z",
-                  "status": "completed"
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Control-plane regression",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 18,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "X230 qualification evidence regressions",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 19,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release build",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 20,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release JavaScript MCP cancellation and recovery",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 21,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain JavaScript cancellation evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 22,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release MCP replies under stderr backpressure",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 23,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain original stderr backpressure evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 24,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout GitHub prospective merge",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 48,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            },
+            {
+              "id": 143767340665,
+              "name": "Rust exact-head validation",
+              "status": "in_progress",
+              "conclusion": null,
+              "started_at": "2026-12-02T20:41:23Z",
+              "completed_at": null,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T20:41:24Z",
+                  "completed_at": "2026-12-02T20:41:24Z"
+                },
+                {
+                  "name": "Checkout exact source HEAD",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T20:41:24Z",
+                  "completed_at": "2026-12-02T20:41:32Z"
+                },
+                {
+                  "name": "Verify checked-out source identity",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T20:41:32Z",
+                  "completed_at": "2026-12-02T20:41:32Z"
+                },
+                {
+                  "name": "Install pinned Rust toolchain",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T20:41:32Z",
+                  "completed_at": "2026-12-02T20:41:41Z"
+                },
+                {
+                  "name": "Local qualification guard regressions",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T20:41:41Z",
+                  "completed_at": "2026-12-02T20:41:49Z"
+                },
+                {
+                  "name": "Format",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T20:41:49Z",
+                  "completed_at": "2026-12-02T20:41:52Z"
+                },
+                {
+                  "name": "Check all targets",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-02T20:41:52Z",
+                  "completed_at": "2026-12-02T20:44:55Z"
+                },
+                {
+                  "name": "Check all targets without remote filesystem",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-02T20:44:55Z",
+                  "completed_at": "2026-12-02T20:46:21Z"
+                },
+                {
+                  "name": "Clippy",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-02T20:46:21Z",
+                  "completed_at": "2026-12-02T20:47:49Z"
+                },
+                {
+                  "name": "Clippy without remote filesystem",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T20:47:49Z",
+                  "completed_at": "2026-12-02T20:49:15Z"
+                },
+                {
+                  "name": "Install pinned nextest",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T20:49:15Z",
+                  "completed_at": "2026-12-02T20:58:27Z"
+                },
+                {
+                  "name": "Install integration test tools",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 12,
+                  "started_at": "2026-12-02T20:58:27Z",
+                  "completed_at": "2026-12-02T20:58:37Z"
+                },
+                {
+                  "name": "Test in isolated processes",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 13,
+                  "started_at": "2026-12-02T20:58:37Z",
+                  "completed_at": "2026-12-02T21:33:38Z"
+                },
+                {
+                  "name": "Descriptor-relative file safety",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 14,
+                  "started_at": "2026-12-02T21:33:38Z",
+                  "completed_at": "2026-12-02T21:33:38Z"
+                },
+                {
+                  "name": "Frozen REA local mapping checks",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 15,
+                  "started_at": "2026-12-02T21:33:38Z",
+                  "completed_at": "2026-12-02T21:33:39Z"
+                },
+                {
+                  "name": "REA qualification evidence regressions",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 16,
+                  "started_at": "2026-12-02T21:33:39Z",
+                  "completed_at": "2026-12-02T21:33:48Z"
+                },
+                {
+                  "name": "Control-plane regression",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 17,
+                  "started_at": "2026-12-02T21:33:48Z",
+                  "completed_at": "2026-12-02T21:35:10Z"
+                },
+                {
+                  "name": "X230 qualification evidence regressions",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 18,
+                  "started_at": "2026-12-02T21:35:10Z",
+                  "completed_at": "2026-12-02T21:35:16Z"
+                },
+                {
+                  "name": "Unbounded ingress and collector regressions",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 19,
+                  "started_at": "2026-12-02T21:35:16Z",
+                  "completed_at": "2026-12-02T21:35:33Z"
+                },
+                {
+                  "name": "Test without remote filesystem in isolated processes",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 20,
+                  "started_at": "2026-12-02T21:35:33Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Release build",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 21,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release JavaScript MCP cancellation and recovery",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 22,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain JavaScript cancellation evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 23,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release binary REA parser and Linux syscall-denial smoke",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 24,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Independent Python ZIP writer to shipped Rust worker static checks",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 25,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain independent static ZIP fixtures and result",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 26,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Release MCP replies under stderr backpressure",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 27,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Retain original stderr backpressure evidence",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 28,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post Checkout exact source HEAD",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 56,
+                  "started_at": null,
+                  "completed_at": null
                 }
               ]
             }
           ],
-          "name": "Historical source custody",
-          "observation_sha256": "50d735d72d94b62bf5bb8b37c3ff422e061a14b5313af1fd60c8eb57a7654673",
-          "run_attempt": 1,
+          "observation_sha256": "9bc4a819198d1411f2ecd997f6f1c832353ca5ef472bab8717bf173190a3fe7d"
+        },
+        {
+          "id": 46966099788,
+          "head_sha": "73a2913996a46a5d1e3f15f0d776534cf3836164",
+          "event": "pull_request",
           "status": "completed",
-          "updated_at": "2026-12-02T19:10:32Z"
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T20:41:48Z",
+          "jobs": [
+            {
+              "id": 143767338951,
+              "name": "Fixed candidate cold, language, MCP and native lease integration",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T20:41:22Z",
+              "completed_at": "2026-12-02T20:41:48Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T20:41:23Z",
+                  "completed_at": "2026-12-02T20:41:24Z"
+                },
+                {
+                  "name": "Checkout exact Runtime candidate",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T20:41:24Z",
+                  "completed_at": "2026-12-02T20:41:33Z"
+                },
+                {
+                  "name": "Verify the exact Runtime source and prepare retained outcomes",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T20:41:33Z",
+                  "completed_at": "2026-12-02T20:41:34Z"
+                },
+                {
+                  "name": "Install qualification Python",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T20:41:34Z",
+                  "completed_at": "2026-12-02T20:41:34Z"
+                },
+                {
+                  "name": "Reject foreign cold sources, substituted bootstrap assets and cached imports",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-02T20:41:34Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Require both finalized native source and distribution commit pins",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 6,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Checkout the frozen Hepta source F",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 7,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Checkout the independently pinned native distribution D",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 8,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Verify source identities and matching HIA catalogs",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 9,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Admit native bootstrap assets and copy the exact frozen native source",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 10,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Install external qualification prerequisites and real OpenSSH",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 11,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Verify actual detached execution tracing and retained failure receipts",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 12,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Install pinned Runtime toolchain",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 13,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Build the exact Runtime candidate",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 14,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Construct all native qualification tools from the seven initial roots",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 15,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Actual sixty-phase native cold replay with unchanged 180 plus 3 budget",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 16,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Admit the actual cold report and construct the native release bootstrap",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 17,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Build and publish the formal source-bound native release package",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 18,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Execute every original language witness with the admitted native B3 and M3",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 19,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Real stdio MCP, SSH worker, native image and consumer lifecycle",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 20,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Preserve original stage outcomes",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 21,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:44Z"
+                },
+                {
+                  "name": "Retain raw qualification reports, source exports and MCP records",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 22,
+                  "started_at": "2026-12-02T20:41:44Z",
+                  "completed_at": "2026-12-02T20:41:46Z"
+                },
+                {
+                  "name": "Post Install qualification Python",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 43,
+                  "started_at": "2026-12-02T20:41:46Z",
+                  "completed_at": "2026-12-02T20:41:46Z"
+                },
+                {
+                  "name": "Post Checkout exact Runtime candidate",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 44,
+                  "started_at": "2026-12-02T20:41:46Z",
+                  "completed_at": "2026-12-02T20:41:46Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 45,
+                  "started_at": "2026-12-02T20:41:46Z",
+                  "completed_at": "2026-12-02T20:41:46Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "7424945ffd39976fab10cf1fe6e06e2ebef269a688df7874cbb0b29c47be9cdc"
+        },
+        {
+          "id": 46966099971,
+          "head_sha": "73a2913996a46a5d1e3f15f0d776534cf3836164",
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "updated_at": "2026-12-02T20:41:40Z",
+          "jobs": [
+            {
+              "id": 143767341625,
+              "name": "Compare migration scope with independent current main",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-02T20:41:22Z",
+              "completed_at": "2026-12-02T20:41:39Z",
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-02T20:41:23Z",
+                  "completed_at": "2026-12-02T20:41:24Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-02T20:41:24Z",
+                  "completed_at": "2026-12-02T20:41:33Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-02T20:41:33Z",
+                  "completed_at": "2026-12-02T20:41:34Z"
+                },
+                {
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-02T20:41:34Z",
+                  "completed_at": "2026-12-02T20:41:36Z"
+                },
+                {
+                  "name": "Verify coverage reader and complete production source closure",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 5,
+                  "started_at": "2026-12-02T20:41:36Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                },
+                {
+                  "name": "Retain current target coverage",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-02T20:41:37Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 10,
+                  "started_at": "2026-12-02T20:41:37Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 11,
+                  "started_at": "2026-12-02T20:41:37Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                },
+                {
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 12,
+                  "started_at": "2026-12-02T20:41:37Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 13,
+                  "started_at": "2026-12-02T20:41:37Z",
+                  "completed_at": "2026-12-02T20:41:37Z"
+                }
+              ]
+            }
+          ],
+          "observation_sha256": "1939b79aeadae6b45bbd783fe91e13769ac88ad4993485d0d8e92babe12937f9"
         }
-      ]
+      ],
+      "main_head": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+      "main_tree": "d6b9a47719781b41a9660420ba44b2311b9ef63f",
+      "candidate_head": "73a2913996a46a5d1e3f15f0d776534cf3836164",
+      "candidate_base": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366"
     }
   },
   "github_tracks": [
     {
-      "candidate_pr": 1007,
       "repository": "Hepta",
+      "candidate_pr": 1037,
       "run_ids": [
-        46885217202,
-        46885217471
+        46972027854,
+        46974395362,
+        46974395417
       ]
     },
     {
-      "candidate_pr": 286,
       "repository": "hepta-runtime",
+      "candidate_pr": 286,
       "run_ids": [
-        46927296901,
-        46927296918,
-        46947317616,
-        46947350522
+        46966099922,
+        46966099788,
+        46966099971
       ]
     }
   ],
@@ -1933,111 +1771,174 @@
       "bytes": 6881,
       "path": "reference-bootstrap-capture-repair-worker-v2/original.stderr",
       "sha256": "f2ac5ee67d7a3ebe68c71830198f5e0a796c1317e75e11956327a0666e932493"
+    },
+    {
+      "path": "cg-source-derivation-9fd1e4f-artifacts/root-independent-delivery-review.json",
+      "bytes": 7804,
+      "sha256": "9aabb8376944d6df57fce79a88c03d566af2df868471d108fa890508ec2e4493"
+    },
+    {
+      "path": "runtime-final-f-review-v2/mac-73a-final-report.json",
+      "bytes": 12409,
+      "sha256": "db3c007f16166448f4317241b9c534171649d6977d5ef1e428c03493235d6e12"
+    },
+    {
+      "path": "root-reference-bundle-recovery-v1/reference-worker-v4-report.json",
+      "bytes": 12206,
+      "sha256": "bcba79d5086a5b8c52289e7a76f33689139dfe47e1d0ad5ef857bee5bbe16baa"
+    },
+    {
+      "path": "root-reference-bundle-recovery-v1/reference-bind-v2-report.json",
+      "bytes": 8616,
+      "sha256": "c8e25bb28575d5145509fd2e690667eec2c664ad36262c14233a303528283a6a"
+    },
+    {
+      "path": "runtime-final-f-review-v2/current-installed-observation.json",
+      "bytes": 9491,
+      "sha256": "065b7f8586c926ca3c40dfed8589c9344524f9fe9c0a96b2b3d8ea71b956e4b6"
+    },
+    {
+      "path": "runtime-final-f-review-v2/current-installed-source-binding.json",
+      "bytes": 87457,
+      "sha256": "02ef60e7463bb9468af2f9960b6b999a06f6a9fe01448f5ccabd26d6066cab25"
+    },
+    {
+      "path": "runtime-migration-current-main-v1/complete-reader-report.json",
+      "bytes": 16017,
+      "sha256": "16afc6511ed05551355dd2aab07b007542257c9a196ce42fe8fc036ce8ecc559"
     }
   ],
   "observations": [
     {
-      "detail": "The recorded published pair is Hepta ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70 and Runtime b72485a5edbdc184ead26695a16fe3518b30a8a1. The final F containing all reviewed compiler, proof, fixture, Store and installed 16-route changes is not frozen. Missing artifact roles remain null. Predecessor, private candidate and historical installed-image results do not qualify this incomplete pair.",
-      "object": "Candidate scope"
+      "object": "Candidate scope",
+      "detail": "The current published consumer pair is Hepta D 429f2309a9a24297787592f07260d164e62bf0b0 and Runtime 73a2913996a46a5d1e3f15f0d776534cf3836164. Hepta producer F 9fd1e4f3a65e55572d0233d8dde0b9f4f88c41ec has an independently verified sole-parent relation to D. The next combined Runtime overlay is still under review. No complete compiler/checker/catalog/Worker/installed-image tuple for this pair is qualified; those five fields remain null. Historical compiler acb6478 is no longer placed in the current tuple merely because it was successfully rebuilt in a reference lane."
     },
     {
-      "detail": "PR #1007 ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70 / tree d3fe4342d67b6f26ae6dae12549a1c2143c8fc67 is the derived distribution. Its unique source parent is PR #1006 ea4cc583d7fa88051284376481b76b234685d7f4 / tree 7d10666462fc299681f0f03a42280bc10c44967d. Local direct-edge intermediate 03fa59e842fe15c22453ae43f908cc00392eee69 / tree 6187923221037b4bd0b97ae058ad94f72ebb6932 is not published or the final shared F.",
-      "object": "Hepta published source and derived distribution"
+      "object": "Hepta published source and derived distribution",
+      "detail": "PR #1036 F 9fd1e4f3a65e55572d0233d8dde0b9f4f88c41ec / tree 2ac63db3dd1e79317df090b72b65c8d5df384f01 and PR #1037 D 429f2309a9a24297787592f07260d164e62bf0b0 / tree 7cdc20a6ca9bde3cdad80f514f4b02dbe4d598a1 now correspond. D has only F as parent, exactly six changed delivery paths, seven byte-identical remaining products, and six unchanged historical evidence files. Fresh Git API identity, all 778 ZIP members, 200750202 decoded bytes, all 13 tar/Git bytes and modes, and all 1894 source files / 342855097 bytes through F/D Git and local descriptors were independently checked. Root full report 7804 bytes / 9aabb8376944d6df57fce79a88c03d566af2df868471d108fa890508ec2e4493; Hepta Git blob 0241bdb819387bd93fdc067e54f0204f2ae6d8bd."
     },
     {
-      "detail": "PR #286 now has real head b72485a5edbdc184ead26695a16fe3518b30a8a1 / tree 24fb2a4f71cbe11c4582eca6d7bc1e8ce9c2519d, with parents 7a14cea8f08f90578530c62a2a2887619f4b5a86 and f51b13633694a141229e19916289b4c453c14b9d. The explicit product tuple f51b / tree b4fa15ea4c54d42dd57267bdcdd1718361fd4bc2 extends c304 by 24 Mac FD/fixture paths and its official ledger. Independent complete review read 63 current files / 2500541 bytes, checked Git blobs/modes against actual trees, and reconstructed all native preimages with complete forward/inverse equality: 59 original-domain paths, four documentation paths, 14 added selected paths removed only from the historical projection. All 229 assessments remain OPEN and zero QUALIFIED; immutable snapshots and original historical budgets are unchanged. Root review Runtime Gitblob 45b5d3e6c0834d1f7f78cbe991aa9e958fc1adce; source-publication decision 3e99f651a689f6f5dec679eaabbf2e4e4eea86c9.",
-      "object": "Runtime source integration"
+      "object": "Runtime source integration",
+      "detail": "PR #286 exact head 73a2913996a46a5d1e3f15f0d776534cf3836164 / tree 45af3972c3eed7acbf2e31f5348e89e09cf236d4 combines product 84ab46c2f064c776ef9b940ec2351f4246c4229b with predecessor b72485. The full source relation has 76 paths: 70 original-domain and six documentation paths. Root independently verified full forward/inverse byte and mode relations, original reader semantics, 94 original Git paths / 4100808 bytes and all 116 complete/sparse controls. Root report 35640 / 0a94a3c458397cba9eeeafd76cc73d04d653b1d17dd9b11f716c0a4552425fc8. This is source relation evidence, not whole installed production qualification."
     },
     {
-      "detail": "Both ce9 original runs 46885217202 and 46885217471 retain their original cold-stage failure and skipped final gates. Runtime 4cc run 46925023497 retains its cancellation; complete original run 46927296901 now has both exact-head and prospective-merge jobs SUCCESS, each completing all 2736 all-feature and 2690 no-default tests plus the remaining original gates. Distinct native run 46927296918 failed its obsolete transport fixture and has 11 dependent jobs SKIPPED. The test-only fix and updated relation are in b724: 42 full plus 42 sparse relation controls and 16 full plus 16 sparse transport controls actually passed on ROG Python 3.14.4 (component domain, not the pinned CI Python domain); all 81 input files were read before/after. Fresh API sees b724 original Runtime CI 46947317616 IN_PROGRESS in all-feature nextest; its prospective-merge job is SKIPPED on this push. Historical source custody run 46947350522 is API SUCCESS. These statuses do not replace full original result/readback artifacts.",
-      "object": "Original CI observations"
+      "object": "Original CI observations",
+      "detail": "Current Runtime 73a Rust run 46966099922 has distinct exact-head 143767340665 and prospective-merge 143767340083 jobs. Both actual all-feature stages passed and no-default stages remain running at this observation. Native run 46966099788 failed before consumer execution on stale catalog/selection inputs; migration run 46966099971 failed on three outdated current-main source pins. Original failures remain retained. The unchanged source-coverage reader now passes on a reviewed three-file data correction, which is awaiting the next final Runtime commit."
     },
     {
-      "detail": "Actual producer report 259536 bytes / c647af6bfb0f4bc2b24180b9da55876f143f9d6025779dbf1d71378355406a49: work 109.076596965 seconds within original 180, cleanup 0.015402165 within original 3; all 14 checks and 60 phases recorded PASS; B1=B2=B3=acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9. This fresh report has been read completely. Its full 1.2 GB archive has not separately received the earlier standalone cold archive's strong-reader result.",
-      "object": "Fresh original cold inside ce9 / Runtime 491884 consumer"
+      "object": "Fresh original cold inside ce9 / Runtime 491884 consumer",
+      "detail": "Actual producer report 259536 bytes / c647af6bfb0f4bc2b24180b9da55876f143f9d6025779dbf1d71378355406a49: work 109.076596965 seconds within original 180, cleanup 0.015402165 within original 3; all 14 checks and 60 phases recorded PASS; B1=B2=B3=acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9. This fresh report has been read completely. Its full 1.2 GB archive has not separately received the earlier standalone cold archive's strong-reader result."
     },
     {
-      "detail": "The distinct standalone ce9 cold retained original work 125.651913411 seconds / 180, cleanup 0.023075392 / 3, wall 148.888 seconds. Independent complete readback validated all exported and source bytes, 1881 source entries, 1907 inputs, seven generation images, 60 journals and 479882 nodes. This result does not erase the two ce9 CI cold failures or establish a new F installation.",
-      "object": "Earlier independently read standalone ce9 cold"
+      "object": "Earlier independently read standalone ce9 cold",
+      "detail": "The distinct standalone ce9 cold retained original work 125.651913411 seconds / 180, cleanup 0.023075392 / 3, wall 148.888 seconds. Independent complete readback validated all exported and source bytes, 1881 source entries, 1907 inputs, seven generation images, 60 journals and 479882 nodes. This result does not erase the two ce9 CI cold failures or establish a new F installation."
     },
     {
-      "detail": "Original ce9 / Runtime 491884 consumer ended HOLD after 883.065332365 seconds; report 376501668e62b13b0a034224d2e4303f07ba2a0a4f9d70bc6f3a3bdb99a19116. Fresh cold passed, bootstrap 56.396 seconds and postbootstrap 31.849 seconds exited 0. Ordinary release exited 74 after 590.607776484 seconds without exceeding its original 1800 business / 1830 outer budgets. Actual source child exited 18 during the proof stage. Installation, full public interfaces and installed-source reconstruction were NOT_RUN.",
-      "object": "Current native release is still blocked"
+      "object": "Current native release is still blocked",
+      "detail": "Original ce9 / Runtime 491884 consumer ended HOLD after 883.065332365 seconds; report 376501668e62b13b0a034224d2e4303f07ba2a0a4f9d70bc6f3a3bdb99a19116. Fresh cold passed, bootstrap 56.396 seconds and postbootstrap 31.849 seconds exited 0. Ordinary release exited 74 after 590.607776484 seconds without exceeding its original 1800 business / 1830 outer budgets. Actual source child exited 18 during the proof stage. Installation, full public interfaces and installed-source reconstruction were NOT_RUN."
     },
     {
-      "detail": "The retained real source-builder 814475 bytes / d3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073 executed all four original compile groups. Three passed; splitting the failed first group found only cold_sha256_nonalias.hepta rejected, with the other 11 accepted. Complete report 2ab11935e3d0318d91e5723a8640968ad4e49eff1871992c0a9cacafc2ec23c0; complete 85-member exchange ZIP 8975237 bytes / 1a0f3e26bf6cb0e040b11473b0d68489f50cc0b5e3335e58ff59211afb5fe646 was fully CRC/SHA read back. Actual fresh B3 then returned 0xffffffff / workspace error 15 at source offset 42280, the seventeenth branch argument; original parameter limit is 16, while the new source passes 26. Source and output were unchanged. Workspace diagnostic 0a8eaf70d83368aae253d515c4791ce3b27a960134af0c2bf97f170df0c0b7db. No resource limit was enlarged.",
-      "object": "Exact proof source refusal diagnosis"
+      "object": "Exact proof source refusal diagnosis",
+      "detail": "The retained real source-builder 814475 bytes / d3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073 executed all four original compile groups. Three passed; splitting the failed first group found only cold_sha256_nonalias.hepta rejected, with the other 11 accepted. Complete report 2ab11935e3d0318d91e5723a8640968ad4e49eff1871992c0a9cacafc2ec23c0; complete 85-member exchange ZIP 8975237 bytes / 1a0f3e26bf6cb0e040b11473b0d68489f50cc0b5e3335e58ff59211afb5fe646 was fully CRC/SHA read back. Actual fresh B3 then returned 0xffffffff / workspace error 15 at source offset 42280, the seventeenth branch argument; original parameter limit is 16, while the new source passes 26. Source and output were unchanged. Workspace diagnostic 0a8eaf70d83368aae253d515c4791ce3b27a960134af0c2bf97f170df0c0b7db. No resource limit was enlarged."
     },
     {
-      "detail": "The actual unchanged 935-node proof recipe already binds source-builder d3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073. Six corrected recipe authors reproduce the existing controller, proof, value and three LLVM recipes byte-for-byte; original source checks and publication invariants remain. A private ce9 copy restored only original cold_sha256_nonalias.hepta pin 3c46... and actually executed all 935 native nodes in 22.57616348297 seconds, publishing all four products with complete original receipt equality. Full 75-member archive 11975726 bytes / 965b4ec6253d0bf54d1b8f9839ad75e92b365dad72caa207763aebbeb3ec313d received an independent full CRC/SHA/physical-byte/mode check in 0.251576911 seconds. The first independent reader's transport-mode assumption failure is retained. The optimized companion remains separately named. This component is not the missing original 20 proof-script groups or a full new-F cold/release acceptance.",
-      "object": "Proof receipt and executing compiler relation"
+      "object": "Proof receipt and executing compiler relation",
+      "detail": "The actual unchanged 935-node proof recipe already binds source-builder d3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073. Six corrected recipe authors reproduce the existing controller, proof, value and three LLVM recipes byte-for-byte; original source checks and publication invariants remain. A private ce9 copy restored only original cold_sha256_nonalias.hepta pin 3c46... and actually executed all 935 native nodes in 22.57616348297 seconds, publishing all four products with complete original receipt equality. Full 75-member archive 11975726 bytes / 965b4ec6253d0bf54d1b8f9839ad75e92b365dad72caa207763aebbeb3ec313d received an independent full CRC/SHA/physical-byte/mode check in 0.251576911 seconds. The first independent reader's transport-mode assumption failure is retained. The optimized companion remains separately named. This component is not the missing original 20 proof-script groups or a full new-F cold/release acceptance."
     },
     {
-      "detail": "Only feasible paths contribute to maximum stack depth, while invalid instructions, ABI, node/step and branch bounds remain checked. Corrected full inventory executed 597 unique cases with old/new native and old/new VM, matching every workspace/output byte except the permitted depth field; report cc607271e80a8945a93d945813c321bc697ea6880365fa945396715eeb937396, actual child 140.817736768 seconds under original 300. All 6567 archive members / 1316914446 decoded bytes passed full CRC/SHA. A prior harness had actually executed 569 cases and then failed its mistaken 597 count assertion; that failure remains retained. The corrected inventory preserves all original 569 machine inputs byte-for-byte.",
-      "object": "Verifier depth candidate: full controls"
+      "object": "Verifier depth candidate: full controls",
+      "detail": "Only feasible paths contribute to maximum stack depth, while invalid instructions, ABI, node/step and branch bounds remain checked. Corrected full inventory executed 597 unique cases with old/new native and old/new VM, matching every workspace/output byte except the permitted depth field; report cc607271e80a8945a93d945813c321bc697ea6880365fa945396715eeb937396, actual child 140.817736768 seconds under original 300. All 6567 archive members / 1316914446 decoded bytes passed full CRC/SHA. A prior harness had actually executed 569 cases and then failed its mistaken 597 count assertion; that failure remains retained. The corrected inventory preserves all original 569 machine inputs byte-for-byte."
     },
     {
-      "detail": "Additional 32 cases use original borrowed/single-range, borrowed/pair-range, write and write-read ABI frames at their original 5/6 branch limits, with all-false/true/unknown branches, reached prefixes, dead invalid stack/callee writes and limit-plus-one refusal. Four-way native/VM comparisons and all 12 refusal controls passed. Report f0448874b3c4178cec69710f17a7bc2feca158b245f48052852d742d84bc5b88; complete owner/readback 31.268273787 seconds under the separate 60-second diagnostic. These are branch controls in those frames, not qualification of general memory effects.",
-      "object": "Verifier depth candidate: fifth and sixth branch levels"
+      "object": "Verifier depth candidate: fifth and sixth branch levels",
+      "detail": "Additional 32 cases use original borrowed/single-range, borrowed/pair-range, write and write-read ABI frames at their original 5/6 branch limits, with all-false/true/unknown branches, reached prefixes, dead invalid stack/callee writes and limit-plus-one refusal. Four-way native/VM comparisons and all 12 refusal controls passed. Report f0448874b3c4178cec69710f17a7bc2feca158b245f48052852d742d84bc5b88; complete owner/readback 31.268273787 seconds under the separate 60-second diagnostic. These are branch controls in those frames, not qualification of general memory effects."
     },
     {
-      "detail": "The missing-solver control now explicitly disables the native CNF answers before expecting unavailable; its original failure and actual corrected pass are retained. Four original identity/verified-source modules now copy their actual native source dependencies into the private fixture; all 49 original module tests pass in 30.324 seconds with no skips, inside original 60. Production proof assertions and malformed-input refusal remain. These changes await the same final F. The original full 44-module CI is a total 600-second job including cold and manifest work; the prior downstream-only 600-second diagnostic is not an equivalent whole-job pass.",
-      "object": "Original final-machine fixture repairs"
+      "object": "Original final-machine fixture repairs",
+      "detail": "The missing-solver control now explicitly disables the native CNF answers before expecting unavailable; its original failure and actual corrected pass are retained. Four original identity/verified-source modules now copy their actual native source dependencies into the private fixture; all 49 original module tests pass in 30.324 seconds with no skips, inside original 60. Production proof assertions and malformed-input refusal remain. These changes await the same final F. The original full 44-module CI is a total 600-second job including cold and manifest work; the prior downstream-only 600-second diagnostic is not an equivalent whole-job pass."
     },
     {
-      "detail": "20 new source files preserve all original 14 routes and add versioned public status/cancel. The 68 compile inputs comprise 61 exact ce9 predecessors plus seven new sources, and the 22 audit sources comprise 19 exact predecessors plus three new sources. v5 changes only bridge cancellation operation 2 to original cancellation operation 3 so it accepts the real 452246-byte sealed frame under the original bound. Actual admission passed 19/19 in 4.598523060 seconds under 15; report ce613668c3eb9804c3fff204d96698d3f81073c39882990f87b6810885c7b9ce. Actual two-job lifecycle passed public cancellation and MCP SIGKILL/restart with same-state cancellation in 18.834362319 seconds, retaining original 15-second RPC / 30-second terminal budgets; report 31f0671cc07c9da1775f9de3fc3becd609fa0785fd05382cb4d5b2205f402ca0. No cleanup signals were needed. This used a component fixture, not the full installed Worker.",
-      "object": "Public job control version 1 component"
+      "object": "Public job control version 1 component",
+      "detail": "20 new source files preserve all original 14 routes and add versioned public status/cancel. The 68 compile inputs comprise 61 exact ce9 predecessors plus seven new sources, and the 22 audit sources comprise 19 exact predecessors plus three new sources. v5 changes only bridge cancellation operation 2 to original cancellation operation 3 so it accepts the real 452246-byte sealed frame under the original bound. Actual admission passed 19/19 in 4.598523060 seconds under 15; report ce613668c3eb9804c3fff204d96698d3f81073c39882990f87b6810885c7b9ce. Actual two-job lifecycle passed public cancellation and MCP SIGKILL/restart with same-state cancellation in 18.834362319 seconds, retaining original 15-second RPC / 30-second terminal budgets; report 31f0671cc07c9da1775f9de3fc3becd609fa0785fd05382cb4d5b2205f402ca0. No cleanup signals were needed. This used a component fixture, not the full installed Worker."
     },
     {
-      "detail": "All 20 public-job source files and the 17-file release-integration V3 have been applied to the shared candidate with explicit authority-list unions. The distinct 29th native release DAG appends stage 35, preserves original stage-11 14-route products, and selects the 16-route service as hia-mcp-service with the old service retained as hia-mcp-service-legacy14. The original 19-role installer inventory stays fixed. All 19 source integration controls passed. The explicit native-mode8 parent consumer preserves legacy-wrapper-v1 as a distinct profile; its 19 controls passed. The actual installed16 consumer binds the original entry, embedded complete launcher, capsule, held pidfds, seals and real kernel file-lease fixture while retaining 114 launch pairs and 79 cancellations. Its new source and small controls are being reviewed; a real same-F installed Worker consumption remains NOT_RUN.",
-      "object": "Public job control installation work"
+      "object": "Public job control installation work",
+      "detail": "All 20 public-job source files and the 17-file release-integration V3 have been applied to the shared candidate with explicit authority-list unions. The distinct 29th native release DAG appends stage 35, preserves original stage-11 14-route products, and selects the 16-route service as hia-mcp-service with the old service retained as hia-mcp-service-legacy14. The original 19-role installer inventory stays fixed. All 19 source integration controls passed. The explicit native-mode8 parent consumer preserves legacy-wrapper-v1 as a distinct profile; its 19 controls passed. The actual installed16 consumer binds the original entry, embedded complete launcher, capsule, held pidfds, seals and real kernel file-lease fixture while retaining 114 launch pairs and 79 cancellations. Its new source and small controls are being reviewed; a real same-F installed Worker consumption remains NOT_RUN."
     },
     {
-      "detail": "The original 519-source image has now been reproduced byte-for-byte in a clean private target with its actual original toolchain and path-length constraints: build 280.883636500 seconds, both images 17036512 bytes / 1fa85d79460cdd926562f731ea8dfb949d8639fad40a1f872bd8bedffac7a3fc. Independent cmp and strict codesign checks both pass, all 519 sources unchanged. Full report f510629fd36e7878efef13bb14d3e1953ab23e0219c8bcefba0ba5357ba350cf and independent 8661844efd68870fad1e7f637f285fbe4d67d3608bc4401f26f26df8fc47cf2e are archived at 45158e05ca5d26cbd0421b2f218aa5faeed32eb1. Earlier 48-byte mismatches remain failed controls. This closes that historical image reconstruction only, with no production activation or qualification of 4cc.",
-      "object": "Historical installed Mac exact-image recovery"
+      "object": "Historical installed Mac exact-image recovery",
+      "detail": "The original 519-source image has now been reproduced byte-for-byte in a clean private target with its actual original toolchain and path-length constraints: build 280.883636500 seconds, both images 17036512 bytes / 1fa85d79460cdd926562f731ea8dfb949d8639fad40a1f872bd8bedffac7a3fc. Independent cmp and strict codesign checks both pass, all 519 sources unchanged. Full report f510629fd36e7878efef13bb14d3e1953ab23e0219c8bcefba0ba5357ba350cf and independent 8661844efd68870fad1e7f637f285fbe4d67d3608bc4401f26f26df8fc47cf2e are archived at 45158e05ca5d26cbd0421b2f218aa5faeed32eb1. Earlier 48-byte mismatches remain failed controls. This closes that historical image reconstruction only, with no production activation or qualification of 4cc."
     },
     {
-      "detail": "Pinned d022649c64b48fb2a43263faf90103a9a8957b94 reproduced the exact required release image using original bins AND examples: 24685136 bytes / beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7, 377.582832665 seconds. Full ten-file evidence archive commit 969bd017e184b6477e937688562f25401bdc1191 is unchanged; the previous bin-only mismatch stays failed. The matching 494 reference source and genuine Store have now been rebuilt through the explicit bootstrap-capture repair and fresh cold described below. The real old Worker producer's first attempt failed ENOSPC; a second separately identified attempt moves only its private construction/installation root to existing /tmp tmpfs. No historical config or 19-role manifest is synthesized, and the original 1146-case protocol comparison remains NOT_RUN.",
-      "object": "Original Linux Rust protocol oracle recovered"
+      "object": "Original Linux Rust protocol oracle recovered",
+      "detail": "Pinned d022649c64b48fb2a43263faf90103a9a8957b94 release image remains the exact 24685136-byte beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7 bins-plus-examples reconstruction. Its real source-produced reference Worker and v26 19-role controller are now installed and bound. A real initialize/initialized/ping exchange passed in 0.014487 seconds / 15 with exit 0, empty stderr and absent process group. This component handshake does not execute the original 1146-case protocol corpus; the latter still awaits the actual current-F native endpoint."
     },
     {
-      "detail": "PR #279 f5e9 source completed both original CI domains. PR #280 f076 source completed original all/no-default feature tests after preserving initial failures. PR #284 e1ffd9 source completed original CI and real full-stderr backpressure gates: both responses arrived within original 5 seconds before EOF/drain, with no signals. These predecessor results are distinct from current fusion qualification. The audit intent remains durable before dispatch; a genuinely blocked durable audit wait is still an open runtime limitation.",
-      "object": "Runtime component gates already completed"
+      "object": "Runtime component gates already completed",
+      "detail": "PR #279 f5e9 source completed both original CI domains. PR #280 f076 source completed original all/no-default feature tests after preserving initial failures. PR #284 e1ffd9 source completed original CI and real full-stderr backpressure gates: both responses arrived within original 5 seconds before EOF/drain, with no signals. These predecessor results are distinct from current fusion qualification. The audit intent remains durable before dispatch; a genuinely blocked durable audit wait is still an open runtime limitation."
     },
     {
-      "detail": "Captured-membership-v1 actually traversed all 951 pages and 121632 identities while the supported writer ran, with exact final identity digest and peak 29678001 bytes below 32 MiB. The original per-chunk 5-second and active-worker 30-second checks remain; total 1820.601 seconds is not a single 30-second gate. The original absolute-TTL failure stays retained. Private MCP pagination, command/time/source PTY metadata, full original archives and restart were tested on the actual 113-tool Mac image; new terminal starts were zero. Current installed/fusion qualification is separate.",
-      "object": "Runtime observability complete component evidence"
+      "object": "Runtime observability complete component evidence",
+      "detail": "Captured-membership-v1 actually traversed all 951 pages and 121632 identities while the supported writer ran, with exact final identity digest and peak 29678001 bytes below 32 MiB. The original per-chunk 5-second and active-worker 30-second checks remain; total 1820.601 seconds is not a single 30-second gate. The original absolute-TTL failure stays retained. Private MCP pagination, command/time/source PTY metadata, full original archives and restart were tested on the actual 113-tool Mac image; new terminal starts were zero. Current installed/fusion qualification is separate."
     },
     {
-      "detail": "Original complete 4cc nextest gates are terminal failures: all-feature ran 2246 tests (2102 passed, 144 failed, 33 skipped) and no-default ran 2214 (2070 passed, 144 failed, 23 skipped); identical 144 failure sets were retained. Test times were 366.560 and 336.116 seconds, original command times 509.034 and 678.393. The Mac FD lifetime and physical TMPDIR fixture correction then passed 48 focused tests and a separate 105-test set with original Rust 1.95.0 / nextest 0.9.137 / soft limit 256 / one thread / no retries / original TMPDIR. Those component results are incorporated in b724, not substituted for the full rerun. New b724 preparation verified real commit/tree, all 29854 files / 1183875062 bytes and 15338 Git objects, official mapping and fmt. Its actual full all-feature gate is blocked at test 1018/2255: exclusive_fence_waiters_exceed_old_capacity_and_preserve_authority_after_cancellation. The original log grows with SLOW >900 seconds. Authenticated original same-socket owner/PID remains running despite the old installed PTY false target_reboot label caused by Darwin boot microsecond drift. Actual sampling shows nine blocking threads waiting in shared flock and the main task awaiting completion. No test budget was enlarged, no signal or replay was issued, and later full gates remain unqualified.",
-      "object": "Mac fusion original test runner"
+      "object": "Mac fusion original test runner",
+      "detail": "Exact 73a original Mac task completed with exit 0. Original cargo-nextest 0.9.137 / Rust 1.95.0 all-target tests, one test thread, retries zero, no-fail-fast, default TMPDIR, umask 022 and NOFILE 256 were preserved. All-feature 2257/2257 passed in 808.209 test seconds with 33 original skips; no-default 2225/2225 passed in 812.485 test seconds with 23 original skips. Fresh empty-target all-feature release bins plus examples passed in 276.757288375 seconds. All 29857 source files / 1184310101 bytes were fully checked before and after. Produced image 18061968 / dc32c92cd817e5de29c5498737e9b7d9b8561340d8dcb72afec32b01d5e0ee5c. Report 12409 / db3c007f16166448f4317241b9c534171649d6977d5ef1e428c03493235d6e12 (Runtime Git blob 70343d7ea8fe4410412c50b5fe48d170001153a7). Earlier b724 deadlock cancellation remains retained. This task did not activate production or qualify the pending next Runtime overlay."
     },
     {
-      "detail": "A final same-image verifier matrix still must close loops, calls, multiple memory ranges, allocation, FFI and concurrency. Every machine optimization needs independent semantic checks and actual-task performance. NDU needs same-model/information/budget controls with all search/build/verification/adoption costs and independent net benefit. Matched cold/hot/incremental build, RSS, writes, install and cache measurements are still required for the final native core. Component timing improvements do not establish those full-domain claims.",
-      "object": "Remaining P1 domains"
+      "object": "Remaining P1 domains",
+      "detail": "A final same-image verifier matrix still must close loops, calls, multiple memory ranges, allocation, FFI and concurrency. Every machine optimization needs independent semantic checks and actual-task performance. NDU needs same-model/information/budget controls with all search/build/verification/adoption costs and independent net benefit. Matched cold/hot/incremental build, RSS, writes, install and cache measurements are still required for the final native core. Component timing improvements do not establish those full-domain claims."
     },
     {
-      "detail": "All 38 earlier observations, 18 earlier gate rows and original API snapshots remain embedded in retained_prior_ledgers and reproducible at status commit 94700ec5a8ac6b57f090431015e2914056e54718. The complete previous status input is also preserved at 9973b3eb5c2c127619035ddd8e5e5c8595575090, 357363 bytes / e43b9a0be3ca0052f37a0098febaa2882dc924dc8fbd9c3ee2c2aae498f816ce. Original failures, cancelled/unknown tasks and skipped stages have not been replaced by later component passes.",
-      "object": "Prior observation retention"
+      "object": "Prior observation retention",
+      "detail": "The complete prior status input is retained byte-for-byte at commit 5582c41fe907ce35d00b4131b461067f05c28ba7 and Git blob 4587cbc9db08e124f0731ef0530d2ccefc70ea70: 384259 bytes / 96b9aa5d1738141db4cfbae7ab63f25ee2c40362e182fe06042c9a79b49a8700. Earlier retained ledgers and status commits remain linked. This update changes current observations, not their historical outcomes."
     },
     {
-      "detail": "The unchanged old 494 Store producer actually failed after 142.325409893 seconds because captured_members already contained hia-source-capture and the duplicate guard ran before identical-bootstrap admission. Both old and current Python authors now permit exactly one byte-identical bootstrap reuse while rejecting all other and repeated planned members before a second build. Actual seven controls / nine fixtures passed through real staging/capture/FD logic; only native process boundaries were mocked. Old-reference candidate 036a41785c8031071316bcf35f2bd68ac1ce6851 / tree e38901cb97d2d6dd2d2597b99ed2f2db011f386d changes only that author and its actual regenerated selfhost source contract. Fresh original cold passed 11/11 checks in 84.52190938597778 seconds under original 180 + 3, cleanup 0.017363875, B1=B2=B3=acb6478d. Actual repaired Store then passed in 598.5351615940453 seconds under 900, original CLI 597.4740692640189, exit 0 and original group absent. Its real immutable package is 143039509 bytes / 468a34a2366b18624697a2bf2190b78c62e828f6bfb06608136019a32ca12d32; all 4285 source files / 185196822 bytes and modes were unchanged before/after. These are repaired-reference component results, not final current F qualification.",
-      "object": "Reference Store repair and original-budget cold"
+      "object": "Reference Store repair and original-budget cold",
+      "detail": "The unchanged old 494 Store producer actually failed after 142.325409893 seconds because captured_members already contained hia-source-capture and the duplicate guard ran before identical-bootstrap admission. Both old and current Python authors now permit exactly one byte-identical bootstrap reuse while rejecting all other and repeated planned members before a second build. Actual seven controls / nine fixtures passed through real staging/capture/FD logic; only native process boundaries were mocked. Old-reference candidate 036a41785c8031071316bcf35f2bd68ac1ce6851 / tree e38901cb97d2d6dd2d2597b99ed2f2db011f386d changes only that author and its actual regenerated selfhost source contract. Fresh original cold passed 11/11 checks in 84.52190938597778 seconds under original 180 + 3, cleanup 0.017363875, B1=B2=B3=acb6478d. Actual repaired Store then passed in 598.5351615940453 seconds under 900, original CLI 597.4740692640189, exit 0 and original group absent. Its real immutable package is 143039509 bytes / 468a34a2366b18624697a2bf2190b78c62e828f6bfb06608136019a32ca12d32; all 4285 source files / 185196822 bytes and modes were unchanged before/after. These are repaired-reference component results, not final current F qualification."
     },
     {
-      "detail": "Actual unchanged old Worker builder on repaired 036a exited 1 after 64.11902866698802 CLI seconds (66.23734025401063 total), without reaching the 900-second component limit. Complete stderr 10543 bytes / e733ded5f0f0a013d019b256a615df65d09a34f8c0df1a193c5ee8cbc6d9f685 reports ENOSPC in _publish_captured while writing compiled packaged-stdio bytes. The report is 4568 bytes / 9786088593be736323abfa49eb0a5e08c439654578973fcf59823f8fadd36c3a; source bytes/modes and original process-group absence were verified. Read-only storage observation found physical /var/tmp about 757 MB free, existing /tmp tmpfs about 13.78 GB free, and MemAvailable about 25.65 GB. V2 preserves exact source, inputs and 900 + 3 component bounds, uses a fresh private /tmp construction/installation directory and retains evidence on /var/tmp; preflight requires 8 GiB /tmp and 250 MiB evidence space. V2 request Hepta Gitblob 78c682e20a1372aa9ddd0e1e457450fb1885cb39, SHA aca2cc622cee691e56ba8abfe033ba7997eaf0776e60a7aeecac91fef2d89a50; actual PTY ad2ca667c423ea5de08d192f3399725f6123fc35e8a5a90fa3584747b4143605 has started. No performance improvement is inferred across these storage environments. V2 subsequently terminated FAIL: actual CLI 52.51602436002577 seconds, overall 53.811642405053135, exit 1; complete stderr 6881 bytes / f2ac5ee67d7a3ebe68c71830198f5e0a796c1317e75e11956327a0666e932493 reports Disk quota exceeded (122) while writing native continuation output. Report 5283 bytes / 8af270504bed2b8d19ac0186d18c6bf7ace8ab5b9dfe938d0391b185e7579b04 retains original source equality and absent original group. Both storage failures remain FAIL; there is no successful Worker construction, no quota change and no automatic replay. Fully reversible archival of owned, completed evidence is now being evaluated before another attempt.",
-      "object": "Reference Worker storage failure and new scoped attempt"
+      "object": "Reference Worker storage failure and new scoped attempt",
+      "detail": "Reference Worker V4 completed the unchanged actual producer in 275.698268925 seconds / 900 plus original cleanup allowance 3, exit 0 and no surviving group; observer wall 277.508216284. The 4285 reference source files / 185196822 bytes and all 545 installed files / 196924871 bytes were fully read unchanged. Actual Worker image 726372 / 7a7b5b60b2f3784842efd3f137d8d7091b5c6c386ddc8ac0cba49ee231820e32, controller 1777 / f9f6e935f89f1fb4179a71e7a4a099a3a911909e9ecbec1063b10b450fea6db3, worker.json 2458 / 014bfa3796bd641e8af97305ae6cc5f1ebf6e43724822a67e006471d1e9cbab0. Report bcba79d5086a5b8c52289e7a76f33689139dfe47e1d0ad5ef857bee5bbe16baa. Earlier ENOSPC, EDQUOT and preflight-HOLD attempts remain unchanged; no quota or original budget was raised."
     },
     {
-      "detail": "The local execution outage and function-state replacement did not lose the actual pending source. Original private HEAD 03fa59e842fe15c22453ae43f908cc00392eee69, 92 dirty/untracked paths, all 37 native additions, six recipe authors, rolling companion/depth files and original native17 V3 archive were recovered from real bytes. Lossless 112-member source snapshot and private-head Git bundle have been independently round-tripped through GitHub; unreferenced transport commit 1e3e7e07fc52c2ed050a1587f137d536db63c850 / tree ebfb130e8910e1a75d9e689a2e50dbf6cd415b32 preserves the 101-path union including the private head. No ref or CI was changed by that custody operation. Original local preparation session 41175 remains UNKNOWN_PARTIAL: four recorded calls, ending native-contract-producer exit 0, but no overall terminal result. It has not been declared PASS or blindly replayed. Clean unused fd792 checkout recovery read every one of 8541 Git blobs and all 3112 physical files / 44268446 bytes, saved complete recovery inventory, preserved all Git objects, and removed only clean sparse materialization to recover working space.",
-      "object": "Shared candidate custody and interrupted preparation"
+      "object": "Shared candidate custody and interrupted preparation",
+      "detail": "The integrated Hepta source and exact derived distribution are published and fully byte-linked as F9fd/D429. The initial 354cb frontend failure was traced to a stale PRESEED_PIN; the two-file repair retained all five original loader controls and added two actual rejection controls, with all seven passing. D429 now enters original cold and exposes a real native-owner failure. Runtime final overlay is being assembled with exact F/D admission and original job-body equivalence; consumer acceptance has not yet run on that final tuple."
     },
     {
-      "detail": "Fresh API observations bind Hepta main 7ee785c601009ffe1ae4b215fe20cf4e3232391a / tree 89a9a39becf198f0f070e2c5d5bdad014f6605f4, Runtime main 0d6496483b0119bc8a55ee08779ac4e4d4ec0366 / tree d6b9a47719781b41a9660420ba44b2311b9ef63f, and exact candidate heads ce9 / b724. Runtime PR #286 currently reports mergeable=false / dirty against its recorded base d3d75c30719db966b004756f610007a7c723729e. This is an explicit remaining integration blocker; source publication and the successful old 4cc merge job do not close it. The installed historical Mac image remains a separate pinned identity; no production image has been activated.",
-      "object": "Current main and prospective integration"
+      "object": "Current main and prospective integration",
+      "detail": "Fresh read-only API observations retain Hepta main 7ee785c601009ffe1ae4b215fe20cf4e3232391a and Runtime main 0d6496483b0119bc8a55ee08779ac4e4d4ec0366 separately from candidates F9fd/D429 and Runtime73a. All predecessor source identities, original failures, cancelled runs and skipped gates remain available at prior status commits and original artifact pins."
+    },
+    {
+      "object": "Current source derivation actual execution",
+      "detail": "Run 46972027854 / job 143789071677 on F9fd passed all eleven producer steps: 53 preseed invocations, original three native direct-edge profiles, source capture, preparation, authoring, seven-stage construction, bootstrap export and two independent frontend constructions. Original seven-stage native work 36.978192783 seconds / 180 and cleanup 0.004395499 / 3; 47 installed tools / 4750 nodes. All 25 products in each frontend construction match. Preparation retains 60 phases / 479882 qualification nodes. Evidence ZIP 49550448 bytes / c8d195ba0f0c558852a5da6ab6699e66d1f3f11dc386f11554d6a217d4132ba4; delivery ZIP 508919 / d48615747ef10ed21ba01ab575ec2663643b28a429663dd61ccda6b03adf520f. These are source-derivation results, not full cold or installed native acceptance."
+    },
+    {
+      "object": "Current original cold failure",
+      "detail": "D429 verified run 46974395362 / job 143797686065 and formal run 46974395417 / job 143797686604 both actually entered native construction and failed with native product construction failed: native-owner. The source-receipt mismatch no longer prevents entry. Complete owner/stage evidence is being acquired before assigning a timeout or cleanup cause. Original budgets remain unchanged. All skipped downstream decoder/CNF/final-machine/formal steps retain their actual outcomes; no full current cold pass is claimed."
+    },
+    {
+      "object": "Current migration and catalog correction",
+      "detail": "The original complete coverage reader executed in 24.169204083 seconds / 300 with exact unchanged reader and 22 original controls. It independently fetched current main 0d6496483b0119bc8a55ee08779ac4e4d4ec0366 and historical a0dc, and read all 508 candidate files / 9233072 bytes, 476 current target paths and 427 historical paths. Only three of 476 target entries changed. Native production remains zero and 125 historical handlers remain not_ported. The runtime catalog correction changes only protocol/transport metadata to match the full Hepta catalog 233965 bytes / bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26; tool names and schemas stay equal. Report 16afc6511ed05551355dd2aab07b007542257c9a196ce42fe8fc036ce8ecc559."
+    },
+    {
+      "object": "Current installed runtime observation",
+      "detail": "Actual Mac PID 58237 has the host-reported start string Wed Dec 2 20:26:12 2026 and resolves to the 09464736e815-macos-arm64-launch-retirement-f581-v3 release, image 17135680 bytes / ab55d57ae179ef06badb39e1c4e0f51474b54311e8805787e8823ed5c05d0741. Its release manifest is 59857 bytes / bf6cfcc683f242345a09d3db0637fa064a4c7786e449ba582457273b04170a2c with 521 named sources. All 521 named source pins match, but 48 additional unmanifested fixture files keep strict whole-source namespace binding HOLD. The snapshot identifies the kernel-named executable and disk image; loaded-memory byte verification is not claimed. This production replacement was not performed by this work line."
+    },
+    {
+      "object": "Current installed observability remains open",
+      "detail": "The actual installed durable registry contains 129912 regular job records. Its source still has the 65536-record inventory limit and the original names.len >= records + 32 rejection. An actual process_list_page request progressed from pending to durable inventory source entry bound exceeded. The installed PTY list still lacks command/time/source metadata, and terminal boot identity still uses the complete kern.boottime string. Thus the private component pagination/PTY fixes and successful 73a build are not credited to the running installed image. Installed observation 065b7f8586c926ca3c40dfed8589c9344524f9fe9c0a96b2b3d8ea71b956e4b6; strict source report 02ef60e7463bb9468af2f9960b6b999a06f6a9fe01448f5ccabd26d6066cab25."
+    },
+    {
+      "object": "Reference binding actual configuration",
+      "detail": "Binding V1 correctly failed because operator mode cannot claim nonempty allowed_cwd_prefixes. V2 used a separate private output and changed that invalid field to [], preserving read/write prefixes, private OS permissions and the actual Runtime validator. The original binder completed and the exact d022 service handshake passed. Bound config 2234 / 99e5c476c2c1636591a7f90b49e4935a4c8a0dce925db7090e88d69ee02377d5; complete report 8616 / c8e25bb28575d5145509fd2e690667eec2c664ad36262c14233a303528283a6a. Source and installed bytes/modes remain identical. Matching two acceptance-fixture corrections are under review in the next Runtime overlay; no production policy has been loosened."
+    },
+    {
+      "object": "Original twenty proof groups",
+      "detail": "All twenty original driver scripts, totaling 158164 bytes, were recovered with exact historical hashes (Hepta Git custody 99025ed5e20259d176a9e1cdbc91edab12d9e263). Three input families remain missing: the original 9827-byte 60-fault bounded-solver driver/8360-byte result; the exact 8386496-byte 53749-parameter source decec11267eedba2b5d6a2ffc877f93754f61c814ba0e3daf311ad3573e58066; and original wide/general Core inputs including blockparams-257 and CDCL-pigeonhole-6-5. Read-only searches fully enumerated 38420 members of 53 selected tar/ZIP files and 42170 members of five zstd tar files without recovering these inputs. This is scoped search evidence, not qualification or proof of global absence. No synthetic report or replacement workload has inherited the original pass."
     }
   ],
-  "observed_at": "2026-12-02T19:34:30Z",
+  "observed_at": "2026-12-02T21:47:20Z",
   "retained_prior_ledgers": [
     {
       "input_bytes": 249989,
@@ -7535,6 +7436,13 @@
       "input_bytes": 357363,
       "input_git_blob": "61671ece03ba895cb77dcf8ce0b5cbc962d414e4",
       "input_sha256": "e43b9a0be3ca0052f37a0098febaa2882dc924dc8fbd9c3ee2c2aae498f816ce"
+    },
+    {
+      "commit": "5582c41fe907ce35d00b4131b461067f05c28ba7",
+      "input_git_blob": "4587cbc9db08e124f0731ef0530d2ccefc70ea70",
+      "input_bytes": 384259,
+      "input_sha256": "96b9aa5d1738141db4cfbae7ab63f25ee2c40362e182fe06042c9a79b49a8700",
+      "observed_at": "2026-12-02T19:34:30Z"
     }
   ],
   "schema": "hepta.hia.current-status.v1"
