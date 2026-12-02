@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -362,6 +363,74 @@ class SourceImportBindingTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("loaded before source admission", result.stderr)
         self.assertFalse((self.root / "private-cache").exists())
+
+
+
+class FailedWorkerOutputControls(unittest.TestCase):
+    def test_complete_binary_output_is_retained_from_the_same_original_job(self):
+        stdout, stderr = bytes((0, 255)) * 9000, b"diagnostic" + bytes((0,))
+        calls = []
+        def read(_transport, tool, arguments, _journal):
+            self.assertEqual(tool, "process_read")
+            self.assertEqual(arguments["job_id"], "original-1")
+            self.assertEqual(arguments["host"], "loopback")
+            calls.append(arguments)
+            reply = {"job_id": "original-1"}
+            for name, source in (("stdout", stdout), ("stderr", stderr)):
+                offset = arguments[name + "_offset"]
+                raw = source[offset:offset + arguments["limit"]]
+                reply[name] = {"bytes_hex": raw.hex(), "offset": offset,
+                    "next_offset": offset + len(raw), "size": len(source),
+                    "eof": offset + len(raw) == len(source)}
+            return reply
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with mock.patch.object(integration, "generic_call", side_effect=read):
+                receipt = integration.retain_failed_worker_output(None, "original-1", root, None)
+            self.assertEqual(receipt["status"], "COMPLETE")
+            self.assertEqual(len(calls), 2)
+            for name, expected in (("stdout", stdout), ("stderr", stderr)):
+                self.assertEqual((root / "failed-worker-output" / ("original-1." + name)).read_bytes(), expected)
+                self.assertEqual(receipt["streams"][name]["sha256"], sha256(expected).hexdigest())
+            self.assertEqual(calls[1]["stdout_offset"], 16384)
+            self.assertEqual(calls[1]["stderr_offset"], len(stderr))
+
+    def test_foreign_job_and_changed_or_stalled_cursors_cannot_claim_complete(self):
+        original = {"job_id": "original-1", **{
+            name: {"bytes_hex": "", "offset": 0, "next_offset": 0, "size": 0, "eof": True}
+            for name in ("stdout", "stderr")}}
+        for kind in ("job", "offset", "next_offset", "stall"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
+                reply = copy.deepcopy(original)
+                if kind == "job":
+                    reply["job_id"] = "foreign-1"
+                elif kind == "stall":
+                    reply["stdout"].update(size=1, eof=False)
+                else:
+                    reply["stdout"][kind] = 1
+                with mock.patch.object(integration, "generic_call", return_value=reply):
+                    with self.assertRaises(RuntimeError):
+                        integration.retain_failed_worker_output(None, "original-1", Path(temporary), None)
+                receipt = json.loads((Path(temporary) / "failed-worker-output/original-1.json").read_bytes())
+                self.assertEqual(receipt["status"], "HOLD")
+                self.assertIn("error", receipt)
+
+    def test_oversized_output_is_an_explicit_bounded_prefix(self):
+        def read(_transport, _tool, arguments, _journal):
+            offset = arguments["stdout_offset"]
+            return {"job_id": "original-1", "stdout": {
+                "bytes_hex": (b"x" * 16384).hex(), "offset": offset,
+                "next_offset": offset + 16384, "size": integration.FAILED_WORKER_CAPTURE_BYTES + 1,
+                "eof": False}, "stderr": {
+                "bytes_hex": "", "offset": 0, "next_offset": 0, "size": 0, "eof": True}}
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(integration, "generic_call", side_effect=read):
+                receipt = integration.retain_failed_worker_output(None, "original-1", Path(temporary), None)
+            self.assertEqual(receipt["status"], "BOUNDED_PREFIX")
+            self.assertEqual(receipt["read_calls"], 32)
+            self.assertEqual(receipt["streams"]["stdout"]["retained_bytes"],
+                             integration.FAILED_WORKER_CAPTURE_BYTES)
+            self.assertFalse(receipt["streams"]["stdout"]["observation"]["eof"])
 
 
 if __name__ == "__main__":
