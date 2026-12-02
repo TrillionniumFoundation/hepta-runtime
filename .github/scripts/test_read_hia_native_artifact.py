@@ -286,6 +286,28 @@ class ReadbackControls(unittest.TestCase):
         raw = b'{"schema":"outer","status":"CONTROL","nested":{"schema":"inner","status":"not-authority"},"values":[18446744073709551615,1e400]}'
         self.assertEqual(reader.result_summary(io.BytesIO(raw)), {"schema": "outer", "status": "CONTROL"})
 
+    def test_escaped_filesystem_surrogates_preserve_full_original_json_values(self):
+        raw = b'{"schema":"control","status":"CONTROL","path":"before\\udc80after","keys":{"\\ud800":1,"?":2}}'
+        self.assertEqual(reader.result_summary(io.BytesIO(raw)),
+                         {"schema": "control", "status": "CONTROL"})
+        events = list(reader.ijson_python.basic_parse(io.BytesIO(raw), use_float=False))
+        self.assertIn(("string", "before\udc80after"), events)
+        self.assertIn(("map_key", "\ud800"), events)
+        self.assertIn(("map_key", "?"), events)
+
+    def test_escaped_surrogate_keys_still_reject_exact_duplicates(self):
+        for raw in (b'{"nested":{"\\udc80":1,"\\udc80":2}}',
+                    b'{"nested":{"\\ud800":1,"\\ud800":2}}',
+                    b'{"nested":{"\\ud800\\udc00":1,"\xf0\x90\x80\x80":2}}'):
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, "duplicate JSON"):
+                reader.result_summary(io.BytesIO(raw))
+
+    def test_raw_surrogate_utf8_bytes_and_incomplete_escapes_remain_refused(self):
+        for raw in (b'{"path":"\xed\xa0\x80"}', b'{"path":"\xed\xb2\x80"}',
+                    b'{"path":"\\udc8"}', b'{"path":"\\udc80}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                reader.result_summary(io.BytesIO(raw))
+
     def test_lossless_transport_corruption_cannot_be_adopted(self):
         path = self.root / "retained.gz"
         original = b"complete original bytes" * 1024

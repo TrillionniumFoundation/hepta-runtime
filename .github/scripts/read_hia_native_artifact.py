@@ -24,6 +24,7 @@ import zipfile
 import zlib
 
 import ijson
+from ijson.backends import python as ijson_python
 
 
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
@@ -47,6 +48,7 @@ ZIP_LOGICAL_LIMIT = 16 << 30
 CHUNK = 1 << 20
 TRANSPORT_PROFILE = "complete-gzip-reports-64MiB-each-128MiB-total.v2"
 PARSER_VERSION = "3.6.0"
+PARSER_BACKEND = "python"
 REQUIRED_REPORTS = frozenset({"manifest.json", "diagnostics.json", "diagnostics/result.json",
                               "diagnostics/historical-public-source.json"})
 
@@ -299,16 +301,20 @@ def result_summary(stream):
     """Validate every JSON event without materializing the execution result.
 
     Duplicate names are rejected in every object, including inside arrays.
-    The pinned parser rejects comments, trailing roots, nonfinite literals,
-    invalid UTF-8, malformed numbers and incomplete documents. Exact integers
+    The pinned Python backend preserves escaped lone UTF-16 code units used
+    by the original filesystem diagnostics. The C backend may replace a high
+    surrogate or fail while decoding a low surrogate despite valid raw UTF-8.
+    No report bytes are rewritten. Invalid raw UTF-8, comments, trailing roots,
+    nonfinite literals, malformed numbers and incomplete documents are refused.
+    Exact integers
     and Decimal values avoid introducing float overflow into original u64 data.
     Only optional top-level schema/status strings are retained in this summary.
     """
     require(ijson.__version__ == PARSER_VERSION, "streaming JSON parser version differs")
     stack, summary, root_seen, root_closed, top_key = [], {}, False, False, None
     try:
-        for event, value in ijson.basic_parse(stream, use_float=False,
-                                              multiple_values=False, allow_comments=False):
+        for event, value in ijson_python.basic_parse(stream, use_float=False,
+                                                     multiple_values=False, allow_comments=False):
             require(not root_closed, "unexpected value after JSON result")
             if not root_seen:
                 require(event == "start_map", "source result is not an object")
@@ -470,6 +476,7 @@ def read_archive(archive_path, output, expected, *, report_limit=REPORT_LIMIT,
             "transport_profile": TRANSPORT_PROFILE, "report_encoding": "gzip",
             "all_report_bytes_losslessly_roundtripped": True,
             "result_json_fully_stream_validated": True, "stream_parser_version": ijson.__version__,
+            "stream_parser_backend": PARSER_BACKEND,
             "central_directory": pin_file(output / "original-zip-central-directory.json"),
             "all_member_inventory": pin_file(output / "all-member-readback.json"),
             "diagnostic_raw_streams_exported": False,
