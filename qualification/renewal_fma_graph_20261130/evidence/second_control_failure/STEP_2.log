@@ -1,0 +1,41 @@
+   Compiling hepta-renewal-fma-graph-research v0.1.0 (/home/runner/work/hepta-runtime/hepta-runtime/qualification/renewal_fma_graph_20261130)
+    Finished `release` profile [optimized] target(s) in 3.05s
+     Running unittests src/lib.rs (qualification/renewal_fma_graph_20261130/target/release/deps/hepta_renewal_fma_graph_research-61cfc5e9d4cc207f)
+
+running 3 tests
+test core::complete_graph::integration_tests::complete_graph_selects_fused_words_and_counts_both_conditions ... 
+thread 'core::complete_graph::integration_tests::complete_graph_selects_fused_words_and_counts_both_conditions' (3613) panicked at src/semantic/../integration_tests.rs:68:35:
+called `Result::unwrap()` on an `Err` value: unsupported public task contract
+
+Stack backtrace:
+   0: anyhow::error::<impl anyhow::Error>::msg
+   1: hepta_renewal_fma_graph_research::core::Engine::new
+   2: hepta_renewal_fma_graph_research::core::complete_graph::generate_with_cap
+   3: hepta_renewal_fma_graph_research::core::complete_graph::integration_tests::complete_graph_selects_fused_words_and_counts_both_conditions
+   4: core::ops::function::FnOnce::call_once
+   5: test::__rust_begin_short_backtrace::<core::result::Result<(), alloc::string::String>, fn() -> core::result::Result<(), alloc::string::String>>
+   6: test::run_test::{closure#0}
+   7: std::sys::backtrace::__rust_begin_short_backtrace::<test::run_test::{closure#1}, ()>
+   8: <std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+   9: <std::sys::thread::unix::Thread>::new::thread_start
+  10: <unknown>
+  11: <unknown>
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: hepta_renewal_fma_graph_research::core::complete_graph::integration_tests::complete_graph_selects_fused_words_and_counts_both_conditions
+   4: core::ops::function::FnOnce::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test core::complete_graph::integration_tests::original_profile_does_not_silently_select_new_primitive ... ok
+test core::complete_graph::integration_tests::wrong_complete_model_identity_rejects_before_generation ... ok
+
+failures:
+
+failures:
+    core::complete_graph::integration_tests::complete_graph_selects_fused_words_and_counts_both_conditions
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
