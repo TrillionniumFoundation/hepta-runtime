@@ -19,32 +19,48 @@ const MAX_LINE_BYTES: usize = 4096;
 const MAX_OUTPUT_BYTES: usize = 128 * 1024 * 1024;
 const PROCESS_WALL_SECONDS: u64 = 60;
 
+fn same_input_metadata(left: &std::fs::Metadata, right: &std::fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        left.dev()==right.dev() && left.ino()==right.ino() && left.len()==right.len()
+            && left.mode()==right.mode() && left.nlink()==right.nlink()
+            && left.mtime()==right.mtime() && left.mtime_nsec()==right.mtime_nsec()
+            && left.ctime()==right.ctime() && left.ctime_nsec()==right.ctime_nsec()
+    }
+    #[cfg(not(unix))]
+    {
+        left.len()==right.len() && left.modified().ok()==right.modified().ok()
+            && left.created().ok()==right.created().ok()
+    }
+}
+
 async fn read_input(path: &str, limit: u64) -> Result<Vec<u8>> {
-	ensure!(
-		Path::new(path).is_absolute(),
-		"explicit absolute input path required"
-	);
-	let path_meta = tokio::fs::symlink_metadata(path).await?;
-	ensure!(
-		path_meta.is_file() && !path_meta.file_type().is_symlink(),
-		"regular input required"
-	);
-	let mut file = tokio::fs::File::open(path).await?;
-	let before = file.metadata().await?;
-	ensure!(
-		before.is_file() && before.len() <= limit,
-		"input size limit"
-	);
-	let mut bytes = Vec::new();
-	(&mut file).take(limit + 1).read_to_end(&mut bytes).await?;
-	let after = file.metadata().await?;
-	ensure!(
-		bytes.len() as u64 == before.len()
-			&& before.len() == after.len()
-			&& bytes.len() as u64 <= limit,
-		"input size changed during bounded read"
-	);
-	Ok(bytes)
+    ensure!(Path::new(path).is_absolute(),"explicit absolute input path required");
+    let path_meta=tokio::fs::symlink_metadata(path).await?;
+    ensure!(path_meta.is_file() && !path_meta.file_type().is_symlink(),"regular input required");
+    let mut options=tokio::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    options.custom_flags(libc::O_NOFOLLOW);
+    let mut file=options.open(path).await?;
+    let before=file.metadata().await?;
+    ensure!(before.is_file() && before.len()<=limit && same_input_metadata(&path_meta,&before),
+        "input identity or size differs at open");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        ensure!(before.nlink()==1,"research input hardlinks are not admitted");
+    }
+    let mut bytes=Vec::new();
+    (&mut file).take(limit+1).read_to_end(&mut bytes).await?;
+    let after=file.metadata().await?;
+    let after_path=tokio::fs::symlink_metadata(path).await?;
+    ensure!(bytes.len() as u64==before.len() && bytes.len() as u64<=limit
+        && same_input_metadata(&before,&after) && same_input_metadata(&after,&after_path)
+        && !after_path.file_type().is_symlink(),
+        "research input changed during descriptor-bound read");
+    Ok(bytes)
 }
 
 async fn emit(

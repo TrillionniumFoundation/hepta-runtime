@@ -37,6 +37,14 @@ BINARIES = (
         "target/release/examples/weight-terminal-permutation-research",
         "bin/weight-terminal-permutation-research",
     ),
+    (
+        "target/release/examples/weight-partial-row-research",
+        "bin/weight-partial-row-research",
+    ),
+    (
+        "target/release/examples/weight-original4324-research",
+        "bin/weight-original4324-research",
+    ),
 )
 
 
