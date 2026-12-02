@@ -80,12 +80,13 @@ manufacture a request by itself.
 
 ## Validation
 
-Fourteen real Linux controls pass, including a complete 2 MiB byte stream,
+Sixteen Linux controls pass, including a complete 2 MiB byte stream,
 unexpected EOF, wrong-session refusal, actual pidfd SIGKILL, reconnect,
 exit-zero with still-unread stdout, finally-triggered draining, real SIGTERM
 during the original blocking capture, timer expiry and ECHILD cleanup. The
 fixture is explicitly a transport subprocess and is never claimed to be a
-native HIA service or installation. Raw control output is retained in
+native HIA service or installation. The additional two-job controls use actual inventory reads and controlled role replies to verify that the original thirty-second cancellation window never replaces or extends the whole cleanup deadline. Raw output is retained in
+`hia_fresh_agent_owner_controls_v2.json`; the original fourteen-control receipt remains in
 `hia_fresh_agent_owner_controls.json`.
 
 The fresh installation, model modification, independent final/loaded byte

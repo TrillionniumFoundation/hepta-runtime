@@ -248,9 +248,9 @@ class NativeJobs:
                     observed = {}
                 if observed.get("terminal_publication_confirmed") is not True:
                     row["cancellation"] = self.control("hia-job-cancel", query, True)
-                    deadline = time.monotonic() + 30
+                    cancel_deadline = min(deadline, time.monotonic() + 30)
                     while observed.get("terminal_publication_confirmed") is not True:
-                        require(time.monotonic() < deadline, "owned native terminal is unconfirmed")
+                        require(time.monotonic() < cancel_deadline, "owned native terminal is unconfirmed")
                         time.sleep(0.05)
                         observed = self.control("hia-job-observation", query)
                 self.public.validate_observation(observed, query["job_id"])

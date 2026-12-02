@@ -22,6 +22,8 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
 SELF = Path(__file__).absolute()
 OBSERVER = SELF.with_name("hia_fresh_agent_owner.py")
@@ -129,6 +131,64 @@ def active_for(ready, process):
 
 
 class OwnerControls(unittest.TestCase):
+    def job_clock_fixture(self, temporary, advance):
+        """Exercise real inventory reads with controlled role replies, never HIA evidence."""
+        root = Path(temporary)
+        folder = root / "state/jobs"
+        folder.mkdir(parents=True)
+        clock = [100.0]
+        queries = {}
+        for name in ("first", "second"):
+            remote = root / name
+            remote.mkdir()
+            query = {"job_id": name, "job_dir": str(remote)}
+            queries[name] = query
+            for path, value in ((folder / (name + ".json"), {"id": name}),
+                                (remote / "request.json", query),
+                                (remote / "exit.json", {"exit_code": 0}),
+                                (remote / "exit.witness.json", {})):
+                path.write_text(json.dumps(value))
+                path.chmod(0o600)
+        def witness(request, raw, proof, identifier):
+            if identifier == "first":
+                clock[0] = advance
+            return {"exit_code": 0}
+        public = SimpleNamespace(ordinary=SUBJECT.ordinary,
+            validate_observation=lambda observed, identifier: None, validate_witness=witness)
+        consumer = SimpleNamespace(job_query=lambda record, *args: queries[record["id"]])
+        actual = SUBJECT.NativeJobs(consumer, public, {"state_dir": str(root / "state")},
+            root / "installation", "fixture-only", {}, {}, root)
+        calls = []
+        def control(role, query, cancel=False):
+            self.assertGreaterEqual(actual.deadline - clock[0], 15)
+            calls.append((query["job_id"], role, actual.deadline))
+            if query["job_id"] == "first" and len(calls) == 1:
+                return {"terminal_publication_confirmed": False}
+            if cancel:
+                clock[0] = 125.0
+            return {"terminal_publication_confirmed": True, "exit_code": 0}
+        actual.control = control
+        return actual, clock, calls
+
+    def test_second_job_keeps_the_whole_cleanup_deadline(self):
+        with tempfile.TemporaryDirectory(prefix="hia-fo-") as temporary:
+            actual, clock, calls = self.job_clock_fixture(temporary, 160.0)
+            with patch.object(SUBJECT.time, "monotonic", side_effect=lambda: clock[0]):
+                records = actual.reconcile(280.0)
+            self.assertEqual(set(records), {"first.json", "second.json"})
+            self.assertTrue(any(row[0] == "second" for row in calls))
+            self.assertTrue(all(row[2] == 280.0 for row in calls))
+            self.assertEqual(actual.deadline, 280.0)
+
+    def test_whole_cleanup_deadline_forbids_another_control_window(self):
+        with tempfile.TemporaryDirectory(prefix="hia-fo-") as temporary:
+            actual, clock, calls = self.job_clock_fixture(temporary, 275.0)
+            with patch.object(SUBJECT.time, "monotonic", side_effect=lambda: clock[0]):
+                with self.assertRaisesRegex(ValueError, "cleanup envelope"):
+                    actual.reconcile(280.0)
+            self.assertFalse(any(row[0] == "second" for row in calls))
+            self.assertEqual(actual.deadline, 280.0)
+
     def test_exact_product_dependencies_load_without_running_installers(self):
         for name in ("hia_current_native_campaign.py", "hia_native_helper_mcp_integration.py",
                      "hia_installed_public_jobs_integration.py", "hia_current_native_acceptance.py",
