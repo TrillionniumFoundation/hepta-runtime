@@ -35,7 +35,7 @@ pub struct Pinned {
 }
 
 impl Pinned {
-	fn decode(&self, max: usize) -> Result<Vec<u8>> {
+	pub(crate) fn decode(&self, max: usize) -> Result<Vec<u8>> {
 		let bytes = json::unhex(&self.bytes_hex, max)?;
 		json::bind(&bytes, &self.sha256)?;
 		Ok(bytes)

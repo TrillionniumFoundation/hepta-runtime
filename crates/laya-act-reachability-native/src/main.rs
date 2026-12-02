@@ -14,6 +14,7 @@
 // limitations under the License.
 
 //! Bounded stdin/stdout proof prototype. No paths, edits, activation or MCP registration.
+mod factor_f32;
 mod input;
 mod math;
 mod proof;
@@ -33,7 +34,12 @@ fn evaluate() -> anyhow::Result<Vec<u8>> {
 		.take(MAX_INPUT_BYTES as u64 + 1)
 		.read_to_end(&mut bytes)?;
 	anyhow::ensure!(bytes.len() <= MAX_INPUT_BYTES, "request exceeds byte bound");
-	let mut report = proof::run(input::admit(&bytes)?)?;
+	let parsed = json::parse(&bytes)?;
+	let mut report = match parsed.get("schema").and_then(serde_json::Value::as_str) {
+		Some("hepta.laya.act.exact-real-request.v1") => proof::run(input::admit(&bytes)?)?,
+		Some("hepta.laya.act.factor-f32-fixed-h-request.v1") => factor_f32::evaluate(&bytes)?,
+		_ => anyhow::bail!("unsupported ACT request profile"),
+	};
 	report["request_sha256"] = serde_json::json!(json::sha(&bytes));
 	report["named_source_binding_sha256"] =
 		serde_json::json!(json::sha(include_bytes!("../SOURCE_BINDING.json")));

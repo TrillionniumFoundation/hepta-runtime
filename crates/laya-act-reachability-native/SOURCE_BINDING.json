@@ -1,30 +1,35 @@
 {
   "complete_execution_closure": false,
-  "dependency_revision_note": "Stacked bump-floor exports refresh dependency identities only. ACT proof/input/math source is unchanged. The actual 42-row qualification remains bound to commit 376ca7eea1bbc83bc3c0849771b2a40913ee64f1 and prior ACT manifest; it is not claimed as a new execution of this composed source tree.",
+  "dependency_revision_note": "Adds an independently typed fixed-H F32 arithmetic profile. Old actual42 exact-real proof remains bound to its historical ELF/source; this new source has not inherited that execution identity.",
   "limitations": [
-    "Named-source identity excludes compiler/runtime/host execution closure.",
+    "Named source excludes compiler/runtime/host execution closure.",
     "No private checkpoint, source witness text or feature tensors are bundled.",
-    "Exact real GELU and effective matrix balls; no arbitrary F32 or full-model certificate."
+    "F32 result conditional on fixed captured H and bounded RNE expression conformance; producer authentication is not proved.",
+    "Exact BA balls are not the deployed floating F64 norm-report filter."
   ],
   "own_files": {
     ".cargo/config.toml": "0e3b916f645eacbd90b4c2cc4d413d20c483fba3457056adf40d74016da878de",
     "Cargo.lock": "b34d131cac8c107c7997c5f0599c76cf34eb1135e39d031818b02328754c2b43",
     "Cargo.toml": "8a664e3c0b1520c3dde9e875163c7ba9012788c9c051fd653b43f53d7f50812b",
-    "src/input.rs": "2d8dab547a8dfdc8c040f7e35fd1caa7343e62de078817dc945bf42e80b6651a",
-    "src/main.rs": "b09eeb7c2fa453cfc54c8d0c3a32d6d9534194ed1d3b0ecd4ab369d75b43530a",
+    "README.md": "b72212c07b3465bb3f03c561f358112727d9cad1138a3b644e1245f45182a987",
+    "src/factor_f32.rs": "167845c01948df1af28be27b94d2fd992063fd57cb99b59bb368c7544485101a",
+    "src/factor_f32_tests.rs": "5a6513199f0c5b224826efb5bff8d8a4f4d190eb22fd20db3e6a054371e1f50f",
+    "src/input.rs": "393d6da6afcf083b7f29e9276c1a2b3634fcb7b43b7da9c314c6b736c42d9f44",
+    "src/main.rs": "ce44dc29b797ee351afd88c6b1cc753ab8f3463297283fb7304158268378613d",
     "src/math.rs": "ff633cf3f196a28414031b49b13cf6ce75a3e6bb1d735b6839fa254a0fd2dcb2",
     "src/proof.rs": "a3153447032861c8786415d70e0635c8cf58a79568305f0a121a5e489350c9a2",
     "src/tests.rs": "525c33ea95ee592a2912aadcdb918334a61cfb84574296dba02569ec017a057f"
   },
-  "prior_manifest_sha256": "cc6a9e48365f6c7a60e0261e202ddd10b5b8b63c5b5c09a9e84703f29fa45ba5",
+  "prior_manifest_sha256": "14b9cdbd875bf703c59817dddbdf8c829eed79392a776243dc95d564fb044e48",
   "reused_named_files": {
     "crates/weight-program-native/Cargo.lock": "fafca2ebc7a585a0d06ecf3bd7bf725f516d0c225d787ca92c8dc6ae85d7a7ea",
     "crates/weight-program-native/kernels/exact/src/integer.rs": "cb25b511f13b558ccc22e8a0c851be1625e8b542539f99cacd0a1b7fb4b9ef1e",
     "crates/weight-program-native/kernels/exact/src/lib.rs": "458835e0321ef7b350b6076bebf87ff9e4d0429a9a838550af68938dd3f78369",
-    "crates/weight-program-native/src/json.rs": "b113d3b4de779b408e0abd2e8af2382427f25e4bdb1d7502c52ed7623efd94a8"
+    "crates/weight-program-native/src/json.rs": "b113d3b4de779b408e0abd2e8af2382427f25e4bdb1d7502c52ed7623efd94a8",
+    "rustfmt.toml": "bce79651b2e2ff42e1c54b9a26c5e17af5222f9f65ab51d9563a48fd159dae84"
   },
   "reused_native_manifest_sha256": "4ba03981a7d65c50e2b2c0c4e04d7b52157a83e1e3a5be4dcb7bb9971aec6ecd",
   "schema": "hepta.laya.act.native-named-source-binding.v1",
-  "scope": "Standalone exact-real ACT reachability verifier; no current Runtime MCP route or deployment assertion",
-  "source_parent_commit": "376ca7eea1bbc83bc3c0849771b2a40913ee64f1"
+  "scope": "Standalone exact-real ACT and conditional fixed-H F32 factor-bound profiles; no MCP route or deployment assertion",
+  "source_parent_commit": "52a899ca9888f50103f4bef2ed44926ff6eb0a72"
 }
