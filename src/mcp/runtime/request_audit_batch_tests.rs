@@ -82,7 +82,7 @@ fn mixed_cohort_syncs_every_physical_archive_directory_before_hot_and_ack() {
 		.iter()
 		.map(|ticket| {
 			directory_identity(
-				archive
+				&archive
 					.directory_for_existing(&format!("{}.json", ticket.request_id()))
 					.unwrap(),
 			)

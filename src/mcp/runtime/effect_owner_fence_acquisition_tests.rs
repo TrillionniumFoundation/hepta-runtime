@@ -21,7 +21,7 @@ struct Fixture {
 
 impl Fixture {
 	fn new() -> Arc<Self> {
-		let temp = tempfile::tempdir().unwrap();
+		let temp = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 		let root = temp.path().join("authority");
 		let state = temp.path().join("controller");
 		for directory in [&root, &state] {

@@ -592,7 +592,7 @@ fn identity(file: &File) -> Result<(u64, u64)> {
 }
 fn stamp(archive: &Archive, filename: &str) -> Result<FileStamp> {
 	let directory = archive.directory_for_existing(filename)?;
-	stamp_at(directory, filename)
+	stamp_at(&directory, filename)
 }
 fn stamp_at(directory: &File, filename: &str) -> Result<FileStamp> {
 	let filename = name(filename)?;
@@ -2305,17 +2305,17 @@ fn shared_original(archive: &Archive, filename: &str, deadline: Instant) -> Resu
 	archive.fence_at(archive.root())?;
 	let directory = archive.directory_for_existing(filename)?;
 	let staging = format!(".{request_id}-{request_id}.tmp");
-	match open_at(directory, &staging, libc::O_RDONLY | libc::O_NONBLOCK, 0) {
+	match open_at(&directory, &staging, libc::O_RDONLY | libc::O_NONBLOCK, 0) {
 		Ok(_) => return Ok(None),
 		Err(error) if shared_missing(&error) => {}
 		Err(error) => return Err(error),
 	}
-	let original = open_at(directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;
+	let original = open_at(&directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;
 	if original.metadata()?.nlink() == 2 {
 		return Ok(None);
 	}
 	drop(original);
-	let entry = content::read_original(archive, directory, filename, deadline)?;
+	let entry = content::read_original(archive, &directory, filename, deadline)?;
 	archive.fence_at(archive.root())?;
 	Ok(Some(entry))
 }

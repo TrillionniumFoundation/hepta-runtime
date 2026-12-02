@@ -21,7 +21,7 @@ struct Fixture {
 
 impl Fixture {
 	fn new() -> Arc<Self> {
-		let root = tempfile::tempdir().unwrap();
+		let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 		std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 		prepare_at(root.path()).unwrap();
 		let identity = RequestIdentity {

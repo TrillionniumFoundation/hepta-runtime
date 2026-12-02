@@ -1306,9 +1306,9 @@ fn save_archive_with_sync(
 	let filename = format!("{}.json", record.request_id);
 	let directory = archive.directory_for_write(&filename, replacing)?;
 	index::publication(archive, record, || {
-		save_raw_with_sync(directory, record, replacing, sync_directory)
+		save_raw_with_sync(&directory, record, replacing, sync_directory)
 	})?;
-	archive.fence_record(&filename, directory)?;
+	archive.fence_record(&filename, &directory)?;
 	archive.fence_at(archive.root())
 }
 

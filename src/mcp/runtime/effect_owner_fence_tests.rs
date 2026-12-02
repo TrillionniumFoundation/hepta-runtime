@@ -17,7 +17,7 @@ struct Fixture {
 }
 impl Fixture {
 	fn new() -> Self {
-		let temp = tempfile::tempdir().unwrap();
+		let temp = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 		let root = temp.path().join("authority");
 		fs::create_dir(&root).unwrap();
 		fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
@@ -935,7 +935,7 @@ mod isolated_pty_replay_tests {
 	use sha2::Digest;
 	use std::os::unix::fs::PermissionsExt;
 	fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
-		let t = tempfile::tempdir().unwrap();
+		let t = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 		let root = t.path().join("authority");
 		let v4 = t.path().join("old");
 		let v11 = t.path().join("candidate");
