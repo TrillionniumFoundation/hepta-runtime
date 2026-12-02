@@ -464,6 +464,9 @@ async fn search_path_alternatives(call: &McpToolCall, path: &str) -> Result<Stri
 // Execute view command - unified read-only tool for a single file, directory, or content search.
 // To view multiple files, the caller makes multiple `view` calls (they run in parallel).
 pub async fn execute_view(call: &McpToolCall) -> Result<String> {
+	#[cfg(target_os = "macos")]
+	let result = super::local_read::scope(render_view(call)).await?;
+	#[cfg(not(target_os = "macos"))]
 	let result = render_view(call).await?;
 	if result.len() > MAX_RESULT_BYTES {
 		bail!(

@@ -51,6 +51,10 @@ fn main() -> Result<()> {
 		}
 		return Ok(());
 	}
+	#[cfg(target_os = "macos")]
+	if matches!(&cli.command, Commands::LocalReadWorker) {
+		return mcp::fs::local_read::run_worker();
+	}
 	if matches!(&cli.command, Commands::ReaRecordedCoreWorker) {
 		let code = mcp::rea_recorded_core_worker::run_worker()?;
 		if code != 0 {
@@ -118,6 +122,12 @@ async fn run(cli: Cli) -> Result<()> {
 						let _ = (manifest, hia_controller_sha256);
 						anyhow::bail!("the HIA controller release requires Linux");
 					}
+				}
+				#[cfg(target_os = "macos")]
+				{
+					let root = mcp::runtime::runtime_config()?.state_dir.clone();
+					tokio::task::spawn_blocking(move || mcp::fs::local_read::initialize(&root))
+						.await??;
 				}
 				if runtime_prewarm || runtime_audit_group_commit {
 					mcp::runtime::prepare_durable_stores().await?;
@@ -223,6 +233,10 @@ async fn run(cli: Cli) -> Result<()> {
 		}
 		Commands::ReaRecordedCoreWorker => {
 			anyhow::bail!("recorded-core worker must run before Tokio initialization");
+		}
+		#[cfg(target_os = "macos")]
+		Commands::LocalReadWorker => {
+			anyhow::bail!("local readonly worker must run before Tokio initialization");
 		}
 		Commands::ReaElfNotesWorker => {
 			mcp::rea_elf_notes::run_worker()?;

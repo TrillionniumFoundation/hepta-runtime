@@ -4433,177 +4433,190 @@ impl ServerHandler for OctofsServer {
 		request: CallToolRequestParams,
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResponse, ErrorData> {
-		use runtime::request_audit::AuditCompletion;
-		#[cfg(target_os = "linux")]
-		if super::hia_wire_candidate::selected()
-			&& hia_contract::TOOLS.contains(&request.name.as_ref())
-		{
-			let admitted =
-				if let Some(parts) = context.extensions.get::<axum::http::request::Parts>() {
-					super::hia_wire_candidate::observe_http_tool(parts, &request, &context.id)
-						.await
-						.map_err(|error| {
-							tracing::warn!(%error, "Native HIA HTTP tool wire admission refused");
-						})
-						.is_ok()
-				} else {
-					context
-						.extensions
-						.get::<super::hia_wire_candidate::Admitted>()
-						.is_some_and(|admission| admission.0)
-				};
-			if !admitted {
-				return Err(ErrorData::invalid_params(
-					"HIA native wire admission refused",
-					None,
-				));
-			}
-		}
-		let cancelled = context.ct.clone();
-		let router = Self::tool_router();
-		let enabled = runtime::config::maybe_runtime_config().is_some();
-		let known = router.get(request.name.as_ref());
-		let visible = known.is_some()
-			&& (!hia_contract::TOOLS.contains(&request.name.as_ref())
-				|| runtime::config::maybe_runtime_config()
-					.is_some_and(|config| config.hia_worker.is_some()))
-			&& if enabled {
-				request.name.as_ref() != "shell"
-			} else {
-				!RUNTIME_TOOL_NAMES.contains(&request.name.as_ref())
-			};
-		let readonly = known
-			.and_then(|tool| tool.annotations.as_ref())
-			.and_then(|hints| hints.read_only_hint)
-			== Some(true);
-		let canonical = known.map_or("_unknown_tool", |tool| tool.name.as_ref());
-		// Observation must not change its own totals or keep invalidating the
-		// archive index. Only exact canonical metadata routes omit admission.
-		let metadata_observer = matches!(
-			canonical,
-			"request_history" | "request_archive" | "usage_stats"
-		);
-		let ticket = if enabled && !metadata_observer {
-			let scope = self
-				.owner_binding
-				.resolve(&context, self.search_owner.as_ref().as_deref())
-				.map_err(|_| {
-					ErrorData::internal_error(
-						"request authority unavailable; dispatch refused",
-						None,
-					)
-				})?;
-			Some(
-				runtime::request_audit::begin_with_read(
-					scope.owner(),
-					canonical,
-					if matches!(canonical, "request_status" | "request_result") {
-						match request
-							.arguments
-							.as_ref()
-							.and_then(|a| a.get("request_id"))
-							.and_then(serde_json::Value::as_str)
-						{
-							Some(id) => {
-								runtime::request_async::audit_read_target(scope.owner(), id)
-									.await
-									.map_err(|_| {
-										ErrorData::invalid_params(
-											"request unavailable to this scope or current policy",
-											None,
-										)
-									})?
-							}
-							None => None,
-						}
+		let diagnostic_context = runtime::jobs::trace::Context::from_request(&request);
+		runtime::jobs::trace::scope(diagnostic_context, async {
+			let request_diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Request);
+			use runtime::request_audit::AuditCompletion;
+			#[cfg(target_os = "linux")]
+			if super::hia_wire_candidate::selected()
+				&& hia_contract::TOOLS.contains(&request.name.as_ref())
+			{
+				let admitted =
+					if let Some(parts) = context.extensions.get::<axum::http::request::Parts>() {
+						super::hia_wire_candidate::observe_http_tool(parts, &request, &context.id)
+							.await
+							.map_err(|error| {
+								tracing::warn!(%error, "Native HIA HTTP tool wire admission refused");
+							})
+							.is_ok()
 					} else {
-						None
-					},
-				)
-				.await
-				.map_err(|_| {
-					ErrorData::internal_error("request audit unavailable; dispatch refused", None)
-				})?,
-			)
-		} else {
-			None
-		};
-		let result_intent = if let Some(ticket) = ticket
-			.as_ref()
-			.filter(|t| runtime::request_results::eligible(&t.identity().tool_name))
-		{
-			match runtime::request_results::admit(ticket.identity()).await {
-				Ok(intent) => Some(intent),
-				Err(_) => {
-					let mut result = Err(ErrorData::internal_error(
-						"result admission unavailable; tool was not dispatched",
+						context
+							.extensions
+							.get::<super::hia_wire_candidate::Admitted>()
+							.is_some_and(|admission| admission.0)
+					};
+				if !admitted {
+					return Err(ErrorData::invalid_params(
+						"HIA native wire admission refused",
 						None,
 					));
-					runtime::request_results::attach_identity(&mut result, ticket.request_id());
-					runtime::request_results::attach_ack(
-						&mut result,
-						"durability_unknown_not_dispatched",
-						false,
-					);
-					return result;
 				}
 			}
-		} else {
-			None
-		};
-		let mut result = if visible {
-			let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-			router.call(call).await
-		} else {
-			Err(ErrorData::invalid_params(
-				"tool not found in this runtime mode",
-				None,
-			))
-		};
-		if let Some(ticket) = ticket {
-			let id = ticket.request_id().to_owned();
-			let tool = ticket.identity().tool_name;
-			let expose_id = runtime::request_results::exposes_identity(&tool);
-			if expose_id {
-				runtime::request_results::attach_identity(&mut result, &id);
-				runtime::request_results::reserve_final_wire(&mut result, &tool, &id);
-			}
-			let completion = match &result {
-				_ if cancelled.is_cancelled() => AuditCompletion::Unknown,
-				Ok(CallToolResponse::Complete(value)) if !value.is_error.unwrap_or(false) => {
-					AuditCompletion::Completed
-				}
-				_ if !visible || readonly => AuditCompletion::Failed,
-				_ => AuditCompletion::Unknown,
-			};
-			let retained = if let Some(intent) = result_intent {
-				let response = match &result {
-					Ok(CallToolResponse::Complete(value))
-						if !cancelled.is_cancelled() && !value.is_error.unwrap_or(false) =>
-					{
-						Some(value.clone())
-					}
-					_ => None,
+			let cancelled = context.ct.clone();
+			let router = Self::tool_router();
+			let enabled = runtime::config::maybe_runtime_config().is_some();
+			let known = router.get(request.name.as_ref());
+			let visible = known.is_some()
+				&& (!hia_contract::TOOLS.contains(&request.name.as_ref())
+					|| runtime::config::maybe_runtime_config()
+						.is_some_and(|config| config.hia_worker.is_some()))
+				&& if enabled {
+					request.name.as_ref() != "shell"
+				} else {
+					!RUNTIME_TOOL_NAMES.contains(&request.name.as_ref())
 				};
-				runtime::request_results::complete(intent, response)
+			let readonly = known
+				.and_then(|tool| tool.annotations.as_ref())
+				.and_then(|hints| hints.read_only_hint)
+				== Some(true);
+			let canonical = known.map_or("_unknown_tool", |tool| tool.name.as_ref());
+			// Observation must not change its own totals or keep invalidating the
+			// archive index. Only exact canonical metadata routes omit admission.
+			let metadata_observer = matches!(
+				canonical,
+				"request_history" | "request_archive" | "usage_stats"
+			);
+			let ticket = if enabled && !metadata_observer {
+				let diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditBegin);
+				let scope = self
+					.owner_binding
+					.resolve(&context, self.search_owner.as_ref().as_deref())
+					.map_err(|_| {
+						ErrorData::internal_error(
+							"request authority unavailable; dispatch refused",
+							None,
+						)
+					})?;
+				let ticket = Some(
+					runtime::request_audit::begin_with_read(
+						scope.owner(),
+						canonical,
+						if matches!(canonical, "request_status" | "request_result") {
+							match request
+								.arguments
+								.as_ref()
+								.and_then(|a| a.get("request_id"))
+								.and_then(serde_json::Value::as_str)
+							{
+								Some(id) => {
+									runtime::request_async::audit_read_target(scope.owner(), id)
+										.await
+										.map_err(|_| {
+											ErrorData::invalid_params(
+												"request unavailable to this scope or current policy",
+												None,
+											)
+										})?
+								}
+								None => None,
+							}
+						} else {
+							None
+						},
+					)
 					.await
-					.unwrap_or("durability_unknown")
-			} else {
-				"not_retained_policy"
-			};
-			let audit_durable = runtime::request_audit::finish(ticket, completion)
-				.await
-				.is_ok();
-			if !audit_durable {
-				warn!(
-					"request audit completion unavailable; dispatch result preserved; no automatic retry"
+					.map_err(|_| {
+						ErrorData::internal_error("request audit unavailable; dispatch refused", None)
+					})?,
 				);
+				diagnostic.finish(true);
+				ticket
+			} else {
+				None
+			};
+			let result_intent = if let Some(ticket) = ticket
+				.as_ref()
+				.filter(|t| runtime::request_results::eligible(&t.identity().tool_name))
+			{
+				match runtime::request_results::admit(ticket.identity()).await {
+					Ok(intent) => Some(intent),
+					Err(_) => {
+						let mut result = Err(ErrorData::internal_error(
+							"result admission unavailable; tool was not dispatched",
+							None,
+						));
+						runtime::request_results::attach_identity(&mut result, ticket.request_id());
+						runtime::request_results::attach_ack(
+							&mut result,
+							"durability_unknown_not_dispatched",
+							false,
+						);
+						return result;
+					}
+				}
+			} else {
+				None
+			};
+			let router_diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::Router);
+			let mut result = if visible {
+				let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+				router.call(call).await
+			} else {
+				Err(ErrorData::invalid_params(
+					"tool not found in this runtime mode",
+					None,
+				))
+			};
+			router_diagnostic.finish(result.is_ok());
+			if let Some(ticket) = ticket {
+				let id = ticket.request_id().to_owned();
+				let tool = ticket.identity().tool_name;
+				let expose_id = runtime::request_results::exposes_identity(&tool);
+				if expose_id {
+					runtime::request_results::attach_identity(&mut result, &id);
+					runtime::request_results::reserve_final_wire(&mut result, &tool, &id);
+				}
+				let completion = match &result {
+					_ if cancelled.is_cancelled() => AuditCompletion::Unknown,
+					Ok(CallToolResponse::Complete(value)) if !value.is_error.unwrap_or(false) => {
+						AuditCompletion::Completed
+					}
+					_ if !visible || readonly => AuditCompletion::Failed,
+					_ => AuditCompletion::Unknown,
+				};
+				let retained = if let Some(intent) = result_intent {
+					let response = match &result {
+						Ok(CallToolResponse::Complete(value))
+							if !cancelled.is_cancelled() && !value.is_error.unwrap_or(false) =>
+						{
+							Some(value.clone())
+						}
+						_ => None,
+					};
+					runtime::request_results::complete(intent, response)
+						.await
+						.unwrap_or("durability_unknown")
+				} else {
+					"not_retained_policy"
+				};
+				let diagnostic = runtime::jobs::trace::Span::new(runtime::jobs::trace::Stage::AuditFinish);
+				let audit_durable = runtime::request_audit::finish(ticket, completion)
+					.await
+					.is_ok();
+				diagnostic.finish(audit_durable);
+				if !audit_durable {
+					warn!(
+						"request audit completion unavailable; dispatch result preserved; no automatic retry"
+					);
+				}
+				if expose_id {
+					runtime::request_results::attach_ack(&mut result, retained, audit_durable);
+				}
 			}
-			if expose_id {
-				runtime::request_results::attach_ack(&mut result, retained, audit_durable);
-			}
-		}
-		result
+			request_diagnostic.finish(result.is_ok());
+			result
+		})
+		.await
 	}
 
 	fn get_info(&self) -> ServerConfig {
@@ -4628,15 +4641,15 @@ impl ServerHandler for OctofsServer {
 		)
 		.with_server_info(Implementation::from_build_env())
 		.with_protocol_version(ProtocolVersion::V_2026_07_28)
-		.with_instructions(
+		.with_instructions(runtime::compute_advisory::instructions(
 			"Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit \
 				 tools target, and edit results are diffs with fresh ids, so edits chain without \
 				 re-viewing files. Reuse returned content and ids; read complete relevant blocks, \
 				 then act on them. Each response costs a round trip: first decide what you need \
 				 next, then request every call that doesn't depend on another's result in that one \
-				 response."
-				.to_string(),
-		)
+				 response.",
+			runtime::config::maybe_runtime_config(),
+		))
 	}
 
 	async fn list_tools(

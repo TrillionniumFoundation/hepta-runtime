@@ -167,6 +167,10 @@ pub struct HostConfig {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct RuntimeConfig {
+	/// Model-facing discovery only; does not grant authority or change execution policy.
+	/// Excluded from policy serialization so enabling advice cannot revoke existing jobs.
+	#[serde(default, skip_serializing)]
+	pub compute_router_advisory: Option<super::compute_advisory::ComputeRouterAdvisory>,
 	#[serde(default = "default_state_dir")]
 	pub state_dir: PathBuf,
 	/// Absolute roots exposed through the inherited Octofs local file tools.
@@ -380,6 +384,7 @@ impl RuntimeConfig {
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
 		crate::mcp::weight_compile_config::validate(self)?;
+		super::compute_advisory::validate(self)?;
 		Ok(())
 	}
 
@@ -544,7 +549,10 @@ fn init_runtime_at(
 		.map_err(|_| anyhow!("runtime config was already initialized"))?;
 	controller_owner
 		.set(owner)
-		.map_err(|_| anyhow!("controller owner lock was already initialized"))
+		.map_err(|_| anyhow!("controller owner lock was already initialized"))?;
+	#[cfg(target_os = "macos")]
+	super::jobs::initialize_start_index();
+	Ok(())
 }
 
 pub fn runtime_config() -> Result<&'static RuntimeConfig> {

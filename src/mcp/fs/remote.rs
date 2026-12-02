@@ -1423,7 +1423,7 @@ pub use sftp::{
 // paths or SFTP for remote paths.
 
 /// Unified metadata mirroring the fields we need from std::fs::Metadata.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct IoMetadata {
 	pub size: u64,
 	pub is_dir: bool,
@@ -1433,6 +1433,13 @@ pub struct IoMetadata {
 
 /// Read a file as a string (strict UTF-8 for both local and remote).
 pub async fn io_read_to_string(source: &PathSource) -> Result<String> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return String::from_utf8(super::local_read::read(path).await?)
+				.map_err(|error| anyhow!("Failed to read '{}': {error}", source.display()));
+		}
+	}
 	match source {
 		PathSource::Local(p) => tokio::fs::read_to_string(p)
 			.await
@@ -1443,6 +1450,12 @@ pub async fn io_read_to_string(source: &PathSource) -> Result<String> {
 
 /// Read a file as raw bytes.
 pub async fn io_read(source: &PathSource) -> Result<Vec<u8>> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::read(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => tokio::fs::read(p)
 			.await
@@ -1469,6 +1482,12 @@ pub async fn io_write(source: &PathSource, content: &[u8]) -> Result<()> {
 
 /// Check if a path exists.
 pub async fn io_exists(source: &PathSource) -> Result<bool> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::exists(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => Ok(p.exists()),
 		PathSource::Remote { .. } => sftp::remote_exists(source).await,
@@ -1477,6 +1496,12 @@ pub async fn io_exists(source: &PathSource) -> Result<bool> {
 
 /// Check if a path is a directory.
 pub async fn io_is_dir(source: &PathSource) -> Result<bool> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::is_directory(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => Ok(p.is_dir()),
 		PathSource::Remote { .. } => Ok(sftp::remote_metadata(source).await?.is_dir),
@@ -1485,6 +1510,12 @@ pub async fn io_is_dir(source: &PathSource) -> Result<bool> {
 
 /// Check if a path is a regular file.
 pub async fn io_is_file(source: &PathSource) -> Result<bool> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::is_file(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => Ok(p.is_file()),
 		PathSource::Remote { .. } => Ok(sftp::remote_metadata(source).await?.is_file),
@@ -1493,6 +1524,12 @@ pub async fn io_is_file(source: &PathSource) -> Result<bool> {
 
 /// Get metadata for a path.
 pub async fn io_metadata(source: &PathSource) -> Result<IoMetadata> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::metadata(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => {
 			let meta = tokio::fs::metadata(p)
@@ -1551,6 +1588,12 @@ pub async fn io_remove_file(source: &PathSource) -> Result<()> {
 
 /// Canonicalize a path. Returns the canonical path as a string.
 pub async fn io_canonicalize(source: &PathSource) -> Result<PathBuf> {
+	#[cfg(target_os = "macos")]
+	if let PathSource::Local(path) = source {
+		if super::local_read::enabled() {
+			return super::local_read::canonicalize(path).await;
+		}
+	}
 	match source {
 		PathSource::Local(p) => tokio::fs::canonicalize(p)
 			.await

@@ -61,7 +61,9 @@ async fn blocked_registry_lookup_keeps_current_thread_executor_responsive() {
 	assert!(lookup.await.unwrap().unwrap().is_none());
 }
 
+#[cfg(not(target_os = "macos"))]
 struct ActiveWorker(Arc<AtomicUsize>);
+#[cfg(not(target_os = "macos"))]
 impl Drop for ActiveWorker {
 	fn drop(&mut self) {
 		self.0.fetch_sub(1, Ordering::SeqCst);
@@ -69,6 +71,7 @@ impl Drop for ActiveWorker {
 }
 
 #[tokio::test(flavor = "current_thread")]
+#[cfg(not(target_os = "macos"))]
 async fn cancelled_lookup_waiters_do_not_limit_independent_registry_reads() {
 	let gate: Gate = Arc::new((Mutex::new(false), Condvar::new()));
 	let release = ReleaseGate(gate.clone());

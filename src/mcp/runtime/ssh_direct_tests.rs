@@ -281,6 +281,7 @@ async fn queued_request(
 			cancel: cancel.clone(),
 			reply,
 			entry: None,
+			diagnostic: None,
 		},
 		cancel,
 		receive,
