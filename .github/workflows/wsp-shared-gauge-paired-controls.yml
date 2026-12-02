@@ -1,0 +1,33 @@
+name: WSP paired quotient proposal controls
+on:
+  push:
+    branches: [research/wsp-shared-gauge-paired-controls-20261129-4cbd]
+permissions:
+  contents: read
+jobs:
+  static-and-mathematical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+      - name: Check sealed formatting
+        working-directory: qualification/shared_cosine_gauge_20261129
+        run: cargo fmt --all --check -- --config-path ../../rustfmt.toml
+      - name: Locked compile
+        working-directory: qualification/shared_cosine_gauge_20261129
+        run: cargo check --locked --all-targets
+      - name: Clippy
+        working-directory: qualification/shared_cosine_gauge_20261129
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Mathematical controls only
+        working-directory: qualification/shared_cosine_gauge_20261129
+        run: cargo test --locked --release --all-targets
