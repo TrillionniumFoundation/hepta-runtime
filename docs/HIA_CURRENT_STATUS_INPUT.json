@@ -5895,7 +5895,7 @@
     },
     {
       "object": "Proof receipt and executing compiler relation",
-      "detail": "The frozen proof receipt already names the identical B3 acb6478d compiler. Its old 813129-byte source-builder capsule differs from the actual 814475-byte capsule; the existing explicit current_source_compiler mapping handles this relation, but the proof recipe has not used it. The optimized nonalias source also differs from its frozen source/product pin. Receipt PASS flags remain untouched. Recovery of the original 20 proof script groups, whose old ROG directories are absent, is still open; changed proof products cannot inherit those claims."
+      "detail": "Correction to status commit 1bdf8407363d7819d8cce89b3e30c21fdc37dd51: the actual checked-in proof recipe ALREADY binds the executing 814475-byte source-builder d3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073. It has 935 nodes and 53703 bytes / da9a259c8adfef18fae8a3f3512a88f144830c92b0a7492dd5bebea39e9bc2fd. Its Python author was stale: it generated 927 nodes with the historical compiler capsule and omitted two checked-kit total-length/prefix bindings. The author correction now reproduces every byte of the existing 935-node recipe, retaining all 37 module source/product checks, four published products and the unchanged frozen receipt. This is generator consistency, not a new native proof acceptance. The identical B3 remains acb6478d. The optimized nonalias source still needs restoration to its original frozen pin plus a separately named cold companion. Recovery of the original 20 proof script groups remains open; their missing old ROG directories and prior source-refusal failures are not rewritten as passes."
     },
     {
       "object": "Verifier depth candidate: full controls",
@@ -5996,6 +5996,11 @@
       "path": "original-oracle-d022-exact-archive-readback/exact-bins-examples-report.json",
       "bytes": 5772,
       "sha256": "69c207f401807a9b43d7f5f3aa762e78a5c2d9dfa160948554149a2fb3bb844d"
+    },
+    {
+      "path": "root-proof-compiler-binding-v1/candidate-regeneration-report.json",
+      "bytes": 461,
+      "sha256": "95d4b5eb545b3eed7ec1a48727af91f1e87af2cb789299c0587600eb634fe874"
     }
   ],
   "github_snapshot": {
@@ -7034,5 +7039,14 @@
       "candidate_head": "4cc22e28509b27c368fa49bc4a3f03b12d15fcc6",
       "candidate_base": "d3d75c30719db966b004756f610007a7c723729e"
     }
-  }
+  },
+  "corrections": [
+    {
+      "corrected_commit": "1bdf8407363d7819d8cce89b3e30c21fdc37dd51",
+      "input_sha256": "5a8dcbc5857e4e8d5d57b771a66ab4d923a446a05eba57e26471400bc3b2d239",
+      "observed_at": "2026-12-02T17:08:37Z",
+      "object": "Proof receipt and executing compiler relation",
+      "reason": "The executing binary already contained the compiler mapping and kit-body framing; the source author lacked both."
+    }
+  ]
 }
