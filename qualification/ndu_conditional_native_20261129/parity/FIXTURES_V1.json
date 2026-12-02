@@ -1,0 +1,801 @@
+{
+  "schema": "hepta.ndu.rust-python-parity-fixtures.v1",
+  "status": "FROZEN_SOURCE_ONLY_NOT_EXECUTED",
+  "oracle": {
+    "repository_full_name": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "cd766fe6e2a0ae01957665e61e9b5a30fe9d2291",
+    "bytes": 13083,
+    "sha256": "a5004b35fd2ca35935828a9d010dabf49d1bfefa9b73efe0524c2f604be307f5"
+  },
+  "case_count": 32,
+  "maximum_process_attempts": 64,
+  "per_fixture_each_language_maximum_attempts": 1,
+  "per_process_wall_seconds": 5,
+  "per_process_cpu_seconds": 5,
+  "per_process_address_space_bytes": 134217728,
+  "per_process_stdout_and_stderr_individual_byte_cap": 1048577,
+  "batch_wall_seconds": 120,
+  "raw_input_total_bytes": 71363,
+  "comparison": {
+    "valid": "Exact type-aware equality of all fields, arrays, integer and string values, including field absence, input bytes/hash and arithmetic counts; dictionary order does not matter.",
+    "invalid": "Both must return the exact DENY envelope and a source-derived reason code in the fixture's predeclared rejection class. Original reason strings are preserved in complete raw outputs and the comparison report. Only those predeclared cross-language textual differences are allowed.",
+    "anchors": "The fixed expected status and listed fields/absence are checked on each implementation, beyond their mutual agreement."
+  },
+  "authority": {
+    "model_forward_count": 0,
+    "training_steps": 0,
+    "checkpoint_mutation_count": 0,
+    "checkpoint_edit_authorized": false,
+    "stochastic_fbsde_global_qualified": false,
+    "source_law_and_observer_verified": false
+  },
+  "cases": [
+    {
+      "id": "f01_affine_not_universal",
+      "description": "One exact target compiles while the full atomic target space is incomplete.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[7],[10],[13]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 180,
+      "input_sha256": "e453fe2fc1a00afc8021a2b7d170bced91a94c4084b1d4c07bd63e01998ce532",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "3"
+          ]
+        ],
+        "target_residual_rank": 0,
+        "universal_atomic_dimension_deficit": 1,
+        "universal_atomic_complete": false
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f02_shared_residual_basis",
+      "description": "Three targets need one shared residual coordinate.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0,0,0],[1,1,5],[2,4,14]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 191,
+      "input_sha256": "0554840da9a458836179eda6c71a0fabc7172e97023d0eacf522d9b0767eb31d",
+      "expected_status": "REQUIRES_DECLARED_OBSERVABLE_DRIVER_EXTENSION",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "1",
+            "2",
+            "7"
+          ]
+        ],
+        "target_residual_rank": 1,
+        "residual_basis_target_columns": [
+          1
+        ],
+        "mathematical_residual_basis": [
+          [
+            "1/3"
+          ],
+          [
+            "-2/3"
+          ],
+          [
+            "1/3"
+          ]
+        ],
+        "basis_is_admitted_runtime_driver": false
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f03_hidden_target",
+      "description": "An unobservable utility cannot be repaired inside the same observation sigma algebra.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/4\",\"1/4\",\"1/4\",\"1/4\"],\"increments\":[[0],[0],[1],[1]],\"next_utilities\":[[0],[1],[2],[2]],\"next_observation_cells\":[0,0,1,1]}"
+      },
+      "input_bytes": 194,
+      "input_sha256": "a094435ee2b4a4e0349c62ac6937e179f85f3d8bb7393bc9764c188bebca4c50",
+      "expected_status": "REQUIRES_DIFFERENT_FILTRATION_OR_TARGET",
+      "assert_fields": {
+        "universal_observable_complete": true,
+        "nonobservable_target_witnesses": [
+          {
+            "column": 0,
+            "cell": 0,
+            "atoms": [
+              0,
+              1
+            ],
+            "values": [
+              "0",
+              "1"
+            ]
+          }
+        ]
+      },
+      "absent_fields": [
+        "coefficient_driver_by_utility"
+      ]
+    },
+    {
+      "id": "f04_nonadapted_driver",
+      "description": "An existing driver varies inside one observation cell.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[0],[1]],\"next_observation_cells\":[0,0,1]}"
+      },
+      "input_bytes": 178,
+      "input_sha256": "be3a05caade4fa0f40ee4ed1b182da45795bdf840c688aadd3a7efafc6df459c",
+      "expected_status": "DENY_NONADAPTED_DRIVER",
+      "assert_fields": {
+        "nonobservable_driver_witnesses": [
+          {
+            "column": 0,
+            "cell": 0,
+            "atoms": [
+              0,
+              1
+            ],
+            "values": [
+              "0",
+              "1"
+            ]
+          }
+        ]
+      },
+      "absent_fields": [
+        "universal_observable_complete",
+        "coefficient_driver_by_utility"
+      ]
+    },
+    {
+      "id": "f05_observable_complete",
+      "description": "Observable completeness is distinct from atomic completeness.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/4\",\"1/4\",\"1/4\",\"1/4\"],\"increments\":[[0],[0],[1],[1]],\"next_utilities\":[[2],[2],[5],[5]],\"next_observation_cells\":[0,0,1,1]}"
+      },
+      "input_bytes": 194,
+      "input_sha256": "84f009643fd2e6cbc8dc1e3c3820b51b9dee3e0fccd9ebf9da07a8143c3af8ef",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "3"
+          ]
+        ],
+        "universal_observable_complete": true,
+        "universal_atomic_complete": false,
+        "universal_atomic_dimension_deficit": 2
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f06_fifth_driver_rejected",
+      "description": "The four-driver profile cannot silently admit a fifth coordinate.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/6\",\"1/6\",\"1/6\",\"1/6\",\"1/6\",\"1/6\"],\"increments\":[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,0],[0,0,0,0]],\"next_utilities\":[[0],[0],[0],[0],[1],[0]],\"next_observation_cells\":[0,1,2,3,4,5]}"
+      },
+      "input_bytes": 262,
+      "input_sha256": "8d7611cb8ba3e79f2cb06438826257a894ccb04bdb984291a3ee3d01da1e0e68",
+      "expected_status": "REQUIRES_NEW_DRIVER_DIMENSION_PROFILE",
+      "assert_fields": {
+        "driver_rank": 4,
+        "target_residual_rank": 1
+      },
+      "absent_fields": [
+        "mathematical_residual_basis"
+      ]
+    },
+    {
+      "id": "f07_singular_no_pseudoinverse",
+      "description": "Dependent supplied driver coordinates are rejected even for a spanned target.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0,0],[1,2],[2,4]],\"next_utilities\":[[0],[3],[6]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 184,
+      "input_sha256": "07beb35eee98230906611a0a5113eb5eacbb34e7d53935995b364ad8b611c8c3",
+      "expected_status": "DENY_SINGULAR_CURRENT_PROFILE",
+      "assert_fields": {
+        "unrestricted_target_extension_dimension": 0
+      },
+      "absent_fields": [
+        "coefficient_driver_by_utility"
+      ]
+    },
+    {
+      "id": "f08_full_atomic_formal_only",
+      "description": "Two atoms and one coordinate are complete but never create edit authority.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[0],[1]],\"next_utilities\":[[0],[3]],\"next_observation_cells\":[0,1]}"
+      },
+      "input_bytes": 162,
+      "input_sha256": "7355edc1902884305cf8d9274dad31dfa7e5a97de17ff956db942596041a1b60",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "universal_atomic_complete": true,
+        "universal_observable_complete": true,
+        "coefficient_driver_by_utility": [
+          [
+            "3"
+          ]
+        ]
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f09_constant_target_zero_residual",
+      "description": "Constant targets have an exactly zero residual matrix of rank zero.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[7],[7],[7]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 178,
+      "input_sha256": "7712f289dba3daadaa9afd78aa1dbffcb9e1808f877c49f43aa8cba7d0820125",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "0"
+          ]
+        ],
+        "atom_by_utility_residual": [
+          [
+            "0"
+          ],
+          [
+            "0"
+          ],
+          [
+            "0"
+          ]
+        ],
+        "target_residual_rank": 0
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f10_nonuniform_probability",
+      "description": "The probability-weighted normal equations differ from uniform least squares.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/3\",\"1/6\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[4]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 178,
+      "input_sha256": "2f3b54383e1d3c8601e2100ff9f762e31b7c44cf6e68a48b51e2e388bd18c0d1",
+      "expected_status": "REQUIRES_DECLARED_OBSERVABLE_DRIVER_EXTENSION",
+      "assert_fields": {
+        "conditional_driver_mean": [
+          "2/3"
+        ],
+        "conditional_utility_mean": [
+          "1"
+        ],
+        "coefficient_driver_by_utility": [
+          [
+            "9/5"
+          ]
+        ],
+        "atom_by_utility_residual": [
+          [
+            "1/5"
+          ],
+          [
+            "-3/5"
+          ],
+          [
+            "3/5"
+          ]
+        ]
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f11_first_cell_label_nonzero",
+      "description": "Contiguous cell labels need not first occur in numeric order.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/4\",\"1/4\",\"1/4\",\"1/4\"],\"increments\":[[0],[0],[1],[1]],\"next_utilities\":[[2],[2],[5],[5]],\"next_observation_cells\":[1,1,0,0]}"
+      },
+      "input_bytes": 194,
+      "input_sha256": "cf2565fba2697bcdcd997fb5c52a020a39bd2e15e9f9f544c3f62d79475379e6",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "3"
+          ]
+        ],
+        "next_observation_cells": 2
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f12_bare_integer_above_u64",
+      "description": "Bare JSON integers above u64 retain exact low bits.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[0],[1]],\"next_utilities\":[[1180591620717411303424],[1180591620717411303425]],\"next_observation_cells\":[0,1]}"
+      },
+      "input_bytes": 204,
+      "input_sha256": "9e0c3ca39ee1afd3d69b1be7df9c7cbed7f555b2c6cfa78a243b0683398c00fe",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "1"
+          ]
+        ],
+        "conditional_utility_mean": [
+          "2361183241434822606849/2"
+        ]
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f13_numeric_negative_zero",
+      "description": "Numeric JSON -0 is an integer zero; the raw input digest still differs.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[-0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 179,
+      "input_sha256": "045ee18d34d772f5c2aa59eae81274b1af68ec735749aeb7f7e16aba8302df3b",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "1"
+          ]
+        ]
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f14_maximum_80bit_integer",
+      "description": "The largest positive 80-bit integer is admitted exactly.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[0],[1]],\"next_utilities\":[[0],[1208925819614629174706175]],\"next_observation_cells\":[0,1]}"
+      },
+      "input_bytes": 186,
+      "input_sha256": "ba5691afd6247c25cec9101980643d2f5c665ce0ec585c0c154c199d1ca6a5b5",
+      "expected_status": "COMPILED_FORMAL_CONDITIONAL_COEFFICIENTS",
+      "assert_fields": {
+        "coefficient_driver_by_utility": [
+          [
+            "1208925819614629174706175"
+          ]
+        ]
+      },
+      "absent_fields": []
+    },
+    {
+      "id": "f15_reject_81bit_integer",
+      "description": "An 81-bit exact integer exceeds the declared input precision profile.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/2\",\"1/2\"],\"increments\":[[0],[1]],\"next_utilities\":[[0],[1208925819614629174706176]],\"next_observation_cells\":[0,1]}"
+      },
+      "input_bytes": 186,
+      "input_sha256": "41b0d073bb8ef0225ba939e948f02b355620b3a8ac15deb08229e592a05284c5",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "INPUT_PRECISION",
+      "allowed_reason_codes": {
+        "python": [
+          "INPUT_RATIONAL_EXCEEDS_PROFILE"
+        ],
+        "rust": [
+          "INPUT_RATIONAL_EXCEEDS_PROFILE"
+        ]
+      }
+    },
+    {
+      "id": "f16_reject_float_lexeme",
+      "description": "A float lexeme is rejected even when its mathematical value is integral.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1.0],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 180,
+      "input_sha256": "e76f15b60ac0c6621def8f76b3ac239e863b119404c4bcd16f59b4e62414878e",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "FLOAT_SCALAR_LEXEME",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f17_reject_exponent_lexeme",
+      "description": "Exponent notation is a floating JSON token, not an exact integer.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1e0],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 180,
+      "input_sha256": "19d43904235b29538d18af55a69bc91db562837e874a3b00f9ad30061973ea8e",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "EXPONENT_SCALAR_LEXEME",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f18_reject_boolean_scalar",
+      "description": "Boolean scalars do not alias integer one.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[true],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 181,
+      "input_sha256": "e599b5d9a5f353955c7fa3e4058bd082b055710b011269a2dd585c6894a13efb",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "BOOLEAN_SCALAR",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f19_reject_boolean_cell",
+      "description": "Boolean cell labels do not alias integer zero.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[false,1,2]}"
+      },
+      "input_bytes": 182,
+      "input_sha256": "fcac385171fd70cf26ea86e683073a8834c28395f45758cc41befe1a2bb89689",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "BOOLEAN_OBSERVATION_CELL",
+      "allowed_reason_codes": {
+        "python": [
+          "OBSERVATION_PARTITION_REQUIRED"
+        ],
+        "rust": [
+          "OBSERVATION_PARTITION_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f20_reject_string_negative_zero",
+      "description": "String negative zero is not canonical Fraction text.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[\"-0\"],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 181,
+      "input_sha256": "e04f5e3946f219872872937e004028b0a52f00d8343bfea84cfa1645a1130fbf",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "NONCANONICAL_STRING_ZERO",
+      "allowed_reason_codes": {
+        "python": [
+          "NONCANONICAL_RATIONAL"
+        ],
+        "rust": [
+          "NONCANONICAL_RATIONAL"
+        ]
+      }
+    },
+    {
+      "id": "f21_reject_unreduced_rational",
+      "description": "An unreduced rational string is rejected.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[\"2/2\"],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 182,
+      "input_sha256": "936d037bdc5d5eba3b74898201f2217272519370f377a61cdfaf177fe6789bd0",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "NONCANONICAL_UNREDUCED_RATIONAL",
+      "allowed_reason_codes": {
+        "python": [
+          "NONCANONICAL_RATIONAL"
+        ],
+        "rust": [
+          "NONCANONICAL_RATIONAL"
+        ]
+      }
+    },
+    {
+      "id": "f22_reject_leading_zero",
+      "description": "Leading-zero integer strings are rejected.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[\"01\"],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 181,
+      "input_sha256": "45e1a5f256222840c7e6314a155570fab96a4fdeb20c83bc22ecda0fab51963f",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "INVALID_INTEGER_STRING_SYNTAX",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f23_reject_noncanonical_zero_fraction",
+      "description": "Canonical zero is 0, not 0/1.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[\"0/1\"],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 182,
+      "input_sha256": "db9467e4417af2de663091f55c5cc077828521a8c1fa5078f83b56d2fa0fbbb8",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "NONCANONICAL_ZERO_FRACTION",
+      "allowed_reason_codes": {
+        "python": [
+          "NONCANONICAL_RATIONAL"
+        ],
+        "rust": [
+          "NONCANONICAL_RATIONAL"
+        ]
+      }
+    },
+    {
+      "id": "f24_reject_ragged_matrix",
+      "description": "Ragged coordinate matrices are rejected.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1,2],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 180,
+      "input_sha256": "5284a81c6dd981ad7333dce04cf24eb002b15a0262854a4549413135a279a29c",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "RAGGED_DRIVER_MATRIX",
+      "allowed_reason_codes": {
+        "python": [
+          "DRIVER_RAGGED"
+        ],
+        "rust": [
+          "DRIVER_RAGGED"
+        ]
+      }
+    },
+    {
+      "id": "f25_reject_cell_label_gap",
+      "description": "Cell labels must form a contiguous set even if they need not first appear in order.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,2,2]}"
+      },
+      "input_bytes": 178,
+      "input_sha256": "265e38bb3f050521690e1f11d103dced60beec917c4af81e9d677cba0c072290",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "OBSERVATION_CELL_GAP",
+      "allowed_reason_codes": {
+        "python": [
+          "CANONICAL_CONTIGUOUS_CELL_LABELS_REQUIRED"
+        ],
+        "rust": [
+          "CANONICAL_CONTIGUOUS_CELL_LABELS_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f26_reject_duplicate_top_key",
+      "description": "Duplicate top-level object keys are rejected before analysis.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 228,
+      "input_sha256": "b50aa9187b6990ea13885a2166eda9a69488ddd53be04727b71e6276aa63ece7",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "DUPLICATE_TOP_LEVEL_KEY",
+      "allowed_reason_codes": {
+        "python": [
+          "DUPLICATE_JSON_KEY"
+        ],
+        "rust": [
+          "EXACT_SCHEMA_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f27_reject_scalar_object",
+      "description": "Objects are not scalar exact rationals.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[{\"value\":1}],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 188,
+      "input_sha256": "a070fda9e6b451f5fd68ab427e6f7c112bf449a5117e82e6c9f1700b08d1e03a",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "OBJECT_IN_SCALAR_POSITION",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f28_reject_nested_duplicate_key",
+      "description": "Duplicate nested object keys must be rejected by the JSON reader.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[{\"x\":1,\"x\":2}],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 190,
+      "input_sha256": "06c78783d645e68cb4e6968990d91ee2baff3321619cb38570c6db2624d357be",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "DUPLICATE_OBJECT_IN_SCALAR_POSITION",
+      "allowed_reason_codes": {
+        "python": [
+          "DUPLICATE_JSON_KEY"
+        ],
+        "rust": [
+          "EXACT_INTEGER_OR_RATIONAL_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f29_reject_zero_mass_atom",
+      "description": "The law requires strictly positive support probabilities.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[0,\"1/2\",\"1/2\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 174,
+      "input_sha256": "26324c68d7eeaf9e6b3a3ed0d686e15ba40d7e91076962b52b9470da25945909",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "NONPOSITIVE_SUPPORT_MASS",
+      "allowed_reason_codes": {
+        "python": [
+          "POSITIVE_NORMALIZED_COMPLETE_SUPPORT_REQUIRED"
+        ],
+        "rust": [
+          "POSITIVE_NORMALIZED_COMPLETE_SUPPORT_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f30_reject_unnormalized_law",
+      "description": "The supplied law must sum to exactly one.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/4\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2]}"
+      },
+      "input_bytes": 178,
+      "input_sha256": "7e491ecec777487deff9eee4f85192fe17d512fd0318d60e07334f332a01d761",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "UNNORMALIZED_FINITE_LAW",
+      "allowed_reason_codes": {
+        "python": [
+          "POSITIVE_NORMALIZED_COMPLETE_SUPPORT_REQUIRED"
+        ],
+        "rust": [
+          "POSITIVE_NORMALIZED_COMPLETE_SUPPORT_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f31_reject_unknown_schema_field",
+      "description": "Unknown input keys cannot request extra authority.",
+      "input": {
+        "encoding": "utf8",
+        "text": "{\"schema\":\"hepta.ndu.conditional_compile_input.v1\",\"probabilities\":[\"1/3\",\"1/3\",\"1/3\"],\"increments\":[[0],[1],[2]],\"next_utilities\":[[0],[1],[2]],\"next_observation_cells\":[0,1,2],\"external_efficacy_claimed\":true}"
+      },
+      "input_bytes": 211,
+      "input_sha256": "dc985c226314994be1e00f6a2072d645f5a9538bc38e80a6bf908ed5f2b5286c",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "UNKNOWN_SCHEMA_KEY",
+      "allowed_reason_codes": {
+        "python": [
+          "EXACT_SCHEMA_REQUIRED"
+        ],
+        "rust": [
+          "EXACT_SCHEMA_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "f32_reject_oversize_input",
+      "description": "The exact 65537-byte oversize input is rejected without truncating it into a valid input.",
+      "input": {
+        "encoding": "ascii_repeat",
+        "character": " ",
+        "count": 65537
+      },
+      "input_bytes": 65537,
+      "input_sha256": "76c002eec0c9da854ca2ee5dae9fb0069a622274b6638ab712fcb70384304899",
+      "expected_status": "DENY",
+      "assert_fields": {},
+      "absent_fields": [],
+      "expected_reason_class": "INPUT_BYTE_BUDGET",
+      "allowed_reason_codes": {
+        "python": [
+          "INPUT_BYTE_BUDGET"
+        ],
+        "rust": [
+          "INPUT_BYTE_BUDGET"
+        ]
+      }
+    }
+  ],
+  "reason_code_source_binding": {
+    "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+    "reviewed_draft_semantics": [
+      {
+        "role": "RawValue parser and exact scalar validation",
+        "blob": "355e30560ce4b4c94da63b21c70963a46fab5ca8",
+        "bytes": 5820,
+        "sha256": "a0c84942a49ba96bb0eea7edf2956618aef3360c4d03718fa1f6cd44066e7acd"
+      },
+      {
+        "role": "Arithmetic bounds and canonical rationals",
+        "blob": "d639defef7b010df69d20a1c6bc41e160ccc09d3",
+        "bytes": 3510,
+        "sha256": "b3c2bbfed964a1289eaf2ede1eec56a959ec95f76b6cc1275c7f1b53258e864e"
+      },
+      {
+        "role": "Byte entrypoint, outer anyhow context and DENY envelope",
+        "blob": "f7a3be9c3e446f7f47f1350e0fe200e0b94965d5",
+        "bytes": 8447,
+        "sha256": "fd7ec80803be8d51558f45bba74e2f949e7c45d046709e31516be959b2356e61"
+      }
+    ],
+    "note": "Final formatter-only source revision and compiled ELF must still be bound by the execution owner. This manifest freezes parser expectations; it does not compile or run the Rust module."
+  }
+}
