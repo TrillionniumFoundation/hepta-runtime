@@ -1,0 +1,142 @@
+{
+  "schema": "hepta.original-oracle-source-rebuild.v1",
+  "source_head": "d022649c64b48fb2a43263faf90103a9a8957b94",
+  "source_tree": "d1fde2b0f5855dc20e9a0e5791ac88aef97a759d",
+  "source": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-v2/source",
+  "expected_historical_image": {
+    "bytes": 24685136,
+    "sha256": "beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7"
+  },
+  "original_build_environment_fully_recovered": false,
+  "reconstruction_toolchain_basis": "Original d022 AGENTS.md and CI pin Rust 1.95.0 and release --bins --examples; this attempt preserves the original release target set",
+  "production_modified": false,
+  "original_qualification_rerun": false,
+  "status": "EXACT_HISTORICAL_IMAGE_RECONSTRUCTED",
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/git",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "returncode": 0,
+      "stdout": "d022649c64b48fb2a43263faf90103a9a8957b94\nd1fde2b0f5855dc20e9a0e5791ac88aef97a759d\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "status",
+        "--porcelain"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/rustc",
+        "+1.95.0",
+        "-Vv"
+      ],
+      "returncode": 0,
+      "stdout": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "-Vv"
+      ],
+      "returncode": 0,
+      "stdout": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)\nrelease: 1.95.0\ncommit-hash: f2d3ce0bd7f24a49f8f72d9000448f8838c4e850\ncommit-date: 2026-03-21\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.2 (sys:0.20.4 vendored)\nlibcurl: 8.15.0-DEV (sys:0.4.83+curl-8.15.0 vendored ssl:OpenSSL/3.5.4)\nssl: OpenSSL 3.5.4 30 Sep 2025\nos: Ubuntu 26.4.0 (resolute) [64-bit]\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "status",
+        "--porcelain"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "build_budget_seconds": 1200,
+  "target_initially_absent": true,
+  "environment": {
+    "CARGO_TARGET_DIR": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v2-bins-examples/target",
+    "CARGO_BUILD_JOBS": "2",
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "RUSTC_WRAPPER": null,
+    "CARGO_BUILD_TARGET": null,
+    "CC": null,
+    "CFLAGS": null,
+    "LD": null,
+    "LDFLAGS": null
+  },
+  "source_before": {
+    "files": 5319,
+    "bytes": 162503706,
+    "all_full_sha256_git_blob_and_modes_verified": true,
+    "manifest_sha256": "9bed5e202c06e58ac381d82174d9eb3a8256c5378430268c1c07dc7d658f22fd"
+  },
+  "build_argv": [
+    "/home/qian-qi/.cargo/bin/cargo",
+    "+1.95.0",
+    "build",
+    "--offline",
+    "--locked",
+    "--all-features",
+    "--release",
+    "--bins",
+    "--examples"
+  ],
+  "phase": "finished",
+  "observer_elapsed_seconds": 379.41318083700025,
+  "owned_build_pid": 1896046,
+  "build_returncode": 0,
+  "build_elapsed_seconds": 377.5828326649498,
+  "source_after": {
+    "files": 5319,
+    "bytes": 162503706,
+    "all_full_sha256_git_blob_and_modes_verified": true,
+    "manifest_sha256": "9bed5e202c06e58ac381d82174d9eb3a8256c5378430268c1c07dc7d658f22fd"
+  },
+  "source_unchanged": true,
+  "build.stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "build.stderr": {
+    "bytes": 10030,
+    "sha256": "96d75775c470c7cccdc673a73f85b5e3d2e407e02c94b42ee6a92fbf9e461a32"
+  },
+  "built_image": {
+    "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v2-bins-examples/target/release/hepta-runtime",
+    "bytes": 24685136,
+    "sha256": "beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7",
+    "mode": 493
+  },
+  "rmcp_feature_fingerprints": [
+    {
+      "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v2-bins-examples/target/release/.fingerprint/rmcp-aecb752a0e64d8c2/lib-rmcp.json",
+      "bytes": 2899,
+      "sha256": "22b3f4346b51861d4e2f06189796191401ecadb756c4cc6eced813093094ce25",
+      "features": "[\"base64\", \"client\", \"default\", \"macros\", \"schemars\", \"server\", \"server-side-http\", \"tower\", \"transport-async-rw\", \"transport-io\", \"transport-streamable-http-server\", \"transport-streamable-http-server-session\", \"transport-worker\", \"uuid\"]",
+      "declared_features": "[\"__reqwest\", \"auth\", \"auth-client-credentials-jwt\", \"auth-enterprise-managed\", \"base64\", \"client\", \"client-side-sse\", \"default\", \"elicitation\", \"local\", \"macros\", \"request-state\", \"reqwest\", \"reqwest-native-tls\", \"reqwest-tls-no-provider\", \"schemars\", \"server\", \"server-side-http\", \"tower\", \"transport-async-rw\", \"transport-child-process\", \"transport-io\", \"transport-streamable-http-client\", \"transport-streamable-http-client-reqwest\", \"transport-streamable-http-client-unix-socket\", \"transport-streamable-http-server\", \"transport-streamable-http-server-session\", \"transport-worker\", \"uuid\", \"which-command\"]"
+    },
+    {
+      "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v2-bins-examples/target/release/.fingerprint/rmcp-macros-4493dc3f9de2f693/lib-rmcp_macros.json",
+      "bytes": 660,
+      "sha256": "44d3b6f0dc7c72b54fe1a5081087c6e6e0359063e244b982019eb4d189d6f57e",
+      "features": "[]",
+      "declared_features": "[\"local\"]"
+    }
+  ],
+  "historical_image_exactly_reconstructed": true
+}

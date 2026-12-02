@@ -1,0 +1,126 @@
+{
+  "schema": "hepta.original-oracle-source-rebuild.v1",
+  "source_head": "d022649c64b48fb2a43263faf90103a9a8957b94",
+  "source_tree": "d1fde2b0f5855dc20e9a0e5791ac88aef97a759d",
+  "source": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-v2/source",
+  "expected_historical_image": {
+    "bytes": 24685136,
+    "sha256": "beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7"
+  },
+  "original_build_environment_fully_recovered": false,
+  "reconstruction_toolchain_basis": "Original d022 AGENTS.md and CI pin Rust 1.95.0",
+  "production_modified": false,
+  "original_qualification_rerun": false,
+  "status": "SOURCE_BUILD_SUCCEEDED_REFERENCE_BYTES_DIFFER",
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/git",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "returncode": 0,
+      "stdout": "d022649c64b48fb2a43263faf90103a9a8957b94\nd1fde2b0f5855dc20e9a0e5791ac88aef97a759d\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "status",
+        "--porcelain"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/rustc",
+        "+1.95.0",
+        "-Vv"
+      ],
+      "returncode": 0,
+      "stdout": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "-Vv"
+      ],
+      "returncode": 0,
+      "stdout": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)\nrelease: 1.95.0\ncommit-hash: f2d3ce0bd7f24a49f8f72d9000448f8838c4e850\ncommit-date: 2026-03-21\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.2 (sys:0.20.4 vendored)\nlibcurl: 8.15.0-DEV (sys:0.4.83+curl-8.15.0 vendored ssl:OpenSSL/3.5.4)\nssl: OpenSSL 3.5.4 30 Sep 2025\nos: Ubuntu 26.4.0 (resolute) [64-bit]\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "status",
+        "--porcelain"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "build_budget_seconds": 1200,
+  "target_initially_absent": true,
+  "environment": {
+    "CARGO_TARGET_DIR": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v1/target",
+    "CARGO_BUILD_JOBS": "2",
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "RUSTC_WRAPPER": null,
+    "CARGO_BUILD_TARGET": null,
+    "CC": null,
+    "CFLAGS": null,
+    "LD": null,
+    "LDFLAGS": null
+  },
+  "source_before": {
+    "files": 5319,
+    "bytes": 162503706,
+    "all_full_sha256_git_blob_and_modes_verified": true,
+    "manifest_sha256": "9bed5e202c06e58ac381d82174d9eb3a8256c5378430268c1c07dc7d658f22fd"
+  },
+  "build_argv": [
+    "/home/qian-qi/.cargo/bin/cargo",
+    "+1.95.0",
+    "build",
+    "--offline",
+    "--locked",
+    "--all-features",
+    "--release",
+    "--bin",
+    "hepta-runtime"
+  ],
+  "phase": "finished",
+  "observer_elapsed_seconds": 389.83260587399127,
+  "owned_build_pid": 1055521,
+  "build_returncode": 0,
+  "build_elapsed_seconds": 387.96799787599593,
+  "source_after": {
+    "files": 5319,
+    "bytes": 162503706,
+    "all_full_sha256_git_blob_and_modes_verified": true,
+    "manifest_sha256": "9bed5e202c06e58ac381d82174d9eb3a8256c5378430268c1c07dc7d658f22fd"
+  },
+  "source_unchanged": true,
+  "build.stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "build.stderr": {
+    "bytes": 9834,
+    "sha256": "be545058445682f1d0d8680d76134d4e2b3fbd7b16681b3c2087f6f0902eb5a5"
+  },
+  "built_image": {
+    "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/original-oracle-d022-rebuild-v1/target/release/hepta-runtime",
+    "bytes": 24681616,
+    "sha256": "823dbf53e24e7317b6fa826ed0f426d973ea8888e5fbcd76f033274fc6405a21",
+    "mode": 493
+  },
+  "historical_image_exactly_reconstructed": false
+}
