@@ -1,0 +1,13 @@
+# Original fit11 native bias trial: KEEP, followed by a failed owner control
+
+The fixed original fit11 / GEN-list-index 0 execution ran once. Its native graph and exact envelope completed, and its full finite-F64 Read-bias sweep reported 40 policy cells and 39 event groups. The selected bias was the original bias, so the generated checkpoint was KEEP and the exact objective did not improve. Derivation plus verification replay account for two sweeps and 80 policy DPs; the native graph evaluated 437 hidden rows and 437 head rows.
+
+The complete original gzip inverse passed. Repeated completed reconciliation inside the original controller also passed. The later foreign-owner control did not execute: the driver attempted to start a second controller against the same state directory while the first still held its exclusive controller lock. The second process exited 1 at initialization. This is a driver sequencing failure at an existing ownership boundary; the lock was not bypassed.
+
+The original scientific process and official terminal exited 1. Both MCP children were actually reaped, all reader threads joined, and the outer process group was confirmed dead. The gate named `both_actual_mcp_owners_reaped` additionally requires both exit codes to be zero, so it correctly remains false. Overall qualification remains false. The post-foreign-owner original-input check was not reached; its missing gate is retained instead of being manufactured as true.
+
+The private 647,237-byte ZIP was read back in full. All 55 members passed CRC, length and SHA checks. External RESULT, ENTRY and REQUEST bytes matched their archived copies. No scientific operation was repeated for this readback. Complete raw receipts, model bytes, native proofs and command identities remain private.
+
+Actual science used 0.446079 waited CPU seconds and 0.6794972180068726 wall seconds. The final owner budget observed 0.517267 CPU seconds and a 0.772703964006505 wall upper bound including the owner and readback. Source-delivery costs, including the earlier input-layout preparation failure with zero native calls, are separate. The final owner write/exit tail and remote transfer overhead are not measured as zero.
+
+The core report is conditional on the new native host-tanh/host-exp numerical profile and this one represented graph. Original NumPy strict parity remains 0/5. It establishes neither a new quality improvement nor a full-147, full-32-world, or fresh-data result. The failed actual request is never replayed; any engineering continuation must authenticate these existing bytes and perform no new graph, sweep or model work.
