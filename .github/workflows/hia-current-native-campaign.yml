@@ -1,0 +1,145 @@
+name: Current native installation and MCP lifecycle
+
+on:
+  push:
+    branches: [main, 'codex/hia-*']
+    paths:
+      - '.github/hia-current-native-source.json'
+      - '.github/workflows/hia-current-native-campaign.yml'
+      - 'tests/hia_current_native_*.py'
+      - 'tests/test_hia_current_native_*.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_installed_public_jobs_integration.py'
+      - 'src/mcp/hia_tool_catalog.json'
+  pull_request:
+    paths:
+      - '.github/hia-current-native-source.json'
+      - '.github/workflows/hia-current-native-campaign.yml'
+      - 'tests/hia_current_native_*.py'
+      - 'tests/test_hia_current_native_*.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_installed_public_jobs_integration.py'
+      - 'src/mcp/hia_tool_catalog.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  installed:
+    name: Same-source public builds, native installation, eleven tools and recovery
+    # A repository branch push already runs this exact head. Fork pull
+    # requests need their own campaign; a second local PR copy adds no scope.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-24.04
+    # This new aggregate includes two full public builds and all existing
+    # installed launch/cancel controls. Each original stage keeps its own
+    # unchanged deadline; the historical 180+3 cold gate remains separate.
+    timeout-minutes: 360
+    steps:
+      - name: Checkout exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Run original and shared-endpoint refusal controls
+        id: controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-stage"
+          python -I -B tests/test_hia_current_native_acceptance.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/acceptance-controls.log"
+          python -I -B tests/test_hia_current_native_lifecycle.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/lifecycle-controls.log"
+          python -I -B tests/test_hia_current_native_protocol.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/protocol-controls.log"
+          python -I -B tests/test_hia_current_native_campaign.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/campaign-controls.log"
+
+      - name: Select the reviewed current source and complete shared catalog
+        id: selection
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python -I -B tests/hia_current_native_campaign.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --github-env "$GITHUB_ENV" --output "$RUNNER_TEMP/hia-current-stage/source-admission.json"
+
+      - name: Checkout the exact current Hepta source and committed native inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_CURRENT_SOURCE_SHA }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Install original qualification dependencies and OpenSSH
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-current-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-current-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-current-llvm.asc" /usr/share/keyrings/hia-current-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-current-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-current-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-current-stage/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-stage/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-stage/ld.txt"
+
+      - name: Execute both unchanged installed consumers on one owned endpoint
+        id: campaign
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_current_native_campaign.py run \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --output "$RUNNER_TEMP/hia-current-native" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-stage/campaign.log"
+
+      - name: Retain outcomes and original evidence without ephemeral SSH keys
+        if: always()
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          SELECTION_OUTCOME: ${{ steps.selection.outcome }}
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          CAMPAIGN_OUTCOME: ${{ steps.campaign.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-stage"
+          python -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          outcomes = {name: os.environ[name.upper() + '_OUTCOME'] for name in ('controls', 'selection', 'dependencies', 'campaign')}
+          result = {'schema': 'hepta.runtime.current-native-workflow-outcomes.v1',
+              'runtime_source': os.environ['RUNTIME_SOURCE_SHA'], 'stage_outcomes': outcomes,
+              'status': 'PASS' if all(value == 'success' for value in outcomes.values()) else 'HOLD',
+              'historical_add_only_profile_qualified': False, 'production_activated': False}
+          (root / 'hia-current-stage/workflow-outcomes.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
+          PY
+          if test -d "$RUNNER_TEMP/hia-current-native"; then
+            tar --exclude='./ssh/private' -czf "$RUNNER_TEMP/hia-current-stage/current-native-evidence.tar.gz" \
+              -C "$RUNNER_TEMP/hia-current-native" .
+          fi
+
+      - name: Upload the complete campaign evidence and retained failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-native-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-current-stage/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
