@@ -150,7 +150,7 @@ fn sha(bytes: &[u8]) -> String {
 		.collect()
 }
 
-fn implementation_sha256() -> String {
+pub(super) fn implementation_sha256() -> String {
 	let mut hash = Sha256::new();
 	hash.update(b"hepta.policy-delta-guard-source.v1\0");
 	for (path, bytes) in SOURCES {
