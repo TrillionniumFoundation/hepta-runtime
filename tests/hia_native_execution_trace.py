@@ -117,11 +117,27 @@ def trace_tools():
     return result
 
 
-def command(argv, directory, account=None):
+def admit_trace_removed_keys(value):
+    require(type(value) is list and len(value) <= 512
+            and all(type(name) is str and len(name) <= 256
+                    and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) for name in value)
+            and value == sorted(set(value)) and set(SUDO_ENVIRONMENT) <= set(value),
+            "authorized trace environment removals must be canonical names without assignments")
+    return value
+
+
+def trace_removed_keys():
+    # sudo/PAM can restore machine image variables that also occur in the
+    # caller. Capture names only, never their values; unknown remaining keys
+    # still fail the exact native-entry environment count below.
+    return admit_trace_removed_keys(sorted(set(os.environ) | set(SUDO_ENVIRONMENT)))
+
+
+def command(argv, directory, account=None, removed_keys=None):
     if account is None:
         return [*TRACE_OPTIONS, "-o", str(directory / "execution.trace"), "--", *argv]
     require(account == trace_account(), "authorized tracing cannot select another account")
-    environment = [value for name in SUDO_ENVIRONMENT for value in ("-E", name)]
+    environment = [value for name in admit_trace_removed_keys(removed_keys) for value in ("-E", name)]
     environment += [value for name, setting in ENVIRONMENT.items() for value in ("-E", name + "=" + setting)]
     return ["/usr/bin/sudo", "-n", "--", *TRACE_OPTIONS, "-u", account["name"],
             *environment, "-o", str(directory / "execution.trace"), "--", *argv]
@@ -198,7 +214,9 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     receipt = read_json(directory / "observation.json")
     argv = receipt.get("argv")
     account = receipt.get("trace_account")
+    removed_keys = None
     if account is not None:
+        removed_keys = admit_trace_removed_keys(receipt.get("trace_environment_removed"))
         require(account == trace_account() and receipt.get("trace_tools") == trace_tools()
                 and type(receipt.get("supervisor_pid")) is int and receipt["supervisor_pid"] > 0
                 and receipt["supervisor_pid"] != receipt.get("pid")
@@ -213,7 +231,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     require(argv == expected_argv, "native execution receipt argv differs from its trusted invocation")
     require(receipt.get("schema") == SCHEMA and receipt.get("status") == "OBSERVED_NATIVE_EXECUTION_PASS"
             and receipt.get("source_commit") == source and receipt.get("stage") == stage
-            and receipt.get("trace_argv") == command(argv, directory, account)
+            and receipt.get("trace_argv") == command(argv, directory, account, removed_keys)
             and receipt.get("environment") == ENVIRONMENT
             and type(receipt.get("returncode")) is int and receipt["returncode"] == 0
             and type(receipt.get("pid")) is int and receipt["pid"] > 0
@@ -278,14 +296,16 @@ def observe(argv, *, directory, source, stage, timeout, result=None, authorized_
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
     account = trace_account() if authorized_tracer else None
+    removed_keys = trace_removed_keys() if account is not None else None
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
-           "argv": argv, "trace_argv": command(argv, directory, account), "environment": dict(ENVIRONMENT),
+           "argv": argv, "trace_argv": command(argv, directory, account, removed_keys), "environment": dict(ENVIRONMENT),
            "entry": pin(argv[0]), "whole_stack_native": False,
            "observer": pin(__file__),
            "observer_timeout": False, "observer_termination_requests": [],
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
     if account is not None:
-        row.update(trace_account=account, observed_supervisor_terminal=False)
+        row.update(trace_account=account, trace_environment_removed=removed_keys,
+                   observed_supervisor_terminal=False)
         # strace opens this ordinary account-owned inode instead of publishing a
         # root-owned trace that its ordinary consumer could not read back.
         with (directory / "execution.trace").open("xb"):

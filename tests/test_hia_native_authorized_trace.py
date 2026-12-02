@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
     "selected_native_execution_trace", Path(__file__).with_name("hia_native_execution_trace.py"))
@@ -28,6 +29,10 @@ class ActualAuthorizedTraceControls(unittest.TestCase):
         if retained:
             cls.root.mkdir(mode=0o700, exist_ok=False)
         cls.account = observer.trace_account()
+        cls.extra_key = "HIA_NATIVE_TRACE_CONTROL_EXTRA"
+        outer = patch.dict(os.environ, {cls.extra_key: "must not enter the native target"})
+        outer.start()
+        cls.addClassCleanup(outer.stop)
         authority = subprocess.run(["/usr/bin/sudo", "-n", "-l", "/usr/bin/strace"],
                                    capture_output=True, timeout=10)
         (cls.root / "authority.stdout").write_bytes(authority.stdout)
@@ -142,14 +147,23 @@ int main(int argc, char **argv) {
         self.assertEqual(row["status"], "OBSERVED_NATIVE_EXECUTION_PASS")
         self.assertEqual(row["trace_account"], self.account)
         self.assertNotEqual(row["pid"], row["supervisor_pid"])
+        self.assertIn(self.extra_key, row["trace_environment_removed"])
         expected = {"source": "1" * 40, "stage": "cold", "expected_argv": argv,
                     "expected_entry": observer.pin(self.entry), "expected_result": result}
-        observer.admit_execution(directory, **expected)
+        # Receipt readback can occur in a later stage with fewer caller keys.
+        # It must use the retained removal names, not the reader's environment.
+        extra = os.environ.pop(self.extra_key)
+        try:
+            observer.admit_execution(directory, **expected)
+        finally:
+            os.environ[self.extra_key] = extra
         original = (directory / "observation.json").read_bytes()
         changes = [{"trace_account": {**self.account, "uid": 0}},
                    {"supervisor_pid": row["pid"]}, {"supervisor_returncode": False},
                    {"observed_supervisor_terminal": False}, {"trace_tools": {}},
-                   {"environment": {**observer.ENVIRONMENT, "PATH": "/usr/bin"}}]
+                   {"environment": {**observer.ENVIRONMENT, "PATH": "/usr/bin"}},
+                   {"trace_environment_removed": row["trace_environment_removed"] + ["PATH"]},
+                   {"trace_environment_removed": ["PATH=/usr/bin"]}]
         for changed in changes:
             (directory / "observation.json").write_text(json.dumps({**row, **changed}))
             with self.subTest(changed=changed), self.assertRaises(RuntimeError):

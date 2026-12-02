@@ -86,7 +86,12 @@ fault controls. It does not change sudo policy, ptrace policy, the native target
 ordinary account, or the native dumpability controls. The root-owned tracer and
 sudo executable are pinned before and after execution. The trace is an ordinary
 account-owned file, and the native entry receives the original four-item
-environment. An unknown extra environment item remains a rejection. The actual
+environment. An unknown extra environment item remains a rejection. The
+observer records only the caller's environment key names and known sudo keys,
+removes them from the traced entry, and then supplies the four fixed values.
+This covers machine-image variables restored by sudo/PAM without reading or
+retaining their values. Later readback validates the retained key list and
+command independently of the reader's own environment. The actual
 controls verify the ordinary target's UID/GID, zero effective/permitted/ambient
 capabilities, the literal empty-path descriptor execution, and termination of
 both entry and child after timeout. Default direct tracing remains available

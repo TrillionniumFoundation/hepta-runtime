@@ -68,6 +68,18 @@ class TraceReadbackTests(unittest.TestCase):
             with self.subTest(count=count), self.assertRaisesRegex(RuntimeError, "environment inventory"):
                 self.parse(rows, environment_count=count)
 
+    def test_trace_environment_removals_are_bound_names_without_assignments(self):
+        original = sorted(set(observer.SUDO_ENVIRONMENT))
+        self.assertEqual(observer.admit_trace_removed_keys(original), original)
+        image = sorted({*original, "ImageVersion"})
+        self.assertEqual(observer.admit_trace_removed_keys(image), image)
+        invalid = [None, True, {}, [], original[:-1], original + ["PATH"],
+                   list(reversed(original)), sorted({*original, "PATH=/usr/bin"}),
+                   sorted({*original, "-u"}), sorted({*original, "A" * 257})]
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                observer.admit_trace_removed_keys(value)
+
     def test_trace_symlink_and_duplicate_receipt_keys_are_refused(self):
         self.path.write_text("".join(self.lines))
         link = self.root / "link"
