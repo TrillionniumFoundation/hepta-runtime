@@ -96,6 +96,41 @@ and their combined owner, with all source and installation identities intact.
 It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
 
+## Fresh Agent on the same installed candidate
+
+The independent `tests/hia_current_native_agent.py` consumer requires an actual
+passed current acceptance report and its complete SHA256. It binds the same
+exact Runtime/Hepta source pair, three tool catalogs, original cold report and
+generation files, nineteen installed roles and full package bytes. It starts
+the actual native Codex 0.144.1 executable with an explicitly selected model,
+records original MCP wire bytes and CLI events, and requires the Agent itself
+to use all eleven HIA tools, independently verify its emitted candidate,
+evaluate, adopt and roll back its private slot.
+
+The Agent observer retains the original 1800-second model window, 192-call
+limit and observed token accounting. Model or monetary costs that are not
+known remain unknown. The scalar 256-input functional exercise is not unseen
+repository maintenance, NDU evidence, or proof of model training exposure.
+
+After the model exits, a fresh service process must replay an original
+request without a new native job. The observer then executes the Agent's same
+candidate under a fresh private request key, preserving the original context,
+workload, artifacts and remaining budget. One shared 180-second observer
+window covers evaluation and full readback of both original and new receipts,
+measurements and cost ledgers. Actual native execution must complete every
+registered input. The separate final-loaded-byte gate still has to bind the
+same release; an encoding receipt is not a memory readback.
+
+A named host must provide an already authorized persistent same-host SSH
+endpoint (for example the campaign's `--ssh-target localhost`) when this
+consumer follows the combined campaign. The disposable hosted SSH endpoint
+is owned only through the acceptance/lifecycle campaign and is closed at its
+end. The hosted scripted campaign does not run or qualify a model Agent.
+
+The separate Agent control workflow installs the same pinned JSON schema
+verifier. Passing parser, transport or cold-observer controls does not imply
+an actual fresh Agent, installation, cold execution or loaded-byte result.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
