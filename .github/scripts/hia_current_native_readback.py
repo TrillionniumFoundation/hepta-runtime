@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import struct
 from pathlib import Path, PurePosixPath
 import tarfile
 import zipfile
@@ -143,9 +144,26 @@ def readback(archive, metadata, output):
     print("READBACK_ARCHIVE " + json.dumps(
         {key: value for key, value in report.items() if key not in ("members", "zip_members")},
         sort_keys=True), flush=True)
+    phase_index = [item for item in report["members"]
+                   if ".native-cold/cold/qualification/" in item["name"]
+                   and item["name"].endswith((".hiaqj", ".hiaqar", "driver.receipt"))]
+    print("ORIGINAL_PHASE_INDEX " + json.dumps(phase_index, sort_keys=True), flush=True)
     for name in sorted(report["selected"]):
         raw = (diagnostic / name).read_bytes()
-        if name.endswith(".json"):
+        if raw[:8] == b"HIACOR01" and len(raw) >= 256:
+            fields = struct.unpack_from("<32Q", raw)
+            print("ORIGINAL_OWNER_RECEIPT " + name + " " + json.dumps({
+                "status": fields[1], "child_exit": fields[9], "timed_out": fields[10],
+                "work_limit": fields[6], "work_ns": fields[19] - fields[4],
+                "cleanup_ns": fields[23] - fields[19], "cleanup_limit": fields[7],
+                "complete_receipt": report["selected"][name]}, sort_keys=True), flush=True)
+        elif raw[:8] == b"HIAQOK01" and len(raw) == 64:
+            fields = struct.unpack_from("<4Q", raw)
+            print("ORIGINAL_DRIVER_RECEIPT " + name + " " + json.dumps({
+                "node_count": fields[1], "plan_bytes": fields[2], "journal_bytes": fields[3],
+                "journal_sha256": raw[32:64].hex(), "complete_receipt": report["selected"][name]},
+                sort_keys=True), flush=True)
+        elif name.endswith(".json"):
             try:
                 value = json.loads(raw)
                 pending = [("$", value)]
