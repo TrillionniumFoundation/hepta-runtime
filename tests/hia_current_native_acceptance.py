@@ -662,7 +662,7 @@ def main(argv=None):
         base = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
             "hosts": {HOST: {"execution_mode": "operator", "ssh_target": target, "platform": "linux",
                 "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
-                "allow_job_network": True, "allow_detached_fallback": False, "allowed_cwd_prefixes": [str(private)],
+                "allow_job_network": True, "allow_detached_fallback": False, "allowed_cwd_prefixes": [],
                 "allowed_read_path_prefixes": [str(private), str(source), "/usr/bin", "/bin"],
                 "allowed_write_path_prefixes": [str(private)]}},
             "hia_worker": {"host": HOST, "python_executable": "/unbound/native-worker",
