@@ -69,7 +69,7 @@ fn install_fixture() -> tempfile::TempDir {
 		"state_dir":root.path(),
 		"hosts":{"main":{"ssh_target":"never-connect.invalid",
 			"remote_state_dir":"/private/pty-audit-fixture", "platform":"linux",
-			"execution_mode":"operator", "allow_pty":true}}
+			"execution_mode":"operator", "allow_pty":true, "allow_job_network":true}}
 	}))
 	.unwrap();
 	super::super::config::init_runtime(config).unwrap();
