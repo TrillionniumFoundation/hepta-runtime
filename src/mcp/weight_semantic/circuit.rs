@@ -97,7 +97,12 @@ pub struct CircuitIRV1 {
 }
 
 fn coordinate(index: usize, name: String, group: InputGroup, meaning: String) -> InputCoordinate {
-	InputCoordinate { index, name, group, meaning }
+	InputCoordinate {
+		index,
+		name,
+		group,
+		meaning,
+	}
 }
 
 fn inputs() -> Vec<InputCoordinate> {
@@ -125,38 +130,74 @@ fn inputs() -> Vec<InputCoordinate> {
 			("read_price", "scheduled read price"),
 			("read_delay", "scheduled read delay / 2"),
 		] {
-			result.push(coordinate(result.len(), format!("{name}_{tick}"),
-				InputGroup::PublicStateAndSchedule, meaning.into()));
+			result.push(coordinate(
+				result.len(),
+				format!("{name}_{tick}"),
+				InputGroup::PublicStateAndSchedule,
+				meaning.into(),
+			));
 		}
 	}
 	for tick in 0..6 {
-		result.push(coordinate(result.len(), format!("drive_{tick}"),
-			InputGroup::PublicStateAndSchedule, "scheduled drive converted to binary64".into()));
+		result.push(coordinate(
+			result.len(),
+			format!("drive_{tick}"),
+			InputGroup::PublicStateAndSchedule,
+			"scheduled drive converted to binary64".into(),
+		));
 	}
-	result.push(coordinate(42, "prior_distance".into(), InputGroup::PublicStateAndSchedule,
-		"public initial symmetric prior distance".into()));
+	result.push(coordinate(
+		42,
+		"prior_distance".into(),
+		InputGroup::PublicStateAndSchedule,
+		"public initial symmetric prior distance".into(),
+	));
 	for index in 0..33 {
 		let meaning = if index < 31 {
 			format!("current causal mass at coordinate -1 + {}/16", index + 1)
 		} else {
-			format!("current causal mass at endpoint {}", if index == 31 { "-1" } else { "+1" })
+			format!(
+				"current causal mass at endpoint {}",
+				if index == 31 { "-1" } else { "+1" }
+			)
 		};
-		result.push(coordinate(43 + index, format!("mass_{index}"), InputGroup::CurrentCausalMass, meaning));
+		result.push(coordinate(
+			43 + index,
+			format!("mass_{index}"),
+			InputGroup::CurrentCausalMass,
+			meaning,
+		));
 	}
-	for (horizon, horizon_name) in ["min(tick+1,6)", "min(tick+2,6)", "deadline6"].iter().enumerate() {
+	for (horizon, horizon_name) in ["min(tick+1,6)", "min(tick+2,6)", "deadline6"]
+		.iter()
+		.enumerate()
+	{
 		for (threshold, threshold_name) in ["-0.5", "0", "0.5"].iter().enumerate() {
 			let bank = 3 * horizon + threshold;
 			result.push(coordinate(76 + bank, format!("bank_{bank}"),
 				InputGroup::FixedDeadlinePredictiveBank,
-				format!("no-new-observation predictive P(X at {horizon_name} > {threshold_name}); strict endpoint event, not first-passage")));
+				format!("raw native sum over predicted mass for no-new-observation X at {horizon_name} > {threshold_name}; strict endpoint event, not first-passage; this binary64 word need not equal the independently row-normalized probability")));
 		}
 	}
 	result
 }
 
-fn node(id: &str, operator: Operator, dependencies: Vec<Dependency>, output_width: usize,
-	parameters: Vec<ParameterSpan>, semantics: &str) -> CircuitNode {
-	CircuitNode { id: id.into(), operator, dependencies, output_width, parameters, semantics: semantics.into() }
+fn node(
+	id: &str,
+	operator: Operator,
+	dependencies: Vec<Dependency>,
+	output_width: usize,
+	parameters: Vec<ParameterSpan>,
+	semantics: &str,
+) -> CircuitNode {
+	CircuitNode {
+		id: id.into(),
+		operator,
+		dependencies,
+		output_width,
+		parameters,
+		semantics: semantics.into(),
+	}
 }
 
 fn dependency(id: &str) -> Dependency {
@@ -164,24 +205,49 @@ fn dependency(id: &str) -> Dependency {
 }
 
 fn span(words: &[f64], first_word: usize, word_count: usize, role: &str) -> ParameterSpan {
-	let raw: Vec<_> = words[first_word..first_word + word_count].iter().flat_map(|value| value.to_le_bytes()).collect();
-	ParameterSpan { first_word, word_count, stride_words: 1, role: role.into(), exact_word_sha256: sha(&raw) }
+	let raw: Vec<_> = words[first_word..first_word + word_count]
+		.iter()
+		.flat_map(|value| value.to_le_bytes())
+		.collect();
+	ParameterSpan {
+		first_word,
+		word_count,
+		stride_words: 1,
+		role: role.into(),
+		exact_word_sha256: sha(&raw),
+	}
 }
 
 /// This admission authenticates only the declared structure and finite network.
 /// The separate policy guard must still admit the numerical transition law and
 /// enumerate a world before it can certify any action or value improvement.
 pub fn describe(checkpoint_json: &str) -> Result<CircuitIRV1> {
-	ensure!(checkpoint_json.len() <= MAX_CHECKPOINT_BYTES, "circuit checkpoint byte budget");
+	ensure!(
+		checkpoint_json.len() <= MAX_CHECKPOINT_BYTES,
+		"circuit checkpoint byte budget"
+	);
 	let value: Value = crate::mcp::rea_evidence::parse_unique_json(checkpoint_json.as_bytes())?;
-	let checkpoint: Checkpoint = serde_json::from_value(value.clone()).context("circuit checkpoint schema")?;
-	ensure!(checkpoint.schema == "joint-policy-v1" && checkpoint.family == "renewal"
-		&& checkpoint.n_grid == 31 && checkpoint.public_dimensions == 43
-		&& checkpoint.head_dimensions == [85, 48, 4] && checkpoint.target == TARGET
-		&& checkpoint.bank_semantics == BANK && checkpoint.core.kind == "full_distribution_ctmc",
-		"unsupported circuit profile or fixed-deadline target");
-	let coordinates: Vec<f64> = (1..32).map(|i| -1. + i as f64 / 16.).chain([-1., 1.]).collect();
-	ensure!(checkpoint.coordinates == coordinates, "circuit coordinate order");
+	let checkpoint: Checkpoint =
+		serde_json::from_value(value.clone()).context("circuit checkpoint schema")?;
+	ensure!(
+		checkpoint.schema == "joint-policy-v1"
+			&& checkpoint.family == "renewal"
+			&& checkpoint.n_grid == 31
+			&& checkpoint.public_dimensions == 43
+			&& checkpoint.head_dimensions == [85, 48, 4]
+			&& checkpoint.target == TARGET
+			&& checkpoint.bank_semantics == BANK
+			&& checkpoint.core.kind == "full_distribution_ctmc",
+		"unsupported circuit profile or fixed-deadline target"
+	);
+	let coordinates: Vec<f64> = (1..32)
+		.map(|i| -1. + i as f64 / 16.)
+		.chain([-1., 1.])
+		.collect();
+	ensure!(
+		checkpoint.coordinates == coordinates,
+		"circuit coordinate order"
+	);
 	let admitted = policy::admit(value.clone(), value)?;
 	let words = admitted.before;
 	ensure!(words.len() == 4324, "circuit parameter width");
@@ -202,14 +268,32 @@ pub fn describe(checkpoint_json: &str) -> Result<CircuitIRV1> {
 			vec![span(&words, hidden * 85, 85, "w1 row"), span(&words, 4080 + hidden, 1, "b1")],
 			"tanh(left-to-right binary64 fold of 85 separate products, then separate bias addition)"));
 	}
-	for (head, name) in ["Q_WAIT", "Q_READ", "Q_REPAIR", "BeliefLogit"].iter().enumerate() {
-		nodes.push(node(name, Operator::SequentialAffine,
-			(0..48).map(|index| dependency(&format!("hidden_{index}"))).collect(), 1,
-			vec![span(&words, 4128 + head * 48, 48, "w2 row"), span(&words, 4320 + head, 1, "b2")],
-			"left-to-right binary64 fold of 48 separate products, then separate bias addition"));
+	for (head, name) in ["Q_WAIT", "Q_READ", "Q_REPAIR", "BeliefLogit"]
+		.iter()
+		.enumerate()
+	{
+		nodes.push(node(
+			name,
+			Operator::SequentialAffine,
+			(0..48)
+				.map(|index| dependency(&format!("hidden_{index}")))
+				.collect(),
+			1,
+			vec![
+				span(&words, 4128 + head * 48, 48, "w2 row"),
+				span(&words, 4320 + head, 1, "b2"),
+			],
+			"left-to-right binary64 fold of 48 separate products, then separate bias addition",
+		));
 	}
-	nodes.push(node("learned_belief", Operator::ClampedBinary64Sigmoid, vec![dependency("BeliefLogit")], 1, vec![],
-		"1 / (1 + exp(-clamp(logit,-700,700))); learned value is not privileged posterior"));
+	nodes.push(node(
+		"learned_belief",
+		Operator::ClampedBinary64Sigmoid,
+		vec![dependency("BeliefLogit")],
+		1,
+		vec![],
+		"1 / (1 + exp(-clamp(logit,-700,700))); learned value is not privileged posterior",
+	));
 	nodes.push(node("scores", Operator::SixActionScores,
 		vec![dependency("Q_WAIT"), dependency("Q_READ"), dependency("Q_REPAIR"), dependency("learned_belief")], 6, vec![],
 		"[+0,Q_WAIT,Q_READ,Q_REPAIR,1-2*belief,2*belief-1], exact source order; PUT/CALL labels denote this binary sign reward, not pocket4 ACT/ESCALATE or actual option pricing"));

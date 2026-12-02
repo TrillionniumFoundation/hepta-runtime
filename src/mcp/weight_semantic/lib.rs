@@ -29,8 +29,8 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 pub mod b49;
-pub mod confidence_gauge;
 pub mod circuit;
+pub mod confidence_gauge;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;

@@ -376,22 +376,32 @@ pub(super) fn session_candidate_budget(params: &Params) -> Result<Value> {
 }
 
 pub(super) async fn run_session_attempt(
-	params: Params, roots: &[PathBuf], state: &Path, outer_deadline: Instant,
+	params: Params,
+	roots: &[PathBuf],
+	state: &Path,
+	outer_deadline: Instant,
 ) -> Result<Value> {
-	run_with_roots_until(params,roots,state,Some(outer_deadline)).await
+	run_with_roots_until(params, roots, state, Some(outer_deadline)).await
 }
 
 async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Result<Value> {
-	run_with_roots_until(params,roots,state,None).await
+	run_with_roots_until(params, roots, state, None).await
 }
 
 async fn run_with_roots_until(
-	params: Params, roots: &[PathBuf], state: &Path, outer_deadline: Option<Instant>,
+	params: Params,
+	roots: &[PathBuf],
+	state: &Path,
+	outer_deadline: Option<Instant>,
 ) -> Result<Value> {
 	let start = Instant::now();
-	let deadline = outer_deadline.map_or(start + Duration::from_secs(30),
-		|end| end.min(start + Duration::from_secs(30)));
-	ensure!(start < deadline, "full-policy outer scientific deadline expired");
+	let deadline = outer_deadline.map_or(start + Duration::from_secs(30), |end| {
+		end.min(start + Duration::from_secs(30))
+	});
+	ensure!(
+		start < deadline,
+		"full-policy outer scientific deadline expired"
+	);
 	let (program, edits, budget) = prepare(&params)?;
 	ensure!(
 		!Path::new(&params.path).starts_with(state),
@@ -399,8 +409,11 @@ async fn run_with_roots_until(
 	);
 	let (mut file, _) = rea_files::open_confined(Path::new(&params.path), roots).await?;
 	tokio::time::timeout(
-		outer_deadline.map_or(Duration::from_secs(60),
-			|_| deadline.saturating_duration_since(Instant::now()).min(Duration::from_secs(60))),
+		outer_deadline.map_or(Duration::from_secs(60), |_| {
+			deadline
+				.saturating_duration_since(Instant::now())
+				.min(Duration::from_secs(60))
+		}),
 		authenticate(
 			&mut file,
 			&params.expected_sha256,
@@ -412,7 +425,10 @@ async fn run_with_roots_until(
 	.context("full-policy source authentication exceeded 60 seconds")??;
 	drop(file);
 	if outer_deadline.is_some() {
-		ensure!(Instant::now() < deadline, "finite-session scientific deadline expired before publication");
+		ensure!(
+			Instant::now() < deadline,
+			"finite-session scientific deadline expired before publication"
+		);
 	}
 	let patch = PatchTensorParams {
 		path: params.path.clone(),
