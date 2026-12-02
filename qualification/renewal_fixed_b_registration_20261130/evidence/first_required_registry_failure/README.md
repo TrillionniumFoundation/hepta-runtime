@@ -1,0 +1,9 @@
+# First complete registration gates: preserved failure
+
+The exact source `b2e269ac9f98a5cd4651e94275ff83b5df206fc5` and prospective merge `9f91baafc7a9c01c4dfee7361eb29be8c71218d7` both completed with the same single failed registry expectation in workflow run 46466311761. Each ran 2,949 tests: 2,948 passed, one failed, and 53 were skipped. The serialized closed request has eleven variants after the fixed-B profile was registered; the old test expected ten. The complete original logs and exact SHA256 identities are retained here.
+
+The correction changes that expectation to eleven and also explicitly requires `renewal_fixed_b_prepare`, `renewal_fixed_b_roundtrip`, and `renewal_fixed_b_recover` in the served schema. It does not weaken a gate, suppress a test, or alter Runtime computation, permissions, numeric limits, or compensation behavior. The final combined source also incorporates the separately qualified lifecycle-worker lockfile repair documented in the neighboring `lifecycle_lock_compatibility` directory.
+
+These original failures remain failures. The later no-default test, release, and release-executable qualification stages were not reached. Whole build and setup CPU was not measured; the two recorded nextest intervals are 230.983 and 248.833 seconds. The suite performs public fixture work, so these intervals are not recorded as zero-cost or zero-fixture execution. No original model was evaluated by either job.
+
+A subsequent required exact-head and prospective-merge run must qualify the revised combined source. The original fit53 registered trial remains DRAFT until that run, complete release-artifact identity, current numerical environment, and metadata seal are complete. Old NumPy/native strict 0/5 parity and the original245 stdio-owner failure remain unchanged.

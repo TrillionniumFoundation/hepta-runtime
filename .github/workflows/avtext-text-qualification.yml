@@ -1,0 +1,50 @@
+name: AVText fixed lookup source qualification
+
+on:
+  push:
+    branches: ['research/wsp-avtext-rust-20261128-cd3d', 'codex/wsp-avtext-derived-runtime-20261128-cd3d']
+    paths:
+      - 'qualification/avtext_lookup_text_20261128/**'
+      - '.github/workflows/avtext-text-qualification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avtext-fixed-lookup-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  source-only:
+    name: Exact source Rust 1.95 pure controls and binary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: Checkout exact standalone source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Install pinned compiler and tools
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+      - name: Validate, compile and bind source-only artifact
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+        run: python3 -B qualification/avtext_lookup_text_20261128/ci_build.py --expected-commit "$EXPECTED_SOURCE_SHA"
+      - name: Preserve source-bound build and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avtext-fixed-lookup-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            qualification/avtext_lookup_text_20261128/avtext-worker.tar.gz
+            qualification/avtext_lookup_text_20261128/ci_artifact/BUILD_RESULT.json
+            qualification/avtext_lookup_text_20261128/ci_artifact/ARTIFACT_MANIFEST.json

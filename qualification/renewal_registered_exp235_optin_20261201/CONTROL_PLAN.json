@@ -1,0 +1,67 @@
+{
+  "schema": "hepta-registered-exp235-optin-control-plan-v1",
+  "status": "FROZEN_R2_SAME_FIVE_CONTROLS_PENDING_FIRST_TEST_EXECUTION",
+  "base_commit": "e1f7a4071de995290ab890af62d7127282ee7f5f",
+  "source_only": true,
+  "original_checkpoint_calls": 0,
+  "private_graph_calls": 0,
+  "dp_calls": 0,
+  "public_controls_executed": 0,
+  "ci_dispatched": true,
+  "new_controls": [
+    {
+      "name": "exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+      "path": "src/mcp/weight_semantic/complete_graph_tests.rs",
+      "purpose": "Real full-head readout on five public bias cases; nonzero encoder and readout weights verify original selected fused tanh, legacy host tanh and all six trace words. Also checks the actual returned raw4 words with no repeated head call; graph serialization parity is reserved for the independent generated-graph probe.",
+      "expected_public_readouts": 10,
+      "expected_private_calls": 0,
+      "expected_dp_calls": 0,
+      "expected_compatible_tanh_calls": 240,
+      "additional_tanh_reference_calls": 2,
+      "expected_fused_and_unfused_steps_each": 3840,
+      "raw4_observation_no_additional_readout": true
+    },
+    {
+      "name": "exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+      "path": "src/mcp/weight_semantic/complete_graph_tests.rs",
+      "purpose": "Set FTZ in one isolated test thread; real graph entry refuses before deliberately invalid source parsing; Drop restores MXCSR.",
+      "expected_encoder_calls": 0
+    },
+    {
+      "name": "exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+      "path": "src/mcp/rea_model_session_renewal_fixed_b_tests.rs",
+      "purpose": "Real registered request enum/semantic builder; explicit opt-in, distinct method, unchanged v1 semantic, no caller evidence; expired v2 compiler has zero inner calls."
+    },
+    {
+      "name": "exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+      "path": "src/mcp/weight_artifact_renewal_fixed_b_model_tests.rs",
+      "purpose": "Actual retained inverse under v2 manufactured metadata with historical source SHA, damaged candidate and optional certificate; wrong-version recovery refuses and repeated original recovery is idempotent.",
+      "actual_certificate_generated": false
+    }
+  ],
+  "directly_affected_existing_regression": {
+    "name": "fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original",
+    "purpose": "Same existing v1 retained inverse, now through version dispatch; source fixture remains manufactured, not original compiled evidence."
+  },
+  "qualification_scope": "No previous primitive or original retained2157 result is relabeled as validation of this source draft.",
+  "execution_plan": "R2 compiles the actual root all-feature library test ELF once using Cargo --no-run, verifies its full bytes and each frozen full test name, then runs exactly five independent --exact processes with one test thread and zero retries. The existing format check and normal merge gates remain separate.",
+  "source_commitment_not_budget_refresh": true,
+  "flags": {
+    "full_numpy_gate_qualified": false,
+    "generated_h_raw4_parity_qualified": false,
+    "model_quality_verified": false,
+    "production_adoption": false
+  },
+  "tanh_source_copied_verbatim": "6b745ce47d78684abf41817ded33efe4a496620e",
+  "unfused_diagnostic_retained_and_counted": true,
+  "terminal_only_initial_draft_executed": false,
+  "ci_scope": "One successful formatter run and one failed nextest installation. Root compilation and all five test executions remain zero before R2.",
+  "r2_exact_full_names": [
+    "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+    "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+    "mcp::rea_model::session::weight::renewal_fixed_b::tests::exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+    "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+    "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original"
+  ],
+  "prior_setup_failure_preserved": "evidence/controls_r1_failure/"
+}

@@ -1,0 +1,90 @@
+{
+  "actual_private_or_owner_qualification": false,
+  "artifacts": {
+    "STORED_CONTROL.json": {
+      "bytes": 12706,
+      "sha256": "84575c494b85a30bf9d4a3e763ee2a661dbd55a74ac21c520ace6cf57dd55217"
+    },
+    "check.stderr": {
+      "bytes": 1940,
+      "sha256": "3b8f3f6d2be847024b4fba0abb26696928ac03eaed969ac6dcf96846e9c4d597"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy.stderr": {
+      "bytes": 220,
+      "sha256": "f1e10c2ce3725b05c95bc5afde287c31c79206c926841a3df057bf1143e98fb9"
+    },
+    "clippy.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "six-stored-controls.stderr": {
+      "bytes": 1229,
+      "sha256": "7cb2ae97098081c2cb3c166023967d40c865c296b7270ee08fd4163fd3a6a778"
+    },
+    "six-stored-controls.stdout": {
+      "bytes": 1004,
+      "sha256": "b1f78b9c79f4eeb59f2ce6ddf64ed11806d3c0b9fa74623f99ad5e9fc11a4a43"
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 11.545793,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 11.69759567600002
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.8895709999999997,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.8882478169999786
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "stored::tests",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "complete_waited_child_cpu_seconds": 30.457516000000005,
+      "exit_code": 0,
+      "name": "six-stored-controls",
+      "wall_seconds": 30.16331076399996
+    }
+  ],
+  "complete": true,
+  "neural_derivatives": 0,
+  "optimizer_calls": 0,
+  "original_checkpoints": 0,
+  "previous_eight_controls_rerun": false,
+  "previous_fraction_replay_rerun": false,
+  "schema": "hepta.public-stored-fixed-b.commands.v1",
+  "source": "b45c6f602149d49740d8d28d3aa6768c1863d7f1"
+}

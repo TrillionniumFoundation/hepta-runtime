@@ -1,0 +1,37 @@
+name: Fixed-B publication barrier format
+on:
+  push:
+    branches:
+      - 'research/wsp-fixedb-publication-barrier-format-20261201-4cbd'
+permissions:
+  contents: read
+concurrency:
+  group: fixed-b-barrier-format-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_TERM_COLOR: 'never'
+  EXPECTED_SOURCE: ${{ github.sha }}
+jobs:
+  format:
+    if: ${{ github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_number == 1 && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: One frozen format invocation, no original science
+        run: |
+          umask 077
+          python3 -B qualification/renewal_fixed_b_interrupted_publication_20261201/official/format_only.py "$RUNNER_TEMP/fixed-b-barrier-format"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-barrier-format
+          path: ${{ runner.temp }}/fixed-b-barrier-format
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

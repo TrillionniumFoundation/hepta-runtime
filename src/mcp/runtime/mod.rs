@@ -62,11 +62,16 @@ pub async fn prepare_durable_stores() -> anyhow::Result<()> {
 pub async fn shutdown_request_scoped() {
 	#[cfg(target_os = "linux")]
 	super::hia_helper_process::freeze();
+	crate::mcp::rea_model::session::weight::shared_cosine_compile::freeze_admission();
 	request_async::freeze_admission();
 	ssh::freeze_direct_transport();
 	ssh::freeze_observation_pool();
 	operation_async::freeze_admission();
-	tokio::join!(request_async::shutdown(), operation_async::shutdown());
+	tokio::join!(
+		request_async::shutdown(),
+		operation_async::shutdown(),
+		crate::mcp::rea_model::session::weight::shared_cosine_compile::shutdown()
+	);
 	crate::mcp::fs::shell::kill_all_shell_children();
 	pty::close_all_ptys().await;
 	#[cfg(target_os = "linux")]

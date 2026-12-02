@@ -1,0 +1,79 @@
+name: Shared cosine capsule source checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/mcp/rea_model_session_shared_cosine*.rs'
+      - 'src/mcp/weight_norm_shared_cosine*.rs'
+      - 'src/mcp/rea_model_session_weight*.rs'
+      - 'src/mcp/server*.rs'
+      - 'src/mcp/weight_norm.rs'
+      - 'scripts/package_shared_cosine_capsule.py'
+      - 'docs/weight-runtime/SHARED_COSINE_CAPSULE_ADMISSION_20261129.md'
+      - 'docs/rea-native/compatibility/REA_6_8_0_CAPABILITY_MAP.json'
+      - 'docs/rea-native/compatibility/REA_6_8_0_LEDGER.json'
+      - '.github/workflows/wsp-shared-cosine-capsule.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  source-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Confirm identity and install pinned formatter
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustc +1.95.0 --version
+      - name: Exact source formatting
+        run: cargo +1.95.0 fmt --all -- --check
+      - name: Frozen source mapping and local helper syntax
+        if: success() || failure()
+        run: |
+          python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          ast.parse(Path("scripts/package_shared_cosine_capsule.py").read_text())
+          print("Source checks only; both-feature nextest and private-source admission are separate.")
+          PY
+      - name: Retain formatter repairs without changing the source gate
+        if: failure()
+        run: |
+          cargo +1.95.0 fmt --all
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          paths = subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()
+          repairs = {p: Path(p).read_text() for p in paths if p.endswith(".rs")}
+          out = Path(os.environ["RUNNER_TEMP"]) / "shared-cosine-format-repairs.json"
+          out.write_text(json.dumps(repairs, ensure_ascii=True))
+          budget = 180000
+          for path, content in repairs.items():
+              if len(content.encode()) <= 65536 and len(content.encode()) <= budget:
+                  print("FORMATTED_SOURCE " + json.dumps({"path":path,"content":content}, ensure_ascii=True))
+                  budget -= len(content.encode())
+              else:
+                  print("LARGE_FORMAT_REPAIR " + path)
+          PY
+      - name: Retain public formatting diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shared-cosine-source-diagnostics-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/shared-cosine-format-repairs.json
+          if-no-files-found: warn
+          retention-days: 7

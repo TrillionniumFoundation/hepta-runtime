@@ -1,0 +1,128 @@
+{
+  "schema": "hepta.native-fixed-b.stored-qualification.v1",
+  "source": "b45c6f602149d49740d8d28d3aa6768c1863d7f1",
+  "run_id": 46406100014,
+  "job_id": 141804712409,
+  "status": "PASS_SIX_NEW_PUBLIC_CONTROLS",
+  "full_log": {
+    "bytes": 33615,
+    "sha256": "840b32caf05c607b72a67a0c69d79f9fbd6723367df18bc55c381bed4d4f1ea6"
+  },
+  "artifact_readback": {
+    "schema": "hepta.fixed-b.stored.public-artifact.readback.v1",
+    "artifact_id": 15372295576,
+    "zip_bytes": 6629,
+    "zip_sha256": "9e4008c1b902100ca1291974bd7abcb66cfa889d276dd2fc9b1889c0f4e0d4fd",
+    "members": {
+      "COMMAND_RESULT.json": {
+        "bytes": 2368,
+        "sha256": "a1f204509c42352f81cdc11d226005224ac08d24a237bcfcee888f290574d759"
+      },
+      "check.stderr": {
+        "bytes": 1940,
+        "sha256": "3b8f3f6d2be847024b4fba0abb26696928ac03eaed969ac6dcf96846e9c4d597"
+      },
+      "STORED_CONTROL.json": {
+        "bytes": 12706,
+        "sha256": "84575c494b85a30bf9d4a3e763ee2a661dbd55a74ac21c520ace6cf57dd55217"
+      },
+      "check.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "clippy.stderr": {
+        "bytes": 220,
+        "sha256": "f1e10c2ce3725b05c95bc5afde287c31c79206c926841a3df057bf1143e98fb9"
+      },
+      "clippy.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "six-stored-controls.stderr": {
+        "bytes": 1229,
+        "sha256": "7cb2ae97098081c2cb3c166023967d40c865c296b7270ee08fd4163fd3a6a778"
+      },
+      "six-stored-controls.stdout": {
+        "bytes": 1004,
+        "sha256": "b1f78b9c79f4eeb59f2ce6ddf64ed11806d3c0b9fa74623f99ad5e9fc11a4a43"
+      }
+    },
+    "all_crc_and_pins": true,
+    "original_checkpoint_reads": 0,
+    "additional_native_calls": 0,
+    "cpu_seconds": 0.009545008,
+    "wall_seconds": 0.15076501600560732
+  },
+  "controls": 6,
+  "previous_controls_filtered_out": 8,
+  "previous_python_fraction_replay_rerun": false,
+  "work": {
+    "manufactured_graphs": 1,
+    "manufactured_nodes": 26,
+    "hidden_forwards": 26,
+    "original_head_forwards": 26,
+    "exact_envelopes": 1,
+    "candidate_three_Q_readout_contexts": 3,
+    "candidate_B_forwards": 0,
+    "standalone_pairwise49_math_calls": 3,
+    "standalone_mul_add_counterexample_calls": 1,
+    "original_checkpoints": 0,
+    "neural_derivatives": 0,
+    "optimizer_calls": 0
+  },
+  "command_costs": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 11.545793,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 11.69759567600002
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 0.8895709999999997,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 0.8882478169999786
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "stored::tests",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "complete_waited_child_cpu_seconds": 30.457516000000005,
+      "exit_code": 0,
+      "name": "six-stored-controls",
+      "wall_seconds": 30.16331076399996
+    }
+  ],
+  "test_only_CPU_not_separately_measured": true,
+  "cost_scope": "cargo commands include compilation; libtest reported0.00s rounded elapsed, not exact zero CPU",
+  "original_numeric_or_quality_gate_changed": false,
+  "original_owner_or_MCP_qualified": false,
+  "full_147_solver_or_GlobalNDU_proof": false,
+  "model_write_or_adoption_authority": false
+}

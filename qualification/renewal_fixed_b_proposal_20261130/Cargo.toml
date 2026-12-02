@@ -1,0 +1,22 @@
+[package]
+name = "hepta-renewal-fixed-b-proposal-research"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "=1.0.104"
+hepta-renewal-fixed-b-cell-research = { path = "../renewal_fixed_b_cell_20261130" }
+nalgebra = { version = "=0.34.1", default-features = false, features = ["std"] }
+num-rational = "=0.4.2"
+num-traits = "=0.2.19"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "raw_value"] }
+sha2 = "=0.11.0"
+
+[profile.release]
+opt-level = 3

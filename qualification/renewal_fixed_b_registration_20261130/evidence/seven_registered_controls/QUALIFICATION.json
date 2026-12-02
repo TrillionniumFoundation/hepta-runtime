@@ -1,0 +1,104 @@
+{
+  "schema": "hepta.renewal.fixed-b.registered-boundary-qualification.v1",
+  "source_commit": "9e59732473f1d1524864681e9d51a77c9696ca5f",
+  "run": 46457450547,
+  "job": 141984200490,
+  "conclusion": "success",
+  "controls_passed": 7,
+  "new_registration_controls": 5,
+  "updated_existing_compatibility_controls": 2,
+  "complete_log": {
+    "bytes": 112673,
+    "sha256": "c62424d8da1cee8ad0f5a383409370ac29766157894920305c54469bc264a117"
+  },
+  "original_checkpoint_calls": 0,
+  "model_calls": 0,
+  "native_graph_calls": 0,
+  "positive_original_registered_execution_qualified": false,
+  "fixture_scope": "Real retained journal, current owner, cancellation fence, corrupt candidate/inverse and closed request/schema controls. Scientific positive path is not exercised here.",
+  "commands": [
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "complete_waited_child_cpu_seconds": 3.68452,
+      "name": "format",
+      "returncode": 0,
+      "wall_seconds": 3.6841974249999794
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--lib",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--no-capture",
+        "-E",
+        "test(fixed_b_registration_) | test(session_request_schema_preserves_all_nine_closed_object_branches) | test(session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint)"
+      ],
+      "complete_waited_child_cpu_seconds": 1787.2146300000002,
+      "name": "seven-registration-and-compatibility-controls",
+      "returncode": 0,
+      "wall_seconds": 1775.016858128
+    }
+  ],
+  "test_execution_reported_wall_seconds": 0.179,
+  "cost_scope": "Command records include complete waited cargo/nextest descendants. Compiler/test-runner installation and Python-harness own CPU are not included in those command figures. Complete job timestamps and setup logs remain in FULL_JOB.log.",
+  "proofs": {
+    "FIXED_B_REGISTERED_CLAIM_PROOF": {
+      "compiler_positive_path_qualified_here": false,
+      "durable_claim_before_computation": true,
+      "foreign_owner_refused": true,
+      "model_calls": 0,
+      "native_graph_calls": 0,
+      "original_checkpoint_calls": 0,
+      "response_cancel_kept_effect_owner": true,
+      "source_deleted_no_retry": true,
+      "unqualified_source_rejected_before_graph": true
+    },
+    "FIXED_B_REGISTERED_INVERSE_PROOF": {
+      "actual_native_certificate_execution_tested_here": false,
+      "damaged_candidate_and_optional_certificate": true,
+      "manufactured_retained_metadata": true,
+      "model_calls": 0,
+      "original_checkpoint_calls": 0,
+      "source_free_reconcile_idempotent": true,
+      "whole_original_inverse": true
+    }
+  },
+  "artifact": {
+    "id": 15400281801,
+    "name": "fixed-b-registration-root",
+    "api_and_upload_reported_size_in_bytes": 7453,
+    "api_digest": "sha256:5fc5d1e1a97505c4164afc1aa19264b3aaa94f1542407f8e19530ac9b338bb9c",
+    "complete_outer_zip_independently_downloaded": false,
+    "scope": "API metadata and complete upload log agree; no claim of independent ZIP byte/CRC verification."
+  },
+  "original_job_record_extraction": "LOG_DERIVED_COMMAND_RESULT.json is the parsed REGISTRATION_RESULT line reserialized as JSON, not a claim of byte equality to the artifact COMMAND_RESULT.json.",
+  "prior_failure_preserved": [
+    "first_root_compile_failure",
+    "trailing_format_failure"
+  ],
+  "remaining": [
+    "Final required exact-head and prospective-merge Runtime gates",
+    "Complete release executable/archive readback",
+    "Current authorized numeric environment and final metadata-only original-trial seal",
+    "One new original registered-route execution and complete private readback"
+  ],
+  "original_numpy_strict_parity": "0/5_UNCHANGED",
+  "original245_stdio_failure_unchanged": true,
+  "production_adoption": false
+}

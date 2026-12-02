@@ -1,0 +1,34 @@
+name: Public F32 completed cold recovery once with retained release
+on:
+  push:
+    branches:
+      - 'research/wsp-public-cold-actions-once-20261201-4cbd'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: public-cold-actions-once-20261201-4cbd
+  cancel-in-progress: false
+jobs:
+  completed-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Authenticate original artifact and run the one new public fixture
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          python3 -B qualification/renewal_authenticated_cold_recovery_20261201/completed_http/official/run_official.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: public-f32-completed-cold-original
+          path: ${{ runner.temp }}/hepta-public-cold-actions-${{ github.run_id }}-attempt1/bundle
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

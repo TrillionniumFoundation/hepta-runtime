@@ -196,13 +196,36 @@ pub(super) fn check_pairs(
 	pairs: impl IntoIterator<Item = (f32, f32)>,
 	radius: f64,
 ) -> Result<F32UpdateBudget> {
+	check_bounded_pairs(pairs, radius, MAX_ELEMENTS, None)
+}
+
+/// Separate closed-profile arithmetic; the generic 1024-element gate is unchanged.
+/// The fixed AVText program has exactly 19008 finite F32 differences. Since
+/// 19008 < 2^15, its squared sum is < 2^571 in 2^-298 units, still within the
+/// existing 576-bit accumulator. This function grants no write authority.
+pub(super) fn check_avtext_derived_pairs(
+	pairs: impl IntoIterator<Item = (f32, f32)>,
+	radius: f64,
+) -> Result<F32UpdateBudget> {
+	check_bounded_pairs(pairs, radius, 19_008, Some(19_008))
+}
+
+fn check_bounded_pairs(
+	pairs: impl IntoIterator<Item = (f32, f32)>,
+	radius: f64,
+	limit: usize,
+	exact: Option<usize>,
+) -> Result<F32UpdateBudget> {
 	validate_radius(radius)?;
 	let mut sum = Integer::zero();
 	let mut count = 0;
 	for (before, after) in pairs {
 		count += 1;
-		if count > MAX_ELEMENTS {
-			bail!("exact F32 update budget supports at most 1024 elements");
+		if count > limit {
+			if limit == MAX_ELEMENTS {
+				bail!("exact F32 update budget supports at most 1024 elements");
+			}
+			bail!("exact F32 update budget exceeds its closed element limit {limit}");
 		}
 		let left = f32_magnitude(before)?;
 		let right = f32_magnitude(after)?;
@@ -216,6 +239,9 @@ pub(super) fn check_pairs(
 			left.subtract(&right)?
 		};
 		sum.add(&difference.square()?)?;
+	}
+	if exact.is_some_and(|expected| count != expected) {
+		bail!("derived F32 update budget requires exactly 19008 elements");
 	}
 	Ok(F32UpdateBudget {
 		maximum_update_l2_norm: radius,
@@ -252,3 +278,7 @@ pub(super) fn check_edits(edits: &[ExactElementEdit], radius: f64) -> Result<F32
 #[cfg(test)]
 #[path = "weight_norm_tests.rs"]
 mod tests;
+
+#[path = "weight_norm_shared_cosine.rs"]
+mod shared_cosine;
+pub(super) use shared_cosine::check_shared_cosine_ratio;

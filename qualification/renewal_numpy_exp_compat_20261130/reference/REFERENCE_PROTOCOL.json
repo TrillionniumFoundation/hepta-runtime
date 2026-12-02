@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "DP": 0,
+    "NumPy_imports": 0,
+    "hardware_exp_calls": 0,
+    "heads": 0,
+    "hidden": 0,
+    "models": 0,
+    "native_tests": 0,
+    "original_array_reads": 0
+  },
+  "input_rule": "fixed powers, integers, threshold-neighbours and xorshift words declared in generate.py; no original data",
+  "limits": {
+    "body_cpu_seconds": 10,
+    "body_wall_seconds": 15,
+    "cleanup_wait_seconds": 3,
+    "external_wait_seconds": 20,
+    "process_rlimit_cpu_hard": 11,
+    "process_rlimit_cpu_soft": 10
+  },
+  "maximum_words": 4096,
+  "reference_method": "exact Fraction evaluation of original RZ shifted FMA, RN subtraction, word-index lookup, nine RN FMA and exact normal scaling; no native floor reuse",
+  "schema": "hepta.exp235.public-reference-generation.v1",
+  "scope": "A public exact-arithmetic fixture generation, independent of original PR242 and all prior experiments.",
+  "source_sha256": {
+    "reference/generate.py": "d97940989ab4e7b800edcc859aace5a979ae3212ad22535f0a990e4ed2a9208c",
+    "src/constants.rs": "c91313e342d0f9da7aa1d6a425c8a64d2b6d3b092aaf508a2ac5a1ed13e35679"
+  },
+  "status": "FROZEN_BEFORE_FIRST_GENERATION"
+}

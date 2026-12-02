@@ -1,0 +1,29 @@
+name: Registered Fixed B thin owner controls
+
+on:
+  push:
+    branches: ["research/wsp-fixed-b-registered-actual-draft-20261130-4cbd"]
+
+permissions:
+  contents: read
+
+jobs:
+  owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Only three new manufactured original owner API controls
+        env:
+          EXPECTED_SOURCE: ${{ github.sha }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -B qualification/renewal_fixed_b_registered_actual_20261130/run_owner_controls.py "$RUNNER_TEMP/fixed-b-registered-thin-owner"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-registered-thin-owner-${{ github.sha }}
+          path: ${{ runner.temp }}/fixed-b-registered-thin-owner/
+          if-no-files-found: error
+          retention-days: 14
