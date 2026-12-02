@@ -90,6 +90,48 @@ private keys. Neither workflow activation nor reader controls count as passing
 installed execution, historical F/D qualification, whole-Worker replacement or
 production deployment.
 
+## Owned native prerequisite scheduling
+
+The original native preparation job keeps its fixed compiler
+`d3e2c90173cf733e42b299d0c4274df4b593a12f` and 15-minute enclosing deadline.
+After the exact checkouts, one foreground process owns the complete command
+graph with pidfds and a child subreaper. The unchanged materializer, the original
+current-source controls, isolated venv creation and original toolchain pack can
+overlap. Pip still reads the original qualified requirements only after complete
+materialization and venv creation have succeeded.
+
+The unchanged native preparation waits for every original prerequisite. Its
+fresh complete source-map checks, 180-second cold work plus 3-second cleanup,
+native image construction, controls and source transport remain intact.
+Any failed prerequisite, interruption, descendant left alive or exhausted owner
+deadline prevents successor admission. Every original command retains its full
+stdout, stderr and exit status; the current scheduler receipt grants no
+historical, native or Rust qualification. Artifact retention stays in the same
+15-minute job. The complete original invocation still has to execute.
+
+## Complete native evidence transport
+
+The native collection job keeps its original 15-minute limit. After the original
+`original-native.json` seal has been produced, the current transport preserves
+every regular file, directory and permission in one zstd TAR, independently
+decodes and compares every member, and binds the transport to the unchanged
+native seal, invocation and exact current Runtime source. Packing and restoration
+each have a 60-second owned process deadline with 3-second cleanup.
+
+The workflow passes the resulting transport seal digest to all eight original
+groups and the final join. Each receiver restores a fresh complete native tree
+and then runs the existing original native admission without changing its
+source, location, file, directory, recipe or evidence checks. A transport receipt
+alone grants no native or Rust qualification. Unix fixture links and special
+files remain inside the original complete fixture archives; the outer admitted
+tree must contain ordinary files and directories. Complete original recipes,
+source reads, child budgets and enclosing job limits remain unchanged.
+
+Failed transport keeps its original native admission diagnostics and any partial
+archive; it cannot advance the downstream original groups. The final-machine
+compression experiment is a sizing and byte-preservation measurement, not a pass
+for this native collection job. The complete current invocation must execute.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version

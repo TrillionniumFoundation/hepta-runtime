@@ -27,6 +27,8 @@ PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c76
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
+SCOPED_PROOF_MAP = ".github/scripts/hia_runtime_scoped_proof_source_relation.json"
+SCOPED_PROOF_MAP_PIN = {'bytes': 7687, 'sha256': 'b3ab27f2c455cc4faa514f5043a8a0816db89b02a7902884947cd0c6f337b05c', 'git_blob': '591670f2886907261fbfb94612f56dc67b03556f'}
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -324,8 +326,74 @@ def historical_catalog(source):
     }
 
 
+
+def historical_scoped_proofs(source):
+    """Restore only the reviewed proof-binding tuple for old qualification inputs.
+
+    The current provider keeps its installation-bound checker validation. Exact
+    inverse and forward replay supply the previous provider, fixture and tests
+    only inside the independently inventoried historical source directory.
+    """
+    raw, _ = regular(source, SCOPED_PROOF_MAP)
+    require(pin(raw) == SCOPED_PROOF_MAP_PIN, "complete scoped-proof input relation changed")
+    relation = json.loads(raw)
+    names = {"src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
+             "src/mcp/hia_scoped_proof_fixture.json"}
+    require(relation["schema"] == "hepta.runtime.scoped-proof-historical-input-relation.v1"
+            and relation["current_binding_source_commit"] == "5bd5434015f94ac19bf2860bfc78f625914dc1fe"
+            and relation["historical_input_commit"] == "5171da56e656575880b914be2e50e2716ffd6111"
+            and relation["historical_admission_only"] is True
+            and all(relation[name] is False for name in
+                    ("current_product_qualified", "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == names, "scoped-proof input relation scope changed")
+    actual = {}
+    captured = {}
+    for name in sorted(names):
+        current, mode = regular(source, name)
+        captured[name] = current
+        actual[name] = {**pin(current), "mode": mode}
+    frozen = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(frozen != retained, "scoped-proof tuple differs from the two exact frozen profiles")
+    restored = {}
+    for name, row in relation["files"].items():
+        current = captured[name]
+        previous = current
+        if frozen:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and previous.count(after) == edit["count"] == 1,
+                        "scoped-proof complete inverse differs: " + name)
+                previous = previous.replace(after, before, 1)
+        require({**pin(previous), "mode": actual[name]["mode"]} == row["historical_input"],
+                "complete historical scoped-proof input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and replay.count(before) == edit["count"] == 1,
+                    "scoped-proof complete forward relation differs: " + name)
+            replay = replay.replace(before, after, 1)
+        require({**pin(replay), "mode": actual[name]["mode"]} == row["current"]
+                and (not frozen or replay == current), "complete scoped-proof forward replay differs: " + name)
+        restored[name] = previous
+    require(all(regular(source, name) == (captured[name], actual[name]["mode"]) for name in names),
+            "scoped-proof input changed at terminal readback")
+    return restored, {
+        "schema": relation["schema"], "relation": pin(raw),
+        "source_profile": "installation-bound-current" if frozen else "retained-5171da5",
+        "current_binding_source_commit": relation["current_binding_source_commit"] if frozen
+            else relation["historical_input_commit"],
+        "relation_current_binding_source_commit": relation["current_binding_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": actual,
+        "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def normalize_source(source, output, evidence):
-    """Copy all selected bytes; map exact workflow, product and catalog inputs."""
+    """Copy all selected bytes; map exact workflow, product, catalog and proof inputs."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
     require(source.resolve(strict=True) == source and source.is_dir(), "ordinary current source required")
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
@@ -338,7 +406,8 @@ def normalize_source(source, output, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    restore = {**workflows, **products, **catalogs}
+    proofs, proof_relation = historical_scoped_proofs(source)
+    restore = {**workflows, **products, **catalogs, **proofs}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -360,9 +429,11 @@ def normalize_source(source, output, evidence):
             "production input relation changed at terminal readback")
     require(historical_catalog(source) == (catalogs, catalog_relation),
             "catalog input relation changed at terminal readback")
+    require(historical_scoped_proofs(source) == (proofs, proof_relation),
+            "scoped-proof input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v4",
+        "schema": "hepta.runtime.native-preparation-source-map.v5",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -370,6 +441,7 @@ def normalize_source(source, output, evidence):
         "historical_workflows": {name: expected[name] for name in workflows},
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
+        "scoped_proof_input_relation": proof_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -382,7 +454,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v4"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -395,7 +467,8 @@ def verify_source_map(source, historical_input, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    restore = {**workflows, **products, **catalogs}
+    proofs, proof_relation = historical_scoped_proofs(source)
+    restore = {**workflows, **products, **catalogs, **proofs}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -405,7 +478,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["current_workflows"] == {name: current[name] for name in workflows}
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
             and receipt["product_input_relation"] == product_relation
-            and receipt["catalog_input_relation"] == catalog_relation,
+            and receipt["catalog_input_relation"] == catalog_relation
+            and receipt["scoped_proof_input_relation"] == proof_relation,
             "source-map current identity changed")
     return receipt
 

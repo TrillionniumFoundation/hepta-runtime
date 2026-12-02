@@ -56,6 +56,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_prerequisites.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
@@ -64,6 +65,9 @@ on:
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_native_complete_tree.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -172,6 +176,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_prerequisites.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
@@ -180,6 +185,9 @@ on:
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
+      - '.github/scripts/hia_native_complete_tree.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -281,6 +289,8 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_prerequisites.py
 
   prepare:
     name: Fresh full compiler cold gate and all native images
@@ -291,7 +301,7 @@ jobs:
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
       prepared_sha256: ${{ steps.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ steps.prepare.outputs.prepared_source_sha256 }}
-      toolchain_sha256: ${{ steps.toolchain.outputs.toolchain_sha256 }}
+      toolchain_sha256: ${{ steps.prepare.outputs.toolchain_sha256 }}
     steps:
       - name: Checkout exact runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -313,16 +323,6 @@ jobs:
             tests
             qualification
             asm
-      - name: Check current preparation source mapping and process ownership
-        run: |
-          python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
-          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
-
-      - name: Materialize explicit historical public58 qualification source
-        run: |
-          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
-          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
-
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -331,45 +331,31 @@ jobs:
           ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
           persist-credentials: false
 
-      - name: Install pinned independent Python reference libraries
-        run: |
-          python3 -m venv "$RUNNER_TEMP/hia-native-python"
-          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
-            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
-          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
-
-      - name: Verify exact source head
+      # One foreground owner keeps the original job envelope. Only source
+      # mapping, source controls, venv creation and toolchain packing overlap.
+      # pip reads the original qualified requirements after materialization.
+      # The unchanged native preparation waits for every original prerequisite,
+      # rechecks the complete source map and runs its original 180+3 cold gate.
+      - name: Own complete prerequisites and original cold, controls and native images
+        id: prepare
         env:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
-
-      - name: Freeze exact binutils packages for every original strong reader
-        id: toolchain
         run: |
-          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py pack \
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_prerequisites.py \
             --source "$GITHUB_WORKSPACE/runtime" \
-            --output "$RUNNER_TEMP/hia-native-toolchain" \
-            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --github-output "$GITHUB_OUTPUT"
-
-      # The original 180+3 cold owner runs alone. Only after its complete
-      # PASS receipt and ECHILD may the six unchanged source controls overlap
-      # native image construction. Both lanes must finish successfully.
-      - name: Replay full cold gate, all source controls and all native images
-        id: prepare
-        run: |
-          python3 -I -B runtime/.github/scripts/hia_native_prepare.py prepare \
-            --source "$GITHUB_WORKSPACE/runtime" \
-            --qualification-source "$HIA_QUALIFICATION_SOURCE" \
+            --qualification-source "$RUNNER_TEMP/hia-historical-public58" \
             --hepta "$GITHUB_WORKSPACE/compiler" \
+            --venv "$RUNNER_TEMP/hia-native-python" \
+            --toolchain-output "$RUNNER_TEMP/hia-native-toolchain" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
-            --evidence "$RUNNER_TEMP/hia-runtime-native-preparation" \
+            --evidence "$RUNNER_TEMP/hia-native-prerequisites" \
+            --prepare-evidence "$RUNNER_TEMP/hia-runtime-native-preparation" \
             --source-transport "$RUNNER_TEMP/hia-native-prepared-source" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --github-output "$GITHUB_OUTPUT"
-
+            --expected-runtime-sha "$EXPECTED_RUNTIME_SHA" \
+            --github-output "$GITHUB_OUTPUT" --github-env "$GITHUB_ENV" --github-path "$GITHUB_PATH"
       - name: Retain the complete original assembler package set
-        if: ${{ always() && steps.toolchain.outcome == 'success' }}
+        if: ${{ always() && steps.prepare.outputs.toolchain_sha256 != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-toolchain-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -406,6 +392,7 @@ jobs:
         with:
           name: hia-native-preparation-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/hia-native-prerequisites/
             ${{ runner.temp }}/hia-runtime-native-preparation/
             ${{ runner.temp }}/hia-historical-public58.preparation-evidence/
           include-hidden-files: true
@@ -579,6 +566,7 @@ jobs:
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
+      native_transport_sha256: ${{ steps.native_transport.outputs.native_transport_sha256 }}
       prepared_sha256: ${{ needs.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ needs.prepare.outputs.prepared_source_sha256 }}
       toolchain_sha256: ${{ needs.prepare.outputs.toolchain_sha256 }}
@@ -707,6 +695,17 @@ jobs:
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Retain every admitted native byte in a complete source-bound transport
+        id: native_transport
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py pack \
+            --repository "$GITHUB_WORKSPACE/runtime" \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --native-sha256 "${{ steps.original_inputs.outputs.native_sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Retain current owner admission separately from historical evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -725,21 +724,36 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
-          compression-level: 1
+          compression-level: 0
+
+      - name: Retain incomplete transport and original admission diagnostics
+        if: ${{ always() && steps.native_transport.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-complete-transport-failure-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: |
+            ${{ runner.temp }}/hia-native-complete-transport/
+            ${{ runner.temp }}/hia-runtime-native/original-native.json
+            ${{ runner.temp }}/hia-runtime-native/original-native-report.json
+            ${{ runner.temp }}/hia-runtime-native/result.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Capture native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.native_transport.outcome != 'success') }}
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-diagnostics"
 
       - name: Retain native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.native_transport.outcome != 'success') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-native-collect
@@ -758,6 +772,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -771,6 +786,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -784,6 +800,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -797,6 +814,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -810,6 +828,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -823,6 +842,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -836,6 +856,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -849,6 +870,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -937,7 +959,17 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Restore all original native bytes and modes before unchanged admission
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --repository "$GITHUB_WORKSPACE/runtime" \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.native_transport_sha256 }}"
 
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

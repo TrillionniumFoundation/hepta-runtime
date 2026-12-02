@@ -110,7 +110,9 @@ class HistoricalInputControls(unittest.TestCase):
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
-                     prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
+                     prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE,
+                     prepare.SCOPED_PROOF_MAP,
+                     *json.loads((ROOT / prepare.SCOPED_PROOF_MAP).read_bytes())["files"]]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
@@ -384,6 +386,105 @@ class CatalogInputControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare.verify_source_map(self.source, output, evidence)
 
+
+
+class ScopedProofInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+
+    def test_current_binding_and_all_historical_bytes_are_separate(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_scoped_proofs(self.source)
+        self.assertEqual(relation["source_profile"], "installation-bound-current")
+        self.assertEqual(set(restored), {"src/mcp/hia_provider.rs",
+            "src/mcp/hia_provider_tests.rs", "src/mcp/hia_scoped_proof_fixture.json"})
+        self.assertIn(b"proof-native-selection.v1", (self.source / "src/mcp/hia_provider.rs").read_bytes())
+        self.assertNotIn(b"proof-native-selection.v1", restored["src/mcp/hia_provider.rs"])
+        output, evidence = self.base / "proof-input", self.base / "proof-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(receipt["scoped_proof_input_relation"], relation)
+        for name, previous in restored.items():
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertNotEqual((self.source / name).read_bytes(), previous)
+        self.assertTrue(relation["historical_admission_only"])
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+
+    def test_complete_retained_tuple_keeps_its_original_identity(self):
+        restored, _ = prepare.historical_scoped_proofs(self.source)
+        for name, previous in restored.items():
+            (self.source / name).write_bytes(previous)
+        again, relation = prepare.historical_scoped_proofs(self.source)
+        self.assertEqual(again, restored)
+        self.assertEqual(relation["source_profile"], "retained-5171da5")
+        self.assertEqual(relation["current_binding_source_commit"],
+                         "5171da56e656575880b914be2e50e2716ffd6111")
+        self.assertEqual(relation["relation_current_binding_source_commit"],
+                         "5bd5434015f94ac19bf2860bfc78f625914dc1fe")
+
+    def test_every_mixed_or_unknown_proof_source_is_refused_before_copy(self):
+        restored, _ = prepare.historical_scoped_proofs(self.source)
+        for name, previous in restored.items():
+            path = self.source / name
+            current = path.read_bytes()
+            for mutation in (previous, current + b"\n"):
+                with self.subTest(name=name, mutation="retained" if mutation == previous else "unknown"):
+                    path.write_bytes(mutation)
+                    output, evidence = self.base / "refused-input", self.base / "refused-mapping"
+                    with self.assertRaisesRegex(ValueError, "scoped-proof tuple"):
+                        prepare.normalize_source(self.source, output, evidence)
+                    self.assertFalse(output.exists())
+                    self.assertFalse(evidence.exists())
+                    path.write_bytes(current)
+
+    def test_scoped_proof_modes_and_redirected_files_are_refused(self):
+        relation = json.loads((self.source / prepare.SCOPED_PROOF_MAP).read_bytes())
+        for name in relation["files"]:
+            path = self.source / name
+            raw = path.read_bytes()
+            path.chmod(0o600)
+            with self.subTest(name=name, kind="mode"):
+                with self.assertRaisesRegex(ValueError, "scoped-proof tuple"):
+                    prepare.historical_scoped_proofs(self.source)
+            path.chmod(0o644)
+            target = self.base / "redirected-proof"
+            target.write_bytes(raw)
+            path.unlink()
+            path.symlink_to(target)
+            with self.subTest(name=name, kind="symlink"):
+                with self.assertRaisesRegex(ValueError, "ordinary source"):
+                    prepare.historical_scoped_proofs(self.source)
+            path.unlink()
+            path.write_bytes(raw)
+
+    def test_source_and_self_described_proof_relation_cannot_change_together(self):
+        path = self.source / "src/mcp/hia_provider.rs"
+        changed = path.read_bytes() + b"\n// unreviewed provider\n"
+        path.write_bytes(changed)
+        map_path = self.source / prepare.SCOPED_PROOF_MAP
+        relation = json.loads(map_path.read_bytes())
+        relation["files"]["src/mcp/hia_provider.rs"]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        map_path.write_text(json.dumps(relation))
+        with self.assertRaisesRegex(ValueError, "complete scoped-proof input relation changed"):
+            prepare.historical_scoped_proofs(self.source)
+
+    def test_proof_receipt_relabelling_and_retained_byte_drift_are_refused(self):
+        output, evidence = self.base / "proof-input", self.base / "proof-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        receipt = json.loads(original)
+        receipt["scoped_proof_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(original)
+        target = output / "src/mcp/hia_provider.rs"
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "inventory changed"):
+            prepare.verify_source_map(self.source, output, evidence)
 
 class HelperProductInputControls(unittest.TestCase):
     def setUp(self):
