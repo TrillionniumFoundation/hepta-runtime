@@ -1,0 +1,94 @@
+{
+  "schema": "hepta.hidden-reuse.fixed-original-benchmark-plan.v2",
+  "base_source_sha": "ca2bbdaf6c31a83ba9092cd97af055205a4b3a0d",
+  "source_world_archive": {
+    "path": "/tmp/hepta-q147-input-rebuild-after-environment-loss-20261202-v1/portable_inputs/original/09_IID_000.zip",
+    "bytes": 852417,
+    "sha256": "0cb89f44ea24b30ee5ec83d1b396c3a5a70e470cdb3ffb83f9e0623aaa3c7c48"
+  },
+  "source_models_archive": {
+    "path": "/tmp/hepta-q147-input-rebuild-after-environment-loss-20261202-v1/portable_inputs/original/08_COMPLETE_MODELS.zip",
+    "bytes": 704361,
+    "sha256": "73dcde684412e8df3db5381ed4a8a50ab1d72398bb2a53540e4336c0918a59ea"
+  },
+  "selection": "first retained IID world in existing fixed 16-world order, chosen before timing or native gate evaluation",
+  "states": 803,
+  "member_pins": {
+    "GRAPH.json": {
+      "bytes": 742270,
+      "sha256": "326606cc470eb15553ee45790575ea939798be72097f257bfb5f10df620fe3cc"
+    },
+    "BINDINGS.json": {
+      "bytes": 42352,
+      "sha256": "040edfd1fd9166363f69d27eb4847a701ce967c11e4603fd0f9f97bb63cce407"
+    },
+    "X.f64le": {
+      "bytes": 546040,
+      "sha256": "e92275859b415fdc6821d59dd6c9234fc646f75a01b8a74ff1ee8964ca30b85c"
+    },
+    "ORIGINAL_H.f64le": {
+      "bytes": 314776,
+      "sha256": "62beba51a2c89a122d36d933379ec842816f71a1e73e1ed1ffc18740a625b652"
+    },
+    "ORIGINAL_KEEP_actions.i64le": {
+      "bytes": 6424,
+      "sha256": "b807cae061a4c953e0bfc1fb620b213cc455da053f6385068466dbd4b436f07a"
+    },
+    "ORIGINAL_SEALED_DIRECT_actions.i64le": {
+      "bytes": 6424,
+      "sha256": "f306b776aab9fe362f75dace1b3cfb1ff561cb015bdbdf14df5e480e1c762fa9"
+    },
+    "ORIGINAL_KEEP_scores.f64le": {
+      "bytes": 38544,
+      "sha256": "91d715aa0b07df8e277b89d60b34a544689505a878b9473c52de6bb5196bb6da"
+    },
+    "ORIGINAL_SEALED_DIRECT_scores.f64le": {
+      "bytes": 38544,
+      "sha256": "3207c5e618c2546d67aa41166d9538adce268263ad82d551dfd2266b5cd9ad2a"
+    }
+  },
+  "zero_new_worlds": true,
+  "zero_new_weight_optimization": true,
+  "request_cases": [
+    "KEEP_NOOP",
+    "ORIGINAL_SEALED_DIRECT"
+  ],
+  "paired_repetitions_per_case": 5,
+  "order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate"
+  ],
+  "budget": {
+    "CPU_seconds": 60,
+    "wall_seconds": 120
+  },
+  "comparison": "All other fields must be exactly equal, including whole final checkpoint bytes, candidate identity, actions, traces, every retained exact gain and accept/reject decision. Source binding and payload hashes are separately checked against each executable result. H hash must also equal the retained original H49 bytes.",
+  "note": "Repeated evaluation is a runtime optimization regression and benchmark, not an independent quality experiment.",
+  "prior_protocol_sha256": "9f9b2d7b84005bf4d86ae3a0aa83ae6ccde37ac67c7e597f7973f5b5193cbc2e",
+  "status": "frozen_before_first_actual_model_evaluation",
+  "expected_response_differences": {
+    "added_gate_fields": [
+      "candidate_hidden_reused_from_current_parent",
+      "hidden_reuse_scope"
+    ],
+    "changed_actual_work_counters": [
+      "hidden_forwards",
+      "native_hidden_preactivation_words",
+      "compatible_tanh_fused_words",
+      "discarded_tanh_unfused_diagnostic_words"
+    ],
+    "source_and_payload_identity": [
+      "named_source_binding_sha256",
+      "complete_result_payload_sha256"
+    ]
+  },
+  "cost_scope": "Fresh process per transaction: wall includes process launch, stdin construction/write, full input parsing and output read; child CPU includes full native model admission, budget, trunk comparison, hidden computation, both head computations, two exact policy DPs, inverse/final bytes and serialization. Compilation, input preparation, transfer and independent review are accounted separately."
+}

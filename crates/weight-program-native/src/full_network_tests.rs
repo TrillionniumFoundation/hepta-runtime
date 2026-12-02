@@ -170,6 +170,10 @@ fn full_native_hidden_edits_are_charged_and_strict_gain_accepts() {
 		result["gate"]["candidate_hidden_f64_le_sha256"]
 	);
 	assert_eq!(result["gate"]["hidden_forwards"], 4);
+	assert_eq!(
+		result["gate"]["candidate_hidden_reused_from_current_parent"],
+		false
+	);
 	assert_eq!(result["gate"]["candidate_conditional_x3_invariance"], true);
 	let old = source();
 	let original = FullImage::from_bytes(old.clone(), &encoding::sha(&old)).unwrap();
@@ -183,6 +187,87 @@ fn full_native_hidden_edits_are_charged_and_strict_gain_accepts() {
 	original.same_family(&child).unwrap();
 	assert!(child.parameters[0].words().iter().all(|word| *word == 0));
 	assert_ne!(result["final_checkpoint_hex"], input["parent"]["bytes_hex"]);
+}
+
+#[test]
+fn head_only_transaction_reuses_current_hidden_and_preserves_full_quality_gate() {
+	let mut request = input(false, true);
+	request["program"].as_array_mut().unwrap().drain(..2);
+	let result = run(request);
+	assert_eq!(result["accepted"], true);
+	assert_eq!(result["gate"]["parent_actions"], json!([1, 0]));
+	assert_eq!(result["gate"]["candidate_actions"], json!([1, 5]));
+	assert_eq!(result["gate"]["hidden_forwards"], 2);
+	assert_eq!(result["gate"]["head_forwards"], 4);
+	assert_eq!(result["gate"]["exact_policy_evaluations"], 2);
+	assert_eq!(result["gate"]["native_hidden_preactivation_words"], 96);
+	assert_eq!(result["gate"]["compatible_tanh_fused_words"], 96);
+	assert_eq!(
+		result["gate"]["discarded_tanh_unfused_diagnostic_words"],
+		96
+	);
+	assert_eq!(
+		result["gate"]["candidate_hidden_reused_from_current_parent"],
+		true
+	);
+	assert_eq!(
+		result["gate"]["parent_hidden_f64_le_sha256"],
+		result["gate"]["candidate_hidden_f64_le_sha256"]
+	);
+	assert_eq!(
+		result["gate"]["root_gain"],
+		json!({"coefficient_hex":"d","exponent":-4})
+	);
+}
+
+#[test]
+fn changed_hidden_zero_sign_forces_new_forward_even_when_activations_match() {
+	let mut request = input(false, true);
+	request["program"].as_array_mut().unwrap().drain(..2);
+	request["program"].as_array_mut().unwrap().insert(
+		0,
+		json!({
+			"target":"charge_column","rect":[1,2,0,1],
+			"operation":{"opcode":"scale","factor_word":word(-1.)}
+		}),
+	);
+	let result = run(request);
+	assert_eq!(result["accepted"], true);
+	assert_eq!(
+		result["gate"]["candidate_hidden_reused_from_current_parent"],
+		false
+	);
+	assert_eq!(result["gate"]["hidden_forwards"], 4);
+	assert_eq!(result["gate"]["head_forwards"], 4);
+	assert_eq!(result["gate"]["exact_policy_evaluations"], 2);
+	assert_eq!(
+		result["gate"]["parent_hidden_f64_le_sha256"],
+		result["gate"]["candidate_hidden_f64_le_sha256"]
+	);
+	assert_eq!(
+		result["gate"]["root_gain"],
+		json!({"coefficient_hex":"d","exponent":-4})
+	);
+}
+
+#[test]
+fn head_only_reuse_still_rejects_off_path_loss_and_restores_complete_bytes() {
+	let mut request = input(true, true);
+	request["program"].as_array_mut().unwrap().drain(..2);
+	let source_hex = request["parent"]["bytes_hex"].clone();
+	let result = run(request);
+	assert_eq!(
+		result["gate"]["candidate_hidden_reused_from_current_parent"],
+		true
+	);
+	assert_eq!(result["gate"]["hidden_forwards"], 3);
+	assert_eq!(result["gate"]["strict_root_gain"], true);
+	assert_eq!(result["gate"]["all_states_nondecreasing"], false);
+	assert_eq!(
+		result["gate"]["negative_states"].as_array().unwrap().len(),
+		1
+	);
+	assert_restored(&result, &source_hex);
 }
 
 #[test]
