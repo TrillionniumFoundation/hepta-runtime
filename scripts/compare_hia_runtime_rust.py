@@ -53,6 +53,7 @@ from qualify_hia_runtime_native import (MODULES, completed_test_summary, entropy
                                        public_registry_evidence, result_values_evidence, serde_error_evidence, result_storage_evidence,
                                        batch_write_evidence, filesystem_public_evidence, filesystem_public_retirement, public_lifecycle_evidence,
                                        session_transport_evidence, audit_readiness_evidence, audit_activity_evidence, audit_stamp_evidence,
+                                       text_publication_evidence, text_publication_retirement, request_registry_evidence,
                                        atomic_write_retire_fixtures,
                                        file_info_evidence, multi_read_controller_evidence, native_composition_evidence,
                                        operation_aead_evidence, operation_kdf_evidence, operation_nonce_evidence,
@@ -230,6 +231,17 @@ def check_input_pins(output: Path, report: dict) -> None:
     if "batch_diff" in report.get("original_rust_comparisons", {}):
         if batch_diff_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["batch_diff"]:
             raise ValueError("registered complete batch diff original evidence differs")
+    from hia_native_batch_source_recipe import local_native_evidence as batch_call_native
+    from hia_native_batch_source_recipe import fixture_retirement as batch_call_retirement
+    from hia_native_batch_source_recipe import local_retained_original as batch_call_original
+    native_call = batch_call_native(ROOT, output, report, completed_test_summary)
+    if native_call != report.get("batch_call_evidence"):
+        raise ValueError("registered complete Batch caller native evidence differs")
+    if batch_call_retirement(ROOT, output, report, completed_test_summary, native=native_call) != report.get("batch_call_fixture_retirement"):
+        raise ValueError("registered complete Batch fixture retirement differs")
+    if "batch_call" in report.get("original_rust_comparisons", {}):
+        if batch_call_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["batch_call"]:
+            raise ValueError("registered complete Batch inner original evidence differs")
     if report.get("batch_plan_evidence") != batch_plan_evidence(output, report):
         raise ValueError("required complete batch input/endpoint/large-result evidence differs")
     if report.get("batch_apply_evidence") != batch_apply_evidence(output, report):
@@ -240,6 +252,20 @@ def check_input_pins(output: Path, report: dict) -> None:
         raise ValueError("required complete native filesystem state, build and kernel evidence differs")
     if report.get("filesystem_parity_fixture_retirement") != filesystem_parity_retirement(output, report):
         raise ValueError("required private filesystem fixture retirement evidence differs")
+    if report.get("request_registry_evidence") != request_registry_evidence(output, report):
+        raise ValueError("complete request registry native evidence changed")
+    if "request_registry" in report.get("original_rust_comparisons", {}):
+        from hia_native_request_registry_reference import retained_original
+        if retained_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["request_registry"]:
+            raise ValueError("complete original request registry evidence changed")
+    if report.get("text_publication_evidence") != text_publication_evidence(output, report):
+        raise ValueError("required complete Text native publication evidence differs")
+    if report.get("text_publication_fixture_retirement") != text_publication_retirement(output, report):
+        raise ValueError("required complete Text fixture archive differs")
+    if "text_publication" in report.get("original_rust_comparisons", {}):
+        from hia_native_text_publication_reference import retained_original
+        if retained_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["text_publication"]:
+            raise ValueError("required Text original process, full comparison or archive evidence differs")
     if "filesystem_parity" in report.get("original_rust_comparisons", {}):
         rustc = Path(report["rust_compiler"]["invocation_path"])
         retained = retained_filesystem_parity(output, report, rustc)
@@ -277,6 +303,13 @@ def check_input_pins(output: Path, report: dict) -> None:
         from hia_native_filesystem_public_pipeline import retained_original as filesystem_public_original
         if filesystem_public_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["filesystem_public"]:
             raise ValueError("required fresh public filesystem original or physical refusal evidence differs")
+    from hia_native_batch_source_recipe import public_native_evidence as batch_public_native
+    from hia_native_batch_source_recipe import public_retained_original as batch_public_original
+    if batch_public_native(ROOT, output, report, completed_test_summary) != report.get("batch_public_evidence"):
+        raise ValueError("required complete native public Batch evidence differs")
+    if "batch_public" in report.get("original_rust_comparisons", {}):
+        if batch_public_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["batch_public"]:
+            raise ValueError("required complete original public Batch evidence differs")
     public_search = view_search_public_evidence(output, report)
     if report.get("view_search_public_evidence") != public_search:
         raise ValueError("required complete public literal search producer evidence differs")
@@ -599,7 +632,7 @@ def check_compiled_modules(output: Path, report: dict) -> None:
             # Complete module/packer/ELF and execution admission is mandatory
             # in session_transport_evidence above; this is a four-graph manifest.
             continue
-        if item.get("builder") in {"view_call", "batch_diff"}:
+        if item.get("builder") in {"view_call", "batch_diff", "batch_call", "text_publication"}:
             # Its strict bundle reader above checked every child and packer
             # compiler identity, complete input/output and composed ELF.
             continue
@@ -2753,6 +2786,24 @@ def compare_batch_diff(output: Path, report: dict, rustc: Path) -> dict:
                             completed=completed_test_summary, qualification_env=qualification_env)
 
 
+def compare_batch_call(output: Path, report: dict, rustc: Path) -> dict:
+    from hia_native_batch_source_recipe import execute_original
+    return execute_original(ROOT, output, report, rustc, domain='local', record_check=record_check,
+                            completed=completed_test_summary, qualification_env=qualification_env)
+
+
+def compare_request_registry(output: Path, report: dict, rustc: Path) -> dict:
+    from hia_native_request_registry_reference import execute_original
+    return execute_original(ROOT, output, report, rustc, record_check=record_check,
+                            completed=completed_test_summary, qualification_env=qualification_env)
+
+
+def compare_text_publication(output: Path, report: dict, rustc: Path) -> dict:
+    from hia_native_text_publication_reference import execute_original
+    return execute_original(ROOT, output, report, rustc, record_check=record_check,
+                            completed=completed_test_summary, qualification_env=qualification_env)
+
+
 
 def compare_config_span(output: Path, report: dict, rustc: Path) -> dict:
     from hia_native_config_span_pipeline import execute_original
@@ -2764,7 +2815,14 @@ def compare_filesystem_public(output: Path, report: dict, rustc: Path) -> dict:
     return execute_original(ROOT, output, report, rustc, record_check, completed_test_summary)
 
 
+def compare_batch_public(output: Path, report: dict, rustc: Path) -> dict:
+    from hia_native_batch_source_recipe import execute_original
+    return execute_original(ROOT, output, report, rustc, domain='public', record_check=record_check,
+                            completed=completed_test_summary, qualification_env=qualification_env)
+
+
 RECIPES = {"session_transport": compare_session_transport, "serde_error": compare_serde_error, "batch_write": compare_batch_write, "runtime_bytes": compare_bytes, "text_budget": compare_text,
+           "text_publication": compare_text_publication, "request_registry": compare_request_registry,
            "terminal_clean": compare_terminal_clean, "shell_gate": compare_shell_gate,
            "shell_process": compare_shell_process, "shell_background_text": compare_shell_background,
            "shell_outcome": compare_shell_outcome,
@@ -2781,6 +2839,7 @@ RECIPES = {"session_transport": compare_session_transport, "serde_error": compar
            "batch_edit_params": compare_batch_edit_params,
            "batch_plan_input": compare_batch_plan_input,
            "batch_diff": compare_batch_diff,
+           "batch_call": compare_batch_call,
            "atomic_write": compare_atomic_write,
            "editable_content": compare_editable_content, "view_render": compare_view_render,
            "view_render_growth": compare_view_render_growth,
@@ -2810,7 +2869,11 @@ RECIPES = {"session_transport": compare_session_transport, "serde_error": compar
            "local_create_file": local_create_qualification.compare_original,
            "local_create_spec": local_create_spec_qualification.compare_original,
            "filesystem_public": compare_filesystem_public,
-           "text_editor_params": text_editor_params_qualification.compare_original}
+           "text_editor_params": text_editor_params_qualification.compare_original,
+           "batch_public": compare_batch_public}
+# This domain consumes the two registered shared executables. It creates no
+# duplicate module or builder. Its absent-root reads run after worker draining.
+SHARED_GRAPH_RUST_RECIPES = {"batch_public": frozenset(("runtime_mcp", "filesystem_public"))}
 # Protocol is a new, explicitly limited service. Its original line-hash owner
 # is covered by the bytes oracle; parser/lifecycle behavior has direct tests.
 # Native read bootstrap is a new HIA byte-admission helper. Its complete
@@ -2875,7 +2938,9 @@ RUST_RECIPE_DEPENDENCIES = {"runtime_mcp": ("view_call",),
                             "shell_background_text": ("shell_process",),
                             "shell_outcome": ("shell_process",),
                             "shell_output_io": ("shell_process", "shell_outcome"),
-                            "shell_foreground": ("shell_process", "shell_outcome", "shell_output_io")}
+                            "shell_foreground": ("shell_process", "shell_outcome", "shell_output_io"),
+    "batch_public": ("runtime_mcp", "filesystem_public"),
+}
 
 
 def original_process_attribution(report: dict, keys: tuple[str, ...]) -> dict[str, str]:
@@ -2909,15 +2974,22 @@ def original_process_attribution(report: dict, keys: tuple[str, ...]) -> dict[st
 
 
 def rust_recipe_order(report: dict) -> tuple[str, ...]:
-    """Use recipe declaration order after a sorted JSON report is reloaded."""
+    """Use source order and explicit shared owners after a report is reloaded."""
     registered = tuple(item["key"] for item in MODULES)
     selected = report.get("modules")
+    shared = SHARED_GRAPH_RUST_RECIPES
     if (len(set(registered)) != len(registered) or type(selected) is not dict
-            or set(selected) - set(registered) or set(RECIPES) - set(registered)):
+            or set(selected) - set(registered)
+            or set(shared) - set(RECIPES)
+            or set(shared) & set(registered)
+            or set(RECIPES) - set(registered) - set(shared)
+            or any(not owners or set(owners) - set(registered)
+                   for owners in shared.values())):
         raise ValueError("original recipe module inventory differs from its registered owners")
     if set(selected) - RECIPES.keys() - NEW_COMPONENTS - PYTHON_REFERENCE_COMPONENTS - HARDWARE_REFERENCE_COMPONENTS:
         raise ValueError("selected original module has no registered reference recipe")
-    ordered = tuple(key for key in RECIPES if key in selected)
+    ordered = tuple(key for key in RECIPES if key in selected
+                    or key in shared and shared[key] <= selected.keys())
     positions = {key: index for index, key in enumerate(ordered)}
     for consumer, dependencies in RUST_RECIPE_DEPENDENCIES.items():
         if consumer in positions and any(
@@ -2987,10 +3059,18 @@ def run_rust_recipes(output: Path, report: dict, rustc: Path, *, recipe_keys: tu
             return failure
         try:
             for key in keys:
+                shared = SHARED_GRAPH_RUST_RECIPES.get(key)
+                if shared:
+                    for worker in futures:
+                        if worker not in collected:
+                            failure = collect(worker)
+                            if failure is not None:
+                                raise failure
                 if key in futures:
-                    failure = collect(key)
-                    if failure is not None:
-                        raise failure
+                    if key not in collected:
+                        failure = collect(key)
+                        if failure is not None:
+                            raise failure
                 else:
                     before = copy.deepcopy(report["checks"])
                     first = len(report["checks"])

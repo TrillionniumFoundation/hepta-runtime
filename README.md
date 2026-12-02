@@ -48,6 +48,13 @@ tools, or eight when runtime configuration is absent; Batch and Bellman have
 actual routes but remain outside that advertised set. Component counts are
 not tool counts.
 
+The separately retained [public Batch contract](native/batch_public_abi.md)
+uses the complete original 71-image source domain and its real Session,
+configuration, View cache and effect permit. Its native observations, fresh
+unchanged SDK execution, physical refusal controls and retained readers are
+separate required stages. The source-bound controller keeps that graph distinct
+from both this current product and the original public58 qualification domain.
+
 TextEditor retains shared Local Create/Replace/Delete/Undo owners. The Local
 extract and text-file publisher call chains use the actual configuration,
 SessionOwner, path-policy, Scope, cache, history and lock owners. Current SDK

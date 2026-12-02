@@ -60,6 +60,8 @@ batch_apply_qualification = batch_recipe.apply_qualification
 import hia_native_batch_write_pipeline as batch_write_pipeline
 import hia_native_atomic_write_qualification as atomic_write_qualification
 import hia_native_filesystem_parity_qualification as filesystem_parity_qualification
+import hia_native_text_publication_pipeline as text_publication_pipeline
+import hia_native_request_registry_pipeline as request_registry_pipeline
 from hia_native_history_qualification import (FOLDER as HISTORY_FOLDER,
                                               qualification_evidence as checked_history_evidence)
 
@@ -169,6 +171,11 @@ MODULES = (
      "standalone": "stdio", "manifest_env": "HIA_PROTOCOL_MANIFEST", "test": "test_runtime_protocol.py"},
     {"key": "text_budget", "name": "text-budget", "source": "native/text_budget.hepta",
      "standalone": "filter", "manifest_env": "HIA_TEXT_MANIFEST", "test": "test_text_budget.py"},
+    {"key": "text_publication", "name": "text-publication", "source": "native/text_publication.hepta",
+     "builder": "text_publication", "manifest_env": "HIA_TEXT_PUBLICATION_MANIFEST",
+     "test": "test_text_publication_native.py",
+     "additional_tests": ("test_text_publication_corpus.py", "test_text_publication_pipeline_evidence.py"),
+     "companion_sources": ("native/text_publication_packer.hepta",)},
     {"key": "terminal_clean", "name": "terminal-clean", "source": "native/terminal_clean.hepta",
      "standalone": "filter", "manifest_env": "HIA_TERMINAL_MANIFEST", "test": "test_shell_native.py"},
     {"key": "shell_gate", "name": "shell-gate", "source": "native/shell_gate.hepta",
@@ -194,6 +201,9 @@ MODULES = (
      "test": "shell_foreground_controller.py", "additional_tests": ("shell_foreground_io.py",),
      "companion_sources": ("native/shell_foreground_packer.hepta",)},
     *capture_gate.MODULES,
+    {"key": "request_registry", "name": "request-registry", "source": "native/request_registry.hepta",
+     "standalone": None, "buffer_profile": "history.v1", "manifest_env": "HIA_REQUEST_REGISTRY_MANIFEST",
+     "test": "test_request_registry.py", "additional_tests": ("test_request_registry_sdk.py", "test_request_registry_evidence.py")},
     {"key": "request_context", "name": "request-context", "source": "native/request_context.hepta",
      "standalone": None, "manifest_env": "HIA_REQUEST_CONTEXT_MANIFEST", "test": "test_request_context.py"},
     {"key": "response_hints", "name": "response-hints", "source": "native/response_hints.hepta",
@@ -232,6 +242,10 @@ MODULES = (
      "builder": "batch_diff", "manifest_env": "HIA_BATCH_DIFF_BUNDLE", "test": "test_batch_diff.py",
      "companion_sources": ("native/batch_apply.hepta", "native/editable_content.hepta",
                            "native/text_budget.hepta", "native/result_publication.hepta")},
+    {"key": "batch_call", "name": "batch-call", "source": "native/batch_local_call.hepta",
+     "builder": "batch_call", "manifest_env": "HIA_BATCH_CALL_MANIFEST", "test": "test_batch_call_native.py",
+     "additional_tests": ("test_batch_call_packing.py", "test_batch_call_async.py"),
+     "companion_sources": ("native/batch_line_verify.hepta", "native/batch_call_packer.hepta")},
     {"key": "atomic_write", "name": "atomic-write", "source": "native/atomic_write.hepta",
      "builder": "atomic_write", "manifest_env": "HIA_ATOMIC_MANIFEST", "test": "test_atomic_write_policy.py",
      "additional_tests": ("test_atomic_write_kernel.py", "test_atomic_write_boundary.py",
@@ -329,6 +343,19 @@ MODULES = (
          'native/filesystem_parity.hepta',
          'native/filesystem_render.hepta',
          'native/directory_move_guard.hepta',
+         'native/batch_gateway.hepta',
+         'native/runtime_mcp_batch_catalog.hepta',
+         'native/batch_call.hepta',
+         'native/batch_line_verify.hepta',
+         'native/batch_plan_input.hepta',
+         'native/batch_plan.hepta',
+         'native/batch_apply.hepta',
+         'native/editable_content.hepta',
+         'native/batch_diff.hepta',
+         'native/history.hepta',
+         'native/file_lock_state.hepta',
+         'native/atomic_write.hepta',
+         'native/batch_edit_params.hepta',
          'native/filesystem_fence.hepta',
          'native/effect_owner_fence.hepta',
          'native/effect_fence_fs.hepta',
@@ -346,6 +373,7 @@ MODULES = (
     {"key": "filesystem_public", "name": "filesystem-public", "source": "native/filesystem_gateway.hepta",
      "builder": "filesystem_public", "manifest_env": "HIA_FILESYSTEM_PUBLIC_MANIFEST",
      "test": "test_filesystem_public.py",
+     "additional_tests": ("test_batch_public.py", "test_batch_public_evidence.py"),
      "companion_sources": ("native/filesystem_params.hepta", "native/filesystem_call.hepta",
                            "native/filesystem_parity.hepta", "native/filesystem_render.hepta",
                            "native/filesystem_fence.hepta", "native/directory_move_guard.hepta",
@@ -590,6 +618,9 @@ def sources() -> dict:
         "hia_native_runtime_mcp_reference.py", "hia_native_runtime_mcp_original.py",
         "hia_native_runtime_mcp_adapter.py", "hia_native_runtime_mcp_pack.py",
         "hia_native_runtime_mcp_pipeline.py", "hia_native_runtime_mcp_fixtures.py",
+        "hia_native_batch_public_pipeline.py", "hia_native_batch_public_fixtures.py",
+        "runtime_mcp_batch_bridge.S", "runtime_mcp_batch_fixture.S",
+        "runtime_mcp_batch_observer.S", "runtime_mcp_batch_view_binding.S",
         "hia_native_public_exchange_qualification.py",
         "hia_native_filesystem_public_build.py", "hia_native_filesystem_public_pipeline.py",
         "hia_native_filesystem_public_fixtures.py", "hia_native_filesystem_public_reference_source.py",
@@ -606,6 +637,16 @@ def sources() -> dict:
         "hia_native_request_context_build.py", "hia_native_request_context_qualification.py", "hia_native_request_context_reference.py",
         "hia_native_result_publication_build.py", "hia_native_result_publication_qualification.py",
         "hia_native_result_publication_reference.py", "result_publication_adapter.S",
+        "hia_native_request_registry_pipeline.py", "hia_native_request_registry_qualification.py",
+        "hia_native_request_registry_reference.py",
+        "hia_native_text_publication_build.py", "hia_native_text_publication_evidence.py",
+        "hia_native_text_publication_fixtures.py", "hia_native_text_publication_qualification.py",
+        "hia_native_text_publication_pipeline.py", "hia_native_text_publication_pipeline_evidence.py",
+        "hia_native_text_publication_retirement.py", "hia_native_text_publication_reference.py",
+        "hia_native_text_publication_original_fixtures.py",
+        "qualify_hia_text_publication_native.py", "qualify_hia_text_publication_races.py",
+        "text_publication_children.S", "text_publication_effects.S", "text_publication_engine.S",
+        "text_publication_fixture.S", "text_publication_transport.S",
         "hia_native_request_scope_build.py", "hia_native_request_scope_qualification.py",
         "hia_native_request_scope_reference.py",
         'build_config_fs_probe.py',
@@ -653,11 +694,18 @@ def sources() -> dict:
         "hia_native_batch_edit_params_build.py", "hia_native_batch_edit_params_qualification.py",
         "hia_native_batch_edit_params_pipeline.py",
         "hia_native_batch_plan_input_build.py", "hia_native_batch_plan_input_qualification.py",
-        "hia_native_batch_plan_input_pipeline.py",
+        "hia_native_batch_plan_input_pipeline.py", "hia_native_batch_input_source_union.py",
         "author_input_fixed.py", "performance_baselines/batch_plan_input.hepta",
         "hia_native_batch_apply_build.py", "hia_native_batch_apply_qualification.py",
         "hia_native_batch_diff_build.py", "hia_native_batch_diff_qualification.py",
         "hia_native_batch_diff_pipeline.py",
+        "hia_native_batch_call_build.py", "hia_native_batch_call_controls.py",
+        "hia_native_batch_call_pipeline.py", "hia_native_batch_call_fixtures.py",
+        "hia_native_batch_public_source.py", "hia_native_batch_source_recipe.py",
+        "batch_call_fixture.S", "batch_call_fixture_controls.S", "batch_call_native_support.S",
+        "batch_call_engine.S", "batch_call_tree_bridge.S", "batch_call_atomic_bridge.S",
+        "batch_call_atomic_effects.S", "batch_call_atomic_observer.S", "batch_call_driver.S",
+        "batch_call_retire.S", "batch_call_async.S", "batch_call_shared.S", "batch_call_fixture_sessions.S",
         "hia_native_atomic_write_build.py", "hia_native_atomic_write_qualification.py",
         "hia_native_filesystem_parity_build.py", "hia_native_filesystem_parity_reference.py",
         "hia_native_filesystem_parity_qualification.py",
@@ -670,7 +718,7 @@ def sources() -> dict:
                   ROOT / ".github/workflows/hia-migration-target.yml", ROOT / ".github/workflows/hia-runtime-native.yml", ROOT / ".github/workflows/hia-runtime-shell.yml",
                   ROOT / ".github/workflows/hia-runtime-shell-process.yml",
                   ROOT / ".github/workflows/hia-runtime-bellman.yml",
-                  ROOT / ".github/workflows/hia-runtime-original-shard.yml", ROOT / "rustfmt.toml"))
+                  ROOT / ".github/workflows/hia-runtime-original-shard.yml", ROOT / "rustfmt.toml", ROOT / "authoring/diagnostics.json"))
     paths.update(ROOT / name for name in ORIGINAL_RUNTIME_BLOBS)
     paths.update(ROOT / "scripts" / name for name in capture_gate.SCRIPTS)
     paths.update(ROOT / name for name in capture_gate.ORACLE_SOURCES)
@@ -939,7 +987,13 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
                     if name == "shell_process_evidence_controls.py":
                         retire_shell_process_native(output, report)
                     record_check(output, report, name=name, command=invocation[name], timeout=timeout, env=env,
-                                 record_identity=name in ("test_batch_plan_input.py", "test_text_editor_params.py", "test_bellman_commitment.py"))
+                                 record_identity=name in {"test_text_editor_params.py", "test_bellman_commitment.py", "test_batch_plan_input.py", "test_batch_call_native.py",
+                                                          "test_batch_call_packing.py", "test_batch_call_async.py",
+                                                          "test_text_publication_native.py", "test_text_publication_corpus.py",
+                                                          "test_text_publication_pipeline_evidence.py",
+                                                          "test_batch_public.py", "test_batch_public_evidence.py",
+                                                          "test_request_registry.py", "test_request_registry_sdk.py",
+                                                          "test_request_registry_evidence.py"})
         finally:
             for name in futures:
                 if name not in collected:
@@ -966,6 +1020,10 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
     if "test_batch_diff.py" in tests:
         from hia_native_batch_diff_pipeline import native_evidence
         native_evidence(ROOT, output, report, completed_test_summary, create=True)
+
+    if "test_batch_call_native.py" in tests:
+        from hia_native_batch_call_pipeline import native_evidence
+        native_evidence(ROOT, output, report, completed_test_summary)
 
 
 def io_reference_evidence(output: Path, report: dict) -> dict:
@@ -1110,9 +1168,27 @@ def filesystem_parity_retirement(output: Path, report: dict, *, create: bool = F
     return filesystem_parity_qualification.decode(filesystem_parity_qualification.canonical(value))
 
 
+def request_registry_evidence(output: Path, report: dict) -> dict:
+    return request_registry_pipeline.native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def text_publication_evidence(output: Path, report: dict) -> dict:
+    return text_publication_pipeline.native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def text_publication_retirement(output: Path, report: dict, *, create: bool = False) -> dict:
+    return text_publication_pipeline.retire_fixtures(
+        ROOT, output, report, completed_test_summary, create=create)
+
+
 def filesystem_public_evidence(output: Path, report: dict) -> dict:
     from hia_native_filesystem_public_pipeline import native_evidence
     return native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def batch_public_evidence(output: Path, report: dict) -> dict:
+    from hia_native_batch_source_recipe import public_native_evidence
+    return public_native_evidence(ROOT, output, report, completed_test_summary)
 
 
 def filesystem_public_retirement(output: Path, report: dict, *, create: bool = False,
@@ -1584,6 +1660,16 @@ def batch_edit_params_evidence(output: Path, report: dict) -> dict:
 def batch_plan_input_evidence(output: Path, report: dict) -> dict:
     from hia_native_batch_plan_input_pipeline import native_evidence
     return native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def batch_call_evidence(output: Path, report: dict) -> dict:
+    from hia_native_batch_source_recipe import local_native_evidence
+    return local_native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def batch_call_fixture_retirement(output: Path, report: dict, *, create=False, native=None) -> dict:
+    from hia_native_batch_source_recipe import fixture_retirement
+    return fixture_retirement(ROOT, output, report, completed_test_summary, create=create, native=native)
 
 
 def batch_diff_evidence(output: Path, report: dict) -> dict:
@@ -3191,6 +3277,7 @@ def native_environment(output: Path, hepta: Path, report: dict) -> dict:
         "HIA_CONFIG_SEMANTICS_CORPUS_DIR": str(output / "config-native/semantics-corpus"),
         "HIA_REGEX_OUTPUT_DIR": str(output / "regex-native"),
     })
+    env.update(request_registry_pipeline.environment(ROOT, output, report))
     env.update({variable: str(output / SCOPE_OS_FOLDER / receipt)
                 for _, variable, receipt, _, _ in SCOPE_OS_SUITES})
     for item in MODULES:
@@ -3207,6 +3294,11 @@ def native_environment(output: Path, hepta: Path, report: dict) -> dict:
         elif item.get("builder") == "batch_diff":
             from hia_native_batch_diff_pipeline import environment
             env.update(environment(ROOT, output, report))
+        elif item.get("builder") == "batch_call":
+            from hia_native_batch_source_recipe import environment
+            env.update(environment(ROOT, output, report))
+        elif item.get("builder") == "text_publication":
+            env.update(text_publication_pipeline.environment(ROOT, output, report))
         elif item.get("builder") == "effect_fence":
             bundle = json.loads(built.read_bytes())
             env["HIA_FENCE_ASYNC_MANIFEST"] = str(
@@ -3423,6 +3515,11 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
         elif item.get("builder") == "batch_diff":
             from hia_native_batch_diff_pipeline import build as build_batch_diff
             built = build_batch_diff(hepta, output, source_root=ROOT)
+        elif item.get("builder") == "batch_call":
+            from hia_native_batch_source_recipe import build_call as build_batch_call
+            built = build_batch_call(hepta, output, source_root=ROOT, source_sha256=report["source_sha256"])
+        elif item.get("builder") == "text_publication":
+            built = text_publication_pipeline.build(hepta, output, source_root=ROOT)
         elif item.get("builder") == "batch_plan":
             built = batch_recipe.call("plan_build", "build_batch_plan", hepta, output / "build",
                                       source_root=batch_recipe.root(), reference_root=batch_recipe.root())
@@ -3488,6 +3585,8 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
     (output / "file-lock-service").mkdir()
     (output / "write-chain").mkdir()
     (output / "workdir-native").mkdir()
+    from hia_native_batch_source_recipe import build_public as build_batch_public_domain
+    report["batch_public_original_graphs"] = build_batch_public_domain(hepta, output, report)
     return builder
 
 
@@ -3522,9 +3621,14 @@ def native_commands(output: Path, report: dict, tests: tuple[str, ...]) -> dict[
     commands.update(activity_pipeline.test_commands(ROOT, output, report))
     commands.update(stamp_pipeline.test_commands(ROOT, output, report))
     commands.update(batch_write_pipeline.test_commands(ROOT, output, report))
+    commands.update(text_publication_pipeline.test_commands(ROOT, output, report))
+    commands.update(request_registry_pipeline.test_commands(ROOT, output, report))
     from hia_native_filesystem_public_pipeline import test_commands as filesystem_public_commands
     if "test_filesystem_public.py" in tests:
         commands.update(filesystem_public_commands(ROOT, output, report))
+    from hia_native_batch_source_recipe import TESTS as batch_source_tests, test_commands as batch_source_commands
+    if set(tests) & set(batch_source_tests):
+        commands.update(batch_source_commands(ROOT, output, report))
     commands.update(atomic_write_test_commands(output, output / report["modules"]["atomic_write"]["manifest"],
                                                Path(report["compiler_checkout"])))
     if set(tests) & {*SHELL_PROCESS_TESTS, SHELL_BACKGROUND_TEST}:
@@ -3553,6 +3657,9 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["request_scope_evidence"] = request_scope_evidence(output, report)
     report["filesystem_parity_evidence"] = filesystem_parity_evidence(output, report)
     report["filesystem_parity_fixture_retirement"] = filesystem_parity_retirement(output, report, create=True)
+    report["request_registry_evidence"] = request_registry_evidence(output, report)
+    report["text_publication_evidence"] = text_publication_evidence(output, report)
+    report["text_publication_fixture_retirement"] = text_publication_retirement(output, report, create=True)
     report["shell_evidence"] = shell_evidence(output, report)
     report["shell_process_evidence"] = shell_process_evidence(output, report)
     report["shell_background_evidence"] = shell_background_evidence(output, report)
@@ -3577,6 +3684,9 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["batch_edit_params_evidence"] = batch_edit_params_evidence(output, report)
     report["batch_plan_input_evidence"] = batch_plan_input_evidence(output, report)
     report["batch_diff_evidence"] = batch_diff_evidence(output, report)
+    report["batch_call_evidence"] = batch_call_evidence(output, report)
+    report["batch_call_fixture_retirement"] = batch_call_fixture_retirement(
+        output, report, create=True, native=report["batch_call_evidence"])
     report["batch_plan_evidence"] = batch_plan_evidence(output, report)
     report["batch_apply_evidence"] = batch_apply_evidence(output, report)
     atomic = atomic_write_evidence(output, report)
@@ -3595,6 +3705,7 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["filesystem_public_evidence"] = filesystem_public_evidence(output, report)
     report["filesystem_public_fixture_retirement"] = filesystem_public_retirement(
         output, report, create=True, native=report["filesystem_public_evidence"])
+    report["batch_public_evidence"] = batch_public_evidence(output, report)
     report["view_search_public_evidence"] = view_search_public_evidence(output, report)
     report["view_regex_search_public_evidence"] = view_regex_search_public_evidence(output, report)
     report["view_fixture_retirement"] = view_fixture_retirement(output, report, create=True,
@@ -3659,6 +3770,9 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["rust_oracle_inputs"].update(report["request_scope_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["filesystem_parity_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["filesystem_parity_fixture_retirement"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["request_registry_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["text_publication_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["text_publication_fixture_retirement"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_render_growth_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_call_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_search_evidence"]["artifact_sha256"])
@@ -3667,6 +3781,7 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["rust_oracle_inputs"].update(report["runtime_mcp_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["filesystem_public_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["filesystem_public_fixture_retirement"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["batch_public_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_search_public_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_regex_search_public_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["view_fixture_retirement"]["artifact_sha256"])
@@ -3723,6 +3838,8 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["rust_oracle_inputs"].update(report["batch_edit_params_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["batch_plan_input_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["batch_diff_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["batch_call_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["batch_call_fixture_retirement"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["batch_plan_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["batch_plan_evidence"]["corpus_sha256"])
     report["rust_oracle_inputs"].update(report["batch_apply_evidence"]["artifact_sha256"])

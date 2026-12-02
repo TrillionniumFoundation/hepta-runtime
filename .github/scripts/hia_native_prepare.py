@@ -35,6 +35,7 @@ CONTROL_NAMES = (
     "test_migration_target.py", "test_evidence_snapshot.py", "test_native_pipeline.py",
     "test_public_routes_projection.py", "test_batch_recipe_routing.py",
     "test_shell_process_spawn_capture.py",
+    "test_batch_public_source.py", "test_batch_input_source_union.py",
 )
 
 

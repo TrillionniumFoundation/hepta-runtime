@@ -30,8 +30,8 @@ import hia_native_shell_consumer as shell_consumer
 PARTITIONS = {
     'storage': tuple(q.storage_pipeline.KEYS),
     'batch_planning': ('batch_edit_params', 'batch_plan_input', 'batch_plan'),
-    'batch_effects': ('batch_apply', 'batch_diff', 'atomic_write', 'write_chain', 'batch_write'),
-    'text': ('runtime_bytes', 'runtime_protocol', 'text_budget', 'request_context', 'response_hints', 'result_publication', 'request_scope_lifecycle', 'line_endpoint', 'line_verify', 'delta', 'editable_content', 'file_locks', 'file_lock_service', 'workdir_service', 'sdk_connection', 'public_registry'),
+    'batch_effects': ('batch_apply', 'batch_diff', 'batch_call', 'atomic_write', 'write_chain', 'batch_write'),
+    'text': ('runtime_bytes', 'runtime_protocol', 'text_budget', 'text_publication', 'request_registry', 'request_context', 'response_hints', 'result_publication', 'request_scope_lifecycle', 'line_endpoint', 'line_verify', 'delta', 'editable_content', 'file_locks', 'file_lock_service', 'workdir_service', 'sdk_connection', 'public_registry'),
     'shell': ('terminal_clean', 'shell_gate', 'shell_process', 'shell_background_text', 'shell_outcome', 'shell_output_io', 'shell_foreground', 'shell_capture_path', 'shell_capture_mkdir', 'shell_capture_file', 'shell_capture_prepare'),
     'view_components': ('view_render', 'view_render_growth', 'view_cache', 'history', 'session_workdir', 'native_read_bootstrap'),
     'view': ('view_read', 'view_params', 'text_editor_params', 'view_call', 'runtime_mcp', 'filesystem_public'),
@@ -155,7 +155,7 @@ def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
     # Keep each producer with its evidence readers, while leaving upload time
     # inside each unchanged job deadline. Both groups use the same prepared seal.
     if (partitions["batch_planning"] != ("batch_edit_params", "batch_plan_input", "batch_plan")
-            or partitions["batch_effects"] != ("batch_apply", "batch_diff", "atomic_write", "write_chain", "batch_write")):
+            or partitions["batch_effects"] != ("batch_apply", "batch_diff", "batch_call", "atomic_write", "write_chain", "batch_write")):
         raise ValueError("the complete Batch planning and effect families require their independent partitions")
     if partitions["public"] != ("public_lifecycle",):
         raise ValueError("the complete public lifecycle requires its independent partition")
@@ -375,13 +375,27 @@ def export_shard(output: Path, destination: Path, seal: dict, report: dict) -> N
         if any(row.get("name") == item["test"] for row in report.get("checks", ())):
             q.capture_gate.native_evidence(output, report, item["key"])
     q.service_pipeline.prepare_transport(q.ROOT, output, report, q.completed_test_summary)
+    if any(row.get("name") == "test_request_registry_sdk.py" for row in report.get("checks", ())):
+        # No filesystem fixtures exist for this owner. Admit complete chunks
+        # and actual process receipts before the text shard is transferred.
+        q.request_registry_evidence(output, report)
+    if any(row.get("name") == "test_text_publication_native.py" for row in report.get("checks", ())):
+        # This read requires all three Text suites, including the physical
+        # refusals and completed archive. No live target enters a shard.
+        q.text_publication_evidence(output, report)
+        q.text_publication_retirement(output, report, create=True)
     if any(row.get("name") == "test_config_span.py" for row in report.get("checks", ())):
         q.config_span_fixture_retirement(output, report, create=True)
+    if any(row.get("name") == "test_batch_call_native.py" for row in report.get("checks", ())):
+        native = q.batch_call_evidence(output, report)
+        q.batch_call_fixture_retirement(output, report, create=True, native=native)
     if any(row.get("name") == "test_filesystem_public.py" for row in report.get("checks", ())):
         # The SDK producer must be admitted without reading original responses.
         # Preserve complete bytes and link/FIFO identities before transport.
         native = q.filesystem_public_evidence(output, report)
         q.filesystem_public_retirement(output, report, create=True, native=native)
+    if any(row.get("name") == "test_batch_public.py" for row in report.get("checks", ())):
+        q.batch_public_evidence(output, report)
     files, directories = inventory(output, {BUILD_SEAL, "result.json", *seal["files"]})
     for name in directories:
         if name not in seal.get("directories", ()):

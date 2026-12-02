@@ -88,6 +88,9 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.actual['native_cases_added_by_replay'], 0)
         self.assertFalse(self.actual['shared_concurrency_qualified'])
         self.assertFalse(self.actual['filesystem_effects_qualified'])
+        output, report = self.snapshot()
+        self.assertEqual(native_evidence(ROOT, output, report, completed_test_summary,
+                                         reference_root=REFERENCE), self.actual)
 
     def test_02_incomplete_actual_invocations_refuse(self):
         for change in ('missing', 'exit', 'timeout', 'count', 'source-claim'):

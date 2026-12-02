@@ -17,6 +17,8 @@ from hia_native_view_call_qualification import Evidence,_producer,canonical,dige
 COMMIT='d3e2c90173cf733e42b299d0c4274df4b593a12f'
 COMPILER='bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0'
 SOURCE_PROFILE='9ae0d998f509b362dcd2bba6f1e89eadd00d84e8ece0fc6f2f7b4f22d06c3171'
+SOURCE_UNION_PROFILE='07a6eb1e815b39a4c8942d6096cb2a3ea51a5c17cea8e501f5222014d62847fa'
+SOURCE_UNION_RELATION='98258d58ed060471513e689ffb088b12f506d5aaf62ce5c7d16ff9281b312c16'
 INVALID,CAPACITY,CALL=0xffffffff,0xfffffffe,0xffffffe0
 OWNERS={1:('value','serde_json_span'),2:('params','batch_edit_params'),3:('editable','editable_content'),
         4:('input','batch_plan_input'),5:('plan','batch_plan'),6:('endpoint','line_endpoint'),7:('verify','line_verify')}
@@ -43,11 +45,24 @@ def streams(e,folder,row):
     return result
 
 
+def verify_source_profile(e):
+    pins=json_value((e.root/'native/batch_plan_input_sources.json').read_bytes())
+    observed=e.source('native/batch_plan_input_sources.json')['sha256']
+    if observed == SOURCE_PROFILE:
+        for name,expected in pins.items():
+            same(e.source(name)['sha256'],expected,'fixed source '+name)
+        return {'scope':'unchanged-original-fixed-profile','source_count':len(pins)}
+    same(observed,SOURCE_UNION_PROFILE,'closed source profile')
+    from hia_native_batch_input_source_union import verify
+    for name,expected in pins.items():
+        same(e.source(name)['sha256'],expected,'fixed source '+name)
+    return verify(e.root,pins,profile_sha256=SOURCE_UNION_PROFILE,
+                  relation_sha256=SOURCE_UNION_RELATION)
+
+
 def build_evidence(e,summary):
     e.old_roots=[(Path(summary['execution_source_root']),e.root),(Path(summary['execution_output_root']),e.output)]
-    pins=json_value((e.root/'native/batch_plan_input_sources.json').read_bytes())
-    same(e.source('native/batch_plan_input_sources.json')['sha256'],SOURCE_PROFILE,'closed source profile')
-    for name,expected in pins.items():same(e.source(name)['sha256'],expected,'fixed source '+name)
+    verify_source_profile(e)
     for name in ['scripts/hia_native_batch_plan_input_qualification.py','scripts/hia_native_batch_plan_input_build.py',
                  'scripts/hia_native_view_call_qualification.py','scripts/hia_native_build.py','native/batch_plan_input_abi.md',
                  'tests/hia_native/test_batch_plan_input_original_evidence.py']:

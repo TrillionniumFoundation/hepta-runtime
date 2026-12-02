@@ -287,11 +287,12 @@ class NativePipelineTests(unittest.TestCase):
                          (config["test"], *config["additional_tests"],
                           span["test"], *span["additional_tests"]))
         self.assertTrue(set(partitions["config"]).isdisjoint(partitions["json"]))
-        self.assertEqual((len(partitions["batch_planning"]), len(partitions["batch_effects"])), (4, 23))
+        self.assertEqual((len(partitions["batch_planning"]), len(partitions["batch_effects"])), (4, 26))
         self.assertEqual(partitions["batch_planning"] + partitions["batch_effects"],
             ("test_batch_edit_params.py", "test_batch_plan_input.py", "test_batch_plan.py", "test_batch_plan_evidence.py", "test_batch_apply.py",
              "test_batch_apply_contract.py", "test_batch_apply_artifacts.py", "test_batch_apply_evidence.py",
              "test_batch_diff.py",
+             "test_batch_call_native.py", "test_batch_call_packing.py", "test_batch_call_async.py",
              "test_atomic_write_policy.py", "test_atomic_write_kernel.py", "test_atomic_write_boundary.py",
              "test_atomic_write_evidence.py", "test_shared_atomic.py", "test_write_chain_controller.py",
              "test_write_chain_files.py", "test_write_chain_kernel.py", "test_write_chain_concurrency.py",
@@ -301,7 +302,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(partitions["system"][:3],
                          ("test_filesystem_parity_state.py", "test_filesystem_parity_build.py",
                           "test_filesystem_parity_kernel.py"))
-        self.assertEqual(len(flat), 270)
+        self.assertEqual(len(flat), 281)
         self.assertIn("test_native_read_bootstrap_state.py", partitions["view_components"])
         self.assertLess(partitions['view'].index('test_runtime_mcp.py'),
                         partitions['view'].index('test_filesystem_public.py'))
@@ -309,6 +310,18 @@ class NativePipelineTests(unittest.TestCase):
         workflow = (q.ROOT / '.github/workflows/hia-runtime-native.yml').read_text()
         self.assertIn("if: matrix.group == 'system' || matrix.group == 'shell' || matrix.group == 'config' || matrix.group == 'view'", workflow)
         self.assertEqual(partitions['config'][-2:], ('test_config_span.py', 'test_config_span_evidence.py'))
+        text_suites = ('test_text_publication_native.py', 'test_text_publication_corpus.py',
+                       'test_text_publication_pipeline_evidence.py')
+        positions = [partitions['text'].index(name) for name in text_suites]
+        self.assertEqual(positions, list(range(positions[0], positions[0] + 3)))
+        registry_suites = ('test_request_registry.py', 'test_request_registry_sdk.py', 'test_request_registry_evidence.py')
+        positions = [partitions['text'].index(name) for name in registry_suites]
+        self.assertEqual(positions, list(range(positions[0], positions[0] + 3)))
+        self.assertNotIn('test_request_registry_original_evidence.py', flat)
+        batch_public = ('test_batch_public.py', 'test_batch_public_evidence.py')
+        positions = [partitions['view'].index(name) for name in batch_public]
+        self.assertEqual(positions, list(range(positions[0], positions[0] + 2)))
+        self.assertGreater(positions[0], partitions['view'].index('test_filesystem_public.py'))
         for bad in ("missing", "duplicate", "unknown", "new_module", "split_ordered"):
             changed = copy.deepcopy(p.PARTITIONS)
             modules = q.MODULES
@@ -388,7 +401,8 @@ class NativePipelineTests(unittest.TestCase):
             "test_view_render_growth_evidence.py", "test_view_cache.py", "test_view_cache_evidence.py",
             "test_history.py", "test_history_evidence.py", "test_session_workdir.py", "test_session_evidence.py",
             "test_native_read_bootstrap_state.py"))
-        self.assertEqual(len(partitions["view"]), 20)
+        self.assertEqual(len(partitions["view"]), 22)
+        self.assertEqual(partitions["view"][-2:], ("test_batch_public.py", "test_batch_public_evidence.py"))
         self.assertTrue(set(partitions["view_components"]).isdisjoint(partitions["view"]))
         public = ("view_read", "view_params", "view_call", "runtime_mcp", "filesystem_public")
         for moved in public:
@@ -1020,6 +1034,81 @@ class NativePipelineTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "owned test domain"):
                 fixtures.retire_fixtures(output, (name,), {}, create=True)
 
+    def test_runtime_sparse_checkouts_include_declared_source_closure(self):
+        import hia_native_text_publication_pipeline as text_publication
+        required = set(q.sources()) | set(q.PACKERS) | set(text_publication.source_names(ROOT))
+        for item in q.MODULES:
+            required.add(item['source'])
+            required.update(item.get('companion_sources', ()))
+        self.assertIn('authoring/diagnostics.json', required)
+        expression = r'(?ms)^      - name: Checkout exact runtime source\n(.*?)(?=^      - |\Z)'
+
+        def check(workflow):
+            checkouts = list(re.finditer(expression, workflow))
+            self.assertEqual(len(checkouts), 3)
+            for checkout in checkouts:
+                body = checkout.group(1)
+                self.assertIn('          path: runtime\n', body)
+                self.assertNotIn('sparse-checkout-cone-mode: false', body)
+                selection = re.search(r'(?m)^          sparse-checkout: \|\n((?:            [^\n]+\n)+)', body)
+                self.assertIsNotNone(selection)
+                roots = [Path(line.strip()) for line in selection.group(1).splitlines()]
+                self.assertEqual(len(roots), len(set(roots)))
+                self.assertTrue(all(not path.is_absolute() and '..' not in path.parts for path in roots))
+                # Cone mode keeps root files, files in selected ancestors,
+                # and the complete subtree of each selected directory.
+                for name in sorted(required):
+                    parent = Path(name).parent
+                    included = parent == Path('.') or any(
+                        parent == root or root in parent.parents or parent in root.parents
+                        for root in roots)
+                    self.assertTrue(included, 'sparse checkout excludes declared source: ' + name)
+            push, pull = workflow.split('  pull_request:', 1)
+            for trigger in (push, pull.split('\nconcurrency:', 1)[0]):
+                self.assertIn("      - 'authoring/diagnostics.json'", trigger)
+            return checkouts
+
+        workflow = (ROOT / '.github/workflows/hia-runtime-native.yml').read_text()
+        checkouts = check(workflow)
+        for index, checkout in enumerate(checkouts):
+            changed = checkout.group(0).replace('\n            authoring\n', '\n', 1)
+            self.assertNotEqual(changed, checkout.group(0))
+            candidate = workflow[:checkout.start()] + changed + workflow[checkout.end():]
+            with self.subTest(checkout=index), self.assertRaisesRegex(AssertionError, 'authoring/diagnostics.json'):
+                check(candidate)
+
+    def test_text_export_validates_complete_evidence_before_retiring_owned_fixtures(self):
+        output = self.root / 'text-shard'
+        output.mkdir()
+        (output / 'whole.bin').write_bytes(b'complete retained Text stream\x00\xff')
+        fixture = output / 'live'
+        fixture.mkdir()
+        (fixture / 'loop').symlink_to(fixture)
+        report = {'checks': [{'name': 'test_text_publication_native.py'}], 'qualification_shard': {}}
+        observed = []
+        def admit(actual_output, actual_report):
+            self.assertEqual((actual_output, actual_report), (output, report))
+            observed.append('admit')
+            return {'reporting_fixture_only': True}
+        def retire(actual_output, actual_report, *, create):
+            self.assertEqual((actual_output, actual_report, create), (output, report, True))
+            self.assertEqual(observed, ['admit'])
+            observed.append('retire')
+            (fixture / 'loop').unlink(); fixture.rmdir()
+            return {'reporting_fixture_only': True}
+        with patch.object(q, 'text_publication_evidence', side_effect=admit), \
+             patch.object(q, 'text_publication_retirement', side_effect=retire):
+            p.export_shard(output, self.root / 'text-export', {'files': {}}, report)
+        self.assertEqual(observed, ['admit', 'retire'])
+        self.assertEqual((self.root / 'text-export/data/whole.bin').read_bytes(), (output / 'whole.bin').read_bytes())
+        with patch.object(q, 'text_publication_evidence', side_effect=ValueError('complete Text evidence absent')), \
+             patch.object(q, 'text_publication_retirement') as retirement, \
+             self.assertRaisesRegex(ValueError, 'complete Text evidence absent'):
+            p.export_shard(output, self.root / 'text-refused', {'files': {}}, report)
+        retirement.assert_not_called()
+
+
+
 
 
 class ShellProcessPipelineTests(unittest.TestCase):
@@ -1059,9 +1148,9 @@ class ShellProcessPipelineTests(unittest.TestCase):
     def test_shell_registry_keeps_process_text_and_original_domains_distinct(self):
         import compare_hia_runtime_rust as original
         from check_hia_native_inventory import inspect
-        self.assertEqual(len(q.MODULES), 104)
-        self.assertEqual(len(q.native_tests()), 270)
-        self.assertEqual(len(original.RECIPES), 97)
+        self.assertEqual(len(q.MODULES), 107)
+        self.assertEqual(len(q.native_tests()), 281)
+        self.assertEqual(len(original.RECIPES), 101)
         self.assertEqual(q.SHELL_PROCESS_TESTS, (
             "shell_process_state.py", "shell_process_transport.py",
             "hia_native_shell_process_qualification.py", "shell_process_evidence_controls.py"))
@@ -1588,7 +1677,9 @@ class ShellProcessPipelineTests(unittest.TestCase):
             "shell_background_text": recipe("consumer", "background-consumer-fixture"),
             "system_entropy": recipe("worker", "independent-worker-fixture")}
         parallel = {"system_entropy": ("independent-worker.execution.json", ("independent-worker-fixture",))}
-        with patch.object(original, "RECIPES", recipes), patch.object(original, "PARALLEL_RUST_RECIPES", parallel):
+        with patch.object(original, "RECIPES", recipes), \
+                patch.object(original, "PARALLEL_RUST_RECIPES", parallel), \
+                patch.object(original, "SHARED_GRAPH_RUST_RECIPES", {}):
             original.run_rust_recipes(self.root, report, Path(sys.executable))
         names = [row["name"] for row in report["checks"]]
         self.assertLess(names.index("process-producer-fixture"), names.index("background-consumer-fixture"))

@@ -285,3 +285,121 @@ projection stores those original bytes separately and changes only source
 locations in the reference index. Current product Rust files remain current.
 Byte/mode drift, predecessor/current mixtures, symlinks and altered source
 maps are checked in the registered source-regression gate.
+
+
+## Integrated Batch and private component source domains
+
+The current source inventory contains 614 HIA files. It preserves the current
+product's public graph and the complete incoming local Batch, TextPublication
+and RequestRegistry owners. Component coverage, original source qualification,
+fresh SDK behavior and production replacement remain separately recorded.
+
+The c736 Batch controller materializes all 1,252 original source files from
+`tests/hia_native/historical_public71/`. The fixture retains complete bytes,
+Git identities and modes. The controller binds that source to the complete
+current qualification input, uses fresh child processes for its original
+builders and readers, and preserves the original per-process deadlines.
+`native/batch_local_call.hepta` is the explicit local-owner source name;
+the original source domain continues to use its unchanged `batch_call.hepta`
+name and its original readers. The current public graph and the public58
+profile keep their own source and evidence identities.
+
+The current Batch input source combines the six fixed-access functions with
+the three incoming ASCII-string functions. Its source relation retains both
+complete parent programs and composition records, verifies full forward and
+inverse reconstruction, and records the two original profile entries that had
+already diverged from the physical merge parent. It does not relabel old
+qualification receipts. The new source and source-refusal controls are
+mandatory alongside the original six preparation controls.
+
+The current declaration has 107 component builds and 281 native test
+programs, with 101 original recipes. Its additional source domains require
+their own complete preparation, native and original evidence; the original
+historical counts below continue to describe their original source domain.
+Whole-runtime, production activation and old-stack-removal flags remain false
+until their corresponding original obligations have completed.
+
+### Public local Batch composition
+
+The [public Batch gateway](batch_public_abi.md) uses the same two registered
+executables and installed Session/configuration as the other public methods.
+Its 13 graph members reuse the original inner Batch, planning, application,
+History, lock and atomic-publication owners. The two additional HIA source files
+provide the gateway and exact catalog/schema; no duplicate executable component
+or interpreter is introduced.
+
+The view partition requires 15 actual observed processes, 133 steps comprising
+123 public attempts and ten explicit fixture controls, and eight physical
+evidence refusals. Native evidence binds the complete shared graph and archived
+effect trees before any original replay. The separate original recipe executes
+one fresh locked Rust 1.95 build and 15 actual unchanged SDK sessions, then
+requires all 36 evidence refusals and two complete retained reads with the
+actual source/output roots absent. The second read also excludes the first
+read root. These readers verify full bytes and execute no HIA or Rust.
+
+Public cancellation and ordinary asynchronous stdio transport remain separate
+work. Completion of this retained domain does not activate a production handler or qualify
+removing the production Rust stack.
+
+
+### Complete inner Batch execution
+
+The `batch_call` component composes 20 HIA owners into one static ELF, including
+the typed Value and parameter projection, canonical path lock, read, line-ID
+verification, planning, application, history, atomic publication, cache updates
+and complete diff. The mechanical boundary transports fixed owner calls and
+actual Linux effects; it contains no Rust, Python or libc runtime dependency.
+The public MCP method, SDK extraction, session policy and effect-permit boundary
+remain separately tracked work.
+
+Three registered native suites capture all 215 semantic inputs and two
+subordinate post-cancellation operations, 52 complete private-state controls,
+14 actual HIA packer calls, six physical source/contract refusals and two actual
+Linux cancellation/late-worker lock controls. Every producer retains its real
+PID, exact arguments, full input/output/error streams and unchanged 180-second
+suite / 60-second request deadlines.
+
+The separate original recipe first admits the complete native evidence and
+retired fixture archives. It compiles the unchanged inner `execute_batch_edit`
+with explicitly selected Rust 1.95 and replays all three partitions at their
+actual original absolute fixture paths. Complete original responses, history,
+all session caches, file bytes, syscall observations and lifecycle markers
+remain separate from the native observations. The reader does not assert that
+Tokio and HIA have identical syscall schedules.
+
+Fixture archives retain ordinary bytes, modes, hardlink groups, symbolic-link
+targets, FIFOs and extended attributes. Unreadable private fixture files receive
+a temporary owner-read permission through a pinned inode; the actual change and
+restoration are recorded after all semantic processes have terminated. This
+housekeeping is not counted as a business invocation. Only normal original
+execution may reconstruct the admitted tree, with fresh inode identities. Its
+subsequent rename preserves those reconstructed identities, and both native and
+original effect trees are retired after comparison. Pure readers never restore
+or consult an execution-origin fixture.
+
+The final retained reader also consumes six groups of 42 physical or re-signed
+negative controls. Missing full streams, changed originals, fabricated process
+identities, modified complete values, broken descriptor/lifecycle observations
+and mutated private buffers must be refused even when a summary digest has been
+updated. Original replay and these controls do not add native semantic cases.
+None of these component gates sets a production-handler or full-migration flag.
+
+
+### Private request registry
+
+`request_registry.hepta` owns typed JSON-RPC ID mappings and monotonic request
+identities, including the original duplicate-ID completion behaviour and
+retained cancellation state. Its image uses generic NativeBuild and the
+`history.v1` carrier. It has no standalone transport or public handler route.
+The qualification contract requires the entire private ABI corpus, all SDK
+schedules and every declared before/after buffer before a fresh fixed Rust
+1.95 / unchanged rmcp 3.4.1 comparison. Native and original refusal controls
+retain physical mutations and complete subprocess streams. Collection reads
+only retained source and output artifacts, with recorded origins bound to the
+actual main invocations; no live filesystem fixtures need reconstruction.
+
+EOF/parent drain decisions do not imply handler abortion. Public stdio
+scheduling, expiry behaviour and destruction of the caller runtime remain
+separate qualification domains. The 125 legacy handler and global completion
+flags remain unchanged.
+

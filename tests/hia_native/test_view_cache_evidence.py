@@ -81,6 +81,9 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.actual['captured_native_cases'],13907)
         self.assertFalse(self.actual['shared_concurrency_qualified'])
         self.assertFalse(self.actual['unbounded_storage_qualified'])
+        output, report = self.snapshot()
+        self.assertEqual(native_evidence(ROOT, output, report, completed_test_summary,
+                                         reference_root=REFERENCE), self.actual)
 
     def test_02_incomplete_invocation_refuses(self):
         for mutation in ('missing','exit','timeout','count'):

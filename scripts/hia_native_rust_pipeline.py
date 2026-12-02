@@ -31,13 +31,13 @@ import hia_native_runtime_mcp_fixtures as public_fixtures
 
 GROUPS = {
     "storage": tuple(r.storage_pipeline.KEYS),
-    'bytes': ('runtime_bytes', 'text_budget', 'line_verify', 'editable_content', 'view_render', 'view_render_growth', 'view_read', 'view_params', 'view_call', 'runtime_mcp', 'line_endpoint', 'delta', 'binary_codec', 'policy', 'filesystem_public', 'text_editor_params'),
+    'bytes': ('runtime_bytes', 'text_budget', 'text_publication', 'request_registry', 'line_verify', 'editable_content', 'view_render', 'view_render_growth', 'view_read', 'view_params', 'view_call', 'runtime_mcp', 'line_endpoint', 'delta', 'binary_codec', 'policy', 'filesystem_public', 'text_editor_params', 'batch_public'),
     'state': ('terminal_clean', 'shell_gate', 'shell_process', 'shell_background_text', 'shell_outcome', 'shell_output_io', 'shell_foreground', 'shell_capture_path', 'shell_capture_mkdir', 'shell_capture_file', 'shell_capture_prepare', 'view_cache', 'history', 'session_workdir', 'file_locks', 'file_lock_service'),
     'services': ('write_chain', 'directory_service', 'workdir_service', 'sdk_connection', 'public_registry'),
     'json': ('serde_error', 'request_context', 'response_hints', 'result_publication', 'request_scope_lifecycle', 'binary32_json', 'typed_result_json', 'request_result', 'fence_json', 'serde_json', 'execution_shadow', 'effect_fence'),
     'config': ('runtime_config', 'runtime_config_span'),
     'system': ('operation_scope_os', 'multi_read_service', 'operation_kdf', 'operation_aead', 'operation_nonce', 'operation_record', 'system_entropy', 'operation_scope', 'caller_authority', 'bellman_core', 'bellman_commitment', 'local_create_file', 'local_create_spec'),
-    'batch': ('batch_write', 'batch_plan', 'batch_apply', 'batch_edit_params', 'batch_plan_input', 'batch_diff', 'atomic_write', 'filesystem_parity'),
+    'batch': ('batch_write', 'batch_plan', 'batch_apply', 'batch_edit_params', 'batch_plan_input', 'batch_diff', 'batch_call', 'atomic_write', 'filesystem_parity'),
     "public": ("public_lifecycle",),
     "audit": (tuple(r.stamp_pipeline.KEYS) + tuple(r.audit_pipeline.KEYS) + tuple(r.activity_pipeline.KEYS)),
     "session": ("session_transport",),

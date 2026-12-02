@@ -81,6 +81,8 @@ on:
       - 'src/mcp/fs/file_ops.rs'
       - 'src/mcp/fs/fs_tests.rs'
       - 'src/mcp/fs/text_editing.rs'
+      - 'src/mcp/fs/text_file_write.rs'
+      - 'authoring/diagnostics.json'
       - 'src/mcp/fs/remote.rs'
       - 'src/mcp/fs/shell.rs'
       - 'src/mcp/fs/shell_tests.rs'
@@ -198,6 +200,8 @@ on:
       - 'src/mcp/fs/file_ops.rs'
       - 'src/mcp/fs/fs_tests.rs'
       - 'src/mcp/fs/text_editing.rs'
+      - 'src/mcp/fs/text_file_write.rs'
+      - 'authoring/diagnostics.json'
       - 'src/mcp/fs/remote.rs'
       - 'src/mcp/fs/shell.rs'
       - 'src/mcp/fs/shell_tests.rs'
@@ -309,6 +313,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           sparse-checkout: |
+            authoring
             native
             scripts
             authoring
@@ -456,6 +461,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           sparse-checkout: |
+            authoring
             native
             scripts
             authoring
@@ -612,6 +618,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           sparse-checkout: |
+            authoring
             native
             scripts
             authoring
