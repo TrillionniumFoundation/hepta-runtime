@@ -292,6 +292,67 @@ def validate_audit(history, archive, usage):
     return {"retained_requests": len(rows), "tool_counts": dict(Counter(row["tool_name"] for row in rows))}
 
 
+WORKER_INSTALL_RESULT_PROFILES = ("legacy-wrapper-v1", "native-mode8-v1")
+WORKER_PROFILE_KINDS = ("read", "readonly", "native", "evaluate-replay", "evaluate-intake", "evaluate-full")
+
+
+def native_mode8_install_receipt(raw, package_pin, installation, binding, ordinary):
+    """Admit the actual mode-8 result and read every image/profile it binds.
+
+    This profile does not add the historical wrapper's schema, installed or
+    source_attested fields. The legacy parser remains a separate contract.
+    """
+    value = read_json(raw)
+    installation = Path(installation)
+    expected = {
+        "native_helpers_manifest": str(installation / "worker.json"),
+        "native_helpers_sha256": binding["worker_profile_sha256"],
+        "package_sha256": package_pin,
+        "production_activated": False,
+        "python_executable": str(installation / "hia-agent-worker"),
+        "native_worker_executable_sha256": binding["worker_entry_sha256"],
+        "runtime_config": str(installation / "runtime-config.json"),
+        "hia_controller_manifest": str(Path(binding["controller_directory"]) / "hia-controller.json"),
+        "hia_controller_sha256": binding["controller_manifest_sha256"],
+    }
+    for kind in WORKER_PROFILE_KINDS:
+        expected["native_" + kind.replace("-", "_") + "_worker_manifest"] = str(
+            installation / (kind + "-worker.json"))
+    dynamic = {"native_" + kind.replace("-", "_") + "_worker_sha256" for kind in WORKER_PROFILE_KINDS}
+    require(type(value) is dict and set(value) == set(expected) | dynamic
+            and all(type(value[key]) is type(wanted) and value[key] == wanted
+                    for key, wanted in expected.items())
+            and all(type(value[key]) is str and re.fullmatch(r"[0-9a-f]{64}", value[key])
+                    for key in dynamic)
+            and all(type(item) is str and re.fullmatch(r"[0-9a-f]{64}", item)
+                    for item in (package_pin, binding["worker_profile_sha256"],
+                                 binding["worker_entry_sha256"], binding["controller_manifest_sha256"],
+                                 binding["runtime_config_sha256"])),
+            "the explicit current mode-8 result differs from its complete installation bindings")
+    files = [
+        (installation / "worker.json", binding["worker_profile_sha256"], 0o400),
+        (installation / "hia-agent-worker", binding["worker_entry_sha256"], 0o500),
+        (installation / "runtime-config.json", binding["runtime_config_sha256"], 0o600),
+        (Path(expected["hia_controller_manifest"]), binding["controller_manifest_sha256"], 0o400),
+    ]
+    files.extend((installation / (kind + "-worker.json"),
+                  value["native_" + kind.replace("-", "_") + "_worker_sha256"], 0o400)
+                 for kind in WORKER_PROFILE_KINDS)
+    captured = {}
+    for path, expected_pin, mode in files:
+        data = ordinary(path, 64 << 20, mode=mode)
+        require(digest(data) == expected_pin, "current installation result refers to different complete bytes: " + str(path))
+        if path.name == "hia-agent-worker":
+            require(data[:7] == b"\x7fELF\x02\x01\x01" and data[16:20] == b"\x02\x00\x3e\x00",
+                    "current result's Worker image is not native Linux x86-64")
+        captured[str(path)] = {**pin(data), "mode": mode}
+    for path, expected_pin, mode in files:
+        require(pin(ordinary(path, 64 << 20, mode=mode)) == {
+                    key: captured[str(path)][key] for key in ("bytes", "sha256")},
+                "current installation input changed during complete result readback")
+    return value, captured
+
+
 def load_runtime(root, name):
     path = root / "tests" / name
     expected = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
@@ -309,6 +370,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--worker-install-result-profile", choices=WORKER_INSTALL_RESULT_PROFILES,
+                        default="legacy-wrapper-v1")
     connection = parser.add_mutually_exclusive_group(required=True)
     connection.add_argument("--ssh-target")
     connection.add_argument("--allow-disposable-sshd", action="store_true")
@@ -333,6 +396,7 @@ def main(argv=None):
     private.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.current-native-installed-consumer.v1", "status": "HOLD",
               "profile": "committed_seven_roots_and_derived_native_frontend",
+              "worker_install_result_profile": args.worker_install_result_profile,
               "checks": {}, "transport_sessions": [], "commands": [],
               "required_scope": {"actual_public_default_and_false_builds": True,
                   "native_worker_installation": True, "native_hia_and_metadata_routes": True},
@@ -609,19 +673,51 @@ def main(argv=None):
                 "memory_max_bytes": 1073741824}}
         base_path = private / "input-runtime-config.json"
         public.write_json(base_path, base)
-        run("native-worker-install", ["/usr/bin/strace", "-f", "-qq", "-s", "4096", "-e",
+        install_command = run("native-worker-install", ["/usr/bin/strace", "-f", "-qq", "-s", "4096", "-e",
             "trace=execve,execveat", "-o", output / "native-worker-install.exec.trace", native_installer,
             "--source", source, "--output", installation, "--compiler", selected["compiler"],
             "--cold-report", selected["cold_report"], "--package", selected["package"],
             "--package-sha256", selected["package_sha256"], "--runtime-config", base_path,
             "--artifact-root", inputs, "--timeout-seconds", "3600"], 3630,
             env={"PATH": "", "LANG": "C", "LC_ALL": "C"})
-        report["worker_install_receipt"] = public.install_receipt(
-            (output / "native-worker-install.stdout").read_bytes(), selected["package_sha256"])
         report["worker_install_trace"] = public.trace_native_install(output / "native-worker-install.exec.trace", native_installer)
         catalog = public.ordinary(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         config_path, config, manifest_path, binding = public.installed_binding(installation, base, catalog)
         report["installed_binding"] = binding
+        install_stdout = public.ordinary(output / "native-worker-install.stdout",
+            64 << 20 if args.worker_install_result_profile == "legacy-wrapper-v1" else 262144)
+        require(pin(install_stdout) == install_command["stdout"], "complete native installer stdout changed after original capture")
+        if args.worker_install_result_profile == "legacy-wrapper-v1":
+            report["worker_install_receipt"] = public.install_receipt(install_stdout, selected["package_sha256"])
+        else:
+            value, files = native_mode8_install_receipt(
+                install_stdout, selected["package_sha256"], installation, binding, public.ordinary)
+            report["worker_install_receipt"] = value
+            report["current_install_result_files"] = files
+            # The new source profile reads the actual native publications. It
+            # does not turn an image-selection receipt into execution credit.
+            from tools.hia_mcp_job_control_v1_profile import bind_installed_profile, PROFILE
+            from tools.generate_hia_worker_install_mcp_profile import COMPATIBILITY_ENTRY
+            def installed_selection():
+                return bind_installed_profile(release=depot, source=source, installation=installation,
+                    expected_source_head=args.expected_hepta_source,
+                    expected_source_tree=report["sources"]["hepta"]["tree"],
+                    expected_profile_sha256=selected["members"][PROFILE]["sha256"],
+                    runtime_config=config_path, expected_config_sha256=binding["runtime_config_sha256"],
+                    expected_installed_config_sha256=binding["runtime_config_sha256"],
+                    controller_manifest=manifest_path, expected_manifest_sha256=binding["controller_manifest_sha256"],
+                    worker_install_receipt=output / "native-worker-install.stdout",
+                    expected_worker_install_receipt_sha256=install_command["stdout"]["sha256"],
+                    expected_package_sha256=selected["package_sha256"],
+                    expected_worker_entry_sha256=binding["worker_entry_sha256"])
+            report["current_installed_profile_selection"] = installed_selection()
+            # This complete original fourteen-route campaign uses the real
+            # installed compatibility copy. The new default is exercised by
+            # its own sixteen-route lifecycle consumer.
+            service = installation / COMPATIBILITY_ENTRY
+            require(pin(public.ordinary(service, 64 << 20, mode=0o500))
+                    == selected["members"]["hia-mcp-service"], "installed compatibility service differs from the original release member")
+            report["actual_service_scope"] = "installed compatibility fourteen-route entry"
         report["native_catalog_sha256"] = digest(catalog)
         report["legacy_runtime_catalog_sha256"] = digest((runtime / "src/mcp/hia_tool_catalog.json").read_bytes())
         report["legacy_runtime_catalog_identical"] = report["native_catalog_sha256"] == report["legacy_runtime_catalog_sha256"]
@@ -641,6 +737,9 @@ def main(argv=None):
         expected_hia = {row["name"] for row in read_json(catalog)["tools"]}
         require(len(expected_hia) == 11 and expected_hia | AUDIT_TOOLS <= tool_names,
                 "current native service omitted its HIA or metadata routes")
+        if args.worker_install_result_profile == "native-mode8-v1":
+            require(len(listing) == 14 and tool_names == expected_hia | AUDIT_TOOLS,
+                    "installed compatibility service changed the original fourteen-route scope")
         report["tools_list"] = listing
         client = ToolClient(transport.call, catalog_path=source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                             journal=lambda row: common.record(journal, row))
@@ -694,6 +793,14 @@ def main(argv=None):
         report["checks"]["native_owner_original_custody_pending_cancel_and_descriptor_recovery"] = True
         require(public.installed_binding(installation, base, catalog)[3] == binding,
                 "native installation changed during acceptance")
+        if args.worker_install_result_profile == "native-mode8-v1":
+            actual_result, actual_files = native_mode8_install_receipt(
+                public.ordinary(output / "native-worker-install.stdout", 262144),
+                selected["package_sha256"], installation, binding, public.ordinary)
+            require(actual_result == report["worker_install_receipt"]
+                    and actual_files == report["current_install_result_files"]
+                    and installed_selection() == report["current_installed_profile_selection"],
+                    "complete current result or installed default/compatibility selections changed")
         unchanged()
         report["checks"]["final_source_and_installed_bytes_retained"] = True
         report["status"] = "PASS"

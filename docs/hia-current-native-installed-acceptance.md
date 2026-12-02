@@ -127,3 +127,35 @@ Run the consumer's evidence-boundary controls with:
 ```sh
 python3 -I -B tests/test_hia_current_native_acceptance.py -v
 ```
+
+## Explicit current installation result
+
+The command accepts `--worker-install-result-profile legacy-wrapper-v1` or
+`--worker-install-result-profile native-mode8-v1`. The default preserves the
+previous wrapper contract and its original parser. Select `native-mode8-v1`
+for a source that actually publishes the current native binder's mode-8
+result and the protocol-03 default/compatibility MCP entries. Profile selection
+is explicit; a failed legacy parse does not trigger a fallback.
+
+The mode-8 branch reads the original installer stdout captured by this
+invocation and requires its exact 21 fields. It binds the package, configuration,
+controller manifest, native Worker image, common Worker profile and all six
+specialized Worker profiles. It independently reads all 10 referenced files,
+checks their complete hashes and original publication modes, and reads them
+again before accepting the result. The native output is retained without adding
+`schema`, `installed` or `source_attested` fields that its producer did not emit.
+
+The selected Hepta source's complete profile reader then checks all 74 captured
+source files against the exact clean Git commit, both release image families,
+the original 19 controller roles, and all default/compatibility publications.
+This is an image and source binding, not an execution qualification. The
+fourteen-route campaign and original owner controls in this consumer execute
+the actual installed `hia-mcp-service-legacy14` bytes and require exactly the
+original 14 names. The installed default `hia-mcp-service` has its separate
+16-route lifecycle consumer; its presence does not pass those tests.
+
+The result records the explicit receipt profile and complete file bindings.
+The same bindings are read again after the original campaign. All original
+cold, release, installation, CLI, Worker and owner-suite budgets above remain
+unchanged. No current mode-8 installation has qualified until its actual
+installer stdout and all subsequent required gates have passed together.

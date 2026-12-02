@@ -193,6 +193,34 @@ fn verify_root_path_identity(path: &Path, pinned: &File) -> Result<()> {
 	Ok(())
 }
 
+#[cfg(all(unix, not(target_os = "macos")))]
+fn acquire_shared_lock(lock_fd: std::os::fd::RawFd) -> Result<()> {
+	if unsafe { libc::flock(lock_fd, libc::LOCK_SH) } != 0 {
+		return Err(std::io::Error::last_os_error()).context("effect owner shared lock failed");
+	}
+	Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn acquire_shared_lock(lock_fd: std::os::fd::RawFd) -> Result<()> {
+	// Darwin may leave compatible blocking SH waiters asleep after an EX
+	// holder releases the lock while an earlier SH admission stays alive.
+	// Keep the original independently opened FD and kernel SH authority, but
+	// retry contention without joining that wait queue. This still runs in
+	// the existing blocking worker: cancelling its caller does not bypass
+	// validation, release another admission, or create an effect.
+	loop {
+		if unsafe { libc::flock(lock_fd, libc::LOCK_SH | libc::LOCK_NB) } == 0 {
+			return Ok(());
+		}
+		let error = std::io::Error::last_os_error();
+		if error.kind() != std::io::ErrorKind::WouldBlock {
+			return Err(error).context("effect owner shared lock failed");
+		}
+		std::thread::sleep(std::time::Duration::from_millis(1));
+	}
+}
+
 #[cfg(unix)]
 fn acquire_from_root(root: &Path, self_owner: &str, self_state: &Path) -> Result<AdmissionPermit> {
 	if !matches!(self_owner, "v4" | "v11") || !self_state.is_absolute() {
@@ -203,9 +231,7 @@ fn acquire_from_root(root: &Path, self_owner: &str, self_state: &Path) -> Result
 	// symlinked ancestors. An unchecked string alone is not an identity pin.
 	let state_fd = open_root(self_state)?;
 	let lock = open_record(&root_fd, ".owner.lock", true)?;
-	if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_SH) } != 0 {
-		return Err(std::io::Error::last_os_error()).context("effect owner shared lock failed");
-	}
+	acquire_shared_lock(lock.as_raw_fd())?;
 	// A different process needs LOCK_EX to replace the durable owner record.
 	// Never release this guard before a remote effect submission has completed.
 	let owner_file = open_record(&root_fd, ".owner.json", false)?;

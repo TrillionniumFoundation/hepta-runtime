@@ -101,6 +101,8 @@ jobs:
           python -I -B tests/test_hia_native_bootstrap_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/bootstrap-distribution-controls.log"
           python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-trace-reader-controls.log"
           python -I -B tests/test_hia_native_execution_chain.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-execution-chain-controls.log"
+          python -I -B tests/test_hia_current_native_acceptance.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/current-install-receipt-controls.log"
+          python -I -B tests/test_hia_current_native_jobs_v1.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/installed16-source-fd-controls.log"
 
       - name: Require both finalized native source and distribution commit pins
         id: pins

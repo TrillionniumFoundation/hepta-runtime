@@ -223,5 +223,134 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(cancel[-214:], b"".join(images))
 
 
+class CurrentInstallResultControls(unittest.TestCase):
+    """Real private file readback; no synthetic result claims installation."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="current-install-result-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.installation = self.root / "installation"
+        self.installation.mkdir(mode=0o700)
+        self.controller = self.installation / "controller" / ("c" * 64)
+        self.controller.mkdir(mode=0o700, parents=True)
+        self.package = "a" * 64
+        elf = bytearray(96)
+        elf[:7] = b"\x7fELF\x02\x01\x01"
+        elf[16:20] = b"\x02\x00\x3e\x00"
+        sources = {"worker.json": (b"real-private-profile\n", 0o400),
+                   "hia-agent-worker": (bytes(elf), 0o500),
+                   "runtime-config.json": (b"real-private-config\n", 0o600)}
+        for kind in consumer.WORKER_PROFILE_KINDS:
+            sources[kind + "-worker.json"] = (("profile/" + kind + "\n").encode(), 0o400)
+        for name, (raw, mode) in sources.items():
+            path = self.installation / name
+            path.write_bytes(raw)
+            path.chmod(mode)
+        manifest = self.controller / "hia-controller.json"
+        manifest.write_bytes(b"real-private-controller\n")
+        manifest.chmod(0o400)
+        self.binding = {
+            "worker_profile_sha256": consumer.digest(sources["worker.json"][0]),
+            "worker_entry_sha256": consumer.digest(sources["hia-agent-worker"][0]),
+            "runtime_config_sha256": consumer.digest(sources["runtime-config.json"][0]),
+            "controller_manifest_sha256": consumer.digest(manifest.read_bytes()),
+            "controller_directory": str(self.controller),
+        }
+        self.result = {
+            "native_helpers_manifest": str(self.installation / "worker.json"),
+            "native_helpers_sha256": self.binding["worker_profile_sha256"],
+            "package_sha256": self.package,
+            "production_activated": False,
+            "python_executable": str(self.installation / "hia-agent-worker"),
+            "native_worker_executable_sha256": self.binding["worker_entry_sha256"],
+            "runtime_config": str(self.installation / "runtime-config.json"),
+            "hia_controller_manifest": str(manifest),
+            "hia_controller_sha256": self.binding["controller_manifest_sha256"],
+        }
+        for kind in consumer.WORKER_PROFILE_KINDS:
+            label = "native_" + kind.replace("-", "_") + "_worker_"
+            self.result[label + "manifest"] = str(self.installation / (kind + "-worker.json"))
+            self.result[label + "sha256"] = consumer.digest(sources[kind + "-worker.json"][0])
+        public_path = PATH.with_name("hia_installed_public_jobs_integration.py")
+        spec = importlib.util.spec_from_file_location("original_public_receipt_reader", public_path)
+        self.public = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.public)
+
+    def admit(self, result=None, ordinary=None):
+        return consumer.native_mode8_install_receipt(
+            json.dumps(self.result if result is None else result).encode(),
+            self.package, self.installation, self.binding, self.public.ordinary if ordinary is None else ordinary)
+
+    def test_all_twenty_one_actual_fields_and_ten_complete_files_are_bound(self):
+        self.assertEqual(len(self.result), 21)
+        value, files = self.admit()
+        self.assertEqual(value, self.result)
+        self.assertEqual(len(files), 10)
+        self.assertEqual({Path(name).name for name in files}, {
+            "worker.json", "hia-agent-worker", "runtime-config.json", "hia-controller.json",
+            *(kind + "-worker.json" for kind in consumer.WORKER_PROFILE_KINDS)})
+
+    def test_missing_extra_or_historical_wrapper_fields_do_not_change_profiles(self):
+        for field in self.result:
+            changed = dict(self.result)
+            del changed[field]
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                self.admit(changed)
+        for field, value in (("schema", "hepta.hia.native-worker-install.v1"),
+                             ("installed", True), ("source_attested", True), ("production_activated", 0)):
+            with self.subTest(extra=field), self.assertRaises(ValueError):
+                self.admit({**self.result, field: value})
+        with self.assertRaises(RuntimeError):
+            self.public.install_receipt(json.dumps(self.result).encode(), self.package)
+
+    def test_wrong_image_package_controller_and_each_profile_pin_are_refused(self):
+        for field in [key for key in self.result if key.endswith("sha256")]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.admit({**self.result, field: "d" * 64})
+
+    def test_complete_bytes_with_changed_actual_publication_mode_are_refused(self):
+        _, files = self.admit()
+        for name, row in files.items():
+            path = Path(name)
+            path.chmod(0o644)
+            try:
+                with self.subTest(path=path.name), self.assertRaises(RuntimeError):
+                    self.admit()
+            finally:
+                path.chmod(row["mode"])
+
+    def test_same_receipt_cannot_accept_a_different_worker_or_profile_body(self):
+        for name in ("hia-agent-worker", "read-worker.json", "evaluate-full-worker.json"):
+            path = self.installation / name
+            original, mode = path.read_bytes(), path.stat().st_mode & 0o777
+            path.chmod(0o600)
+            path.write_bytes(original + b"different")
+            path.chmod(mode)
+            try:
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    self.admit()
+            finally:
+                path.chmod(0o600)
+                path.write_bytes(original)
+                path.chmod(mode)
+
+    def test_second_complete_file_read_refuses_mutation_after_first_read(self):
+        selected = self.installation / "worker.json"
+        reads = 0
+        def mutate(path, limit, *, mode):
+            nonlocal reads
+            if path == selected:
+                reads += 1
+                if reads == 2:
+                    path.chmod(0o600)
+                    path.write_bytes(b"late different profile\n")
+                    path.chmod(0o400)
+            return self.public.ordinary(path, limit, mode=mode)
+        with self.assertRaises(ValueError):
+            self.admit(ordinary=mutate)
+        self.assertEqual(reads, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
