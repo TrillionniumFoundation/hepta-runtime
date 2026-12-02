@@ -17,8 +17,10 @@
 //!
 //! The caller supplies checkpoint bytes, a public schedule and causal traces.
 //! Hidden features, the legal mask and a complete finite-horizon Bellman target
-//! are computed here. No caller-supplied hidden vector, target or teacher table
-//! is accepted. Digests bind inputs; they do not authenticate an external source.
+//! are computed here. The policy guards accept no caller-supplied hidden vector,
+//! target or teacher table. The separately named partial_row research child accepts
+//! external calculation data; it cannot authenticate a State or issue a policy verdict.
+//! Digests bind inputs; they do not authenticate an external source.
 //! The endpoint task, supplied transition law and risk-neutral additive utility
 //! are explicit. This is neither first-passage nor a general NDU optimizer.
 
@@ -30,6 +32,7 @@ use std::time::{Duration, Instant};
 
 pub mod b49;
 pub mod confidence_gauge;
+pub mod partial_row;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;
