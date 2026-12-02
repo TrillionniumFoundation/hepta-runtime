@@ -1,0 +1,203 @@
+{
+  "binary": {
+    "bytes": 1496160,
+    "sha256": "103aea659a528ee1691d173ea73e39b77c6490651a6aa3ffef6844c33053757d"
+  },
+  "complete_build_cpu_seconds": 33.857923,
+  "complete_build_wall_seconds": 43.28665893198922,
+  "formatted_source": {
+    "bytes": 108471,
+    "sha256": "c9a038cbe455538e20cbc0110857b3b49862f01f4141a63caf078100fe9e1d38"
+  },
+  "frozen_source": {
+    "bytes": 2732,
+    "sha256": "63d9049019c82ad154d139009353f9a1551b43fab8a31862b3af0f3fd06a30bb"
+  },
+  "full_runtime_compiled": false,
+  "new_dp_calls": 0,
+  "new_nn_calls": 0,
+  "phases": [
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config",
+        "hard_tabs=true,skip_children=true",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/src/mcp/weight_program.rs",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/src/mcp/weight_program_worker.rs",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/src/mcp/weight_program_bump_floor.rs",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/src/mcp/weight_program_bump_floor_tests.rs"
+      ],
+      "cpu_seconds": 0.039136,
+      "exit_code": 0,
+      "name": "format",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.5923003046773374
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/prepare_harness.py",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source",
+        "--native-root",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-bump-floor/source/crates/weight-program-native"
+      ],
+      "cpu_seconds": 0.031407,
+      "exit_code": 0,
+      "name": "extract",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2899,
+        "sha256": "a970d8a15661c039aa9e63c3980371d94bd0d90891ff8689a2bc6b554ed9d377"
+      },
+      "wall_seconds": 0.1641612108796835
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--manifest-path",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/qualification/owner_bump_floor/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--all-features"
+      ],
+      "cpu_seconds": 14.92354,
+      "exit_code": 0,
+      "name": "test_all",
+      "stderr": {
+        "bytes": 2125,
+        "sha256": "47bfb2c2dc4f708d41f459b3820c374284e8e4dee6a0a4da146b9056e46242c4"
+      },
+      "stdout": {
+        "bytes": 1150,
+        "sha256": "6d036072aef78673303e18d0c8fbfffaf649984f7bf77038f6100aae12de00c4"
+      },
+      "wall_seconds": 20.54817524831742
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--manifest-path",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/qualification/owner_bump_floor/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--no-default-features"
+      ],
+      "cpu_seconds": 2.2629699999999993,
+      "exit_code": 0,
+      "name": "test_nodefault",
+      "stderr": {
+        "bytes": 433,
+        "sha256": "16c95cad72d7c36023918bcd1c48d2a6fbc484a04ee50dc21d1f378fd2a5d887"
+      },
+      "stdout": {
+        "bytes": 1150,
+        "sha256": "e927a89d4d0674ea9ed78d4931519da7b3f46dc18f8486f3a670399cdfa923e8"
+      },
+      "wall_seconds": 2.3170251520350575
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--manifest-path",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/qualification/owner_bump_floor/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cpu_seconds": 4.691109,
+      "exit_code": 0,
+      "name": "clippy_all",
+      "stderr": {
+        "bytes": 1607,
+        "sha256": "7bb1701fda3bcb0f4a9983813959dd9a92fd205bdea1ed949501f2e4a73c063c"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 5.824423202779144
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--manifest-path",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/qualification/owner_bump_floor/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--no-default-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cpu_seconds": 0.0315210000000028,
+      "exit_code": 0,
+      "name": "clippy_nodefault",
+      "stderr": {
+        "bytes": 72,
+        "sha256": "6d77f64dfc8c5325b90fdbe05d8be367bdd578bcccec24f275c5ffee7d03dd6e"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0317747863009572
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--manifest-path",
+        "/home/qq/.local/state/hepta-compute/wsp-20a6-owner-bump-floor/source/qualification/owner_bump_floor/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--release",
+        "--bin",
+        "hepta-owner-bump-floor-qualification"
+      ],
+      "cpu_seconds": 11.839234,
+      "exit_code": 0,
+      "name": "release",
+      "stderr": {
+        "bytes": 1121,
+        "sha256": "4d0fe6cfe8d4cf37d2aba95af902390ec0f34c9f93311f031d49ce72fe12a1f0"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 13.783638469874859
+    }
+  ],
+  "plan_sha256": "a74c55434d4073101f8c0bfe0402d7275033b10a867f6e0098b9623f0776c08b",
+  "schema": "hepta.weight.bump-floor.owner-build.v1",
+  "status": "PASS"
+}

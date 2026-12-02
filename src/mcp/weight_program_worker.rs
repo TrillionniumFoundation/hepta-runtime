@@ -82,6 +82,7 @@ pub(super) fn source_bindings() -> Value {
 			"src/mcp/weight_program.rs": json::sha(include_bytes!("weight_program.rs")),
 			"src/mcp/weight_program_store.rs": json::sha(include_bytes!("weight_program_store.rs")),
 			"src/mcp/weight_program_gpi.rs": json::sha(include_bytes!("weight_program_gpi.rs")),
+			"src/mcp/weight_program_bump_floor.rs": json::sha(include_bytes!("weight_program_bump_floor.rs")),
 			"src/mcp/rea_worker_transport.rs": json::sha(include_bytes!("rea_worker_transport.rs")),
 			"src/mcp/rea_seccomp.rs": json::sha(include_bytes!("rea_seccomp.rs")),
 			"src/main.rs": json::sha(include_bytes!("../main.rs")),
