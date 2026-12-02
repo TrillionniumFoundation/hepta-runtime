@@ -31,6 +31,8 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
+#[path = "weight_program_bump_floor.rs"]
+mod bump_floor;
 #[path = "weight_program_gpi.rs"]
 mod gpi;
 #[path = "weight_program_store.rs"]
@@ -218,16 +220,17 @@ fn receipt_id_mode(scope: &Scope, key: &str, planner_only: bool) -> Result<Strin
 }
 fn implementation() -> Value {
 	json!({"schema":"hepta.weight.native-program-owner-named-sources.v1",
-	"complete_execution_closure":false,"worker":weight_program_worker::source_bindings(),
-	"controller_files":{
-	 "src/mcp/weight_program.rs":core_json::sha(include_bytes!("weight_program.rs")),
-	 "src/mcp/weight_program_store.rs":core_json::sha(include_bytes!("weight_program_store.rs")),
-	 "src/mcp/weight_program_gpi.rs":core_json::sha(include_bytes!("weight_program_gpi.rs")),
-	 "src/mcp/server.rs":core_json::sha(include_bytes!("server.rs")),
-	 "src/mcp/rea_files.rs":core_json::sha(include_bytes!("rea_files.rs")),
-	 "src/mcp/rea_worker_transport.rs":core_json::sha(include_bytes!("rea_worker_transport.rs")),
-	 "src/mcp/runtime/request_results.rs":core_json::sha(include_bytes!("runtime/request_results.rs"))
-	}})
+	   "complete_execution_closure":false,"worker":weight_program_worker::source_bindings(),
+	   "controller_files":{
+		"src/mcp/weight_program.rs":core_json::sha(include_bytes!("weight_program.rs")),
+		"src/mcp/weight_program_store.rs":core_json::sha(include_bytes!("weight_program_store.rs")),
+		"src/mcp/weight_program_gpi.rs":core_json::sha(include_bytes!("weight_program_gpi.rs")),
+	"src/mcp/weight_program_bump_floor.rs":core_json::sha(include_bytes!("weight_program_bump_floor.rs")),
+		"src/mcp/server.rs":core_json::sha(include_bytes!("server.rs")),
+		"src/mcp/rea_files.rs":core_json::sha(include_bytes!("rea_files.rs")),
+		"src/mcp/rea_worker_transport.rs":core_json::sha(include_bytes!("rea_worker_transport.rs")),
+		"src/mcp/runtime/request_results.rs":core_json::sha(include_bytes!("runtime/request_results.rs"))
+	   }})
 }
 fn encode(value: &Value) -> Result<String> {
 	let text = serde_json::to_string(value)?;
@@ -816,6 +819,26 @@ fn checked_diagnostic(r: &Value, limits: &Value) -> Result<(String, Value, Optio
 	))
 }
 
+// Retain the same captured bytes across the worker boundary. The new floor
+// profile checks original parent/anchor/evidence bindings without another NN or
+// DP call; other operation validators retain their established behavior.
+fn checked_reply_for_request(
+	reply: &Value,
+	intent: &Intent,
+	request: &[u8],
+) -> Result<(String, Value, Option<Vec<u8>>)> {
+	let (status, mut summary, final_bytes) = checked_reply(reply, intent)?;
+	if reply["ok"] == true && reply["operation_report"]["schema"] == bump_floor::SCHEMA {
+		ensure!(
+			request.len() == intent.request.bytes,
+			"captured floor request extent differs"
+		);
+		bump_floor::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
+		summary["captured_request_binding_verified"] = json!(true);
+	}
+	Ok((status, summary, final_bytes))
+}
+
 fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Option<Vec<u8>>)> {
 	let mut unsigned = reply.clone();
 	let reply_digest = unsigned
@@ -992,6 +1015,14 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 			}),
 			None,
 		));
+	}
+	if schema == bump_floor::SCHEMA {
+		return bump_floor::checked(
+			r,
+			limits,
+			&intent.request.sha256,
+			&weight_program_worker::core_binding_sha(),
+		);
 	}
 	if schema == "hepta.weight.native-gpi-safe-action-certificate.v1" {
 		return gpi::checked(r, limits);
@@ -1318,9 +1349,10 @@ where
 			None,
 		)
 	} else {
-		let reply = worker(header(&intent)?, Arc::new(bytes)).await;
+		let request = Arc::new(bytes);
+		let reply = worker(header(&intent)?, Arc::clone(&request)).await;
 		match reply {
-			Ok(report) => match checked_reply(&report, &intent) {
+			Ok(report) => match checked_reply_for_request(&report, &intent, &request) {
 				Ok((status, summary, final_bytes)) => (report, status, summary, final_bytes),
 				Err(e) => (
 					report,
@@ -1544,3 +1576,7 @@ mod diagnostic_tests;
 #[cfg(test)]
 #[path = "weight_program_gpi_tests.rs"]
 mod gpi_tests;
+
+#[cfg(test)]
+#[path = "weight_program_bump_floor_tests.rs"]
+mod bump_floor_tests;
