@@ -25,6 +25,7 @@ import time
 MAX_RPC = 256 * 1024
 PAGE = 16 * 1024
 DARWIN_BOOT_PREFIX = 'darwin-boot-session-uuid-v1:'
+DARWIN_BOOT_COMPAT_PREFIX = 'darwin-boot-session-v1:'
 
 
 def darwin_boot_uuid(value):
@@ -73,10 +74,12 @@ def boot_identity_error(started):
     recorded = started.get('boot')
     if sys.platform == 'darwin':
         # Legacy timeval/PID observations cannot authenticate a boot UUID.
-        if not isinstance(recorded, str) or not recorded.startswith(DARWIN_BOOT_PREFIX):
+        prefix = next((value for value in (DARWIN_BOOT_PREFIX, DARWIN_BOOT_COMPAT_PREFIX)
+                       if isinstance(recorded, str) and recorded.startswith(value)), None)
+        if prefix is None:
             return 'boot_identity_unverifiable'
         try:
-            recorded = DARWIN_BOOT_PREFIX + darwin_boot_uuid(recorded[len(DARWIN_BOOT_PREFIX):])
+            recorded = DARWIN_BOOT_PREFIX + darwin_boot_uuid(recorded[len(prefix):])
         except ValueError:
             return 'boot_identity_unverifiable'
     try:
@@ -111,7 +114,7 @@ def recv_json(conn):
     return json.loads(data)
 
 
-def request_daemon(job, q):
+def request_daemon(job, q, expected_owner=None):
     if q.get('op') != 'status':
         started = load(job / 'started.json')
         reason = boot_identity_error(started) if started else 'boot_identity_unverifiable'
@@ -120,8 +123,29 @@ def request_daemon(job, q):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(8)
         conn.connect(str(socket_path(job)))
+        if expected_owner is not None:
+            # Darwin <sys/un.h>: SOL_LOCAL=0, LOCAL_PEERPID=2. The connected
+            # socket supplies the listener's kernel PID, not a JSON claim.
+            owner = expected_owner.get('owner_pid')
+            if (type(owner) is not int or owner <= 1
+                    or type(expected_owner.get('pid')) is not int or expected_owner['pid'] <= 1
+                    or type(expected_owner.get('created_unix_ms')) is not int or expected_owner['created_unix_ms'] <= 0
+                    or not isinstance(expected_owner.get('boot'), str) or not expected_owner['boot']):
+                raise ValueError('invalid retained terminal owner')
+            peer = struct.unpack('=i', conn.getsockopt(0, 2, struct.calcsize('=i')))[0]
+            if peer != owner:
+                raise ValueError('terminal socket belongs to another owner')
         conn.sendall(json.dumps(q, ensure_ascii=True).encode() + b'\n')
         value = recv_json(conn)
+        if expected_owner is not None:
+            if not isinstance(value, dict) or any(
+                    type(value.get(key)) is not type(expected_owner.get(key))
+                    or value.get(key) != expected_owner.get(key)
+                    for key in ('pid', 'owner_pid', 'boot', 'created_unix_ms')):
+                raise ValueError('terminal owner response differs from the retained launch')
+            # The peer may close after its complete reply. The identity above
+            # was captured on this same connected FD before sending the RPC;
+            # querying it again after EOF can legitimately return ENOTCONN.
     if 'error' in value: raise RuntimeError(value['error'])
     return value
 
@@ -135,7 +159,7 @@ def status(job):
     reason = boot_identity_error(started)
     if reason:
         return {'state': 'lost', 'output_complete': False, 'reason': reason, 'pid': started['pid']}
-    try: return request_daemon(job, {'op': 'status'})
+    try: return request_daemon(job, {'op': 'status'}, started if sys.platform == 'darwin' else None)
     except (OSError, ValueError, RuntimeError):
         final = load(job / 'exit.json')
         return final or {'state': 'lost', 'output_complete': False, 'reason': 'terminal_owner_unreachable', 'pid': started['pid']}

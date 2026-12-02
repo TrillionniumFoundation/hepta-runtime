@@ -414,6 +414,296 @@ def historical_workflows(source):
     return restored
 
 
+# Retain the complete 39-member source relation as a distinct fixed domain.
+COMPLETE_FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_complete_fusion_source_relation.json"
+COMPLETE_FUSION_PRODUCT_MAP_PIN = {
+    "bytes": 295552,
+    "sha256": "f6520549726d1836ac8b698ba1b2401c0aa87d20972aaa8b6ce7ad3b84cf9f3a",
+    "git_blob": "602fbe355312dbec61656184695b59045918a5f1"
+}
+FUSION_DOCS = (
+    "docs/PERSISTENT_TERMINALS.md",
+    "docs/PTY_AUDIT_EXECUTOR.md",
+    "docs/REQUEST_AUDIT_DIAGNOSTIC_WRITER.md",
+    "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+)
+FUSION_CORE = {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"}
+
+
+def fusion_regular(root, name):
+    """Read one frozen relation member through held, fenced directory FDs.
+
+    Absence is returned only after fencing the retained parent and the missing
+    entry. A symlink, hard link, redirected ancestor or changed member refuses.
+    This is a fresh full byte read, never a metadata-only content admission.
+    """
+    relative = Path(name)
+    require(not relative.is_absolute() and relative.parts
+            and all(part not in (".", "..") for part in relative.parts),
+            "ordinary fusion relative path required")
+    root = root.absolute()
+    require(root.resolve(strict=True) == root and root.is_dir(), "ordinary fusion source root required")
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+
+    def stamp(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+    first = os.open(root, flags | os.O_DIRECTORY)
+    retained = [(first, None, None, os.fstat(first))]
+    missing = None
+    result = None
+    try:
+        parent = first
+        for component in relative.parts[:-1]:
+            try:
+                descriptor = os.open(component, flags | os.O_DIRECTORY, dir_fd=parent)
+            except FileNotFoundError:
+                missing = (parent, component)
+                break
+            retained.append((descriptor, parent, component, os.fstat(descriptor)))
+            parent = descriptor
+        else:
+            leaf = relative.parts[-1]
+            try:
+                descriptor = os.open(leaf, flags | os.O_NONBLOCK, dir_fd=parent)
+            except FileNotFoundError:
+                missing = (parent, leaf)
+            else:
+                with os.fdopen(descriptor, "rb") as stream:
+                    before = os.fstat(stream.fileno())
+                    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                            and before.st_size <= 1 << 20, "ordinary bounded fusion member required: " + name)
+                    raw = stream.read((1 << 20) + 1)
+                    require(len(raw) == before.st_size
+                            and stamp(os.fstat(stream.fileno())) == stamp(before)
+                            and stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)) == stamp(before),
+                            "fusion member changed during complete read: " + name)
+                    result = (raw, stat.S_IMODE(before.st_mode))
+        if missing is not None:
+            try:
+                os.stat(missing[1], dir_fd=missing[0], follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise ValueError("missing fusion member appeared during observation: " + name)
+        for descriptor, parent, leaf, before in reversed(retained):
+            require(stamp(os.fstat(descriptor)) == stamp(before), "fusion ancestor changed during read: " + name)
+            named = os.stat(root, follow_symlinks=False) if parent is None else os.stat(
+                leaf, dir_fd=parent, follow_symlinks=False)
+            require(stamp(named) == stamp(before), "fusion ancestor binding changed during read: " + name)
+        return result
+    finally:
+        for descriptor, _parent, _leaf, _before in reversed(retained):
+            os.close(descriptor)
+
+
+def fusion_replay(raw, edits, *, reverse):
+    source, target = ("current", "native") if reverse else ("native", "current")
+    lines = raw.decode("utf-8", "strict").splitlines(keepends=True)
+    output, cursor = [], 0
+    for edit in edits:
+        begin, end = edit[source + "_lines"]
+        require(type(begin) is int and type(end) is int and cursor <= begin <= end <= len(lines),
+                "fusion line relation is not an ordered complete edit")
+        expected = edit[source + "_text"].splitlines(keepends=True)
+        require(lines[begin:end] == expected and end - begin == len(expected),
+                "fusion complete edit preimage differs")
+        output.extend(lines[cursor:begin])
+        output.append(edit[target + "_text"])
+        cursor = end
+    output.extend(lines[cursor:])
+    return "".join(output).encode("utf-8")
+
+
+def fusion_projection(source):
+    """Admit the full frozen product layer before the original native inverse.
+
+    Full checkouts prove all 39 changed paths. The original reader's sparse
+    domain proves all 35 selected paths and the explicit absence of its four
+    excluded documentation paths. Neither profile is a runtime qualification.
+    """
+    observed = fusion_regular(source, COMPLETE_FUSION_PRODUCT_MAP)
+    if observed is None:
+        return {}, None
+    raw, mode = observed
+    require(pin(raw) == COMPLETE_FUSION_PRODUCT_MAP_PIN and mode == 0o644,
+            "complete frozen fusion relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.fusion-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "c304650beee3e2544c3dde3e991adafd5a418bc5"
+            and relation["current_product_source_tree"] == "d73da09d467039dd152f966e919635e26e869655"
+            and relation["native_input_commit"] == "491884d89956953e6d1cc279d14c2794f6056669"
+            and relation["native_input_tree"] == "8b90da0e6331d50e43175bccceff96da5ce7f915"
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                        "historical_pass_relabelled", "production_activated")),
+            "fusion relation source boundary or scope changed")
+    files = relation["files"]
+    selected = {name: row for name, row in files.items() if row["selected_by_original_historical_domain"]}
+    excluded = sorted(set(files) - set(selected))
+    require(len(files) == 39 and len(selected) == 35 and excluded == sorted(FUSION_DOCS)
+            and all((name in ROOT_FILES or name.split("/", 1)[0] in DIRECTORIES)
+                    == row["selected_by_original_historical_domain"] for name, row in files.items()),
+            "fusion relation changes the original reader domain")
+    inputs = {name: fusion_regular(source, name) for name in files}
+    actual = {name: {**pin(value[0]), "mode": value[1]} if value is not None else None
+              for name, value in inputs.items()}
+    documentation_present = [inputs[name] is not None for name in FUSION_DOCS]
+    require(all(documentation_present) or not any(documentation_present),
+            "fusion source has only part of its excluded documentation tuple")
+    current = all(actual[name] == row["current"] for name, row in selected.items())
+    if current:
+        observed_names = sorted(files if all(documentation_present) else selected)
+        require(all(actual[name] == files[name]["current"] for name in observed_names),
+                "fusion documentation bytes or mode differ")
+        inverse = {}
+        for name in observed_names:
+            row = files[name]
+            previous = fusion_replay(inputs[name][0], row["native_to_current_edits"], reverse=True)
+            require(({**pin(previous), "mode": inputs[name][1]} == row["native"]
+                     if row["native"] is not None else previous == b""),
+                    "complete native boundary inverse differs: " + name)
+            require(fusion_replay(previous, row["native_to_current_edits"], reverse=False) == inputs[name][0],
+                    "complete fusion forward replay differs: " + name)
+            if name in selected:
+                inverse[name] = previous if row["native"] is not None else None
+        profile = "complete-fusion-39" if all(documentation_present) else "original-domain-fusion-35"
+    else:
+        # A private normalized root retains this relation but has already had
+        # every non-core selected member restored to 491884. The unchanged
+        # three-input native relation still admits/refuses the exact core tuple.
+        require(not any(documentation_present)
+                and all(actual[name] == row["native"] for name, row in selected.items() if name not in FUSION_CORE),
+                "fusion source tuple differs from its complete frozen boundary")
+        inverse = {}
+        observed_names = sorted(selected)
+        profile = "already-projected-native-members"
+    receipt = {
+        "relation": pin(raw), "profile": profile,
+        "current_product_source_commit": relation["current_product_source_commit"] if current else None,
+        "current_product_source_tree": relation["current_product_source_tree"] if current else None,
+        "native_input_commit": relation["native_input_commit"], "native_input_tree": relation["native_input_tree"],
+        "observed_members": {name: actual[name] for name in observed_names},
+        "observed_member_count": len(observed_names),
+        "selected_original_domain": sorted(selected), "excluded_original_domain": excluded,
+        "excluded_documentation_observed": all(documentation_present),
+        "native_boundary_files": {name: row["native"] for name, row in selected.items()},
+        "removed_from_private_projection": sorted(name for name, value in inverse.items() if value is None),
+        "complete_forward_and_inverse_checked": current,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False,
+    }
+    return inverse, receipt
+
+
+def native_historical_products(source, inverse=None):
+    """Map complete reviewed product tuples without qualifying their behavior.
+
+    The original relation and its fixed identity remain unchanged. The helper
+    freeze separately binds all three admission inputs, including mod.rs, so
+    neither a mixed tuple nor an unreviewed helper registration can fall back
+    to the two-file relation.
+    """
+    inverse = inverse or {}
+    def product_bytes(name):
+        original, mode = regular(source, name)
+        if name in inverse:
+            require(inverse[name] is not None, "native core projection removed an original member")
+            return inverse[name], mode
+        return original, mode
+
+    raw, _ = regular(source, PRODUCT_MAP)
+    require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "544f9b8fbea31129151d8503cb3d91e8b0d7ee75"
+            and relation["historical_input_commit"] == "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62"
+            and relation["historical_admission_only"] is True
+            and all(relation[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                        "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"},
+            "production input relation scope changed")
+    helper_raw, _ = regular(source, HELPER_PRODUCT_MAP)
+    require(pin(helper_raw) == HELPER_PRODUCT_MAP_PIN, "complete frozen helper input relation changed")
+    helper = json.loads(helper_raw)
+    require(helper["schema"] == "hepta.runtime.production-historical-input-relation.v1"
+            and helper["current_product_source_commit"] == "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c"
+            and helper["historical_input_commit"] == relation["historical_input_commit"]
+            and helper["historical_admission_only"] is True
+            and all(helper[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                      "historical_pass_relabelled", "production_activated"))
+            and set(helper["files"]) == {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"}
+            and all(helper["files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in relation["files"].items()),
+            "helper input relation scope changed")
+    complete_actual = {}
+    for name in helper["files"]:
+        current, mode = product_bytes(name)
+        complete_actual[name] = {**pin(current), "mode": mode}
+    helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
+    legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
+                     and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
+    retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
+    require(sum((helper_frozen, legacy_frozen, retained)) == 1,
+            "production source tuple differs from complete frozen input relations")
+    if helper_frozen:
+        relation, raw = helper, helper_raw
+    frozen = helper_frozen or legacy_frozen
+    restored = {}
+    actual = {name: complete_actual[name] for name in relation["files"]}
+    for name, row in relation["files"].items():
+        current, mode = product_bytes(name)
+        require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
+        previous = current
+        if frozen:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and previous.count(after) == edit["count"] and edit["count"] > 0,
+                        "production complete inverse differs: " + name)
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": mode} == row["historical_input"],
+                "complete historical production input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and replay.count(before) == edit["count"] and edit["count"] > 0,
+                    "production complete forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
+                "complete current production forward replay differs: " + name)
+        restored[name] = previous
+    return restored, {"relation": pin(raw),
+                      "source_pair": "frozen-current-" + relation["current_product_source_commit"][:7]
+                      if frozen else "retained-6a4b29a",
+                      "current_product_source_commit": relation["current_product_source_commit"] if frozen
+                      else relation["historical_input_commit"],
+                      "relation_current_product_source_commit": relation["current_product_source_commit"],
+                      "historical_input_commit": relation["historical_input_commit"],
+                      "current_files": actual,
+                      "complete_source_tuple": complete_actual,
+                      "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+                      "historical_admission_only": True, "current_product_qualified": False,
+                      "historical_pass_relabelled": False, "production_activated": False}
+
+
+def complete_fusion_historical_products(source):
+    inverse, fusion = fusion_projection(source)
+    products, native = native_historical_products(source, inverse)
+    if fusion is None:
+        return products, native
+    return products, {
+        "relation": fusion["relation"],
+        "source_pair": "fusion-c304650-via-native-491884" if inverse else "projected-native-members-via-original-core",
+        "current_product_source_commit": fusion["current_product_source_commit"],
+        "native_input_commit": fusion["native_input_commit"],
+        "historical_input_commit": native["historical_input_commit"],
+        "fusion_input_relation": fusion, "native_boundary_relation": native,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
