@@ -27,7 +27,7 @@ HISTORICAL_PINS = {
     "scripts/qualify_hia_runtime_native.py": "12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f",
 }
 EARLY = {
-    "view": ("test_runtime_mcp.py", "test_filesystem_public.py"),
+    "view": ("test_runtime_mcp.py", "test_view_regex_search_public.py", "test_filesystem_public.py"),
     "system": ("test_local_create_segments.py", "test_local_create_async_held.py"),
 }
 VIEW_TESTS = (
@@ -195,7 +195,9 @@ def scheduled_checks(pipeline, output, report, group, tests, env):
                 checks.run(name)
             if group == "view" and name == "test_runtime_mcp_evidence.py":
                 # The complete public MCP evidence reader finishes before any
-                # public search additions or the separate filesystem corpus.
+                # public search additions. The two search producers write
+                # separate corpora; keep filesystem behind regex in this lane.
+                checks.submit("test_view_regex_search_public.py")
                 checks.submit("test_filesystem_public.py")
     finally:
         checks.close()

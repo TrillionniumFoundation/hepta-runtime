@@ -57,14 +57,28 @@ records the Runtime commit/tree, the selected Hepta and distribution identities,
 the tuple file digest, and the separate unexecuted installed acceptance scope.
 
 After admission, the actual distribution must have the selected source as its
-sole parent. The existing complete distribution reader still requires its
-original add-only bootstrap-directory source relationship. It does not admit a
-current Hepta source that already contains that directory by deleting or
-weakening this historical condition. The native prebuild, cold 180-second plus
-3-second cleanup gate, post-cold build, 1800-second release owner, language
-witnesses and real MCP/SSH campaign retain their original checks and deadlines.
-These helper/hosted-Worker checks do not qualify a whole native Worker or an
-installed running image; those require their own exact-source execution records.
+sole parent. The historical six-field bootstrap manifest retains its original
+add-only bootstrap-directory relationship and complete inventory checks.
+
+The current nine-field manifest has a separate strict reader. It allows changes
+only to the thirteen declared bootstrap/frontend publication paths, preserving
+every other frozen Git entry and all inherited historical evidence. It checks
+every physical file and directory, modes and Git blob identities, reconstructs
+the complete native source manifest from frozen source bytes, and binds both
+frontend executables to their fourteen source inputs and all nine bootstrap
+inputs. Foreign producer paths are retained references only; they are never
+opened or treated as fresh execution evidence. Staging still copies every
+admitted native source and initial executable, enforces modes 0400/0500, and
+independently reads the staged bytes again.
+
+Both readers establish source and artifact custody only. The native prebuild
+must freshly reconstruct all seven roots and the entry before the cold
+180-second plus 3-second cleanup gate, post-cold build, 1800-second release
+owner, language witnesses and real MCP/SSH campaign. Their original checks and
+deadlines remain mandatory. Updating the current F/D tuple does not inherit
+qualification from a historical source or from source derivation. These
+helper/hosted-Worker checks do not qualify a whole native Worker or an installed
+running image; those require their own exact-source execution records.
 
 ## Current native installation and lifecycle
 

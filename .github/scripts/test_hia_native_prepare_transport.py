@@ -179,7 +179,8 @@ class InvocationTransportControls(unittest.TestCase):
         mapping = json.loads((ROOT / self.reader.MAP).read_bytes())
         names = [*mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
                  self.reader.HELPER_PRODUCT_MAP, self.reader.UNION_MAP,
-                 self.reader.FUSION_PRODUCT_MAP, transport.SELF,
+                 self.reader.FUSION_PRODUCT_MAP, self.reader.JOINT_PRODUCT_MAP,
+                 *self.reader.JOINT_EXTRA_INPUTS, transport.SELF,
                  self.reader.CATALOG, self.reader.CATALOG_REFERENCE,
                  self.reader.CATALOG_TESTS, self.reader.CATALOG_TESTS_REFERENCE,
                  self.reader.SCOPED_PROOF_MAP,

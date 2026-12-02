@@ -696,7 +696,7 @@ async fn admit_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32)
 	let response = super::hia_wire_candidate::admit_terminal(&expected, stdout, exit_code).await?;
 	// HIA has already matched the prepared arguments to any completed result.
 	// The independent owner schema remains mandatory before publication.
-	hia_contract::validate_output(&request.tool, &response)?;
+	hia_contract::validate_output(&prepared.worker.tool, &response)?;
 	Ok(response)
 }
 

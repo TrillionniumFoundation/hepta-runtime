@@ -450,6 +450,7 @@ async fn terminal_load_refuses_a_receipt_bound_to_another_session_before_dispatc
 		"state_dir": state,
 		"hosts": {"target-host": {
 			"ssh_target":"pinned-target", "remote_state_dir":"/private/state",
+			"execution_mode":"operator",
 			"allow_execute":false, "allow_pty":false, "allow_write":false,
 			"allow_job_network":true
 		}}
