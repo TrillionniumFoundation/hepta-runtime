@@ -105,6 +105,7 @@ mod weight_renewal_bias_kernel;
 mod weight_renewal_fixed_b_compile;
 mod weight_renewal_q147;
 pub mod weight_ridge;
+mod weight_scalenet_pt;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
 pub mod weight_smallhcsn;

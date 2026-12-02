@@ -25,6 +25,8 @@ pub(in crate::mcp) mod renewal_bias;
 pub(in crate::mcp) mod renewal_fixed_b;
 #[path = "weight_artifact_renewal_q147.rs"]
 pub(in crate::mcp) mod renewal_q147;
+#[path = "weight_artifact_scalenet_trial.rs"]
+pub(in crate::mcp) mod scalenet_trial;
 #[path = "weight_artifact_shared_cosine_checkpoint.rs"]
 pub(in crate::mcp) mod shared_cosine_checkpoint;
 #[path = "weight_artifact_smallhcsn.rs"]

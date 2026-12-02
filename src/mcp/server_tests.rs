@@ -621,6 +621,9 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		"renewal_fixed_b_prepare",
 		"renewal_fixed_b_roundtrip",
 		"renewal_fixed_b_recover",
+		"scalenet_pt_research_prepare",
+		"scalenet_pt_research_roundtrip",
+		"scalenet_pt_research_recover",
 	] {
 		assert!(schema.contains(operation));
 	}
