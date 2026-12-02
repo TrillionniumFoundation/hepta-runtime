@@ -1,0 +1,117 @@
+{
+  "schema": "hepta.native-b49-published-release-post-validation.v1",
+  "recorded_utc": "2026-12-01 17:53:39 UTC",
+  "supersedes_only_status_fields_of": "qualification/wsp_native_guard_20261201/RECEIPT.json at 555b3763e60d334f8f8131a9d88a25e8e1cbe84f; earlier pre-execution snapshot retained",
+  "source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "39ad6a9e3fad899e11999c18c8a32fe23fb2961d",
+    "tree": "04316c9419847b4936b5b491c712d21e485c20a5",
+    "files_read": 5563,
+    "implementation_sha256": "d1fe8661eb4ab6d19742c5abafbf0cc4f8859bd55ac34b9f41a780d3985acd3c",
+    "tool": "weight_belief_semantic_roundtrip"
+  },
+  "ci": {
+    "run_id": 46674015740,
+    "job_id": 142736725549,
+    "conclusion": "success",
+    "all_features": {
+      "passed": 2821,
+      "skipped": 48
+    },
+    "no_default_features": {
+      "passed": 2762,
+      "skipped": 36
+    },
+    "complete_log": {
+      "bytes": 1339426,
+      "sha256": "174de3abf0e8e0540828aae0cc4a1a723bf426622fd50ba67e59b81c21c97988"
+    },
+    "native_nonignored_mcp_test": "native_f64_b49_semantic_guard_preserves_and_recovers_full_checkpoint",
+    "native_test_seconds": 0.228,
+    "newly_checked_owner_tests": [
+      "belief_roundtrip_moves_its_single_admission_into_the_retained_owner",
+      "every_declared_mcp_tool_has_admissible_canonical_audit_metadata"
+    ]
+  },
+  "published_release": {
+    "artifact_id": 15512318509,
+    "archive_sha256": "b97108e8a10809e77c67f8e3fb0f50dcea9c72aa4d59db1ea6d4b70659c7750e",
+    "manifest_sha256": "f18cb7c4a57b2a929c697fc4d11e84a810aec390499a472e5f5522a8952f285d",
+    "runtime_sha256": "c94007b3e65a37ea0e599bb0741a77cdfc49d3fdbd05634f1de5a08f6a0103b7",
+    "runtime_bytes": 25921232,
+    "driver_preexecution_commit": "b48e46fe8b20510b6e6225d38e8f6ae404907297",
+    "driver_sha256": "528d3f1ec5fd669345015603a9195e0452cbb0047aca40a6d6dd2ac410f5497a",
+    "host": "desktop",
+    "job_id": "1a23298524b-50d7-530"
+  },
+  "actual": {
+    "status": "PUBLISHED_RELEASE_ACTUAL_NATIVE_GUARD_PASS",
+    "original980": {
+      "accepted": true,
+      "states": 980,
+      "root_counts": [
+        431,
+        549
+      ],
+      "mean_lower_gain_approx": 0.0005196726419280577,
+      "wall_seconds": 0.377196447,
+      "mcp_calls": 6
+    },
+    "bad_transfer": {
+      "accepted": false,
+      "states_enumerated": 679,
+      "states_checked": 19,
+      "reason": "STOP_OR_CONTINUATION_ACTION_CHANGED",
+      "wall_seconds": 0.353048555,
+      "mcp_calls": 2
+    },
+    "both_sessions": {
+      "fresh_candidate": true,
+      "fresh_inverse": true,
+      "mcp_exit_code": 0,
+      "all_4324_candidate_f64_words_verified": true,
+      "inverse_complete_source_bytes_verified": true,
+      "source_copy_unchanged": true
+    }
+  },
+  "durable_evidence": [
+    {
+      "kind": "actual debug+fresh negative",
+      "name": "Hepta_Actual_B49_Native_Guard_20261201.zip",
+      "bytes": 4938477,
+      "sha256": "5cff14b36182744f52fa2e9c48f6d4e3b71439118300c75d289a8f2ad8ceeea8",
+      "library_file_id": "libfile_fde3_f-8c07d85c49b88191aa9ce1991e429f4d_2a707b49f4e88191b36ca8a6f555e3a2"
+    },
+    {
+      "kind": "actual published release+final CI+independent readback",
+      "name": "Hepta_Published_B49_Native_Guard_20261201.zip",
+      "path": "/home/qian-qi/hepta-runtime-wsp-b49-actual-20261201-3fa/evidence-v6-owner39ad-release/Hepta_Published_B49_Native_Guard_20261201.zip",
+      "bytes": 4194729,
+      "sha256": "a748eb8e57d942e41c1845cc9a510d815b9f90cb3838fb2505f4b13e4ccc96f3",
+      "members": 68,
+      "uncompressed_bytes": 13650421,
+      "transport_path": "/home/qian-qi/hepta-runtime-wsp-b49-actual-20261201-3fa/evidence-v6-owner39ad-release/evidence.zip.xz",
+      "transport_bytes": 2347768,
+      "transport_sha256": "ae671e240bf9c74bdc6112445f7c6d88f99c6e48cf75222258f40b6200830604",
+      "independent_readback_sha256": "b17873663f5cfc3a0115845557e16816b365502c43b3888537f10899f2425bf3",
+      "capture_source_sha256": "ee96b2464ac7e831679dc31703aa05f016547be2cf601ca23e11116a6a572037",
+      "new_model_executions": 0,
+      "library_file_id": "libfile_fde3_f-7f376cf656d881919dce075ffbed020f_2a707b49f4e88191b36ca8a6f555e3a2"
+    }
+  ],
+  "deployment": {
+    "performed": false,
+    "production_weights_modified": false,
+    "production_service_replaced": false,
+    "production_eligible": false,
+    "pocket4_live_catalog_not_claimed_updated": true
+  },
+  "limitations": [
+    "Narrow B49 guard preserves stopping/continuation actions. Full-policy delta profile is a separate later implementation.",
+    "Repeated release fixture validation adds no independent scientific worlds.",
+    "Finite disclosed full-state positive support, exact charge words, nominal represented raw branches and fees, stored-table terminal enclosure.",
+    "Declared edit cost is not independently calibrated.",
+    "Action-retention refusal alone does not certify negative value at the particular witness state.",
+    "No market noninferiority or process-crash compensation claim."
+  ]
+}

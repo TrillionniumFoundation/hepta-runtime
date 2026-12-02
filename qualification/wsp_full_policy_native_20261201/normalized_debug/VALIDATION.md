@@ -1,0 +1,9 @@
+# Native normalized-law checkpoint validation
+
+The source-bound local debug executable for `c3cda06837b4976ed3da567fda20da88bd082aad` completed the separately frozen actual MCP protocol for both disclosed checkpoints. The engine supplied every full State, both policy forwards, successful-observation history and completion role; the driver supplied no graph, features, scores or PASS certificate.
+
+The runtime's exactly row-normalized stored T/C profile accepted GD128_FULL on all 415 native world112 States. Three continuation actions changed, with a root gain enclosure [0.1745199221504864, 0.17451992216117934]. It refused the B49 candidate on all 679 native world63 States: 20 certified negative states, zero unresolved states, and root gain [-0.14123704031510895, -0.14123704030931503]. At the root both policies still take READ and one-step advantage is exactly zero; the complete future policy contribution is negative.
+
+For both cases, planning matched the fresh artifact roundtrip exactly, all 4324 candidate F64 words and all inverse bytes were verified, the source copy remained unchanged, and the isolated MCP server exited successfully. The underlying policy encoder and score program remain the actual raw-table native program. Only its evaluated law changes to exactly row-normalized stored T/C, with exact reliability/failure complements, represented charge-difference fees, and internally derived posterior/branch envelopes. No market or epistemic calibration is claimed.
+
+The 105-member private evidence archive is identified by BUNDLE_RECEIPT.json. The separately retained debug executable is bound by SHA and build receipt. Formal CI and published-release qualification remain independent open gates at this recording; the old 71/72 scoped log belongs to the earlier raw implementation and is labelled accordingly. These are mechanism validations on disclosed schedules, not new holdout worlds or model activation.

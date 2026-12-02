@@ -1,0 +1,50 @@
+{
+  "schema": "hepta.wsp.independent-static-review.v1",
+  "reviewer": "runtime_wsp",
+  "date_utc": "2026-12-01",
+  "subject": "reset-resolvent M-matrix component certificate",
+  "review_mode": "Independent source and mathematical review; no new native execution or repeated exact solve",
+  "source_files": {
+    "band.rs": "467a84e7c574bb19550b1e3cc270e8b827be8b44790e0e67c316e03e205e351a",
+    "physical.rs": "b736fe35d13130fd5a0a6e6e51d2525a0bcf3bcd1544cf773dae5dc8d724bfe6",
+    "reset_delta.rs": "035936d501217ef44d058f6817d3609e5a7da5db940ce0e5d0c2ba2e1f39df1a"
+  },
+  "native_physical_reference": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "39ad6a9e3fad899e11999c18c8a32fe23fb2961d",
+    "paths": [
+      "src/mcp/weight_smallhcsn/physics.rs",
+      "src/mcp/weight_smallhcsn/matrix.rs"
+    ]
+  },
+  "verdict": "NO_BLOCKING_MATHEMATICAL_OR_SOURCE_READER_DEFECT_FOUND",
+  "verified_reasoning": [
+    "For a Z-matrix with positive diagonal, positive w and certified outward (Mw).lo > 0, diagonal similarity gives a strictly row-diagonally-dominant nonsingular M-matrix and inverse nonnegativity.",
+    "Residual r-Mx is bounded directionally using each positive lower e_i=(Mw)_i.lo; global negative/positive scale bounds enclose x+[ -c_minus*w, c_plus*w ].",
+    "The coupled identity M1*Delta=(r1-r0)+(M0-M1)*V0 is correct; intersecting its enclosure with an independent V1-V0 enclosure is sound.",
+    "If every certified lower advantage component is nonnegative, imposing a zero lower Delta bound is justified by inverse nonnegativity, not by a numerical clamp.",
+    "Identical coefficient/reward systems have exact zero difference, including signed-zero representations of the same exact real.",
+    "Physical center/rate/reset/reward-cost and M=0.3*I-G operation order match the specified reference kernel.",
+    "Different old/new physical boundaries are rejected because equal bin indices do not by themselves identify equal absolute physical states.",
+    "Bounded reader rejects invalid finite values and trailing input; create-new output prevents overwrite."
+  ],
+  "explicit_limits": [
+    "The law is the exact real interpretation of constructed binary64 matrix words; tolerated generator row drift is not silently replaced by exact conservation.",
+    "The result is a fixed-generator discounted continuation component certificate, not a complete six-tick neural policy or global NDU certificate.",
+    "Intermediate stdout is not an acceptance receipt; consumer must require successful process exit and the complete validated output.",
+    "Gradual underflow is probed. Source equivalence claims requiring nearest-even must bind or probe that rounding mode; outward next-up/down arithmetic is not itself a market-law guarantee.",
+    "Moving boundaries need a separate coordinate transport/event-cost certificate.",
+    "Parent execution counts and negative-control successes are separate evidence, not a rerun by this reviewer."
+  ],
+  "parent_reported_evidence": {
+    "cases": 24,
+    "states": 192,
+    "distinct_exact_linear_solves": 29,
+    "zero_tolerance_interval_comparisons": 1536,
+    "coefficient_words_checked": 4032,
+    "false_accepts": 0,
+    "negative_controls": 15,
+    "fixture_history": "v1 moving-boundary negative fixture aliased old/new lists; v2 copies the list, preserves scientific INPUT/OUTPUT and Rust source, and does not count as new science",
+    "library_file_id": "libfile_fde3_f-53105d313b148191b82696ce971f94f5_2a707b49f4e88191b36ca8a6f555e3a2"
+  }
+}
