@@ -72,6 +72,7 @@ def readback(archive, metadata, output):
         "selected": {}, "selected_absent": [], "diagnostic_only": True,
     }
     selected_bytes = 0
+    extra_bytes = 0
     with zipfile.ZipFile(archive) as outer:
         infos = outer.infolist()
         names = [item.filename for item in infos]
@@ -98,7 +99,10 @@ def readback(archive, metadata, output):
                     if member.isfile():
                         sha = hashlib.sha256()
                         count = 0
-                        capture = bytearray() if name in SELECTED else None
+                        extra = (".native-cold" in name and (name.endswith((".json", ".stderr", ".receipt", ".journal", ".jsonl"))
+                                 or PurePosixPath(name).name == "native-owner.stdout"))
+                        capture_extra = extra and name not in SELECTED and member.size <= 4 << 20 and extra_bytes + member.size <= 16 << 20
+                        capture = bytearray() if name in SELECTED or capture_extra else None
                         if capture is not None:
                             require(member.size <= 16 << 20 and selected_bytes + member.size <= 32 << 20,
                                     "selected diagnostic exceeds its readback bound")
@@ -118,6 +122,8 @@ def readback(archive, metadata, output):
                             target.parent.mkdir(parents=True, exist_ok=True)
                             target.write_bytes(capture)
                             selected_bytes += count
+                            if capture_extra:
+                                extra_bytes += count
                             report["selected"][name] = {"bytes": count, "sha256": item["sha256"]}
                     else:
                         require(name not in SELECTED, "selected report is not an ordinary file")
@@ -142,13 +148,31 @@ def readback(archive, metadata, output):
         if name.endswith(".json"):
             try:
                 value = json.loads(raw)
+                pending = [("$", value)]
+                while pending:
+                    pointer, node = pending.pop()
+                    if isinstance(node, dict):
+                        if (node.get("timed_out") is True or node.get("passed") is False
+                                or node.get("status") in ("FAIL", "FAILED", "HOLD", "INCOMPLETE")
+                                or node.get("exit_code") not in (None, 0) or node.get("error")):
+                            keys = ("schema", "name", "label", "phase", "status", "passed", "timed_out",
+                                    "exit_code", "timeout_seconds", "elapsed_ns", "duration_ns",
+                                    "stdout", "stderr", "error", "failure")
+                            detail = {key: node[key] for key in keys if key in node}
+                            print("ORIGINAL_FAILURE_DETAIL " + name + " " + pointer + " "
+                                  + json.dumps(detail, sort_keys=True)[:12000], flush=True)
+                        pending.extend((pointer + "/" + str(key), item) for key, item in node.items()
+                                       if isinstance(item, (dict, list)))
+                    elif isinstance(node, list):
+                        pending.extend((pointer + "/" + str(index), item) for index, item in enumerate(node)
+                                       if isinstance(item, (dict, list)))
                 compact = json.dumps(value, sort_keys=True)
                 print("ORIGINAL_JSON " + name + " " + compact[:50000], flush=True)
                 if len(compact) > 50000:
                     print("ORIGINAL_JSON_LOG_PREFIX " + name + " full exact bytes retained in diagnostic artifact", flush=True)
             except (UnicodeDecodeError, json.JSONDecodeError) as error:
                 print("ORIGINAL_JSON_PARSE_ERROR " + name + " " + str(error), flush=True)
-        elif name.endswith((".stdout", ".stderr")) and raw:
+        elif name.endswith((".stdout", ".stderr", ".receipt", ".journal", ".jsonl")) and raw:
             print("ORIGINAL_STREAM_TAIL " + name + " " + raw[-24000:].decode("utf-8", errors="replace"), flush=True)
 
 
