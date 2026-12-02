@@ -1,0 +1,182 @@
+{
+  "schema": "hepta.renewal.sigmoid-single-operator-cause.protocol.v1",
+  "status": "DRAFT_NOT_EXECUTABLE",
+  "fixed_fit": 11,
+  "fixed_gen_list_index": 0,
+  "original_numeric_gate": "0/5_UNCHANGED",
+  "graph_generation": 0,
+  "hidden_forwards": 0,
+  "head_forwards": 0,
+  "dp_calls": 0,
+  "gradient_calls": 0,
+  "optimizer_calls": 0,
+  "weight_edits": 0,
+  "production_adoption": false,
+  "source_pins": {
+    "src/lib.rs": {
+      "bytes": 4662,
+      "sha256": "e20069129ba318736227c7dc54c7b10d205f277bc049e8714a2ab120c9d15c2e"
+    },
+    "src/main.rs": {
+      "bytes": 511,
+      "sha256": "ae76c79a58bb3069fbdff83f4d3d68cf44d7bf4854750d670b368475d9e93044"
+    },
+    "src/lib_tests.rs": {
+      "bytes": 2432,
+      "sha256": "90120d569eddc90e44dfac098766584c053bde07bfdb37925ca96861b1f9180a"
+    },
+    "Cargo.toml": {
+      "bytes": 164,
+      "sha256": "ff823a4d8fcdb9567f4d4145e4c125b0852f95f8fa80892771235c9802b70023"
+    },
+    "Cargo.lock": {
+      "bytes": 171,
+      "sha256": "51af506e8aec38d3e542db900b96c604c70a56c933f461ee586ec1dadaab4f3f"
+    },
+    "operator_trace.py": {
+      "bytes": 9826,
+      "sha256": "785430a27532eb9b5e3dfd3912207a7a6e244482b306c31ccf3614e71cb9f038"
+    },
+    "test_operator_trace.py": {
+      "bytes": 2139,
+      "sha256": "af83a756ef501d38fd9b45160b43c37b8f6bf595f90a836e367318d44af84245"
+    }
+  },
+  "original_python_formula": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "commit": "def96748960a30eaf917bd43a368cfddddfd547f",
+    "path": "tools/hcsn/wsp_20261122_next/vendor/value_graph.py",
+    "bytes": 11788,
+    "sha256": "a668aacd64cd11b5642387f8eab26e647187329079f32e8fabede5b7dd86b118"
+  },
+  "original_native_formula": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "338a3caaf596e80c5c60a347984f9b388184bc53",
+    "path": "qualification/renewal_fma_graph_20261130/src/semantic/lib.rs",
+    "bytes": 28241,
+    "sha256": "e4810aa617881061c9b1899a7ebdf2348a0ee68fc59584cbe9db7ce9e48a1b7a"
+  },
+  "numpy_exp_source": {
+    "repository": "numpy/numpy",
+    "ref": "v2.3.5",
+    "path": "numpy/_core/src/umath/loops_exponent_log.dispatch.c.src",
+    "bytes": 51784,
+    "sha256": "01320349e7e80c9bfd8e0e4fd0f24599b95da0bcf94f991e9989b97b2e7e7059"
+  },
+  "before_first_operator": [
+    "Authenticate the complete already-retained FMA private archive, manifest, fit11 NATIVE.json and COMPARISON.json and the original graph.gz plus original protocol.",
+    "All original graph.states must map uniquely by complete eleven-field state-bit key to retained native rows; missing zero-edge-only rows reject with zero exp.",
+    "Retain original graph.states order, C-contiguous raw4[n,4], fourth-column stride32, clip and negative contiguous stride8. The 256-row affine loop is not an exp chunk.",
+    "Validate original raw4 equality commitment for all4n words and original total row count; no scalar or sliced replacement.",
+    "Bind original Python ELF, NumPy2.3.5 extension, actual exp dispatch, RN/gradual capsule and complete native ELF/dynamic-import evidence.",
+    "Reject LD_* interposition and NumPy CPU-dispatch override settings; compare same execution's loaded libm/libc mapping identities and full file SHA before/after."
+  ],
+  "shapes": {
+    "rows": "complete original fit11 GEN0 count, to be fixed by immutable original archive before seal",
+    "raw4": [
+      null,
+      4
+    ],
+    "raw4_strides_bytes": [
+      32,
+      8
+    ],
+    "belief_logit_stride_bytes": 32,
+    "clip_negative_exp_stride_bytes": 8,
+    "exp_calls": 1,
+    "exp_vector_length": "n",
+    "max_rows": 4096,
+    "first_difference": "Reporting anchor only; never used to truncate the vector."
+  },
+  "numerical_stages": [
+    "raw",
+    "clipped",
+    "negative",
+    "exp",
+    "denominator",
+    "belief",
+    "call_product",
+    "call",
+    "put_product",
+    "put"
+  ],
+  "cross_interventions": "Native receives observed NumPy exp words and recomputes only six downstream primitives; NumPy receives native exp words and recomputes only six downstream primitives. No second exp in either intervention.",
+  "claims_require": [
+    "all original complete NumPy sixscore SHA equals both old Python and Bank commitments",
+    "all native reconstructed sixscore words equal old native",
+    "all first original mismatch words reproduce",
+    "all raw/clip/neg words equal",
+    "math.exp equals native exp all rows plus actual loaded libm and dynamic import identity",
+    "NumPy exp differs and terminal differs",
+    "both exp swaps reproduce all downstream words",
+    "original complete terminal difference count reproduces",
+    "whole owned process/artefact/cost/official exit qualification"
+  ],
+  "no_cause_on_any_anchor_failure": true,
+  "svml_scope": "AVX512_SKX dispatch label alone does not prove NPY_CAN_LINK_SVML or actual __svml_exp8_ha use. Read-only wheel symbol/build evidence remains separate from this value intervention.",
+  "wire": {
+    "input_magic": "HEXPSI01",
+    "input_header_bytes": 12,
+    "input_row_words": [
+      "raw_belief_logit",
+      "observed_numpy_exp"
+    ],
+    "output_magic": "HEXPSO01",
+    "output_header_bytes": 28,
+    "output_header_fields": [
+      "magic8",
+      "count_u32",
+      "mxcsr_before_u32",
+      "mxcsr_after_u32",
+      "maps_before_bytes_u32",
+      "maps_after_bytes_u32"
+    ],
+    "mapping_cap_each": 65536,
+    "output_row_words": 17,
+    "little_endian": true,
+    "json_parameter_u64_numbers": false
+  },
+  "actual_cost_contract": {
+    "numpy_exp_vector_calls": 1,
+    "numpy_exp_words": "n",
+    "math_exp_words": "n",
+    "native_exp_words": "n",
+    "native_children": 1,
+    "extra_exp_for_interventions": 0,
+    "proposed_whole_cpu_seconds": 20,
+    "proposed_whole_wall_seconds": 60,
+    "native_cpu_seconds": 2,
+    "native_wall_seconds": 5,
+    "outer_cleanup_seconds": 15,
+    "unknown_never_retried": true
+  },
+  "private_inputs": {
+    "fma_archive": null,
+    "manifest": null,
+    "native_member": null,
+    "comparison_member": null,
+    "original_graph": null,
+    "rows": null,
+    "original_first_state": null,
+    "numpy_extension": null,
+    "python_executable": null,
+    "native_elf": null,
+    "libm_mapping_evidence": null
+  },
+  "required_next_gates": [
+    "immutable input and wheel evidence readback",
+    "dedicated bounded owner/entry and full private archive",
+    "public controls and exact native ELF",
+    "independent source review",
+    "metadata-only actual seal"
+  ],
+  "public_controls": {
+    "rust": 3,
+    "python": 2,
+    "planned_rust_exp_words": 7,
+    "planned_numpy_exp_words": 9,
+    "planned_math_exp_words": 9,
+    "executed": false,
+    "original_inputs": false
+  }
+}

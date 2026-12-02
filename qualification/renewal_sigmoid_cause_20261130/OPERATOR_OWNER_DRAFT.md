@@ -1,0 +1,11 @@
+# Original-vector operator owner — execution still blocked
+
+The source preserves the original qualified process module (8757bcae...) and numerical helper (96520388...), and calls their actual tuple and two-argument APIs. The scientific driver is also called as `execute(config, protocol_sha256)`. The interpreter invocation is preserved through its original virtual environment; only its ELF identity is resolved.
+
+The inherited CPU ceiling must allow the supervisor's unchanged480/485 setup. The entry then lowers its own ceiling to20/25. The final whole-job admission requires cumulative owner CPU plus the complete actually waited child group ≤20seconds, and kernel-start-based owner wall ≤60seconds including imports, packaging and parent readback. The supervisor's45second run and5second cleanup remain independent. Unknown cleanup prevents traversal, qualification and another attempt.
+
+The operator retains every observed intermediate, original whole-vector layout and old byte anchor. A changed Python/Bank anchor preserves the complete NumPy prefix and stops before math/native. A complete diagnostic can have false causal gates. Only the seven exact source/numerical gates, all12 causal gates, complete archive and owner evidence, and the same official terminal exit0 can qualify a cause. No named SVML invocation is proved.
+
+The new controls use manufactured public zero logits and a deliberately wrong old native terminal word. They execute the retained existing worker through the original supervisor and numerical APIs, and verify that a negative cause remains negative. A second control changes the old reference anchor and verifies prefix preservation with no math/native follow-up. A third refuses a source mismatch before the original fork. These controls perform1748public primitive exp words if all three finish; they use no original model, hidden/head forward, graph construction, DP or parameter update. The original five-parent strict result remains0/5.
+
+The complete positive archive contains22data members plus its manifest. File existence, exit0, and a Boolean alone are insufficient. No actual original operator study is permitted while either protocol isDRAFT or retained executable metadata pins are missing.
