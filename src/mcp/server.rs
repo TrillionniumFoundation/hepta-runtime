@@ -51,7 +51,7 @@ use super::{hia_contract, hia_provider};
 use super::{
 	rea, rea_artifact_zip, rea_asar, rea_evidence, rea_javascript, rea_javascript_graph, rea_model,
 	rea_provider, rea_store, rea_web, weight, weight_artifact, weight_forward, weight_guard,
-	weight_ridge, weight_tensor,
+	weight_program, weight_ridge, weight_tensor,
 };
 use super::{rea_analysis_view, rea_analysis_view_mcp_input};
 use super::{rea_apk_evidence, rea_apk_mcp_input, rea_evidence_export, rea_evidence_import};
@@ -302,6 +302,10 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"rea_retain_preview",
 	"rea_read_preview",
 	"weight_profiles",
+	"weight_program_execute",
+	"weight_program_plan",
+	"weight_program_query",
+	"weight_program_read",
 	"weight_artifact_patch",
 	"weight_artifact_restore",
 	"weight_cohort_patch",
@@ -1988,7 +1992,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output("inspect_elf_notes", error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_elf_notes::inspect(params, &self.rea_session, context.ct.clone(), admission).await)
@@ -2026,7 +2030,7 @@ impl OctofsServer {
 					"inspect_apk_signature",
 					error.to_string(),
 				)
-				.wire())
+				.wire());
 			}
 		};
 		Ok(rea_apk_evidence::inspect(
@@ -2074,7 +2078,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2082,7 +2086,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_analysis_view::inspect(
@@ -2124,7 +2128,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2132,7 +2136,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		Ok(rea_evidence_import::import(
@@ -2193,7 +2197,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2202,7 +2206,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		// Pass the shared lock object. The independent owner retries any retained
@@ -2215,7 +2219,7 @@ impl OctofsServer {
 					return Ok(error_result(rea_contract::Failure::output(
 						"export_evidence_bundle",
 						error.to_string(),
-					)))
+					)));
 				}
 			};
 		let snapshot = match self.rea_session.snapshot() {
@@ -2801,6 +2805,124 @@ impl OctofsServer {
 		Parameters(params): Parameters<rea_store::ReadPreviewParams>,
 	) -> Result<String, String> {
 		rea_store::read_preview(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Execute Native Weight Program",
+		description = "With verified operator credentials, capture one complete native weight-program JSON bundle by exact SHA-256 from current controller roots, then run the isolated Rust worker and retain an immutable private receipt. Supports F32 safetensors, fixed-hidden F64 HeptaNeuron readouts, and a separately budgeted 48-charge-column plus 196-head F64 family that recomputes hidden states from bound X85. It also computes fixed-B whole-Q-family certificates from three bound complete models and X85. Component-copy plans remain unaccepted, require a separate native quality transaction, and are retained only in the complete report. The model-bound GPI operation recomputes both policies and exact values on a supplied complete graph, then returns sufficient safe-action masks for their value maximum under fixed original B49. It accepts no candidate, proves no shared-head realizability, and produces no final checkpoint. Requires a stable request_id: identical calls reconcile; conflicting calls fail; an unconfirmed original is never executed again. Successful candidates, restored rejections and execution failures are retained separately from live models. Supplied caches and rows are not certified holdout evidence. No training, broker access, production activation or source overwrite.",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		)
+	)]
+	async fn weight_program_execute(
+		&self,
+		Parameters(params): Parameters<weight_program::ExecuteParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<String, String> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|error| error.to_string())?;
+		if !scope.authenticated() {
+			return Err("Durable native weight programs require verified runtime operator credentials; stdio session identity is not persistent authority.".into());
+		}
+		let admission = std::sync::Arc::new(
+			runtime::effect_owner_fence::admit_new_effect()
+				.await
+				.map_err(|error| error.to_string())?,
+		);
+		weight_program::execute(params, scope.owner(), context.ct.clone(), admission)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan Native Weight Program",
+		description = "With verified operator credentials, capture a source-bound conditional Q147 planning bundle and run one bounded native Rust QR proposal. The original complete HeptaNeuron anchor, fixed B49 condition and zero-charge structural family are bound to at most 2048 affine rows. Returns a durable proposal report and typed 244-word program through bounded artifact reads; no checkpoint is published by planning. Actual stored-word head and structural costs are exact, while numerical KKT status is not exact feasibility, model quality, physical-source authenticity or nonconvex global optimality. A separate full-network native transaction must recompute X85 to hidden states, actions and exact NDU before acceptance. Stable planner request IDs reconcile and never redispatch an unknown original.",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		)
+	)]
+	async fn weight_program_plan(
+		&self,
+		Parameters(params): Parameters<weight_program::ExecuteParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<String, String> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|error| error.to_string())?;
+		if !scope.authenticated() {
+			return Err("Durable native weight programs require verified runtime operator credentials; stdio session identity is not persistent authority.".into());
+		}
+		let admission = std::sync::Arc::new(
+			runtime::effect_owner_fence::admit_new_effect()
+				.await
+				.map_err(|error| error.to_string())?,
+		);
+		weight_program::plan(params, scope.owner(), context.ct.clone(), admission)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Query Native Weight Program",
+		description = "Query the original owner-bound native weight-program receipt under the exact current runtime policy. Returns a bounded summary and complete artifact commitments after verification. Unknown execution remains unknown and never starts another program. Detailed reports and checkpoints are available only through explicit bounded artifact reads.",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		)
+	)]
+	async fn weight_program_query(
+		&self,
+		Parameters(params): Parameters<weight_program::QueryParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<String, String> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|error| error.to_string())?;
+		if !scope.authenticated() {
+			return Err("Durable native weight programs require verified runtime operator credentials; stdio session identity is not persistent authority.".into());
+		}
+		weight_program::query(params, scope.owner())
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Read Native Weight Artifact",
+		description = "Read 1..65536 exact bytes of a retained native program request, complete canonical worker report, or final checkpoint. Requires the terminal-manifest SHA-256 and complete selected-artifact SHA-256 from query. Rehashes the entire selected artifact, rejects stale identities and out-of-range reads, and returns a bounded hex page with range and complete commitments. Same authenticated owner and current policy only; no execution or publication.",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		)
+	)]
+	async fn weight_program_read(
+		&self,
+		Parameters(params): Parameters<weight_program::ReadParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<String, String> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|error| error.to_string())?;
+		if !scope.authenticated() {
+			return Err("Durable native weight programs require verified runtime operator credentials; stdio session identity is not persistent authority.".into());
+		}
+		weight_program::read(params, scope.owner())
 			.await
 			.map_err(|error| error.to_string())
 	}
@@ -4266,7 +4388,9 @@ impl ServerHandler for OctofsServer {
 				.await
 				.is_ok();
 			if !audit_durable {
-				warn!("request audit completion unavailable; dispatch result preserved; no automatic retry");
+				warn!(
+					"request audit completion unavailable; dispatch result preserved; no automatic retry"
+				);
 			}
 			if expose_id {
 				runtime::request_results::attach_ack(&mut result, retained, audit_durable);
@@ -4509,9 +4633,17 @@ impl ServerHandler for OctofsServer {
 			{
 				warn!("HIA resource audit completion unavailable; original observation retained");
 			}
-			let response = response.map_err(|_| ErrorData::internal_error("HIA resource observation unavailable; repeat the same URI to observe its original request", None))?;
+			let response = response.map_err(|_| {
+				ErrorData::internal_error(
+					"HIA resource observation unavailable; repeat the same URI to observe its original request",
+					None,
+				)
+			})?;
 			if response["status"] != "completed" {
-				return Err(ErrorData::internal_error("HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference", Some(response)));
+				return Err(ErrorData::internal_error(
+					"HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference",
+					Some(response),
+				));
 			}
 			let body = serde_json::to_string(&response["result"])
 				.map_err(|_| ErrorData::internal_error("HIA resource encoding failed", None))?;
@@ -4866,10 +4998,12 @@ impl<'de> Deserialize<'de> for BatchEditParams {
 				match unique.as_slice() {
 					[only] => (*only).clone(),
 					[] => return Err(serde::de::Error::missing_field("path")),
-					_ => return Err(serde::de::Error::custom(
-						"batch_edit edits a single file, but the operations name different paths; \
+					_ => {
+						return Err(serde::de::Error::custom(
+							"batch_edit edits a single file, but the operations name different paths; \
 							 issue one batch_edit per file",
-					)),
+						));
+					}
 				}
 			}
 		};

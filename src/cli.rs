@@ -138,6 +138,9 @@ pub enum Commands {
 	/// Internal recorded-core decoder over one digest-bound captured stdin frame.
 	#[command(hide = true)]
 	ReaRecordedCoreWorker,
+	/// Internal native weight program over one bounded digest-bound stdin frame.
+	#[command(hide = true)]
+	WeightProgramWorker,
 	/// Internal bounded APK signature verifier over captured stdin bytes.
 	#[command(hide = true)]
 	ReaApkSignatureWorker,

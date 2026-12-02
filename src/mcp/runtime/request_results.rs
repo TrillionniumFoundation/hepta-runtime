@@ -17,7 +17,7 @@ use std::{
 	fs::File,
 	io::{Read, Write},
 	path::{Path, PathBuf},
-	sync::{Arc, Condvar, Mutex, OnceLock},
+	sync::{Arc, Condvar, Mutex, OnceLock, RwLock},
 };
 
 use super::{
@@ -37,7 +37,7 @@ const ARCHIVE_ANCHOR: &str = ".request-results-v2-anchor.json";
 const ARCHIVE_MARKER: &str = ".request-results-v2.json";
 pub const ID_META: &str = "io.hepta.runtime/request-v8";
 pub const ACK_META: &str = "io.hepta.runtime/retention-v8";
-static STORE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static STORE_LOCK: OnceLock<RwLock<()>> = OnceLock::new();
 static RECORD_LOCKS: OnceLock<RecordLocks> = OnceLock::new();
 type AnchorCache = VecDeque<(AnchorStamp, Arc<CachedAnchor>)>;
 static ANCHOR_CACHE: OnceLock<Mutex<AnchorCache>> = OnceLock::new();
@@ -148,10 +148,16 @@ fn valid_id(value: &str) -> bool {
 fn valid_tool(value: &str) -> bool {
 	matches!(value, "host_list" | "host_health" | "effective_config")
 }
-fn store_lock() -> Result<std::sync::MutexGuard<'static, ()>> {
+fn store_lock() -> Result<std::sync::RwLockWriteGuard<'static, ()>> {
 	STORE_LOCK
-		.get_or_init(|| Mutex::new(()))
-		.lock()
+		.get_or_init(|| RwLock::new(()))
+		.write()
+		.map_err(|_| anyhow!("result state unavailable"))
+}
+fn store_read_lock() -> Result<std::sync::RwLockReadGuard<'static, ()>> {
+	STORE_LOCK
+		.get_or_init(|| RwLock::new(()))
+		.read()
 		.map_err(|_| anyhow!("result state unavailable"))
 }
 #[derive(Default)]
@@ -796,7 +802,13 @@ fn read_archive_marker(legacy: &File) -> Result<Option<ArchiveMarker>> {
 
 #[cfg(unix)]
 fn ensure_archive_marker(legacy: &File, expected: &str) -> Result<()> {
-	if let Some(marker) = read_archive_marker(legacy)? {
+	let published = {
+		// Publication creates the marker before writing it. Readers must not
+		// interpret this in-process initialization window as durable corruption.
+		let _publication = store_read_lock()?;
+		read_archive_marker(legacy)?
+	};
+	if let Some(marker) = published {
 		if marker.anchor_sha256 != expected {
 			bail!("result archive marker binding changed");
 		}
@@ -871,12 +883,19 @@ fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 	result
 }
 
-/// Only initialization owns the global lock. Each call opens the pinned root
-/// and its exact shard; completed history and unrelated shards are never scanned.
+/// Initialization owns the exclusive publication lock; metadata reads share it.
+/// Each call opens the pinned root and its exact shard. Completed history and
+/// unrelated shards are never scanned.
 #[cfg(unix)]
 fn open_archive_store(root: &Path, legacy: &File, create: bool) -> Result<Option<ArchiveStore>> {
 	let base = open_root(root)?;
-	let cached = match read_anchor(&base) {
+	let published = {
+		// The anchor temporarily has two links between linkat and unlinkat.
+		// Keep the strict single-link check after an in-process publisher finishes.
+		let _publication = store_read_lock()?;
+		read_anchor(&base)
+	};
+	let cached = match published {
 		Ok(anchor) => anchor,
 		Err(error) if is_not_found(&error) => {
 			let _initialization = store_lock()?;

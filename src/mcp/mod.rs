@@ -100,6 +100,8 @@ pub mod weight_guard_journal;
 pub mod weight_hidden_scope;
 pub mod weight_native;
 pub mod weight_norm;
+pub mod weight_program;
+pub mod weight_program_worker;
 mod weight_renewal_bias_compile;
 mod weight_renewal_bias_kernel;
 mod weight_renewal_fixed_b_compile;

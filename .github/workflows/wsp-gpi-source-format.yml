@@ -1,0 +1,50 @@
+name: WSP GPI source format artifact
+
+on:
+  push:
+    branches: [research/wsp-native-gpi-format-20261201-3dcc]
+    paths: [.github/workflows/wsp-gpi-source-format.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  source-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Format with the required toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustc +1.95.0 --version
+          cargo +1.95.0 fmt --all
+          cargo +1.95.0 fmt --all -- --check
+          mkdir -p format_evidence
+          git diff --binary > format_evidence/format.patch
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess
+          paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
+          assert all(p.endswith('.rs') for p in paths)
+          pins={p:{'bytes':len(pathlib.Path(p).read_bytes()),'sha256':hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()} for p in paths}
+          result={'schema':'hepta.gpi.rustfmt.source-transform.v1','source_commit':'${{ github.sha }}','toolchain':'1.95.0','changed_source_pins':pins,'compilation_performed':False,'neural_or_graph_execution':False}
+          pathlib.Path('format_evidence/RESULT.json').write_text(json.dumps(result,sort_keys=True)+'\n')
+          print('GPI_FORMAT_RECEIPT_BEGIN')
+          print(json.dumps(result,sort_keys=True))
+          print('GPI_FORMAT_RECEIPT_END')
+          PY
+          printf '%s\n' GPI_FORMAT_PATCH_BEGIN
+          cat format_evidence/format.patch
+          printf '%s\n' GPI_FORMAT_PATCH_END
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gpi-source-format-${{ github.sha }}
+          path: format_evidence/
+          if-no-files-found: error
+          retention-days: 7
+# Source transformation attempt 2: split manufactured fixture JSON macros.
