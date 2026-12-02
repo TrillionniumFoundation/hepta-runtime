@@ -41,6 +41,7 @@ use super::rea_evidence_readback;
 use super::rea_source_map;
 use super::request_ctx;
 use super::runtime;
+use super::weight_analytic_terminal;
 use super::weight_b49;
 use super::weight_bellman;
 use super::weight_certificate;
@@ -320,6 +321,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_belief_semantic_roundtrip",
 	"weight_policy_semantic_roundtrip",
 	"weight_artifact_confidence_gauge_guard",
+	"weight_artifact_analytic_terminal_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3079,6 +3081,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_confidence_gauge::Params>,
 	) -> Result<String, String> {
 		weight_confidence_gauge::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Qualify Explicit Analytic Terminal Program With Original Inverse",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = false,
+			open_world_hint = false
+		),
+		description = "Authenticate an immutable renewal base and a separate canonical F64 program carrier: original base words, appended Q147 and one exact zero/one architecture selector. Only Q may differ in the supplied proposal. Reconstruct complete causal States, endpoint bank[7] and hidden values internally; no caller graph, posterior, hidden vector or scores. Selector zero executes the original six scores; selector one uses appended Q and fixed terminals 1-2*p, 2*p-1. Exact Q displacement must satisfy the original fixed R0 squared=||q0||2 squared/4 and B0=||q0||1/2; neither can be enlarged by the caller. The selector is a separate, explicitly reported program architecture change outside the Q radius, never a same-architecture edit claim. Raw and normalized supplied-law profiles use the existing complete all-state Delta guard; declared one-time Q and structural costs are separate. One shared 30-second deadline, 20000 states/world, 131072 total, 1..128 schedules. Plan is read-only. Roundtrip uses the unchanged standard artifact owner for at most 148 word edits, always inverses Q and selector, verifies all neutral carrier bytes and original base, then reruns the full requested cohort with selector zero. No live adoption, external-law authentication, independent holdout, calibrated recurring cost or process-crash compensation claim."
+	)]
+	async fn weight_artifact_analytic_terminal_guard(
+		&self,
+		Parameters(params): Parameters<weight_analytic_terminal::Params>,
+	) -> Result<String, String> {
+		weight_analytic_terminal::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

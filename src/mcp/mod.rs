@@ -72,6 +72,7 @@ pub mod runtime;
 pub mod server;
 pub mod weight;
 pub mod weight_affine;
+pub mod weight_analytic_terminal;
 pub mod weight_artifact;
 pub mod weight_b49;
 pub mod weight_bellman;

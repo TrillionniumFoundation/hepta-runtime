@@ -607,6 +607,35 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 			.unwrap()
 			.contains(&json!(field)));
 	}
+	let analytic = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_analytic_terminal_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_analytic_terminal_guard"));
+	assert_eq!(analytic.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"candidate_checkpoint_json",
+		"worlds",
+		"declared_q_edit_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(analytic.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for excluded in [
+		"maximum_update_l2_norm",
+		"hidden",
+		"posterior",
+		"state_graph",
+		"scores",
+	] {
+		assert!(analytic.input_schema["properties"].get(excluded).is_none());
+	}
 	let span = tools
 		.iter()
 		.find(|tool| tool.name == "weight_artifact_span_preflight")

@@ -17,22 +17,39 @@ pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
 pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
 pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 
+#[derive(Clone)]
 enum Candidate {
 	Network(Box<Checkpoint>),
 	ConfidenceGauge(Box<[f64; 49]>),
+	AnalyticTerminalSkip {
+		head: Box<[f64; 147]>,
+		selector: f64,
+	},
 }
 
 enum Evaluator {
 	Network(Box<Engine>),
 	ConfidenceGauge(Box<[f64; 49]>),
+	AnalyticTerminalSkip {
+		head: Box<[f64; 147]>,
+		selector: f64,
+	},
 }
 
 #[derive(Clone, Copy)]
 enum AuditRetention {
 	Omit,
 	Retain,
+	Analytic,
 }
 
+#[derive(Clone, Copy)]
+struct ComparisonScope {
+	normalized: bool,
+	complete_on_rejection: bool,
+}
+
+#[derive(Clone)]
 pub struct Program {
 	model: Checkpoint,
 	candidate: Candidate,
@@ -110,6 +127,47 @@ pub fn admit_confidence_gauge(original: Value, candidate: Value) -> Result<Progr
 	Ok(program)
 }
 
+/// A new, named program: immutable original base, appended Q147, discrete selector.
+pub fn admit_analytic_terminal(original: Value, candidate: Value) -> Result<Program> {
+	let mut program = admit(original, candidate)?;
+	for (i, (old, new)) in program.before.iter().zip(&program.after).enumerate() {
+		ensure!(
+			super::analytic_terminal::is_q_index(i) || old.to_bits() == new.to_bits(),
+			"analytic-terminal proposal changes a protected body, Belief or physical word"
+		);
+	}
+	let old_head = super::analytic_terminal::head(&program.model.network)?;
+	let proposed = match &program.candidate {
+		Candidate::Network(model) => super::analytic_terminal::head(&model.network)?,
+		_ => bail!("analytic-terminal admission requires a plain source proposal"),
+	};
+	program.before.extend(old_head);
+	program.before.push(0.);
+	program.after = program.before[..NETWORK_WORDS].to_vec();
+	program.after.extend(proposed);
+	program.after.push(1.);
+	program.candidate = Candidate::AnalyticTerminalSkip {
+		head: Box::new(proposed),
+		selector: 1.,
+	};
+	Ok(program)
+}
+
+/// The canonical inverse restores both original Q words and selector zero.
+pub fn neutral_analytic_terminal(program: &Program) -> Result<Program> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"neutral verification requires an analytic-terminal program"
+	);
+	let mut neutral = program.clone();
+	neutral.after = neutral.before.clone();
+	neutral.candidate = Candidate::AnalyticTerminalSkip {
+		head: Box::new(super::analytic_terminal::head(&neutral.model.network)?),
+		selector: 0.,
+	};
+	Ok(neutral)
+}
+
 struct Edge {
 	mass: Band,
 	next: usize,
@@ -127,9 +185,10 @@ struct Node {
 	endpoint_band: Band,
 	positive_reward: Band,
 	audit: Option<super::confidence_gauge::AuditRow>,
+	analytic_audit: Option<super::analytic_terminal::AuditRow>,
 }
 
-fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
+pub(super) fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
 	let belief = sigmoid(encoded.out[3]);
 	[
 		0.,
@@ -161,6 +220,10 @@ fn nodes(
 			deadline,
 		)?)),
 		Candidate::ConfidenceGauge(head) => Evaluator::ConfidenceGauge(head.clone()),
+		Candidate::AnalyticTerminalSkip { head, selector } => Evaluator::AnalyticTerminalSkip {
+			head: head.clone(),
+			selector: *selector,
+		},
 	};
 	b49::numerical_admission(&engine.model)?;
 	let normalized = if normalized_requested {
@@ -239,7 +302,7 @@ fn nodes(
 		engine.check_deadline()?;
 		let before = engine.encode_prediction(&state)?;
 		let before_scores = scores(&before);
-		let (after_scores, gauge_scores) = match &mut proposed {
+		let (after_scores, gauge_scores, analytic_scores) = match &mut proposed {
 			Evaluator::Network(engine) => {
 				let after = engine.encode_prediction(&state)?;
 				ensure!(
@@ -248,11 +311,15 @@ fn nodes(
 						&& same_words(&before.bank, &after.bank),
 					"candidate changes the internally reconstructed physical input"
 				);
-				(scores(&after), None)
+				(scores(&after), None, None)
 			}
 			Evaluator::ConfidenceGauge(head) => {
 				let details = super::confidence_gauge::scores(&before, head)?;
-				(details.scores, Some(details))
+				(details.scores, Some(details), None)
+			}
+			Evaluator::AnalyticTerminalSkip { head, selector } => {
+				let details = super::analytic_terminal::scores(&before, head, *selector)?;
+				(details.scores, None, Some(details))
 			}
 		};
 		ensure!(
@@ -284,8 +351,42 @@ fn nodes(
 				[before_action, after_action],
 			)?),
 			(AuditRetention::Retain, None) => bail!("audit requires a confidence-gauge program"),
-			(AuditRetention::Omit, _) => None,
+			(AuditRetention::Omit | AuditRetention::Analytic, _) => None,
 		};
+		let mut analytic_audit = match (retention, analytic_scores) {
+			(AuditRetention::Analytic, Some(details)) => Some(super::analytic_terminal::audit_row(
+				&state,
+				&before,
+				before_scores,
+				&details,
+				mask,
+				[before_action, after_action],
+			)?),
+			(AuditRetention::Analytic, None) => {
+				bail!("audit requires an analytic-terminal program")
+			}
+			_ => None,
+		};
+		if let Some(row) = &mut analytic_audit {
+			row.native_state_index = result.len();
+			row.endpoint_interval_f64_le_hex =
+				super::analytic_terminal::words(&[endpoint_band.lo, endpoint_band.hi]);
+			row.positive_reward_interval_f64_le_hex =
+				super::analytic_terminal::words(&[positive_reward.lo, positive_reward.hi]);
+			row.continuation_edges = std::array::from_fn(|action| {
+				edges[action]
+					.iter()
+					.map(|edge| super::analytic_terminal::AuditEdge {
+						next_state_index: edge.next,
+						mass_interval_f64_le_hex: super::analytic_terminal::words(&[
+							edge.mass.lo,
+							edge.mass.hi,
+						]),
+						fee_f64_le_hex: super::analytic_terminal::words(&[edge.fee]),
+					})
+					.collect()
+			});
+		}
 		result.push(Node {
 			state,
 			edges,
@@ -297,6 +398,7 @@ fn nodes(
 			endpoint_band,
 			positive_reward,
 			audit,
+			analytic_audit,
 		});
 	}
 	Ok((result, normalized))
@@ -480,8 +582,12 @@ fn compare_law(
 	edit_cost: f64,
 	minimum_gain: f64,
 	deadline: Instant,
-	normalized_requested: bool,
+	scope: ComparisonScope,
 ) -> Result<Value> {
+	let ComparisonScope {
+		normalized: normalized_requested,
+		complete_on_rejection,
+	} = scope;
 	ensure!(
 		!worlds.is_empty() && worlds.len() <= 128,
 		"cohort must contain 1..128 public schedules"
@@ -522,7 +628,7 @@ fn compare_law(
 			)?)?;
 		}
 		rows.push(result);
-		if !accepted {
+		if !accepted && !complete_on_rejection {
 			let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
                 "worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
                 "complete_requested_cohort_evaluated":rows.len()==worlds.len(),
@@ -530,6 +636,14 @@ fn compare_law(
 			label_law(&mut result, normalized_requested);
 			return Ok(result);
 		}
+	}
+	if rows.iter().any(|row| row["accepted"] != true) {
+		let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
+			"worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
+			"complete_requested_cohort_evaluated":true,"full_requested_cohort_qualified":false,
+			"all_state_gross_noninferiority":false,"worlds":rows});
+		label_law(&mut result, normalized_requested);
+		return Ok(result);
 	}
 	let mean = sum.divide(worlds.len() as f64)?;
 	let net = mean.sub(Band::point(edit_cost))?;
@@ -572,7 +686,17 @@ pub fn compare(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, false)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized: false,
+			complete_on_rejection: false,
+		},
+	)
 }
 
 pub fn compare_normalized(
@@ -582,7 +706,17 @@ pub fn compare_normalized(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, true)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized: true,
+			complete_on_rejection: false,
+		},
+	)
 }
 
 /// Qualification reader. Inputs remain source checkpoints and public schedules;
@@ -614,4 +748,65 @@ pub fn replay_gauge(
 		.into_iter()
 		.map(|node| node.audit.context("missing native gauge audit"))
 		.collect()
+}
+
+/// Complete internally reconstructed rows for a bounded research audit.
+pub fn replay_analytic_terminal(
+	program: &Program,
+	public_json: &str,
+	expected_public_sha256: &str,
+	deadline: Instant,
+	normalized: bool,
+) -> Result<Vec<super::analytic_terminal::AuditRow>> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"analytic-terminal audit requires its admitted program"
+	);
+	ensure!(
+		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == expected_public_sha256,
+		"analytic-terminal audit public schedule identity"
+	);
+	let public = serde_json::from_str(public_json).context("public task schema")?;
+	let (nodes, _) = nodes(
+		program,
+		public,
+		deadline,
+		b49::MAX_WORLD_STATES,
+		normalized,
+		AuditRetention::Analytic,
+	)?;
+	nodes
+		.into_iter()
+		.map(|node| {
+			node.analytic_audit
+				.context("missing native analytic-terminal audit")
+		})
+		.collect()
+}
+
+/// The analytic-terminal research profile evaluates the whole fixed cohort even
+/// after a completed negative world. The original limits and acceptance rule stay fixed.
+pub fn compare_analytic_terminal(
+	program: &Program,
+	worlds: &[(String, String)],
+	edit_cost: f64,
+	minimum_gain: f64,
+	deadline: Instant,
+	normalized: bool,
+) -> Result<Value> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"complete analytic-terminal comparison requires its admitted program"
+	);
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized,
+			complete_on_rejection: true,
+		},
+	)
 }
