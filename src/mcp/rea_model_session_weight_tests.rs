@@ -1169,7 +1169,25 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		let profile = schema
 			.pointer(profile_ref.strip_prefix('#').unwrap())
 			.unwrap();
-		assert_eq!(profile["enum"], json!([expected]));
+		if expected == "renewal_gen0_fixed_b147_native_trial_v1" {
+			assert!(profile.get("enum").is_none());
+			assert_eq!(
+				profile["oneOf"],
+				json!([
+					{
+						"type": "string",
+						"enum": ["renewal_gen0_fixed_b147_native_trial_v1"]
+					},
+					{
+						"description": "Opt-in qualified fused tanh and exp235 trace; generated H/raw4/full NumPy parity remain unqualified.",
+						"type": "string",
+						"const": "renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2"
+					}
+				])
+			);
+		} else {
+			assert_eq!(profile["enum"], json!([expected]));
+		}
 	}
 	let encoded = serde_json::to_string(&schema).unwrap();
 	for operation in [
@@ -1453,4 +1471,53 @@ fn session_request_schema_preserves_all_five_closed_object_branches() {
 #[test]
 fn session_request_wire_keeps_f32_and_all_four_fixed_profiles_disjoint() {
 	session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint();
+}
+
+#[test]
+fn fixed_b_session_profile_variants_remain_explicit_and_disjoint() {
+	for profile in [
+		"renewal_gen0_fixed_b147_native_trial_v1",
+		"renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2",
+	] {
+		let wire = json!({
+			"profile": profile,
+			"operation": {
+				"kind": "renewal_fixed_b_recover",
+				"attempt_id": "5".repeat(64)
+			}
+		});
+		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
+		match decoded {
+			SessionWeightRequest::RenewalNativeFixedB(params) => {
+				assert_eq!(serde_json::to_value(params).unwrap(), wire);
+			}
+			_ => panic!("fixed-B profile must select only its typed payload"),
+		}
+		for field in [
+			"owner",
+			"path",
+			"state_dir",
+			"session_authority",
+			"executable",
+			"session_id",
+			"parent_sha256",
+			"capsule_sha256",
+		] {
+			let mut changed = wire.clone();
+			changed[field] = json!("forged");
+			assert!(serde_json::from_value::<SessionWeightRequest>(changed).is_err());
+		}
+		let mut different_family = wire.clone();
+		different_family["operation"]["kind"] = json!("renewal_bias_recover");
+		assert!(serde_json::from_value::<SessionWeightRequest>(different_family).is_err());
+		for unknown in [
+			"",
+			"renewal_gen0_fixed_b147_native_trial_v2",
+			"renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v3",
+		] {
+			let mut changed = wire.clone();
+			changed["profile"] = json!(unknown);
+			assert!(serde_json::from_value::<SessionWeightRequest>(changed).is_err());
+		}
+	}
 }

@@ -592,7 +592,40 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		.iter()
 		.find(|tool| tool.name == "rea_model_session_weight")
 		.unwrap();
-	assert_eq!(weight.input_schema["anyOf"].as_array().unwrap().len(), 11);
+	// Retain all eleven original payloads and the two explicitly merged research routes.
+	let branches = weight.input_schema["anyOf"].as_array().unwrap();
+	assert_eq!(branches.len(), 13);
+	let complete_schema = serde_json::Value::Object(weight.input_schema.as_ref().clone());
+	for (branch, required) in branches.iter().zip([
+		vec!["operation", "parent_sha256", "readout", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["operation", "profile"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["capsule_sha256", "operation", "profile", "session_id"],
+		vec!["operation", "profile"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
+	]) {
+		let reference = branch["$ref"].as_str().expect("typed object reference");
+		let payload = complete_schema
+			.pointer(reference.strip_prefix('#').expect("local schema reference"))
+			.expect("registered typed payload remains in the schema");
+		assert_eq!(payload["type"], "object");
+		assert_eq!(payload["additionalProperties"], false);
+		let mut actual: Vec<_> = payload["required"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.map(|field| field.as_str().unwrap())
+			.collect();
+		actual.sort_unstable();
+		assert_eq!(actual, required);
+	}
 	let schema = serde_json::to_string(weight.input_schema.as_ref()).unwrap();
 	for operation in [
 		"late_quote_compile",

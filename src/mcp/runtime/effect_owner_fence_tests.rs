@@ -400,6 +400,22 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
 				"{weight_terminal_permutation::evaluate(params).await.map_err(|error|error.to_string())}",
 				"Terminal qualification must delegate to its retained owner");
+		} else if name == "weight_artifact_analytic_terminal_guard" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_analytic_terminal::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Analytic-terminal qualification must delegate to its audited retained owner"
+			);
+		} else if name == "weight_artifact_bellman_selector_guard" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_bellman_selector::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Bellman qualification must delegate to its audited retained owner"
+			);
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -587,7 +603,7 @@ fn session_weight_moves_one_admission_and_one_cutoff_into_the_existing_owner() {
 	assert!(server.contains("tokio::time::timeout_at(deadline,"));
 	let session = include_str!("../rea_model_session_weight.rs");
 	let bounded = compact_owner_body(session, "run_for_owner(");
-	assert!(bounded.contains("tokio::time::timeout_at(deadline,execute_for_owner(params,owner,credential_bound,owner_admission),)"));
+	assert!(bounded.contains("tokio::time::timeout_at(deadline,Box::pin(execute_for_owner(params,owner,credential_bound,owner_admission)),)"));
 	let execute = compact_owner_body(session, "execute_for_owner(");
 	assert!(execute.contains(
 		"let_owner_admission=owner_admission;transaction::prepare(*request,authority).await?"
