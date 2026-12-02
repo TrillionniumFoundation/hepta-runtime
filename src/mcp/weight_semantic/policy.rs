@@ -17,9 +17,25 @@ pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
 pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
 pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 
+enum Candidate {
+	Network(Box<Checkpoint>),
+	ConfidenceGauge(Box<[f64; 49]>),
+}
+
+enum Evaluator {
+	Network(Box<Engine>),
+	ConfidenceGauge(Box<[f64; 49]>),
+}
+
+#[derive(Clone, Copy)]
+enum AuditRetention {
+	Omit,
+	Retain,
+}
+
 pub struct Program {
 	model: Checkpoint,
-	candidate: Checkpoint,
+	candidate: Candidate,
 	pub before: Vec<f64>,
 	pub after: Vec<f64>,
 }
@@ -57,10 +73,41 @@ pub fn admit(original: Value, candidate: Value) -> Result<Program> {
 	);
 	Ok(Program {
 		model,
-		candidate: proposed,
+		candidate: Candidate::Network(Box::new(proposed)),
 		before,
 		after,
 	})
+}
+
+/// Admit a B-only source change as a separate immutable-base, appended-head program.
+pub fn admit_confidence_gauge(original: Value, candidate: Value) -> Result<Program> {
+	let mut program = admit(original, candidate)?;
+	for (i, (old, new)) in program.before.iter().zip(&program.after).enumerate() {
+		ensure!(
+			b49::is_belief_index(i) || old.to_bits() == new.to_bits(),
+			"confidence gauge candidate changes a protected base word"
+		);
+	}
+	let tail: Vec<_> = program
+		.after
+		.iter()
+		.enumerate()
+		.filter(|(i, _)| b49::is_belief_index(*i))
+		.map(|(_, value)| *value)
+		.collect();
+	let head: [f64; 49] = tail.try_into().map_err(|_| anyhow::anyhow!("B49 layout"))?;
+	let old_tail: Vec<_> = program
+		.before
+		.iter()
+		.enumerate()
+		.filter(|(i, _)| b49::is_belief_index(*i))
+		.map(|(_, value)| *value)
+		.collect();
+	program.before.extend(old_tail);
+	program.after = program.before[..NETWORK_WORDS].to_vec();
+	program.after.extend(head);
+	program.candidate = Candidate::ConfidenceGauge(Box::new(head));
+	Ok(program)
 }
 
 struct Edge {
@@ -79,6 +126,7 @@ struct Node {
 	endpoint: f64,
 	endpoint_band: Band,
 	positive_reward: Band,
+	audit: Option<super::confidence_gauge::AuditRow>,
 }
 
 fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
@@ -103,9 +151,17 @@ fn nodes(
 	deadline: Instant,
 	remaining: usize,
 	normalized_requested: bool,
+	retention: AuditRetention,
 ) -> Result<(Vec<Node>, Option<NormalizedLaw>)> {
 	let mut engine = Engine::new(program.model.clone(), public.clone(), deadline)?;
-	let mut proposed = Engine::new(program.candidate.clone(), public, deadline)?;
+	let mut proposed = match &program.candidate {
+		Candidate::Network(candidate) => Evaluator::Network(Box::new(Engine::new(
+			(**candidate).clone(),
+			public,
+			deadline,
+		)?)),
+		Candidate::ConfidenceGauge(head) => Evaluator::ConfidenceGauge(head.clone()),
+	};
 	b49::numerical_admission(&engine.model)?;
 	let normalized = if normalized_requested {
 		Some(NormalizedLaw::new(&engine.model)?)
@@ -182,15 +238,23 @@ fn nodes(
 	for (state, edges) in states.into_iter().zip(edges) {
 		engine.check_deadline()?;
 		let before = engine.encode_prediction(&state)?;
-		let after = proposed.encode_prediction(&state)?;
-		ensure!(
-			same_words(&before.public_features, &after.public_features)
-				&& same_words(&before.mass, &after.mass)
-				&& same_words(&before.bank, &after.bank),
-			"candidate changes the internally reconstructed physical input"
-		);
 		let before_scores = scores(&before);
-		let after_scores = scores(&after);
+		let (after_scores, gauge_scores) = match &mut proposed {
+			Evaluator::Network(engine) => {
+				let after = engine.encode_prediction(&state)?;
+				ensure!(
+					same_words(&before.public_features, &after.public_features)
+						&& same_words(&before.mass, &after.mass)
+						&& same_words(&before.bank, &after.bank),
+					"candidate changes the internally reconstructed physical input"
+				);
+				(scores(&after), None)
+			}
+			Evaluator::ConfidenceGauge(head) => {
+				let details = super::confidence_gauge::scores(&before, head)?;
+				(details.scores, Some(details))
+			}
+		};
 		ensure!(
 			before_scores
 				.iter()
@@ -210,6 +274,18 @@ fn nodes(
 			)?,
 		};
 		let positive_reward = endpoint_band.scale(2.)?.sub(Band::point(1.))?;
+		let audit = match (retention, gauge_scores) {
+			(AuditRetention::Retain, Some(details)) => Some(super::confidence_gauge::audit_row(
+				&state,
+				&before,
+				before_scores,
+				&details,
+				mask,
+				[before_action, after_action],
+			)?),
+			(AuditRetention::Retain, None) => bail!("audit requires a confidence-gauge program"),
+			(AuditRetention::Omit, _) => None,
+		};
 		result.push(Node {
 			state,
 			edges,
@@ -220,6 +296,7 @@ fn nodes(
 			endpoint,
 			endpoint_band,
 			positive_reward,
+			audit,
 		});
 	}
 	Ok((result, normalized))
@@ -289,7 +366,14 @@ fn compare_world(
 	);
 	let public: Public = serde_json::from_str(public_json).context("public task schema")?;
 	let id = public.id.clone();
-	let (nodes, normalized) = nodes(program, public, deadline, remaining, normalized_requested)?;
+	let (nodes, normalized) = nodes(
+		program,
+		public,
+		deadline,
+		remaining,
+		normalized_requested,
+		AuditRetention::Omit,
+	)?;
 	let n = nodes.len();
 	let mut order: Vec<_> = (0..n).collect();
 	order.sort_by_key(|i| std::cmp::Reverse((nodes[*i].state.tick, *i)));
@@ -499,4 +583,35 @@ pub fn compare_normalized(
 	deadline: Instant,
 ) -> Result<Value> {
 	compare_law(program, worlds, edit_cost, minimum_gain, deadline, true)
+}
+
+/// Qualification reader. Inputs remain source checkpoints and public schedules;
+/// no external State graph, hidden vector or verdict is accepted.
+pub fn replay_gauge(
+	program: &Program,
+	public_json: &str,
+	expected_public_sha256: &str,
+	deadline: Instant,
+) -> Result<Vec<super::confidence_gauge::AuditRow>> {
+	ensure!(
+		matches!(program.candidate, Candidate::ConfidenceGauge(_)),
+		"gauge audit requires its admitted program"
+	);
+	ensure!(
+		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == expected_public_sha256,
+		"gauge audit public schedule identity"
+	);
+	let public = serde_json::from_str(public_json).context("public task schema")?;
+	let (nodes, _) = nodes(
+		program,
+		public,
+		deadline,
+		b49::MAX_WORLD_STATES,
+		true,
+		AuditRetention::Retain,
+	)?;
+	nodes
+		.into_iter()
+		.map(|node| node.audit.context("missing native gauge audit"))
+		.collect()
 }

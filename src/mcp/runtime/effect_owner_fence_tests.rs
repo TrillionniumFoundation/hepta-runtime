@@ -243,6 +243,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_guarded_linear_patch",
 		"weight_belief_semantic_roundtrip",
 		"weight_policy_semantic_roundtrip",
+		"weight_artifact_confidence_gauge_guard",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -371,6 +372,10 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				"{weight_policy::evaluate(params).await.map_err(|error|error.to_string())}",
 				"Full-policy qualification must delegate to its audited retained owner"
 			);
+		} else if name == "weight_artifact_confidence_gauge_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_confidence_gauge::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Gauge qualification must delegate to its retained owner");
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -420,7 +425,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 57);
+	assert_eq!(actual.difference(&retained).count(), 58);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -1207,4 +1212,40 @@ mod isolated_pty_replay_tests {
 			}
 		}
 	}
+}
+
+#[test]
+fn confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budget() {
+	let source = include_str!("../weight_confidence_gauge.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains(concat!(
+		"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+		"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+		"}else{None};"
+	)));
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained = body.find("let_admission=admission;").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state).await?")
+		.unwrap();
+	assert!(admission < owner && owner < retained && retained < execution);
+	let operation = compact_owner_body(source, "run_with_roots(");
+	let base = operation
+		.find("weight_policy::authenticate(&mutbase,")
+		.unwrap();
+	let neutral = operation.find("authenticate(&mutneutral,").unwrap();
+	let forward = operation
+		.find("weight_artifact::apply_with_roots(patch,roots,state,None,None)")
+		.unwrap();
+	let inverse = operation
+		.find("weight_artifact::restore_with_state(")
+		.unwrap();
+	assert!(base < forward && neutral < forward && forward < inverse);
+	assert!(!source.contains("apply_policy_network_with_roots"));
+	assert!(!source.contains("AdmittedNetworkPatch"));
 }

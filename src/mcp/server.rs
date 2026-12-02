@@ -44,6 +44,7 @@ use super::runtime;
 use super::weight_b49;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_confidence_gauge;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
@@ -316,6 +317,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_semantic_certificate",
 	"weight_belief_semantic_roundtrip",
 	"weight_policy_semantic_roundtrip",
+	"weight_artifact_confidence_gauge_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3038,6 +3040,24 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_policy::Params>,
 	) -> Result<String, String> {
 		weight_policy::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+	#[tool(
+		title = "Weight confidence-gauge guard",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate an immutable 4324-word renewal checkpoint and a separate canonical neutral 4373-word confidence-gauge overlay. Derive only its appended Belief tail edits, at most 49 words, through the unchanged generic Standard budget. Reuse the fixed native encoder and old Q/Belief heads; compute the new Belief head and the explicit F64 confidence shift. Reconstruct complete causal graphs and use the normalized full-policy Delta guard over 1..128 schedules. Plan is read-only; Roundtrip publishes a fresh candidate and canonical inverse to the neutral 4373-word container, with a retained compensation owner. The original checkpoint remains frozen. Gross all-state noninferiority and pooled gain minus declared one-time edit cost do not certify per-decision inference cost or all-state net noninferiority. Does not create the neutral file, activate a model or claim production eligibility."
+	)]
+	async fn weight_artifact_confidence_gauge_guard(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge::Params>,
+	) -> Result<String, String> {
+		weight_confidence_gauge::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

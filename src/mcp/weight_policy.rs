@@ -87,6 +87,10 @@ pub struct Params {
 
 const SOURCES: &[(&str, &[u8])] = &[
 	(
+		"src/mcp/weight_semantic/confidence_gauge.rs",
+		include_bytes!("weight_semantic/confidence_gauge.rs"),
+	),
+	(
 		"src/mcp/weight_semantic/b49.rs",
 		include_bytes!("weight_semantic/b49.rs"),
 	),
@@ -287,7 +291,7 @@ fn prepare(params: &Params) -> Result<(policy::Program, Vec<ExactElementEdit>, V
 	Ok((program, edits, budget))
 }
 
-async fn authenticate(
+pub(super) async fn authenticate(
 	file: &mut tokio::fs::File,
 	expected_sha: &str,
 	original_json: &str,
