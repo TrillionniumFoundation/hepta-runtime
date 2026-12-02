@@ -1,7 +1,7 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Byte-bound semantic and hidden-scope controls; these tests run no model forward.
+//! Byte-bound scope controls and fixed-kernel feature provenance checks.
 
 use super::*;
 use crate::mcp::{weight_artifact::cohort::Identity, weight_hidden_scope as hidden};
@@ -144,6 +144,14 @@ fn semantic_roles_bind_actual_bytes_and_do_not_invent_head_or_ndu_semantics() {
 	);
 	assert_eq!(map["full_model_executed"], false);
 	assert_eq!(map["model_calls"], 0);
+	assert_eq!(
+		map["physical_feature_contract"]["roles"][1],
+		"single_lower_first_hit_this_tick"
+	);
+	assert_eq!(
+		map["physical_feature_contract"]["roles"][3],
+		"expected_event_count_rate"
+	);
 	let raw_boundary = map["tensors"]
 		.as_array()
 		.unwrap()
@@ -159,6 +167,75 @@ fn semantic_roles_bind_actual_bytes_and_do_not_invent_head_or_ndu_semantics() {
 		.unwrap()
 		.remove("semantic_map_sha256");
 	assert_eq!(expected, sha(&serde_json::to_vec(&without).unwrap()));
+}
+
+#[test]
+fn actual_fixed_kernel_witness_rejects_foreign_raw_input_and_changed_role_values() {
+	let f = fixture(false);
+	let model = bind(&f.profile, &f.artifact, &f.raw).unwrap();
+	let mut foreign = f.raw.clone();
+	let end = foreign.len();
+	foreign[end - 8..].copy_from_slice(&1i64.to_le_bytes());
+	let deadline = Deadline::new(std::time::Duration::from_secs(20));
+	let error = evaluate(&model, &inputs(&foreign).unwrap(), &deadline)
+		.err()
+		.unwrap();
+	assert!(error
+		.to_string()
+		.contains("raw-input source binding mismatch"));
+	let mut output = evaluate(&model, &inputs(&f.raw).unwrap(), &deadline).unwrap();
+	let proof = output.verify_feature_semantics(&model).unwrap();
+	assert_eq!(proof["artifact_sha256"], sha(&f.artifact));
+	assert_eq!(proof["raw_input_sha256"], sha(&f.raw));
+	assert_eq!(proof["feature_frames"], 8);
+	assert_eq!(proof["emitted_tick_zero_based"], 5);
+	assert_eq!(proof["operator_refresh_tick_zero_based"], 4);
+	assert_eq!(proof["caller_supplied_witness_accepted"], false);
+	// Frames stay private; only their bounded count is serialized. Exercise the
+	// maximum n=80 record shape and long finite numeric spellings without running
+	// 80 duplicate forward rows merely to test the fixed journal byte envelope.
+	let mut maximum_proof = proof.clone();
+	maximum_proof["feature_frames"] = json!(80 * 8);
+	let long_diagnostics = [f64::MIN_POSITIVE; 6];
+	let maximum_record = json!({
+		"schema":"hepta.smallhcsn.model-result.v1","original_request_id":"f".repeat(64),
+		"phase":"candidate","artifact_sha256":sha(&f.artifact),
+		"raw_input_sha256":sha(&f.raw),"evaluator_sha256":evaluator_identity(),
+		"model_completed":true,"metrics":{"queries":80,"correct":80,"mse":f64::MAX,
+			"physical_diagnostics":long_diagnostics,"physical_valid":true,"physical_tolerance":2e-9,
+			"output_sha256":"f".repeat(64),"output_bytes":76+80*184,
+			"feature_semantics":maximum_proof},
+		"error":null,"observed_wall_milliseconds":u64::MAX
+	});
+	assert!(serde_json::to_vec(&maximum_record).unwrap().len() < 4096);
+	let header_length = u64::from_le_bytes(f.artifact[..8].try_into().unwrap()) as usize;
+	let header: serde_json::Value =
+		serde_json::from_slice(&f.artifact[8..8 + header_length]).unwrap();
+	let readout_offset = 8
+		+ header_length
+		+ header["body.readout.weight"]["data_offsets"][0]
+			.as_u64()
+			.unwrap() as usize;
+	let mut other_artifact = f.artifact.clone();
+	other_artifact[readout_offset..readout_offset + 4].copy_from_slice(&0.125f32.to_le_bytes());
+	let other_model = bind(&f.profile, &other_artifact, &f.raw).unwrap();
+	assert!(output
+		.verify_feature_semantics(&other_model)
+		.unwrap_err()
+		.to_string()
+		.contains("feature provenance mismatch"));
+	let first_hit = output.features[1];
+	output.features[1] = output.features[3] * 0.48;
+	assert_ne!(output.features[1].to_bits(), first_hit.to_bits());
+	assert!(output
+		.verify_feature_semantics(&model)
+		.unwrap_err()
+		.to_string()
+		.contains("single_lower_first_hit_this_tick"));
+	output.features[1] = first_hit;
+	assert!(output.verify_feature_semantics(&model).is_ok());
+	output.n += 1;
+	assert!(output.verify_feature_semantics(&model).is_err());
 }
 
 #[test]

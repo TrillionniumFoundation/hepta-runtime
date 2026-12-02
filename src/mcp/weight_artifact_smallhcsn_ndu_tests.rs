@@ -279,8 +279,22 @@ async fn original_bound_reservation_is_not_refunded_when_inverse_recovery_has_no
 
 #[test]
 fn a_passing_zero_threshold_noop_is_not_reported_as_strict_gain_or_verified_ndu_utility() {
-	let parent = json!({"model_completed":true,"metrics":{"queries":1,"mse":1.0,"correct":1,"physical_valid":true}});
+	// This private comparison fixture is not admitted as production evidence.
+	// Public callers cannot supply the Output witness that precedes these records.
+	let source = "1".repeat(64);
+	let parent = json!({"model_completed":true,
+		"artifact_sha256":source,"raw_input_sha256":source,"evaluator_sha256":source,
+		"metrics":{"queries":1,"mse":1.0,"correct":1,"physical_valid":true,
+			"feature_semantics":{"schema":"hepta.smallhcsn.verified-feature-provenance.v1",
+				"artifact_sha256":source,"raw_input_sha256":source,"evaluator_sha256":source,
+				"verified_from_internal_witness":true,"caller_supplied_witness_accepted":false}}});
 	assert!(evaluation::quality(&parent, &parent, 0.0).unwrap());
+	let mut legacy = parent.clone();
+	legacy["metrics"]
+		.as_object_mut()
+		.unwrap()
+		.remove("feature_semantics");
+	assert!(!evaluation::quality(&legacy, &legacy, 0.0).unwrap());
 	let unchanged = evaluation::observed_gain(&parent, &parent);
 	assert_eq!(unchanged["observed_mse_gain"], 0.0);
 	assert_eq!(unchanged["delta_correct"], 0);

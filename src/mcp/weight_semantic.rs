@@ -231,6 +231,16 @@ where
 	run_worker(workers, work).await
 }
 
+/// A mutating semantic roundtrip retains the same non-queued worker through
+/// source authentication, numerical validation and its mandatory compensation.
+pub(super) fn acquire_shared_worker() -> Result<tokio::sync::OwnedSemaphorePermit> {
+	WORKERS
+		.get_or_init(|| Arc::new(Semaphore::new(1)))
+		.clone()
+		.try_acquire_owned()
+		.context("native semantic replay busy; no work admitted or queued")
+}
+
 pub async fn replay(params: SemanticReplayParams) -> Result<String> {
 	run_shared_worker(move || execute(&params)).await
 }

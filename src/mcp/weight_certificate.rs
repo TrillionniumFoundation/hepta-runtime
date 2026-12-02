@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 
 #[path = "weight_certificate_exact.rs"]
-mod exact;
+pub(super) mod exact;
 
 const SEMANTICS: &str = "binary64_rne_gradual_separate_products_sum49_v1";
 const MAX_ROWS: usize = 8192;

@@ -19,11 +19,40 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_neutral.rs"]
+pub(super) mod neutral;
+
+#[path = "weight_artifact_program.rs"]
+pub(super) mod program;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
 const MAX_ARTIFACTS: usize = 128;
 static STAGE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone, Copy)]
+enum PatchScope {
+	Standard,
+	FixedNetwork4324,
+}
+
+impl PatchScope {
+	fn element_limit(self) -> usize {
+		match self {
+			Self::Standard => 1024,
+			Self::FixedNetwork4324 => weight_tensor::FIXED_NETWORK_ELEMENTS,
+		}
+	}
+	fn kind(self, restoring: bool) -> &'static str {
+		match (self, restoring) {
+			(Self::Standard, false) => "patch",
+			(Self::Standard, true) => "restore",
+			(Self::FixedNetwork4324, false) => "fixed_network_patch",
+			(Self::FixedNetwork4324, true) => "fixed_network_restore",
+		}
+	}
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -302,13 +331,25 @@ async fn read_manifest_metadata(root: &Path, id: &str) -> Result<Manifest> {
 	let manifest: Manifest = serde_json::from_value(value)?;
 	if manifest.schema != "hepta.weight.native-artifact.v1"
 		|| manifest.artifact_id != id
-		|| !matches!(manifest.kind.as_str(), "patch" | "restore")
-		|| !super::weight_config::valid_sha256(&manifest.source_sha256)
+		|| !matches!(
+			manifest.kind.as_str(),
+			"patch" | "restore" | "fixed_network_patch" | "fixed_network_restore"
+		) || !super::weight_config::valid_sha256(&manifest.source_sha256)
 		|| !super::weight_config::valid_sha256(&manifest.target_sha256)
 		|| manifest.no_op != (manifest.source_sha256 == manifest.target_sha256)
 		|| id_for(&manifest)? != id
 	{
 		bail!("native weight manifest identity is inconsistent");
+	}
+	if matches!(
+		manifest.kind.as_str(),
+		"fixed_network_patch" | "fixed_network_restore"
+	) && (manifest.patch.tensor_name != "network.f64"
+		|| manifest.patch.dtype != "F64"
+		|| manifest.patch.tensor_byte_length != weight_tensor::FIXED_NETWORK_ELEMENTS as u64 * 8
+		|| !(1..=weight_tensor::FIXED_NETWORK_ELEMENTS).contains(&manifest.patch.changes.len()))
+	{
+		bail!("fixed-network manifest exceeds its authenticated layout or element budget");
 	}
 	Ok(manifest)
 }
@@ -567,12 +608,50 @@ pub(super) async fn apply_with_roots(
 	parent: Option<String>,
 	restored_sha: Option<String>,
 ) -> Result<Value> {
+	apply_with_scope(
+		params,
+		roots,
+		state,
+		parent,
+		restored_sha,
+		PatchScope::Standard,
+	)
+	.await
+}
+
+/// Only the semantic guard can mint this opaque token, after authenticating
+/// the full checkpoint, exact radius and fixed F64 overlay. No tool parameter
+/// selects the larger budget; the retained inverse carries it by artifact kind.
+pub(super) async fn apply_policy_network_with_roots(
+	admitted: super::weight_policy::AdmittedNetworkPatch,
+	roots: &[PathBuf],
+	state: &Path,
+) -> Result<Value> {
+	apply_with_scope(
+		admitted.into_params(),
+		roots,
+		state,
+		None,
+		None,
+		PatchScope::FixedNetwork4324,
+	)
+	.await
+}
+
+async fn apply_with_scope(
+	params: PatchTensorParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	scope: PatchScope,
+) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native weight artifact publication is qualified only on Linux");
 	}
 	if !super::weight_config::valid_sha256(&params.expected_sha256)
 		|| params.edits.is_empty()
-		|| params.edits.len() > 1024
+		|| params.edits.len() > scope.element_limit()
 		|| params.tensor_name.is_empty()
 		|| params.tensor_name.len() > 4096
 		|| params
@@ -589,8 +668,11 @@ pub(super) async fn apply_with_roots(
 	}
 	let report =
 		super::rea_model::inspect_tensor_descriptor(&mut source, &params.tensor_name).await?;
-	let plan = weight_tensor::prepare(&params, &report)?;
-	let kind = if parent.is_some() { "restore" } else { "patch" };
+	let plan = match scope {
+		PatchScope::Standard => weight_tensor::prepare(&params, &report)?,
+		PatchScope::FixedNetwork4324 => weight_tensor::prepare_fixed_network(&params, &report)?,
+	};
+	let kind = scope.kind(parent.is_some());
 	let root = store_root(state).await?;
 	let _lock = lock_store(&root).await?;
 	reconcile_matching_pending(
@@ -714,9 +796,11 @@ pub async fn patch(params: PatchTensorParams) -> Result<String> {
 pub(super) async fn restore_with_state(id: &str, state: &Path) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_manifest(&root, id).await?;
-	if saved.kind != "patch" {
-		bail!("restore expects an original native patch artifact");
-	}
+	let scope = match saved.kind.as_str() {
+		"patch" => PatchScope::Standard,
+		"fixed_network_patch" => PatchScope::FixedNetwork4324,
+		_ => bail!("restore expects an original native patch artifact"),
+	};
 	let params = PatchTensorParams {
 		path: root
 			.join(id)
@@ -736,12 +820,13 @@ pub(super) async fn restore_with_state(id: &str, state: &Path) -> Result<Value> 
 			})
 			.collect(),
 	};
-	apply_with_roots(
+	apply_with_scope(
 		params,
 		&[root],
 		state,
 		Some(id.into()),
 		Some(saved.source_sha256),
+		scope,
 	)
 	.await
 }

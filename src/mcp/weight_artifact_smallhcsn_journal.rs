@@ -401,6 +401,21 @@ fn validate_result(saved: &Saved, phase: Phase, value: &Value) -> Result<()> {
 					&& value["error"].is_null(),
 				"model result exceeds the fixed numerical output contract"
 			);
+			// Historical results can still be read for exact inverse recovery, but
+			// evaluation::valid never upgrades a legacy result without this witness.
+			if let Some(witness) = metrics.get("feature_semantics") {
+				ensure!(
+					evaluation::valid(value)
+						&& witness["profile_sha256"] == digest(saved.input.profile_json.as_bytes())
+						&& witness["feature_frames"].as_u64() == Some(n * 8)
+						&& witness["emitted_tick_zero_based"] == 5
+						&& witness["operator_refresh_tick_zero_based"] == 4
+						&& witness["feature_bytes_sha256"]
+							.as_str()
+							.is_some_and(crate::mcp::weight_config::valid_sha256),
+					"model feature provenance differs from its fixed phase source"
+				);
+			}
 		}
 		Some(false) => ensure!(
 			value["metrics"].is_null()

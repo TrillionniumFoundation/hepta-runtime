@@ -45,6 +45,7 @@ fn fixture(ready: bool) -> (BoundModel, Vec<u8>, Inputs) {
 		model,
 		bytes,
 		Inputs {
+			source_sha256: "4".repeat(64),
 			n: 1,
 			x,
 			baseline: vec![0.0; 2],

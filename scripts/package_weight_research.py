@@ -29,6 +29,14 @@ BINARIES = (
         "target/release/examples/weight-smallhcsn-hidden-research",
         "bin/weight-smallhcsn-hidden-research",
     ),
+    (
+        "target/release/examples/weight-confidence-gauge-research",
+        "bin/weight-confidence-gauge-research",
+    ),
+    (
+        "target/release/examples/weight-terminal-permutation-research",
+        "bin/weight-terminal-permutation-research",
+    ),
 )
 
 

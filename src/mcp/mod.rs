@@ -85,12 +85,15 @@ pub mod server;
 pub mod weight;
 pub mod weight_affine;
 pub mod weight_artifact;
+pub mod weight_b49;
 pub mod weight_bellman;
 pub mod weight_binary_choice;
 pub mod weight_certificate;
 pub mod weight_compile_config;
 pub mod weight_conditional_compile;
 pub mod weight_conditional_compile_mcp;
+pub mod weight_confidence_gauge;
+pub mod weight_confidence_gauge_owned;
 pub mod weight_config;
 pub mod weight_exact_rank;
 pub mod weight_f16_proposal;
@@ -106,6 +109,7 @@ mod weight_renewal_bias_compile;
 mod weight_renewal_bias_kernel;
 mod weight_renewal_fixed_b_compile;
 mod weight_renewal_q147;
+pub mod weight_policy;
 pub mod weight_ridge;
 mod weight_scalenet_pt;
 pub mod weight_semantic;
@@ -114,6 +118,7 @@ pub mod weight_smallhcsn;
 pub mod weight_smallhcsn_ndu;
 pub mod weight_smallhcsn_proposal;
 pub mod weight_tensor;
+pub mod weight_terminal_permutation;
 
 // Session working directory is now stored per-server-instance (see server.rs).
 // This module only provides helper functions for the session root directory.

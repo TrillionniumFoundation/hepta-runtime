@@ -19,6 +19,8 @@ const OWNER_B: &str = "synthetic-smallhcsn-owner-b";
 #[derive(Default)]
 struct Hook {
 	after_publication: bool,
+	candidate_count_as_first_hit: bool,
+	role_fault: Mutex<Option<[f32; 2]>>,
 	publication: Mutex<Option<Value>>,
 	finished: Mutex<Option<Value>>,
 	reached: tokio::sync::Notify,
@@ -26,6 +28,24 @@ struct Hook {
 	done: tokio::sync::Notify,
 }
 static HOOK: OnceLock<Arc<Hook>> = OnceLock::new();
+
+/// A test-only runtime output fault after a real sender candidate has executed.
+/// Sender weights cannot rewire the fixed evaluator; this exercises rejection
+/// and compensation for a wrong producer role, not a claimed learned defect.
+pub(super) fn candidate_role_fault(
+	phase: journal::Phase,
+	mut output: model::Output,
+) -> model::Output {
+	if let Some(hook) = HOOK.get().filter(|hook| {
+		hook.candidate_count_as_first_hit && matches!(phase, journal::Phase::Candidate)
+	}) {
+		let first_hit = output.features[1];
+		let event_count = output.features[3] * 0.48;
+		*hook.role_fault.lock().unwrap() = Some([first_hit, event_count]);
+		output.features[1] = event_count;
+	}
+	output
+}
 
 pub(super) async fn after_publication(_directory: &Path, receipt: &Value) {
 	if let Some(hook) = HOOK.get().filter(|hook| hook.after_publication) {
@@ -426,6 +446,53 @@ async fn rejected_quality_still_restores_actual_candidate_before_fresh_full_mode
 		case.parent
 	);
 	assert_eq!(fs::read(&case.path).await.unwrap(), case.parent);
+}
+
+#[tokio::test]
+async fn count_in_first_hit_slot_rejects_real_sender_candidate_and_restores_full_model() {
+	let case = fixture(false).await;
+	let hook = Arc::new(Hook {
+		candidate_count_as_first_hit: true,
+		..Hook::default()
+	});
+	assert!(HOOK.set(Arc::clone(&hook)).is_ok());
+	let plan = planned(&case).await;
+	let result = execute(&case, plan["journal_id"].as_str().unwrap()).await;
+	let [first_hit, count] = hook.role_fault.lock().unwrap().unwrap();
+	assert!((0.0..=1.0).contains(&first_hit));
+	assert!((0.0..=1.0).contains(&count));
+	assert!(
+		count > first_hit,
+		"fixture must distinguish count and first hit"
+	);
+	assert_eq!(
+		result["candidate"]["sha256"],
+		case.input.plan.candidate_sha256
+	);
+	assert_ne!(case.input.plan.candidate_sha256, case.params.parent_sha256);
+	assert_eq!(result["candidate_evaluation"]["model_completed"], false);
+	assert!(result["candidate_evaluation"]["error"]
+		.as_str()
+		.unwrap()
+		.contains("single_lower_first_hit_this_tick"));
+	assert_eq!(result["candidate_quality_passed"], false);
+	assert_eq!(result["research_roundtrip_verified"], false);
+	assert_eq!(result["attempt_ledger"]["reserved_phase_count"], 3);
+	assert_eq!(result["attempt_ledger"]["completed_model_evaluations"], 2);
+	assert_eq!(result["restored_bytes_verified"], true);
+	assert_eq!(result["fresh_restored_model_matches_parent"], true);
+	assert_eq!(
+		fs::read(result["restoration"]["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		case.parent
+	);
+	assert_eq!(fs::read(&case.path).await.unwrap(), case.parent);
+	assert_eq!(
+		result["restored_evaluation"]["metrics"]["feature_semantics"]
+			["verified_from_internal_witness"],
+		true
+	);
 }
 
 #[tokio::test]

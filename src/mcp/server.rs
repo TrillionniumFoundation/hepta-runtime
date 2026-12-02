@@ -41,11 +41,16 @@ use super::rea_evidence_readback;
 use super::rea_source_map;
 use super::request_ctx;
 use super::runtime;
+use super::weight_b49;
 use super::weight_bellman;
 use super::weight_certificate;
 use super::weight_conditional_compile_mcp;
+use super::weight_confidence_gauge;
+use super::weight_confidence_gauge_owned;
+use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
+use super::weight_terminal_permutation;
 use super::McpToolCall;
 use super::{hia_contract, hia_provider};
 use super::{
@@ -318,6 +323,13 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
+	"weight_belief_semantic_roundtrip",
+	"weight_policy_semantic_roundtrip",
+	"weight_artifact_confidence_gauge_guard",
+	"weight_confidence_gauge_neutral_create",
+	"weight_confidence_gauge_owned_guard",
+	"weight_terminal_permutation_program_create",
+	"weight_terminal_permutation_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3145,6 +3157,138 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Plan or Validate a Native F64 Belief Edit",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Derive at most 49 exact F64 Belief coefficient edits for the fixed renewal 85/48/4 endpoint model. Authenticates a complete lossless network overlay and embedded original checkpoint, exact integer L2 budget, compiled source identity and 1..128 public schedules. Reconstructs all positive-support full causal states, including charge words, up to 20000 per world and 131072 total under a 30-second cooperative numerical deadline. Requires unchanged selected STOP/continuation actions, strictly certified beneficial terminal changes, all-state gross noninferiority and strict uniform-cohort mean lower gain after an explicit declared edit cost. Plan is read-only. Roundtrip uses the existing immutable artifact owner and always produces and verifies the canonical inverse, for passing and failing candidates; a dropped waiter cannot cancel compensation. Explicit source, profile, full-coverage and recovery failures never qualify. Uses represented native raw nonnegative branch weights without normalization, with a fixed raw-table numerical posterior bound; no calibrated market law, distribution-free net gain, training, original-file overwrite, live activation, arbitrary checkpoint support or process-crash compensation claim."
+	)]
+	async fn weight_belief_semantic_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_b49::Params>,
+	) -> Result<String, String> {
+		weight_b49::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan or Validate a Native Full-Policy F64 Edit",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Derive exact F64 edits to the complete 4324-word network of the fixed renewal 85/48/4 endpoint model, protecting every physical table and other checkpoint field. Authenticates the complete lossless overlay, exact integer L2 displacement, compiled source and 1..128 public schedules. Reconstructs every positive-support full causal State including charge words; both actual networks execute internally on the same physical inputs. Allows changed STOP and continuation actions and negative one-step advantages only when a coupled full-policy value-difference enclosure, intersected with independent policy-value subtraction, proves all-state gross noninferiority and strict uniform-cohort mean lower gain after the declared edit cost. No caller graph, scores, hidden features or PASS verdict. At most 20000 states per world, 131072 total and a shared 30-second cooperative numerical cutoff. Plan is read-only; roundtrip uses the existing retained artifact owner and always verifies the canonical complete inverse, even for a passing candidate or dropped caller. The explicit raw profile uses represented native edge masses and a raw-table endpoint enclosure. The separate normalized-policy-delta-guard.v1 profile evaluates exact row-normalized stored T/C using internally derived observation history, branch roles and proved scalar-error bands. Both keep the actual raw-table physical encoder and represented fee words inside each weighted branch. Unresolved signs, incomplete coverage or recovery failures refuse. No external law authentication, market guarantee, independent holdout, live activation, original-file overwrite or process-crash compensation claim."
+	)]
+	async fn weight_policy_semantic_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_policy::Params>,
+	) -> Result<String, String> {
+		weight_policy::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+	#[tool(
+		title = "Weight confidence-gauge guard",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate an immutable 4324-word renewal checkpoint and a separate canonical neutral 4373-word confidence-gauge overlay. Derive only its appended Belief tail edits, at most 49 words, through the unchanged generic Standard budget. Reuse the fixed native encoder and old Q/Belief heads; compute the new Belief head and the explicit F64 confidence shift. Reconstruct complete causal graphs and use the normalized full-policy Delta guard over 1..128 schedules. Plan is read-only; Roundtrip publishes a fresh candidate and canonical inverse to the neutral 4373-word container, with a retained compensation owner. The original checkpoint remains frozen. Gross all-state noninferiority and pooled gain minus declared one-time edit cost do not certify per-decision inference cost or all-state net noninferiority. Does not create the neutral file, activate a model or claim production eligibility."
+	)]
+	async fn weight_artifact_confidence_gauge_guard(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge::Params>,
+	) -> Result<String, String> {
+		weight_confidence_gauge::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Create a Native Canonical Confidence-Gauge Neutral",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate an original immutable 4324-word workspace overlay and deterministically construct the canonical 4373-word neutral container in its own private native namespace. Accepts no new weights, formula, destination path or edit-budget override. Appends the original 49 Belief words without altering the 4324-word prefix. Returns a wgn1_ artifact identity after create-new files, fsync, no-replacement publication and complete canonical readback. Identical retries verify and reuse the exact final artifact. Pending entries count toward fixed 128-entry/512-MiB limits. A retained owner survives caller cancellation; process-crash reconciliation is not claimed. This construction executes no model forward and does not activate a production model."
+	)]
+	async fn weight_confidence_gauge_neutral_create(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge_owned::CreateParams>,
+	) -> Result<String, String> {
+		weight_confidence_gauge_owned::create(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Validate an Owned Confidence-Gauge Tail Edit",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Resolve a native wgn1_ canonical-neutral identity to a private, non-serializable Rust source capability and reauthenticate its original workspace checkpoint. Uses the same fixed 4373-word confidence-gauge arithmetic and complete normalized policy Delta guard as the workspace route, over 1..128 schedules. Only the appended 49 words can change through the unchanged Standard 1024-edit budget. Plan is read-only. Roundtrip always creates and verifies the complete inverse to the native neutral container after candidate evaluation, including ordinary evaluation errors. A single retained effect owner survives a dropped caller. Gross all-state noninferiority and pooled gain after declared one-time cost do not prove all-state net gain or calibrated inference cost. No live-model pointer switch, production activation or crash-compensation claim."
+	)]
+	async fn weight_confidence_gauge_owned_guard(
+		&self,
+		Parameters(params): Parameters<weight_confidence_gauge_owned::Params>,
+	) -> Result<String, String> {
+		weight_confidence_gauge_owned::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Create a Native Terminal Permutation Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Publish an immutable structural-program pair over one fully authenticated original 4324-word model. A closed compiled normalized terminal-word permutation and its original-decoder restoration have distinct wsp1_ identities. All model bytes remain unchanged. The independent owner enforces private 0600 files, fsync, no-replacement publication, full canonical readback, exact reuse, and fixed 128-entry/512-MiB quotas including pending entries. Creation performs zero model forwards and changes no serving-model pointer."
+	)]
+	async fn weight_terminal_permutation_program_create(
+		&self,
+		Parameters(params): Parameters<weight_terminal_permutation::CreateParams>,
+	) -> Result<String, String> {
+		weight_terminal_permutation::create(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Qualify a Native Terminal Permutation Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate a native structural-program identity and enumerate the complete internal positive-support DAG for 1..128 schedules under the admitted normalized law. Only a strictly certified wrong terminal direction swaps the existing 4/5 score words. All 4324 weights, STOP and continuation scores and winners remain unchanged. A closed nonnegative Delta proof is intersected with independent policy-value intervals; strict cohort gain after declared cost remains required. The retained roundtrip verifies the original-decoder restoration after accepted, refused and ordinary error outcomes. This is a separate structural profile, not a tensor edit or serving-model rollback. No calibrated inference price, all-state net guarantee, market-law claim or production activation."
+	)]
+	async fn weight_terminal_permutation_guard(
+		&self,
+		Parameters(params): Parameters<weight_terminal_permutation::Params>,
+	) -> Result<String, String> {
+		weight_terminal_permutation::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
 		title = "Evaluate Native Weight Edit With Exact Recovery",
 		annotations(
 			read_only_hint = false,
@@ -3152,7 +3296,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Evaluate one exact F32 linear-head edit on fixed supplied rows in Rust. With max_update_l2_norm, independently enforce an exact numeric budget on this patch's authenticated F32 differences before publication; this excludes supplied bias, environment changes and cumulative drift. Requires strict negative-MSE or realized-action-value improvement plus all declared probability, terminal-Q and preservation constraints. On failure, automatically publishes the reverse patch and verifies original hash and predictions; recovery errors remain explicit. At most 64 input rows and 1 MiB per request. Original weights remain unchanged. Supplied rows are not independently verified holdout data; no production activation or global optimization claim."
+		description = "Evaluate one exact F32 linear-head edit on fixed supplied rows in Rust. With max_update_l2_norm, independently enforce an exact numeric budget on this patch's authenticated F32 differences before publication; this excludes supplied bias, environment changes and cumulative drift. Requires strict negative-MSE or realized-action-value improvement plus all declared probability, terminal-Q and preservation constraints. Use first_exit_mass for three unconditional columns (up exit, down exit, survival) over one horizon before reset, with absolute mass tolerance at most 1e-6; complement is only for two exhaustive probability events and cannot reuse that exit pair. These source-bound numerical checks do not verify event provenance or a first-passage/reset law. On failure, automatically publishes the reverse patch and verifies original hash and predictions; recovery errors remain explicit. At most 64 input rows and 1 MiB per request. Original weights remain unchanged. Supplied rows are not independently verified holdout data; no production activation or global optimization claim."
 	)]
 	async fn weight_guarded_linear_patch(
 		&self,

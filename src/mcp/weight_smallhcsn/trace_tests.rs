@@ -49,6 +49,7 @@ fn fixture() -> (BoundModel, Inputs) {
 		tensor_facts: vec![],
 	};
 	let inputs = Inputs {
+		source_sha256: "4".repeat(64),
 		n: 2,
 		x: (0..216).map(|i| (i % 13) as f32 * 0.015625).collect(),
 		baseline: vec![0.125, -0.25, 0.25, -0.125],
