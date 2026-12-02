@@ -49,6 +49,7 @@ use super::weight_confidence_gauge_owned;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
+use super::weight_terminal_permutation;
 use super::McpToolCall;
 use super::{hia_contract, hia_provider};
 use super::{
@@ -321,6 +322,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_artifact_confidence_gauge_guard",
 	"weight_confidence_gauge_neutral_create",
 	"weight_confidence_gauge_owned_guard",
+	"weight_terminal_permutation_program_create",
+	"weight_terminal_permutation_guard",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3099,6 +3102,44 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_confidence_gauge_owned::Params>,
 	) -> Result<String, String> {
 		weight_confidence_gauge_owned::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Create a Native Terminal Permutation Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Publish an immutable structural-program pair over one fully authenticated original 4324-word model. A closed compiled normalized terminal-word permutation and its original-decoder restoration have distinct wsp1_ identities. All model bytes remain unchanged. The independent owner enforces private 0600 files, fsync, no-replacement publication, full canonical readback, exact reuse, and fixed 128-entry/512-MiB quotas including pending entries. Creation performs zero model forwards and changes no serving-model pointer."
+	)]
+	async fn weight_terminal_permutation_program_create(
+		&self,
+		Parameters(params): Parameters<weight_terminal_permutation::CreateParams>,
+	) -> Result<String, String> {
+		weight_terminal_permutation::create(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Qualify a Native Terminal Permutation Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate a native structural-program identity and enumerate the complete internal positive-support DAG for 1..128 schedules under the admitted normalized law. Only a strictly certified wrong terminal direction swaps the existing 4/5 score words. All 4324 weights, STOP and continuation scores and winners remain unchanged. A closed nonnegative Delta proof is intersected with independent policy-value intervals; strict cohort gain after declared cost remains required. The retained roundtrip verifies the original-decoder restoration after accepted, refused and ordinary error outcomes. This is a separate structural profile, not a tensor edit or serving-model rollback. No calibrated inference price, all-state net guarantee, market-law claim or production activation."
+	)]
+	async fn weight_terminal_permutation_guard(
+		&self,
+		Parameters(params): Parameters<weight_terminal_permutation::Params>,
+	) -> Result<String, String> {
+		weight_terminal_permutation::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

@@ -96,6 +96,7 @@ pub mod weight_smallhcsn;
 pub mod weight_smallhcsn_ndu;
 pub mod weight_smallhcsn_proposal;
 pub mod weight_tensor;
+pub mod weight_terminal_permutation;
 
 // Session working directory is now stored per-server-instance (see server.rs).
 // This module only provides helper functions for the session root directory.

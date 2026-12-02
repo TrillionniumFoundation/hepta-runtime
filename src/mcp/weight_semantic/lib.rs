@@ -33,6 +33,7 @@ pub mod confidence_gauge;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;
+pub mod terminal_permutation;
 
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;

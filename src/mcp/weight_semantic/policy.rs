@@ -10,6 +10,7 @@
 
 use super::policy_interval::Band;
 use super::policy_normalized::NormalizedLaw;
+use super::terminal_permutation::{self as permutation, NonNegativeDeltaBand, PermutationDecision};
 use super::*;
 use serde_json::{json, Value};
 
@@ -20,11 +21,13 @@ pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 enum Candidate {
 	Network(Box<Checkpoint>),
 	ConfidenceGauge(Box<[f64; 49]>),
+	TerminalPermutation,
 }
 
 enum Evaluator {
 	Network(Box<Engine>),
 	ConfidenceGauge(Box<[f64; 49]>),
+	TerminalPermutation,
 }
 
 #[derive(Clone, Copy)]
@@ -110,6 +113,17 @@ pub fn admit_confidence_gauge(original: Value, candidate: Value) -> Result<Progr
 	Ok(program)
 }
 
+/// A structural decoder program over exactly the unchanged original network.
+pub fn admit_terminal_permutation(original: Value) -> Result<Program> {
+	let mut program = admit(original.clone(), original)?;
+	ensure!(
+		same_words(&program.before, &program.after),
+		"structural program changes network words"
+	);
+	program.candidate = Candidate::TerminalPermutation;
+	Ok(program)
+}
+
 struct Edge {
 	mass: Band,
 	next: usize,
@@ -127,6 +141,8 @@ struct Node {
 	endpoint_band: Band,
 	positive_reward: Band,
 	audit: Option<super::confidence_gauge::AuditRow>,
+	permutation: Option<PermutationDecision>,
+	permutation_audit: Option<Value>,
 }
 
 fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
@@ -161,6 +177,13 @@ fn nodes(
 			deadline,
 		)?)),
 		Candidate::ConfidenceGauge(head) => Evaluator::ConfidenceGauge(head.clone()),
+		Candidate::TerminalPermutation => {
+			ensure!(
+				normalized_requested,
+				"terminal permutation requires its normalized law"
+			);
+			Evaluator::TerminalPermutation
+		}
 	};
 	b49::numerical_admission(&engine.model)?;
 	let normalized = if normalized_requested {
@@ -239,6 +262,8 @@ fn nodes(
 		engine.check_deadline()?;
 		let before = engine.encode_prediction(&state)?;
 		let before_scores = scores(&before);
+		let mask = legal(&engine.public, &state);
+		let mut permutation_decision = None;
 		let (after_scores, gauge_scores) = match &mut proposed {
 			Evaluator::Network(engine) => {
 				let after = engine.encode_prediction(&state)?;
@@ -254,6 +279,16 @@ fn nodes(
 				let details = super::confidence_gauge::scores(&before, head)?;
 				(details.scores, Some(details))
 			}
+			Evaluator::TerminalPermutation => {
+				let law = normalized
+					.as_ref()
+					.context("terminal permutation normalized law absent")?;
+				let decision = permutation::permute_terminal_scores(before_scores, mask, || {
+					law.endpoint(&engine.public, &state, before.bank[7])
+				})?;
+				permutation_decision = Some(decision);
+				(decision.scores(), None)
+			}
 		};
 		ensure!(
 			before_scores
@@ -262,9 +297,13 @@ fn nodes(
 				.all(|x| x.is_finite()),
 			"nonfinite policy score"
 		);
-		let mask = legal(&engine.public, &state);
-		let before_action = b49::chosen(&before_scores, &mask);
-		let after_action = b49::chosen(&after_scores, &mask);
+		let (before_action, after_action) = match permutation_decision {
+			Some(decision) => (decision.baseline_action(), decision.candidate_action()),
+			None => (
+				b49::chosen(&before_scores, &mask),
+				b49::chosen(&after_scores, &mask),
+			),
+		};
 		let endpoint = before.bank[7];
 		let endpoint_band = match normalized {
 			Some(law) => law.endpoint(&engine.public, &state, endpoint)?,
@@ -283,8 +322,22 @@ fn nodes(
 				mask,
 				[before_action, after_action],
 			)?),
-			(AuditRetention::Retain, None) => bail!("audit requires a confidence-gauge program"),
+			(AuditRetention::Retain, None) if permutation_decision.is_some() => None,
+			(AuditRetention::Retain, None) => {
+				bail!("audit requires a registered structural program")
+			}
 			(AuditRetention::Omit, _) => None,
+		};
+		let permutation_audit = match (retention, permutation_decision) {
+			(AuditRetention::Retain, Some(decision)) => Some(permutation_audit_row(
+				&state,
+				&before,
+				before_scores,
+				mask,
+				decision,
+				endpoint_band,
+			)?),
+			_ => None,
 		};
 		result.push(Node {
 			state,
@@ -297,9 +350,47 @@ fn nodes(
 			endpoint_band,
 			positive_reward,
 			audit,
+			permutation: permutation_decision,
+			permutation_audit,
 		});
 	}
 	Ok((result, normalized))
+}
+
+fn words(values: &[f64]) -> String {
+	hex(&values
+		.iter()
+		.flat_map(|value| value.to_le_bytes())
+		.collect::<Vec<_>>())
+}
+
+fn permutation_audit_row(
+	state: &State,
+	encoded: &EncodedPrediction,
+	before: [f64; 6],
+	legal: [bool; 6],
+	decision: PermutationDecision,
+	verifier_endpoint: Band,
+) -> Result<Value> {
+	let key = b49::full_key(state)?;
+	let mut hidden = encoded.hidden.clone();
+	hidden.push(1.);
+	let gate_endpoint = decision.endpoint_band().map(|band| [band.lo, band.hi]);
+	Ok(json!({
+		"state":state,"state_key_hex":hex(&key),"state_sha256":sha(&key),
+		"hidden_f64_le_hex":words(&hidden),"base_head_f64_le_hex":words(&encoded.out),
+		"bank_f64_le_hex":words(&encoded.bank),
+		"baseline_scores_f64_le_hex":words(&before),"candidate_scores_f64_le_hex":words(&decision.scores()),
+		"native_endpoint_f64_le_hex":words(&[encoded.bank[7]]),
+		"policy_endpoint":gate_endpoint,"verifier_endpoint":[verifier_endpoint.lo,verifier_endpoint.hi],
+		"policy_endpoint_f64_le_hex":gate_endpoint.map(|values|words(&values)),
+		"verifier_endpoint_f64_le_hex":words(&[verifier_endpoint.lo,verifier_endpoint.hi]),
+		"legal":legal,"baseline_action":decision.baseline_action(),"candidate_action":decision.candidate_action(),
+		"swapped":decision.swapped(),"keep_reason":decision.keep_reason(),
+		"native_body_call_indicator":1,"native_additional_head_call_indicator":0,
+		"policy_gate_eligible":decision.policy_gate_calls(),"actual_policy_endpoint_calls":decision.policy_gate_calls(),
+		"actual_verifier_endpoint_calls":1,"shared_endpoint_reuse_count":0
+	}))
 }
 
 fn terminal(action: usize) -> bool {
@@ -383,6 +474,9 @@ fn compare_world(
 	let mut independent = baseline.clone();
 	let mut coupled = baseline.clone();
 	let mut joint = baseline.clone();
+	let mut nonnegative = matches!(program.candidate, Candidate::TerminalPermutation)
+		.then(|| vec![NonNegativeDeltaBand::zero(); n]);
+	let mut proof_edges = 0_usize;
 	for &i in &order {
 		ensure!(
 			Instant::now() < deadline,
@@ -399,6 +493,41 @@ fn compare_world(
 		let (old, new) = (node.before_action, node.after_action);
 		candidate[i] = q_value(node, new, &candidate)?;
 		independent[i] = candidate[i].sub(baseline[i])?;
+		if let Some(proofs) = nonnegative.as_mut() {
+			let decision = node
+				.permutation
+				.context("missing closed permutation decision")?;
+			ensure!(
+				decision.baseline_action() == old && decision.candidate_action() == new,
+				"permutation action witness differs"
+			);
+			let witness = if terminal(old) {
+				let immediate = NonNegativeDeltaBand::from_decision(&decision)?;
+				advantage[i] = immediate.band();
+				immediate
+			} else {
+				ensure!(
+					old == new && (1..4).contains(&old),
+					"terminal permutation changed a continuation or STOP winner"
+				);
+				let mut total = NonNegativeDeltaBand::zero();
+				for edge in &node.edges[old - 1] {
+					ensure!(
+						nodes[edge.next].state.tick > node.state.tick,
+						"nonnegative Delta requires an already evaluated DAG child"
+					);
+					// The single edge and fee word belongs to both policies; its
+					// fee cancels. Only the child Delta is multiplied by this law.
+					total = total.add(proofs[edge.next].weighted(edge.mass)?)?;
+					proof_edges += 1;
+				}
+				total
+			};
+			coupled[i] = witness.band();
+			proofs[i] = witness.intersect_independent(independent[i])?;
+			joint[i] = proofs[i].band();
+			continue;
+		}
 		coupled[i] = if old == new {
 			if terminal(new) {
 				Band::point(0.)
@@ -450,6 +579,22 @@ fn compare_world(
 		"certified_negative_one_step_advantage_compensated_states":compensated,
 		"root_gross_gain":joint[0],"root_gross_gain_lower_f64_bits":format!("{:016x}",joint[0].lo.to_bits()),
 		"root_one_step_advantage":advantage[0]});
+	if nonnegative.is_some() {
+		let gates: usize = nodes
+			.iter()
+			.filter_map(|node| node.permutation)
+			.map(|decision| decision.policy_gate_calls())
+			.sum();
+		result["closed_nonnegative_delta_proof"] = json!(true);
+		result["policy_gate_eligible"] = json!(gates);
+		result["actual_policy_endpoint_calls"] = json!(gates);
+		result["actual_verifier_endpoint_calls"] = json!(n);
+		result["shared_endpoint_reuse_count"] = json!(0);
+		result["nonnegative_delta_branch_products"] = json!(proof_edges);
+		result["native_additional_head_calls"] = json!(0);
+		result["changed_network_words"] = json!(0);
+		result["normalized_control_arithmetic_profile"] = json!(permutation::ARITHMETIC);
+	}
 	if let Some(i) = failure {
 		let node = &nodes[i];
 		result["qualification_failure_stage"] = json!("complete_policy_value_difference");
@@ -547,6 +692,13 @@ fn compare_law(
 		"proof":"coupled full-policy Delta intersected with independent candidate-minus-baseline value bands",
 		"external_environment_authenticated":false,"market_noninferiority":false,"worlds":rows});
 	label_law(&mut result, normalized_requested);
+	if matches!(program.candidate, Candidate::TerminalPermutation) {
+		result["proof"] = json!("closed nonnegative terminal-word permutation Delta intersected with independent normalized candidate-minus-baseline bands");
+		result["policy_feature_law"] = json!("one unchanged native raw-table encoder; exact terminal score-word permutation using same-state normalized endpoint enclosure");
+		result["control_arithmetic_profile"] = json!(permutation::ARITHMETIC);
+		result["all_state_net_noninferiority_claimed"] = json!(false);
+		result["inference_cost_independently_calibrated"] = json!(false);
+	}
 	Ok(result)
 }
 
@@ -613,5 +765,54 @@ pub fn replay_gauge(
 	nodes
 		.into_iter()
 		.map(|node| node.audit.context("missing native gauge audit"))
+		.collect()
+}
+
+/// One authenticated schedule, one encoder per complete internal State.
+pub fn replay_terminal_permutation(
+	program: &Program,
+	public_json: &str,
+	expected_public_sha256: &str,
+	deadline: Instant,
+) -> Result<Vec<Value>> {
+	ensure!(
+		matches!(program.candidate, Candidate::TerminalPermutation),
+		"terminal audit requires its separately admitted structural program"
+	);
+	ensure!(
+		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == expected_public_sha256,
+		"terminal audit public schedule identity"
+	);
+	let public = serde_json::from_str(public_json).context("public task schema")?;
+	let (nodes, _) = nodes(
+		program,
+		public,
+		deadline,
+		b49::MAX_WORLD_STATES,
+		true,
+		AuditRetention::Retain,
+	)?;
+	nodes
+		.into_iter()
+		.enumerate()
+		.map(|(index, node)| {
+			let mut row = node
+				.permutation_audit
+				.context("missing terminal permutation audit")?;
+			row["native_state_index"] = json!(index);
+			let mut branches = Vec::new();
+			for (action, edges) in node.edges.iter().enumerate() {
+				for edge in edges {
+					branches.push(json!({
+						"action":action+1,"next_native_state_index":edge.next,
+						"normalized_probability":[edge.mass.lo,edge.mass.hi],
+						"normalized_probability_f64_le_hex":words(&[edge.mass.lo,edge.mass.hi]),
+						"fee_f64_le_hex":words(&[edge.fee])
+					}));
+				}
+			}
+			row["branches"] = json!(branches);
+			Ok(row)
+		})
 		.collect()
 }

@@ -22,6 +22,9 @@ pub mod cohort;
 #[path = "weight_artifact_neutral.rs"]
 pub(super) mod neutral;
 
+#[path = "weight_artifact_program.rs"]
+pub(super) mod program;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;

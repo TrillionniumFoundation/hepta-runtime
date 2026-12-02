@@ -246,6 +246,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_artifact_confidence_gauge_guard",
 		"weight_confidence_gauge_neutral_create",
 		"weight_confidence_gauge_owned_guard",
+		"weight_terminal_permutation_program_create",
+		"weight_terminal_permutation_guard",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -386,6 +388,14 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
 				"{weight_confidence_gauge_owned::evaluate(params).await.map_err(|error|error.to_string())}",
 				"Owned gauge qualification must delegate to its retained owner");
+		} else if name == "weight_terminal_permutation_program_create" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_terminal_permutation::create(params).await.map_err(|error|error.to_string())}",
+				"Structural creation must delegate to its retained owner");
+		} else if name == "weight_terminal_permutation_guard" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_terminal_permutation::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Terminal qualification must delegate to its retained owner");
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -435,7 +445,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 60);
+	assert_eq!(actual.difference(&retained).count(), 58);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -1295,4 +1305,34 @@ fn native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions() {
 	assert!(dispatch
 		.contains("weight_artifact::apply_with_roots(patch,&neutral_roots,state,None,None)"));
 	assert!(!dispatch.contains("roots.push(state"));
+}
+
+#[test]
+fn terminal_structural_program_routes_retain_effect_ownership_without_tensor_authority() {
+	let source = include_str!("../weight_terminal_permutation.rs");
+	for (entry, dispatch) in [
+		(
+			"create(",
+			"owner::create_with_roots(params,&roots,&state).await?",
+		),
+		("evaluate(", "run_with_roots(params,&roots,&state).await?"),
+	] {
+		let body = compact_owner_body(source, entry);
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		let admission = body.find("letadmission=").unwrap();
+		let spawn = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body.find(dispatch).unwrap();
+		assert!(admission < spawn && spawn < retained && retained < operation);
+	}
+	let owner = include_str!("../weight_artifact_program.rs");
+	assert!(owner.contains("struct PinnedPair"));
+	assert!(!owner.contains("pub candidate:"));
+	assert!(!owner.contains("pub root:"));
+	assert!(!source.contains("AdmittedNetworkPatch"));
+	assert!(!owner.contains("apply_policy_network_with_roots"));
+	assert!(!owner.contains("PatchTensorParams"));
 }

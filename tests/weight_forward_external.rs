@@ -748,3 +748,30 @@ fn native_linear_mcp_matches_real_pytorch_across_noop_patch_restore() {
 		})
 	);
 }
+
+#[test]
+fn terminal_structural_program_routes_are_discoverable_and_reject_missing_native_ownership() {
+	let temp = tempfile::tempdir().unwrap();
+	let config = temp.path().join("runtime.json");
+	std::fs::write(&config, serde_json::to_vec(&json!({
+		"state_dir":temp.path().join("controller-state"),"controller_workspace_roots":[temp.path()],
+		"hosts":{"unused":{"ssh_target":"unused.invalid","remote_state_dir":"/tmp/unused","allow_execute":false}},
+		"weight_workers":{}
+	})).unwrap()).unwrap();
+	let mut server = Mcp::start(&config);
+	let catalog = server.request("tools/list", json!({}));
+	for name in [
+		"weight_terminal_permutation_program_create",
+		"weight_terminal_permutation_guard",
+	] {
+		let tool = catalog["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.find(|tool| tool["name"] == name)
+			.expect("new structural route must be in native inventory");
+		assert_eq!(tool["annotations"]["readOnlyHint"], false);
+		assert_eq!(tool["annotations"]["destructiveHint"], false);
+		assert_eq!(server.raw(name, json!({}))["isError"], true);
+	}
+}
