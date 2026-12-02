@@ -1,0 +1,40 @@
+name: Fixed Renewal real-trial public byte guards
+on:
+  push:
+    branches: ['research/wsp-renewal-real-q147-trial-draft-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_q147_real_trial_20261130/**'
+      - '.github/workflows/wsp-renewal-q147-real-trial.yml'
+permissions:
+  contents: read
+jobs:
+  public-byte-guards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind draft source and syntax
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,sys
+          root=pathlib.Path("qualification/renewal_q147_real_trial_20261130")
+          protocol=json.loads((root/"PROTOCOL.json").read_bytes())
+          if protocol["status"]!="DRAFT_NOT_EXECUTABLE":raise RuntimeError("this workflow never runs original data")
+          source=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          if source!=os.environ["EXPECTED_SOURCE"]:raise RuntimeError("source identity")
+          pins={}
+          for name,expected in protocol["source_sha256"].items():
+              raw=(root/name).read_bytes()
+              got=hashlib.sha256(raw).hexdigest()
+              if got!=expected:raise RuntimeError("bound source "+name)
+              pins[name]=dict(bytes=len(raw),sha256=got)
+          print("Q147_REAL_DRAFT_SOURCE "+json.dumps(dict(source_commit=source,python=sys.version,sources=pins,original_data=False,actual_mcp=False),sort_keys=True))
+          PY
+          python3 -m py_compile qualification/renewal_q147_real_trial_20261130/*.py
+      - name: Five public byte and draft-admission controls
+        run: python3 -m unittest discover -s qualification/renewal_q147_real_trial_20261130 -p test_bytes.py -v
