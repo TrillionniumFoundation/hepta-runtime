@@ -34,6 +34,7 @@ pub mod confidence_gauge;
 pub mod policy;
 mod policy_interval;
 mod policy_normalized;
+pub use policy_normalized::cache as endpoint_cache_research;
 pub mod terminal_permutation;
 
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
