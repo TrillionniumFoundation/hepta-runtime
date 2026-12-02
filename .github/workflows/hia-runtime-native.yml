@@ -62,6 +62,8 @@ on:
       - '.github/scripts/test_hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_binutils_source_custody.py'
       - '.github/scripts/hia_native_binutils_custody.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
@@ -185,6 +187,8 @@ on:
       - '.github/scripts/test_hia_native_binutils_custody.py'
       - '.github/scripts/test_hia_native_binutils_source_custody.py'
       - '.github/scripts/hia_native_binutils_custody.py'
+      - '.github/scripts/hia_native_complete_transport.py'
+      - '.github/scripts/test_hia_native_complete_transport.py'
       - '.github/scripts/test_hia_native_archive.py'
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
@@ -294,6 +298,7 @@ jobs:
           test -x /usr/bin/zstd
           python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_source_custody.py -v
@@ -611,6 +616,7 @@ jobs:
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
+      native_transport_sha256: ${{ steps.native_transport.outputs.native_transport_sha256 }}
       prepared_sha256: ${{ needs.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ needs.prepare.outputs.prepared_source_sha256 }}
       toolchain_sha256: ${{ needs.prepare.outputs.toolchain_sha256 }}
@@ -751,6 +757,18 @@ jobs:
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Archive every admitted native member within the original bound
+        id: native_transport
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py pack \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-complete-transport" \
+            --retention-source "$HIA_QUALIFICATION_SOURCE" \
+            --native-sha256 "${{ steps.original_inputs.outputs.native_sha256 }}" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Retain current owner admission separately from historical evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -769,21 +787,21 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
-          compression-level: 1
+          compression-level: 0
 
       - name: Capture native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.native_transport.outcome != 'success') }}
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-diagnostics"
 
       - name: Retain native collection failure diagnostics
-        if: ${{ always() && steps.original_inputs.outcome != 'success' }}
+        if: ${{ always() && (steps.original_inputs.outcome != 'success' || steps.native_transport.outcome != 'success') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-native-collect
@@ -792,6 +810,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
+
+      - name: Retain incomplete native transport and original owner receipts
+        if: ${{ always() && steps.native_transport.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-transport-incomplete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
 
   original_bytes:
     name: Complete original bytes recipes
@@ -802,6 +831,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -815,6 +845,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -828,6 +859,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -841,6 +873,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -854,6 +887,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -867,6 +901,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -880,6 +915,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -893,6 +929,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -906,6 +943,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -919,6 +957,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -932,6 +971,7 @@ jobs:
       runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.native_transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -1022,7 +1062,18 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+      - name: Restore every original native byte and mode before the unchanged reader
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --transport-sha256 "${{ needs.native_collect.outputs.native_transport_sha256 }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}"
+
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -1184,7 +1235,21 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+      - name: Restore every original native byte and mode before the unchanged reader
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --transport-sha256 "${{ needs.native_collect.outputs.native_transport_sha256 }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}"
+          mkdir -p "$RUNNER_TEMP/hia-retained-inputs"
+          test ! -e "$RUNNER_TEMP/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}"
+          mv -T -- "$RUNNER_TEMP/hia-runtime-native" "$RUNNER_TEMP/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}"
+
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -1351,7 +1416,22 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}/
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Restore every original native byte and mode before the unchanged reader
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --transport-sha256 "${{ needs.native_collect.outputs.native_transport_sha256 }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}"
+          mkdir -p "$RUNNER_TEMP/hia-retained-inputs"
+          test ! -e "$RUNNER_TEMP/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}"
+          mv -T -- "$RUNNER_TEMP/hia-runtime-native" "$RUNNER_TEMP/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}"
+
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
