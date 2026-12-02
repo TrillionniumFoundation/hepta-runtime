@@ -343,7 +343,26 @@ fn normalized_non_utf8_config_fails_opt_in_receipt_without_changing_default_sema
 	let non_utf8 = root
 		.path()
 		.join(std::ffi::OsString::from_vec(b"state-\xff".to_vec()));
-	fs::create_dir(&non_utf8).unwrap();
+	let created = fs::create_dir(&non_utf8);
+	#[cfg(target_os = "macos")]
+	if let Err(error) = &created {
+		// APFS refuses this name before normalization can produce a state
+		// directory. Exercise the real default-initialization refusal there;
+		// the independent encoding test below still reaches the receipt guard.
+		assert_eq!(error.raw_os_error(), Some(libc::EILSEQ));
+		let link = root.path().join("state-link");
+		symlink(&non_utf8, &link).unwrap();
+		let (_, _, loaded) = loaded_at(root.path(), &link);
+		let (config, provenance) = loaded.into_parts();
+		let runtime = OnceLock::new();
+		let owner = OnceLock::new();
+		assert!(init_runtime_at(config, Some(provenance), &runtime, &owner).is_err());
+		assert!(runtime.get().is_none());
+		assert!(owner.get().is_none());
+		assert!(!non_utf8.join("startup-receipts").exists());
+		return;
+	}
+	created.unwrap();
 	fs::set_permissions(&non_utf8, fs::Permissions::from_mode(0o700)).unwrap();
 	let link = root.path().join("state-link");
 	symlink(&non_utf8, &link).unwrap();
@@ -354,6 +373,40 @@ fn normalized_non_utf8_config_fails_opt_in_receipt_without_changing_default_sema
 	assert_eq!(runtime.get().unwrap().config.state_dir, non_utf8);
 	assert!(owner.get().is_some());
 	assert!(!non_utf8.join("startup-receipts").exists());
+}
+
+#[test]
+fn non_utf8_runtime_encoding_refuses_receipt_before_filesystem_publication() {
+	let root = tempfile::tempdir().unwrap();
+	let (runtime, owner) = installed_at(root.path());
+	let mut installed = runtime.into_inner().unwrap();
+	let state = installed.config.state_dir.clone();
+	let entries = || {
+		let mut names: Vec<_> = fs::read_dir(&state)
+			.unwrap()
+			.map(|entry| entry.unwrap().file_name())
+			.collect();
+		names.sort();
+		names
+	};
+	let before = entries();
+	installed.config.state_dir = root
+		.path()
+		.join(std::ffi::OsString::from_vec(b"state-\xff".to_vec()));
+	let encoding_error = serde_json::to_vec(&installed.config)
+		.unwrap_err()
+		.to_string();
+	let error =
+		unix::publish_instance(&installed, owner.get().unwrap(), "c".repeat(32)).unwrap_err();
+	assert_eq!(error.to_string(), encoding_error);
+	assert_eq!(entries(), before);
+	assert!(!state.join("startup-receipts").exists());
+	// Restore only the test-owned in-memory value: the same actual owner and
+	// provenance must publish successfully once the configuration is encodable.
+	installed.config.state_dir = state.clone();
+	let receipt = unix::publish_instance(&installed, owner.get().unwrap(), "d".repeat(32)).unwrap();
+	assert_eq!(receipt.parent().unwrap(), state.join("startup-receipts"));
+	assert!(receipt.is_file());
 }
 
 #[test]

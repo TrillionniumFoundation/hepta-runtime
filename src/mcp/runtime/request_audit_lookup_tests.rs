@@ -6,7 +6,7 @@ use super::*;
 use std::os::unix::fs::PermissionsExt;
 
 fn private_root() -> tempfile::TempDir {
-	let root = tempfile::tempdir().unwrap();
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	root
 }

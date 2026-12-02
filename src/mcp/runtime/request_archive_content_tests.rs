@@ -275,9 +275,9 @@ fn reused_component_complete_reads_keep_all_physical_namespace_choices() {
 		}
 		let filename = format!("{}.json", original.request_id);
 		let directory = archive.directory_for_existing(&filename).unwrap();
-		let observed = read_original(&archive, directory, &filename, budget()).unwrap();
+		let observed = read_original(&archive, &directory, &filename, budget()).unwrap();
 		assert!(observed.record == original);
-		assert!(observed.stamp == stamp_at(directory, &filename).unwrap());
+		assert!(observed.stamp == stamp_at(&directory, &filename).unwrap());
 		let relative = if sharded {
 			std::path::PathBuf::from(super::super::super::archive_store::SHARD_ROOT)
 				.join(&original.request_id[..2])
@@ -286,7 +286,7 @@ fn reused_component_complete_reads_keep_all_physical_namespace_choices() {
 		};
 		let path = root.path().join(relative).join(&filename);
 		let bytes = std::fs::read(&path).unwrap();
-		let repeated = read_original(&archive, directory, &filename, budget()).unwrap();
+		let repeated = read_original(&archive, &directory, &filename, budget()).unwrap();
 		assert!(repeated.record == original && repeated.stamp == observed.stamp);
 		assert_eq!(std::fs::read(&path).unwrap(), bytes);
 	}
@@ -1125,7 +1125,7 @@ fn fused_refusal_at(
 		phase,
 		action: Some(action),
 	};
-	let result = read_original_with_trace(archive, directory, filename, budget(), &mut trace);
+	let result = read_original_with_trace(archive, &directory, filename, budget(), &mut trace);
 	assert!(
 		trace.action.is_none(),
 		"controlled mutation was not reached"
@@ -1144,12 +1144,12 @@ fn fused_namespace_stamps_match_current_metadata_and_reject_descriptor_aliases()
 		let component = name(&filename).unwrap();
 		let directory = archive.directory_for_existing(&filename).unwrap();
 		let fresh = archive
-			.fence_record_stat_component(&component, directory)
+			.fence_record_stat_component(&component, &directory)
 			.unwrap();
 		assert!(
-			stamp_from_stat(fresh).unwrap() == stamp_at_component(directory, &component).unwrap()
+			stamp_from_stat(fresh).unwrap() == stamp_at_component(&directory, &component).unwrap()
 		);
-		let observed = read_original(&archive, directory, &filename, budget()).unwrap();
+		let observed = read_original(&archive, &directory, &filename, budget()).unwrap();
 		assert!(observed.record == original);
 		assert!(observed.stamp == stamp_from_stat(fresh).unwrap());
 		// A dup of the same inode is still not the exact held archive target FD.
@@ -1320,7 +1320,7 @@ fn fused_namespace_stamp_keeps_uid_size_policy_and_expired_read_refusal() {
 	let component = name(&filename).unwrap();
 	let directory = archive.directory_for_existing(&filename).unwrap();
 	let raw = archive
-		.fence_record_stat_component(&component, directory)
+		.fence_record_stat_component(&component, &directory)
 		.unwrap();
 	let mut wrong_owner = raw;
 	wrong_owner.st_uid ^= 1;
@@ -1328,14 +1328,14 @@ fn fused_namespace_stamp_keeps_uid_size_policy_and_expired_read_refusal() {
 	let mut negative_size = raw;
 	negative_size.st_size = -1;
 	assert!(stamp_from_stat(negative_size).is_err());
-	assert!(stamp_from_stat(raw).unwrap() == stamp_at_component(directory, &component).unwrap());
+	assert!(stamp_from_stat(raw).unwrap() == stamp_at_component(&directory, &component).unwrap());
 	let bytes = std::fs::read(&path).unwrap();
 	let mut trace = NamespaceMutation {
 		phase: ContentPhase::Open,
 		action: Some(|| panic!("expired observation reached open")),
 	};
 	let error =
-		read_original_with_trace(&archive, directory, &filename, Instant::now(), &mut trace)
+		read_original_with_trace(&archive, &directory, &filename, Instant::now(), &mut trace)
 			.err()
 			.unwrap();
 	assert!(trace.action.is_some());
@@ -1692,7 +1692,7 @@ fn borrowed_refusal_at(
 	};
 	let result = observe_original_with_trace::<true, _>(
 		archive,
-		directory,
+		&directory,
 		OriginalInput::Verified(member),
 		budget(),
 		&mut trace,
@@ -1719,10 +1719,10 @@ fn borrowed_original_materializes_owned_values_only_after_all_fences() {
 		let filename = format!("{}.json", original.request_id);
 		let directory = archive.directory_for_existing(&filename).unwrap();
 		let expected_stamp = stamp(&archive, &filename).unwrap();
-		let owned = read_original(&archive, directory, &filename, budget()).unwrap();
+		let owned = read_original(&archive, &directory, &filename, budget()).unwrap();
 		let borrowed_owned = observe_original_with_trace::<true, _>(
 			&archive,
-			directory,
+			&directory,
 			OriginalInput::Verified(OriginalName::member(&filename).unwrap()),
 			budget(),
 			&mut UntracedContent,
@@ -1878,7 +1878,7 @@ fn borrowed_original_preserves_complete_eof_size_and_expired_deadline_refusal() 
 		let called = std::cell::Cell::new(false);
 		let result = observe_original_with_trace::<true, _>(
 			&archive,
-			directory,
+			&directory,
 			OriginalInput::Verified(OriginalName::member(&filename).unwrap()),
 			budget(),
 			&mut UntracedContent,
@@ -1895,7 +1895,7 @@ fn borrowed_original_preserves_complete_eof_size_and_expired_deadline_refusal() 
 	std::fs::write(&path, &bytes).unwrap();
 	let error = observe_original_with_trace::<true, _>(
 		&archive,
-		directory,
+		&directory,
 		OriginalInput::Verified(OriginalName::member(&filename).unwrap()),
 		Instant::now(),
 		&mut UntracedContent,

@@ -13,7 +13,9 @@
 // limitations under the License.
 
 use super::*;
-use tempfile::tempdir;
+fn tempdir() -> std::io::Result<tempfile::TempDir> {
+	tempfile::tempdir_in(std::env::temp_dir().canonicalize()?)
+}
 
 fn request_digest(params: &ProcessStartParams) -> (u64, String) {
 	let digest = super::request_digest(params).unwrap();

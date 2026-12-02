@@ -675,7 +675,7 @@ const ORIGINAL_READ_BATCH: usize = 32;
 struct OriginalTask<'a> {
 	number: u64,
 	archive: &'a Archive,
-	directory: &'a File,
+	directory: Arc<File>,
 	filename: String,
 	expected: Entry,
 	deadline: Instant,
@@ -922,7 +922,7 @@ impl<'scope, 'env: 'scope> OriginalWorkers<'scope, 'env> {
 	fn submit(
 		&mut self,
 		archive: &'env Archive,
-		directory: &'env File,
+		directory: &Arc<File>,
 		filename: &str,
 		expected: Entry,
 	) -> Result<()> {
@@ -934,7 +934,7 @@ impl<'scope, 'env: 'scope> OriginalWorkers<'scope, 'env> {
 		let task = OriginalTask {
 			number: self.submitted,
 			archive,
-			directory,
+			directory: directory.clone(),
 			filename: filename.to_owned(),
 			expected,
 			deadline: self.deadline,
@@ -1066,7 +1066,7 @@ where
 }
 
 fn verify_original_task(task: OriginalTask<'_>) -> Result<()> {
-	let actual = read_original(task.archive, task.directory, &task.filename, task.deadline)?;
+	let actual = read_original(task.archive, &task.directory, &task.filename, task.deadline)?;
 	if actual.record != task.expected.record || actual.stamp != task.expected.stamp {
 		bail!("archive full record content changed");
 	}

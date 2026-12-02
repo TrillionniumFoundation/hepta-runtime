@@ -43,7 +43,7 @@ fn cwd_symlink_escape_is_rejected() {
 }
 #[test]
 fn resources_are_capped_by_admin() {
-	let root = tempfile::tempdir().unwrap();
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	let p = Policy {
 		workspace: root.path().to_owned(),
 		allow_network: false,
@@ -166,7 +166,7 @@ fn isolated_registry_retains_129_originals_while_admitting_another_job() {
 
 #[test]
 fn isolated_systemd_command_has_no_task_ceiling_and_keeps_its_security_contract() {
-	let root = tempfile::tempdir().unwrap();
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	for interactive in [false, true] {
 		for allow_network in [false, true] {
 			let p = Policy {
