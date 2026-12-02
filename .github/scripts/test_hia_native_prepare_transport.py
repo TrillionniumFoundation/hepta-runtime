@@ -182,6 +182,8 @@ class InvocationTransportControls(unittest.TestCase):
                  self.reader.FUSION_PRODUCT_MAP, transport.SELF,
                  self.reader.CATALOG, self.reader.CATALOG_REFERENCE,
                  self.reader.CATALOG_TESTS, self.reader.CATALOG_TESTS_REFERENCE,
+                 self.reader.SCOPED_PROOF_MAP,
+                 *json.loads((ROOT / self.reader.SCOPED_PROOF_MAP).read_bytes())["files"],
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]
         for name in names:
             target = self.source / name
