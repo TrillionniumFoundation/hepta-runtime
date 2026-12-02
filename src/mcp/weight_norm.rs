@@ -210,6 +210,20 @@ pub(super) fn check_avtext_derived_pairs(
 	check_bounded_pairs(pairs, radius, 19_008, Some(19_008))
 }
 
+/// Separate arithmetic for the one fixed 24,576-word AVText projection head.
+/// 24,576 < 2^15, so the squared sum is below 2^571 in 2^-298 units and
+/// remains inside the existing 576-bit integer. This grants no write authority.
+pub(super) fn check_avtext_projection_head_pairs(
+	pairs: impl IntoIterator<Item = (f32, f32)>,
+	radius: f64,
+) -> Result<F32UpdateBudget> {
+	let bounded = pairs.into_iter().take(24_577).collect::<Vec<_>>();
+	if bounded.len() != 24_576 {
+		bail!("fixed projection-head norm requires exactly 24576 elements");
+	}
+	check_bounded_pairs(bounded, radius, 24_576, None)
+}
+
 fn check_bounded_pairs(
 	pairs: impl IntoIterator<Item = (f32, f32)>,
 	radius: f64,

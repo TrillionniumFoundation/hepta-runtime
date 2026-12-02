@@ -624,6 +624,10 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		"scalenet_pt_research_prepare",
 		"scalenet_pt_research_roundtrip",
 		"scalenet_pt_research_recover",
+		"avtext_head_compile",
+		"avtext_head_prepare",
+		"avtext_head_roundtrip",
+		"avtext_head_recover",
 	] {
 		assert!(schema.contains(operation));
 	}

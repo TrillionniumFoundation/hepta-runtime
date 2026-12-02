@@ -846,12 +846,12 @@ fn typed_session_wire_has_no_caller_authority_or_paths() {
 }
 
 #[test]
-// Preserve the historical qualification filter name; the new route makes eleven branches.
+// Preserve the historical selector; test every typed branch in the merged source.
 fn session_request_schema_preserves_all_nine_closed_object_branches() {
 	let schema = serde_json::to_value(schemars::schema_for!(SessionWeightRequest)).unwrap();
 	assert_eq!(schema["type"], "object");
 	let branches = schema["anyOf"].as_array().expect("untagged alternatives");
-	assert_eq!(branches.len(), 11);
+	assert_eq!(branches.len(), 13);
 	for (branch, required) in branches.iter().zip([
 		vec!["operation", "parent_sha256", "readout", "session_id"],
 		vec!["operation", "parent_sha256", "profile", "session_id"],
@@ -861,9 +861,11 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		vec!["operation", "profile"],
 		vec!["operation", "profile"],
 		vec!["operation", "profile"],
+		vec!["operation", "profile"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
 		vec!["capsule_sha256", "operation", "profile", "session_id"],
 		vec!["operation", "profile"],
+		vec!["operation", "parent_sha256", "profile", "session_id"],
 	]) {
 		let reference = branch["$ref"].as_str().expect("typed object reference");
 		let payload = schema
@@ -892,6 +894,7 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		"shared_cosine_cremad96x256_capsule_v1",
 		"shared_cosine_cremad96x256_source_compiler_v1",
 		"shared_cosine_cremad96x256_checkpoint_roundtrip_v1",
+		"avtext_projection_head24576_v1",
 	]) {
 		let reference = branch["$ref"].as_str().unwrap();
 		let payload = schema
@@ -942,13 +945,17 @@ fn session_request_schema_preserves_all_nine_closed_object_branches() {
 		"shared_cosine_checkpoint_prepare",
 		"shared_cosine_checkpoint_roundtrip",
 		"shared_cosine_checkpoint_recover",
+		"avtext_head_compile",
+		"avtext_head_prepare",
+		"avtext_head_roundtrip",
+		"avtext_head_recover",
 	] {
 		assert!(encoded.contains(operation), "missing {operation}");
 	}
 }
 
 #[test]
-// Preserve the historical qualification filter name; all ten fixed profiles are tested.
+// Preserve the historical selector; keep every fixed profile disjoint.
 fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 	let f32 = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
 		"readout":{"weight_tensor":"w","weight_payload_sha256":"0".repeat(64),"bias_tensor":"b","bias_payload_sha256":"1".repeat(64),"outputs":2,"columns":2},
@@ -983,6 +990,9 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 		"profile":"shared_cosine_cremad96x256_checkpoint_roundtrip_v1",
 		"operation":{"kind":"shared_cosine_checkpoint_recover",
 			"journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
+	let head = json!({"session_id":"rms1_test","parent_sha256":"0".repeat(64),
+		"profile":"avtext_projection_head24576_v1",
+		"operation":{"kind":"avtext_head_recover","journal_id":"3".repeat(64),"expected_plan_sha256":"4".repeat(64)}});
 	let wires = [
 		(&f32, "f32"),
 		(&hidden, "smallhcsn"),
@@ -996,6 +1006,7 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 		(&shared, "shared_cosine"),
 		(&compiler, "shared_cosine_compiler"),
 		(&checkpoint, "shared_cosine_checkpoint"),
+		(&head, "avtext_head"),
 	];
 	for (wire, expected) in wires {
 		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
@@ -1013,6 +1024,7 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 				SessionWeightRequest::SharedCosine(_) => "shared_cosine",
 				SessionWeightRequest::SharedCosineCompiler(_) => "shared_cosine_compiler",
 				SessionWeightRequest::SharedCosineCheckpoint(_) => "shared_cosine_checkpoint",
+				SessionWeightRequest::AvtextHead(_) => "avtext_head",
 			},
 			expected
 		);
@@ -1045,7 +1057,7 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 			}
 		}
 	}
-	for profiled in [&hidden, &late, &avtext, &renewal, &shared] {
+	for profiled in [&hidden, &late, &avtext, &renewal, &shared, &head] {
 		let mut hybrid = f32.clone();
 		hybrid["profile"] = profiled["profile"].clone();
 		assert!(serde_json::from_value::<SessionWeightRequest>(hybrid).is_err());
@@ -1095,6 +1107,37 @@ fn session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint() {
 		wrong_request["operation"]["request"] = request.clone();
 		assert!(serde_json::from_value::<SessionWeightRequest>(wrong_request).is_err());
 	}
+	let head_request = json!({"packet_path":"/fixed/AVHEADP1.bin","packet_sha256":"5".repeat(64),
+		"maximum_update_l2_norm":1.0});
+	for operation in [
+		json!({"kind":"avtext_head_compile","request":head_request}),
+		json!({"kind":"avtext_head_prepare","request":head_request}),
+		json!({"kind":"avtext_head_roundtrip","request":head_request,"expected_journal_id":"3".repeat(64)}),
+	] {
+		let mut wire = head.clone();
+		wire["operation"] = operation;
+		let decoded: SessionWeightRequest = serde_json::from_value(wire.clone()).unwrap();
+		assert!(matches!(&decoded, SessionWeightRequest::AvtextHead(_)));
+		assert_eq!(serde_json::to_value(decoded).unwrap(), wire);
+		for field in ["owner", "path", "edits", "profile_json", "executable"] {
+			let mut forged = wire.clone();
+			forged["operation"]["request"][field] = json!("forged");
+			assert!(serde_json::from_value::<SessionWeightRequest>(forged).is_err());
+		}
+		for field in ["packet_path", "packet_sha256", "maximum_update_l2_norm"] {
+			let mut missing = wire.clone();
+			missing["operation"]["request"]
+				.as_object_mut()
+				.unwrap()
+				.remove(field);
+			assert!(serde_json::from_value::<SessionWeightRequest>(missing).is_err());
+		}
+		for incompatible in [&request, &derived_request] {
+			let mut wrong_request = wire.clone();
+			wrong_request["operation"]["request"] = incompatible.clone();
+			assert!(serde_json::from_value::<SessionWeightRequest>(wrong_request).is_err());
+		}
+	}
 	let mut wrong_late_request = late.clone();
 	wrong_late_request["operation"] =
 		json!({"kind":"late_quote_prepare","request":derived_request});
@@ -1133,4 +1176,16 @@ async fn exact_source_planning_handles_f32_element_across_stream_boundary() {
 	assert_eq!(candidate, super::super::hash(&expected));
 	assert_eq!(tensor, super::super::hash(&1_f32.to_le_bytes()));
 	assert_eq!(fs::read(path).await.unwrap(), bytes);
+}
+
+// Retain the public selector; this current-source entry checks the complete merged domain.
+#[test]
+fn session_request_schema_preserves_all_five_closed_object_branches() {
+	session_request_schema_preserves_all_nine_closed_object_branches();
+}
+
+// Retain the public selector; this current-source entry checks the complete merged domain.
+#[test]
+fn session_request_wire_keeps_f32_and_all_four_fixed_profiles_disjoint() {
+	session_request_wire_keeps_f32_and_all_eight_fixed_profiles_disjoint();
 }

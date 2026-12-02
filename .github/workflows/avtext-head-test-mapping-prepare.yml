@@ -1,0 +1,41 @@
+name: Fixed GGN single-test canonical ledger preparation
+on:
+  push:
+    branches: ['research/wsp-avtext-head-test-map-20261129-cd3d']
+    paths:
+      - 'qualification/avtext_head_test_mapping_prepare_20261129/prepare.py'
+      - '.github/workflows/avtext-head-test-mapping-prepare.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ggn-test-mapping-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event.created == true && github.run_attempt == 1 && github.ref == 'refs/heads/research/wsp-avtext-head-test-map-20261129-cd3d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact preparation source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          ref: ${{ github.sha }}
+      - name: Install only the pinned formatting toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+      - name: Check the single test source and refresh through normal canonical CLI
+        env:
+          EXPECTED_PREPARATION_COMMIT: ${{ github.sha }}
+          PREPARATION_OUTPUT: ${{ runner.temp }}/ggn-test-mapping-preparation-v1
+        run: python3 -I -B qualification/avtext_head_test_mapping_prepare_20261129/prepare.py
+      - name: Retain complete output and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ggn-test-mapping-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ggn-test-mapping-preparation-v1/
+          retention-days: 7
+          if-no-files-found: error
