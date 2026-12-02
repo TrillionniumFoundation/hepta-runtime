@@ -1,0 +1,54 @@
+name: HIA current source and blocker status
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/hia_current_status.py'
+      - 'tests/test_hia_current_status.py'
+      - 'docs/HIA_CURRENT_STATUS*'
+      - '.github/workflows/hia-current-status.yml'
+  pull_request:
+    paths:
+      - 'scripts/hia_current_status.py'
+      - 'tests/test_hia_current_status.py'
+      - 'docs/HIA_CURRENT_STATUS*'
+      - '.github/workflows/hia-current-status.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  current-status:
+    name: Generate status with original gate results
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact status implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify status source and refusal controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 -I -B tests/test_hia_current_status.py -v
+      - name: Read current refs and every original CI job page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B scripts/hia_current_status.py docs/HIA_CURRENT_STATUS_INPUT.json \
+            --refresh-github --observed-ledger out/current-observations.json \
+            --markdown out/HIA_CURRENT_STATUS.md --json out/current-status.json
+          cat out/HIA_CURRENT_STATUS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the page, source observations and closure decisions
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-status-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
