@@ -1,0 +1,33 @@
+{
+  "core_only_change": "Rename child module declaration from complete_graph to batch; original functions untouched.",
+  "extracted_functions_unchanged": [
+    "state_bits",
+    "sum_fixed"
+  ],
+  "formatting": "Existing local rustfmt 1.96 formatting only; CI requires exact Rust/rustfmt 1.95 and verifies --check. No compiler or toolchain installed locally.",
+  "not_executed": [
+    "graph generation",
+    "transition enumeration",
+    "teacher",
+    "Bellman",
+    "action selection",
+    "weight edit"
+  ],
+  "original_complete_graph_sha256": "fe2d386714c1b67ac63807bad4e4350ab9bd35291a3f6098a589f985e992aa1d",
+  "original_core_sha256": "e4810aa617881061c9b1899a7ebdf2348a0ee68fc59584cbe9db7ce9e48a1b7a",
+  "readout_arithmetic_change": "Only host tanh becomes unchanged PR218 evaluate_finite fused output. Invalid finite input maps NaN to original finite-readout rejection.",
+  "readout_diff": "--- original_PR215_readout\n+++ state_only_traced_readout\n@@ -1,4 +1,4 @@\n-fn readout(engine: &mut Engine, state: &State) -> Result<(Vec<f64>, [f64; 6])> {\n+fn readout(engine: &mut Engine, state: &State) -> Result<Readout> {\n \tlet mass = engine.mass(state)?;\n \tlet mut input = public_features(&engine.public, state);\n \tinput.extend(&mass);\n@@ -10,13 +10,16 @@\n \t}\n \tensure!(input.len() == 85, \"complete graph feature width\");\n \tlet network = &engine.model.network;\n+\tlet mut preactivation = Vec::with_capacity(H);\n \tlet mut hidden: Vec<_> = network\n \t\t.w1\n \t\t.iter()\n \t\t.zip(&network.b1)\n \t\t.map(|(weights, bias)| {\n \t\t\tlet products: [f64; 85] = std::array::from_fn(|i| weights[i] * input[i]);\n-\t\t\t(sum_fixed(&products) + bias).tanh()\n+\t\t\tlet z = sum_fixed(&products) + bias;\n+\t\t\tpreactivation.push(z);\n+\t\t\tcompatible_tanh(z)\n \t\t})\n \t\t.collect();\n \thidden.push(1.);\n@@ -48,5 +51,8 @@\n \t\t\t1. - 2. * belief,\n \t\t\t2. * belief - 1.,\n \t\t],\n+\t\tinput,\n+\t\tpreactivation,\n+\t\toutput,\n \t))\n }",
+  "readout_observation_changes": "Store the existing affine z before tanh and return existing X85, z48, raw four logits. No recomputed features, affine sums or head rows.",
+  "runtime_source_commit": "88a0db1ebc737f697e36f9a7f25bcbc24a380503",
+  "schema": "hepta.renewal.allgen-readout-source-derivation.v1",
+  "source_sha256": {
+    "Cargo.lock": "2fb9eef355b436ae2ba5694b150d503b692eaf4904dfa869ceb9c928d62c9661",
+    "Cargo.toml": "a8d768820fb3b6bbccc031502994a943bd252e68ed73756068366735ebd83d0f",
+    "rustfmt.toml": "9aaa9837831ff31ac3f07f96d8d7d9a7ca8b38afb8d07713da52b0f8374d80a7",
+    "src/lib.rs": "360f01f95a84bdab093f5e338bf6c69b8968f3fe213161365e20920be73c480c",
+    "src/main.rs": "9a231109817efa9ae92d19a278819c540f570319101b834f8712d05e448bc5b1",
+    "src/semantic/batch.rs": "e1c083696ee38d3ca6a0fb30ddfa7b42723f16ff34cb3d6901ad291ba4864f68",
+    "src/semantic/batch_tests.rs": "bc1fce8a33f6d78ef3264f9df42791b66871f6f86dfd5491d0014c9428368ed6",
+    "src/semantic/lib.rs": "254d921408132f9e8b4cdbdca68c7e8a7fe2f0d9a7e529509d62b8dab2f495ec"
+  }
+}

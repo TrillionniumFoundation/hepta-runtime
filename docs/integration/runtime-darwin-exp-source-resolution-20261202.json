@@ -1,0 +1,141 @@
+{
+  "archive": {
+    "bytes": 185564,
+    "complete_member_bytes_modes_readback": true,
+    "files": 83,
+    "path": "qualification/retained_sources/renewal_graph_original_20261130/source.tar.gz",
+    "sha256": "ed191a09397f2db6976db4f70d0214a34ce274c71e2463fed0d13a8572562a4f"
+  },
+  "base": "6b745ce47d78684abf41817ded33efe4a496620e",
+  "conflicts": [
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.lock",
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.toml",
+    "qualification/renewal_numpy_exp_compat_20261130/src/constants.rs",
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib_tests.rs",
+    "qualification/renewal_numpy_exp_compat_20261130/src/main.rs"
+  ],
+  "current_graph_preserved": {
+    "mode": "100644",
+    "oid": "dcab5f8806a97aa214443ab6d983f2a9aa0f0a52",
+    "type": "blob"
+  },
+  "diagnostic_explicit_LegacyV1_preserved": {
+    "mode": "100644",
+    "oid": "64ff18ac8c7a783fb164b70ed95a8aef673816c3",
+    "type": "blob"
+  },
+  "original_source_pins_and_scientific_statuses_unchanged": true,
+  "parents": [
+    "75e7b522d88b515b173da76c759b90c535f8bef4",
+    "6b6ba115850dc5f76020c76999d5b42695b3af38"
+  ],
+  "resolved_active_files": {
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.lock": {
+      "mode": "100644",
+      "oid": "c48c7748e061a4205d142361da9afc42ffe7ffc5",
+      "type": "blob"
+    },
+    "qualification/renewal_numpy_exp_compat_20261130/Cargo.toml": {
+      "mode": "100644",
+      "oid": "6e9fa27769b6ca05c8ee9c59e2ec8fb96c812a74",
+      "type": "blob"
+    },
+    "qualification/renewal_numpy_exp_compat_20261130/src/constants.rs": {
+      "mode": "100644",
+      "oid": "8a4899612963c9945243c751687c274ea842d879",
+      "type": "blob"
+    },
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib.rs": {
+      "mode": "100644",
+      "oid": "f826366fa455ad69397b348b65319877a186f26e",
+      "type": "blob"
+    },
+    "qualification/renewal_numpy_exp_compat_20261130/src/lib_tests.rs": {
+      "mode": "100644",
+      "oid": "28637d5e44e812a57324207fe7c75f63c350700d",
+      "type": "blob"
+    },
+    "qualification/renewal_numpy_exp_compat_20261130/src/main.rs": {
+      "mode": "100644",
+      "oid": "fa0212f15f5cdd50869f0c015d3c3b73b5d28962",
+      "type": "blob"
+    }
+  },
+  "retained_original_source_domains": "qualification/retained_sources/renewal_graph_original_20261130/SOURCE.json",
+  "schema": "runtime.darwin-exp-integration.v1",
+  "source_relocation_manifest": "qualification/renewal_numpy_exp_logit_diagnostic_20261130/SOURCE_RELOCATION.json",
+  "validation": {
+    "aggregate_limit_seconds": 780,
+    "aggregate_seconds": 3.7271904051303864,
+    "all_materialized_full_source_bytes_modes_identity_unchanged": true,
+    "commands": [
+      {
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "fmt",
+          "--all",
+          "--",
+          "--config",
+          "hard_tabs=true,max_width=100",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.6665305201895535,
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "build",
+          "--locked",
+          "--offline",
+          "--release",
+          "--jobs",
+          "1"
+        ],
+        "exit_code": 0,
+        "seconds": 1.870023236144334,
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.7670069700106978,
+        "timed_out": false
+      },
+      {
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--lib",
+          "--",
+          "--test-threads=1"
+        ],
+        "exit_code": 0,
+        "seconds": 0.4186091530136764,
+        "timed_out": false
+      }
+    ],
+    "current_relocated_original_source_controls": "PASS",
+    "full_runtime_ci_pass": false,
+    "historical_fixed_source_qualification_replayed": false,
+    "original_three_test_methods_pass": true
+  }
+}

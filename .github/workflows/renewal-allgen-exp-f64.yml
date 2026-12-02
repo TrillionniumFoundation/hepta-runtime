@@ -1,0 +1,55 @@
+name: Renewal full native tanh plus exp integration build
+
+on:
+  push:
+    branches: ['qualification/renewal-allgen-exp-f64-20261130']
+    paths:
+      - '.github/workflows/renewal-allgen-exp-f64.yml'
+      - 'qualification/renewal_allgen_exp_f64_20261130/**'
+      - 'qualification/renewal_numpy_exp_compat_20261130/**'
+      - 'qualification/renewal_numpy_tanh_compat_20261129/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renewal-allgen-exp-f64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  frozen-native-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Sparse checkout isolated native integration source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            qualification/renewal_allgen_exp_f64_20261130
+            qualification/renewal_numpy_exp_compat_20261130
+            qualification/renewal_numpy_tanh_compat_20261129
+            .github/workflows/renewal-allgen-exp-f64.yml
+          sparse-checkout-cone-mode: false
+      - name: Select exact compiler and formatting/lint components
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustc +1.95.0 --version --verbose
+          cargo +1.95.0 --version
+      - name: Verify pins, build, lint, and test new boundary
+        run: python3 -B qualification/renewal_allgen_exp_f64_20261130/build.py
+      - name: Preserve native ELF and full receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: renewal-allgen-exp-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/allgen-exp-build-evidence
+          if-no-files-found: error
+          retention-days: 30
