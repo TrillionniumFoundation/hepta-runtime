@@ -1,0 +1,44 @@
+name: Gauge paired driver bounded controls
+on:
+  pull_request:
+    paths:
+      - 'qualification/shared_cosine_gauge_trial_20261129/**'
+      - '.github/workflows/wsp-gauge-driver-controls.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - name: Parse isolated driver and execute public controls only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          export PYTHONPATH="$GITHUB_WORKSPACE/qualification/shared_cosine_gauge_trial_20261129"
+          python -B - <<'PY'
+          import ast,hashlib,json
+          from pathlib import Path
+          for path in Path("qualification/shared_cosine_gauge_trial_20261129").glob("*.py"):
+              ast.parse(path.read_bytes(),filename=str(path))
+          folder=Path("qualification/shared_cosine_gauge_trial_20261129")
+          if (folder/"PROTOCOL.json").exists():
+              p=json.loads((folder/"PROTOCOL.json").read_bytes())
+              for name,digest in p["driver_sources"].items():
+                  assert hashlib.sha256((folder/name).read_bytes()).hexdigest()==digest
+              for name,digest in p["reused_local_sources"].items():
+                  assert hashlib.sha256((folder.parent/name).read_bytes()).hexdigest()==digest
+          PY
+          python -B -m unittest discover -s qualification/shared_cosine_gauge_trial_20261129 -p 'test_*.py' -v
+          git diff --check
+          git diff --exit-code
