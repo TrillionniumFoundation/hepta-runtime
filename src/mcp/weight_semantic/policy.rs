@@ -34,6 +34,7 @@ enum Evaluator {
 enum AuditRetention {
 	Omit,
 	Retain,
+	RetainNetwork,
 }
 
 pub struct Program {
@@ -143,6 +144,7 @@ struct Node {
 	audit: Option<super::confidence_gauge::AuditRow>,
 	permutation: Option<PermutationDecision>,
 	permutation_audit: Option<Value>,
+	network_audit: Option<Value>,
 }
 
 fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
@@ -264,6 +266,7 @@ fn nodes(
 		let before_scores = scores(&before);
 		let mask = legal(&engine.public, &state);
 		let mut permutation_decision = None;
+		let mut network_audit = None;
 		let (after_scores, gauge_scores) = match &mut proposed {
 			Evaluator::Network(engine) => {
 				let after = engine.encode_prediction(&state)?;
@@ -273,7 +276,11 @@ fn nodes(
 						&& same_words(&before.bank, &after.bank),
 					"candidate changes the internally reconstructed physical input"
 				);
-				(scores(&after), None)
+				let after_scores = scores(&after);
+				if matches!(retention, AuditRetention::RetainNetwork) {
+					network_audit = Some(network_audit_row(&state, &before, &after, before_scores, after_scores, mask)?);
+				}
+				(after_scores, None)
 			}
 			Evaluator::ConfidenceGauge(head) => {
 				let details = super::confidence_gauge::scores(&before, head)?;
@@ -326,7 +333,7 @@ fn nodes(
 			(AuditRetention::Retain, None) => {
 				bail!("audit requires a registered structural program")
 			}
-			(AuditRetention::Omit, _) => None,
+			(AuditRetention::Omit | AuditRetention::RetainNetwork, _) => None,
 		};
 		let permutation_audit = match (retention, permutation_decision) {
 			(AuditRetention::Retain, Some(decision)) => Some(permutation_audit_row(
@@ -352,6 +359,7 @@ fn nodes(
 			audit,
 			permutation: permutation_decision,
 			permutation_audit,
+			network_audit,
 		});
 	}
 	Ok((result, normalized))
@@ -815,4 +823,66 @@ pub fn replay_terminal_permutation(
 			Ok(row)
 		})
 		.collect()
+}
+
+
+/// Paired complete-body export for the original4324 parameter program.
+/// The caller supplies authenticated checkpoints/public JSON, never hidden words.
+pub fn replay_network(
+    program: &Program,
+    public_json: &str,
+    expected_public_sha256: &str,
+    deadline: Instant,
+) -> Result<Vec<Value>> {
+    ensure!(matches!(program.candidate, Candidate::Network(_)), "network replay requires a parameter candidate");
+    ensure!(public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == expected_public_sha256,
+        "network replay public schedule identity");
+    let public = serde_json::from_str(public_json).context("public task schema")?;
+    let (nodes, _) = nodes(program, public, deadline, b49::MAX_WORLD_STATES, true, AuditRetention::RetainNetwork)?;
+    nodes.into_iter().enumerate().map(|(index, node)| {
+        let mut row = node.network_audit.context("missing complete network replay")?;
+        row["native_state_index"] = json!(index);
+        row["baseline_action"] = json!(node.before_action);
+        row["candidate_action"] = json!(node.after_action);
+        row["verifier_endpoint"] = json!([node.endpoint_band.lo, node.endpoint_band.hi]);
+        row["verifier_endpoint_f64_le_hex"] = json!(words(&[node.endpoint_band.lo, node.endpoint_band.hi]));
+        let mut branches = Vec::new();
+        for (action, edges) in node.edges.iter().enumerate() {
+            for edge in edges {
+                branches.push(json!({"action":action+1,"next_native_state_index":edge.next,
+                    "normalized_probability":[edge.mass.lo,edge.mass.hi],
+                    "normalized_probability_f64_le_hex":words(&[edge.mass.lo,edge.mass.hi]),
+                    "fee_f64_le_hex":words(&[edge.fee])}));
+            }
+        }
+        row["branches"] = json!(branches);
+        Ok(row)
+    }).collect()
+}
+
+fn network_audit_row(
+    state: &State,
+    before: &EncodedPrediction,
+    after: &EncodedPrediction,
+    before_scores: [f64; 6],
+    after_scores: [f64; 6],
+    legal: [bool; 6],
+) -> Result<Value> {
+    let key = b49::full_key(state)?;
+    let mut old_hidden = before.hidden.clone();
+    old_hidden.push(1.);
+    let mut new_hidden = after.hidden.clone();
+    new_hidden.push(1.);
+    Ok(json!({
+        "state":state,"state_key_hex":hex(&key),"state_sha256":sha(&key),"legal":legal,
+        "baseline_hidden_f64_le_hex":words(&old_hidden),
+        "candidate_hidden_f64_le_hex":words(&new_hidden),
+        "baseline_head_f64_le_hex":words(&before.out),"candidate_head_f64_le_hex":words(&after.out),
+        "baseline_scores_f64_le_hex":words(&before_scores),
+        "candidate_scores_f64_le_hex":words(&after_scores),
+        "bank_f64_le_hex":words(&before.bank),"native_endpoint_f64_le_hex":words(&[before.bank[7]]),
+        "native_baseline_body_calls":1,"native_candidate_body_calls":1,
+        "native_baseline_head_folds":4,"native_candidate_head_folds":4,
+        "external_hidden_or_scores_accepted":false
+    }))
 }

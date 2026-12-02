@@ -485,3 +485,97 @@ fn numerical_certificates_and_unknown_laws_are_not_caller_parameters() {
 	supplied["branch_absolute_error_bound"] = json!(0.);
 	assert!(serde_json::from_value::<Params>(supplied).is_err());
 }
+
+
+fn replay_test_words(value: &Value) -> Vec<f64> {
+    let text=value.as_str().unwrap();
+    assert!(text.len().is_multiple_of(16));
+    text.as_bytes().chunks_exact(16).map(|chunk|{
+        let mut bytes=[0_u8;8];
+        for (index,byte) in bytes.iter_mut().enumerate() {
+            *byte=u8::from_str_radix(std::str::from_utf8(&chunk[index*2..index*2+2]).unwrap(),16).unwrap();
+        }
+        f64::from_le_bytes(bytes)
+    }).collect()
+}
+
+#[tokio::test]
+async fn complete_body_replay_authenticates_original_and_matches_partial_row() {
+    use weight_semantic::core::partial_row;
+    let temp=tempfile::tempdir().unwrap();
+    let (mut original,_,public)=model_and_public();
+    original["network"]["w2"][0][17]=json!(0.25);
+    original["network"]["w2"][1][17]=json!(-0.125);
+    let mut candidate=original.clone();
+    candidate["network"]["w1"][17][83]=json!(2.);
+    candidate["network"]["b1"][17]=json!(-1.);
+    candidate["network"]["w2"][3][17]=json!(2.);
+    candidate["network"]["b2"][3]=json!(0.);
+    let mut request=params(temp.path(),original.clone(),candidate,public);
+    request.operation=Operation::Plan;
+    request.profile=policy::NORMALIZED_PROFILE.into();
+    let state=temp.path().join("state");
+    let result=research::run_audit_with_roots(request,&research::implementation_sha256(),
+        &[temp.path().to_path_buf()],&state).await.unwrap();
+    assert!(!state.exists());
+    assert_eq!(result["artifacts_published"],false);
+    let model=partial_row::admit(original).unwrap();
+    let mut counts=partial_row::Counters::default();
+    let family=model.family(17,0.,&mut counts).unwrap();
+    let rows=result["rows"].as_array().unwrap();
+    assert!(rows.len()>100);
+    for (index,row) in rows.iter().enumerate() {
+        assert_eq!(row["native_state_index"],index);
+        assert_eq!(row["native_baseline_body_calls"],1);
+        assert_eq!(row["native_candidate_body_calls"],1);
+        assert_eq!(row["native_baseline_head_folds"],4);
+        assert_eq!(row["native_candidate_head_folds"],4);
+        let old=replay_test_words(&row["baseline_hidden_f64_le_hex"]);
+        let new=replay_test_words(&row["candidate_hidden_f64_le_hex"]);
+        let bank=replay_test_words(&row["bank_f64_le_hex"]);
+        let common=partial_row::common_hidden(bank[7],&mut counts).unwrap();
+        assert_eq!(new[17].to_bits(),common.hidden.to_bits());
+        for (coordinate,(a,b)) in old.iter().zip(&new).enumerate() {
+            if coordinate!=17 {assert_eq!(a.to_bits(),b.to_bits());}
+        }
+        let partial=model.readouts(&family,&old[..48].try_into().unwrap(),common.hidden,&mut counts).unwrap();
+        for (actual,expected) in partial.candidate_heads.iter().zip(replay_test_words(&row["candidate_head_f64_le_hex"])) {
+            assert_eq!(actual.to_bits(),expected.to_bits());
+        }
+        for (actual,expected) in partial.candidate_scores.iter().zip(replay_test_words(&row["candidate_scores_f64_le_hex"])) {
+            assert_eq!(actual.to_bits(),expected.to_bits());
+        }
+        for edge in row["branches"].as_array().unwrap() {
+            let child=edge["next_native_state_index"].as_u64().unwrap() as usize;
+            assert!(rows[child]["state"]["tick"].as_u64()>row["state"]["tick"].as_u64());
+        }
+    }
+}
+
+#[tokio::test]
+async fn complete_body_replay_rejects_effect_mode_raw_law_and_changed_overlay() {
+    let temp=tempfile::tempdir().unwrap();
+    let mut request=fixture(temp.path());
+    let state=temp.path().join("state");
+    let roots=[temp.path().to_path_buf()];
+    assert!(research::run_audit_with_roots(request.clone(),&research::implementation_sha256(),&roots,&state).await.is_err());
+    request.operation=Operation::Plan;
+    assert!(research::run_audit_with_roots(request.clone(),&research::implementation_sha256(),&roots,&state).await.is_err());
+    request.profile=policy::NORMALIZED_PROFILE.into();
+    assert!(research::run_audit_with_roots(request.clone(),&"0".repeat(64),&roots,&state).await.is_err());
+    let mut bytes=std::fs::read(&request.path).unwrap();
+    let size=bytes.len();
+    bytes[size-8..].copy_from_slice(&1_f64.to_le_bytes());
+    std::fs::write(&request.path,&bytes).unwrap();
+    request.expected_sha256=sha(&bytes);
+    assert!(research::run_audit_with_roots(request,&research::implementation_sha256(),&roots,&state).await.is_err());
+    assert!(!state.exists());
+}
+
+#[test]
+fn original4324_research_requests_reject_duplicate_json_at_every_depth() {
+    for bytes in [
+        br#"{"kind":"guard","kind":"audit"}"#.as_slice(),
+        br#"{"kind":"guard","params":{"profile":"a","profile":"b"}}"#.as_slice(),
+    ] { assert!(research::parse_request(bytes).is_err()); }
+}

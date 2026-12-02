@@ -513,3 +513,7 @@ pub async fn evaluate(params: Params) -> Result<String> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_policy_tests.rs"]
 mod tests;
+
+/// Read-only complete-body qualification, separate from bounded MCP output.
+#[path = "weight_policy_research.rs"]
+pub mod research;

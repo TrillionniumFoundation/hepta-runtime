@@ -115,3 +115,28 @@ second row, kappa, margin, endpoint or outcome-triggered retry.
 The shared old/new decision count and NDU price are not assumed equal merely
 because the architecture is unchanged. Absent authenticated prices/context,
 the cost result remains Unpriced.
+
+
+## Independent complete-body qualification entry
+
+The companion `weight-original4324-research` accepts an explicit runtime config and a
+strict typed request: `audit` with the original full-network Params and an exact
+replay implementation identity, or `guard` delegated to the existing4324 owner.
+The audit accepts exactly one normalized public world with Plan operation,
+authenticates the complete original overlay and both checkpoint identities/radius,
+and regenerates every causal State internally. It does not accept the partial
+helper's hidden values, scores, State graph or proposed PASS.
+
+The existing policy node generator evaluates both original and candidate bodies.
+The new retention branch only exports their actual H49/head4/score6 words, the
+unchanged physical bank9, legal masks/actions, source-normalized endpoint Bands
+and existing internal branches/fee words. It performs no extra sigmoid or head
+calculation merely for serialization. This is 2N full bodies and 8N full head
+folds in addition to partial planning. The separate pooled owner runs both
+checkpoints again: total full qualification cap4N bodies and16N head folds.
+Together with partial8N folds the complete planned cap is24N folds. Native audit
+and guard failures retain reserved upper counts when no completed summary exists.
+
+The complete replay extends no MCP result limit, accepts no program source, and
+publishes no artifact. Only the unchanged native full-network owner publishes a
+candidate and canonical inverse. Both are isolated; no serving pointer changes.
