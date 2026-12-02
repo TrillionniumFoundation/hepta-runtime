@@ -217,8 +217,8 @@ def check_input_pins(output: Path, report: dict) -> None:
     if "batch_edit_params" in report.get("original_rust_comparisons", {}):
         if batch_params_original(ROOT, output, report, completed_test_summary) != report["original_rust_comparisons"]["batch_edit_params"]:
             raise ValueError("registered batch parameter original evidence differs")
-    from hia_native_batch_plan_input_pipeline import native_evidence as batch_input_native
-    from hia_native_batch_plan_input_pipeline import retained_original as batch_input_original
+    from hia_native_batch_reference_pipeline import native_evidence as batch_input_native
+    from hia_native_batch_reference_pipeline import retained_original as batch_input_original
     if batch_input_native(ROOT, output, report, completed_test_summary) != report.get("batch_plan_input_evidence"):
         raise ValueError("registered batch Planner input native evidence differs")
     if "batch_plan_input" in report.get("original_rust_comparisons", {}):
@@ -2775,7 +2775,7 @@ def compare_batch_edit_params(output: Path, report: dict, rustc: Path) -> dict:
 
 
 def compare_batch_plan_input(output: Path, report: dict, rustc: Path) -> dict:
-    from hia_native_batch_plan_input_pipeline import execute_original
+    from hia_native_batch_reference_pipeline import execute_original
     return execute_original(ROOT, output, report, rustc, record_check=record_check,
                             completed=completed_test_summary, qualification_env=qualification_env)
 

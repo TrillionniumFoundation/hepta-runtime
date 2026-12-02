@@ -734,6 +734,8 @@ def sources() -> dict:
     paths.update(ROOT / name for name in stamp_pipeline.sources(ROOT))
     paths.add(ROOT / "scripts/hia_native_artifact_bundle.py")
     paths.update(ROOT / name for name in batch_write_pipeline.q.pins(ROOT))
+    from hia_native_batch_reference_pipeline import sources as batch_input_sources
+    paths.update(ROOT / name for name in batch_input_sources(ROOT))
     return {path.relative_to(ROOT).as_posix(): sha(path) for path in sorted(paths)
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"}
 
@@ -919,12 +921,18 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
                            if set(tests) & set(SHELL_FOREGROUND_TESTS) else {})
     capture_commands = (capture_gate.test_commands(output, report)
                         if set(tests) & set(capture_gate.TESTS) else {})
+    if "test_batch_plan_input.py" in tests:
+        from hia_native_batch_reference_pipeline import test_commands as batch_input_commands
+        config_commands.update(batch_input_commands(ROOT, output, report))
     exact_commands = {**config_commands, **shell_commands, **outcome_commands,
                       **output_commands, **foreground_commands, **capture_commands}
     def command(name):
         command_root = batch_recipe.root() if name in batch_recipe.TESTS else ROOT
         if name in session_qualification.TESTS:
             command_root = session_qualification.root()
+        if name == "test_batch_plan_input.py":
+            from hia_native_batch_reference_pipeline import view_root as batch_input_root
+            command_root = batch_input_root(ROOT, output, report)
         prefix = [sys.executable, "-I", "-B", str(command_root / "tests/hia_native" / name)]
         argv = commands.get(name, prefix)
         if (type(argv) is not list or any(type(value) is not str for value in argv)
@@ -936,6 +944,8 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
     selected = tuple(name for name in tests if name in parallel_tests)
     groups = tuple(group for group in ordered_groups if set(group) & set(tests))
     flattened = tuple(name for group in groups for name in group)
+    if "test_batch_plan_input.py" in (*selected, *flattened):
+        raise ValueError("Batch input owns the serial source-view capture phase")
     if (any(not group or set(group) - set(tests) for group in groups)
             or len(set(flattened)) != len(flattened) or set(flattened) & set(selected)):
         raise ValueError("ordered independent suite group is partial or duplicated")
@@ -986,14 +996,19 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
                 else:
                     if name == "shell_process_evidence_controls.py":
                         retire_shell_process_native(output, report)
-                    record_check(output, report, name=name, command=invocation[name], timeout=timeout, env=env,
-                                 record_identity=name in {"test_text_editor_params.py", "test_bellman_commitment.py", "test_batch_plan_input.py", "test_batch_call_native.py",
-                                                          "test_batch_call_packing.py", "test_batch_call_async.py",
-                                                          "test_text_publication_native.py", "test_text_publication_corpus.py",
-                                                          "test_text_publication_pipeline_evidence.py",
-                                                          "test_batch_public.py", "test_batch_public_evidence.py",
-                                                          "test_request_registry.py", "test_request_registry_sdk.py",
-                                                          "test_request_registry_evidence.py"})
+                    if name == "test_batch_plan_input.py":
+                        from hia_native_batch_reference_pipeline import record_native as batch_input_native
+                        batch_input_native(ROOT, output, report, command=invocation[name],
+                                           timeout=timeout, env=env)
+                    else:
+                        record_check(output, report, name=name, command=invocation[name], timeout=timeout, env=env,
+                                     record_identity=name in {"test_text_editor_params.py", "test_bellman_commitment.py", "test_batch_plan_input.py", "test_batch_call_native.py",
+                                                              "test_batch_call_packing.py", "test_batch_call_async.py",
+                                                              "test_text_publication_native.py", "test_text_publication_corpus.py",
+                                                              "test_text_publication_pipeline_evidence.py",
+                                                              "test_batch_public.py", "test_batch_public_evidence.py",
+                                                              "test_request_registry.py", "test_request_registry_sdk.py",
+                                                              "test_request_registry_evidence.py"})
         finally:
             for name in futures:
                 if name not in collected:
@@ -1014,7 +1029,7 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
         native_evidence(ROOT, output, report, completed_test_summary, create=True)
 
     if "test_batch_plan_input.py" in tests:
-        from hia_native_batch_plan_input_pipeline import native_evidence
+        from hia_native_batch_reference_pipeline import native_evidence
         native_evidence(ROOT, output, report, completed_test_summary, create=True)
 
     if "test_batch_diff.py" in tests:
@@ -1658,7 +1673,7 @@ def batch_edit_params_evidence(output: Path, report: dict) -> dict:
 
 
 def batch_plan_input_evidence(output: Path, report: dict) -> dict:
-    from hia_native_batch_plan_input_pipeline import native_evidence
+    from hia_native_batch_reference_pipeline import native_evidence
     return native_evidence(ROOT, output, report, completed_test_summary)
 
 
@@ -3289,7 +3304,7 @@ def native_environment(output: Path, hepta: Path, report: dict) -> dict:
             from hia_native_batch_edit_params_pipeline import environment
             env.update(environment(ROOT, output, report))
         elif item.get("builder") == "batch_plan_input":
-            from hia_native_batch_plan_input_pipeline import environment
+            from hia_native_batch_reference_pipeline import environment
             env.update(environment(ROOT, output, report))
         elif item.get("builder") == "batch_diff":
             from hia_native_batch_diff_pipeline import environment
@@ -3509,9 +3524,11 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
             built = build_batch_edit_params(hepta, nested, source_root=ROOT)
         elif item.get("builder") == "batch_plan_input":
             from hia_native_batch_plan_input_build import build_batch_plan_input
+            from hia_native_batch_reference_pipeline import prepare as prepare_batch_input
+            reference_root = prepare_batch_input(ROOT, output, report)
             nested = output / "batch-plan-input/build"
             shutil.copytree(output / "build/bootstrap", nested / "bootstrap")
-            built = build_batch_plan_input(hepta, nested, source_root=ROOT)
+            built = build_batch_plan_input(hepta, nested, source_root=reference_root)
         elif item.get("builder") == "batch_diff":
             from hia_native_batch_diff_pipeline import build as build_batch_diff
             built = build_batch_diff(hepta, output, source_root=ROOT)
