@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/hia-current-native-source.json'
       - '.github/workflows/hia-current-native-campaign.yml'
+      - '.github/scripts/hia_current_native_progress.py'
       - 'tests/hia_current_native_*.py'
       - 'tests/test_hia_current_native_*.py'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -15,6 +16,7 @@ on:
     paths:
       - '.github/hia-current-native-source.json'
       - '.github/workflows/hia-current-native-campaign.yml'
+      - '.github/scripts/hia_current_native_progress.py'
       - 'tests/hia_current_native_*.py'
       - 'tests/test_hia_current_native_*.py'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -88,12 +90,22 @@ jobs:
           sudo install -m 0644 "$RUNNER_TEMP/hia-current-llvm.asc" /usr/share/keyrings/hia-current-llvm.asc
           printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-current-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-current-llvm20.list
           sudo apt-get update
-          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server time
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
           python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
           python --version > "$RUNNER_TEMP/hia-current-stage/python.txt"
           /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-stage/clang.txt"
           /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-stage/ld.txt"
+          uname -a > "$RUNNER_TEMP/hia-current-stage/uname.txt"
+          lscpu --json > "$RUNNER_TEMP/hia-current-stage/lscpu.json"
+          for name in cpuinfo meminfo stat; do
+            cat "/proc/$name" > "$RUNNER_TEMP/hia-current-stage/proc-$name.txt"
+          done
+          for name in cpu.max cpuset.cpus.effective memory.max; do
+            if test -f "/sys/fs/cgroup/$name"; then
+              cat "/sys/fs/cgroup/$name" > "$RUNNER_TEMP/hia-current-stage/cgroup-$name.txt"
+            fi
+          done
 
       - name: Execute both unchanged installed consumers on one owned endpoint
         id: campaign
@@ -101,10 +113,98 @@ jobs:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          python -I -B tests/hia_current_native_campaign.py run \
+          python -I -B .github/scripts/hia_current_native_progress.py \
+            --campaign-output "$RUNNER_TEMP/hia-current-native" \
+            --diagnostics "$RUNNER_TEMP/hia-current-stage" \
+            > "$RUNNER_TEMP/hia-current-stage/progress.stdout" 2> "$RUNNER_TEMP/hia-current-stage/progress.stderr" &
+          progress_pid=$!
+          stop_progress() {
+            : > "$RUNNER_TEMP/hia-current-stage/native-progress.stop"
+            wait "$progress_pid"
+          }
+          trap stop_progress EXIT
+          /usr/bin/time --verbose --output "$RUNNER_TEMP/hia-current-stage/campaign-resources.txt" \
+            python -I -B tests/hia_current_native_campaign.py run \
             --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --hepta "$GITHUB_WORKSPACE/hia-source" --output "$RUNNER_TEMP/hia-current-native" \
             2>&1 | tee "$RUNNER_TEMP/hia-current-stage/campaign.log"
+
+      - name: Retain small exact diagnostic reports
+        if: always()
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, struct
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          source = root / 'hia-current-native'
+          output = root / 'hia-current-diagnostics'
+          output.mkdir(mode=0o700)
+          selected = (
+              'campaign.json', 'acceptance.command.json', 'acceptance.stdout', 'acceptance.stderr',
+              'acceptance/report.json', 'acceptance/public-default-and-false.command.json',
+              'acceptance/public-default-and-false.stdout', 'acceptance/public-default-and-false.stderr',
+              'acceptance/default-distribution/result.json', 'lifecycle.command.json',
+              'lifecycle/report.json', 'lifecycle.stdout', 'lifecycle.stderr',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold.observer/build.json',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold.observer/native-owner.stdout',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold.observer/native-owner.stderr',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/process-owner.receipt',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold/toolchain/process-owner.receipt',
+              'acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/master.receipt')
+          rows = []
+          copied = 0
+          inputs = [(source / name, name) for name in selected]
+          stage_names = ('lscpu.json', 'uname.txt', 'proc-cpuinfo.txt', 'proc-meminfo.txt',
+              'proc-stat.txt', 'cgroup-cpu.max.txt', 'cgroup-cpuset.cpus.effective.txt',
+              'cgroup-memory.max.txt', 'campaign-resources.txt', 'native-progress.jsonl',
+              'native-phase-exit-observations.json', 'native-master-receipt.bin',
+              'progress.stdout', 'progress.stderr')
+          inputs += [(root / 'hia-current-stage' / name, 'host-and-phase/' + name) for name in stage_names]
+          for path, name in inputs:
+              row = {'path': name, 'status': 'ABSENT'}
+              if path.is_file() and not path.is_symlink():
+                  size = path.stat().st_size
+                  row['bytes'] = size
+                  if size <= 16 * 1024 * 1024 and copied + size <= 32 * 1024 * 1024:
+                      raw = path.read_bytes()
+                      if len(raw) != size:
+                          raise RuntimeError('diagnostic input changed: ' + name)
+                      target = output / name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(raw)
+                      copied += size
+                      row.update(status='COPIED', sha256=hashlib.sha256(raw).hexdigest())
+                      if name in ('campaign.json', 'acceptance/report.json', 'acceptance/default-distribution/result.json', 'lifecycle/report.json'):
+                          value = json.loads(raw)
+                          print('CURRENT_NATIVE_REPORT ' + name + ' ' + json.dumps({
+                              key: value[key] for key in ('schema', 'status', 'passed', 'error', 'cleanup_errors')
+                              if key in value}, sort_keys=True))
+                      if raw[:8] == b'HIACOR01' and len(raw) >= 256:
+                          fields = struct.unpack_from('<32Q', raw)
+                          print('CURRENT_NATIVE_OWNER ' + name + ' ' + json.dumps({
+                              'status': fields[1], 'child_exit': fields[9], 'timed_out': fields[10],
+                              'work_limit': fields[6], 'work_ns': fields[19] - fields[4],
+                              'cleanup_ns': fields[23] - fields[19], 'cleanup_limit': fields[7]},
+                              sort_keys=True))
+                  else:
+                      row['status'] = 'RETAINED_IN_FULL_ARCHIVE_ONLY'
+              rows.append(row)
+          (output / 'inventory.json').write_text(json.dumps({
+              'schema': 'hepta.runtime.current-native-diagnostics.v1',
+              'scope': 'diagnostic_subset_full_archive_required_separately',
+              'execution_success_inferred': False, 'files': rows},
+              sort_keys=True, indent=2) + '\n')
+          PY
+
+      - name: Upload small diagnostics for immediate failure diagnosis
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-current-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Retain outcomes and original evidence without ephemeral SSH keys
         if: always()
