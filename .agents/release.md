@@ -66,6 +66,30 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+## Current native installation and lifecycle
+
+`.github/workflows/hia-current-native-campaign.yml` consumes the reviewed Hepta
+commit, tree and complete shared catalog in
+`.github/hia-current-native-source.json`. It uses the current committed
+seven-root and derived-frontend distribution profile. The historical add-only
+F/D workflow above remains unchanged and retains its own outcome.
+
+The campaign runs the existing public-default/explicit-false build and installed
+consumer, followed by its existing published-job lifecycle consumer. Both use
+one temporary SSH endpoint owned by the campaign, which stays available until
+the lifecycle consumer has reconciled its original jobs. The lifecycle receives
+the exact successful parent report digest and re-reads the same package,
+compiler, cold report and installed role bytes. Failed or incomplete parent
+acceptance cannot launch the lifecycle phase.
+
+The aggregate workflow has a six-hour observer limit for these complete
+campaigns. Existing cold, release, installation, launch, cancellation and client
+deadlines inside the original consumers are unchanged. The archived evidence
+preserves executable modes and original reports while excluding ephemeral SSH
+private keys. Neither workflow activation nor reader controls count as passing
+installed execution, historical F/D qualification, whole-Worker replacement or
+production deployment.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
