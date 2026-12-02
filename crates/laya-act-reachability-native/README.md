@@ -100,3 +100,30 @@ Requests and successful proof/abstention reports are checked against a 16 MiB li
 The theorem covers real GELU and real effective-matrix balls for supplied representations. The installed backend rounds effective weights and executes two separate F32 LoRA maps. Arbitrary factor gauges, intermediate overflow, fused operations and backend GELU errors remain outside this certificate. It does not establish full 321M inference, future behaviour, PRICE invariance, financial return, or deployment of an Agent tool.
 
 An Agent may use a valid report to avoid searching this same ACT family on the same bound inputs. Expanding support or radius, changing the representation/trunk or option count, or claiming F32 coverage requires separate qualification.
+# Additional fixed-H F32 factor profile
+
+`hepta.laya.act.factor-f32-fixed-h-request.v1` is a separate, conditional
+profile. Its typed request contains three complete SHA-bound byte blobs:
+`model_request` (the existing complete exact-real admission request),
+`capture_report` (the reviewed v2 small-head capture receipt), and `hidden_f32`
+(42 by 256 F32 little-endian words). It admits all original complete features
+again and cross-checks their exact input words against the capture. No caller
+margin, norm, precomputed proof value, or arbitrary factor bound is accepted.
+
+The kernel computes both original and current exact BA matrix centers from
+weights, checks the current rank-one factor norms against the new bound of
+one, and derives an exact rational rounding envelope for at most 644 RNE32
+primitives per logit. It proves or abstains separately for the two 0.005
+relative matrix balls at the fixed captured representations. Existing
+exact-real GELU request semantics remain available under their original
+schema.
+
+A positive result is conditional on the declared RNE32 expression profile and
+the authenticity of the captured hidden representation. The binary does not
+prove an opaque PyTorch/BLAS implementation conforms to that profile and does
+not authenticate a caller-supplied execution receipt. It does not certify
+joint scorer/representation edits, the deployed floating F64 norm-report
+filter, a stored-F32-matrix ball, or a full 321M model no-go. Every such scope
+and authority flag stays false. The executable remains standalone with no
+MCP registration, production activation, or checkpoint write.
+
