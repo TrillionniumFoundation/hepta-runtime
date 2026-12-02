@@ -1,6 +1,6 @@
 """Run the complete native gate across source-bound, independently retained jobs.
 
-One fresh cold/build artifact is admitted by its workflow-produced SHA256. Eleven
+One fresh cold/build artifact is admitted by its workflow-produced SHA256. Fourteen
 explicit partitions execute every registered suite once. Collection rechecks all
 raw process bytes, immutable build inputs and complete shard inventories before
 the unchanged evidence owners can advance to the original Rust comparisons.
@@ -28,25 +28,20 @@ import qualify_hia_runtime_native as q
 import hia_native_shell_consumer as shell_consumer
 
 PARTITIONS = {
-    "storage": tuple(q.storage_pipeline.KEYS),
-    "batch_planning": ("batch_edit_params", "batch_plan_input", "batch_plan"),
-    "batch_effects": ("batch_apply", "batch_diff", "atomic_write", "write_chain", "batch_write"),
-    "text": ("runtime_bytes", "runtime_protocol", "text_budget", "request_context", "response_hints", "result_publication", "request_scope_lifecycle",
-             "line_endpoint", "line_verify",
-             "delta", "editable_content", "file_locks", "file_lock_service",
-             "workdir_service", "sdk_connection", "public_registry"),
-    "shell": ("terminal_clean", "shell_gate", "shell_process", "shell_background_text", "shell_outcome",
-              "shell_output_io", "shell_foreground", "shell_capture_path", "shell_capture_mkdir",
-              "shell_capture_file", "shell_capture_prepare"),
-    "view_components": ("view_render", "view_render_growth", "view_cache", "history", "session_workdir"),
-    "view": ("view_read", "view_params", "text_editor_params", "view_call", "runtime_mcp", "filesystem_public"),
-    "json": ("fence_json", "serde_json", "binary32_json", "typed_result_json", "request_result"),
-    "execution": ("execution_shadow", "effect_fence", "serde_error"),
-    "config": ("runtime_config", "runtime_config_span"),
-    "system": ("filesystem_parity", "binary_codec", "operation_kdf", "operation_aead", "operation_nonce", "operation_record",
-               "system_entropy", "operation_scope", "operation_scope_os", "caller_authority", "policy",
-               "stat_version", "native_io", "multi_read_service", "file_info_service", "local_service",
-               "finite_binary64", "bellman_core", "bellman_commitment", "local_create_file", "local_create_spec", "directory_service"),
+    'storage': tuple(q.storage_pipeline.KEYS),
+    'batch_planning': ('batch_edit_params', 'batch_plan_input', 'batch_plan'),
+    'batch_effects': ('batch_apply', 'batch_diff', 'atomic_write', 'write_chain', 'batch_write'),
+    'text': ('runtime_bytes', 'runtime_protocol', 'text_budget', 'request_context', 'response_hints', 'result_publication', 'request_scope_lifecycle', 'line_endpoint', 'line_verify', 'delta', 'editable_content', 'file_locks', 'file_lock_service', 'workdir_service', 'sdk_connection', 'public_registry'),
+    'shell': ('terminal_clean', 'shell_gate', 'shell_process', 'shell_background_text', 'shell_outcome', 'shell_output_io', 'shell_foreground', 'shell_capture_path', 'shell_capture_mkdir', 'shell_capture_file', 'shell_capture_prepare'),
+    'view_components': ('view_render', 'view_render_growth', 'view_cache', 'history', 'session_workdir', 'native_read_bootstrap'),
+    'view': ('view_read', 'view_params', 'text_editor_params', 'view_call', 'runtime_mcp', 'filesystem_public'),
+    'json': ('fence_json', 'serde_json', 'binary32_json', 'typed_result_json', 'request_result'),
+    'execution': ('execution_shadow', 'effect_fence', 'serde_error'),
+    'config': ('runtime_config', 'runtime_config_span'),
+    'system': ('filesystem_parity', 'binary_codec', 'operation_kdf', 'operation_aead', 'operation_nonce', 'operation_record', 'system_entropy', 'operation_scope', 'operation_scope_os', 'caller_authority', 'policy', 'stat_version', 'native_io', 'multi_read_service', 'file_info_service', 'local_service', 'finite_binary64', 'bellman_core', 'bellman_commitment', 'local_create_file', 'local_create_spec', 'directory_service'),
+    'public': ('public_lifecycle',),
+    'audit': tuple(q.stamp_pipeline.KEYS) + tuple(q.audit_pipeline.KEYS) + tuple(q.activity_pipeline.KEYS),
+    'session': ('session_transport',),
 }
 BUILD_SEAL = "native-build.json"
 BUILD_REPORT = "prepared-report.json"
@@ -155,13 +150,15 @@ def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
     partitions = PARTITIONS if partitions is None else partitions
     modules = {item["key"]: item for item in q.MODULES}
     flat = [key for keys in partitions.values() for key in keys]
-    if set(partitions) != {"batch_planning", "batch_effects", "text", "shell", "view_components", "view", "json", "execution", "config", "system", "storage"} or len(flat) != len(set(flat)) or set(flat) != set(modules):
+    if set(partitions) != {"batch_planning", "batch_effects", "text", "shell", "view_components", "view", "json", "execution", "config", "system", "storage", "audit", "public", "session"} or len(flat) != len(set(flat)) or set(flat) != set(modules):
         raise ValueError("every native module must belong to exactly one explicit partition")
     # Keep each producer with its evidence readers, while leaving upload time
     # inside each unchanged job deadline. Both groups use the same prepared seal.
     if (partitions["batch_planning"] != ("batch_edit_params", "batch_plan_input", "batch_plan")
             or partitions["batch_effects"] != ("batch_apply", "batch_diff", "atomic_write", "write_chain", "batch_write")):
         raise ValueError("the complete Batch planning and effect families require their independent partitions")
+    if partitions["public"] != ("public_lifecycle",):
+        raise ValueError("the complete public lifecycle requires its independent partition")
     if partitions["config"] != ("runtime_config", "runtime_config_span"):
         raise ValueError("the complete configuration and regex owner requires its independent partition")
     # Public View readers share the local-call and search captures. Their full
@@ -173,6 +170,8 @@ def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
         raise ValueError("public View producers, consumers and fixture retirement must stay ordered in one partition")
     if partitions["storage"] != tuple(q.storage_pipeline.KEYS):
         raise ValueError("the complete storage family requires its independent partition")
+    if partitions["audit"] != (tuple(q.stamp_pipeline.KEYS) + tuple(q.audit_pipeline.KEYS) + tuple(q.activity_pipeline.KEYS)):
+        raise ValueError("the complete audit family requires its independent partition")
     result = {group: tuple(name for key in keys for name in
                          (modules[key]["test"], *modules[key].get("additional_tests", ())))
               for group, keys in partitions.items()}
@@ -191,6 +190,8 @@ def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
     for group in (("test_batch_plan.py", "test_batch_plan_evidence.py"),
                   q.write_chain_pipeline.q.SUITES, tuple(q.service_pipeline.DIRECTORY_TESTS),
                   q.batch_write_pipeline.q.SUITES, q.serde_error_pipeline.TESTS, q.storage_pipeline.TESTS,
+                  q.session_transport_pipeline.TESTS, q.audit_pipeline.TESTS,
+                  q.activity_pipeline.TESTS, q.stamp_pipeline.TESTS,
                   (q.local_create_spec_qualification.MODULE["test"],
                    *q.local_create_spec_qualification.MODULE["additional_tests"])):
         if not any(all(name in names for name in group)

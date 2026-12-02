@@ -82,9 +82,14 @@ import hia_native_local_create_spec_qualification as local_create_spec_qualifica
 import hia_native_text_editor_params_qualification as text_editor_params_qualification
 import hia_native_connection_qualification as connection_qualification
 import hia_native_public_registry_qualification as public_registry_qualification
+import hia_native_public_lifecycle_qualification as public_lifecycle_qualification
 import hia_native_result_qualification as result_qualification
 import hia_native_serde_error_pipeline as serde_error_pipeline
+import hia_native_session_transport_pipeline as session_transport_pipeline
 import hia_native_result_storage_pipeline as storage_pipeline
+import hia_native_audit_pipeline as audit_pipeline
+import hia_native_activity_pipeline as activity_pipeline
+import hia_native_stamp_pipeline as stamp_pipeline
 import hia_native_service_pipeline as service_pipeline
 import hia_native_write_chain_pipeline as write_chain_pipeline
 
@@ -96,6 +101,21 @@ MODULES = (
     text_editor_params_qualification.MODULE,
     *bellman_qualification.MODULES,
     bellman_commitment_qualification.MODULE,
+    {'key': 'session_transport', 'name': 'session-transport', 'source': 'native/session_transport/server_message_owner.hepta', 'standalone': None, 'builder': 'session_transport', 'manifest_env': 'HIA_SESSION_TRANSPORT_MANIFEST', 'test': 'test_session_transport_owned.py', 'additional_tests': ('test_session_transport_server.py', 'test_session_transport_receipts.py'), 'companion_sources': ('native/cooperative_budget.hepta', 'native/cooperative_defer.hepta', 'native/cooperative_scheduler.hepta', 'native/sdk_message_rawvalue.hepta', 'native/session_transport/cancellation.hepta', 'native/session_transport/client_message.hepta', 'native/session_transport/client_message_drop.hepta', 'native/session_transport/client_result.hepta', 'native/session_transport/event_drop.hepta', 'native/session_transport/event_take.hepta', 'native/session_transport/handle_drop.hepta', 'native/session_transport/local_worker_error_drop.hepta', 'native/session_transport/local_worker_error_owner.hepta', 'native/session_transport/mpsc_controller.hepta', 'native/session_transport/mpsc_state.hepta', 'native/session_transport/oneshot.hepta', 'native/session_transport/owned_mpsc_drop.hepta', 'native/session_transport/owned_send.hepta', 'native/session_transport/packers/handle_initialize_0.hepta', 'native/session_transport/packers/handle_initialize_1.hepta', 'native/session_transport/packers/handle_initialize_2.hepta', 'native/session_transport/packers/handle_initialize_3.hepta', 'native/session_transport/packers/handle_initialize_4.hepta', 'native/session_transport/packers/local_worker_error_0.hepta', 'native/session_transport/packers/local_worker_error_1.hepta', 'native/session_transport/packers/local_worker_error_2.hepta', 'native/session_transport/packers/local_worker_error_3.hepta', 'native/session_transport/packers/local_worker_error_4.hepta', 'native/session_transport/packers/server_message_0.hepta', 'native/session_transport/packers/server_message_1.hepta', 'native/session_transport/packers/server_message_2.hepta', 'native/session_transport/packers/worker_owners_0.hepta', 'native/session_transport/packers/worker_owners_1.hepta', 'native/session_transport/packers/worker_owners_2.hepta', 'native/session_transport/packers/worker_owners_3.hepta', 'native/session_transport/packers/worker_owners_4.hepta', 'native/session_transport/probe.hepta', 'native/session_transport/result_drop.hepta', 'native/session_transport/result_take.hepta', 'native/session_transport/semaphore.hepta', 'native/session_transport/server_message_drop.hepta', 'native/session_transport/server_message_emitter.hepta', 'native/session_transport/server_message_schema.hepta', 'native/session_transport/server_message_typed.hepta', 'native/session_transport/session_error_drop.hepta', 'native/session_transport/session_error_into_io.hepta', 'native/session_transport/session_error_owner.hepta', 'native/session_transport/session_error_project.hepta', 'native/session_transport/session_handle_future.hepta', 'native/session_transport/timer.hepta', 'native/session_transport/worker_request_drop.hepta', 'native/session_transport/worker_request_take.hepta', 'native/session_transport/worker_result_drop.hepta', 'native/session_transport/worker_result_take.hepta', 'native/session_transport/yield.hepta')},
+    {'key': 'request_audit_stamp', 'name': 'request-audit-stamp', 'source': 'native/request_audit_stamp.hepta', 'builder': 'audit_stamp', 'manifest_env': 'HIA_AUDIT_STAMP_BUILD', 'test': 'audit-stamp-stamp', 'additional_tests': ('audit-stamp-stamp-kernel', 'audit-stamp-stamp-controls'), 'companion_sources': ('native/request_audit_stamp_namespace.hepta', 'native/request_audit_stamp_legacy_dependency.hepta', 'native/request_audit_stamp_packer.hepta')},
+    {'key': 'request_audit_cache_stamp', 'name': 'request-audit-cache-stamp', 'source': 'native/request_audit_cache_stamp.hepta', 'builder': 'audit_stamp', 'manifest_env': 'HIA_AUDIT_STAMP_BUILD', 'test': 'audit-stamp-cache-stamp', 'additional_tests': ('audit-stamp-cache-stamp-kernel', 'audit-stamp-cache-stamp-controls'), 'companion_sources': ('native/request_audit_cache_stamp_packer.hepta',)},
+    {'key': 'request_audit_active', 'name': 'request-audit-active', 'source': 'native/request_audit_active.hepta', 'builder': 'audit_activity', 'manifest_env': 'HIA_AUDIT_ACTIVITY_BUILD', 'test': 'audit-activity-active', 'additional_tests': ('audit-activity-active-controls',), 'companion_sources': ('native/request_audit_active_packer.hepta',)},
+    {'key': 'request_audit_active_publication', 'name': 'request-audit-active-publication', 'source': 'native/request_audit_active_publication.hepta', 'builder': 'audit_activity', 'manifest_env': 'HIA_AUDIT_ACTIVITY_BUILD', 'test': 'audit-activity-active-publication', 'additional_tests': ('audit-activity-active-publication-controls',)},
+    {'key': 'request_audit_hot_cache', 'name': 'request-audit-hot-cache', 'source': 'native/request_audit_hot_cache.hepta', 'builder': 'audit_activity', 'manifest_env': 'HIA_AUDIT_ACTIVITY_BUILD', 'test': 'audit-activity-hot-cache', 'additional_tests': ('audit-activity-hot-cache-controls',)},
+    {'key': 'request_audit_json', 'name': 'request-audit-json', 'source': 'native/request_audit_json.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-json'},
+    {'key': 'request_audit_retention', 'name': 'request-audit-retention', 'source': 'native/request_audit_retention.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-retention-policy', 'additional_tests': ('audit-readiness-audit-retention-controls',)},
+    {'key': 'request_storage_prepare', 'name': 'request-storage-prepare', 'source': 'native/request_storage_prepare.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-prepare', 'additional_tests': ('audit-readiness-prepare-faults',), 'companion_sources': ('native/request_storage_prepare_packer.hepta', 'native/request_store_acquire.hepta')},
+    {'key': 'request_audit_directory', 'name': 'request-audit-directory', 'source': 'native/request_audit_directory.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-directory', 'additional_tests': ('audit-readiness-audit-directory-faults',), 'companion_sources': ('native/request_audit_directory_packer.hepta',)},
+    {'key': 'request_audit_read', 'name': 'request-audit-read', 'source': 'native/request_audit_read.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-read', 'additional_tests': ('audit-readiness-audit-read-faults', 'audit-readiness-audit-read-controls'), 'companion_sources': ('native/request_audit_read_packer.hepta',)},
+    {'key': 'request_audit_write', 'name': 'request-audit-write', 'source': 'native/request_audit_write.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-write', 'additional_tests': ('audit-readiness-audit-write-faults', 'audit-readiness-audit-write-edges', 'audit-readiness-audit-write-controls'), 'companion_sources': ('native/request_audit_write_packer.hepta',)},
+    {'key': 'request_audit_remove', 'name': 'request-audit-remove', 'source': 'native/request_audit_remove.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-remove', 'additional_tests': ('audit-readiness-audit-remove-faults', 'audit-readiness-audit-remove-edges', 'audit-readiness-audit-remove-controls'), 'companion_sources': ('native/request_audit_remove_packer.hepta',)},
+    {'key': 'request_audit_entries', 'name': 'request-audit-entries', 'source': 'native/request_audit_entries.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-entries', 'additional_tests': ('audit-readiness-audit-entries-faults', 'audit-readiness-audit-entries-edges', 'audit-readiness-audit-entries-controls'), 'companion_sources': ('native/request_audit_entries_packer.hepta',)},
+    {'key': 'request_audit_lock', 'name': 'request-audit-lock', 'source': 'native/request_audit_lock.hepta', 'builder': 'audit_readiness', 'manifest_env': 'HIA_AUDIT_READINESS_BUILD', 'test': 'audit-readiness-audit-lock', 'additional_tests': ('audit-readiness-audit-lock-controls',), 'companion_sources': ('native/request_audit_lock_packer.hepta',)},
     {"key": "request_storage_json", "name": "request-storage-json", "source": "native/request_storage_json.hepta",
      "builder": "result_storage", "manifest_env": "HIA_RESULT_STORAGE_BUILD", "test": "test_result_storage_json.py"},
     {"key": "request_record_validation", "name": "request-record-validation", "source": "native/request_record_validation.hepta",
@@ -104,7 +124,8 @@ MODULES = (
      "builder": "result_storage", "manifest_env": "HIA_RESULT_STORAGE_BUILD", "test": "test_result_safe_dto.py",
      "companion_sources": ("native/config_result_owner.hepta", "native/config_result_packer.hepta")},
     {"key": "request_retention", "name": "request-retention", "source": "native/request_retention.hepta",
-     "builder": "result_storage", "manifest_env": "HIA_RESULT_STORAGE_BUILD", "test": "test_result_retention.py"},
+     "builder": "result_storage", "manifest_env": "HIA_RESULT_STORAGE_BUILD", "test": "test_result_retention.py",
+     "companion_sources": ("native/result_storage_value.hepta",)},
     {"key": "request_record_io", "name": "request-record-io", "source": "native/request_record_io.hepta",
      "builder": "result_storage", "manifest_env": "HIA_RESULT_STORAGE_BUILD", "test": "result-storage-record-io",
      "additional_tests": ("result-storage-record-io-faults",),
@@ -378,6 +399,11 @@ MODULES = (
                           "test_sdk_connection_elf.py", "test_sdk_connection_controls.py"),
      "companion_sources": ("native/sdk_message.hepta", "native/sdk_default_fixture.hepta",
                            "native/sdk_connection_packer.hepta")},
+    {"key": "public_lifecycle", "name": "public-lifecycle", "source": 'native/public_call_lifecycle.hepta',
+     "builder": "public_lifecycle", "manifest_env": "HIA_PUBLIC_LIFECYCLE_BUILD",
+     "test": "test_public_lifecycle_bridge.py",
+     "additional_tests": ("test_public_lifecycle_normal.py", "test_public_lifecycle_async.py"),
+     "companion_sources": ('native/async_admission.hepta', 'native/authority_loader.hepta', 'native/binary_codec.hepta', 'native/blocking_pool.hepta', 'native/caller_authority_connection.hepta', 'native/config_fs.hepta', 'native/config_installed_owner.hepta', 'native/config_json.hepta', 'native/config_result_identity.hepta', 'native/config_validation.hepta', 'native/cooperative_budget.hepta', 'native/cooperative_defer.hepta', 'native/cooperative_scheduler.hepta', 'native/effect_owner_acquisition.hepta', 'native/effect_owner_document.hepta', 'native/effect_owner_environment.hepta', 'native/entropy_policy.hepta', 'native/execution_controller.hepta', 'native/execution_json.hepta', 'native/execution_shadow.hepta', 'native/host_health_core.hepta', 'native/host_health_handler.hepta', 'native/host_health_parameters.hepta', 'native/host_health_probe.hepta', 'native/metadata_parameters.hepta', 'native/operation_aead.hepta', 'native/operation_kdf.hepta', 'native/operation_nonce.hepta', 'native/operation_record.hepta', 'native/operation_scope.hepta', 'native/public_call_mapper.hepta', 'native/public_lifecycle_dispatch.hepta', 'native/public_lifecycle_prefix_0.hepta', 'native/public_lifecycle_prefix_1.hepta', 'native/public_metadata_handler.hepta', 'native/public_read_handler.hepta', 'native/public_result_wire.hepta', 'native/public_sdk_pool.hepta', 'native/public_start_cancel_handler.hepta', 'native/regex_controller.hepta', 'native/regex_hir.hepta', 'native/regex_match.hepta', 'native/regex_nfa.hepta', 'native/regex_nfa_callable.hepta', 'native/regex_syntax.hepta', 'native/regex_unicode_data.hepta', 'native/request_archive_metadata.hepta', 'native/request_archive_publish.hepta', 'native/request_archive_store.hepta', 'native/request_async_identity.hepta', 'native/request_async_io.hepta', 'native/request_async_journal.hepta', 'native/request_async_observation.hepta', 'native/request_async_producer.hepta', 'native/request_async_records.hepta', 'native/request_async_registry.hepta', 'native/request_async_shutdown.hepta', 'native/request_async_start.hepta', 'native/request_audit_active_pin.hepta', 'native/request_audit_archive_anchor.hepta', 'native/request_audit_archive_inner.hepta', 'native/request_audit_archive_legacy.hepta', 'native/request_audit_archive_metadata.hepta', 'native/request_audit_archive_registry.hepta', 'native/request_audit_archive_save.hepta', 'native/request_audit_archive_write.hepta', 'native/request_audit_clock.hepta', 'native/request_audit_cold_cache.hepta', 'native/request_audit_directory.hepta', 'native/request_audit_entries.hepta', 'native/request_audit_history.hepta', 'native/request_audit_identity.hepta', 'native/request_audit_json.hepta', 'native/request_audit_lock.hepta', 'native/request_audit_observation.hepta', 'native/request_audit_read.hepta', 'native/request_audit_record_visitor.hepta', 'native/request_audit_remove.hepta', 'native/request_audit_retention_files.hepta', 'native/request_audit_shared_stamp.hepta', 'native/request_audit_stamp_namespace.hepta', 'native/request_audit_ticket.hepta', 'native/request_audit_ticket_custody.hepta', 'native/request_audit_ticket_leaves.hepta', 'native/request_audit_ticket_service.hepta', 'native/request_audit_ticket_storage.hepta', 'native/request_audit_write.hepta', 'native/request_history_caller.hepta', 'native/request_history_worker_gate.hepta', 'native/request_read_early_id.hepta', 'native/request_read_parameters.hepta', 'native/request_record_io.hepta', 'native/request_record_validation.hepta', 'native/request_result.hepta', 'native/request_result_intent.hepta', 'native/request_result_locks.hepta', 'native/request_result_lookup.hepta', 'native/request_result_pages.hepta', 'native/request_result_read.hepta', 'native/request_result_read_error.hepta', 'native/request_result_read_gate.hepta', 'native/request_result_record.hepta', 'native/request_result_workers.hepta', 'native/request_safe_dto.hepta', 'native/request_start_cancel_parameters.hepta', 'native/request_status_merge.hepta', 'native/request_storage_json.hepta', 'native/request_store_acquire.hepta', 'native/public_scope_annotation.hepta', 'native/sdk_connection.hepta', 'native/sdk_message_rawvalue.hepta', 'native/serde_error.hepta', 'native/serde_json.hepta', 'native/serde_json_rawvalue.hepta', 'native/typed_result_json.hepta')},
     {"key": "public_registry", "name": "public-registry", "source": "native/public_tool_dispatch.hepta",
      "builder": "public_registry", "manifest_env": "HIA_PUBLIC_REGISTRY_BUILD",
      "test": "run_public_registry_cases.py",
@@ -489,7 +515,7 @@ MODULES = (
                           "test_file_info_guard.py", "test_file_info_ready_reap.py", "test_native_deadline_probe.py")},
 )
 PACKERS = {"native/filter_packer.hepta", "native/stdio_packer.hepta"}
-EXTRA_TESTS = ("test_transport.py", "test_native_composition.py", "test_qualification_reporting.py",
+EXTRA_TESTS = ("test_artifact_bundle.py", "test_transport.py", "test_native_composition.py", "test_qualification_reporting.py",
                "test_native_pipeline.py", "test_original_pipeline.py")
 RUST_CORPUS_FILES = ("native-corpus.json", "input.bin.gz", "native-output.bin.gz")
 FILE_INFO_SUITES = (
@@ -650,9 +676,15 @@ def sources() -> dict:
     paths.update(ROOT / name for name in capture_gate.ORACLE_SOURCES)
     paths.update(ROOT / name for name in service_pipeline.sources(ROOT))
     paths.update(ROOT / name for name in public_registry_qualification.source_pins(ROOT))
+    paths.update(ROOT / name for name in public_lifecycle_qualification.source_pins(ROOT))
     paths.update(ROOT / name for name in result_qualification.source_pins(ROOT))
     paths.update(ROOT / name for name in serde_error_pipeline.sources(ROOT))
+    paths.update(ROOT / name for name in session_transport_pipeline.sources(ROOT))
     paths.update(ROOT / name for name in storage_pipeline.sources(ROOT))
+    paths.update(ROOT / name for name in audit_pipeline.sources(ROOT))
+    paths.update(ROOT / name for name in activity_pipeline.sources(ROOT))
+    paths.update(ROOT / name for name in stamp_pipeline.sources(ROOT))
+    paths.add(ROOT / "scripts/hia_native_artifact_bundle.py")
     paths.update(ROOT / name for name in batch_write_pipeline.q.pins(ROOT))
     return {path.relative_to(ROOT).as_posix(): sha(path) for path in sorted(paths)
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"}
@@ -713,7 +745,9 @@ def record_check(output: Path, report: dict, *, name: str, command: list[str],
     code, start_error, pid = None, None, None
     timed_out = False
     process = None
-    storage_process = storage_pipeline.process_folder(output, name) is not None
+    process_owner = next((owner for owner in (storage_pipeline, audit_pipeline, activity_pipeline, stamp_pipeline)
+                          if owner.process_folder(output, name) is not None), None)
+    storage_process = process_owner is not None
     try:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -759,7 +793,7 @@ def record_check(output: Path, report: dict, *, name: str, command: list[str],
     completion_error = None
     if storage_process:
         try:
-            storage_pipeline.finish_actual_process(ROOT, output, check, process, stdout, stderr)
+            process_owner.finish_actual_process(ROOT, output, check, process, stdout, stderr)
         except Exception as error:
             completion_error = error
     report["checks"].append(check)
@@ -807,14 +841,24 @@ def run_native_checks(output: Path, report: dict, tests: tuple[str, ...], env: d
                         if set(tests) & set(service_pipeline.DIRECTORY_TESTS) else {})
     config_commands.update({name: command for name, command in service_commands.items()
                             if name in service_pipeline.DIRECTORY_TESTS})
+    if set(tests) & set(public_lifecycle_qualification.TESTS):
+        config_commands.update(public_lifecycle_qualification.test_commands(ROOT, output, report))
     if set(tests) & set(public_registry_qualification.TESTS):
         config_commands.update(public_registry_qualification.test_commands(ROOT, output, report))
     if set(tests) & set((*result_qualification.TESTS, result_qualification.CONTROL_TEST)):
         config_commands.update(result_qualification.test_commands(ROOT, output, report))
+    if set(tests) & set(session_transport_pipeline.TESTS):
+        config_commands.update(session_transport_pipeline.test_commands(ROOT, output, report))
     if set(tests) & set(serde_error_pipeline.TESTS):
         config_commands.update(serde_error_pipeline.test_commands(ROOT, output, report))
     if set(tests) & set(storage_pipeline.TESTS):
         config_commands.update(storage_pipeline.test_commands(ROOT, output, report))
+    if set(tests) & set(audit_pipeline.TESTS):
+        config_commands.update(audit_pipeline.test_commands(ROOT, output, report))
+    if set(tests) & set(activity_pipeline.TESTS):
+        config_commands.update(activity_pipeline.test_commands(ROOT, output, report))
+    if set(tests) & set(stamp_pipeline.TESTS):
+        config_commands.update(stamp_pipeline.test_commands(ROOT, output, report))
     if set(tests) & set(batch_write_pipeline.q.SUITES):
         config_commands.update(batch_write_pipeline.test_commands(ROOT, output, report))
     shell_commands = (shell_process_test_commands(output, report)
@@ -1895,6 +1939,10 @@ def batch_write_evidence(output: Path, report: dict) -> dict:
     return batch_write_pipeline.qualification_evidence(ROOT, output, report, completed_test_summary)
 
 
+def session_transport_evidence(output: Path, report: dict) -> dict:
+    return session_transport_pipeline.native_evidence(ROOT, output, report, completed_test_summary)
+
+
 def serde_error_evidence(output: Path, report: dict) -> dict:
     return serde_error_pipeline.native_evidence(ROOT, output, report, completed_test_summary)
 
@@ -1903,8 +1951,24 @@ def result_storage_evidence(output: Path, report: dict, *, create: bool = False)
     return storage_pipeline.native_evidence(ROOT, output, report, completed_test_summary, create=create)
 
 
+def audit_readiness_evidence(output: Path, report: dict, *, create: bool = False) -> dict:
+    return audit_pipeline.native_evidence(ROOT, output, report, completed_test_summary, create=create)
+
+
+def audit_activity_evidence(output: Path, report: dict, *, create: bool = False) -> dict:
+    return activity_pipeline.native_evidence(ROOT, output, report, completed_test_summary, create=create)
+
+
+def audit_stamp_evidence(output: Path, report: dict, *, create: bool = False) -> dict:
+    return stamp_pipeline.native_evidence(ROOT, output, report, completed_test_summary, create=create)
+
+
 def result_values_evidence(output: Path, report: dict) -> dict:
     return result_qualification.native_evidence(ROOT, output, report, completed_test_summary)
+
+
+def public_lifecycle_evidence(output: Path, report: dict, *, create=False) -> dict:
+    return public_lifecycle_qualification.native_evidence(ROOT, output, report, completed_test_summary, create=create)
 
 
 def public_registry_evidence(output: Path, report: dict, *, create=False) -> dict:
@@ -3202,7 +3266,16 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
     (output / AUTHORITY_FOLDER).mkdir(mode=0o700)
     (output / "filesystem-parity/native").mkdir(mode=0o700, parents=True)
     for item in MODULES:
-        if item.get("builder") == "result_storage":
+        if item.get("builder") == "session_transport":
+            from hia_native_session_transport_build import build_session_transport
+            built = build_session_transport(hepta, output / "build", ROOT)
+        elif item.get("builder") == "audit_stamp":
+            built = stamp_pipeline.build_stamp(hepta, output / "build", ROOT)
+        elif item.get("builder") == "audit_activity":
+            built = activity_pipeline.build_activity(hepta, output / "build", ROOT)
+        elif item.get("builder") == "audit_readiness":
+            built = audit_pipeline.build_audit(hepta, output / "build", ROOT)
+        elif item.get("builder") == "result_storage":
             built = storage_pipeline.build_storage(hepta, output / "build", ROOT)
         elif item.get("builder") == "result_values":
             built = result_qualification.build_result_values(hepta, output / "build", ROOT)
@@ -3259,6 +3332,8 @@ def prepare_native(output: Path, hepta: Path, report: dict) -> NativeBuild:
             built = build_workdir_service(hepta, output / "build", source_root=ROOT)
         elif item.get("builder") == "sdk_connection":
             built = connection_qualification.build_connection(hepta, output / "build", ROOT)
+        elif item.get("builder") == "public_lifecycle":
+            built = public_lifecycle_qualification.build_public_lifecycle(hepta, output / "build/public-lifecycle", ROOT)
         elif item.get("builder") == "public_registry":
             built = public_registry_qualification.build_public_registry(hepta, output / "build", ROOT)
         elif item.get("builder") == "runtime_config":
@@ -3438,9 +3513,14 @@ def native_commands(output: Path, report: dict, tests: tuple[str, ...]) -> dict[
     commands.update(service_pipeline.test_commands(ROOT, output, report))
     commands.update(connection_qualification.test_commands(ROOT, output, report))
     commands.update(public_registry_qualification.test_commands(ROOT, output, report))
+    commands.update(public_lifecycle_qualification.test_commands(ROOT, output, report))
     commands.update(result_qualification.test_commands(ROOT, output, report))
     commands.update(serde_error_pipeline.test_commands(ROOT, output, report))
+    commands.update(session_transport_pipeline.test_commands(ROOT, output, report))
     commands.update(storage_pipeline.test_commands(ROOT, output, report))
+    commands.update(audit_pipeline.test_commands(ROOT, output, report))
+    commands.update(activity_pipeline.test_commands(ROOT, output, report))
+    commands.update(stamp_pipeline.test_commands(ROOT, output, report))
     commands.update(batch_write_pipeline.test_commands(ROOT, output, report))
     from hia_native_filesystem_public_pipeline import test_commands as filesystem_public_commands
     if "test_filesystem_public.py" in tests:
@@ -3535,9 +3615,14 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["workdir_service_evidence"] = workdir_service_evidence(output, report)
     report["sdk_connection_evidence"] = sdk_connection_evidence(output, report, create=True)
     report["public_registry_evidence"] = public_registry_evidence(output, report, create=True)
+    report["public_lifecycle_evidence"] = public_lifecycle_evidence(output, report, create=True)
     report["result_values_evidence"] = result_values_evidence(output, report)
     report["serde_error_evidence"] = serde_error_evidence(output, report)
+    report["session_transport_evidence"] = session_transport_evidence(output, report)
     report["result_storage_evidence"] = result_storage_evidence(output, report, create=True)
+    report["audit_readiness_evidence"] = audit_readiness_evidence(output, report, create=True)
+    report["audit_activity_evidence"] = audit_activity_evidence(output, report, create=True)
+    report["audit_stamp_evidence"] = audit_stamp_evidence(output, report, create=True)
     report["batch_write_evidence"] = batch_write_evidence(output, report)
     service_pipeline.prepare_transport(ROOT, output, report, completed_test_summary)
     report["json_evidence"] = json_evidence(output, report)
@@ -3611,8 +3696,16 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["rust_oracle_inputs"].update(report["result_values_evidence"]["corpus_sha256"])
     report["rust_oracle_inputs"].update(report["serde_error_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["serde_error_evidence"]["corpus_sha256"])
+    report["rust_oracle_inputs"].update(report["session_transport_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["session_transport_evidence"]["corpus_sha256"])
     report["rust_oracle_inputs"].update(report["result_storage_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_readiness_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_activity_evidence"]["artifact_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_stamp_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["result_storage_evidence"]["corpus_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_readiness_evidence"]["corpus_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_activity_evidence"]["corpus_sha256"])
+    report["rust_oracle_inputs"].update(report["audit_stamp_evidence"]["corpus_sha256"])
     # The complete batch corpus is also inspected by batch_write_evidence on
     # every admission; preserve the actual completed process and bundle roots.
     batch_names = [report["modules"]["batch_write"]["manifest"]] + [
@@ -3636,6 +3729,7 @@ def collect_native_evidence(output: Path, report: dict) -> None:
     report["rust_oracle_inputs"].update(report["batch_apply_evidence"]["corpus_sha256"])
     report["rust_oracle_inputs"].update(report["atomic_write_evidence"]["artifact_sha256"])
     report["rust_oracle_inputs"].update(report["atomic_write_evidence"]["corpus_sha256"])
+    report["rust_oracle_inputs"].update(report["public_lifecycle_evidence"]["artifact_sha256"])
     for key in ("directory_service", "workdir_service", "sdk_connection", "public_registry"):
         report["rust_oracle_inputs"].update(report[key + "_evidence"]["artifact_sha256"])
         report["rust_oracle_inputs"].update(report[key + "_evidence"]["corpus_sha256"])

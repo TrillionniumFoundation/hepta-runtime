@@ -9,7 +9,7 @@ handlers**; no production handler is declared replaced. `whole_runtime_replaced`
 
 | Input | Exact Git identity |
 | --- | --- |
-| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |
+| Frozen production target snapshot | `d3d75c30719db966b004756f610007a7c723729e` |
 | Historical comparison baseline | `a0dcdda1991ec536d5e2d252c006a778993fa566` |
 | Hepta compiler | `d3e2c90173cf733e42b299d0c4274df4b593a12f` |
 | Native platform | Linux x86-64, LP64, SysV AMD64 |
@@ -82,34 +82,27 @@ not activate a filesystem handler or replace a public route.
 
 ## Current public stdio entry
 
-The default `scripts/hia_native_runtime_mcp_build.py` API/CLI builds 124 HIA
-components in 117 physical containers, using 69 private descriptor slots.
-Its complete 536-file source closure is `runtime_mcp_sources.json`.
-Thirteen target handlers have actual routes; the configured catalog advertises
-eleven, or eight without runtime configuration. Batch and Bellman remain
-routed separately from catalog advertising. The other 123 target handlers
-are not routed by this graph.
+The default `scripts/hia_native_runtime_mcp_build.py` selects the current
+source graph recorded in `runtime_mcp_sources.json`: **271 HIA image instances,
+172 physical containers, 157 direct HIA members and 109 descriptor slots**.
+Its complete map retains 1,865 source inputs.
 
-The graph includes current G1/G2 SDK admission, SessionOwner identity,
-TextEditor, Batch/Bellman paths, Local extract and the Local text publisher.
-The publisher has complete 686-case ordinary and 22-public/eight-direct
-lifecycle comparison evidence. Extract retains its separately qualified
-24 original/native Local WAIT, cancellation and EOF scenarios. Full response,
-file, cache, history, lock and worker ownership records remain in the exact
-qualification archives. These bounded results do not establish Remote SSH,
-all SDK concurrency, global request audit or removal of the existing runtime.
+The frozen 136-declaration target has **23 source-registered routes and 113
+source-unregistered routes**. These are source registration counts, not
+qualification or production replacement claims. The catalog map records 113
+visible declarations with installed configuration and ten without it. Catalog
+visibility is separate from handler implementation and execution qualification.
 
-The default CI freshly builds all 116 direct and eight packed HIA owners,
-checks the complete installed-source closure and the exact resulting ELF,
-and independently reads the uploaded build. The application-qualified public
-ELF is 26,247,168 bytes with SHA256
-`cfc51c7004da6dd45d7d42314188563b6e83c6b03df4478a2281ef0b5d750755`.
-The old nine-role 111-component gate remains bound to its original source;
-its case counts are not recast as a new graph qualification.
+The current graph preserves the SDK admission, installed configuration,
+private effect/lifetime owners, complete original comparison domains and
+source/mode bindings recorded in the source closure. Historical public58 and
+the later public111/public2113 references retain their own explicit source
+domains. The current default graph is not replaced with an earlier reference
+entry point.
 
-Exact provenance, completed domains, preserved failures, build commands and
-remaining limits are in
-[runtime_mcp_current_qualification.md](runtime_mcp_current_qualification.md).
+Whole-runtime qualification, general async cancellation, production activation
+and old-stack removal retain their explicit unclosed status until their
+original gates complete.
 
 ## Historical public local filesystem composition
 
@@ -249,3 +242,46 @@ observations, 20,207 typed calls and strict build/evidence controls. Six actual
 original processes freshly build and replay the unchanged selected source with
 Rust 1.95.0. This qualification does not activate the public TextEditor gateway,
 change the older leaf's Tokio provenance, or qualify removal of the old runtime.
+
+## Additional private audit and session domains
+
+The integrated audit family retains the stamp/cache-stamp, readiness and
+activity owners under `native/request_audit_*.hepta`. Its fourteen original
+recipes remain in the independent `audit` group. The finite session transport
+graphs under `native/session_transport/` preserve ServerMessage, Worker
+request/result, Handle initialization and LocalWorkerError ownership in their
+independent `session` group. These private graphs do not qualify general
+network transport, public dispatch, restart or production activation.
+
+The current declaration has 104 component entries and 270 native test
+programs across fourteen native partitions. The original eight recipe groups
+remain intact; `public`, `audit` and `session` bring the current original
+protocol to eleven groups and 97 recipes. Collection and evidence controls
+remain separate non-PASS stages. A final complete re-admission must validate
+all original workflow seals, source bytes, processes, artifacts and modes
+before publishing PASS.
+
+## Current PublicLifecycle source relation
+
+`public_lifecycle_graph.json` selects 114 semantic images and 131 role aliases.
+Its two native packers retain four calls, each bounded by 8 MiB, and their
+original 122,132/125,871-byte workspaces. The current executable is 21,283,072
+bytes, SHA-256
+`5f4fa3f2b4813609fcb44b93e3042ed61da0100c0b14d0218b59ac72800a7816`.
+This identifies the reproduced graph; it does not award whole-runtime
+qualification.
+
+`public_lifecycle_source_successor.json` retains the complete predecessor
+graph and packers, binds the six selected semantic-source successors, and
+checks complete forward and inverse byte maps. Only the reviewed geometry,
+size table and fixed slot constants change in packer functions f0/f8/f10;
+the other fourteen/fifteen functions remain unchanged. The 48-byte public
+stdio scope owner and the distinct 40-byte PublicLifecycle scope owner retain
+separate physical files.
+
+The original reference has 53 complete physical inputs, 42 target files,
+315 original function blocks and 140 locked packages. Its explicit source
+projection stores those original bytes separately and changes only source
+locations in the reference index. Current product Rust files remain current.
+Byte/mode drift, predecessor/current mixtures, symlinks and altered source
+maps are checked in the registered source-regression gate.

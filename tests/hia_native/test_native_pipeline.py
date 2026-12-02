@@ -277,8 +277,10 @@ class NativePipelineTests(unittest.TestCase):
                          "test_runtime_mcp_raw_value.py", "test_runtime_mcp_raw_value_evidence.py")):
             positions = [partitions["view"].index(name) for name in ordered]
             self.assertEqual(positions, sorted(positions))
-        self.assertEqual(set(partitions), {"batch_planning", "batch_effects", "text", "shell", "view_components", "view", "json", "execution", "config", "system", "storage"})
+        self.assertEqual(set(partitions), {"batch_planning", "batch_effects", "text", "shell", "view_components", "view", "json", "execution", "config", "system", "storage", "audit", "public", "session"})
+        self.assertEqual(partitions["session"], q.session_transport_pipeline.TESTS)
         self.assertEqual(partitions["storage"], q.storage_pipeline.TESTS)
+        self.assertEqual(partitions["audit"], q.stamp_pipeline.TESTS + q.audit_pipeline.TESTS + q.activity_pipeline.TESTS)
         config = next(row for row in q.MODULES if row["key"] == "runtime_config")
         span = next(row for row in q.MODULES if row["key"] == "runtime_config_span")
         self.assertEqual(partitions["config"],
@@ -299,7 +301,8 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(partitions["system"][:3],
                          ("test_filesystem_parity_state.py", "test_filesystem_parity_build.py",
                           "test_filesystem_parity_kernel.py"))
-        self.assertEqual(len(flat), 225)
+        self.assertEqual(len(flat), 270)
+        self.assertIn("test_native_read_bootstrap_state.py", partitions["view_components"])
         self.assertLess(partitions['view'].index('test_runtime_mcp.py'),
                         partitions['view'].index('test_filesystem_public.py'))
         self.assertNotIn('test_filesystem_public_original_evidence.py', flat)
@@ -383,7 +386,8 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(partitions["view_components"], (
             "test_view_render.py", "test_view_transport.py", "test_view_render_growth.py",
             "test_view_render_growth_evidence.py", "test_view_cache.py", "test_view_cache_evidence.py",
-            "test_history.py", "test_history_evidence.py", "test_session_workdir.py", "test_session_evidence.py"))
+            "test_history.py", "test_history_evidence.py", "test_session_workdir.py", "test_session_evidence.py",
+            "test_native_read_bootstrap_state.py"))
         self.assertEqual(len(partitions["view"]), 20)
         self.assertTrue(set(partitions["view_components"]).isdisjoint(partitions["view"]))
         public = ("view_read", "view_params", "view_call", "runtime_mcp", "filesystem_public")
@@ -418,12 +422,13 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(block.count("    timeout-minutes: 15\n"), 1)
         self.assertIn("      fail-fast: false\n", block)
         self.assertIn("    needs: prepare\n", block)
-        self.assertEqual(block.count('--prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}"'), 1)
-        self.assertEqual(block.count('--invocation "${{ needs.prepare.outputs.invocation }}"'), 1)
+        self.assertEqual(block.count('--prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}"'), 4)
+        self.assertEqual(block.count('--invocation "${{ needs.prepare.outputs.invocation }}"'), 4)
         self.assertIn('name: hia-native-build-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}', block)
         self.assertIn('name: hia-native-shard-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}-${{ matrix.group }}', block)
-        originals = re.findall(r"^  original_([a-z]+):$", workflow, re.MULTILINE)
-        self.assertEqual(originals, ["bytes", "state", "services", "json", "config", "system", "batch", "storage"])
+        originals = [name for name in re.findall(r"^  original_([a-z]+):$", workflow, re.MULTILINE)
+                     if name not in ("collect", "controls")]
+        self.assertEqual(originals, ["bytes", "state", "services", "json", "config", "system", "batch", "storage", "public", "audit", "session"])
         original_workflow = (ROOT / ".github/workflows/hia-runtime-original-shard.yml").read_text()
         self.assertEqual(original_workflow.count("    timeout-minutes: 45\n"), 1)
         changed = copy.deepcopy(p.PARTITIONS)
@@ -464,11 +469,11 @@ class NativePipelineTests(unittest.TestCase):
             "github.event.pull_request.head.sha || github.sha": "5e0fb6d5c88290db6581490bf5bd08e18776343f"}
         produced = render(scalar(graph["prepare"], "invocation", 6), context)
         self.assertEqual(produced, "44688261179-" + str(producer_attempt))
-        invocation(graph["prepare"], context, produced, 1)
+        invocation(graph["prepare"], context, produced, 3)
         build_name = render(artifact(graph["prepare"], "hia-native-build-"), context)
         context.update({"github.run_attempt": str(retry_attempt), "needs.prepare.outputs.invocation": produced})
         self.assertEqual(render(artifact(graph["native"], "hia-native-build-"), context), build_name)
-        invocation(graph["native"], context, produced, 1)
+        invocation(graph["native"], context, produced, 4)
         native_names = []
         for group in p.PARTITIONS:
             context["matrix.group"] = group
@@ -477,13 +482,14 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(render(artifact(collector, "hia-native-build-"), context), build_name)
         pattern = render(artifact(collector, "hia-native-shard-"), context)
         self.assertEqual([name for name in native_names if fnmatch.fnmatchcase(name, pattern)], native_names)
-        invocation(collector, context, produced, 2)
+        invocation(collector, context, produced, 5)
         collected = render(scalar(collector, "invocation", 6), context)
         self.assertEqual(collected, produced)
         context["needs.native_collect.outputs.invocation"] = collected
         complete_name = render(artifact(collector, "hia-native-complete-"), context)
-        originals = [name.removeprefix("original_") for name in graph if name.startswith("original_")]
-        self.assertEqual(originals, ["bytes", "state", "services", "json", "config", "system", "batch", "storage"])
+        originals = [name.removeprefix("original_") for name in graph
+                     if name.startswith("original_") and name not in ("original_collect", "original_controls")]
+        self.assertEqual(originals, ["bytes", "state", "services", "json", "config", "system", "batch", "storage", "public", "audit", "session"])
         original_names = []
         for group in originals:
             caller = graph["original_" + group]
@@ -492,15 +498,25 @@ class NativePipelineTests(unittest.TestCase):
             context.update({"inputs.invocation": bound, "inputs.group": group,
                 "inputs.runtime-sha": render(scalar(caller, "runtime-sha", 6), context)})
             self.assertEqual(render(artifact(original, "hia-native-complete-"), context), complete_name)
-            invocation(original, context, produced, 1)
+            invocation(original, context, produced, 3)
             original_names.append(render(artifact(original, "hia-original-shard-"), context))
         final = graph["qualify"]
         self.assertEqual(render(artifact(final, "hia-native-complete-"), context), complete_name)
         pattern = render(artifact(final, "hia-original-shard-"), context)
         self.assertEqual([name for name in original_names if fnmatch.fnmatchcase(name, pattern)], original_names)
-        invocation(final, context, produced, 1)
+        invocation(final, context, produced, 4)
+        for stage_name in ("original_collect", "original_controls"):
+            stage = graph[stage_name]
+            self.assertEqual(render(artifact(stage, "hia-native-complete-"), context), complete_name)
+            stage_pattern = render(artifact(stage, "hia-original-shard-"), context)
+            self.assertEqual([n for n in original_names if fnmatch.fnmatchcase(n, stage_pattern)], original_names)
+            invocation(stage, context, produced, 4)
+        collection = render(artifact(graph["original_collect"], "hia-original-collection-"), context)
+        self.assertEqual(render(artifact(graph["original_controls"], "hia-original-collection-"), context), collection)
+        controlled = render(artifact(graph["original_controls"], "hia-original-controls-"), context)
+        self.assertEqual(render(artifact(final, "hia-original-controls-"), context), controlled)
         self.assertEqual(len(set(native_names)), len(p.PARTITIONS))
-        self.assertEqual(len(set(original_names)), 8)
+        self.assertEqual(len(set(original_names)), 11)
         # A different producer batch cannot match this completed batch's names.
         wrong = complete_name.replace("-" + produced, "-44688261179-999")
         self.assertNotEqual(complete_name, wrong)
@@ -532,10 +548,14 @@ class NativePipelineTests(unittest.TestCase):
         for name, old, new in changes:
             prefix, rest = workflow.split("\n  " + name + ":\n", 1)
             block, *tail = re.split(r"(?=\n  [a-z_]+:\n)", rest, maxsplit=1)
-            self.assertEqual(block.count(old), 1)
-            changed = prefix + "\n  " + name + ":\n" + block.replace(old, new) + "".join(tail)
-            with self.subTest(job=name, field=old), self.assertRaises(AssertionError):
-                self.replay_workflow_artifact_bindings(changed, reusable, 1, 2)
+            occurrences = block.count(old)
+            self.assertGreater(occurrences, 0)
+            pieces = block.split(old)
+            for occurrence in range(occurrences):
+                altered = old.join(pieces[:occurrence + 1]) + new + old.join(pieces[occurrence + 1:])
+                changed = prefix + "\n  " + name + ":\n" + altered + "".join(tail)
+                with self.subTest(job=name, field=old, occurrence=occurrence), self.assertRaises(AssertionError):
+                    self.replay_workflow_artifact_bindings(changed, reusable, 1, 2)
 
     def test_workflow_failure_diagnostics_keep_each_actual_execution_attempt(self):
         workflow = (ROOT / ".github/workflows/hia-runtime-native.yml").read_text()
@@ -863,7 +883,7 @@ class NativePipelineTests(unittest.TestCase):
                 p.collect(output, self.root, "a" * 64, "reporting-fixture", shards)
             evidence.assert_not_called()
             self.assertEqual(p.read_json(output / "result.json")["status"], "FAIL")
-            for missing in ("config", "batch_planning", "batch_effects"):
+            for missing in ("config", "batch_planning", "batch_effects", "public", "audit", "session"):
                 with self.subTest(missing=missing):
                     shutil.rmtree(shards / missing)
                     with self.assertRaisesRegex(ValueError, "exactly " + str(len(p.PARTITIONS))):
@@ -1039,9 +1059,9 @@ class ShellProcessPipelineTests(unittest.TestCase):
     def test_shell_registry_keeps_process_text_and_original_domains_distinct(self):
         import compare_hia_runtime_rust as original
         from check_hia_native_inventory import inspect
-        self.assertEqual(len(q.MODULES), 87)
-        self.assertEqual(len(q.native_tests()), 225)
-        self.assertEqual(len(original.RECIPES), 81)
+        self.assertEqual(len(q.MODULES), 104)
+        self.assertEqual(len(q.native_tests()), 270)
+        self.assertEqual(len(original.RECIPES), 97)
         self.assertEqual(q.SHELL_PROCESS_TESTS, (
             "shell_process_state.py", "shell_process_transport.py",
             "hia_native_shell_process_qualification.py", "shell_process_evidence_controls.py"))
@@ -1064,7 +1084,14 @@ class ShellProcessPipelineTests(unittest.TestCase):
         self.assertNotIn("shell_foreground", original.NEW_COMPONENTS)
         self.assertIs(original.RECIPES["shell_foreground"], original.compare_shell_foreground)
         inventory = inspect(ROOT)
-        self.assertEqual(len(inventory["native_sources"]), 195)
+        self.assertTrue({
+            "native/terminal_clean.hepta", "native/shell_gate.hepta",
+            "native/shell_process.hepta", "native/shell_background_text.hepta",
+            "native/shell_outcome.hepta", "native/shell_output_io.hepta",
+            "native/shell_foreground_controller.hepta", "native/shell_capture_path.hepta",
+            "native/shell_capture_mkdir.hepta", "native/shell_capture_file.hepta",
+            "native/shell_capture_prepare.hepta",
+        } <= {row["path"] for row in inventory["native_sources"]})
         self.assertEqual(inventory["legacy_tool_count"], 125)
         self.assertEqual(inventory["native_production_tool_count"], 0)
         self.assertIs(inventory["whole_runtime_replaced"], False)

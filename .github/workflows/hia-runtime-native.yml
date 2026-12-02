@@ -5,6 +5,7 @@ on:
     branches: ['codex/**', hepta-runtime-base]
     paths:
       - 'native/**'
+      - 'authoring/**'
       - 'vendor/**'
       - 'scripts/*hia*native*'
       - 'scripts/*.S'
@@ -121,6 +122,7 @@ on:
   pull_request:
     paths:
       - 'native/**'
+      - 'authoring/**'
       - 'vendor/**'
       - 'scripts/*hia*native*'
       - 'scripts/*.S'
@@ -287,6 +289,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
           python3 -I -B runtime/tests/hia_native/test_shell_capture_lineage_controls.py -v
+          python3 -I -B runtime/tests/hia_native/test_public_lifecycle_source_successor.py -v
 
   prepare:
     name: Fresh full compiler cold gate and all native images
@@ -439,14 +442,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [storage, batch_planning, batch_effects, text, shell, view_components, view, json, execution, config, system]
+        group: [storage, batch_planning, batch_effects, text, shell, view_components, view, json, execution, config, system, public, audit, session]
     steps:
       - name: Install filesystem syscall trace observer
         if: matrix.group == 'system' || matrix.group == 'shell' || matrix.group == 'config' || matrix.group == 'view'
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y strace
-
       - name: Checkout exact runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -472,7 +474,6 @@ jobs:
         with:
           name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
           path: ${{ runner.temp }}/hia-native-binutils/
-
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
@@ -481,7 +482,6 @@ jobs:
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --expected-sha256 "${{ needs.prepare.outputs.toolchain_sha256 }}" \
             --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
-
       - name: Retain actual installed tool readback
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -490,13 +490,11 @@ jobs:
           path: ${{ runner.temp }}/hia-native-binutils-installed.json
           if-no-files-found: warn
           retention-days: 14
-
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
           path: ${{ runner.temp }}/hia-native-prepared-source/
-
       - name: Verify every prepared source byte, mode and original source assertion
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
@@ -507,7 +505,6 @@ jobs:
             --expected-sha256 "${{ needs.prepare.outputs.prepared_source_sha256 }}" \
             --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
-
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -515,25 +512,21 @@ jobs:
           path: compiler
           ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
           persist-credentials: false
-
       - name: Install pinned independent Python reference libraries
         run: |
           python3 -m venv "$RUNNER_TEMP/hia-native-python"
           "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
             -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
           echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
-
       - name: Verify exact source head
         env:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
-
       - name: Download this invocation's sealed cold and native build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-build-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.prepare.outputs.invocation }}
           path: ${{ runner.temp }}/hia-runtime-native/
-
       - name: Execute every declared suite in this partition
         id: shard
         env:
@@ -558,7 +551,6 @@ jobs:
               --group "$HIA_NATIVE_GROUP" \
               --export "$RUNNER_TEMP/hia-native-shard"
           fi
-
       - name: Retain current partition scheduling and actual process ownership
         if: ${{ always() && (matrix.group == 'view' || matrix.group == 'system') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -569,7 +561,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
-
       - name: Retain complete partition process and corpus evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -580,14 +571,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
-
       - name: Stage failure diagnostics and archive untouched fixtures
         if: ${{ always() && steps.shard.outcome != 'success' }}
         run: |
           python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
-
       - name: Retain failure diagnostics and archive, including incomplete archives
         if: ${{ always() && steps.shard.outcome != 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -891,12 +880,378 @@ jobs:
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
 
+  original_public:
+    name: Complete original public lifecycle recipe
+    needs: native_collect
+    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    with:
+      group: public
+      runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      invocation: ${{ needs.native_collect.outputs.invocation }}
+      native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
+
+  original_audit:
+    name: Complete original audit and readiness recipes
+    needs: native_collect
+    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    with:
+      group: audit
+      runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      invocation: ${{ needs.native_collect.outputs.invocation }}
+      native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
+
+  original_session:
+    name: Complete original session transport ownership recipes
+    needs: native_collect
+    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    with:
+      group: session
+      runtime-sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      invocation: ${{ needs.native_collect.outputs.invocation }}
+      native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
+      prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
+      toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
+
+  original_collect:
+    name: Collect every original result without aggregate qualification
+    needs: [native_collect, original_public, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage, original_audit, original_session]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      collection_sha256: ${{ steps.bundle.outputs.sha256 }}
+    steps:
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.toolchain_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-original-collect-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.prepared_source_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+      - name: Download this invocation's admitted complete native evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-runtime-native/
+      - name: Download every successful original group separately
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-original-shard-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-*
+          path: ${{ runner.temp }}/hia-original-shards/
+          merge-multiple: false
+      - name: Admit every original group as a pending collection
+        id: collect
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect --stage-only \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --shards "$RUNNER_TEMP/hia-original-shards" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
+            --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
+            --shard-sha256 "json=${{ needs.original_json.outputs.sha256 }}" \
+            --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
+            --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}"
+      - name: Bind the pending collection to all retained source artifacts
+        id: bundle
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_artifact_bundle.py export-collection \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-original-collection-bundle" \
+            --head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}" \
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
+            --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
+            --shard-sha256 "json=${{ needs.original_json.outputs.sha256 }}" \
+            --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
+            --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Capture failed collection diagnostics outside live caches
+        if: ${{ always() && (steps.collect.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure.py \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-native-diagnostics"
+      - name: Retain readable collection failure diagnostics
+        if: ${{ always() && (steps.collect.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-original-collect
+          path: ${{ runner.temp }}/hia-native-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain the complete non-PASS collection index and new bytes
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-collection-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-original-collection-bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  original_controls:
+    name: Complete every evidence control without aggregate qualification
+    needs: [native_collect, original_public, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage, original_audit, original_session, original_collect]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      controls_sha256: ${{ steps.bundle.outputs.sha256 }}
+    steps:
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Download the producer's complete binutils package set
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-binutils/
+      - name: Install and reread exactly the producer's as, objcopy and ld
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
+            --artifact "$RUNNER_TEMP/hia-native-binutils" \
+            --source-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.toolchain_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
+      - name: Retain actual installed tool readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-original-controls-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-binutils-installed.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.prepared_source_sha256 }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+      - name: Download this invocation's admitted complete native evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}/
+      - name: Download every successful original group separately
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-original-shard-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-*
+          path: ${{ runner.temp }}/hia-retained-inputs/
+          merge-multiple: false
+      - name: Download the source-bound non-PASS collection
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-original-collection-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-original-collection-bundle/
+      - name: Restore every source and run all six quiescent evidence controls
+        id: controls
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py complete --controls-only \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --collection-bundle "$RUNNER_TEMP/hia-original-collection-bundle" \
+            --collection-sha256 "${{ needs.original_collect.outputs.collection_sha256 }}" \
+            --source-artifacts "$RUNNER_TEMP/hia-retained-inputs" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
+            --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
+            --shard-sha256 "json=${{ needs.original_json.outputs.sha256 }}" \
+            --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
+            --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}"
+      - name: Bind completed controls without publishing aggregate PASS
+        id: bundle
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_artifact_bundle.py export-controls \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-original-controls-bundle" \
+            --head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}" \
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
+            --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
+            --shard-sha256 "json=${{ needs.original_json.outputs.sha256 }}" \
+            --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
+            --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Capture failed control-stage diagnostics outside live caches
+        if: ${{ always() && (steps.controls.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure.py \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-native-diagnostics"
+      - name: Retain readable control-stage failure diagnostics
+        if: ${{ always() && (steps.controls.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-original-controls
+          path: ${{ runner.temp }}/hia-native-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain the non-PASS controlled index and complete new evidence
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-controls-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-original-controls-bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
   qualify:
     name: All native evidence and complete original Rust comparisons
-    needs: [archive_controls, native_collect, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage]
+    needs: [archive_controls, native_collect, original_public, original_bytes, original_state, original_services, original_json, original_config, original_system, original_batch, original_storage, original_audit, original_session, original_collect, original_controls]
     runs-on: ubuntu-24.04
-    # The final join reads all eight complete artifacts and repeats the full
-    # semantic evidence gates before and after the unchanged mutation controls.
     timeout-minutes: 60
     steps:
       - name: Checkout exact runtime source
@@ -924,7 +1279,6 @@ jobs:
         with:
           name: hia-native-binutils-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
           path: ${{ runner.temp }}/hia-native-binutils/
-
       - name: Install and reread exactly the producer's as, objcopy and ld
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_binutils_custody.py install \
@@ -933,22 +1287,19 @@ jobs:
             --invocation "${{ needs.native_collect.outputs.invocation }}" \
             --expected-sha256 "${{ needs.native_collect.outputs.toolchain_sha256 }}" \
             --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}" > "$RUNNER_TEMP/hia-native-binutils-installed.json"
-
       - name: Retain actual installed tool readback
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-aggregate-attempt-${{ github.run_attempt }}
+          name: hia-native-binutils-installed-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-qualify-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hia-native-binutils-installed.json
           if-no-files-found: warn
           retention-days: 14
-
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-prepared-source-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
           path: ${{ runner.temp }}/hia-native-prepared-source/
-
       - name: Verify every prepared source byte, mode and original source assertion
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
@@ -959,7 +1310,6 @@ jobs:
             --expected-sha256 "${{ needs.native_collect.outputs.prepared_source_sha256 }}" \
             --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
-
       - name: Checkout pinned HIA compiler
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -967,45 +1317,46 @@ jobs:
           path: compiler
           ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
           persist-credentials: false
-
       - name: Install pinned independent Python reference libraries
         run: |
           python3 -m venv "$RUNNER_TEMP/hia-native-python"
           "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
             -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
           echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
-
       - name: Verify exact source head
         env:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
-
-
       - name: Download this invocation's admitted complete native evidence
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
-
+          path: ${{ runner.temp }}/hia-retained-inputs/hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}/
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: hia-original-shard-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}-*
-          path: ${{ runner.temp }}/hia-original-shards/
+          path: ${{ runner.temp }}/hia-retained-inputs/
           merge-multiple: false
-
-      - name: Verify every original group and run quiescent evidence controls
+      - name: Download the source-bound non-PASS control results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-original-controls-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-original-controls-bundle/
+      - name: Restore all bytes and perform the final complete admission
         id: collect
         env:
           RUSTUP_TOOLCHAIN: 1.95.0
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py finalize \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.native_collect.outputs.invocation }}" \
             --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
-            --shards "$RUNNER_TEMP/hia-original-shards" \
+            --controls-bundle "$RUNNER_TEMP/hia-original-controls-bundle" \
+            --controls-sha256 "${{ needs.original_controls.outputs.controls_sha256 }}" \
+            --source-artifacts "$RUNNER_TEMP/hia-retained-inputs" \
             --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
             --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
             --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
@@ -1013,8 +1364,10 @@ jobs:
             --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
             --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
             --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
-            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}"
-
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}"
       - name: Reject altered filesystem phase evidence
         run: |
           timeout --signal=KILL 180 python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/filesystem_parity/qualify_pipeline.py \
@@ -1024,7 +1377,6 @@ jobs:
             --controls "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls" \
             > "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls.stdout" \
             2> "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls.stderr"
-
       - name: Reject altered configuration and regex evidence
         id: regex
         run: |
@@ -1035,7 +1387,51 @@ jobs:
             --receipt "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.json" \
             > "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.stdout" \
             2> "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.stderr"
-
+      - name: Index all retained evidence and export only new aggregate bytes
+        id: bundle
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_artifact_bundle.py export \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-aggregate-bundle" \
+            --head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --shard-sha256 "public=${{ needs.original_public.outputs.sha256 }}" \
+            --shard-sha256 "session=${{ needs.original_session.outputs.sha256 }}" \
+            --shard-sha256 "audit=${{ needs.original_audit.outputs.sha256 }}" \
+            --shard-sha256 "storage=${{ needs.original_storage.outputs.sha256 }}" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=${{ needs.original_state.outputs.sha256 }}" \
+            --shard-sha256 "services=${{ needs.original_services.outputs.sha256 }}" \
+            --shard-sha256 "json=${{ needs.original_json.outputs.sha256 }}" \
+            --shard-sha256 "config=${{ needs.original_config.outputs.sha256 }}" \
+            --shard-sha256 "system=${{ needs.original_system.outputs.sha256 }}" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Capture failed aggregate diagnostics outside live caches
+        if: ${{ always() && (steps.collect.outcome != 'success' || steps.regex.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure.py \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-native-diagnostics"
+      - name: Retain readable aggregate failure diagnostics
+        if: ${{ always() && (steps.collect.outcome != 'success' || steps.regex.outcome != 'success' || steps.bundle.outcome != 'success') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-diagnostics-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}-aggregate
+          path: ${{ runner.temp }}/hia-native-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain complete aggregate index and new evidence with immutable source artifacts
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-runtime-native-index-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-aggregate-bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Archive complete evidence with original Unix fixture names
         if: success()
         run: |
@@ -1043,7 +1439,6 @@ jobs:
             --retention-source "$HIA_QUALIFICATION_SOURCE" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-complete-evidence"
-
       - name: Retain complete aggregate, originals and immutable shard receipts
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1054,7 +1449,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
-
       - name: Stage failure diagnostics and archive untouched fixtures
         if: failure()
         run: |
@@ -1062,7 +1456,6 @@ jobs:
             --retention-source "$HIA_QUALIFICATION_SOURCE" \
             --source "$RUNNER_TEMP/hia-runtime-native" \
             --output "$RUNNER_TEMP/hia-native-failure-evidence"
-
       - name: Retain failure diagnostics and archive, including incomplete archives
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

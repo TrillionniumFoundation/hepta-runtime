@@ -26,6 +26,7 @@ ORIGINAL_RUNTIME_BLOBS = {
     "src/mcp/fs/background_tests.rs": "6ab06ae4c8eb673bbc15a8aa9a3de799810a42fe",
     "src/mcp/fs/shell.rs": "3a232a5b5cbaa5693ccfcf6c5d1c5d686f20df9f",
     "src/mcp/fs/shell_tests.rs": "aaf5477c6435a7ef30402535a0ddf36762d093ad",
+    "src/mcp/runtime/namespace_version.rs": "4672d33a9ede7470a469f619da4dae91f89fcecd",
     "src/mcp/mod.rs": "31e9867c660929950f0ae3b4fc7de1d03efa0d43",
     'src/mcp/runtime/request_results.rs': '10bd49baff3482643322e77966ed9449fa7d9f4e',
     'src/mcp/runtime/request_audit.rs': '984668cfdfcee0a7eb00de14e02086f5ad90bcc0',

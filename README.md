@@ -102,6 +102,13 @@ The retained component registry and its eleven native partitions and eight
 original comparison partitions remain separately qualified. Their counts
 and passing results do not imply coverage of the current public graph.
 
+The [selected public lifecycle](native/public_lifecycle_abi.md) additionally
+connects nine tool routes to actual authority, audit, retained result and Async
+owners in an explicitly selected stdio profile. Its fixed graph reuses canonical
+module paths and includes ordinary producer, cancellation and EOF domains. It remains a separate
+qualification profile; all 125 production handlers and 10 owner categories are
+still recorded as `not_ported`.
+
 ## Concurrent execution
 
 Independent requests have no Hepta Runtime execution-count ceiling. SSH,

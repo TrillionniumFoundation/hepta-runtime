@@ -25,9 +25,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import hia_native_service_pipeline as service_pipeline
 import hia_native_public_registry_qualification as public_registry_qualification
+import hia_native_public_lifecycle_qualification as public_lifecycle_qualification
 import hia_native_result_qualification as result_qualification
 import hia_native_serde_error_pipeline as serde_error_pipeline
+import hia_native_session_transport_pipeline as session_transport_pipeline
 import hia_native_result_storage_pipeline as storage_pipeline
+import hia_native_audit_pipeline as audit_pipeline
+import hia_native_activity_pipeline as activity_pipeline
+import hia_native_stamp_pipeline as stamp_pipeline
 import hia_native_batch_write_pipeline as batch_write_pipeline
 from qualify_hia_runtime_native import (MODULES, completed_test_summary, entropy_evidence,
                                        PARALLEL_NATIVE_SUITES,
@@ -45,8 +50,9 @@ from qualify_hia_runtime_native import (MODULES, completed_test_summary, entropy
                                        session_evidence, file_locks_evidence, file_lock_service_evidence, filesystem_parity_evidence,
                                        filesystem_parity_retirement, atomic_write_evidence, atomic_write_completed_process, atomic_write_retained_files,
                                        write_chain_evidence, directory_service_evidence, workdir_service_evidence, sdk_connection_evidence,
-                                       public_registry_evidence, result_values_evidence, serde_error_evidence, result_storage_evidence, batch_write_evidence,
-                                       filesystem_public_evidence, filesystem_public_retirement,
+                                       public_registry_evidence, result_values_evidence, serde_error_evidence, result_storage_evidence,
+                                       batch_write_evidence, filesystem_public_evidence, filesystem_public_retirement, public_lifecycle_evidence,
+                                       session_transport_evidence, audit_readiness_evidence, audit_activity_evidence, audit_stamp_evidence,
                                        atomic_write_retire_fixtures,
                                        file_info_evidence, multi_read_controller_evidence, native_composition_evidence,
                                        operation_aead_evidence, operation_kdf_evidence, operation_nonce_evidence,
@@ -428,6 +434,12 @@ def check_input_pins(output: Path, report: dict) -> None:
         actual = batch_write_pipeline.retained_original(ROOT, output, report, rustc, completed_test_summary)
         if report["original_rust_comparisons"]["batch_write"] != actual:
             raise ValueError("complete original batch-write replay changed")
+    if report.get("session_transport_evidence") != session_transport_evidence(output, report):
+        raise ValueError("complete session transport native evidence changed")
+    if "session_transport" in report.get("original_rust_comparisons", {}):
+        actual = session_transport_pipeline.original_evidence(ROOT, output, report, completed_test_summary)
+        if report["original_rust_comparisons"]["session_transport"] != actual:
+            raise ValueError("complete session transport original evidence changed")
     if report.get("serde_error_evidence") != serde_error_evidence(output, report):
         raise ValueError("complete diagnostic native evidence changed")
     if report.get("result_storage_evidence") != result_storage_evidence(output, report):
@@ -443,6 +455,45 @@ def check_input_pins(output: Path, report: dict) -> None:
             raise ValueError("complete storage evidence controls changed")
     elif report.get("status") == "PASS":
         raise ValueError("completed aggregate omitted storage evidence controls")
+    if report.get("audit_readiness_evidence") != audit_readiness_evidence(output, report):
+        raise ValueError("complete audit native evidence changed")
+    for key, domain in audit_pipeline.KEYS.items():
+        if key in report.get("original_rust_comparisons", {}):
+            actual = audit_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+            if report["original_rust_comparisons"][key] != actual:
+                raise ValueError("complete original audit evidence changed: " + key)
+    if "audit_readiness_evidence_controls" in report:
+        if report["audit_readiness_evidence_controls"] != audit_pipeline.control_evidence(
+                ROOT, output, report, completed_test_summary):
+            raise ValueError("complete audit evidence controls changed")
+    elif report.get("status") == "PASS":
+        raise ValueError("completed aggregate omitted audit evidence controls")
+    if report.get("audit_activity_evidence") != audit_activity_evidence(output, report):
+        raise ValueError("complete audit native evidence changed")
+    for key, domain in activity_pipeline.KEYS.items():
+        if key in report.get("original_rust_comparisons", {}):
+            actual = activity_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+            if report["original_rust_comparisons"][key] != actual:
+                raise ValueError("complete original audit evidence changed: " + key)
+    if "audit_activity_evidence_controls" in report:
+        if report["audit_activity_evidence_controls"] != activity_pipeline.control_evidence(
+                ROOT, output, report, completed_test_summary):
+            raise ValueError("complete audit evidence controls changed")
+    elif report.get("status") == "PASS":
+        raise ValueError("completed aggregate omitted audit evidence controls")
+    if report.get("audit_stamp_evidence") != audit_stamp_evidence(output, report):
+        raise ValueError("complete audit native evidence changed")
+    for key, domain in stamp_pipeline.KEYS.items():
+        if key in report.get("original_rust_comparisons", {}):
+            actual = stamp_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+            if report["original_rust_comparisons"][key] != actual:
+                raise ValueError("complete original audit evidence changed: " + key)
+    if "audit_stamp_evidence_controls" in report:
+        if report["audit_stamp_evidence_controls"] != stamp_pipeline.control_evidence(
+                ROOT, output, report, completed_test_summary):
+            raise ValueError("complete audit evidence controls changed")
+    elif report.get("status") == "PASS":
+        raise ValueError("completed aggregate omitted audit evidence controls")
     if "serde_error" in report.get("original_rust_comparisons", {}):
         actual = serde_error_pipeline.original_evidence(ROOT, output, report, completed_test_summary)
         if report["original_rust_comparisons"]["serde_error"] != actual:
@@ -456,6 +507,12 @@ def check_input_pins(output: Path, report: dict) -> None:
     if "result_values_evidence_controls" in report:
         if report["result_values_evidence_controls"] != result_values_control_evidence(output, report):
             raise ValueError("typed result original controls changed")
+    if report.get("public_lifecycle_evidence") != public_lifecycle_evidence(output, report):
+        raise ValueError("public lifecycle complete native evidence differs")
+    if "public_lifecycle" in report.get("original_rust_comparisons", {}):
+        actual = public_lifecycle_qualification.original_evidence(ROOT, output, report, completed_test_summary)
+        if report["original_rust_comparisons"]["public_lifecycle"] != actual:
+            raise ValueError("public lifecycle complete original evidence differs")
     if report.get("public_registry_evidence") != public_registry_evidence(output, report):
         raise ValueError("required public registry native process evidence differs")
     if "public_registry" in report.get("original_rust_comparisons", {}):
@@ -534,6 +591,14 @@ def check_compiled_modules(output: Path, report: dict) -> None:
         if sha(manifest) != item["sha256"]:
             raise ValueError("compiled module manifest changed")
         module = json.loads(manifest.read_bytes())
+        if item.get("builder") == "session_transport":
+            if (module.get("compiler_dependency") != boot["dependency"]
+                    or json.loads((ROOT / "tests/hia_native/session_transport/graph.json").read_bytes())["compiler_sha256"]
+                        != report["compiler_image_sha256"]):
+                raise ValueError("session graph compiler identity changed")
+            # Complete module/packer/ELF and execution admission is mandatory
+            # in session_transport_evidence above; this is a four-graph manifest.
+            continue
         if item.get("builder") in {"view_call", "batch_diff"}:
             # Its strict bundle reader above checked every child and packer
             # compiler identity, complete input/output and composed ELF.
@@ -543,7 +608,7 @@ def check_compiled_modules(output: Path, report: dict) -> None:
         if (compiler.get("compiler_commit") != HEPTA_COMMIT
                 or compiler.get(compiler_field) != report["compiler_image_sha256"]):
             raise ValueError("compiled module compiler identity changed")
-        if item.get("builder") in {'composition', 'record_composition', 'scope_composition', 'scope_os_composition', 'entropy', 'authority_composition', 'batch_plan', 'batch_edit_params', 'text_editor_params', 'batch_plan_input', 'filesystem_public', 'batch_apply', 'atomic_write', 'filesystem_parity', 'history', 'execution_shadow', 'effect_fence', 'runtime_config', 'runtime_config_span', 'result_publication', 'session_workdir', 'request_scope', 'file_locks', 'file_lock_service', 'view_read', 'runtime_mcp', 'shell_process', 'shell_outcome', 'shell_output', 'shell_foreground', *capture_gate.KEYS, 'write_chain', 'directory_service', 'workdir_service', 'sdk_connection', 'public_registry', 'result_values', 'batch_write', 'result_storage'}:
+        if item.get("builder") in {'composition', 'record_composition', 'scope_composition', 'scope_os_composition', 'entropy', 'authority_composition', 'batch_plan', 'batch_edit_params', 'text_editor_params', 'batch_plan_input', 'filesystem_public', 'batch_apply', 'atomic_write', 'filesystem_parity', 'history', 'execution_shadow', 'effect_fence', 'runtime_config', 'runtime_config_span', 'result_publication', 'session_workdir', 'request_scope', 'file_locks', 'file_lock_service', 'view_read', 'runtime_mcp', 'shell_process', 'shell_outcome', 'shell_output', 'shell_foreground', *capture_gate.KEYS, 'write_chain', 'directory_service', 'workdir_service', 'sdk_connection', 'public_registry', 'result_values', 'batch_write', 'result_storage', 'public_lifecycle', 'audit_readiness', 'audit_activity', 'audit_stamp'}:
             # The appropriate fixed table, all child source/image pairs,
             # packer and executable were revalidated above, including its suite.
             continue
@@ -2382,6 +2447,18 @@ def compare_sdk_connection(output: Path, report: dict, rustc: Path) -> dict:
                               record_check, qualification_env(), "sdk_connection")
 
 
+def compare_session_transport(output: Path, report: dict, rustc: Path) -> dict:
+    before = session_transport_evidence(output, report)
+    if before != report.get("session_transport_evidence"):
+        raise ValueError("session transport native evidence changed before original replay")
+    for name, command in session_transport_pipeline.original_commands(ROOT, output, report, rustc).items():
+        record_check(output, report, name=name, command=command, timeout=180, env=qualification_env())
+    actual = session_transport_pipeline.original_evidence(ROOT, output, report, completed_test_summary)
+    if session_transport_evidence(output, report) != before:
+        raise ValueError("session transport native corpus changed during original replay")
+    return actual
+
+
 def compare_serde_error(output: Path, report: dict, rustc: Path) -> dict:
     before = serde_error_evidence(output, report)
     if before != report.get("serde_error_evidence"):
@@ -2410,6 +2487,58 @@ def compare_result_storage(output: Path, report: dict, rustc: Path, domain: str)
 
 def run_result_storage_controls(output: Path, report: dict) -> None:
     storage_pipeline.run_controls(ROOT, output, report, completed_test_summary, record_check, qualification_env())
+
+
+def compare_audit_readiness(output: Path, report: dict, rustc: Path, domain: str) -> dict:
+    before = audit_readiness_evidence(output, report)
+    if before != report.get("audit_readiness_evidence"):
+        raise ValueError("audit native corpus changed before original execution")
+    command = audit_pipeline.original_command(ROOT, output, report, rustc,
+        executable(str(rustc.with_name("cargo"))), domain)
+    record_check(output, report, name=audit_pipeline.RUST_NAMES[domain],
+        command=command, timeout=180, env=qualification_env())
+    actual = audit_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+    if audit_readiness_evidence(output, report) != before:
+        raise ValueError("audit native corpus changed during complete original replay")
+    return actual
+
+
+def compare_audit_activity(output: Path, report: dict, rustc: Path, domain: str) -> dict:
+    before = audit_activity_evidence(output, report)
+    if before != report.get("audit_activity_evidence"):
+        raise ValueError("audit native corpus changed before original execution")
+    command = activity_pipeline.original_command(ROOT, output, report, rustc,
+        executable(str(rustc.with_name("cargo"))), domain)
+    record_check(output, report, name=activity_pipeline.RUST_NAMES[domain],
+        command=command, timeout=180, env=qualification_env())
+    actual = activity_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+    if audit_activity_evidence(output, report) != before:
+        raise ValueError("audit native corpus changed during complete original replay")
+    return actual
+
+def compare_audit_stamp(output: Path, report: dict, rustc: Path, domain: str) -> dict:
+    before = audit_stamp_evidence(output, report)
+    if before != report.get("audit_stamp_evidence"):
+        raise ValueError("audit native corpus changed before original execution")
+    command = stamp_pipeline.original_command(ROOT, output, report, rustc,
+        executable(str(rustc.with_name("cargo"))), domain)
+    record_check(output, report, name=stamp_pipeline.RUST_NAMES[domain],
+        command=command, timeout=180, env=qualification_env())
+    actual = stamp_pipeline.original_evidence(ROOT, output, report, completed_test_summary, domain)
+    if audit_stamp_evidence(output, report) != before:
+        raise ValueError("audit native corpus changed during complete original replay")
+    return actual
+
+
+def run_audit_readiness_controls(output: Path, report: dict) -> None:
+    audit_pipeline.run_controls(ROOT, output, report, completed_test_summary, record_check, qualification_env())
+
+
+def run_audit_activity_controls(output: Path, report: dict) -> None:
+    activity_pipeline.run_controls(ROOT, output, report, completed_test_summary, record_check, qualification_env())
+
+def run_audit_stamp_controls(output: Path, report: dict) -> None:
+    stamp_pipeline.run_controls(ROOT, output, report, completed_test_summary, record_check, qualification_env())
 
 
 def compare_result_values(output: Path, report: dict, rustc: Path, domain: str) -> dict:
@@ -2494,6 +2623,27 @@ def run_result_values_controls(output: Path, report: dict) -> None:
     record_check(output, report, name="result-values-evidence-controls",
                  command=result_values_control_command(output), timeout=180, env=qualification_env())
     report["result_values_evidence_controls"] = result_values_control_evidence(output, report)
+
+
+def compare_public_lifecycle(output: Path, report: dict, rustc: Path) -> dict:
+    from public_lifecycle_retained import create_admission, pin, obj
+    before = public_lifecycle_evidence(output, report)
+    if before != report.get("public_lifecycle_evidence"):
+        raise ValueError("public lifecycle native evidence changed before original replay")
+    admission = create_admission(ROOT, output, report, completed_test_summary)
+    command = [sys.executable, "-I", "-B", str(ROOT / "tests/hia_native/compare_public_lifecycle_original.py"),
+               "--repo", str(ROOT), "--build", str(output / "build/public-lifecycle/build.json"),
+               "--output", str(output / "public-lifecycle-original"),
+               "--cargo", str(executable(str(rustc.with_name("cargo")))),
+               "--rustc", str(rustc), "--rustfmt", str(executable(str(rustc.with_name("rustfmt")))),
+               "--native-admission", str(admission), "--native-admission-sha256", pin(admission)["sha256"],
+               "--native-invocation", obj(admission)["invocation"]]
+    record_check(output, report, name="public-lifecycle-rust-compare", command=command,
+                 timeout=180, env=qualification_env())
+    result = public_lifecycle_qualification.original_evidence(ROOT, output, report, completed_test_summary)
+    if public_lifecycle_evidence(output, report) != before:
+        raise ValueError("public lifecycle native evidence changed during original replay")
+    return result
 
 
 def compare_public_registry(output: Path, report: dict, rustc: Path) -> dict:
@@ -2614,7 +2764,7 @@ def compare_filesystem_public(output: Path, report: dict, rustc: Path) -> dict:
     return execute_original(ROOT, output, report, rustc, record_check, completed_test_summary)
 
 
-RECIPES = {"serde_error": compare_serde_error, "batch_write": compare_batch_write, "runtime_bytes": compare_bytes, "text_budget": compare_text,
+RECIPES = {"session_transport": compare_session_transport, "serde_error": compare_serde_error, "batch_write": compare_batch_write, "runtime_bytes": compare_bytes, "text_budget": compare_text,
            "terminal_clean": compare_terminal_clean, "shell_gate": compare_shell_gate,
            "shell_process": compare_shell_process, "shell_background_text": compare_shell_background,
            "shell_outcome": compare_shell_outcome,
@@ -2641,6 +2791,7 @@ RECIPES = {"serde_error": compare_serde_error, "batch_write": compare_batch_writ
            "write_chain": compare_write_chain, "directory_service": compare_directory_service,
            "workdir_service": compare_workdir_service, "sdk_connection": compare_sdk_connection,
            "public_registry": compare_public_registry,
+           "public_lifecycle": compare_public_lifecycle,
            "binary32_json": compare_binary32_json, "typed_result_json": compare_typed_result_json,
            "request_result": compare_request_result,
            "fence_json": compare_fence_json, "serde_json": compare_serde_json, "execution_shadow": compare_execution,
@@ -2662,7 +2813,11 @@ RECIPES = {"serde_error": compare_serde_error, "batch_write": compare_batch_writ
            "text_editor_params": text_editor_params_qualification.compare_original}
 # Protocol is a new, explicitly limited service. Its original line-hash owner
 # is covered by the bytes oracle; parser/lifecycle behavior has direct tests.
-NEW_COMPONENTS = {"runtime_protocol"}
+# Native read bootstrap is a new HIA byte-admission helper. Its complete
+# authoring/UTF-8 source relation and 34 actual native calls are checked by
+# test_native_read_bootstrap_state; it does not claim an original Rust recipe,
+# default public routing, or qualification of SSH execution.
+NEW_COMPONENTS = {"runtime_protocol", "native_read_bootstrap"}
 # All arithmetic inputs/output bits and native process receipts are checked by
 # bellman_qualification.native_evidence in check_input_pins. This independent
 # hardware domain is explicit and is not counted as an original Rust recipe.
@@ -2673,6 +2828,12 @@ PYTHON_REFERENCE_COMPONENTS = {"native_io", "stat_version", "local_service", "fi
 
 RECIPES.update({key: (lambda output, report, rustc, domain=domain:
     compare_result_storage(output, report, rustc, domain)) for key, domain in storage_pipeline.KEYS.items()})
+RECIPES.update({key: (lambda output, report, rustc, domain=domain:
+    compare_audit_stamp(output, report, rustc, domain)) for key, domain in stamp_pipeline.KEYS.items()})
+RECIPES.update({key: (lambda output, report, rustc, domain=domain:
+    compare_audit_readiness(output, report, rustc, domain)) for key, domain in audit_pipeline.KEYS.items()})
+RECIPES.update({key: (lambda output, report, rustc, domain=domain:
+    compare_audit_activity(output, report, rustc, domain)) for key, domain in activity_pipeline.KEYS.items()})
 
 
 PARALLEL_RUST_RECIPES = {
@@ -2904,6 +3065,9 @@ def run(output: Path, rustc_name: str) -> dict:
         run_result_values_controls(output, report)
         run_public_registry_controls(output, report)
         run_result_storage_controls(output, report)
+        run_audit_readiness_controls(output, report)
+        run_audit_activity_controls(output, report)
+        run_audit_stamp_controls(output, report)
         check_input_pins(output, report)
         if sha(rustc) != compiler_sha:
             raise ValueError("original Rust compiler executable changed during comparison")

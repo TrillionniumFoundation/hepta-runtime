@@ -1,7 +1,8 @@
 # Private result storage owners
 
 This family implements nine private owners from `request_results.rs`. It is
-integrated with the current shared HIA JSON, regex and client-context owners.
+integrated with a private Value derived from the current HIA JSON owner,
+plus the current regex and client-context owners.
 The production target remains commit `737acf6f901e46c57b0b4374e323e0d1132e0d49`
 with 136 handlers. These components do not activate public storage dispatch or
 qualify production replacement and removal of the old stack.
@@ -23,7 +24,7 @@ qualify production replacement and removal of the old stack.
 Each owner has an adjacent `_abi.md` and `_composition.json`.
 `result_storage_profile.json` declares **30 HIA images and six static executable
 graphs**. The current profile SHA-256 is
-`13cc2db561ed13ba9b063872d689c345465f51468982a630828d2b1ce95f6737`.
+`dbd141c76926a6f99e35b6d7d9a404c65c2ef72d3cf1757b559a815a2bd29bd2`.
 The compiler is Hepta `d3e2c90173cf733e42b299d0c4274df4b593a12f`, with fixed-point
 image `bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0`.
 
@@ -40,6 +41,27 @@ contain HIA images and fixed native effect boundaries. They have no Python or
 Rust semantic fallback. Public `call_tool` admission, audit ordering, global
 mutex/poison behavior, root-path preparation, restart and cancellation remain
 separate contracts. All complete-runtime and production flags remain false.
+
+## Current fixed word successor
+
+The private `result_storage_value.hepta` retains the complete current
+RawValue-capable Value source and replaces exactly three fixed eight-byte word
+helpers. Its other 69 functions are unchanged. The retained v1 derivation of
+the earlier Value owner remains a separate exact input with its original
+44-function preservation proof; it is not substituted for the current owner.
+
+The retention source uses the same three word operations and preserves its
+other 24 functions. The complete source maps retain byte order, wrap
+arithmetic, individual loads/stores, trap order, output admission and original
+resource limits. The current Value image is 517,669 bytes, SHA-256
+`0e607ed9465dfbda6fc9b5e96e208fd0502306ed956b0e583fa61887894cd577`.
+The retention image remains
+`817cdd846fd4c40a2395997aed4581073d4ccd8682cef4d2612df5680aa5a971`.
+
+The v3 child rebinding keeps the complete previous and incoming bindings,
+the actual new native image identities and the source composition inverses.
+It does not relabel an earlier failed qualification or grant fresh-cold,
+public storage or production qualification.
 
 ## Native qualification
 

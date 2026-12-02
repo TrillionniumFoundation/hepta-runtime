@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -22,11 +23,14 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import hia_native_rust_pipeline as p
+import hia_native_artifact_bundle as bundle_transport
 import hia_native_pipeline as native
 import qualify_hia_runtime_native as q
 import compare_hia_runtime_rust as r
 import hia_native_span_raw_value_qualification as span
 import hia_native_runtime_mcp_original as original
+
+REAL_GIT_HEAD = q.git_head
 
 
 class OriginalPipelineTests(unittest.TestCase):
@@ -38,7 +42,7 @@ class OriginalPipelineTests(unittest.TestCase):
         cls.compiler = cls.root / "compiler"; cls.compiler.mkdir()
         cls.output = cls.root / "output"; cls.output.mkdir()
         cls.shards = cls.root / "shards"; cls.shards.mkdir()
-        cls.invocation = "actual-python-reporting-fixtures-only"
+        cls.invocation = "12345-1"
         cls.source_file = cls.source / "owner.py"
         cls.source_file.write_text("print('actual fixture, no Rust or HIA')\n")
         cls.source_map = {"owner.py": native.digest(cls.source_file)}
@@ -67,10 +71,15 @@ class OriginalPipelineTests(unittest.TestCase):
         cls.json_build = {"schema": "hepta.runtime.json-reference-build.v1",
                           "actual_python_process_fixture_only": True,
                           "fixture_identity": "one shared build, two separately completed replays"}
+        def fixture_admission(output, report):
+            # Semantic owners are explicit fixtures here. Keep the real current
+            # workflow receipt join exercised when the collector delegates it.
+            if "original_qualification_pipeline" in report:
+                p.verify_collected_receipts(output, report)
         cls.shared_rereads = {}
         cls.patches = [patch.object(q, "ROOT", cls.source), patch.object(q, "sources", return_value=cls.source_map),
-                      patch.object(q, "git_head", return_value="reporting-fixture"),
-                      patch.object(r, "check_input_pins"),
+                      patch.object(q, "git_head", autospec=True, return_value="a" * 40),
+                      patch.object(r, "check_input_pins", side_effect=fixture_admission),
                       patch.object(original, "RUSTC_SHA", native.digest(cls.version)),
                       patch.object(original, "CARGO_SHA", native.digest(cls.cargo)),
                       patch.object(original, "RUST_VERSION", b"rustc reporting fixture\n"),
@@ -294,9 +303,15 @@ class OriginalPipelineTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def setUp(self):
-        shutil.rmtree(self.output); shutil.copytree(self.native_copy, self.output)
+        if self.output.exists():
+            shutil.rmtree(self.output)
+        shutil.copytree(self.native_copy, self.output)
         shutil.rmtree(self.shards); shutil.copytree(self.shards_copy, self.shards)
         self.expected = dict(type(self).expected)
+        for name in ("stage-bundle", "stage-artifacts", "controls-bundle"):
+            path = self.root / name
+            if path.exists():
+                shutil.rmtree(path)
 
     def control(self, name):
         def run(output, report):
@@ -305,11 +320,84 @@ class OriginalPipelineTests(unittest.TestCase):
             report[name.replace("-", "_")] = {"actual_python_process_fixture_only": True}
         return run
 
-    def collect(self):
+    def collect(self, **kwargs):
         with patch.object(r, "run_result_values_controls", self.control(p.CONTROLS[0])), \
              patch.object(r, "run_public_registry_controls", self.control(p.CONTROLS[1])), \
-             patch.object(r, "run_result_storage_controls", self.control(p.CONTROLS[2])):
-            return p.collect(self.output, self.compiler, self.native_sha, self.invocation, self.shards, self.expected)
+             patch.object(r, "run_result_storage_controls", self.control(p.CONTROLS[2])), \
+             patch.object(r, "run_audit_readiness_controls", self.control(p.CONTROLS[3])), \
+             patch.object(r, "run_audit_activity_controls", self.control(p.CONTROLS[4])), \
+             patch.object(r, "run_audit_stamp_controls", self.control(p.CONTROLS[5])):
+            return p.collect(self.output, self.compiler, self.native_sha, self.invocation,
+                             self.shards, self.expected, **kwargs)
+
+    def prepare_collection(self):
+        # CI retains independent uploaded artifacts before the collector moves
+        # its downloaded staging bytes. Model that same ownership boundary.
+        artifact_root, bundle = self.root / "stage-artifacts", self.root / "stage-bundle"
+        artifact_root.mkdir()
+        name = bundle_transport.source_name("a" * 40, self.invocation, "native")
+        shutil.copytree(self.native_copy, artifact_root / name)
+        for group in p.groups():
+            name = bundle_transport.source_name("a" * 40, self.invocation, group)
+            shutil.copytree(self.shards / group, artifact_root / name)
+        result = self.collect(stage_only=True)
+        self.assertEqual(result["status"], p.COLLECTED_STATUS)
+        pending = native.read_json(self.output / "result.json")
+        self.assertEqual(pending["rust_comparison_status"], "PARTIAL")
+        self.assertFalse(set(p.CONTROLS) & {row["name"] for row in pending["checks"]})
+        for group in p.groups():
+            name = bundle_transport.source_name("a" * 40, self.invocation, group)
+            retained = artifact_root / name
+            seal = native.read_json(retained / p.SHARD_SEAL)
+            for member, pin in seal["files"].items():
+                self.assertEqual(native.file_identity(retained / "data" / member), pin)
+        exported = bundle_transport.export(self.output, bundle, "a" * 40, self.invocation,
+            self.native_sha, self.expected, collection=True)
+        self.assertEqual(exported["status"], "COLLECTION_BUNDLE_EXPORTED")
+        self.assertEqual(exported["semantic_checks_executed"], 0)
+        shutil.rmtree(self.output)
+        return bundle, exported["sha256"], artifact_root
+
+    def complete(self, args, **kwargs):
+        with patch.object(r, "run_result_values_controls", self.control(p.CONTROLS[0])), \
+             patch.object(r, "run_public_registry_controls", self.control(p.CONTROLS[1])), \
+             patch.object(r, "run_result_storage_controls", self.control(p.CONTROLS[2])), \
+             patch.object(r, "run_audit_readiness_controls", self.control(p.CONTROLS[3])), \
+             patch.object(r, "run_audit_activity_controls", self.control(p.CONTROLS[4])), \
+             patch.object(r, "run_audit_stamp_controls", self.control(p.CONTROLS[5])):
+            return p.complete_collection(self.output, self.compiler, self.native_sha,
+                kwargs.get("invocation", self.invocation), kwargs.get("expected", self.expected), *args,
+                controls_only=kwargs.get("controls_only", False))
+
+    def prepare_controls(self):
+        args = self.prepare_collection()
+        with patch.object(r, "check_input_pins", side_effect=AssertionError("premature final admission")):
+            self.assertEqual(self.complete(args, controls_only=True)["status"], p.CONTROLLED_STATUS)
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual((report["status"], report["phase"], report["rust_comparison_status"]),
+                         (p.CONTROLLED_STATUS, p.CONTROLLED_PHASE, "PARTIAL"))
+        self.assertEqual([row["name"] for row in report["checks"]][-len(p.CONTROLS):], list(p.CONTROLS))
+        bundle = self.root / "controls-bundle"
+        result = bundle_transport.export(self.output, bundle, "a" * 40, self.invocation,
+            self.native_sha, self.expected, controls=True)
+        self.assertEqual(result["status"], "CONTROLS_BUNDLE_EXPORTED")
+        shutil.rmtree(self.output)
+        return bundle, result["sha256"], args[2]
+
+    def finalize(self, args, **kwargs):
+        return p.finalize_collection(self.output, self.compiler, self.native_sha,
+            kwargs.get("invocation", self.invocation), kwargs.get("expected", self.expected), *args)
+
+    def rehash_report(self, bundle, mutation):
+        path = bundle / "data/result.json"
+        report = native.read_json(path); mutation(report); q.save_report(path, report)
+        manifest_path = bundle / bundle_transport.MANIFEST
+        manifest = native.read_json(manifest_path)
+        old = manifest["files"]["result.json"]["bytes"]
+        manifest["files"]["result.json"].update(native.file_identity(path))
+        manifest["full_evidence_bytes"] += path.stat().st_size - old
+        q.save_report(manifest_path, manifest)
+        return native.digest(manifest_path)
 
     def change_report(self, group, mutation, *, update_workflow=False):
         folder = self.shards / group
@@ -324,11 +412,14 @@ class OriginalPipelineTests(unittest.TestCase):
 
     def test_registry_covers_every_recipe_once_and_keeps_shared_builds_together(self):
         flat = [key for keys in p.groups().values() for key in keys]
-        self.assertEqual(len(flat), 81)
+        self.assertEqual(len(flat), 97)
         self.assertEqual(set(flat), set(r.RECIPES))
         self.assertEqual(len(flat), len(set(flat)))
         self.assertEqual(p.GROUPS["config"], ("runtime_config", "runtime_config_span"))
         self.assertEqual(p.GROUPS["storage"], tuple(r.storage_pipeline.KEYS))
+        self.assertEqual(p.GROUPS["public"], ("public_lifecycle",))
+        self.assertEqual(p.GROUPS["session"], ("session_transport",))
+        self.assertEqual(p.GROUPS["audit"], tuple(r.stamp_pipeline.KEYS) + tuple(r.audit_pipeline.KEYS) + tuple(r.activity_pipeline.KEYS))
         self.assertTrue(set(r.result_qualification.KEYS) <= set(p.GROUPS["json"]))
         self.assertTrue(set(r.PARALLEL_RUST_RECIPES) <= set(p.GROUPS["system"]))
         self.assertTrue({"write_chain", "workdir_service"} <= set(p.GROUPS["services"]))
@@ -565,7 +656,14 @@ class OriginalPipelineTests(unittest.TestCase):
         # and the final eight-group join have a separate infrastructure budget;
         # every actual oracle/compare deadline is still checked independently.
         native_jobs, collector = workflow.split("\n  qualify:\n", 1)
-        self.assertEqual(set(re.findall(r"timeout-minutes: (\d+)", native_jobs)), {"15"})
+        budgets = {}
+        for name, body in re.findall(r"(?ms)^  ([a-z_]+):\n(.*?)(?=^  [a-z_]+:\n|\Z)", workflow.split("\njobs:\n", 1)[1]):
+            values = re.findall(r"timeout-minutes: (\d+)", body)
+            if values:
+                self.assertEqual(len(values), 1, name)
+                budgets[name] = int(values[0])
+        self.assertEqual(budgets, {"archive_controls": 5, "prepare": 20, "native": 15,
+            "native_collect": 20, "original_collect": 15, "original_controls": 15, "qualify": 60})
         self.assertEqual(re.findall(r"timeout-minutes: (\d+)", reusable), ["45"])
         self.assertEqual(re.findall(r"timeout-minutes: (\d+)", collector), ["60"])
         self.assertIn("value: ${{ jobs.original.outputs.sha256 }}", reusable)
@@ -577,6 +675,276 @@ class OriginalPipelineTests(unittest.TestCase):
         self.assertIn('--output "$RUNNER_TEMP/hia-original-diagnostics"', reusable)
         self.assertNotIn("--destination", reusable)
         self.assertIn("tests/oracles", reusable)
+
+    def test_collection_and_completion_jobs_keep_independent_external_seals_and_limits(self):
+        text = (ROOT / ".github/workflows/hia-runtime-native.yml").read_text()
+        stage = text.split("\n  original_collect:\n", 1)[1].split("\n  original_controls:\n", 1)[0]
+        controls = text.split("\n  original_controls:\n", 1)[1].split("\n  qualify:\n", 1)[0]
+        final = text.split("\n  qualify:\n", 1)[1]
+        self.assertIn("hia_native_rust_pipeline.py collect --stage-only", stage)
+        self.assertIn("hia_native_artifact_bundle.py export-collection", stage)
+        self.assertIn("collection_sha256: ${{ steps.bundle.outputs.sha256 }}", stage)
+        self.assertNotIn("id: regex", stage)
+        self.assertIn("original_collect]", controls)
+        self.assertIn("hia_native_rust_pipeline.py complete --controls-only", controls)
+        self.assertIn('--collection-sha256 "${{ needs.original_collect.outputs.collection_sha256 }}"', controls)
+        self.assertIn("hia_native_artifact_bundle.py export-controls", controls)
+        self.assertIn("controls_sha256: ${{ steps.bundle.outputs.sha256 }}", controls)
+        self.assertNotIn("id: regex", controls)
+        self.assertNotIn("hia_native_rust_pipeline.py finalize", controls)
+        self.assertIn("original_collect, original_controls]", final)
+        self.assertIn("hia_native_rust_pipeline.py finalize", final)
+        self.assertNotIn("hia_native_rust_pipeline.py complete", final)
+        self.assertIn('--controls-sha256 "${{ needs.original_controls.outputs.controls_sha256 }}"', final)
+        self.assertIn('--source-artifacts "$RUNNER_TEMP/hia-retained-inputs"', final)
+        self.assertIn('name: hia-original-controls-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}', final)
+        for section, minutes in ((stage, 15), (controls, 15), (final, 60)):
+            self.assertIn("timeout-minutes: " + str(minutes), section)
+            for group in p.groups():
+                self.assertIn('--shard-sha256 "' + group + '=${{ needs.original_' + group + '.outputs.sha256 }}"', section)
+
+    def test_control_stage_is_nonpass_and_final_job_rechecks_without_executing_controls(self):
+        args = self.prepare_controls()
+        retained = native.read_json(args[0] / "data/result.json")
+        observed = []
+        def admit(output, report):
+            observed.append(report["status"])
+            self.assertEqual(native.read_json(output / "result.json")["status"], "RUNNING")
+            self.assertEqual(report["checks"], retained["checks"])
+            self.assertEqual(set(report["original_rust_comparisons"]), set(r.RECIPES))
+            p.verify_collected_receipts(output, report)
+        with patch.object(r, "check_input_pins", side_effect=admit), \
+             patch.object(p, "finish_collection", side_effect=AssertionError("controls reexecuted")):
+            self.assertEqual(self.finalize(args)["status"], "PASS")
+        self.assertEqual(observed, ["PASS"])
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual(report["checks"], retained["checks"])
+        self.assertAlmostEqual(report["original_collection_elapsed_seconds"],
+            report["original_collection_assembly_elapsed_seconds"] +
+            report["original_collection_controls_elapsed_seconds"] +
+            report["original_collection_final_admission_elapsed_seconds"])
+
+    def test_finalizer_requires_control_job_digest_and_exact_original_workflow_sources(self):
+        bundle, digest, artifacts = self.prepare_controls()
+        with self.assertRaisesRegex(ValueError, "successful workflow job SHA256"):
+            self.finalize((bundle, "f" * 64, artifacts))
+        with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+            self.finalize((bundle, digest, artifacts), invocation="12345-2")
+        with patch.object(q, "git_head", new=lambda: "b" * 40):
+            with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+                self.finalize((bundle, digest, artifacts))
+        changed = dict(self.expected); changed["audit"] = "c" * 64
+        with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+            self.finalize((bundle, digest, artifacts), expected=changed)
+        self.assertFalse(self.output.exists())
+
+    def test_finalizer_rejects_uncontrolled_collection_and_changes_before_output_creation(self):
+        bundle, digest, artifacts = self.prepare_controls()
+        stage = self.root / "stage-bundle"
+        with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+            self.finalize((stage, native.digest(stage / bundle_transport.MANIFEST), artifacts))
+        native_name = bundle_transport.source_name("a" * 40, self.invocation, "native")
+        for path in (artifacts / native_name / "immutable-native.bin",
+                     bundle / ("data/" + p.CONTROLS[-1] + ".stdout")):
+            raw = path.read_bytes(); path.write_bytes(raw + b"changed after controlled job")
+            try:
+                with self.assertRaises(ValueError): self.finalize((bundle, digest, artifacts))
+                self.assertFalse(self.output.exists())
+            finally:
+                path.write_bytes(raw)
+
+    def test_rehashed_control_report_cannot_omit_reorder_duplicate_or_forge_completions(self):
+        bundle, _, artifacts = self.prepare_controls()
+        original = (bundle / "data/result.json").read_bytes()
+        manifest = (bundle / bundle_transport.MANIFEST).read_bytes()
+        changes = {
+            "omitted": lambda x: x["checks"].pop(),
+            "duplicate": lambda x: x["checks"].append(copy.deepcopy(x["checks"][-1])),
+            "reordered": lambda x: x["checks"].__setitem__(slice(-2, None), x["checks"][-2:][::-1]),
+            "failed": lambda x: x["checks"][-1].__setitem__("exit_code", 7),
+            "timed_out": lambda x: x["checks"][-1].__setitem__("timed_out", True),
+            "deadline": lambda x: x["checks"][-1].__setitem__("timeout_seconds", 179),
+            "missing_result": lambda x: x.pop(p.CONTROLS[-1].replace("-", "_")),
+            "premature_pass": lambda x: x.__setitem__("status", "PASS"),
+            "nonfinite_elapsed": lambda x: x.__setitem__("original_collection_controls_elapsed_seconds", float("inf")),
+        }
+        for name, change in changes.items():
+            with self.subTest(name=name):
+                (bundle / "data/result.json").write_bytes(original)
+                (bundle / bundle_transport.MANIFEST).write_bytes(manifest)
+                digest = self.rehash_report(bundle, change)
+                with self.assertRaises(ValueError): self.finalize((bundle, digest, artifacts))
+                if name == "premature_pass":
+                    self.assertFalse(self.output.exists())
+                else:
+                    failure = native.read_json(self.output / "result.json")
+                    self.assertEqual((failure["status"], failure["phase"]), ("FAIL", "original_finalize"))
+                    shutil.rmtree(self.output)
+
+    def test_rehashed_control_report_still_requires_original_receipts_and_current_sources(self):
+        bundle, _, artifacts = self.prepare_controls()
+        digest = self.rehash_report(bundle, lambda x: x["original_rust_comparisons"].pop("delta"))
+        with self.assertRaisesRegex(ValueError, "differs from all actual original"):
+            self.finalize((bundle, digest, artifacts))
+        self.assertEqual(native.read_json(self.output / "result.json")["status"], "FAIL")
+
+    def test_control_job_failure_cannot_be_exported_as_a_completed_control_stage(self):
+        args = self.prepare_collection()
+        real = self.control
+        def control(name):
+            if name != p.CONTROLS[-1]: return real(name)
+            def failed(output, report):
+                q.record_check(output, report, name=name,
+                    command=[sys.executable, "-I", "-c", "raise SystemExit(7)"], timeout=180)
+            return failed
+        with patch.object(self, "control", side_effect=control):
+            with self.assertRaisesRegex(RuntimeError, "failed; original stdout/stderr retained"):
+                self.complete(args, controls_only=True)
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual((report["status"], report["phase"]), ("FAIL", "original_complete"))
+        self.assertEqual(report["checks"][-1]["exit_code"], 7)
+        with self.assertRaises(ValueError):
+            bundle_transport.export(self.output, self.root / "controls-bundle", "a" * 40,
+                self.invocation, self.native_sha, self.expected, controls=True)
+
+    def test_final_semantic_refusal_after_control_job_never_writes_pass(self):
+        args = self.prepare_controls()
+        with patch.object(r, "check_input_pins", side_effect=ValueError("final source/corpus refusal")):
+            with self.assertRaisesRegex(ValueError, "final source/corpus refusal"):
+                self.finalize(args)
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual((report["status"], report["phase"]), ("FAIL", "original_finalize"))
+
+    def test_staged_actual_process_merge_completes_every_control_before_one_final_admission(self):
+        args = self.prepare_collection()
+        observed = []
+        def admit(output, report):
+            observed.append(report["status"])
+            self.assertNotEqual(native.read_json(output / "result.json")["status"], "PASS")
+            self.assertEqual([row["name"] for row in report["checks"]][-len(p.CONTROLS):], list(p.CONTROLS))
+            p.verify_collected_receipts(output, report)
+        with patch.object(r, "check_input_pins", side_effect=admit):
+            self.assertEqual(self.complete(args)["status"], "PASS")
+        self.assertEqual(observed, ["PASS"])
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual(set(report["original_rust_comparisons"]), set(r.RECIPES))
+        self.assertGreater(report["original_collection_elapsed_seconds"],
+                           report["original_collection_completion_elapsed_seconds"])
+
+    def test_staged_completion_uses_real_zero_argument_checkout_head_api(self):
+        args = self.prepare_collection()
+        git_directory = self.source / ".git"
+        self.assertFalse(git_directory.exists())
+        # This is only Git metadata for the explicit process-reporting fixture.
+        # No source is staged and no local commit is created.
+        subprocess.run(["git", "init", "--quiet", str(self.source)], check=True)
+        try:
+            (git_directory / "HEAD").write_text("a" * 40 + "\n")
+            with patch.object(q, "git_head", REAL_GIT_HEAD):
+                self.assertEqual(q.git_head(), "a" * 40)
+                self.assertEqual(self.complete(args)["status"], "PASS")
+        finally:
+            shutil.rmtree(git_directory)
+
+    def test_staged_completion_requires_workflow_digest_and_same_head_invocation_and_sources(self):
+        bundle, digest, artifacts = self.prepare_collection()
+        with self.assertRaisesRegex(ValueError, "successful workflow job SHA256"):
+            self.complete((bundle, "f" * 64, artifacts))
+        with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+            self.complete((bundle, digest, artifacts), invocation="12345-2")
+        with patch.object(q, "git_head", new=lambda: "b" * 40):
+            with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+                self.complete((bundle, digest, artifacts))
+        changed = dict(self.expected); changed["audit"] = "c" * 64
+        with self.assertRaisesRegex(ValueError, "another head, invocation or source seal"):
+            self.complete((bundle, digest, artifacts), expected=changed)
+        self.assertFalse(self.output.exists())
+
+    def test_staged_completion_refuses_changed_retained_bytes_before_creating_output(self):
+        bundle, digest, artifacts = self.prepare_collection()
+        name = bundle_transport.source_name("a" * 40, self.invocation, "native")
+        (artifacts / name / "immutable-native.bin").write_bytes(b"modified during transfer")
+        with self.assertRaises(ValueError):
+            self.complete((bundle, digest, artifacts))
+        self.assertFalse(self.output.exists())
+
+    def test_rehashed_stage_report_cannot_change_the_original_workflow_receipts(self):
+        bundle, digest, artifacts = self.prepare_collection()
+        path = bundle / "data/result.json"
+        report = native.read_json(path)
+        report["original_rust_comparisons"].pop("delta")
+        q.save_report(path, report)
+        manifest = native.read_json(bundle / bundle_transport.MANIFEST)
+        old = manifest["files"]["result.json"]["bytes"]
+        manifest["files"]["result.json"].update(native.file_identity(path))
+        manifest["full_evidence_bytes"] += path.stat().st_size - old
+        q.save_report(bundle / bundle_transport.MANIFEST, manifest)
+        digest = native.digest(bundle / bundle_transport.MANIFEST)
+        with self.assertRaisesRegex(ValueError, "differs from all actual original"):
+            self.complete((bundle, digest, artifacts))
+        self.assertEqual(native.read_json(self.output / "result.json")["status"], "FAIL")
+
+    def test_staged_final_semantic_failure_cannot_leave_a_published_pass(self):
+        args = self.prepare_collection()
+        with patch.object(r, "check_input_pins", side_effect=ValueError("final staged admission refusal")):
+            with self.assertRaisesRegex(ValueError, "final staged admission refusal"):
+                self.complete(args)
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual((report["status"], report["phase"]), ("FAIL", "original_complete"))
+
+    def test_changed_native_bytes_during_staged_controls_are_refused(self):
+        args = self.prepare_collection()
+        original = self.control
+        def control(name):
+            run = original(name)
+            def changed(output, report):
+                run(output, report)
+                if name == p.CONTROLS[-1]:
+                    (output / "immutable-native.bin").write_bytes(b"changed after restored stage")
+            return changed
+        with patch.object(self, "control", side_effect=control):
+            with self.assertRaises(ValueError):
+                self.complete(args)
+        self.assertEqual(native.read_json(self.output / "result.json")["status"], "FAIL")
+
+    def test_storage_type_and_filesystem_recipe_swap_is_refused(self):
+        changed = dict(p.GROUPS)
+        storage = list(changed["storage"])
+        left = next(i for i, key in enumerate(storage)
+                    if r.storage_pipeline.KEYS[key] in r.storage_pipeline.q.PURE)
+        right = next(i for i, key in enumerate(storage)
+                     if r.storage_pipeline.KEYS[key] not in r.storage_pipeline.q.PURE)
+        storage[left], storage[right] = storage[right], storage[left]
+        changed["storage"] = tuple(storage)
+        with patch.dict(p.GROUPS, changed, clear=True):
+            with self.assertRaisesRegex(ValueError, "source-declared producer order|storage originals"):
+                p.groups()
+
+    def test_either_complete_storage_group_is_required_by_final_merge(self):
+        # Both incoming storage families remain in the original single storage
+        # workflow group. Neither may disappear under an updated external seal.
+        expected = dict(self.expected)
+        del expected["storage"]
+        with self.assertRaises(ValueError):
+            p.collect(self.output, self.compiler, self.native_sha, self.invocation,
+                      self.shards, expected)
+        families = {
+            "storage_types": tuple(key for key, domain in r.storage_pipeline.KEYS.items()
+                                   if domain in r.storage_pipeline.q.PURE),
+            "storage_files": tuple(key for key, domain in r.storage_pipeline.KEYS.items()
+                                   if domain not in r.storage_pipeline.q.PURE),
+        }
+        self.assertTrue(all(families.values()))
+        self.assertEqual(set().union(*map(set, families.values())), set(p.groups()["storage"]))
+        for family, keys in families.items():
+            with self.subTest(family=family):
+                self.setUp()
+                def omit_family(part):
+                    for key in keys:
+                        del part["original_rust_comparisons"][key]
+                self.change_report("storage", omit_family, update_workflow=True)
+                with self.assertRaisesRegex(ValueError, "incomplete or changed"):
+                    self.collect()
 
     def test_unshared_group_executes_only_the_selected_actual_recipe(self):
         report = copy.deepcopy(self.baseline)
@@ -614,6 +982,44 @@ class OriginalPipelineTests(unittest.TestCase):
         for field in p.REFERENCE_OWNERS:
             self.assertIn(field, report)
         p.verify_collected_receipts(self.output, report)
+
+    def test_full_readmission_occurs_once_after_all_controls_before_publishing_pass(self):
+        observed = []
+        def admit(output, report):
+            observed.append(report["status"])
+            self.assertEqual(report["phase"], "complete")
+            self.assertEqual([row["name"] for row in report["checks"]][-len(p.CONTROLS):], list(p.CONTROLS))
+            self.assertNotEqual(native.read_json(output / "result.json")["status"], "PASS")
+            p.verify_collected_receipts(output, report)
+        with patch.object(r, "check_input_pins", side_effect=admit):
+            self.assertEqual(self.collect()["status"], "PASS")
+        self.assertEqual(observed, ["PASS"])
+
+    def test_changed_native_bytes_during_controls_refuse_final_admission(self):
+        original = self.control
+        def control(name):
+            run = original(name)
+            def changed(output, report):
+                run(output, report)
+                if name == p.CONTROLS[-1]:
+                    (output / "immutable-native.bin").write_bytes(b"damaged after current seal admission")
+            return changed
+        with patch.object(self, "control", side_effect=control):
+            with self.assertRaises(ValueError):
+                self.collect()
+        self.assertEqual(native.read_json(self.output / "result.json")["status"], "FAIL")
+
+    def test_final_semantic_refusal_cannot_leave_a_published_pass(self):
+        def refuse(output, report):
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(len(report["checks"][-len(p.CONTROLS):]), len(p.CONTROLS))
+            raise ValueError("explicit final semantic fixture refusal")
+        with patch.object(r, "check_input_pins", side_effect=refuse):
+            with self.assertRaisesRegex(ValueError, "final semantic fixture refusal"):
+                self.collect()
+        report = native.read_json(self.output / "result.json")
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["phase"], "original_collect")
 
     def test_json_shared_build_is_required_even_with_a_rehashed_shard(self):
         self.change_report("json", lambda part: part.pop("json_reference_build"), update_workflow=True)
@@ -977,7 +1383,7 @@ class OriginalPipelineTests(unittest.TestCase):
 
     def test_missing_group_cannot_become_complete(self):
         shutil.rmtree(self.shards / "config")
-        with self.assertRaisesRegex(ValueError, "exactly eight"):
+        with self.assertRaisesRegex(ValueError, "every declared"):
             self.collect()
 
     def test_duplicate_group_cannot_replace_another_group(self):
