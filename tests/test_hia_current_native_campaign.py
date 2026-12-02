@@ -156,7 +156,7 @@ class ListingControls(unittest.TestCase):
             with self.subTest(kind=kind):
                 rows = published_tools()
                 if kind == "input-schema":
-                    rows[0]["inputSchema"]["properties"]["catalog_sha256"]["pattern"] = ".*"
+                    rows[1]["inputSchema"]["properties"]["catalog_sha256"]["pattern"] = ".*"
                 elif kind == "output-schema":
                     rows[0]["outputSchema"]["properties"]["status"]["enum"].append("foreign")
                 elif kind == "bool-as-int":
