@@ -170,7 +170,9 @@ fn validate_version(value: &str) -> Result<()> {
 async fn hash_prefix(file: &mut tokio::fs::File, length: u64) -> Result<String> {
 	file.seek(std::io::SeekFrom::Start(0)).await?;
 	let mut remaining = length;
-	let mut buffer = [0_u8; HASH_BUFFER_BYTES];
+	// This buffer lives across awaits. Heap storage prevents every nested async
+	// descriptor/guard future from carrying a 64-KiB inline hashing array.
+	let mut buffer = vec![0_u8; HASH_BUFFER_BYTES];
 	let mut hash = Sha256::new();
 	while remaining > 0 {
 		let size = usize::try_from(remaining.min(HASH_BUFFER_BYTES as u64))?;

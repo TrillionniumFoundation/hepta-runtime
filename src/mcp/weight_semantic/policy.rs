@@ -18,24 +18,48 @@ pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
 pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
 pub const NETWORK_WORDS: usize = b49::NETWORK_WORDS;
 
+#[path = "policy_selector.rs"]
+pub mod selector;
+#[path = "selector_exact.rs"]
+pub mod selector_exact;
+#[path = "selector_graph.rs"]
+pub mod selector_graph;
+
+#[derive(Clone)]
 enum Candidate {
 	Network(Box<Checkpoint>),
 	ConfidenceGauge(Box<[f64; 49]>),
 	TerminalPermutation,
+	AnalyticTerminalSkip {
+		head: Box<[f64; 147]>,
+		selector: f64,
+	},
 }
 
 enum Evaluator {
 	Network(Box<Engine>),
 	ConfidenceGauge(Box<[f64; 49]>),
 	TerminalPermutation,
+	AnalyticTerminalSkip {
+		head: Box<[f64; 147]>,
+		selector: f64,
+	},
 }
 
 #[derive(Clone, Copy)]
 enum AuditRetention {
 	Omit,
 	Retain,
+	Analytic,
 }
 
+#[derive(Clone, Copy)]
+struct ComparisonScope {
+	normalized: bool,
+	complete_on_rejection: bool,
+}
+
+#[derive(Clone)]
 pub struct Program {
 	model: Checkpoint,
 	candidate: Candidate,
@@ -124,6 +148,47 @@ pub fn admit_terminal_permutation(original: Value) -> Result<Program> {
 	Ok(program)
 }
 
+/// A new, named program: immutable original base, appended Q147, discrete selector.
+pub fn admit_analytic_terminal(original: Value, candidate: Value) -> Result<Program> {
+	let mut program = admit(original, candidate)?;
+	for (i, (old, new)) in program.before.iter().zip(&program.after).enumerate() {
+		ensure!(
+			super::analytic_terminal::is_q_index(i) || old.to_bits() == new.to_bits(),
+			"analytic-terminal proposal changes a protected body, Belief or physical word"
+		);
+	}
+	let old_head = super::analytic_terminal::head(&program.model.network)?;
+	let proposed = match &program.candidate {
+		Candidate::Network(model) => super::analytic_terminal::head(&model.network)?,
+		_ => bail!("analytic-terminal admission requires a plain source proposal"),
+	};
+	program.before.extend(old_head);
+	program.before.push(0.);
+	program.after = program.before[..NETWORK_WORDS].to_vec();
+	program.after.extend(proposed);
+	program.after.push(1.);
+	program.candidate = Candidate::AnalyticTerminalSkip {
+		head: Box::new(proposed),
+		selector: 1.,
+	};
+	Ok(program)
+}
+
+/// The canonical inverse restores both original Q words and selector zero.
+pub fn neutral_analytic_terminal(program: &Program) -> Result<Program> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"neutral verification requires an analytic-terminal program"
+	);
+	let mut neutral = program.clone();
+	neutral.after = neutral.before.clone();
+	neutral.candidate = Candidate::AnalyticTerminalSkip {
+		head: Box::new(super::analytic_terminal::head(&neutral.model.network)?),
+		selector: 0.,
+	};
+	Ok(neutral)
+}
+
 struct Edge {
 	mass: Band,
 	next: usize,
@@ -143,6 +208,7 @@ struct Node {
 	audit: Option<super::confidence_gauge::AuditRow>,
 	permutation: Option<PermutationDecision>,
 	permutation_audit: Option<Value>,
+	analytic_audit: Option<super::analytic_terminal::AuditRow>,
 }
 
 fn scores(encoded: &EncodedPrediction) -> [f64; 6] {
@@ -184,6 +250,10 @@ fn nodes(
 			);
 			Evaluator::TerminalPermutation
 		}
+		Candidate::AnalyticTerminalSkip { head, selector } => Evaluator::AnalyticTerminalSkip {
+			head: head.clone(),
+			selector: *selector,
+		},
 	};
 	b49::numerical_admission(&engine.model)?;
 	let normalized = if normalized_requested {
@@ -264,7 +334,7 @@ fn nodes(
 		let before_scores = scores(&before);
 		let mask = legal(&engine.public, &state);
 		let mut permutation_decision = None;
-		let (after_scores, gauge_scores) = match &mut proposed {
+		let (after_scores, gauge_scores, analytic_scores) = match &mut proposed {
 			Evaluator::Network(engine) => {
 				let after = engine.encode_prediction(&state)?;
 				ensure!(
@@ -273,11 +343,11 @@ fn nodes(
 						&& same_words(&before.bank, &after.bank),
 					"candidate changes the internally reconstructed physical input"
 				);
-				(scores(&after), None)
+				(scores(&after), None, None)
 			}
 			Evaluator::ConfidenceGauge(head) => {
 				let details = super::confidence_gauge::scores(&before, head)?;
-				(details.scores, Some(details))
+				(details.scores, Some(details), None)
 			}
 			Evaluator::TerminalPermutation => {
 				let law = normalized
@@ -287,7 +357,11 @@ fn nodes(
 					law.endpoint(&engine.public, &state, before.bank[7])
 				})?;
 				permutation_decision = Some(decision);
-				(decision.scores(), None)
+				(decision.scores(), None, None)
+			}
+			Evaluator::AnalyticTerminalSkip { head, selector } => {
+				let details = super::analytic_terminal::scores(&before, head, *selector)?;
+				(details.scores, None, Some(details))
 			}
 		};
 		ensure!(
@@ -326,7 +400,7 @@ fn nodes(
 			(AuditRetention::Retain, None) => {
 				bail!("audit requires a registered structural program")
 			}
-			(AuditRetention::Omit, _) => None,
+			(AuditRetention::Omit | AuditRetention::Analytic, _) => None,
 		};
 		let permutation_audit = match (retention, permutation_decision) {
 			(AuditRetention::Retain, Some(decision)) => Some(permutation_audit_row(
@@ -339,6 +413,40 @@ fn nodes(
 			)?),
 			_ => None,
 		};
+		let mut analytic_audit = match (retention, analytic_scores) {
+			(AuditRetention::Analytic, Some(details)) => Some(super::analytic_terminal::audit_row(
+				&state,
+				&before,
+				before_scores,
+				&details,
+				mask,
+				[before_action, after_action],
+			)?),
+			(AuditRetention::Analytic, None) => {
+				bail!("audit requires an analytic-terminal program")
+			}
+			_ => None,
+		};
+		if let Some(row) = &mut analytic_audit {
+			row.native_state_index = result.len();
+			row.endpoint_interval_f64_le_hex =
+				super::analytic_terminal::words(&[endpoint_band.lo, endpoint_band.hi]);
+			row.positive_reward_interval_f64_le_hex =
+				super::analytic_terminal::words(&[positive_reward.lo, positive_reward.hi]);
+			row.continuation_edges = std::array::from_fn(|action| {
+				edges[action]
+					.iter()
+					.map(|edge| super::analytic_terminal::AuditEdge {
+						next_state_index: edge.next,
+						mass_interval_f64_le_hex: super::analytic_terminal::words(&[
+							edge.mass.lo,
+							edge.mass.hi,
+						]),
+						fee_f64_le_hex: super::analytic_terminal::words(&[edge.fee]),
+					})
+					.collect()
+			});
+		}
 		result.push(Node {
 			state,
 			edges,
@@ -352,6 +460,7 @@ fn nodes(
 			audit,
 			permutation: permutation_decision,
 			permutation_audit,
+			analytic_audit,
 		});
 	}
 	Ok((result, normalized))
@@ -619,14 +728,125 @@ fn compare_world(
 	Ok(result)
 }
 
+fn compare_nodes(
+	nodes: &[Node],
+	id: &str,
+	pin: &str,
+	deadline: Instant,
+	normalized: Option<NormalizedLaw>,
+) -> Result<Value> {
+	let n = nodes.len();
+	let mut order: Vec<_> = (0..n).collect();
+	order.sort_by_key(|i| std::cmp::Reverse((nodes[*i].state.tick, *i)));
+	let mut baseline = vec![Band::point(0.); n];
+	let mut candidate = baseline.clone();
+	let mut advantage = baseline.clone();
+	let mut independent = baseline.clone();
+	let mut coupled = baseline.clone();
+	let mut joint = baseline.clone();
+	for &i in &order {
+		ensure!(
+			Instant::now() < deadline,
+			"policy comparison exceeded its cooperative deadline"
+		);
+		baseline[i] = q_value(&nodes[i], nodes[i].before_action, &baseline)?;
+	}
+	for &i in &order {
+		ensure!(
+			Instant::now() < deadline,
+			"policy comparison exceeded its cooperative deadline"
+		);
+		let node = &nodes[i];
+		let (old, new) = (node.before_action, node.after_action);
+		candidate[i] = q_value(node, new, &candidate)?;
+		independent[i] = candidate[i].sub(baseline[i])?;
+		coupled[i] = if old == new {
+			if terminal(new) {
+				Band::point(0.)
+			} else {
+				weighted_delta(node, new, &joint)?
+			}
+		} else if terminal(old) && terminal(new) {
+			advantage[i] = terminal_difference(node, old, new)?;
+			advantage[i]
+		} else {
+			advantage[i] = q_value(node, new, &baseline)?.sub(baseline[i])?;
+			if terminal(new) {
+				advantage[i]
+			} else {
+				advantage[i].add(weighted_delta(node, new, &joint)?)?
+			}
+		};
+		// Both enclosures contain the same exact declared-law Delta. No sign clamp
+		// substitutes for a proof, even when the true value may be exactly zero.
+		joint[i] = coupled[i].intersect(independent[i])?;
+	}
+	let negatives = joint.iter().filter(|x| x.hi < 0.).count();
+	let unresolved = joint.iter().filter(|x| x.lo < 0. && x.hi >= 0.).count();
+	let changed = nodes
+		.iter()
+		.filter(|x| x.before_action != x.after_action)
+		.count();
+	let changed_continuation = nodes
+		.iter()
+		.filter(|x| {
+			x.before_action != x.after_action
+				&& (!terminal(x.before_action) || !terminal(x.after_action))
+		})
+		.count();
+	let compensated = advantage
+		.iter()
+		.zip(&joint)
+		.filter(|(a, d)| a.hi < 0. && d.lo >= 0.)
+		.count();
+	let failure = joint
+		.iter()
+		.position(|x| x.hi < 0.)
+		.or_else(|| joint.iter().position(|x| x.lo < 0.));
+	let mut result = json!({"accepted":failure.is_none(),"world_id":id,"public_sha256":pin,
+		"negative_one_step_advantage_is_a_rejection_rule":false,
+		"states_enumerated":n,"states_checked":n,"complete_state_graph_enumerated":true,
+		"all_state_gross_noninferiority":failure.is_none(),"certified_negative_states":negatives,
+		"unresolved_states":unresolved,"changed_actions":changed,"changed_stop_or_continuation_actions":changed_continuation,
+		"certified_negative_one_step_advantage_compensated_states":compensated,
+		"root_gross_gain":joint[0],"root_gross_gain_lower_f64_bits":format!("{:016x}",joint[0].lo.to_bits()),
+		"root_one_step_advantage":advantage[0]});
+	if let Some(i) = failure {
+		let node = &nodes[i];
+		result["qualification_failure_stage"] = json!("complete_policy_value_difference");
+		result["reason"] = json!(if negatives > 0 {
+			"CERTIFIED_NEGATIVE_POLICY_VALUE"
+		} else {
+			"UNRESOLVED_POLICY_VALUE"
+		});
+		result["counterexample_or_unresolved_state"] = json!({"state":node.state,"native_state_index":i,
+			"state_sha256":sha(&b49::full_key(&node.state)?),"baseline_action":node.before_action,
+			"candidate_action":node.after_action,"baseline_scores":node.before_scores,"candidate_scores":node.after_scores,
+			"native_endpoint_belief":node.endpoint,"baseline_value":baseline[i],"candidate_value":candidate[i],
+			"one_step_advantage":advantage[i],"independent_delta":independent[i],"coupled_delta":coupled[i],"joint_delta":joint[i]});
+		if normalized.is_some() {
+			result["counterexample_or_unresolved_state"]["normalized_endpoint_belief"] =
+				json!(node.endpoint_band);
+		}
+	}
+	if let Some(law) = normalized {
+		result["evaluated_law"] = law.report();
+	}
+	Ok(result)
+}
+
 fn compare_law(
 	program: &Program,
 	worlds: &[(String, String)],
 	edit_cost: f64,
 	minimum_gain: f64,
 	deadline: Instant,
-	normalized_requested: bool,
+	scope: ComparisonScope,
 ) -> Result<Value> {
+	let ComparisonScope {
+		normalized: normalized_requested,
+		complete_on_rejection,
+	} = scope;
 	ensure!(
 		!worlds.is_empty() && worlds.len() <= 128,
 		"cohort must contain 1..128 public schedules"
@@ -667,7 +887,7 @@ fn compare_law(
 			)?)?;
 		}
 		rows.push(result);
-		if !accepted {
+		if !accepted && !complete_on_rejection {
 			let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
                 "worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
                 "complete_requested_cohort_evaluated":rows.len()==worlds.len(),
@@ -675,6 +895,14 @@ fn compare_law(
 			label_law(&mut result, normalized_requested);
 			return Ok(result);
 		}
+	}
+	if rows.iter().any(|row| row["accepted"] != true) {
+		let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
+			"worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
+			"complete_requested_cohort_evaluated":true,"full_requested_cohort_qualified":false,
+			"all_state_gross_noninferiority":false,"worlds":rows});
+		label_law(&mut result, normalized_requested);
+		return Ok(result);
 	}
 	let mean = sum.divide(worlds.len() as f64)?;
 	let net = mean.sub(Band::point(edit_cost))?;
@@ -724,7 +952,17 @@ pub fn compare(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, false)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized: false,
+			complete_on_rejection: false,
+		},
+	)
 }
 
 pub fn compare_normalized(
@@ -734,7 +972,17 @@ pub fn compare_normalized(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, true)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized: true,
+			complete_on_rejection: false,
+		},
+	)
 }
 
 /// Qualification reader. Inputs remain source checkpoints and public schedules;
@@ -815,4 +1063,65 @@ pub fn replay_terminal_permutation(
 			Ok(row)
 		})
 		.collect()
+}
+
+/// Complete internally reconstructed rows for a bounded research audit.
+pub fn replay_analytic_terminal(
+	program: &Program,
+	public_json: &str,
+	expected_public_sha256: &str,
+	deadline: Instant,
+	normalized: bool,
+) -> Result<Vec<super::analytic_terminal::AuditRow>> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"analytic-terminal audit requires its admitted program"
+	);
+	ensure!(
+		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == expected_public_sha256,
+		"analytic-terminal audit public schedule identity"
+	);
+	let public = serde_json::from_str(public_json).context("public task schema")?;
+	let (nodes, _) = nodes(
+		program,
+		public,
+		deadline,
+		b49::MAX_WORLD_STATES,
+		normalized,
+		AuditRetention::Analytic,
+	)?;
+	nodes
+		.into_iter()
+		.map(|node| {
+			node.analytic_audit
+				.context("missing native analytic-terminal audit")
+		})
+		.collect()
+}
+
+/// The analytic-terminal research profile evaluates the whole fixed cohort even
+/// after a completed negative world. The original limits and acceptance rule stay fixed.
+pub fn compare_analytic_terminal(
+	program: &Program,
+	worlds: &[(String, String)],
+	edit_cost: f64,
+	minimum_gain: f64,
+	deadline: Instant,
+	normalized: bool,
+) -> Result<Value> {
+	ensure!(
+		matches!(program.candidate, Candidate::AnalyticTerminalSkip { .. }),
+		"complete analytic-terminal comparison requires its admitted program"
+	);
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		ComparisonScope {
+			normalized,
+			complete_on_rejection: true,
+		},
+	)
 }

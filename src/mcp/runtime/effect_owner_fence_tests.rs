@@ -254,7 +254,9 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_call",
 		"weight_close",
 		"workdir",
-	]
+			"weight_artifact_analytic_terminal_guard",
+		"weight_artifact_bellman_selector_guard",
+]
 	.into_iter()
 	.collect();
 	let retained: BTreeSet<&str> = [
@@ -447,7 +449,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 64);
+	assert_eq!(actual.difference(&retained).count(), 66);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -1437,4 +1439,41 @@ fn terminal_structural_program_routes_retain_effect_ownership_without_tensor_aut
 	assert!(!source.contains("AdmittedNetworkPatch"));
 	assert!(!owner.contains("apply_policy_network_with_roots"));
 	assert!(!owner.contains("PatchTensorParams"));
+}
+
+#[test]
+fn analytic_terminal_and_bellman_guards_retain_the_original_effect_owner() {
+	let server = include_str!("../server.rs");
+	for (entry, dispatch, source) in [
+		(
+			"weight_artifact_analytic_terminal_guard(",
+			"weight_analytic_terminal::evaluate(params)",
+			include_str!("../weight_analytic_terminal.rs"),
+		),
+		(
+			"weight_artifact_bellman_selector_guard(",
+			"weight_bellman_selector::evaluate(params)",
+			include_str!("../weight_bellman_selector.rs"),
+		),
+	] {
+		assert!(compact_owner_body(server, entry).contains(dispatch));
+		let body = compact_owner_body(source, "evaluate(");
+		assert_eq!(
+			body.matches("effect_owner_fence::admit_new_effect").count(),
+			1
+		);
+		assert!(body.contains(concat!(
+			"letadmission=ifmatches!(params.operation,Operation::Roundtrip){",
+			"Some(runtime::effect_owner_fence::admit_new_effect().await?)",
+			"}else{None};"
+		)));
+		let admission = body.find("letadmission=").unwrap();
+		let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+		let retained = body.find("let_admission=admission;").unwrap();
+		let operation = body
+			.find("run_with_roots(params,&roots,&state).await?")
+			.unwrap();
+		assert!(admission < owner && owner < retained && retained < operation);
+		assert!(body.contains("let_worker=worker;"));
+	}
 }

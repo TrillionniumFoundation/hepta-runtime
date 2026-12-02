@@ -632,6 +632,99 @@ fn registered_tool_schemas_have_object_roots_and_all_model_session_routes() {
 		assert!(schema.contains(operation));
 	}
 	assert!(weight.input_schema["$defs"].is_object());
+	let weight_schema = serde_json::to_string(&weight.input_schema).unwrap();
+	for operation in ["f32_span_prepare", "f32_span_roundtrip", "f32_span_recover"] {
+		assert!(
+			weight_schema.contains(operation),
+			"missing registered {operation}"
+		);
+	}
+	let input = &weight.input_schema["$defs"]["SpanGuardInput"];
+	assert_eq!(input["additionalProperties"], false);
+	for field in [
+		"guard",
+		"protected_inputs",
+		"target_increments",
+		"feature_generator_sha256",
+	] {
+		assert!(input["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(field)));
+	}
+	let analytic = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_analytic_terminal_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_analytic_terminal_guard"));
+	assert_eq!(analytic.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"candidate_checkpoint_json",
+		"worlds",
+		"declared_q_edit_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(analytic.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for excluded in [
+		"maximum_update_l2_norm",
+		"hidden",
+		"posterior",
+		"state_graph",
+		"scores",
+	] {
+		assert!(analytic.input_schema["properties"].get(excluded).is_none());
+	}
+	let selector = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_bellman_selector_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_bellman_selector_guard"));
+	assert_eq!(selector.input_schema["additionalProperties"], false);
+	for name in [
+		"base_path",
+		"path",
+		"checkpoint_json",
+		"reference_checkpoint_json",
+		"worlds",
+		"declared_reference_import_cost",
+		"declared_program_change_cost",
+	] {
+		assert!(selector.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.contains(&json!(name)));
+	}
+	for name in [
+		"state_graph",
+		"hidden",
+		"posterior",
+		"scores",
+		"actions",
+		"certificate",
+		"maximum_update_l2_norm",
+	] {
+		assert!(selector.input_schema["properties"].get(name).is_none());
+	}
+	let span = tools
+		.iter()
+		.find(|tool| tool.name == "weight_artifact_span_preflight")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_artifact_span_preflight"));
+	assert_eq!(span.input_schema["additionalProperties"], false);
+	let exact = &span.input_schema["$defs"]["ExactF64SpanParams"];
+	assert_eq!(exact["additionalProperties"], false);
+	assert_eq!(exact["properties"]["columns"]["maximum"], 256);
+	assert!(exact["required"]
+		.as_array()
+		.unwrap()
+		.contains(&json!("parent_sha256")));
 }
 
 /// The served tool list carries no generator noise and keeps every parameter.

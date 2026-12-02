@@ -224,6 +224,15 @@ mod linux {
 						include_bytes!("rea_model_session_weight_transaction.rs").as_slice(),
 					),
 					(
+						"session_span",
+						include_bytes!("rea_model_session_span.rs").as_slice(),
+					),
+					("span_core", include_bytes!("weight_span.rs").as_slice()),
+					(
+						"span_candidate",
+						include_bytes!("weight_span_candidate.rs").as_slice(),
+					),
+					(
 						"stored_bias",
 						include_bytes!("weight_guard_f32_source.rs").as_slice(),
 					),
