@@ -41,8 +41,9 @@ pub mod policy;
 mod policy_interval;
 mod policy_normalized;
 pub mod terminal_permutation;
+// Compile the shared strict parser once per consumer crate, including the standalone core.
 #[path = "../unique_json.rs"]
-mod unique_json;
+pub(crate) mod unique_json;
 
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;

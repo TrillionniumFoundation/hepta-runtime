@@ -185,7 +185,7 @@ pub(super) async fn after_candidate_fsync(
 	require_absent(&directory, &[MARKER, ".pending-PUBLICATION_BARRIER.json"]).await?;
 	let config_raw = crate::mcp::rea_files::read_private_bounded(
 		&directory.join(ARM),
-		&[state.clone()],
+		std::slice::from_ref(&state),
 		CONFIG_CAP,
 	)
 	.await?;

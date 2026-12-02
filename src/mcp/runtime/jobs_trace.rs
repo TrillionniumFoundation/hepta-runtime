@@ -24,11 +24,17 @@ pub(crate) enum Stage {
 	OwnerWorker,
 	KeyLane,
 	Lookup,
+	#[cfg(target_os = "macos")]
 	SlotWait,
+	#[cfg(target_os = "macos")]
 	SlotGranted,
+	#[cfg(target_os = "macos")]
 	SlotReleased,
+	#[cfg(target_os = "macos")]
 	LookupWorker,
+	#[cfg(any(target_os = "macos", test))]
 	WriterRegistered,
+	#[cfg(target_os = "macos")]
 	WriterReleased,
 	StartIoWorker,
 	#[cfg(any(not(target_os = "macos"), test))]

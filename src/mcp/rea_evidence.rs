@@ -39,10 +39,8 @@ pub struct VerifyEvidenceParams {
 	pub path: String,
 }
 
-#[path = "unique_json.rs"]
-mod unique_json;
-pub(super) use unique_json::parse_unique_json;
-use unique_json::UniqueJson;
+pub(super) use super::weight_semantic::core::unique_json::parse_unique_json;
+use super::weight_semantic::core::unique_json::UniqueJson;
 
 /// Render the shortest finite IEEE-754 value using ECMAScript JSON number
 /// notation: fixed for 1e-6 <= |x| < 1e21, otherwise lowercase exponent with
