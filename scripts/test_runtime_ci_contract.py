@@ -453,6 +453,17 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
             self.assertIn(required, self.source)
         self.assertNotIn("continue-on-error: true", self.source)
 
+    def test_authorized_observer_is_explicit_and_requires_actual_controls(self):
+        controls = self.source.split("        id: execution_controls\n", 1)[1].split("\n      - name: ", 1)[0]
+        self.assertIn("ActualExternalObserverControls -v", controls)
+        self.assertIn("python -I -B tests/test_hia_native_authorized_trace.py -v", controls)
+        self.assertIn("HIA_NATIVE_AUTHORIZED_TRACE_EVIDENCE:", controls)
+        self.assertEqual(self.source.count("--authorized-tracer"), 4)
+        for stage in ("prebuild", "cold", "post", "release"):
+            self.assertIn('--source-commit "$HEPTA_SOURCE_SHA" --stage ' + stage + " --authorized-tracer", self.source)
+        prebuild = self.source.split("        id: prebuild\n", 1)[1].split("\n      - name: ", 1)[0]
+        self.assertIn("steps.execution_controls.outcome == 'success'", prebuild)
+
 
 if __name__ == "__main__":
     unittest.main()

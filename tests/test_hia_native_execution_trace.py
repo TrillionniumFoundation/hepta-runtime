@@ -47,6 +47,7 @@ class TraceReadbackTests(unittest.TestCase):
         replacements = [
             '102 execve("/usr/bin/python3", ["python3"], 0x0) = 0\n',
             '102 execveat(5, "/tmp/not-empty", ["child"], 0x0, AT_EMPTY_PATH) = 0\n',
+            '102 execveat(5, 0x71a31267b860, 0x71a31267b44c, 0x71a31267b45c, AT_EMPTY_PATH) = 0\n',
             '102 execveat(5, "", ["AT_EMPTY_PATH"], 0x0, 0) = 0\n']
         for row in replacements:
             with self.subTest(row=row), self.assertRaises(RuntimeError):
@@ -59,6 +60,25 @@ class TraceReadbackTests(unittest.TestCase):
         for rows in cases:
             with self.subTest(rows=rows), self.assertRaises(RuntimeError):
                 self.parse(rows)
+
+    def test_authorized_trace_requires_the_exact_entry_environment_inventory(self):
+        rows = [self.lines[0].replace("0 vars", "4 vars"), *self.lines[1:]]
+        self.parse(rows, environment_count=4)
+        for count in (0, 3, 5, 14):
+            with self.subTest(count=count), self.assertRaisesRegex(RuntimeError, "environment inventory"):
+                self.parse(rows, environment_count=count)
+
+    def test_trace_environment_removals_are_bound_names_without_assignments(self):
+        original = sorted(set(observer.SUDO_ENVIRONMENT))
+        self.assertEqual(observer.admit_trace_removed_keys(original), original)
+        image = sorted({*original, "ImageVersion"})
+        self.assertEqual(observer.admit_trace_removed_keys(image), image)
+        invalid = [None, True, {}, [], original[:-1], original + ["PATH"],
+                   list(reversed(original)), sorted({*original, "PATH=/usr/bin"}),
+                   sorted({*original, "-u"}), sorted({*original, "A" * 257})]
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                observer.admit_trace_removed_keys(value)
 
     def test_trace_symlink_and_duplicate_receipt_keys_are_refused(self):
         self.path.write_text("".join(self.lines))

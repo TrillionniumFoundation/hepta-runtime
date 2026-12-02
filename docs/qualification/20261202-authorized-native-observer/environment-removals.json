@@ -1,0 +1,83 @@
+{
+  "schema": "hepta.runtime.authorized-observer-environment-removals.v1",
+  "parent_runtime_commit": "970f5fe0c9f7a64f504ba1b6759afe72fe0c810b",
+  "source_files": [
+    {
+      "path": "tests/hia_native_execution_trace.py",
+      "bytes": 22613,
+      "sha256": "32b2fbd82456bffb7e55a1d71bb7db0db3ec85c01ca281d6245813b1bb771452",
+      "git_blob": "767327356c2fc97fe871c55b0cf7457dd86ec325"
+    },
+    {
+      "path": "tests/test_hia_native_execution_trace.py",
+      "bytes": 15980,
+      "sha256": "e35e82f2386abe96cb279a0fa894e6a494e71c7cd58432bfe74da47418d3d321",
+      "git_blob": "4bdf4a7433f0ae549b5359c2e192de76131e2d6d"
+    },
+    {
+      "path": "tests/test_hia_native_authorized_trace.py",
+      "bytes": 9221,
+      "sha256": "023f998bc42a6e31f154da52817d8225cae6902eeb87449f203c1d2f0de3cad1",
+      "git_blob": "5b8355eaf676aa5a855cfddbabda9b6318fd5293"
+    },
+    {
+      "path": ".agents/release.md",
+      "bytes": 9613,
+      "sha256": "343a45369b4c674f34b8439f646b6c271fc9f30a01ca481109268ce49c49add5",
+      "git_blob": "0dabfefb2382cb8a456c1df0d8b9f69a9e304c5f"
+    }
+  ],
+  "original_failure": {
+    "runtime_commit": "970f5fe0c9f7a64f504ba1b6759afe72fe0c810b",
+    "workflow_run": 46934503410,
+    "job": 143652295656,
+    "artifact": 15636359482,
+    "archive": "observer-970-original-ci-failure.zip",
+    "bytes": 47810,
+    "sha256": "b0329806137c0263ea7baf6d2fa016fb5f3d427d8ca55dd58149e2510c5104de",
+    "entry_environment_count": 52,
+    "fixture_exit_code": 67,
+    "unexpected_environment_key": "ImageVersion",
+    "status": "RETAINED_FAILURE"
+  },
+  "change": {
+    "environment_values_read_or_recorded": false,
+    "removed_names": "sorted validated union of caller environment names and fixed sudo names",
+    "removed_names_recorded_in_observer_receipt": true,
+    "entry_environment": "PATH=, LANG=C, LC_ALL=C, TZ=UTC",
+    "entry_environment_count_required": 4,
+    "sudo_policy_modified": false,
+    "target_account_privileges_changed": false,
+    "ordinary_observer_changed": false,
+    "unknown_unremoved_environment_keys": "HOLD"
+  },
+  "actual_controls": {
+    "host": "rog",
+    "job": "1a237e59726-e37d-f69",
+    "reader_tests": 9,
+    "ordinary_execution_tests": 3,
+    "authorized_execution_tests": 2,
+    "passed": 14,
+    "skipped": 0,
+    "archive": "actual-controls-environment-removals.tar.gz",
+    "bytes": 49486,
+    "sha256": "a7303e2e44d9b3cc1e8059771675aa3bdc710cfd0f40c3fadc7527a4912bb7bd",
+    "status": "PASS"
+  },
+  "local_controls": {
+    "ci_contract_tests": 25,
+    "ci_contract_log": "environment-removals-ci-controls.log",
+    "native_construction_readback_tests": 6,
+    "native_construction_readback_log": "environment-removals-chain-controls.log",
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "scope": {
+    "post_change_github_controls": "NOT_RUN",
+    "post_change_full_native_chain": "NOT_RUN",
+    "native_product_qualified": false,
+    "installed_runtime_qualified": false,
+    "production_activated": false
+  },
+  "prior_evidence": "component.json and original-native-chain.tar.gz remain the unmodified earlier observer records; they are not evidence that this later observer executed the full native chain."
+}

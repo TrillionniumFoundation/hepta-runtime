@@ -80,6 +80,29 @@ qualification from a historical source or from source derivation. These
 helper/hosted-Worker checks do not qualify a whole native Worker or an installed
 running image; those require their own exact-source execution records.
 
+The common qualification observer explicitly uses the runner's existing
+noninteractive authority for `strace` when observing the non-dumpable native
+fault controls. It does not change sudo policy, ptrace policy, the native target's
+ordinary account, or the native dumpability controls. The root-owned tracer and
+sudo executable are pinned before and after execution. The trace is an ordinary
+account-owned file, and the native entry receives the original four-item
+environment. An unknown extra environment item remains a rejection. The
+observer records only the caller's environment key names and known sudo keys,
+removes them from the traced entry, and then supplies the four fixed values.
+This covers machine-image variables restored by sudo/PAM without reading or
+retaining their values. Later readback validates the retained key list and
+command independently of the reader's own environment. The actual
+controls verify the ordinary target's UID/GID, zero effective/permitted/ambient
+capabilities, the literal empty-path descriptor execution, and termination of
+both entry and child after timeout. Default direct tracing remains available
+and continues to reject opaque descriptor paths.
+
+The waited sudo supervisor and the native entry have separate recorded PIDs.
+The supervisor PID is an external observer capture; the native entry PID is
+independently bound to the complete execution trace and native owner receipt.
+Authorized tracing never converts an incomplete, opaque, timed-out, or foreign
+execution into acceptance, and all original native deadlines remain unchanged.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
