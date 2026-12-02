@@ -1,0 +1,94 @@
+diff --git a/src/mcp/weight_artifact_renewal_fixed_b_barrier.rs b/src/mcp/weight_artifact_renewal_fixed_b_barrier.rs
+index 6280eb2..20cf961 100644
+--- a/src/mcp/weight_artifact_renewal_fixed_b_barrier.rs
++++ b/src/mcp/weight_artifact_renewal_fixed_b_barrier.rs
+@@ -26,14 +26,11 @@ const ARM: &str = "ARM.json";
+ const MARKER: &str = "PUBLICATION_BARRIER.json";
+ const CONFIG_CAP: u64 = 8192;
+ const RECEIPT_CAP: usize = 16384;
+-const PROTOCOL_SHA: &str =
+-	"adca7eed0c7dc63a5d884fc44f8e8431d7dae56eb44d0566d522eb8dae405d10";
++const PROTOCOL_SHA: &str = "adca7eed0c7dc63a5d884fc44f8e8431d7dae56eb44d0566d522eb8dae405d10";
+ // The completed fit53/v2 semantic budget is never refreshed by this observer.
+ // Fixed fit11/GEN0 is selected by the complete scoped authorized-call inventory.
+-const PARENT_SHA: &str =
+-	"fd4e8104066879320811d8276eb96ff524fcb224f80aab4dd20dacb4a9d628e9";
+-const GRAPH_SHA: &str =
+-	"bd762cfa909cdc42157185435caee15acb998b5421ac062305907e193e34ae09";
++const PARENT_SHA: &str = "fd4e8104066879320811d8276eb96ff524fcb224f80aab4dd20dacb4a9d628e9";
++const GRAPH_SHA: &str = "bd762cfa909cdc42157185435caee15acb998b5421ac062305907e193e34ae09";
+ 
+ #[derive(Deserialize)]
+ #[serde(deny_unknown_fields)]
+@@ -77,9 +74,10 @@ fn validate_arm(arm: &Arm, state: &Path) -> Result<()> {
+ 		arm.schema == "hepta.research.fixed-b-publication-barrier-arm.v1"
+ 			&& !arm.execution_id.is_empty()
+ 			&& arm.execution_id.len() <= 128
+-			&& arm.execution_id.bytes().all(|byte| {
+-				byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'
+-			})
++			&& arm
++				.execution_id
++				.bytes()
++				.all(|byte| { byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' })
+ 			&& arm.state_dir == state
+ 			&& state.is_absolute()
+ 			&& state.components().all(|part| matches!(
+@@ -195,16 +193,14 @@ pub(super) async fn after_candidate_fsync(
+ 		digest(&config_raw) == expected_config,
+ 		"research barrier private launch commitment differs"
+ 	);
+-	let arm: Arm = serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(
+-		&config_raw,
+-	)?)?;
++	let arm: Arm =
++		serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&config_raw)?)?;
+ 	validate_arm(&arm, &state)?;
+ 	fixed_b::validate_binding(intent)?;
+ 	let binding = fixed_b::binding(intent);
+ 	ensure!(
+ 		binding["method"] == arm.expected_method
+-			&& binding["numeric_profile"]["math_source_sha256"]
+-				== arm.expected_math_source_sha256
++			&& binding["numeric_profile"]["math_source_sha256"] == arm.expected_math_source_sha256
+ 			&& intent.target(true)? == arm.original_gzip_sha256,
+ 		"research barrier typed candidate differs"
+ 	);
+@@ -227,8 +223,7 @@ pub(super) async fn after_candidate_fsync(
+ 			&& semantic["original_protocol_sha256"] == arm.original_protocol_sha256
+ 			&& semantic["original_gzip_sha256"] == arm.original_gzip_sha256
+ 			&& semantic["original_graph_gzip_sha256"] == arm.original_graph_gzip_sha256
+-			&& claim["registered_profile_source_sha256"]
+-				== arm.expected_registered_source_sha256
++			&& claim["registered_profile_source_sha256"] == arm.expected_registered_source_sha256
+ 			&& claim["budget_charged_before_native_worker"] == true
+ 			&& claim["numeric_profile"] == binding["numeric_profile"]
+ 			&& trial["journal_id"] == intent.id()?
+@@ -261,8 +256,7 @@ pub(super) async fn after_candidate_fsync(
+ 	let (saved_seal, seal_pin) = record(journal, "renewal-q147-seal.json").await?;
+ 	let (reservation, reservation_pin) =
+ 		record(journal, "renewal-inverse-reservation.json").await?;
+-	let (publication, publication_pin) =
+-		record(journal, "renewal-candidate-intent.json").await?;
++	let (publication, publication_pin) = record(journal, "renewal-candidate-intent.json").await?;
+ 	ensure!(
+ 		saved_intent == serde_json::to_value(intent)?
+ 			&& saved_seal == seal(intent)?
+diff --git a/src/mcp/weight_artifact_renewal_q147.rs b/src/mcp/weight_artifact_renewal_q147.rs
+index eb9f604..0b1bdb8 100644
+--- a/src/mcp/weight_artifact_renewal_q147.rs
++++ b/src/mcp/weight_artifact_renewal_q147.rs
+@@ -25,11 +25,11 @@ use anyhow::ensure;
+ mod artifact;
+ #[path = "weight_artifact_renewal_fixed_b_model.rs"]
+ mod fixed_b;
++#[path = "weight_artifact_renewal_q147_model.rs"]
++mod model;
+ #[cfg(all(feature = "research-fixed-b-publication-barrier", target_os = "linux"))]
+ #[path = "weight_artifact_renewal_fixed_b_barrier.rs"]
+ mod publication_barrier;
+-#[path = "weight_artifact_renewal_q147_model.rs"]
+-mod model;
+ 
+ fn budget() -> Value {
+ 	json!({"schema":"hepta.renewal.q147.research-budget.v1","preparation_seconds":60,

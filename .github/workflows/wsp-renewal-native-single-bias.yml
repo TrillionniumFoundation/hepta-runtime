@@ -1,0 +1,49 @@
+name: Renewal native original single-bias controls
+on:
+  push:
+    branches: ['research/wsp-renewal-native-single-bias-20261129-4cbd']
+    paths:
+      - 'qualification/renewal_single_bias_20261129/**'
+      - '.github/workflows/wsp-renewal-native-single-bias.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and pinned toolchain
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          rustc --version
+      - name: Frozen formatting gate
+        run: |
+          cargo fmt --manifest-path qualification/renewal_single_bias_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          for name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))
+          PY
+          git diff --exit-code
+      - name: Bound source identities
+        run: python3 qualification/renewal_single_bias_20261129/run_controls.py bind
+      - name: Native source build and lint
+        run: |
+          cargo test --locked --release --manifest-path qualification/renewal_single_bias_20261129/Cargo.toml --lib --no-run
+          cargo clippy --locked --manifest-path qualification/renewal_single_bias_20261129/Cargo.toml --all-targets -- -D warnings
+      - name: Public model-derived bias controls
+        run: python3 qualification/renewal_single_bias_20261129/run_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-native-single-bias-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-native-single-bias
+          if-no-files-found: ignore

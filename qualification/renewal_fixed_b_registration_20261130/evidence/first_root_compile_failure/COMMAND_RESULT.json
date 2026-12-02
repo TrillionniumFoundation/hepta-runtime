@@ -1,0 +1,70 @@
+{
+  "artifacts": {
+    "five-registration-controls.stderr": {
+      "bytes": 22203,
+      "sha256": "3f0b6f0ac51fd0565ae8cc8f161b4bf7c94fc8def82a1898867a6a9519d1446b"
+    },
+    "five-registration-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "complete_waited_child_cpu_seconds": 2.958013,
+      "name": "format",
+      "returncode": 0,
+      "wall_seconds": 2.9579887479999343
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--lib",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--no-capture",
+        "-E",
+        "test(fixed_b_registration_)"
+      ],
+      "complete_waited_child_cpu_seconds": 457.56881,
+      "name": "five-registration-controls",
+      "returncode": 101,
+      "wall_seconds": 451.588813684
+    }
+  ],
+  "complete": false,
+  "error": {
+    "message_sha256": "59eb73ff3d23d36caa3cf7baa11fbc6a8171f6506ca4f441a1a6f4777d7a3b18",
+    "type": "RuntimeError"
+  },
+  "mode": "root",
+  "original_checkpoint_calls": 0,
+  "previous_actual_trials_replayed": false,
+  "registered_original_positive_qualified": false,
+  "schema": "hepta.fixed-b.registration-controls.v1",
+  "source_commit": "38c87516b0eb1b895bf98e67a1522815f98fffa1"
+}

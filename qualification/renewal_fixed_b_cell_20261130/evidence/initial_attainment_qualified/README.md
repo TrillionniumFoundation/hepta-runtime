@@ -1,0 +1,11 @@
+# Initial-attainment qualification
+
+Source `8ada96d314f3b5f86bbd8ab98961af90e524ec6f` passed format, locked all-target checking, clippy with warnings denied, and only the two new public controls. Official run `46433859182`, job `141900470991`, completed successfully. The test harness reported 2 passed, 0 failed, and 14 previous tests filtered out; its actual test duration was 0.02 seconds. Release compilation plus the two tests consumed 33.951256 waited CPU seconds, recorded separately from their model work.
+
+The public fixture setup generated two manufactured 26-state graphs and two envelopes, with 52 hidden contexts, 52 original readout contexts and seven stored-candidate Q contexts. No original checkpoint, optimizer or checkpoint write was used. The certificate consumer itself performed no hidden/readout forward, value DP or exact arithmetic operation. It replayed 26 nodes, 33 positive edges and six canonical-support edges and hashed 31,351 canonical bytes; a separate 59,690 bytes bound its algorithm sources.
+
+The controls verified an attained upper bound with zero gain, rejection of evidence from a real different parent, missing or duplicated positive support, an incorrect lowest-index tie, expired admission and insufficient bytes for the final complete receipt. The successful certificate preserves all production, global-NDU, minimum-edit and original-NumPy qualification flags as false.
+
+The complete official 6,557-byte ZIP was downloaded once, SHA256 `3eb518bc5023e55a35eb6521855a45d7185514a83e015e3c921a82eba661e1c0`. All ten members passed CRC, set, length and SHA256 checks. The original command receipt and public control record are retained here, together with the full 32,380-byte job log (SHA256 `334c5ac9a5bdf8909d8dc5751f71560829cfc7b4de99d7d2038ae1627257fab0`) and the independent readback receipt. Readback cost 0.012500137 CPU seconds and 0.211772600 wall seconds and made no model calls.
+
+This adds a typed same-process value certificate. It does not rerun, modify, or retrospectively issue a new opaque certificate for the previously frozen original fit53 trial. That trial's source, candidate, inverse and independent historical-task reference remain separate evidence.

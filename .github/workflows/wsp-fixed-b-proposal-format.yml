@@ -1,0 +1,68 @@
+name: Prepare fixed-B native proposal source without running models
+on:
+  push:
+    branches: ['research/wsp-fixed-b-proposal-format-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  format-lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CORE: qualification/renewal_fixed_b_proposal_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and unchanged solver
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=json.loads((Path(os.environ["CORE"])/"PROTOCOL.json").read_bytes())
+          assert p["status"]=="FORMAT_ONLY_NO_MODELS"
+          for path,pin in p["dependency_source"].items():
+              raw=Path(path).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],path
+          print("UNCHANGED_SOURCE_DEPENDENCIES_PASS")
+          PY
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+      - name: Prepare official formatting and lockfile without compiling
+        run: |
+          mkdir "$RUNNER_TEMP/proposal-format"
+          cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all
+          cargo +1.95.0 generate-lockfile --manifest-path "$CORE/Cargo.toml"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,subprocess
+          from pathlib import Path
+          core=Path(os.environ["CORE"]);p=json.loads((core/"PROTOCOL.json").read_bytes())
+          for path,pin in p["dependency_source"].items():
+              raw=Path(path).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],path
+          allowed=set(p["new_source_paths"])
+          changed=subprocess.check_output(["git","diff","--name-only"],text=True).splitlines()
+          assert set(changed)<=allowed,changed
+          files={}
+          for path in p["new_source_paths"]+[str(core/"Cargo.lock")]:
+              raw=Path(path).read_bytes()
+              files[path]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),content=raw.decode())
+          ast.parse((core/"run_controls.py").read_text())
+          out=Path(os.environ["RUNNER_TEMP"])/"proposal-format"
+          r=dict(source=os.environ["EXPECTED_SOURCE"],compiled=False,controls=0,models=0,optimizer_calls=0,files=files)
+          raw=(json.dumps(r,sort_keys=True,indent=2)+"\n").encode()
+          (out/"FORMATTED_SOURCE.json").write_bytes(raw)
+          print("FORMAT_ONLY_RESULT "+json.dumps({k:v for k,v in r.items() if k!="files"}))
+          print("FORMATTED_ARTIFACT "+json.dumps(dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-proposal-formatted-${{ github.sha }}
+          path: ${{ runner.temp }}/proposal-format
+          if-no-files-found: warn
+          retention-days: 7

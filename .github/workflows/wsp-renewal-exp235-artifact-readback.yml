@@ -1,0 +1,29 @@
+name: Read existing exp235 artifacts without execution
+on:
+  push:
+    branches: ['research/wsp-native-exp235-terminal-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_exp235_terminal_20261130/read_artifacts.py'
+      - '.github/workflows/wsp-renewal-exp235-artifact-readback.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read complete retained artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qualification/renewal_exp235_terminal_20261130/read_artifacts.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exp235-complete-artifact-readback-${{ github.sha }}
+          path: ${{ runner.temp }}/exp235-artifact-readback
+          if-no-files-found: ignore

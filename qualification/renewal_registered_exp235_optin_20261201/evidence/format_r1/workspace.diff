@@ -1,0 +1,572 @@
+diff --git a/qualification/renewal_fixed_b_source_bridge_20261130/src/lib.rs b/qualification/renewal_fixed_b_source_bridge_20261130/src/lib.rs
+index c14cf33..585a841 100644
+--- a/qualification/renewal_fixed_b_source_bridge_20261130/src/lib.rs
++++ b/qualification/renewal_fixed_b_source_bridge_20261130/src/lib.rs
+@@ -26,7 +26,8 @@ pub use mcp::{PreparedCertifiedCandidate, Source, authenticate, compile};
+ 
+ pub use proposal::cell::envelope::core::numeric_profile::NumericProfile;
+ pub const METHOD: &str = "renewal-gen0-fixed-b147-certified-candidate-v1";
+-pub const FUSED_TANH_EXP235_METHOD: &str = "renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2";
++pub const FUSED_TANH_EXP235_METHOD: &str =
++	"renewal-gen0-fixed-b147-fused-tanh-exp235-certified-candidate-v2";
+ 
+ pub fn method(profile: NumericProfile) -> &'static str {
+ 	match profile {
+diff --git a/src/mcp/rea_model_session_renewal_fixed_b.rs b/src/mcp/rea_model_session_renewal_fixed_b.rs
+index 17b2ab4..517c537 100644
+--- a/src/mcp/rea_model_session_renewal_fixed_b.rs
++++ b/src/mcp/rea_model_session_renewal_fixed_b.rs
+@@ -72,8 +72,12 @@ pub(super) async fn run(
+ 	serde_json::to_writer(&mut super::BoundedRequest(0), &params)?;
+ 	let authority = Authority::current(owner, credential_bound)?;
+ 	let result = cohort::renewal_fixed_b::run(
+-		params.profile.numeric(), params.operation, authority, admission,
+-	).await?;
++		params.profile.numeric(),
++		params.operation,
++		authority,
++		admission,
++	)
++	.await?;
+ 	let text = serde_json::to_string(&result)?;
+ 	let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
+ 	ensure!(
+diff --git a/src/mcp/rea_model_session_renewal_fixed_b_tests.rs b/src/mcp/rea_model_session_renewal_fixed_b_tests.rs
+index 2f6df1a..b2ab5dc 100644
+--- a/src/mcp/rea_model_session_renewal_fixed_b_tests.rs
++++ b/src/mcp/rea_model_session_renewal_fixed_b_tests.rs
+@@ -61,34 +61,52 @@ fn fixed_b_registration_wire_rejects_caller_proposal_proof_and_old_profile() {
+ 
+ #[test]
+ fn exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry() {
+-	use crate::mcp::weight_renewal_fixed_b_compile as compiler;
+ 	use crate::mcp::rea_model::session::weight::renewal_source::Source;
++	use crate::mcp::weight_renewal_fixed_b_compile as compiler;
+ 	use std::time::Instant;
+ 	let value = json!({"profile":"renewal_gen0_fixed_b147_fused_tanh_exp235_trial_v2",
+ 		"operation":{"kind":"renewal_fixed_b_roundtrip",
+ 			"source":{"session_id":"rms1_example","capsule_sha256":"a".repeat(64)},
+ 			"expected_attempt_id":"b".repeat(64)}});
+ 	let parsed: Params = serde_json::from_value(value.clone()).unwrap();
+-	assert_eq!(parsed.profile.numeric(), compiler::NumericProfile::FusedTanhExp235V2);
++	assert_eq!(
++		parsed.profile.numeric(),
++		compiler::NumericProfile::FusedTanhExp235V2
++	);
+ 	assert!(matches!(
+ 		serde_json::from_value::<super::super::SessionWeightRequest>(value.clone()).unwrap(),
+ 		super::super::SessionWeightRequest::RenewalNativeFixedB(_)
+ 	));
+-	let source = Source::fixture(&json!({"owner_sha256":"a".repeat(64),"policy_sha256":"b".repeat(64)}));
++	let source =
++		Source::fixture(&json!({"owner_sha256":"a".repeat(64),"policy_sha256":"b".repeat(64)}));
+ 	let old = compiler::semantic(&source).unwrap();
+-	assert_eq!(old, compiler::semantic_with_profile(&source, compiler::NumericProfile::LegacyV1).unwrap());
+-	let new = compiler::semantic_with_profile(&source, compiler::NumericProfile::FusedTanhExp235V2).unwrap();
+-	assert_ne!(serde_json::to_vec(&old).unwrap(), serde_json::to_vec(&new).unwrap());
++	assert_eq!(
++		old,
++		compiler::semantic_with_profile(&source, compiler::NumericProfile::LegacyV1).unwrap()
++	);
++	let new = compiler::semantic_with_profile(&source, compiler::NumericProfile::FusedTanhExp235V2)
++		.unwrap();
++	assert_ne!(
++		serde_json::to_vec(&old).unwrap(),
++		serde_json::to_vec(&new).unwrap()
++	);
+ 	assert_eq!(old["method"], compiler::METHOD);
+-	assert_eq!(new["method"], compiler::method(compiler::NumericProfile::FusedTanhExp235V2));
++	assert_eq!(
++		new["method"],
++		compiler::method(compiler::NumericProfile::FusedTanhExp235V2)
++	);
+ 	assert_eq!(new["automatic_retry"], false);
+ 	assert!(new.get("numeric_math_source_sha256").is_none());
+-	let expired = compiler::compile_with_profile(source, Instant::now(), compiler::NumericProfile::FusedTanhExp235V2);
++	let expired = compiler::compile_with_profile(
++		source,
++		Instant::now(),
++		compiler::NumericProfile::FusedTanhExp235V2,
++	);
+ 	assert!(expired.candidate.is_none());
+ 	assert_eq!(expired.report["work"]["attempted"], false);
+ 	assert_eq!(expired.report["work"]["counts"], json!({}));
+ 	assert_eq!(expired.report["method"], new["method"]);
+-	for field in ["candidate","hidden","scores","matrix","proof","owner"] {
++	for field in ["candidate", "hidden", "scores", "matrix", "proof", "owner"] {
+ 		let mut altered = value.clone();
+ 		altered["operation"][field] = json!(true);
+ 		assert!(serde_json::from_value::<Params>(altered).is_err());
+diff --git a/src/mcp/weight_artifact_renewal_fixed_b.rs b/src/mcp/weight_artifact_renewal_fixed_b.rs
+index dbf49ad..f0c62e3 100644
+--- a/src/mcp/weight_artifact_renewal_fixed_b.rs
++++ b/src/mcp/weight_artifact_renewal_fixed_b.rs
+@@ -99,7 +99,9 @@ fn limits() -> Value {
+ fn response(attempt: &str, status: &str, profile: NumericProfile) -> Value {
+ 	let numeric = match profile {
+ 		NumericProfile::LegacyV1 => "existing source-generated legacy host-tanh/host-exp profile",
+-		NumericProfile::FusedTanhExp235V2 => "native mass/85sum/49sum; qualified fused tanh and exp235 trace six words",
++		NumericProfile::FusedTanhExp235V2 => {
++			"native mass/85sum/49sum; qualified fused tanh and exp235 trace six words"
++		}
+ 	};
+ 	json!({
+ 		"schema":"hepta.renewal.gen0-native-fixed-b-trial.v1",
+@@ -171,8 +173,10 @@ pub(super) async fn reconcile_profile(
+ 	let lock = lock_store(&root).await?;
+ 	let (directory, saved) = load_claim(state, attempt, authority).await?;
+ 	let profile = compiler::profile_for_method(&saved["semantic"]["method"])?;
+-	ensure!(requested_profile.is_none_or(|requested| requested == profile),
+-		"requested profile differs from original charged attempt");
++	ensure!(
++		requested_profile.is_none_or(|requested| requested == profile),
++		"requested profile differs from original charged attempt"
++	);
+ 	if !exists(&directory.join(TRIAL)).await? {
+ 		let mut out = response(attempt, "UNKNOWN_NATIVE_PREFIX_NO_RETRY", profile);
+ 		if exists(&directory.join(EXECUTION)).await? {
+@@ -187,8 +191,10 @@ pub(super) async fn reconcile_profile(
+ 		return Ok(out);
+ 	}
+ 	let trial = read(&directory, TRIAL).await?;
+-	ensure!(trial["native_fixed_b"]["method"] == compiler::method(profile),
+-		"original trial method differs from charged attempt");
++	ensure!(
++		trial["native_fixed_b"]["method"] == compiler::method(profile),
++		"original trial method differs from charged attempt"
++	);
+ 	let journal = trial["journal_id"]
+ 		.as_str()
+ 		.context("original trial journal")?
+@@ -247,8 +253,13 @@ async fn execute(
+ 	);
+ 	let source = authority.native_source(&input).await?;
+ 	match profile {
+-		NumericProfile::LegacyV1 => execute_admitted(source, input, expected_attempt, authority, state).await,
+-		NumericProfile::FusedTanhExp235V2 => execute_admitted_profile(source, input, expected_attempt, authority, state, profile).await,
++		NumericProfile::LegacyV1 => {
++			execute_admitted(source, input, expected_attempt, authority, state).await
++		}
++		NumericProfile::FusedTanhExp235V2 => {
++			execute_admitted_profile(source, input, expected_attempt, authority, state, profile)
++				.await
++		}
+ 	}
+ }
+ 
+@@ -259,7 +270,15 @@ async fn execute_admitted(
+ 	authority: &Authority,
+ 	state: &Path,
+ ) -> Result<Value> {
+-	execute_admitted_profile(source, input, expected_attempt, authority, state, NumericProfile::LegacyV1).await
++	execute_admitted_profile(
++		source,
++		input,
++		expected_attempt,
++		authority,
++		state,
++		NumericProfile::LegacyV1,
++	)
++	.await
+ }
+ 
+ async fn execute_admitted_profile(
+@@ -303,10 +322,14 @@ async fn execute_admitted_profile(
+ 	authority.revalidate_source(&input).await?;
+ 	drop(lock);
+ 	after_claim().await;
+-	let work = move || Ok(match profile {
+-		NumericProfile::LegacyV1 => compiler::compile(source, deadline),
+-		NumericProfile::FusedTanhExp235V2 => compiler::compile_with_profile(source, deadline, profile),
+-	});
++	let work = move || {
++		Ok(match profile {
++			NumericProfile::LegacyV1 => compiler::compile(source, deadline),
++			NumericProfile::FusedTanhExp235V2 => {
++				compiler::compile_with_profile(source, deadline, profile)
++			}
++		})
++	};
+ 	let computation = weight_semantic::run_reserved_worker(capacity, work).await;
+ 	let lock = lock_store(&root).await?;
+ 	let computation = match computation {
+@@ -350,7 +373,11 @@ async fn execute_admitted_profile(
+ 	// This durable mapping precedes every candidate publication or reserved inverse.
+ 	write(&directory, TRIAL, &commitment).await?;
+ 	let trial = renewal_q147::commit_fixed_b(&root, state, prepared, authority, &input).await?;
+-	let mut out = response(&attempt, "NATIVE_CERTIFIED_FIXED_B_TRIAL_COMPLETED", profile);
++	let mut out = response(
++		&attempt,
++		"NATIVE_CERTIFIED_FIXED_B_TRIAL_COMPLETED",
++		profile,
++	);
+ 	out["trial"] = trial;
+ 	if profile == NumericProfile::FusedTanhExp235V2 {
+ 		out["numeric_profile"] = claim["numeric_profile"].clone();
+@@ -382,7 +409,9 @@ pub(in crate::mcp) async fn run(
+ 				source,
+ 				expected_attempt_id,
+ 			} => execute(source, expected_attempt_id, &authority, &state, profile).await,
+-			Operation::Recover { attempt_id } => reconcile_profile(&attempt_id, &authority, &state, Some(profile)).await,
++			Operation::Recover { attempt_id } => {
++				reconcile_profile(&attempt_id, &authority, &state, Some(profile)).await
++			}
+ 		}
+ 	})
+ 	.await
+diff --git a/src/mcp/weight_artifact_renewal_fixed_b_model_tests.rs b/src/mcp/weight_artifact_renewal_fixed_b_model_tests.rs
+index e981ab2..d420b5c 100644
+--- a/src/mcp/weight_artifact_renewal_fixed_b_model_tests.rs
++++ b/src/mcp/weight_artifact_renewal_fixed_b_model_tests.rs
+@@ -126,7 +126,10 @@ async fn fixed_b_registration_intent_requires_complete_scope_and_current_owner()
+ 	assert!(valid.validate(&foreign).is_err());
+ }
+ 
+-fn prepared_for_profile(authority: &Authority, profile: compiler::NumericProfile) -> model::Prepared {
++fn prepared_for_profile(
++	authority: &Authority,
++	profile: compiler::NumericProfile,
++) -> model::Prepared {
+ 	let mut value = prepared(authority);
+ 	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
+ 		let binding = &mut value.intent.original_source["native_fixed_b"];
+@@ -226,15 +229,23 @@ async fn inverse_for_profile(profile: compiler::NumericProfile) {
+ 		compiler::NumericProfile::FusedTanhExp235V2 => compiler::NumericProfile::LegacyV1,
+ 	};
+ 	assert!(cohort::renewal_fixed_b::reconcile_profile(
+-		&attempt, &authority, &state, Some(wrong_profile),
+-	).await.is_err());
++		&attempt,
++		&authority,
++		&state,
++		Some(wrong_profile),
++	)
++	.await
++	.is_err());
+ 	// No Source/session is supplied to recovery. The inverse is validated before the optional proof.
+ 	let result = cohort::renewal_fixed_b::reconcile(&attempt, &authority, &state)
+ 		.await
+ 		.unwrap();
+ 	assert_eq!(result["method"], compiler::method(profile));
+ 	if profile == compiler::NumericProfile::FusedTanhExp235V2 {
+-		assert_eq!(result["numeric_profile"], binding(&intent)["numeric_profile"]);
++		assert_eq!(
++			result["numeric_profile"],
++			binding(&intent)["numeric_profile"]
++		);
+ 	}
+ 	assert_eq!(
+ 		result["trial"]["status"],
+diff --git a/src/mcp/weight_renewal_fixed_b_compile.rs b/src/mcp/weight_renewal_fixed_b_compile.rs
+index 8617630..3ce38f3 100644
+--- a/src/mcp/weight_renewal_fixed_b_compile.rs
++++ b/src/mcp/weight_renewal_fixed_b_compile.rs
+@@ -28,7 +28,11 @@ pub(super) fn method(profile: NumericProfile) -> &'static str {
+ 	bridge::method(profile)
+ }
+ pub(super) fn profile_for_method(value: &Value) -> Result<NumericProfile> {
+-	bridge::profile_for_method(value.as_str().ok_or_else(|| anyhow::anyhow!("fixed-B method"))?)
++	bridge::profile_for_method(
++		value
++			.as_str()
++			.ok_or_else(|| anyhow::anyhow!("fixed-B method"))?,
++	)
+ }
+ 
+ /// Retained source commitments remain valid for inverse recovery after code updates.
+@@ -37,7 +41,8 @@ pub(super) fn validate_retained_numeric(value: &Value, profile: NumericProfile)
+ 	if profile == NumericProfile::FusedTanhExp235V2 {
+ 		ensure!(
+ 			value["graph_profile"] == profile.graph_profile()
+-				&& value["math_source_sha256"].as_str()
++				&& value["math_source_sha256"]
++					.as_str()
+ 					.is_some_and(crate::mcp::weight_config::valid_sha256)
+ 				&& value["math_source_not_executable_attestation"] == true
+ 				&& value["full_head_consumes_trace_six_words"] == true
+@@ -49,7 +54,10 @@ pub(super) fn validate_retained_numeric(value: &Value, profile: NumericProfile)
+ 			"retained exp235 terminal profile commitment"
+ 		);
+ 	} else {
+-		ensure!(value.is_null(), "legacy attempt has no exp235 numeric binding");
++		ensure!(
++			value.is_null(),
++			"legacy attempt has no exp235 numeric binding"
++		);
+ 	}
+ 	Ok(())
+ }
+@@ -227,8 +235,10 @@ pub(super) fn compile_with_profile(
+ 		);
+ 		validate_retained_numeric(&candidate.evidence()["numeric_profile"], profile)?;
+ 		if profile == NumericProfile::FusedTanhExp235V2 {
+-			ensure!(candidate.evidence()["numeric_profile"] == report["numeric_profile"],
+-				"same complete terminal math source binding");
++			ensure!(
++				candidate.evidence()["numeric_profile"] == report["numeric_profile"],
++				"same complete terminal math source binding"
++			);
+ 		}
+ 		let evidence = serde_json::to_vec(candidate.evidence())?;
+ 		ensure!(
+diff --git a/src/mcp/weight_semantic/complete_graph.rs b/src/mcp/weight_semantic/complete_graph.rs
+index 07da68c..e7066bd 100644
+--- a/src/mcp/weight_semantic/complete_graph.rs
++++ b/src/mcp/weight_semantic/complete_graph.rs
+@@ -21,11 +21,11 @@
+ //! payoff. Neither the legacy analytic-terminal teacher nor its quotient key
+ //! participates. Hashes bind bytes but do not authenticate an external owner.
+ 
++use super::numeric_profile::{self, NumericProfile};
+ use super::{
+ 	digest_ok, due_request, hex, initial, legal, public_features, sha, sigmoid, successor,
+ 	Completion, Engine, State, H, MAX_CHECKPOINT_BYTES, MAX_REQUEST_BYTES,
+ };
+-use super::numeric_profile::{self, NumericProfile};
+ use anyhow::{ensure, Context, Result};
+ use serde::{Deserialize, Serialize};
+ use sha2::{Digest, Sha256};
+@@ -509,10 +509,11 @@ fn generate_with_cap(
+ 		source_hash.update((bytes.len() as u64).to_le_bytes());
+ 		source_hash.update(bytes);
+ 	}
+-	let numeric_math_source_sha256 = (profile == NumericProfile::FusedTanhExp235V2)
+-		.then(numeric_profile::math_source_sha256);
++	let numeric_math_source_sha256 =
++		(profile == NumericProfile::FusedTanhExp235V2).then(numeric_profile::math_source_sha256);
+ 	let mut source_hash_scope = vec![
+-		"weight_semantic/lib.rs", "weight_semantic/complete_graph.rs",
++		"weight_semantic/lib.rs",
++		"weight_semantic/complete_graph.rs",
+ 	];
+ 	if let Some(math) = &numeric_math_source_sha256 {
+ 		source_hash.update((math.len() as u64).to_le_bytes());
+diff --git a/src/mcp/weight_semantic/complete_graph_tests.rs b/src/mcp/weight_semantic/complete_graph_tests.rs
+index 671dcc1..6fb9756 100644
+--- a/src/mcp/weight_semantic/complete_graph_tests.rs
++++ b/src/mcp/weight_semantic/complete_graph_tests.rs
+@@ -439,11 +439,30 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
+ 			serde_json::from_str(&params.checkpoint_json).unwrap(),
+ 			serde_json::from_str(&params.public_json).unwrap(),
+ 			Instant::now() + Duration::from_secs(30),
+-		).unwrap();
+-		let (legacy_h, legacy_raw4, legacy_scores) = readout(&mut engine, &initial(), NumericProfile::LegacyV1, &mut old_work).unwrap();
+-		let (new_h, new_raw4, new_scores) = readout(&mut engine, &initial(), NumericProfile::FusedTanhExp235V2, &mut new_work).unwrap();
+-		assert_eq!(legacy_h[0].to_bits(), std::hint::black_box(0.7_f64).tanh().to_bits());
+-		assert_eq!(legacy_h[1].to_bits(), std::hint::black_box(-0.7_f64).tanh().to_bits());
++		)
++		.unwrap();
++		let (legacy_h, legacy_raw4, legacy_scores) = readout(
++			&mut engine,
++			&initial(),
++			NumericProfile::LegacyV1,
++			&mut old_work,
++		)
++		.unwrap();
++		let (new_h, new_raw4, new_scores) = readout(
++			&mut engine,
++			&initial(),
++			NumericProfile::FusedTanhExp235V2,
++			&mut new_work,
++		)
++		.unwrap();
++		assert_eq!(
++			legacy_h[0].to_bits(),
++			std::hint::black_box(0.7_f64).tanh().to_bits()
++		);
++		assert_eq!(
++			legacy_h[1].to_bits(),
++			std::hint::black_box(-0.7_f64).tanh().to_bits()
++		);
+ 		assert_eq!(new_h[0].to_bits(), positive.fused);
+ 		assert_eq!(new_h[1].to_bits(), negative.fused);
+ 		assert_eq!(new_h[48].to_bits(), 1.0_f64.to_bits());
+@@ -454,23 +473,38 @@ fn exp235_optin_real_readout_uses_qualified_tanh_and_trace_words() {
+ 		old_raw[0] = legacy_h[0] + raw[0];
+ 		assert_eq!(legacy_raw4.map(f64::to_bits), old_raw.map(f64::to_bits));
+ 		let expected = trace(RawRow::from_words(expected_raw.map(f64::to_bits)).unwrap()).unwrap();
+-		assert_eq!(new_scores.map(f64::to_bits).as_slice(), &expected.words()[13..19]);
++		assert_eq!(
++			new_scores.map(f64::to_bits).as_slice(),
++			&expected.words()[13..19]
++		);
+ 		let old_belief = super::super::sigmoid(belief_bias);
+-		assert_eq!(legacy_scores.map(f64::to_bits),
+-			[0.0, legacy_h[0] + raw[0], raw[1], raw[2], 1.0 - 2.0 * old_belief, 2.0 * old_belief - 1.0]
+-				.map(f64::to_bits));
++		assert_eq!(
++			legacy_scores.map(f64::to_bits),
++			[
++				0.0,
++				legacy_h[0] + raw[0],
++				raw[1],
++				raw[2],
++				1.0 - 2.0 * old_belief,
++				2.0 * old_belief - 1.0
++			]
++			.map(f64::to_bits)
++		);
+ 	}
+ 	assert_eq!(old_work.compatible_tanh_calls_attempted, 0);
+ 	assert_eq!(new_work.compatible_tanh_calls_attempted, 240);
+ 	assert_eq!(new_work.compatible_tanh_calls_returned, 240);
+ 	assert_eq!(new_work.compatible_tanh_fused_fma_returned, 3840);
+ 	assert_eq!(new_work.compatible_tanh_unfused_mul_add_returned, 3840);
+-	println!("EXP235_OPTIN_READOUT_CONTROL {}", json!({
+-		"public_synthetic_readouts":10,"private_checkpoint_calls":0,"graph_calls":0,"dp_calls":0,
+-		"all_six_words_consumed":true,"actual_raw4_returned_without_second_readout":true,"qualified_tanh_calls":240,
+-		"additional_public_tanh_reference_calls":2,"fused_fma_and_unfused_pairs_each":3840,
+-		"original_encoder_or_raw4_parity_qualified":false
+-	}));
++	println!(
++		"EXP235_OPTIN_READOUT_CONTROL {}",
++		json!({
++			"public_synthetic_readouts":10,"private_checkpoint_calls":0,"graph_calls":0,"dp_calls":0,
++			"all_six_words_consumed":true,"actual_raw4_returned_without_second_readout":true,"qualified_tanh_calls":240,
++			"additional_public_tanh_reference_calls":2,"fused_fma_and_unfused_pairs_each":3840,
++			"original_encoder_or_raw4_parity_qualified":false
++		})
++	);
+ }
+ 
+ #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+@@ -479,11 +513,15 @@ fn exp235_optin_bad_mode_refuses_before_source_parse_or_encoder() {
+ 	struct Restore(u32);
+ 	impl Drop for Restore {
+ 		fn drop(&mut self) {
+-			unsafe { std::arch::asm!("ldmxcsr [{0}]", in(reg) &self.0, options(nostack, preserves_flags)); }
++			unsafe {
++				std::arch::asm!("ldmxcsr [{0}]", in(reg) &self.0, options(nostack, preserves_flags));
++			}
+ 		}
+ 	}
+ 	let mut original = 0_u32;
+-	unsafe { std::arch::asm!("stmxcsr [{0}]", in(reg) &mut original, options(nostack, preserves_flags)); }
++	unsafe {
++		std::arch::asm!("stmxcsr [{0}]", in(reg) &mut original, options(nostack, preserves_flags));
++	}
+ 	let restore = Restore(original);
+ 	let invalid = original | (1 << 15);
+ 	let params = GraphParams {
+@@ -493,7 +531,9 @@ fn exp235_optin_bad_mode_refuses_before_source_parse_or_encoder() {
+ 		public_json: "not a law".into(),
+ 		expected_public_sha256: "0".repeat(64),
+ 	};
+-	unsafe { std::arch::asm!("ldmxcsr [{0}]", in(reg) &invalid, options(nostack, preserves_flags)); }
++	unsafe {
++		std::arch::asm!("ldmxcsr [{0}]", in(reg) &invalid, options(nostack, preserves_flags));
++	}
+ 	let error = generate(&params).unwrap_err().to_string();
+ 	drop(restore);
+ 	assert!(error.contains("NumericalMode"), "{error}");
+diff --git a/src/mcp/weight_semantic/numeric_profile.rs b/src/mcp/weight_semantic/numeric_profile.rs
+index 1edb7ae..86e39ec 100644
+--- a/src/mcp/weight_semantic/numeric_profile.rs
++++ b/src/mcp/weight_semantic/numeric_profile.rs
+@@ -19,7 +19,8 @@ use hepta_renewal_exp235_terminal::{self as terminal, RawRow};
+ use sha2::{Digest, Sha256};
+ 
+ pub const LEGACY_GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.v1";
+-pub const FUSED_TANH_EXP235_GRAPH_PROFILE: &str = "hepta.renewal.complete-fixed-b-source-graph.fused-tanh-exp235.v2";
++pub const FUSED_TANH_EXP235_GRAPH_PROFILE: &str =
++	"hepta.renewal.complete-fixed-b-source-graph.fused-tanh-exp235.v2";
+ pub const FUSED_TANH_ENCODER_ARITHMETIC: &str =
+ 	"native-mass-bank-separate-products-numpy-2.3.5-pairwise85-plus-bias-compatible-tanh-fused-with-unfused-diagnostic";
+ pub const EXP235_SCORE_ARITHMETIC: &str =
+@@ -57,7 +58,9 @@ impl NumericProfile {
+ /// No second sigmoid, subtraction, or fallback to host exp occurs here.
+ pub(super) fn exp235_scores(raw: [f64; 4]) -> Result<[f64; 6]> {
+ 	let trace = terminal::trace(RawRow::from_words(raw.map(f64::to_bits))?)?;
+-	Ok(std::array::from_fn(|i| f64::from_bits(trace.words()[13 + i])))
++	Ok(std::array::from_fn(|i| {
++		f64::from_bits(trace.words()[13 + i])
++	}))
+ }
+ 
+ /// Complete numerical source bodies and their local dependency manifests.
+@@ -65,26 +68,54 @@ pub(super) fn exp235_scores(raw: [f64; 4]) -> Result<[f64; 6]> {
+ pub fn math_sources() -> [(&'static str, &'static [u8]); 12] {
+ 	[
+ 		("src/mcp/weight_semantic/lib.rs", include_bytes!("lib.rs")),
+-		("src/mcp/weight_semantic/complete_graph.rs", include_bytes!("complete_graph.rs")),
+-		("src/mcp/weight_semantic/numeric_profile.rs", include_bytes!("numeric_profile.rs")),
+-		("qualification/renewal_exp235_terminal_20261130/src/lib.rs",
+-			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/src/lib.rs")),
+-		("qualification/renewal_exp235_terminal_20261130/Cargo.toml",
+-			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/Cargo.toml")),
+-		("qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
+-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/lib.rs")),
+-		("qualification/renewal_numpy_exp_compat_20261130/src/constants.rs",
+-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/constants.rs")),
+-		("qualification/renewal_numpy_exp_compat_20261130/Cargo.toml",
+-			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/Cargo.toml")),
+-		("qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs",
+-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs")),
+-		("qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs",
+-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs")),
+-		("qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml",
+-			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml")),
+-		("qualification/renewal_exact_envelope_20261129/Cargo.toml",
+-			include_bytes!("../../../qualification/renewal_exact_envelope_20261129/Cargo.toml")),
++		(
++			"src/mcp/weight_semantic/complete_graph.rs",
++			include_bytes!("complete_graph.rs"),
++		),
++		(
++			"src/mcp/weight_semantic/numeric_profile.rs",
++			include_bytes!("numeric_profile.rs"),
++		),
++		(
++			"qualification/renewal_exp235_terminal_20261130/src/lib.rs",
++			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/src/lib.rs"),
++		),
++		(
++			"qualification/renewal_exp235_terminal_20261130/Cargo.toml",
++			include_bytes!("../../../qualification/renewal_exp235_terminal_20261130/Cargo.toml"),
++		),
++		(
++			"qualification/renewal_numpy_exp_compat_20261130/src/lib.rs",
++			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/src/lib.rs"),
++		),
++		(
++			"qualification/renewal_numpy_exp_compat_20261130/src/constants.rs",
++			include_bytes!(
++				"../../../qualification/renewal_numpy_exp_compat_20261130/src/constants.rs"
++			),
++		),
++		(
++			"qualification/renewal_numpy_exp_compat_20261130/Cargo.toml",
++			include_bytes!("../../../qualification/renewal_numpy_exp_compat_20261130/Cargo.toml"),
++		),
++		(
++			"qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs",
++			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/src/lib.rs"),
++		),
++		(
++			"qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs",
++			include_bytes!(
++				"../../../qualification/renewal_numpy_tanh_compat_20261129/src/coefficients.rs"
++			),
++		),
++		(
++			"qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml",
++			include_bytes!("../../../qualification/renewal_numpy_tanh_compat_20261129/Cargo.toml"),
++		),
++		(
++			"qualification/renewal_exact_envelope_20261129/Cargo.toml",
++			include_bytes!("../../../qualification/renewal_exact_envelope_20261129/Cargo.toml"),
++		),
+ 	]
+ }
+ pub fn math_source_sha256() -> String {
+@@ -96,5 +127,9 @@ pub fn math_source_sha256() -> String {
+ 		digest.update((bytes.len() as u64).to_le_bytes());
+ 		digest.update(bytes);
+ 	}
+-	digest.finalize().iter().map(|b| format!("{b:02x}")).collect()
++	digest
++		.finalize()
++		.iter()
++		.map(|b| format!("{b:02x}"))
++		.collect()
+ }

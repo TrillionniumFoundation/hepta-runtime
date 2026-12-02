@@ -1,0 +1,122 @@
+{
+  "DP": 0,
+  "changed": [
+    "src/mcp/weight_artifact_renewal_fixed_b_barrier.rs",
+    "src/mcp/weight_artifact_renewal_q147.rs"
+  ],
+  "cleanup_authority": "Official job cleanup; no original/private writers. On timeout cleanup is not certified by this source formatter.",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "name": "head",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 0.0014039999999999999,
+      "wall": 0.0016029750000008391
+    },
+    {
+      "argv": [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal",
+        "--component",
+        "rustfmt"
+      ],
+      "name": "toolchain",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 9.005855999999998,
+      "wall": 9.038324565
+    },
+    {
+      "argv": [
+        "rustfmt",
+        "+1.95.0",
+        "--version"
+      ],
+      "name": "rustfmt_version",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 0.010913000000001394,
+      "wall": 0.01579250099999996
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "name": "format",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 3.747962999999999,
+      "wall": 3.7737765859999968
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "-z"
+      ],
+      "name": "changed",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 0.5810570000000004,
+      "wall": 0.6180299969999936
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff"
+      ],
+      "name": "diff",
+      "returncode": 0,
+      "started": true,
+      "waited_cpu": 0.5780759999999996,
+      "wall": 0.6181912260000004
+    }
+  ],
+  "compiler_calls": 0,
+  "complete": true,
+  "controls": 0,
+  "files": {
+    "src/mcp/weight_artifact_renewal_fixed_b_barrier.rs": {
+      "bytes": 13357,
+      "sha256": "efad034da2b834c7d39c80f850e53ce1fd0308ffd239fc92eaff55743dfd541b"
+    },
+    "src/mcp/weight_artifact_renewal_fixed_b_barrier_tests.rs": {
+      "bytes": 4009,
+      "sha256": "cd03d15f1fbd21def6098d288082041d1a8167b3dc3ae21e4524b6184e3dc910"
+    },
+    "src/mcp/weight_artifact_renewal_q147.rs": {
+      "bytes": 16641,
+      "sha256": "280194ca6d9ee5a1e266cd8d8b8e96ed217fc7e809a250f5863e82b225741c1b"
+    },
+    "src/mcp/weight_artifact_renewal_q147_store.rs": {
+      "bytes": 11615,
+      "sha256": "1eb54376ebe6be2fb60464cf9ceffc4f3d88cbaa7e0176301ba5db28729c64e7"
+    }
+  },
+  "inclusive_cpu_seconds": 13.978367,
+  "models": 0,
+  "originals": 0,
+  "retries": 0,
+  "schema": "hepta.publication-barrier.format-only.v1",
+  "source_commit": "521d9dc192f4ebbc3132a3aa15700d983ae23a4a",
+  "tail": "Receipt and official uploader/cleanup tail not measured here",
+  "token_changes_for_review": [
+    "src/mcp/weight_artifact_renewal_fixed_b_barrier.rs",
+    "src/mcp/weight_artifact_renewal_q147.rs"
+  ],
+  "wall_seconds_before_final_receipt": 14.069262183000003
+}

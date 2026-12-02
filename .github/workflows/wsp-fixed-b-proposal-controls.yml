@@ -1,0 +1,60 @@
+name: Native opaque Fixed-B Q147 proposal controls
+on:
+  push:
+    branches: ['research/wsp-fixed-b-proposal-qualified-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_fixed_b_proposal_20261130/src/**'
+      - 'qualification/renewal_fixed_b_proposal_20261130/Cargo.*'
+      - 'qualification/renewal_fixed_b_proposal_20261130/run_controls.py'
+      - 'qualification/renewal_fixed_b_proposal_20261130/PROTOCOL.json'
+      - 'qualification/renewal_fixed_b_cell_20261130/src/lib.rs'
+      - '.github/workflows/wsp-fixed-b-proposal-controls.yml'
+permissions:
+  contents: read
+jobs:
+  native-proposal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CORE: qualification/renewal_fixed_b_proposal_20261130
+      EXPECTED_SOURCE: ${{ github.sha }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify complete source and unchanged numerical core
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,re
+          from pathlib import Path
+          core=Path(os.environ["CORE"]);p=json.loads((core/"PROTOCOL.json").read_bytes())
+          assert p["status"]=="FROZEN_PUBLIC_CONTROLS_PENDING"
+          for group in ["source","dependency_source"]:
+              for path,pin in p[group].items():
+                  raw=Path(path).read_bytes()
+                  assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],path
+          old=Path("qualification/renewal_q147_active_20261129/src/lib.rs").read_text()
+          new=(core/"src/engine_types.rs").read_text()
+          tail=lambda s:re.sub(r"\s+","",s[s.index("pub const MAX_ROWS"):])
+          assert tail(old)==tail(new),"original numerical limits/work/math changed"
+          ast.parse((core/"run_controls.py").read_text())
+          print("OPAQUE_PROPOSAL_SOURCE_PASS")
+          PY
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Check official formatting
+        run: cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check
+      - name: Build and only four new proposal controls
+        run: |
+          python3 -B "$CORE/run_controls.py" "$RUNNER_TEMP/fixed-b-proposal"
+          git diff --exit-code -- Cargo.toml Cargo.lock "$CORE/Cargo.lock"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fixed-b-native-proposal-${{ github.sha }}
+          path: ${{ runner.temp }}/fixed-b-proposal
+          if-no-files-found: warn
+          retention-days: 7

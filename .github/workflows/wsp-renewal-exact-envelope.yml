@@ -1,0 +1,54 @@
+name: Renewal exact native envelope controls
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/mcp/weight_semantic.rs'
+      - 'src/mcp/weight_semantic/lib.rs'
+      - 'src/mcp/weight_semantic/complete_graph*.rs'
+      - 'src/mcp/weight_semantic/exact_envelope*.rs'
+      - 'src/mcp/weight_semantic/fixed_dyadic.rs'
+      - 'qualification/renewal_exact_envelope_20261129/**'
+      - '.github/workflows/wsp-renewal-exact-envelope.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source and toolchain
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          rustc --version
+      - name: Frozen formatting gate
+        run: |
+          cargo fmt --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --all -- --config-path rustfmt.toml
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          for name in subprocess.check_output(["git","diff","--name-only"]).decode().splitlines():
+              print("FORMATTED_SOURCE "+json.dumps({"path":name,"content":pathlib.Path(name).read_text()}))
+          PY
+          git diff --exit-code
+      - name: Bound source identities
+        run: python3 qualification/renewal_exact_envelope_20261129/run_controls.py bind
+      - name: Native exact build and lint
+        run: |
+          cargo test --locked --release --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --lib --no-run
+          cargo clippy --locked --manifest-path qualification/renewal_exact_envelope_20261129/Cargo.toml --all-targets -- -D warnings
+      - name: Exact and source public controls
+        run: python3 qualification/renewal_exact_envelope_20261129/run_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-native-exact-envelope-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/renewal-exact-envelope
+          if-no-files-found: ignore

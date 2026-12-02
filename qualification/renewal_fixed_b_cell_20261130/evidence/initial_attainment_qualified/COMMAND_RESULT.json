@@ -1,0 +1,144 @@
+{
+  "artifacts": {
+    "ATTAINMENT_CONTROL.json": {
+      "bytes": 11853,
+      "sha256": "ba5416b49371edb409be740c5020617af1583f52492d9cf4a1398e517ea540f4"
+    },
+    "check.stderr": {
+      "bytes": 1940,
+      "sha256": "baf4492eb9ec0a071f95f6f16a291277c7edcec72ef8cd5aa3efc21c04b1aa85"
+    },
+    "check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy.stderr": {
+      "bytes": 220,
+      "sha256": "e34d12c0468671fbc844083048e0f0512d8169d313fa7f0fec4a8ac15a10c770"
+    },
+    "clippy.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "two-attainment-controls.stderr": {
+      "bytes": 1229,
+      "sha256": "73e4f793b3e49322d4744e2b647dcb8e91a14c05136cbdad2b9f8ae2a7638bfc"
+    },
+    "two-attainment-controls.stdout": {
+      "bytes": 711,
+      "sha256": "2723dc6c3b70d1cff812f040375368528ec8fe5f5b82a4a80d8bd862cd090c04"
+    }
+  },
+  "certificate_work": {
+    "caps": {
+      "canonical_stream_bytes": 33554432,
+      "exact_operations": 50000000,
+      "retained_numerator_bytes": 16777216,
+      "rows": 100000
+    },
+    "counts": {
+      "attainment_algorithm_bytes_hashed": 59690,
+      "attainment_canonical_support_edges_checked": 6,
+      "attainment_envelope_bytes_hashed": 5579,
+      "attainment_graph_bytes_hashed": 22195,
+      "attainment_nodes_checked": 26,
+      "attainment_positive_edges_checked": 33,
+      "attainment_receipt_bytes": 1937,
+      "attainment_stored_evidence_bytes_hashed": 1486,
+      "attainment_support_bytes_hashed": 154,
+      "canonical_stream_bytes_attempted": 31351,
+      "initial_attainment_attempted": 1,
+      "initial_attainment_completed": 1
+    },
+    "maximum_integer_bits": 0,
+    "operations_by_kind": {}
+  },
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "complete_waited_child_cpu_seconds": 0.10794999999999999,
+      "exit_code": 0,
+      "name": "format",
+      "wall_seconds": 0.10779343900000526
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets"
+      ],
+      "complete_waited_child_cpu_seconds": 12.684131999999998,
+      "exit_code": 0,
+      "name": "check",
+      "wall_seconds": 12.711658565
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "complete_waited_child_cpu_seconds": 1.189061000000002,
+      "exit_code": 0,
+      "name": "clippy",
+      "wall_seconds": 1.1871758309999976
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--release",
+        "--lib",
+        "stored::attainment::attainment_tests",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "complete_waited_child_cpu_seconds": 33.951255999999994,
+      "exit_code": 0,
+      "name": "two-attainment-controls",
+      "wall_seconds": 33.604687399
+    }
+  ],
+  "complete": true,
+  "fixture_work": {
+    "fixture_envelope_DPs": 2,
+    "fixture_graphs": 2,
+    "fixture_hidden_contexts": 52,
+    "fixture_original_head_contexts": 52,
+    "fixture_stored_q_readout_contexts": 7
+  },
+  "optimizer_calls": 0,
+  "original_checkpoint_calls": 0,
+  "previous_original_study_rerun": false,
+  "previous_proposal_controls_rerun": false,
+  "previous_stored_controls_rerun": false,
+  "production_adoption": false,
+  "schema": "hepta.initial-attainment.public-commands.v1",
+  "source": "8ada96d314f3b5f86bbd8ab98961af90e524ec6f",
+  "weight_writes": 0
+}

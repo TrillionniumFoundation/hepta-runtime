@@ -1,0 +1,49 @@
+{
+  "repository": "rust-lang/compiler-builtins",
+  "commit": "dd361f6d6de551a4f41db023fbc19ac7419e272a",
+  "files": [
+    {
+      "path": "upstream/erff.rs",
+      "bytes": 7565,
+      "sha256": "62c30876390e532d7dc9ac1f1f1c1f654065fba2b2e534e531964d79e1766196",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/src/math/erff.rs"
+    },
+    {
+      "path": "upstream/expf.rs",
+      "bytes": 3114,
+      "sha256": "983bf3922bed804ec889890a0e7d31641fd7098588645dad47920915c2753950",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/src/math/expf.rs"
+    },
+    {
+      "path": "upstream/expm1f.rs",
+      "bytes": 3918,
+      "sha256": "2b517f1bcb6279c906aad737f08c83ac30d7871e3beff266ea50a01fa18ccc81",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/src/math/expm1f.rs"
+    },
+    {
+      "path": "upstream/tanhf.rs",
+      "bytes": 945,
+      "sha256": "41f6703a0ad8f032b0468fbd70c9ebc470fc6a6b3fd190522cca4cb34eeb4d9a",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/src/math/tanhf.rs"
+    },
+    {
+      "path": "upstream/log1pf.rs",
+      "bytes": 2851,
+      "sha256": "8736222a9b9004b061f1339bb819c63c6b54414d4a01ef79d5f5a5f0a70677b5",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/src/math/log1pf.rs"
+    },
+    {
+      "path": "upstream/LICENSE.txt",
+      "bytes": 14088,
+      "sha256": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "url": "https://github.com/rust-lang/compiler-builtins/blob/dd361f6d6de551a4f41db023fbc19ac7419e272a/libm/LICENSE.txt"
+    }
+  ],
+  "adaptations": [
+    "Only erff needed; unused erfcf export removed.",
+    "No-panic cfg and optional architecture-dispatch macros removed for fixed x86_64 target.",
+    "HALF checked Rust indexing replaces upstream i macro.",
+    "force_eval macro keeps finite intermediates via black_box; no floating exception flag claim.",
+    "Private scalbnf supports only normal scaling range actually reachable from erff (enforced by assertion)."
+  ]
+}

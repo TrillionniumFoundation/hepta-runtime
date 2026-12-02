@@ -1,0 +1,61 @@
+name: Native represented fixed-B candidate verification
+on:
+  push:
+    branches: ['research/wsp-renewal-fixed-b-stored-20261130-4cbd']
+permissions:
+  contents: read
+jobs:
+  stored-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CORE: qualification/renewal_fixed_b_cell_20261130
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+      EXPECTED_SOURCE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and dependency pins
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 - <<'PY'
+          import ast,hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ["CORE"]);protocol=json.loads((root/"STORED_PROTOCOL.json").read_bytes())
+          for base,pins in [(root,protocol["source"]),(Path("."),protocol["dependency_source"])]:
+              for name,pin in pins.items():
+                  raw=(base/name).read_bytes()
+                  assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],name
+          ast.parse((root/"run_stored_controls.py").read_text())
+          print("STORED_SOURCE_PINS_PASS")
+          PY
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - name: Official format
+        run: |
+          status=0
+          cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all -- --check || status=$?
+          if test "$status" != 0; then
+            cargo +1.95.0 fmt --manifest-path "$CORE/Cargo.toml" --all
+            python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ["CORE"])
+          for name in ["src/lib.rs","src/cell_tests.rs","src/stored.rs","src/stored_tests.rs"]:
+              print("STORED_FORMATTED_SOURCE "+json.dumps({"path":str(root/name),"content":(root/name).read_text()}))
+          PY
+          fi
+          exit "$status"
+      - name: Build and six new represented-candidate controls
+        run: |
+          python3 -B "$CORE/run_stored_controls.py" "$RUNNER_TEMP/stored-fixed-b"
+          git diff --exit-code -- Cargo.toml Cargo.lock "$CORE/Cargo.lock"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stored-fixed-b-${{ github.sha }}
+          path: ${{ runner.temp }}/stored-fixed-b
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,57 @@
+name: Registered combined numeric profile preparation and focused controls
+on:
+  push:
+    branches:
+      - 'research/wsp-registered-numeric-optin-format-20261201-4cbd'
+      - 'research/wsp-registered-numeric-optin-controls-r2-20261201-4cbd'
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_TERM_COLOR: 'never'
+  EXPECTED_SOURCE: ${{ github.sha }}
+jobs:
+  format:
+    if: github.ref_name == 'research/wsp-registered-numeric-optin-format-20261201-4cbd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Official formatter only with complete command records
+        run: |
+          umask 022
+          python3 -B qualification/renewal_registered_exp235_optin_20261201/run_official.py format "$RUNNER_TEMP/numeric-optin-format"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: registered-numeric-optin-format
+          path: ${{ runner.temp }}/numeric-optin-format
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  controls:
+    if: github.ref_name == 'research/wsp-registered-numeric-optin-controls-r2-20261201-4cbd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build actual root dependency closure and only the five fixed controls
+        run: |
+          umask 022
+          python3 -B qualification/renewal_registered_exp235_optin_20261201/run_official.py controls "$RUNNER_TEMP/numeric-optin-controls"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: registered-numeric-optin-controls-r2
+          path: ${{ runner.temp }}/numeric-optin-controls
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

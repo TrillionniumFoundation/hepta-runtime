@@ -1,0 +1,46 @@
+name: Renewal bounded exp arithmetic qualification
+on:
+  push:
+    branches: ['research/wsp-native-exp-compat-20261130-4cbd']
+    paths:
+      - 'qualification/renewal_numpy_exp_compat_20261130/src/**'
+      - 'qualification/renewal_numpy_exp_compat_20261130/Cargo.*'
+      - 'qualification/renewal_numpy_exp_compat_20261130/PROTOCOL.json'
+      - 'qualification/renewal_numpy_exp_compat_20261130/run_controls.py'
+      - 'qualification/renewal_numpy_exp_compat_20261130/reference/PUBLIC_REFERENCE.tsv'
+      - '.github/workflows/wsp-renewal-exp-compat.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fixed toolchain and exact source
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          rustc --version
+          cargo fmt --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --all -- --check --config-path rustfmt.toml
+          python3 qualification/renewal_numpy_exp_compat_20261130/run_controls.py bind
+      - name: Locked isolated build and lint
+        run: |
+          cargo test --locked --release --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --lib --no-run --message-format=json > "$RUNNER_TEMP/renewal-numpy-exp-compat/BUILD.jsonl"
+          cargo clippy --locked --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --all-targets -- -D warnings
+          cargo build --locked --release --manifest-path qualification/renewal_numpy_exp_compat_20261130/Cargo.toml --bin hepta-renewal-numpy-exp-probe
+          cp qualification/renewal_numpy_exp_compat_20261130/target/release/hepta-renewal-numpy-exp-probe "$RUNNER_TEMP/renewal-numpy-exp-compat/"
+      - name: Four new public controls only
+        run: python3 qualification/renewal_numpy_exp_compat_20261130/run_controls.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: renewal-numpy-exp-${{ github.sha }}
+          path: ${{ runner.temp }}/renewal-numpy-exp-compat
+          if-no-files-found: ignore

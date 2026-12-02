@@ -1,0 +1,168 @@
+{
+  "schema": "hepta-registered-numeric-optin-execution-plan-v1",
+  "phase": "FROZEN_FIVE_DIRECT_LIBTEST_R2",
+  "source_ancestor": "629fff589d143fd9aa0a1b5cbe2d4f163ea701ae",
+  "runner": {
+    "bytes": 15737,
+    "sha256": "8a805d3c796d8178e58bc79355edb047582a5e146871ae5dc462a700cc5ff8a3"
+  },
+  "workflow": {
+    "bytes": 2209,
+    "sha256": "5b30bd203a8632ceebad2fff39c858e4373da51ede30d50f45d35a7576c80ca2"
+  },
+  "format": {
+    "runner_os": "ubuntu-24.04",
+    "toolchain": "1.95.0",
+    "wall_minutes": 10,
+    "commands": [
+      {
+        "argv": [
+          "rustup",
+          "toolchain",
+          "install",
+          "1.95.0",
+          "--profile",
+          "minimal",
+          "--component",
+          "rustfmt"
+        ],
+        "timeout_seconds": 240
+      },
+      {
+        "argv": [
+          "rustc",
+          "+1.95.0",
+          "--version",
+          "--verbose"
+        ],
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "--version"
+        ],
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "fmt",
+          "--all"
+        ],
+        "timeout_seconds": 120
+      },
+      {
+        "argv": [
+          "cargo",
+          "+1.95.0",
+          "fmt",
+          "--manifest-path",
+          "qualification/renewal_fixed_b_source_bridge_20261130/Cargo.toml",
+          "--all"
+        ],
+        "timeout_seconds": 60
+      }
+    ],
+    "new_test_calls": 0,
+    "compiler_calls": 0,
+    "source_result_before_tests": "Full formatted source byte readback and a new fixed Git commit, no automatic continuation."
+  },
+  "controls": {
+    "outer_wall_minutes": 50,
+    "root_compilation": "One cargo test --locked --lib --all-features --no-run --message-format=json; no nextest installation or execution.",
+    "root_build_argv": [
+      "cargo",
+      "+1.95.0",
+      "test",
+      "--locked",
+      "--lib",
+      "--all-features",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "root_build_timeout_seconds": 1800,
+    "compiler_jobs": 1,
+    "test_threads": 1,
+    "retries": 0,
+    "test_discovery": "The single root hepta_runtime library test artifact must report build-finished success; its full regular ELF bytes are hashed and its exact test list checked.",
+    "test_elf_maximum_bytes": 536870912,
+    "test_elf_hash_rechecked_before_each_control_and_after_all": true,
+    "test_elf_independently_downloaded": false,
+    "test_list_timeout_seconds": 30,
+    "exact_full_test_names": [
+      "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_real_readout_uses_qualified_tanh_and_trace_words",
+      "mcp::weight_semantic::core::complete_graph::complete_graph_tests::exp235_optin_bad_mode_refuses_before_source_parse_or_encoder",
+      "mcp::rea_model::session::weight::renewal_fixed_b::tests::exp235_optin_wire_and_semantic_budget_are_separate_and_no_auto_retry",
+      "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::exp235_optin_retained_v2_inverse_and_cross_profile_refusal",
+      "mcp::weight_artifact::cohort::renewal_q147::fixed_b::tests::fixed_b_registration_corrupt_candidate_and_certificate_still_restore_original"
+    ],
+    "each_test_argv_tail": [
+      "--exact",
+      "--nocapture",
+      "--test-threads",
+      "1"
+    ],
+    "each_test_timeout_seconds": 120,
+    "separate_process_per_exact_test": true,
+    "known_assertion_failure_preserved_and_remaining_fixed_controls_continue": true,
+    "unknown_summary_timeout_or_unknown_cleanup_stops": true,
+    "commands_scope": "The same four new controls plus the one directly affected original v1 inverse regression. Test names and source bytes unchanged.",
+    "normal_merge_and_release_gates_replaced": false,
+    "frozen_after_formatted_source_readback": true,
+    "maximum_declared_command_wall_seconds": 2880
+  },
+  "cost": {
+    "all_setup_commands_recorded": true,
+    "command_waited_child_cpu": true,
+    "command_whole_wall": true,
+    "driver_self_cpu": true,
+    "official_job_tail_not_part_of_script_rusage": true,
+    "timeout_or_unknown_not_zero": true
+  },
+  "outputs": {
+    "full_stdout_stderr_retained": true,
+    "source_diff_retained": true,
+    "source_and_each_output_bytes_sha256": true,
+    "private_data_allowed": false,
+    "original_inputs_allowed": false
+  },
+  "original_checkpoint_calls": 0,
+  "private_model_calls": 0,
+  "DP_calls": 0,
+  "provider_calls": 0,
+  "format_completed": {
+    "source_commit": "5c496902c16aacc7956c414d6b93aebb6a28b1fc",
+    "run_id": 46550084728,
+    "job_id": 142310843490,
+    "artifact_id": 15439664129,
+    "artifact": {
+      "bytes": 180446,
+      "sha256": "f7184cfc3c70aaef6e35b5498312f07be201a6ba36686b5dfd6835293481fbc7"
+    },
+    "source_files_from_artifact": 33,
+    "unchanged_git_source_bridge": ".github/workflows/registered-numeric-optin-20261201.yml",
+    "compiler_calls": 0,
+    "controls": 0
+  },
+  "prior_attempt": {
+    "source_commit": "629fff589d143fd9aa0a1b5cbe2d4f163ea701ae",
+    "run_id": 46551524511,
+    "job_id": 142315839675,
+    "status": "FAILED_DURING_NEXTEST_SETUP_BEFORE_ROOT_BUILD_AND_CONTROLS",
+    "nextest_install_attempts": 1,
+    "root_compilations": 0,
+    "controls_executed": 0,
+    "nextest_waited_child_cpu_seconds": 317.726555,
+    "all_waited_child_cpu_prefix_seconds": 326.112617,
+    "driver_self_cpu_prefix_seconds": 0.39379007499999996,
+    "whole_script_wall_prefix_seconds": 368.73474689200003,
+    "official_job_failed_and_cleanup_step_completed": true,
+    "command_process_group_dead_proved_by_wrapper": false,
+    "cleanup_tail_cpu_complete": false,
+    "original_failure_reclassified": false,
+    "evidence_directory": "evidence/controls_r1_failure/"
+  }
+}
