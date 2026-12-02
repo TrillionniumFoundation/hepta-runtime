@@ -145,10 +145,9 @@ class HistoricalInputControls(unittest.TestCase):
             if name == ".github/workflows/hia-runtime-native.yml":
                 self.assertEqual({key: expected[key] for key in ("prepare", "native", "native_collect")},
                                  {"prepare": b"15", "native": b"15", "native_collect": b"15"})
-                # Two-lane scheduling restores the native 15-minute jobs.
-                # Measured source/transport envelopes remain 20; the complete
-                # archive and owner controls have their separate 5.
-                expected.update(prepare=b"20", native_collect=b"20", archive_controls=b"5")
+                # All three original job budgets remain enforced, including
+                # setup and retention. Additional archive controls have 5.
+                expected.update(archive_controls=b"5")
             self.assertEqual(budgets(current), expected, name)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
@@ -173,10 +172,10 @@ class HistoricalInputControls(unittest.TestCase):
         native_limit = (b"    name: Complete native partition (${{ matrix.group }})\n"
                         b"    needs: prepare\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n")
         for before, after in (
-                (b"timeout-minutes: 20", b"timeout-minutes: 21"),
+                (b"timeout-minutes: 15", b"timeout-minutes: 16"),
                 (native_limit, native_limit.replace(b"15\n", b"16\n")),
-                (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20",
-                 b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 21"),
+                (b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15",
+                 b"needs: [prepare, native]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 16"),
                 (native_limit, native_limit.replace(b"15\n", b"${{ matrix.group == 'system' && 20 || 15 }}\n")),
                 (b"    timeout-minutes: 5\n", b"    timeout-minutes: 6\n")):
             with self.subTest(budget=before):
@@ -529,6 +528,64 @@ class CurrentProcessControls(unittest.TestCase):
         self.assertTrue(any(row.get("signal") == signal.SIGKILL for row in result["events"]))
         with self.assertRaises(ProcessLookupError):
             signal.pidfd_send_signal(descriptor, 0)
+
+
+class CompleteSnapshotControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-complete-snapshot-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / "native/deep/further").mkdir(parents=True)
+        (self.root / "native/deep/further/main.hepta").write_bytes(b"whole source\0\xff" * 100001)
+        (self.root / "native/deep/further/main.hepta").chmod(0o751)
+        (self.root / "native/empty").touch()
+        (self.root / "Cargo.toml").write_bytes(b"root source\n")
+        (self.root / "native/__pycache__").mkdir()
+        (self.root / "native/__pycache__/ignored").write_bytes(b"original excluded cache")
+        (self.root / "native/ignored.pyc").write_bytes(b"original excluded bytecode")
+        (self.root / "native/ordinary.pyc").mkdir()
+        (self.root / "native/ordinary.pyc/included.hepta").write_bytes(b"original included descendant")
+
+    def legacy(self):
+        return {name: {**prepare.pin(raw), "mode": mode}
+                for name in prepare.file_names(self.root)
+                for raw, mode in [prepare.regular(self.root, name)]}
+
+    def test_exact_original_domain_bytes_modes_and_large_streams(self):
+        os.link(self.root / "native/empty", self.root / "native/retained-hardlink")
+        expected = self.legacy()
+        self.assertEqual(prepare.snapshot(self.root), expected)
+        self.assertIn("native/ordinary.pyc/included.hepta", expected)
+        self.assertNotIn("native/ignored.pyc", expected)
+        self.assertNotIn("native/__pycache__/ignored", expected)
+
+    def test_each_scan_reads_changed_bytes_instead_of_reusing_metadata(self):
+        before = prepare.snapshot(self.root)
+        path = self.root / "native/deep/further/main.hepta"
+        metadata = path.stat()
+        raw = path.read_bytes()
+        path.write_bytes(b"X" + raw[1:])
+        os.utime(path, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
+        after = prepare.snapshot(self.root)
+        self.assertEqual(after, self.legacy())
+        self.assertNotEqual(before, after)
+
+    def test_symlinked_file_directory_or_selected_root_cannot_redirect_bytes(self):
+        for relative, target in (("native/alias", "empty"), ("native/dir-alias", "deep"),
+                                 ("scripts", "native")):
+            link = self.root / relative
+            link.symlink_to(target)
+            with self.subTest(relative=relative), self.assertRaises((ValueError, OSError)):
+                prepare.snapshot(self.root)
+            link.unlink()
+
+    def test_fifo_is_refused_without_waiting_for_a_writer(self):
+        path = self.root / "native/fifo"
+        os.mkfifo(path)
+        started = time.monotonic()
+        with self.assertRaisesRegex(ValueError, "ordinary source file"):
+            prepare.snapshot(self.root)
+        self.assertLess(time.monotonic() - started, 1)
 
 
 if __name__ == "__main__":

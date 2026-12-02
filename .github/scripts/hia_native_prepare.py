@@ -76,11 +76,80 @@ def file_names(root):
 
 
 def snapshot(root):
+    """Hash every original selected byte through retained directory descriptors.
+
+    Each scan is fresh. Directory-relative no-follow opens avoid resolving the
+    same ancestor chain for every file; nothing is admitted by a cached digest,
+    timestamp alone, or a previous snapshot. The result has the original exact
+    name/byte/mode domain and still refuses a changed or redirected source.
+    """
+    root = root.absolute()
+    require(root.resolve(strict=True) == root and root.is_dir(), "ordinary source root required")
     result = {}
-    for name in file_names(root):
-        raw, mode = regular(root, name)
-        result[name] = {**pin(raw), "mode": mode}
-    return result
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+
+    def stamp(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+                info.st_mtime_ns, info.st_ctime_ns)
+
+    def read_file(parent, leaf, name):
+        descriptor = os.open(leaf, flags | os.O_NONBLOCK, dir_fd=parent)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode), "ordinary source file required: " + name)
+            sha256 = hashlib.sha256()
+            blob = hashlib.sha1(b"blob " + str(before.st_size).encode() + b"\0")
+            size = 0
+            while chunk := stream.read(1 << 20):
+                size += len(chunk)
+                sha256.update(chunk)
+                blob.update(chunk)
+            require(stamp(os.fstat(stream.fileno())) == stamp(before) and size == before.st_size,
+                    "source file changed while reading: " + name)
+            require(stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)) == stamp(before),
+                    "source file replaced while reading: " + name)
+        result[name] = {"bytes": size, "sha256": sha256.hexdigest(),
+                        "git_blob": blob.hexdigest(), "mode": stat.S_IMODE(before.st_mode)}
+
+    def walk(parent, leaf, prefix):
+        descriptor = os.open(leaf, flags | os.O_DIRECTORY, dir_fd=parent)
+        try:
+            before = os.fstat(descriptor)
+            with os.scandir(descriptor) as entries:
+                names = sorted(entry.name for entry in entries)
+            for name in names:
+                if name == "__pycache__":
+                    continue
+                info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                relative = prefix + "/" + name
+                if stat.S_ISDIR(info.st_mode):
+                    walk(descriptor, name, relative)
+                elif Path(name).suffix != ".pyc":
+                    require(not stat.S_ISLNK(info.st_mode), "source mapping refuses symbolic links")
+                    read_file(descriptor, name, relative)
+            require(stamp(os.fstat(descriptor)) == stamp(before)
+                    and stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)) == stamp(before),
+                    "source directory changed during scan: " + prefix)
+        finally:
+            os.close(descriptor)
+
+    descriptor = os.open(root, flags | os.O_DIRECTORY)
+    try:
+        before = os.fstat(descriptor)
+        for name in DIRECTORIES:
+            folder = root / name
+            if folder.exists():
+                require(folder.resolve(strict=True) == folder and folder.is_dir(), "ordinary source directory required")
+                if "__pycache__" not in root.parts:
+                    walk(descriptor, name, name)
+        for name in ROOT_FILES:
+            if (root / name).exists():
+                read_file(descriptor, name, name)
+        require(stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(root.stat()) == stamp(before), "source root changed during scan")
+    finally:
+        os.close(descriptor)
+    return dict(sorted(result.items()))
 
 
 def write_json(path, value, *, exclusive=True):

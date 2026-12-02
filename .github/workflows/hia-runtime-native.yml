@@ -64,6 +64,8 @@ on:
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
       - '.github/scripts/test_hia_native_partition.py'
+      - '.github/scripts/hia_native_toolchain.py'
+      - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
@@ -183,6 +185,8 @@ on:
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
       - '.github/scripts/test_hia_native_partition.py'
+      - '.github/scripts/hia_native_toolchain.py'
+      - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
       - '.github/scripts/hia_runtime_product_source_relation.json'
       - '.github/scripts/hia_runtime_helper_source_relation.json'
@@ -250,14 +254,10 @@ concurrency:
   cancel-in-progress: true
 
 # The same fresh cold/build bytes feed all eleven complete native partitions.
-# Preparation includes complete historical materialization plus the cold/build/transport
-# lanes: observed 401s + 504s before checkout and retention. Keep a 20-minute job
-# envelope so the unchanged inner qualification owners can finish and retain evidence.
-# The system partition observed 814s of unchanged suites after 80s of setup;
-# its old 15-minute envelope cancelled a successful shard during complete upload.
-# Only that partition receives 20 minutes for evidence retention and cleanup.
-# All other native partitions retain 15 minutes; original groups run independently.
-# Collection retains the full aggregate in its own 20-minute evidence envelope.
+# Descriptor-relative complete snapshots retain the source/byte/mode domain.
+# Preparation and native collection now retain the incoming original 15-minute
+# outer envelopes; every cold, suite, owner, stream and cleanup bound is unchanged.
+# All current native partitions and all eleven original groups remain present.
 # Every individual suite, owner and stream deadline remains unchanged.
 # Independent View render/state suites run apart from the complete public View chain.
 # Execution admission, effect ownership and diagnostic capture have one complete shard.
@@ -292,13 +292,14 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
           python3 -I -B runtime/tests/hia_native/test_shell_capture_lineage_controls.py -v
           python3 -I -B runtime/tests/hia_native/test_public_lifecycle_source_successor.py -v
 
   prepare:
     name: Fresh full compiler cold gate and all native images
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       # Successful producers keep this output across failed-job retries.
       invocation: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -598,7 +599,7 @@ jobs:
     name: Admit every native partition and seal original inputs
     needs: [prepare, native]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
