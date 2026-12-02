@@ -5,11 +5,15 @@ native-runtime execution result. Runtime behavior has its own Rust regressions.
 """
 
 from pathlib import Path
+import hashlib
+import importlib.util
+import json
 import os
 import re
 import subprocess
 import tempfile
 import textwrap
+from types import SimpleNamespace
 import unittest
 
 from local_qualification import CHECKS, NEXTEST_VERSION, RUST_VERSION
@@ -17,6 +21,8 @@ from local_qualification import CHECKS, NEXTEST_VERSION, RUST_VERSION
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml"
 COMMON_WORKFLOW = WORKFLOW.with_name("hia-common-native-integration.yml")
+COMMON_TUPLE = WORKFLOW.parents[1] / "hia-common-source-tuple.json"
+COMMON_SELECTOR = WORKFLOW.parents[1] / "scripts/hia_common_candidate.py"
 GUARD_SUITES = (
     "test_runtime_ci_contract.py",
     "test_source_byte_boundary.py",
@@ -123,22 +129,50 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
             raise AssertionError("one original candidate pin admission step is required")
         cls.pin_step = cls.source.split(name, 1)[1].split("\n      - name: ", 1)[0]
         cls.pin_script = textwrap.dedent(cls.pin_step.split("        run: |\n", 1)[1])
+        spec = importlib.util.spec_from_file_location("hia_common_candidate", COMMON_SELECTOR)
+        cls.selector = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.selector)
+
+    def tuple_contract(self, source="1" * 40, distribution="2" * 40,
+                       catalog_sha=None):
+        return {"schema": "hepta.runtime.common-native-source-tuple.v1", "target": "linux-x86_64",
+            "current": {"hepta_source": {"commit": source, "tree": "3" * 40,
+                "catalog_sha256": catalog_sha or hashlib.sha256(b"catalog").hexdigest()},
+                "bootstrap_distribution": {"commit": distribution, "tree": "4" * 40,
+                    "parent": source} if distribution else None},
+            "historical_references": [{"hepta_source_commit": "5" * 40,
+                "bootstrap_distribution_commit": "6" * 40}]}
 
     def run_pin_gate(self, event, requested_source, requested_distribution,
-                     frozen_source="1" * 40, frozen_distribution="2" * 40):
+                     frozen_source="1" * 40, frozen_distribution="2" * 40,
+                     catalog_sha=None, expected_runtime=None):
         with tempfile.TemporaryDirectory(prefix="hia-candidate-pins-") as temporary:
             root = Path(temporary)
+            (root / ".github/scripts").mkdir(parents=True)
+            (root / "src/mcp").mkdir(parents=True)
+            (root / "src/mcp/hia_tool_catalog.json").write_bytes(b"catalog")
+            (root / ".github/scripts/hia_common_candidate.py").write_bytes(COMMON_SELECTOR.read_bytes())
+            (root / ".github/hia-common-source-tuple.json").write_text(json.dumps(
+                self.tuple_contract(frozen_source, frozen_distribution, catalog_sha)), encoding="utf-8")
+            def git(*args):
+                return subprocess.check_output(("git", "-C", str(root), *args), stderr=subprocess.PIPE)
+            git("init", "--quiet")
+            git("add", ".github", "src")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "--quiet", "--message", "Source tuple fixture")
+            runtime = git("rev-parse", "HEAD").decode().strip()
+            (root / "hia-common-stage").mkdir()
             output = root / "github-env"
             env = dict(os.environ, HIA_TRIGGER_EVENT=event,
                        REQUESTED_SOURCE_SHA=requested_source,
                        REQUESTED_DISTRIBUTION_SHA=requested_distribution,
-                       HEPTA_SOURCE_SHA=frozen_source,
-                       HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=frozen_distribution,
-                       GITHUB_ENV=str(output))
+                       RUNTIME_SOURCE_SHA=expected_runtime or runtime,
+                       GITHUB_WORKSPACE=str(root), RUNNER_TEMP=str(root), GITHUB_ENV=str(output))
             result = subprocess.run(("/bin/bash", "--noprofile", "--norc", "-c", self.pin_script),
                                     cwd=root, env=env, capture_output=True, text=True,
                                     timeout=5, check=False)
             self.assertFalse((root / "unexpected-execution").exists())
+            self.admission = json.loads((root / "hia-common-stage/source-tuple-admission.json").read_bytes())
             written = output.read_text(encoding="utf-8") if output.exists() else ""
             return result, written
 
@@ -147,6 +181,13 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
         for branch in ("codex/hia-native-helper-runtime-*", "codex/hia-three-loop-*",
                        "codex/hia-runtime-unified-*", "codex/hia-native-final-integration-*"):
             self.assertIn(f"      - '{branch}'\n", trigger)
+        self.assertIn("      - main\n", trigger)
+        self.assertIn("      - 'codex/hia-*'\n", trigger)
+        pull_request = self.source.split("  pull_request:\n", 1)[1].split("  workflow_dispatch:\n", 1)[0]
+        for path in (".github/hia-common-source-tuple.json", ".github/scripts/hia_common_candidate.py",
+                     ".github/workflows/hia-runtime-native.yml", ".github/workflows/hia-runtime-original-shard.yml",
+                     "src/**", "native/**", "scripts/**", "tests/**", "Cargo.toml", "Cargo.lock"):
+            self.assertIn(f"      - '{path}'\n", pull_request)
 
     def test_manual_inputs_are_required_data_and_admitted_before_checkout(self):
         inputs = self.source.split("  workflow_dispatch:\n", 1)[1].split("\npermissions:", 1)[0]
@@ -166,6 +207,9 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(written, f"HEPTA_SOURCE_SHA={'a' * 40}\n"
                          f"HEPTA_BOOTSTRAP_DISTRIBUTION_SHA={'b' * 40}\n")
+        self.assertEqual(self.admission["selection"]["classification"], "explicit_manual_tuple")
+        self.assertFalse(self.admission["qualification_executed"])
+        self.assertEqual(self.admission["installed_acceptance"]["status"], "NOT_RUN")
 
     def test_missing_or_noncanonical_manual_pins_never_fall_back(self):
         invalid = ("", "a" * 39, "a" * 41, "A" * 40, "main",
@@ -194,6 +238,116 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
                                                    frozen_distribution="1" * 40)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(written, "")
+
+    def test_missing_current_distribution_cannot_fall_back_to_historical_or_manual_pins(self):
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event):
+                result, written = self.run_pin_gate(event, "5" * 40, "6" * 40,
+                                                   frozen_distribution=None)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(written, "")
+                self.assertEqual(self.admission["status"], "HOLD")
+                self.assertEqual(self.admission["selection"]["classification"], "current_candidate")
+                self.assertEqual(self.admission["selection"]["hepta_source"]["commit"], "1" * 40)
+                self.assertIsNone(self.admission["selection"]["bootstrap_distribution"])
+                self.assertIn("current_source_has_no_published_bootstrap_distribution",
+                              self.admission["blockers"])
+
+    def test_catalog_difference_and_absent_distribution_are_both_retained(self):
+        result, written = self.run_pin_gate("push", "", "", frozen_distribution=None,
+                                           catalog_sha="7" * 64)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(written, "")
+        self.assertEqual(set(self.admission["blockers"]), {
+            "current_source_has_no_published_bootstrap_distribution",
+            "current_hepta_and_runtime_catalog_bytes_differ"})
+
+    def test_manual_historical_tuple_has_distinct_scope(self):
+        result, _ = self.run_pin_gate("workflow_dispatch", "5" * 40, "6" * 40,
+                                     frozen_distribution=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.admission["selection"]["classification"], "historical_reference")
+        self.assertEqual(self.admission["installed_acceptance"]["status"], "NOT_RUN")
+
+    def test_wrong_runtime_commit_refuses_before_selecting_dependencies(self):
+        result, written = self.run_pin_gate("push", "", "", expected_runtime="8" * 40)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(written, "")
+        self.assertIsNone(self.admission["selection"])
+
+    def test_current_distribution_requires_reviewed_tree_and_exact_source_parent(self):
+        for field, value in (("tree", None), ("parent", "8" * 40), ("commit", "1" * 40)):
+            with self.subTest(field=field):
+                document = self.tuple_contract()
+                document["current"]["bootstrap_distribution"][field] = value
+                with self.assertRaises(ValueError):
+                    self.selector.contract(json.dumps(document))
+
+    def test_checked_in_current_and_historical_sources_are_independent(self):
+        document = self.selector.contract(COMMON_TUPLE.read_bytes())
+        current = document["current"]["hepta_source"]["commit"]
+        self.assertTrue(all(row["hepta_source_commit"] != current
+                            for row in document["historical_references"]))
+
+    def test_identity_admission_cannot_claim_installed_execution(self):
+        self.assertIn('"installed_native_qualified": False', self.source)
+        self.assertIn('"current_candidate_qualified": all(value == "success"', self.source)
+        self.assertIn('selection.get("classification") == "current_candidate"', self.source)
+        self.assertIn("--distribution-root", self.source)
+        self.assertIn("source-tuple-checkouts.json", self.source)
+
+    def test_actual_distribution_parent_and_checked_out_trees_are_required(self):
+        with tempfile.TemporaryDirectory(prefix="hia-candidate-checkouts-") as temporary:
+            root = Path(temporary)
+            runtime, hepta, distribution = (root / name for name in ("runtime", "hepta", "distribution"))
+            def git(where, *args):
+                return subprocess.check_output(("git", "-C", str(where),
+                    "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args),
+                    stderr=subprocess.PIPE).decode().strip()
+            for folder, catalog in ((runtime, "src/mcp/hia_tool_catalog.json"),
+                                    (distribution, "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")):
+                (folder / catalog).parent.mkdir(parents=True)
+                (folder / catalog).write_bytes(b"catalog")
+                git(folder, "init", "--quiet")
+                git(folder, "add", ".")
+                git(folder, "commit", "--quiet", "--message", "Source fixture")
+            source_commit = git(distribution, "rev-parse", "HEAD")
+            git(distribution, "worktree", "add", "--quiet", "--detach", str(hepta), source_commit)
+            (distribution / "added-bootstrap").write_bytes(b"bootstrap")
+            git(distribution, "add", "added-bootstrap")
+            git(distribution, "commit", "--quiet", "--message", "Distribution fixture")
+            distribution_commit = git(distribution, "rev-parse", "HEAD")
+            selection = {"schema": "hepta.runtime.common-native-tuple-admission.v1", "status": "ADMITTED",
+                "runtime_source": self.selector.identity(runtime, git(runtime, "rev-parse", "HEAD")),
+                "selection": {"classification": "current_candidate",
+                    "hepta_source": {**self.selector.identity(hepta, source_commit),
+                        "catalog_sha256": hashlib.sha256(b"catalog").hexdigest()},
+                    "bootstrap_distribution": {**self.selector.identity(distribution, distribution_commit),
+                        "parent": source_commit}},
+                "runtime_catalog_sha256": hashlib.sha256(b"catalog").hexdigest(),
+                "tuple_contract_sha256": "9" * 64, "installed_acceptance": {"status": "NOT_RUN"}}
+            selection_path = root / "selection.json"
+            selection_path.write_text(json.dumps(selection), encoding="utf-8")
+            args = SimpleNamespace(selection=selection_path, runtime_source=runtime,
+                hepta=hepta, distribution_root=distribution, output=root / "verified.json")
+            self.assertEqual(self.selector.verify(args), 0)
+            actual = json.loads(args.output.read_bytes())
+            self.assertEqual(actual["bootstrap_distribution"]["parent"], source_commit)
+            self.assertFalse(actual["qualification_executed"])
+            self.assertEqual(actual["installed_acceptance"]["status"], "NOT_RUN")
+            for kind in ("wrong_tree", "grandchild"):
+                with self.subTest(kind=kind):
+                    bad = json.loads(json.dumps(selection))
+                    if kind == "wrong_tree":
+                        bad["selection"]["hepta_source"]["tree"] = "1" * 40
+                    else:
+                        git(distribution, "commit", "--quiet", "--allow-empty", "--message", "Extra child")
+                        bad["selection"]["bootstrap_distribution"]["commit"] = git(distribution, "rev-parse", "HEAD")
+                    selection_path.write_text(json.dumps(bad), encoding="utf-8")
+                    args.output = root / (kind + ".json")
+                    with self.assertRaises(ValueError):
+                        self.selector.verify(args)
+                    self.assertFalse(args.output.exists())
 
     def test_selected_tuple_keeps_distribution_execution_and_budget_gates(self):
         for required in (

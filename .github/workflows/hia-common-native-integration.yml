@@ -3,12 +3,26 @@ name: HIA common candidate native integration
 on:
   push:
     branches:
+      - main
+      - 'codex/hia-*'
       - 'codex/hia-native-helper-runtime-*'
       - 'codex/hia-three-loop-*'
       - 'codex/hia-runtime-unified-*'
       - 'codex/hia-native-final-integration-*'
   pull_request:
     paths:
+      - '.github/hia-common-source-tuple.json'
+      - '.github/scripts/hia_common_candidate.py'
+      - '.github/workflows/hia-runtime-native.yml'
+      - '.github/workflows/hia-runtime-original-shard.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'authoring/**'
+      - 'runtime_support/**'
       - 'src/mcp/hia_*'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -37,11 +51,10 @@ permissions:
   contents: read
 
 env:
-  # Automatic events retain the reviewed source/distribution tuple. Manual
-  # dispatch must supply both exact commits through the original pins gate.
-  # Artifact custody does not qualify the native cold execution below.
-  HEPTA_SOURCE_SHA: '5622dafbcfa10ad0c6f99214994ee7dcf71523e0'
-  HEPTA_BOOTSTRAP_DISTRIBUTION_SHA: '10d5d035788cf61cad9db5cb83063d4d0e777fa7'
+  # Automatic events select only .github/hia-common-source-tuple.json's current
+  # tuple. Missing D or mismatched catalogs are explicit HOLD outcomes. The
+  # retained historical tuple is never an automatic fallback. Manual dispatch
+  # requires both exact commits and records its distinct qualification scope.
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -82,6 +95,7 @@ jobs:
         id: source_controls
         run: |
           set -euo pipefail
+          python -I -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/current-tuple-controls.log"
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
           python -I -B tests/test_hia_native_language_coverage.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-language-controls.log"
           python -I -B tests/test_hia_native_bootstrap_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/bootstrap-distribution-controls.log"
@@ -91,22 +105,17 @@ jobs:
       - name: Require both finalized native source and distribution commit pins
         id: pins
         env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           HIA_TRIGGER_EVENT: ${{ github.event_name }}
           REQUESTED_SOURCE_SHA: ${{ inputs.source_sha }}
           REQUESTED_DISTRIBUTION_SHA: ${{ inputs.distribution_sha }}
         run: |
           set -euo pipefail
-          if [[ "$HIA_TRIGGER_EVENT" = workflow_dispatch ]]; then
-            HEPTA_SOURCE_SHA="$REQUESTED_SOURCE_SHA"
-            HEPTA_BOOTSTRAP_DISTRIBUTION_SHA="$REQUESTED_DISTRIBUTION_SHA"
-          fi
-          if ! [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" =~ ^[0-9a-f]{40}$ ]] \
-            || [[ "$HEPTA_SOURCE_SHA" = "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" ]]; then
-            echo 'HOLD: final native source F and its published bootstrap distribution D are not both pinned.' >&2
-            exit 1
-          fi
-          printf 'HEPTA_SOURCE_SHA=%s\nHEPTA_BOOTSTRAP_DISTRIBUTION_SHA=%s\n' \
-            "$HEPTA_SOURCE_SHA" "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" >> "$GITHUB_ENV"
+          python -I -B .github/scripts/hia_common_candidate.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --event "$HIA_TRIGGER_EVENT" --source "$REQUESTED_SOURCE_SHA" \
+            --distribution "$REQUESTED_DISTRIBUTION_SHA" --github-env "$GITHUB_ENV" \
+            --output "$RUNNER_TEMP/hia-common-stage/source-tuple-admission.json"
 
       - name: Checkout the frozen Hepta source F
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,6 +145,11 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=no)"
           test -z "$(git -C hia-source status --porcelain --untracked-files=no)"
           cmp src/mcp/hia_tool_catalog.json hia-source/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
+          python -I -B .github/scripts/hia_common_candidate.py verify \
+            --selection "$RUNNER_TEMP/hia-common-stage/source-tuple-admission.json" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --distribution-root "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --output "$RUNNER_TEMP/hia-common-stage/source-tuple-checkouts.json"
           git -C hia-source rev-parse HEAD > "$RUNNER_TEMP/hia-common-stage/hepta-commit.txt"
           git -C hia-source rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-common-stage/hepta-tree.txt"
           git -C hia-bootstrap-distribution rev-parse HEAD > "$RUNNER_TEMP/hia-common-stage/distribution-commit.txt"
@@ -343,14 +357,24 @@ jobs:
           from pathlib import Path
           path = Path(os.environ["RUNNER_TEMP"]) / "hia-common-stage"
           path.mkdir(exist_ok=True)
+          admission_path = path / "source-tuple-admission.json"
+          admission = json.loads(admission_path.read_bytes()) if admission_path.exists() else None
+          selection = (admission or {}).get("selection") or {}
+          selected_source = selection.get("hepta_source") or {}
+          selected_distribution = selection.get("bootstrap_distribution") or {}
           outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
                       ("RUNTIME_IDENTITY", "PINS", "SOURCES", "DISTRIBUTION", "DEPENDENCIES", "BUILD",
                        "PREBUILD", "COLD", "POST", "RELEASE", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS", "EXECUTION_CONTROLS")}
           report = {"schema": "hepta.runtime.common-native-candidate-stages.v2",
                     "status": "PASS" if all(value == "success" for value in outcomes.values()) else "HOLD",
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
-                    "hepta_source": os.environ["HEPTA_SOURCE_SHA"],
-                    "bootstrap_distribution": os.environ["HEPTA_BOOTSTRAP_DISTRIBUTION_SHA"],
+                    "hepta_source": selected_source.get("commit"),
+                    "bootstrap_distribution": selected_distribution.get("commit"),
+                    "source_tuple_admission": admission,
+                    "qualification_scope": selection.get("classification"),
+                    "current_candidate_qualified": all(value == "success" for value in outcomes.values())
+                        and selection.get("classification") == "current_candidate",
+                    "installed_native_qualified": False,
                     "trigger_event": os.environ["HIA_TRIGGER_EVENT"],
                     "requested_hepta_source": os.environ["REQUESTED_SOURCE_SHA"] or None,
                     "requested_bootstrap_distribution": os.environ["REQUESTED_DISTRIBUTION_SHA"] or None,
