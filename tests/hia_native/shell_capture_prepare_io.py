@@ -957,6 +957,7 @@ CONTROL_ERRORS={
     'missing_footer':'missing effect footer or trailing bytes',
     'audit_inode':'audit FD actual file identity',
     'audit_extent':'audit retained bytes/stat',
+    'audit_file_alias':'audit files share identity',
     'source_snapshot':'sealed source bytes',
 }
 
@@ -992,6 +993,21 @@ def mutation(name,baseline):
                                       for line in raw.splitlines(keepends=True)).hex()
         else:
             value['audit_files']['effects.bin']['stat']['size'] += 1
+        js(path,value)
+    elif name=='audit_file_alias':
+        path='cases/new_capture/execution.json';value=decoded(get(path))
+        origin=value['audit_files']['effects.bin']['stat']
+        target=value['audit_files']['entries.bin']['stat']
+        target['device'],target['inode']=origin['device'],origin['inode']
+        observed=decoded(get('cases/new_capture/observation.json'))
+        for snapshot in [observed['initial']]+[row['process'] for row in observed['requests']]:
+            row=next(item for item in snapshot['fds']
+                     if item['link_hex']==os.fsencode(folder/'cases/new_capture/entries.bin').hex())
+            row['stat']['device'],row['stat']['inode']=origin['device'],origin['inode']
+            raw=bytes.fromhex(row['fdinfo_hex'])
+            row['fdinfo_hex']=b''.join(b'ino:\t'+str(origin['inode']).encode()+b'\n'
+                if line.startswith(b'ino:') else line for line in raw.splitlines(keepends=True)).hex()
+        js('cases/new_capture/observation.json',observed)
         js(path,value)
     elif name=='input_frame':
         path=prefix+'stdin.bin';raw=bytearray(get(path));raw[96]^=1;changed[path]=bytes(raw)

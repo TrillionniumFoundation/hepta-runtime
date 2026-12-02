@@ -275,6 +275,7 @@ jobs:
             native
             tests/hia_native
             tests/oracles
+            authoring/runtime_hia_frontier_integration_v1/72fcc720
             src
       - name: Verify complete streaming Unix archive preservation and cleanup
         env:
@@ -285,6 +286,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_binutils_custody.py -v
+          python3 -I -B runtime/tests/hia_native/test_shell_capture_lineage_controls.py -v
 
   prepare:
     name: Fresh full compiler cold gate and all native images

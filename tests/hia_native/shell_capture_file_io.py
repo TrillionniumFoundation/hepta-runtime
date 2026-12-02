@@ -42,7 +42,7 @@ def decoded(raw):
     return json.loads(raw, object_pairs_hook=unique,
                       parse_constant=lambda _: (_ for _ in ()).throw(ValueError('JSON constant')))
 
-def ordinary(path):
+def ordinary_observed(path):
     path = os.fsdecode(path); before = os.lstat(path)
     need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, 'nonordinary evidence')
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -54,9 +54,12 @@ def ordinary(path):
         after = os.fstat(fd)
         need((opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns) ==
              (after.st_size, after.st_mtime_ns, after.st_ctime_ns), 'evidence changed while reading')
-        return raw
+        return raw, stat_row(after)
     finally:
         os.close(fd)
+
+def ordinary(path):
+    return ordinary_observed(path)[0]
 
 def read_json(path):
     return decoded(ordinary(path))
@@ -173,12 +176,13 @@ def verify_audit_files(folder, execution):
     need(type(rows) is dict and set(rows) == {'effects.bin','entries.bin'}, 'complete audit file observations')
     for name, row in rows.items():
         need(type(row) is dict and set(row) == {'stat','bytes','sha256'}, 'audit file observation fields')
-        item = row['stat']; raw = ordinary(folder/name)
+        item = row['stat']; raw, current = ordinary_observed(folder/name)
         need(type(item) is dict and set(item) == {'device','inode','mode','uid','gid','nlink','size','mtime_ns','ctime_ns'} and
              all(type(x) is int and x >= 0 for x in item.values()) and item['inode'] > 0 and
              stat.S_ISREG(item['mode']) and stat.S_IMODE(item['mode']) == 0o600 and item['nlink'] == 1 and
              item['uid'] == execution['uid'] and item['gid'] == execution['gid'], 'recorded audit file identity')
         need(item['size'] == len(raw) and {k:row[k] for k in ('bytes','sha256')} == pin(raw), 'audit retained bytes/stat')
+        need(current['mode'] == item['mode'], 'transported audit permission bits')
     need(identity(rows['effects.bin']['stat']) != identity(rows['entries.bin']['stat']), 'audit files share identity')
     return rows
 
@@ -839,6 +843,7 @@ CONTROL_ERRORS = {
     'missing_footer':'missing effect footer',
     'audit_inode':'audit FD file identity',
     'audit_extent':'audit retained bytes/stat',
+    'audit_alias':'audit files share identity',
     'source_snapshot':'sealed source bytes',
 }
 
@@ -869,6 +874,21 @@ def mutation(name, baseline):
         else:
             value['audit_files']['effects.bin']['stat']['size'] += 1
         js(path,value)
+    elif name == 'audit_alias':
+        path = 'cases/create_new/execution.json'; value = decoded(get(path))
+        origin = value['audit_files']['effects.bin']['stat']
+        target = value['audit_files']['entries.bin']['stat']
+        target['device'], target['inode'] = origin['device'], origin['inode']
+        observed = decoded(get('cases/create_new/observation.json'))
+        for snapshot in [observed['initial']]+[row['process'] for row in observed['requests']]:
+            row = next(item for item in snapshot['fds']
+                       if item['link_hex'] == os.fsencode(folder/'cases/create_new/entries.bin').hex())
+            row['stat']['device'], row['stat']['inode'] = origin['device'], origin['inode']
+            raw = bytes.fromhex(row['fdinfo_hex'])
+            row['fdinfo_hex'] = b''.join(b'ino:\t'+str(origin['inode']).encode()+b'\n'
+                if line.startswith(b'ino:') else line for line in raw.splitlines(keepends=True)).hex()
+        js('cases/create_new/observation.json', observed)
+        js(path, value)
     elif name == 'input_frame':
         path = 'cases/create_new/stdin.bin'; raw = bytearray(get(path)); raw[80] ^= 1; changed[path] = bytes(raw)
     elif name == 'result_transfer':
