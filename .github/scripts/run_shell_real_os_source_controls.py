@@ -21,9 +21,9 @@ START = time.monotonic()
 DEADLINE = START + 300
 WORKSPACE = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 ROOT = WORKSPACE / "control"
-COMPONENT_HEAD = "bb827a0338eca70812ef3bb691a4b9107ae08268"
+COMPONENT_HEAD = "dd0271ef5e21ebafc7e73df1752cb9e725b107d0"
 OUTPUT = Path(os.environ["RUNNER_TEMP"]) / "hia-r7-shell-real-os-source-controls"
-GROUPS = (('source', '.github/scripts/test_hia_current_native_ci.py', 21), ('transport', '.github/scripts/test_hia_native_collector_transport.py', 29), ('transport-workflow', '.github/scripts/test_hia_native_collector_workflow.py', 12), ('shell-profile', '.github/scripts/test_hia_shell_process_observer_profile.py', 24), ('shell-pipeline', '.github/scripts/test_hia_shell_process_observer_pipeline.py', 33), ('filesystem', '.github/scripts/test_hia_native_filesystem_hex_profile.py', 64), ('dispatcher', '.github/scripts/test_hia_native_observer_pipeline.py', 29), ('view', '.github/scripts/test_hia_native_view_fixture_profile.py', 35), ('pages', '.github/scripts/test_hia_fusion_relation_pages.py', 35), ('single-working', '.github/scripts/test_hia_native_single_working_source.py', 26), ('shell-real-os-source', '.github/scripts/test_hia_native_shell_real_os_profile.py', 33), ('shell-real-os-pipeline', '.github/scripts/test_hia_native_shell_real_os_pipeline.py', 25))
+GROUPS = (('source', '.github/scripts/test_hia_current_native_ci.py', 21), ('transport', '.github/scripts/test_hia_native_collector_transport.py', 29), ('transport-workflow', '.github/scripts/test_hia_native_collector_workflow.py', 12), ('shell-profile', '.github/scripts/test_hia_shell_process_observer_profile.py', 24), ('shell-pipeline', '.github/scripts/test_hia_shell_process_observer_pipeline.py', 33), ('filesystem', '.github/scripts/test_hia_native_filesystem_hex_profile.py', 64), ('dispatcher', '.github/scripts/test_hia_native_observer_pipeline.py', 29), ('view', '.github/scripts/test_hia_native_view_fixture_profile.py', 35), ('pages', '.github/scripts/test_hia_fusion_relation_pages.py', 35), ('single-working', '.github/scripts/test_hia_native_single_working_source.py', 26), ('shell-real-os-source', '.github/scripts/test_hia_native_shell_real_os_profile.py', 33), ('shell-real-os-pipeline', '.github/scripts/test_hia_native_shell_real_os_pipeline.py', 27))
 def require(value, message):
     if not value:
         raise ValueError(message)
