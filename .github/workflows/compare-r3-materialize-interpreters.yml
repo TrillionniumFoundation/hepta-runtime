@@ -1,0 +1,58 @@
+name: Original R3 materialization interpreter comparison
+on:
+  push:
+    branches: ['codex/evidence-r3-materialize-interpreter-20261203-a0c846c577cc-v1']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exact R3 source and original sparse domain
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 3c3ec9c2b7e84bbf8fcc331704395ef9fb691186
+          path: runtime
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+            tests
+            qualification
+            asm
+      - name: Add separately pinned candidate interpreter without changing original PATH
+        id: candidate
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          update-environment: false
+      - name: Original code, assertions, and complete byte-map comparison
+        env:
+          CANDIDATE_PYTHON: ${{ steps.candidate.outputs.python-path }}
+        run: /usr/bin/python3 -I -B .github/scripts/compare_r3_materialize_interpreters.py --source "$GITHUB_WORKSPACE/runtime" --candidate-python "$CANDIDATE_PYTHON" --output "$RUNNER_TEMP/r3-materialize-interpreters"
+      - name: Preserve original streams, terminal owners, and source inventories
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-r3-materialization-interpreter-comparison
+          path: |
+            ${{ runner.temp }}/r3-materialize-interpreters/report*.json
+            ${{ runner.temp }}/r3-materialize-interpreters/*.stdout
+            ${{ runner.temp }}/r3-materialize-interpreters/*.stderr
+            ${{ runner.temp }}/r3-materialize-interpreters/*complete-source.json
+            ${{ runner.temp }}/r3-materialize-interpreters/physical-*.json
+            ${{ runner.temp }}/r3-materialize-interpreters/*.preparation-evidence/
+          if-no-files-found: error
+          compression-level: 6
