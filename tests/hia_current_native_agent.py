@@ -34,6 +34,17 @@ WIRE_LIMIT = 32 << 20
 MAX_CALLS = 192
 MODEL_WALL_SECONDS = 1800
 MODEL_TOKEN_LIMIT = 2_000_000
+DEFAULT_CLIENT_PROFILE = "codex-0.144.1"
+CLIENT_VERSIONS = {DEFAULT_CLIENT_PROFILE: "codex-cli 0.144.1",
+                   "codex-0.159.2": "codex-cli 0.159.2"}
+# Full upstream exec_events.rs / event_processor_with_jsonl_output.rs Git blobs.
+# The selected protocol is explicit; a version string never selects a fallback.
+CLIENT_PROTOCOL_BLOBS = {
+    DEFAULT_CLIENT_PROFILE: ("078a876ef488efd9b17016ad50df360eb9b6fa67",
+                             "fb9325e5b9a57384440bee8cc0bd187e7edfc8bc"),
+    "codex-0.159.2": ("06565c097b28d3bf2ad592943cc30c776b45e236",
+                      "73e0c9d911c82aae67c44e6b1a4ce54c7092b6be"),
+}
 
 
 def require(condition, message):
@@ -332,9 +343,66 @@ def domain_result(result):
     return found[0]
 
 
+def cli_usage(usage, client_profile):
+    require(type(client_profile) is str and client_profile in CLIENT_VERSIONS,
+            "unknown explicit CLI protocol profile")
+    fields = {"input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens"}
+    if client_profile == "codex-0.159.2":
+        fields.add("cache_write_input_tokens")
+    require(type(usage) is dict and set(usage) == fields
+            and all(type(value) is int and value >= 0 for value in usage.values())
+            and usage["cached_input_tokens"] <= usage["input_tokens"],
+            "CLI usage differs from its explicitly selected counter domain")
+    charged = usage["input_tokens"] + usage["output_tokens"] + usage["reasoning_output_tokens"]
+    if client_profile == "codex-0.159.2":
+        # Keep the original allowance. Unknown overlap cannot remove this cost.
+        charged += usage["cache_write_input_tokens"]
+    return charged
+
+
+def validate_client_parent(parent):
+    """Bind the loaded observer to the exact provider/parser selected upstream."""
+    provider = parent.get("provider", {})
+    require(type(provider) is dict, "provider identity is not an object")
+    profile = provider.get("client_profile", DEFAULT_CLIENT_PROFILE)
+    require(type(profile) is str and profile in CLIENT_VERSIONS
+            and provider.get("version") == CLIENT_VERSIONS[profile],
+            "provider version differs from its explicit CLI protocol profile")
+    if "client_profile" not in provider:
+        # Preserve only the original 0.144.1 report shape. A new version must
+        # supply both independently recorded sides of the explicit selection.
+        require("protocol_git_blobs" not in provider,
+                "partial new provider profile cannot become a legacy report")
+        if "agent" in parent:
+            observed = parent["agent"]
+            require(type(observed) is dict and "client_profile" not in observed
+                    and "cache_write_overlap_unknown_not_deducted" not in observed,
+                    "new completed stream cannot become a legacy report")
+            charged = cli_usage(observed.get("usage"), profile)
+            require(type(observed.get("conservative_charged_tokens")) is int
+                    and observed["conservative_charged_tokens"] == charged
+                    and 0 < charged <= MODEL_TOKEN_LIMIT,
+                    "legacy stream changed its original counter domain or allowance")
+        return profile
+    observed = parent.get("agent", {})
+    require(type(observed) is dict
+            and provider.get("protocol_git_blobs") == list(CLIENT_PROTOCOL_BLOBS[profile])
+            and observed.get("client_profile") == profile,
+            "provider and completed Agent stream selected different protocols")
+    charged = cli_usage(observed.get("usage"), profile)
+    require(type(observed.get("conservative_charged_tokens")) is int
+            and observed["conservative_charged_tokens"] == charged
+            and 0 < charged <= MODEL_TOKEN_LIMIT,
+            "provider profile changed the original observed token allowance")
+    return profile
+
+
 class AgentEvents:
-    """Parse the original CLI 0.144.1 event domain, including real MCP items."""
-    def __init__(self):
+    """Parse one exact selected CLI event domain, including real MCP items."""
+    def __init__(self, client_profile=DEFAULT_CLIENT_PROFILE):
+        require(type(client_profile) is str and client_profile in CLIENT_VERSIONS,
+                "unknown explicit CLI protocol profile")
+        self.client_profile = client_profile
         self.thread = None
         self.started = self.finished = False
         self.items = {}
@@ -360,11 +428,7 @@ class AgentEvents:
             require(set(event) == {"type", "usage"} and self.started and not self.finished,
                     "CLI completion sequence changed")
             usage = event["usage"]
-            fields = {"input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens"}
-            require(type(usage) is dict and set(usage) == fields
-                    and all(type(value) is int and value >= 0 for value in usage.values())
-                    and usage["cached_input_tokens"] <= usage["input_tokens"],
-                    "CLI usage differs from the explicit original 0.144.1 counter domain")
+            cli_usage(usage, self.client_profile)
             self.usage, self.finished = copy.deepcopy(usage), True
         elif kind in ("item.started", "item.updated", "item.completed"):
             require(set(event) == {"type", "item"} and self.started and not self.finished,
@@ -407,11 +471,11 @@ class AgentEvents:
                 "fresh Agent stream or usage is incomplete")
         require(self.calls and {row["tool"] for row in self.calls} == TOOLS,
                 "fresh Agent did not itself execute all eleven HIA tools")
-        charged = (self.usage["input_tokens"] + self.usage["output_tokens"]
-                   + self.usage["reasoning_output_tokens"])
+        charged = cli_usage(self.usage, self.client_profile)
         require(0 < charged <= MODEL_TOKEN_LIMIT, "fresh Agent exceeded its observed token allowance")
-        return {"thread_id": self.thread, "usage": self.usage,
+        return {"thread_id": self.thread, "usage": self.usage, "client_profile": self.client_profile,
                 "conservative_charged_tokens": charged,
+                "cache_write_overlap_unknown_not_deducted": self.client_profile == "codex-0.159.2",
                 "reasoning_overlap_unknown_not_deducted": True,
                 "token_bound_observed_after_execution": True,
                 "calls": self.calls, "messages": self.messages}
@@ -848,6 +912,7 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256", "model"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--client-profile", choices=tuple(CLIENT_VERSIONS), default=DEFAULT_CLIENT_PROFILE)
     args = parser.parse_args(argv)
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
             "fresh native Agent requires the selected non-root Linux x86-64 machine")
@@ -1088,8 +1153,11 @@ def main(argv=None):
         require(os.access(binary, os.X_OK) and keep(binary, 512 << 20)[:4] == b"\x7fELF",
                 "select the actual native Codex executable, not an unbound launcher")
         version = subprocess.check_output([binary, "--version"], timeout=15).decode().strip()
-        require(version == "codex-cli 0.144.1", "CLI event parser requires the observed exact 0.144.1 client")
+        require(version == CLIENT_VERSIONS[args.client_profile],
+                "actual native CLI differs from the explicitly selected protocol profile")
         report["provider"] = {"executable": identity(binary), "version": version, "requested_model": args.model,
+                              "client_profile": args.client_profile,
+                              "protocol_git_blobs": list(CLIENT_PROTOCOL_BLOBS[args.client_profile]),
                               "weight_identity_attested": False, "monetary_cost": None}
         task = {"schema": "hepta.runtime.fresh-agent-functional-task.v1",
             "baseline_core": add_program(redundant_additions=128, increment=17, module="fresh_native_agent"),
@@ -1131,7 +1199,7 @@ def main(argv=None):
         )
         prompt = instruction.encode() + encoded(task) + b"\n"
         report["task"] = pin(keep(task_path))
-        events = AgentEvents()
+        events = AgentEvents(args.client_profile)
         cli = cli_command(binary, args.model, own, descriptor_path, pin(descriptor_raw)["sha256"],
                           workspace, output)
         unchanged()

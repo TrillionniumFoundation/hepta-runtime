@@ -127,8 +127,8 @@ class FreshAgentEventControls(unittest.TestCase):
     def event(self, observer, value):
         observer.line(agent.encoded(value))
 
-    def original(self, *, skip=None):
-        observer = agent.AgentEvents()
+    def original(self, *, skip=None, client_profile=agent.DEFAULT_CLIENT_PROFILE):
+        observer = agent.AgentEvents(client_profile)
         self.event(observer, {"type": "thread.started", "thread_id": "synthetic-control-not-model-evidence"})
         self.event(observer, {"type": "turn.started"})
         for number, tool in enumerate(sorted(agent.TOOLS)):
@@ -197,6 +197,83 @@ class FreshAgentEventControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.event(observer, {"type": "item.completed", "item": {**original,
                 "arguments": {"section": "examples"}, "status": "completed", "result": result(envelope())}})
+
+
+class ExplicitCurrentClientControls(unittest.TestCase):
+    """Protocol refusal controls; these are not executions of a model Agent."""
+    def completed(self, *, cache_write=7):
+        fixture = FreshAgentEventControls()
+        events = fixture.original(client_profile="codex-0.159.2")
+        fixture.event(events, {"type": "turn.completed", "usage": {
+            **fixture.usage(), "cache_write_input_tokens": cache_write}})
+        return events.complete()
+
+    def test_current_profile_retains_all_eleven_calls_and_charges_new_counter(self):
+        observed = self.completed()
+        self.assertEqual(observed["client_profile"], "codex-0.159.2")
+        self.assertEqual(len(observed["calls"]), 11)
+        self.assertEqual(observed["conservative_charged_tokens"], 121)
+        self.assertTrue(observed["cache_write_overlap_unknown_not_deducted"])
+        self.assertEqual(agent.MAX_CALLS, 192)
+        self.assertEqual(agent.MODEL_WALL_SECONDS, 1800)
+        self.assertEqual(agent.MODEL_TOKEN_LIMIT, 2_000_000)
+        with self.assertRaises(ValueError):
+            self.completed(cache_write=agent.MODEL_TOKEN_LIMIT)
+
+    def test_current_profile_rejects_other_shapes_boolean_and_missing_tools(self):
+        fixture = FreshAgentEventControls()
+        for usage in (fixture.usage(), {**fixture.usage(), "cache_write_input_tokens": True},
+                      {**fixture.usage(), "cache_write_input_tokens": -1},
+                      {**fixture.usage(), "cache_write_input_tokens": 0, "unknown_tokens": 0}):
+            events = fixture.original(client_profile="codex-0.159.2")
+            with self.subTest(usage=usage), self.assertRaises(ValueError):
+                fixture.event(events, {"type": "turn.completed", "usage": usage})
+        events = fixture.original(skip="hia_rollback", client_profile="codex-0.159.2")
+        fixture.event(events, {"type": "turn.completed", "usage": {
+            **fixture.usage(), "cache_write_input_tokens": 0}})
+        with self.assertRaises(ValueError):
+            events.complete()
+        for profile in ("codex-0.159.3", "auto", None, True):
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                agent.AgentEvents(profile)
+
+    def test_loaded_parent_requires_the_same_explicit_version_parser_and_usage(self):
+        path = ROOT / "tests/hia_current_native_agent_loaded.py"
+        import types
+        loaded = types.ModuleType("current_client_loaded_parent")
+        loaded.__file__ = str(path)
+        exec(compile(path.read_bytes(), str(path), "exec"), loaded.__dict__)
+        sources = {"runtime": {"commit": "1" * 40}, "hepta": {"commit": "2" * 40}}
+        parent = {"schema": loaded.AGENT_SCHEMA, "status": "PASS", "cleanup_errors": [],
+            "sources": sources,
+            "claims": {"real_fresh_agent": True, "agent_candidate_reexecutes_after_service_restart": True},
+            "provider": {"version": "codex-cli 0.159.2", "client_profile": "codex-0.159.2",
+                "protocol_git_blobs": list(agent.CLIENT_PROTOCOL_BLOBS["codex-0.159.2"])},
+            "agent": self.completed(), "provider_process": {"status": "exited", "returncode": 0},
+            "restart_execution": {"actor": "observer", "second_model_turn": False},
+            "captured_inputs": {"control-not-real-model-evidence": {}}}
+        self.assertIs(loaded.validate_agent_parent(parent, sources, agent), parent)
+        with self.assertRaises(ValueError):
+            loaded.validate_agent_parent(parent, sources)
+        mutations = (
+            lambda p: p["provider"].pop("client_profile"),
+            lambda p: (p["provider"].pop("client_profile"),
+                       p["provider"].update(version="codex-cli 0.144.1")),
+            lambda p: (p["provider"].pop("client_profile"), p["provider"].pop("protocol_git_blobs"),
+                       p["provider"].update(version="codex-cli 0.144.1")),
+            lambda p: p["provider"].update(version="codex-cli 0.144.1"),
+            lambda p: p["provider"].update(client_profile="auto"),
+            lambda p: p["provider"].update(protocol_git_blobs=[]),
+            lambda p: p["agent"].update(client_profile="codex-0.144.1"),
+            lambda p: p["agent"]["usage"].pop("cache_write_input_tokens"),
+            lambda p: p["agent"].update(conservative_charged_tokens=114),
+            lambda p: p["provider_process"].update(returncode=1),
+        )
+        for mutate in mutations:
+            changed = copy.deepcopy(parent)
+            mutate(changed)
+            with self.subTest(mutation=mutate), self.assertRaises(ValueError):
+                loaded.validate_agent_parent(changed, sources, agent)
 
 
 class FreshAgentTaskControls(unittest.TestCase):
