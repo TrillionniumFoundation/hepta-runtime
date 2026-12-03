@@ -1,0 +1,278 @@
+{
+  "schema": "hepta.runtime.upload-root-handoff.v1",
+  "status": "FROZEN_COMPONENTS_QUALIFIED_PUBLIC_INTEGRATION_IN_PROGRESS",
+  "public_route_qualified": false,
+  "whole_runtime_native_closed": false,
+  "authors_frozen": true,
+  "authoring": {
+    "source_directory": "/tmp/runtime-upload-root-authoring-v1",
+    "repository_destination": "runtime_support/binary_upload/authoring/root",
+    "copy": [
+      "source/",
+      "rebuild.py",
+      "compiler_check.py",
+      "REBUILD_PLAN.json",
+      "PORTABLE_INDEX.json"
+    ],
+    "exclude": [
+      "rebuild/",
+      "SOURCE_INDEX.json",
+      "REPRODUCTION.json"
+    ],
+    "portable_index": {
+      "path": "/tmp/runtime-upload-root-authoring-v1/PORTABLE_INDEX.json",
+      "bytes": 23727,
+      "sha256": "0393fe33e574948bfcd017244ba21d39f24fa465f88db1895f8451bdd1b69e81"
+    },
+    "inputs": 104,
+    "input_bytes": 5389828,
+    "reproduction": {
+      "path": "/tmp/runtime-upload-root-authoring-independent-v1/REPRODUCTION.json",
+      "bytes": 132549,
+      "sha256": "f7e9c5439d6491c99b43da602415f886db97f3d45a4a84b20a0b92e499c3ee08"
+    },
+    "rebuild_command": "python3 rebuild.py --hepta <pinned-full-hepta-source> --output <new-empty-output>",
+    "hepta_commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "hepta_tree": "8d8b0fb8d015fb7edab302498bb9ed4c74ab6f49",
+    "reproduced_hia_sources": 11,
+    "reproduced_mechanical_carriers": 1,
+    "all_product_bytes_equal": true,
+    "all_104_input_bytes_modes_and_compiler_unchanged": true,
+    "external_runtime_draft_path_dependencies": false,
+    "products": [
+      {
+        "step": "safe-json",
+        "author": "source/runtime-binary-upload-draft/author_safe_json_value.py",
+        "path": "source/runtime-binary-upload-draft/json-value-safe-v1/binary_upload_json_value_safe.hepta",
+        "bytes": 334252,
+        "sha256": "0c91b37a12dc5465631d8374bd5bfbff206794b0184202add08dd79c7f43fc99"
+      },
+      {
+        "step": "json-actor",
+        "author": "source/runtime-binary-upload-draft/author_json_actor.py",
+        "path": "source/runtime-binary-upload-draft/json-native-v3/binary_upload_json.hepta",
+        "bytes": 56721,
+        "sha256": "d1016791e16f006f6f339a3921f9e7cce5ab6fc048ff2326f64d802b4d58c5cd"
+      },
+      {
+        "step": "receipt-value",
+        "author": "source/runtime-binary-upload-draft/author_receipt_value.py",
+        "path": "source/runtime-binary-upload-draft/receipt-value-v8/binary_upload_receipt_value.hepta",
+        "bytes": 415697,
+        "sha256": "f2ef851f8917969b9ef92755cbfef715b456c3a0aa7e85541c55d14f0155a36c"
+      },
+      {
+        "step": "receipt-actor",
+        "author": "source/runtime-binary-upload-draft/author_receipt_actor.py",
+        "path": "source/runtime-binary-upload-draft/receipt-native-v6/binary_upload_receipt.hepta",
+        "bytes": 162019,
+        "sha256": "43c388689364acd9de75a1757ae07226818e029c778d57303147286f5e048bc8"
+      },
+      {
+        "step": "metadata",
+        "author": "source/runtime-binary-upload-metadata-draft/author_metadata.py",
+        "path": "source/runtime-binary-upload-metadata-draft/native-v1/binary_upload_metadata.hepta",
+        "bytes": 197764,
+        "sha256": "6a1eb8fe2dca8e55ae6986775779fa7459ea7a60f6fb586fc90fb7d08e8212f5"
+      },
+      {
+        "step": "profile314",
+        "author": "source/runtime-binary-upload-profile-314-draft/author_profile.py",
+        "path": "source/runtime-binary-upload-profile-314-draft/native-v1/json-value/json-value.hepta",
+        "bytes": 340459,
+        "sha256": "23b1f1117f15e303526402c75fa0fa43f354ac98823d1b88fe282c152be1bbc2"
+      },
+      {
+        "step": "profile314",
+        "author": "source/runtime-binary-upload-profile-314-draft/author_profile.py",
+        "path": "source/runtime-binary-upload-profile-314-draft/native-v1/receipt-value/receipt-value.hepta",
+        "bytes": 421909,
+        "sha256": "5ad7ff426c5b759079af22b7ff3a9944fe33aa41cf109bfd68529bb6f138d540"
+      },
+      {
+        "step": "profile314",
+        "author": "source/runtime-binary-upload-profile-314-draft/author_profile.py",
+        "path": "source/runtime-binary-upload-profile-314-draft/native-v1/metadata/metadata.hepta",
+        "bytes": 198028,
+        "sha256": "85d486bc678f08cfb0732267dc526e64a3b9b45642bd20d786403ce2411aa5cb"
+      },
+      {
+        "step": "fingerprint",
+        "author": "source/runtime-binary-upload-profile-314-draft/author_fingerprint.py",
+        "path": "source/runtime-binary-upload-profile-314-draft/fingerprint-native-v5/fingerprint.hepta",
+        "bytes": 267276,
+        "sha256": "96ae20bf6d181c33319183788ea41e23916ffeeda2931e5754944124630d8f34"
+      },
+      {
+        "step": "fingerprint-carrier",
+        "author": "source/runtime-binary-upload-profile-314-draft/author_fingerprint_carrier.py",
+        "path": "source/runtime-binary-upload-profile-314-draft/fingerprint-carrier-v2/binary_read_body_callable.S",
+        "bytes": 27211,
+        "sha256": "8366b75887e607d97273dc791e97894fa6e4d08c555b66fa070108195586dfbc"
+      },
+      {
+        "step": "audit",
+        "author": "source/runtime-upload-audit-draft/author.py",
+        "path": "source/runtime-upload-audit-draft/native-v1/append/jobs_audit_append.hepta",
+        "bytes": 227261,
+        "sha256": "7ef37b0a5aea23e62c77c8d47665b3f740362e8a9dbabdfa5b92d1398e2d63f7"
+      },
+      {
+        "step": "audit",
+        "author": "source/runtime-upload-audit-draft/author.py",
+        "path": "source/runtime-upload-audit-draft/native-v1/event/jobs_audit_event.hepta",
+        "bytes": 65190,
+        "sha256": "df05f4884d08a16630b160121fe5637ac465f9485b883142ead840e3c069e5d1"
+      }
+    ]
+  },
+  "current_callable": {
+    "directory": "/tmp/runtime-upload-body-build-v1/parent-profile-314-linked-v5",
+    "elf_bytes": 3420160,
+    "elf_sha256": "c173924b84bd3d4d8f965c09f8cf8897fc03e3e3c7e0e4cd2adbe6f6fe2cfd37",
+    "build_bytes": 25134,
+    "build_sha256": "336ca9b856d7dba666656973a61b547b83ea3cb57aadd1e5ae624c48744522a6"
+  },
+  "target_fingerprint": {
+    "report": {
+      "path": "/workspace/scratch/63dc82d6d364/runtime-evidence/upload-fingerprint-target-capture-v3.json",
+      "bytes": 26675,
+      "sha256": "773a77950530b681005d2d5c20561c6d13995ea8a9ba0ace057d710d0044897c"
+    },
+    "ordinary_cases": 35,
+    "actual_kernel_fault_cases": 35,
+    "full_file_io_trace_windows_equal": 35,
+    "actual_python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "actual_python_executable": {
+      "bytes": 7477160,
+      "path": "/usr/bin/python3",
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+    },
+    "input_bundle_unchanged": true,
+    "syscall_result_injection": false,
+    "scope": "fingerprint mode 2, actual FileIO/BufferedReader and complete errors, files and residual descriptors",
+    "normalizations": [
+      "fstat/newfstatat wrapper",
+      "naturally changed atime",
+      "failed unused buffer addresses",
+      "trace whitespace"
+    ],
+    "normalization_excludes": [
+      "ioctl request",
+      "errno",
+      "read bytes",
+      "read count",
+      "effect order"
+    ],
+    "prior_failures_retained": [
+      "observer F_DUPFD floor 1024 on soft limit 1024",
+      "real OOM coverage assertion before final mmap pressure",
+      "old TCGETS against actual TCGETS2"
+    ]
+  },
+  "metadata_private_controls": {
+    "report": {
+      "path": "/tmp/runtime-upload-314-metadata-controls-v2/EVIDENCE.json",
+      "bytes": 1008222,
+      "sha256": "1bf51719d84509240e4e62e41d5c9e902d923c4b23728ed92c4ae129937115cb"
+    },
+    "cases": 361,
+    "observations": 3689,
+    "output_guards": 467,
+    "complete_observations": {
+      "bytes": 3608169,
+      "sha256": "6bb5b9b9b0bb05a4e4e5f63ae587ec1da81e2436bcb0f1217a324ded877b61dc"
+    },
+    "checks": [
+      "malformed private input before effects",
+      "publication lease and exact retained bytes",
+      "busy/reentrant calls",
+      "double release",
+      "observer refusal at every ordinary metadata effect and child",
+      "destruction closes owned descriptors and scratch",
+      "borrowed parent, shared pool and entropy remain alive"
+    ],
+    "prior_failure_retained": "v1 incorrectly expected a save CUR effect; original save uses os.write and v2 follows the actual effect sequence"
+  },
+  "audit": {
+    "report": {
+      "path": "/workspace/scratch/63dc82d6d364/runtime-upload-audit-draft/TARGET_AUDIT_V1.json",
+      "bytes": 37832,
+      "sha256": "24c5588f035b72bd44a1a1d5823d81272fc10e9717be4654a6fb4ea5b59acd33"
+    },
+    "original_toolchain": "Rust 1.95.0 explicitly selected on AI395",
+    "original_lockfile_unchanged": true,
+    "original_case_bodies_unchanged": true,
+    "operations": [
+      "write",
+      "upload_chunk",
+      "upload_commit",
+      "upload_abort"
+    ],
+    "kernel_profiles": [
+      "ordinary",
+      "deny-inotify",
+      "deny-fdatasync",
+      "deny-fsync",
+      "deny-audit-write"
+    ],
+    "append_cases_per_operation_per_profile": 33,
+    "append_cases": 660,
+    "event_checks": {
+      "abi_refusals": 490,
+      "capacity_refusals": 786,
+      "original_clock_events": 352,
+      "timestamp_refusals": 16,
+      "typed_events": 3872
+    },
+    "event_checks_total": 5516,
+    "filesystem_results_event_bytes_and_actual_sync_counts_equal": true,
+    "private_admission_report": {
+      "path": "/tmp/runtime-upload-audit-admission-v1/EVIDENCE.json",
+      "bytes": 926,
+      "sha256": "75dc8e031da8d3bb77ee5f6388a31de90440e45c489e72e4c43139edbfc7256a"
+    },
+    "noncanonical_operations": 406,
+    "private_admission_checks": 812,
+    "private_admission_effects": 0,
+    "syscall_result_injection": false
+  },
+  "complete_target_retention": {
+    "audit": {
+      "remote_path": "/home/qq/hia-upload-audit-complete-63dc-v1.tar.xz",
+      "bytes": 33642656,
+      "sha256": "b78c5756a458c7172a60a4f5bbc6254bb31cfcc6b4705446fd1a7d1112424752",
+      "members": 746,
+      "regular_bytes": 197399065,
+      "remote_all_members_and_second_source_readback": "PASS",
+      "report": {
+        "path": "/workspace/scratch/63dc82d6d364/runtime-upload-audit-draft/REMOTE_RETENTION_V1.json",
+        "bytes": 835,
+        "sha256": "8566c70597a68787c46693823a7e096c0063bdf39282ef917aab7fe775dcfccd"
+      },
+      "local_archive_download": "IN_PROGRESS_NOT_YET_FULLY_READ"
+    },
+    "fingerprint": {
+      "remote_path": "/home/qq/hia-upload-fingerprint-complete-63dc-v2.tar.xz",
+      "bytes": 7737088,
+      "sha256": "f1028d6727c3d63beacf88ecd19665276ec8468b83f4544f72039b2e7c088d87",
+      "members": 2359,
+      "regular_bytes": 180209173,
+      "remote_all_members_and_second_source_readback": "PASS",
+      "fifo_nodes": 2,
+      "closed_unix_socket_recipe_nodes": 2,
+      "socket_representation": "zero-byte PAX recipe HIA.special.kind=unix-socket, preserving actual type and mode in index",
+      "local_archive_download": "PENDING"
+    },
+    "host": "ai395",
+    "originals_deleted": false
+  },
+  "remaining_integration": [
+    "Complete public upload business qualification through actual MCP, audit, SSH and helper.",
+    "Run retained health, weight and REA public regressions with explicit 207/141/145 graph admission.",
+    "Fresh full default source build after importing the portable authoring closure.",
+    "Finish independent local complete archive readbacks and publish their receipts.",
+    "The fingerprint target gate does not claim every metadata fault has been rerun on target GCC 3.14.4.",
+    "No component result authorizes declaring the whole Runtime or repository native rewrite complete."
+  ]
+}

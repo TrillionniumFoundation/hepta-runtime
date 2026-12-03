@@ -1,0 +1,56 @@
+test_changed_source_is_refused_before_module_execution (__main__.RuntimeBootstrapSourceControls.test_changed_source_is_refused_before_module_execution) ... ok
+test_source_replacement_after_comparison_cannot_change_executed_buffer (__main__.RuntimeBootstrapSourceControls.test_source_replacement_after_comparison_cannot_change_executed_buffer) ... 
+  test_source_replacement_after_comparison_cannot_change_executed_buffer (__main__.RuntimeBootstrapSourceControls.test_source_replacement_after_comparison_cannot_change_executed_buffer) (loader='current_native_consumer') ... FAIL
+  test_source_replacement_after_comparison_cannot_change_executed_buffer (__main__.RuntimeBootstrapSourceControls.test_source_replacement_after_comparison_cannot_change_executed_buffer) (loader='bootstrap_lifecycle_control') ... FAIL
+test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission (__main__.RuntimeBootstrapSourceControls.test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission) ... 
+  test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission (__main__.RuntimeBootstrapSourceControls.test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission) (loader='current_native_consumer') ... FAIL
+  test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission (__main__.RuntimeBootstrapSourceControls.test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission) (loader='bootstrap_lifecycle_control') ... FAIL
+
+======================================================================
+FAIL: test_source_replacement_after_comparison_cannot_change_executed_buffer (__main__.RuntimeBootstrapSourceControls.test_source_replacement_after_comparison_cannot_change_executed_buffer) (loader='current_native_consumer')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-bootstrap-baseline-20261203/tests/test_hia_current_native_acceptance.py", line 284, in test_source_replacement_after_comparison_cannot_change_executed_buffer
+    self.assertEqual(load(self.root, self.path.name).SELECTED, "tracked")
+AssertionError: 'foreign' != 'tracked'
+- foreign
++ tracked
+
+
+======================================================================
+FAIL: test_source_replacement_after_comparison_cannot_change_executed_buffer (__main__.RuntimeBootstrapSourceControls.test_source_replacement_after_comparison_cannot_change_executed_buffer) (loader='bootstrap_lifecycle_control')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-bootstrap-baseline-20261203/tests/test_hia_current_native_acceptance.py", line 284, in test_source_replacement_after_comparison_cannot_change_executed_buffer
+    self.assertEqual(load(self.root, self.path.name).SELECTED, "tracked")
+AssertionError: 'foreign' != 'tracked'
+- foreign
++ tracked
+
+
+======================================================================
+FAIL: test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission (__main__.RuntimeBootstrapSourceControls.test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission) (loader='current_native_consumer')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-bootstrap-baseline-20261203/tests/test_hia_current_native_acceptance.py", line 270, in test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission
+    self.assertEqual(selected.SELECTED, "tracked")
+AssertionError: 'foreign' != 'tracked'
+- foreign
++ tracked
+
+
+======================================================================
+FAIL: test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission (__main__.RuntimeBootstrapSourceControls.test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission) (loader='bootstrap_lifecycle_control')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-bootstrap-baseline-20261203/tests/test_hia_current_native_acceptance.py", line 270, in test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission
+    self.assertEqual(selected.SELECTED, "tracked")
+AssertionError: 'foreign' != 'tracked'
+- foreign
++ tracked
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.162s
+
+FAILED (failures=4)

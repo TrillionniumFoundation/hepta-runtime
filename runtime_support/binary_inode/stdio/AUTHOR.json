@@ -1,0 +1,229 @@
+{
+  "baseline": {
+    "bytes": 6592,
+    "sha256": "8c99862c1019750bda86bc80ea543c860afadff6257da7abca608f2320d91644"
+  },
+  "embedded_native": {
+    "bytes": 6713344,
+    "sha256": "75dd287fcb51a3d8646a42ed68184d1cda289f5438b26426731946317f0fd72e"
+  },
+  "exact_edits": [
+    {
+      "after": "fixed HIA complete inode operation.",
+      "before": "fixed HIA binary-write parent operation.",
+      "positions": [
+        153
+      ]
+    },
+    {
+      "after": "    cmp qword ptr [r15+24], 256\n",
+      "before": "    cmp qword ptr [r15+24], 96\n",
+      "positions": [
+        1985
+      ]
+    },
+    {
+      "after": "0x313051414d4e4948 /* HINMAQ01 */",
+      "before": "0x3130305157504248 /* HBPWQ001 */",
+      "positions": [
+        2070
+      ]
+    },
+    {
+      "after": "",
+      "before": "    cmp qword ptr [r12+24], 1\n    jne .Lbwh_fatal\n",
+      "positions": [
+        2242
+      ]
+    },
+    {
+      "after": "    call inode_main_create\n    mov edx, 0xffffffff\n    cmp rax, rdx\n    jbe .Lbwh_fatal\n",
+      "before": "    call binary_parent_owner_create\n    cmp rax, -4095\n    jae .Lbwh_fatal\n",
+      "positions": [
+        2564
+      ]
+    },
+    {
+      "after": "    mov rdi, [r15]\n    call inode_main_output\n    mov edx, 0xffffffff\n    cmp rax, rdx\n    jbe .Lbwh_fatal\n    mov r13, rax\n    mov rdi, [r15]\n    call inode_main_output_length\n    mov r14, rax\n    mov edx, 0xffff0000\n    cmp r14, rdx\n    jae .Lbwh_fatal\n",
+      "before": "    mov r12, [r15]\n    cmp qword ptr [r12+56], 2\n    jne .Lbwh_fatal\n    cmp qword ptr [r12+184], 0\n    jne .Lbwh_fatal\n    mov r13, [r12+104]\n    mov r14, [r12+168]\n",
+      "positions": [
+        2803
+      ]
+    },
+    {
+      "after": "0x313052414d4e4948 /* HINMAR01 */",
+      "before": "0x3130305257504248 /* HBPWR001 */",
+      "positions": [
+        3106
+      ]
+    },
+    {
+      "after": "    cmp r14, 128\n    jb .Lbwh_fatal\n    mov rax, 0x3130305252554248 /* HBURR001 */\n    cmp [r13+64], rax\n    je .Lbwh_raw_error\n",
+      "before": "    cmp r14, 128\n    jb .Lbwh_fatal\n",
+      "positions": [
+        3372
+      ]
+    },
+    {
+      "after": ".Lbwh_raw_error:\n    cmp qword ptr [r13+72], 1\n    jne .Lbwh_fatal\n    cmp qword ptr [r13+88], 1\n    jne .Lbwh_fatal\n    mov rax, [r13+80]\n    or rax, [r13+96]\n    or rax, [r13+104]\n    or rax, [r13+112]\n    jnz .Lbwh_fatal\n    lea rax, [r14-128]\n    cmp [r13+120], rax\n    jne .Lbwh_fatal\n    mov [r15+88], rax\n    lea rax, [r13+128]\n    mov [r15+80], rax\n    mov qword ptr [r15+64], 2\n    mov qword ptr [r15+72], 1\n    jmp .Lbwh_publish\n.Lbwh_format_grow:\n",
+      "before": ".Lbwh_format_grow:\n",
+      "positions": [
+        4241
+      ]
+    },
+    {
+      "after": ".Lbwh_error:\n    jmp inode_stdio_error\n",
+      "before": ".Lbwh_error:\n    .byte 0xe9\n.global public_binary_write_error_call_displacement\npublic_binary_write_error_call_displacement:\n    .long 0\n",
+      "positions": [
+        7033
+      ]
+    },
+    {
+      "after": "inode_main_process_orphans_create",
+      "before": "hia_process_orphans_create",
+      "positions": [
+        2251
+      ]
+    },
+    {
+      "after": "inode_main_entropy_create",
+      "before": "binary_entropy_create",
+      "positions": [
+        2407
+      ]
+    },
+    {
+      "after": "inode_main",
+      "before": "binary_parent_owner",
+      "positions": [
+        2751,
+        5373,
+        5458
+      ]
+    },
+    {
+      "after": ".Linstdio_",
+      "before": ".Lbwh_",
+      "positions": [
+        758,
+        929,
+        999,
+        1079,
+        1198,
+        1214,
+        1282,
+        1330,
+        1402,
+        1448,
+        1537,
+        1553,
+        1725,
+        1767,
+        1808,
+        1852,
+        1868,
+        1992,
+        2034,
+        2050,
+        2104,
+        2215,
+        2268,
+        2322,
+        2408,
+        2560,
+        2755,
+        2901,
+        3012,
+        3164,
+        3203,
+        3293,
+        3354,
+        3395,
+        3447,
+        3502,
+        3542,
+        3634,
+        3741,
+        3843,
+        3859,
+        4074,
+        4167,
+        4214,
+        4259,
+        4409,
+        4427,
+        4486,
+        4540,
+        4651,
+        4721,
+        4872,
+        4890,
+        4966,
+        5067,
+        5091,
+        5108,
+        5275,
+        5369,
+        5415,
+        5531,
+        5577,
+        5666,
+        5755,
+        5828,
+        5875,
+        5922,
+        5969,
+        6016,
+        6063,
+        6190,
+        6251,
+        6314,
+        6410,
+        6524,
+        6601,
+        6640,
+        6683,
+        6826,
+        6872,
+        7020,
+        7066,
+        7114,
+        7160,
+        7181,
+        7227,
+        7248,
+        7290,
+        7369
+      ]
+    }
+  ],
+  "executed": false,
+  "parent_death_signal_unchanged": true,
+  "public_route_qualified": false,
+  "requires_stdin_eof": true,
+  "retained_memory_owner": {
+    "bytes": 22048,
+    "sha256": "07177c2a6861f88916bc47e89c462e28dd2dcc3a1ffaa101d1594be5b100274b"
+  },
+  "retained_memory_prefix": {
+    "bytes": 2836,
+    "sha256": "33da171934988c0b2f2a936601380bcc0a74d0fad32f7ecc2d888904d6a41b00"
+  },
+  "schema": "hepta.runtime.inode-main-stdio.author.v1",
+  "source": {
+    "bytes": 12948,
+    "sha256": "e653cfd3f5df0d12c12ffcbdbc87f25181fcde565b2e87931483dae469ea389a"
+  },
+  "whole_original_stdio_inverse": true,
+  "wrappers": {
+    "inode_main_create": 2880,
+    "inode_main_destroy": 3598,
+    "inode_main_entropy_create": 18946,
+    "inode_main_invoke": 3066,
+    "inode_main_output": 3370,
+    "inode_main_output_length": 3438,
+    "inode_main_process_orphans_create": 18921,
+    "inode_main_release": 3506,
+    "inode_stdio_error": 18486
+  }
+}

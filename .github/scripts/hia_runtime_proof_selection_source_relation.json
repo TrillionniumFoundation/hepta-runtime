@@ -1,0 +1,84 @@
+{
+  "current_product_qualified": false,
+  "current_product_source_commit": "5c360559fff46bf949dab047568b3e9ae34b7c2b",
+  "files": {
+    "src/mcp/hia_provider.rs": {
+      "current": {
+        "bytes": 32077,
+        "git_blob": "fc6b0052733e59e4096df518a6a8673f2511ea40",
+        "mode": 420,
+        "sha256": "a758a36772a8661addfc3c5b7da2ae6757ca9a341468faae823d591bdf342e88"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\tif let Some(digest) = &profile.native_helpers_sha256 {\n\t\t\tinstallation[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\t// Bind the proof selection to the admitted bundle, including its absence.\n\t\t// A valid digest string alone does not identify the configured checker.\n\t\tlet native_selection_sha256 = sha256(&canonical(&json!({\n\t\t\t\"schema\":\"hepta.hia.agent.proof-native-selection.v1\",\n\t\t\t\"native_helpers_sha256\":profile.native_helpers_sha256\n\t\t}))?);\n\t\tfor check in checks {\n\t\t\tfor (field, value) in subject {\n\t\t\t\tif check[\"subject\"][field] != *value {\n",
+          "historical": "\t\tif let Some(digest) = &profile.native_helpers_sha256 {\n\t\t\tinstallation[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\tfor check in checks {\n\t\t\tfor (field, value) in subject {\n\t\t\t\tif check[\"subject\"][field] != *value {\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\t}\n\t\t\tif check[\"checker\"][\"installation\"] != installation {\n\t\t\t\tbail!(\"HIA proof checker differs from the admitted installation\");\n\t\t\t}\n\t\t\tif check[\"checker\"][\"native_selection_sha256\"].as_str()\n\t\t\t\t!= Some(native_selection_sha256.as_str())\n\t\t\t{\n\t\t\t\tbail!(\"HIA proof native selection differs from the admitted installation\");\n\t\t\t}\n\t\t}\n\t}\n",
+          "historical": "\t\t\t}\n\t\t\tif check[\"checker\"][\"installation\"] != installation {\n\t\t\t\tbail!(\"HIA proof checker differs from the admitted installation\");\n\t\t\t}\n\t\t}\n\t}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 31548,
+        "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1",
+        "mode": 420,
+        "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5"
+      }
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "current": {
+        "bytes": 28732,
+        "git_blob": "1cac4f06259140f1e21066fed162f7b4fc58e0b2",
+        "mode": 420,
+        "sha256": "511a076ef7cb535ab246bb09444714d23a0b2d6627e5a815fbe96512757c6ea9"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\treport[\"response\"] = old_report[\"response\"].clone();\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"][\"native_helpers_sha256\"] =\n\t\tjson!(\"e\".repeat(64));\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\tjson!(\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\");\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\n\tlet mut unbound = report.clone();\n",
+          "historical": "\treport[\"response\"] = old_report[\"response\"].clone();\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"][\"native_helpers_sha256\"] =\n\t\tjson!(\"e\".repeat(64));\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\n\tlet mut unbound = report.clone();\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t.remove(\"native_selection_sha256\");\n\tassert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());\n}\n\n#[test]\nfn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {\n\tlet (legacy, original) = scoped_verification_report();\n\tvalidate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();\n\tlet selected = prepare_request(\n\t\t&native_config(),\n\t\t\"hia_verify\",\n\t\tlegacy.worker.arguments.clone(),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\t// These expected values use the Python producer's canonical UTF-8 JSON.\n\tfor (request, expected, other) in [\n\t\t(\n\t\t\tlegacy,\n\t\t\t\"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n\t\t\t\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\",\n\t\t),\n\t\t(\n\t\t\tselected,\n\t\t\t\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\",\n\t\t\t\"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n\t\t),\n\t] {\n\t\tlet mut report = rejected_report(&request);\n\t\treport[\"response\"] = original[\"response\"].clone();\n\t\tif let Some(digest) = &request.profile.native_helpers_sha256 {\n\t\t\treport[\"native_helpers_sha256\"] = json!(digest);\n\t\t\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"]\n\t\t\t\t[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\t\tjson!(expected);\n\t\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\t\tfor foreign in [\n\t\t\tother,\n\t\t\t\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n\t\t] {\n\t\t\tlet mut changed = report.clone();\n\t\t\tchanged[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\t\t\tjson!(foreign);\n\t\t\thia_contract::validate_output(\"hia_verify\", &changed[\"response\"]).unwrap();\n\t\t\tlet error =\n\t\t\t\tvalidate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();\n\t\t\tassert!(error.to_string().contains(\"proof native selection differs\"));\n\t\t}\n\t}\n}\n",
+          "historical": "\t\t.remove(\"native_selection_sha256\");\n\tassert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());\n}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 26723,
+        "git_blob": "4b54ca1e872823b258bb5d462d3b63f6bf48477b",
+        "mode": 420,
+        "sha256": "d7dc65b866d90db4fef1974e9fc004ad5a3da5ab938baac53ba85ec79f2190c9"
+      }
+    },
+    "src/mcp/hia_scoped_proof_fixture.json": {
+      "current": {
+        "bytes": 3594,
+        "git_blob": "31c1c352b0880a51203d04706daf3b6cadbb0c2d",
+        "mode": 420,
+        "sha256": "50594b03d27e87c4522204684cfa7a160fa387f614b1fdab5555174b03f33804"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "          },\n          \"method\": \"core_admission\",\n          \"name\": \"hepta.hia_program.verify_program\",\n          \"native_selection_sha256\": \"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n          \"python\": {\n            \"implementation\": \"CPython\",\n            \"version\": \"3.12.0\"\n",
+          "historical": "          },\n          \"method\": \"core_admission\",\n          \"name\": \"hepta.hia_program.verify_program\",\n          \"native_selection_sha256\": \"0549a8ca7484e32ad928ee48e60d06434b680d3eb77147adb3e4643bfc9e56e1\",\n          \"python\": {\n            \"implementation\": \"CPython\",\n            \"version\": \"3.12.0\"\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3594,
+        "git_blob": "fbf14dfa9d3860c9a95849a3da4afa08c65d3df5",
+        "mode": 420,
+        "sha256": "657ae06838077ac6d89f9573ec969b7a5de7d21259fa28bed11996d27c524f2d"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_input_commit": "c1555aa70837899faa07986733ad562bc02f6599",
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "schema": "hepta.runtime.proof-selection-historical-input-relation.v1"
+}

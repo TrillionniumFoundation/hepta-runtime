@@ -1,0 +1,116 @@
+{
+  "schema": "hepta.runtime.operator-cwd-source-relation-validation.v1",
+  "status": "SOURCE_CONTROLS_AND_ORIGINAL_HISTORICAL_PASS",
+  "base_commit": "21f9ebb2758e807a925170317cea5ad3c9c6bf25",
+  "base_tree": "e457ee60484867565a09711fc917b2dcfc386231",
+  "historical_input_commit": "79cd6acdc6a412152a8fc80cc12097d1122a57f0",
+  "source_files": [
+    {
+      "path": ".github/scripts/hia_native_prepare.py",
+      "git_blob": "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667"
+    },
+    {
+      "path": ".github/scripts/test_hia_native_prepare.py",
+      "git_blob": "754a33a6e7c4bf083508eae5e3decfb9e95ca9f7"
+    },
+    {
+      "path": ".github/scripts/hia_native_prepare_transport.py",
+      "git_blob": "1e64e874958dd35db93e16158f16cbf527b0ddc0"
+    },
+    {
+      "path": ".github/scripts/test_hia_native_prepare_transport.py",
+      "git_blob": "ea611aa1a22cb01906eba8d227a2c22fc5965699"
+    },
+    {
+      "path": ".github/scripts/hia_runtime_operator_cwd_source_relation.json",
+      "git_blob": "d83844ec5acd3364ddc6d18624644183bd30bb43"
+    }
+  ],
+  "host": "ROG",
+  "workspace": "/home/qian-qi/HeptaRuntimeTasks/runtime-source-custody-b1359c98-v1",
+  "controls": {
+    "job_id": "1a23b60d0ad-e37d-3f32",
+    "exit_code": 0,
+    "output_complete": true,
+    "output_durable": true,
+    "tests": [
+      {
+        "path": ".github/scripts/test_hia_native_prepare.py",
+        "passed": 42,
+        "skipped": 0,
+        "elapsed_seconds": 3.6199313169927336,
+        "stderr_bytes": 7155,
+        "stderr_sha256": "4076a34ecce42a618797ceee2ad85ebb1eabd510120d1c1bf80d030d61d9dbd2"
+      },
+      {
+        "path": ".github/scripts/test_hia_native_prepare_transport.py",
+        "passed": 16,
+        "skipped": 0,
+        "elapsed_seconds": 0.614950475981459,
+        "stderr_bytes": 2849,
+        "stderr_sha256": "524147e821f6ab90aa120abd42da86accc1721b43db38911d0a1e455057cea15"
+      }
+    ]
+  },
+  "original_failure": {
+    "workflow_run": 47078148435,
+    "job": 144154719981,
+    "tests": 12,
+    "failures": 3,
+    "errors": 1,
+    "message": "current historical qualification source differs from its fixed relation: src/mcp/runtime/config.rs",
+    "native_prepare_run": 47078148849,
+    "native_prepare_job": 144154722668
+  },
+  "full_historical": {
+    "job_id": "1a23b628f22-e37d-3f60",
+    "status": "ORIGINAL_HISTORICAL_SOURCE_CUSTODY_PASS",
+    "original_outer_seconds": 600,
+    "original_workflow": ".github/workflows/hia-historical-source-custody.yml",
+    "six_original_commands_unchanged": true,
+    "exit_code": 0,
+    "elapsed_seconds": 346.45664744102396,
+    "cleanup": {
+      "complete": true,
+      "observed_echild": true,
+      "elapsed_seconds": 0.011154623003676534,
+      "cleanup_seconds": 3,
+      "remaining_children": [],
+      "errors": []
+    },
+    "result_bytes": 13010,
+    "result_sha256": "e364c8b3fbf0fbf712da1b1546e5d9f5b0ff0a2aa16ef769d70164481cd4ae51",
+    "tests": {
+      "writer": 7,
+      "current": 9,
+      "original_reference": 12,
+      "skipped": 0
+    },
+    "complete_text_evidence": "complete-text-evidence.json"
+  },
+  "preparation": {
+    "independent_git_objects": true,
+    "donor_commit": "79cd6acdc6a412152a8fc80cc12097d1122a57f0",
+    "reconstructed_original_commit": "21f9ebb2758e807a925170317cea5ad3c9c6bf25",
+    "no_git_alternates": true,
+    "tracked_modes_restored": 29850,
+    "network_fetch_timeout_seconds": [
+      240,
+      60
+    ],
+    "original_unknown_job": "1a23b5e2178-e37d-3ed4",
+    "original_unknown_replayed": false,
+    "guarded_file_apply_job": "1a23b6044ab-e37d-3f23"
+  },
+  "current_product_qualified": false,
+  "current_workflow_qualified": false,
+  "historical_pass_relabelled": false,
+  "installed_native_qualified": false,
+  "production_activated": false,
+  "independent_review": {
+    "reviewed_commit": "4ab6bb6d10134057c512b24da5e38ed149008c97",
+    "scope": "five helper/relation/test changes plus inherited two Rust files",
+    "blocking_findings": [],
+    "tests_reexecuted_by_reviewer": false
+  }
+}
