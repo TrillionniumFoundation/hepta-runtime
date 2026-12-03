@@ -1,0 +1,4938 @@
+{
+  "argv": [
+    "/home/qian-qi/.cargo/bin/just",
+    "test",
+    "-p",
+    "codex-linux-sandbox",
+    "--locked",
+    "--test-threads=8",
+    "--success-output",
+    "final"
+  ],
+  "calls": [
+    {
+      "label": "fixture-0",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "--git-dir",
+          "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git",
+          "show",
+          "438283f8e4b988cbfdb4e1ad6220783bec38863e:.agents/plugins/marketplace.json"
+        ],
+        "child_system_ns": 6517000,
+        "child_user_ns": 0,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1301899,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1",
+        "end_monotonic_ns": 1684761018408481,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/fixture-0/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 108,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/fixture-0/stdout",
+            "sha256": "10459cf1153e0931fa80cb21f2cf03d11b352151118a7c37fb3c7385f72d190b"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162107,
+              "ppid": 161954,
+              "start_ticks": 168476101
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 162107,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162107,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1684761006866455,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 11542026,
+        "work_end_monotonic_ns": 1684761017106582
+      }
+    },
+    {
+      "label": "fixture-1",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "--git-dir",
+          "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git",
+          "show",
+          "438283f8e4b988cbfdb4e1ad6220783bec38863e:plugins/gmail/.codex-plugin/plugin.json"
+        ],
+        "child_system_ns": 5628000,
+        "child_user_ns": 0,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1171419,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1",
+        "end_monotonic_ns": 1684761048905740,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/fixture-1/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 17,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/fixture-1/stdout",
+            "sha256": "72211e4f30517eaf9bbb15062b199d3abd312dfcf8e295b1e3bdaf9d66743432"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162108,
+              "ppid": 161954,
+              "start_ticks": 168476104
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 162108,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162108,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1684761039787336,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 9118404,
+        "work_end_monotonic_ns": 1684761047734321
+      }
+    },
+    {
+      "label": "actual-unit-before",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "show",
+          "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "-p",
+          "Id",
+          "-p",
+          "MainPID",
+          "-p",
+          "ControlGroup",
+          "-p",
+          "ActiveState",
+          "-p",
+          "MemoryMax",
+          "-p",
+          "MemorySwapMax"
+        ],
+        "child_system_ns": 4111000,
+        "child_user_ns": 7195000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1206597,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1",
+        "end_monotonic_ns": 1684761127310778,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-unit-before/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 247,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-unit-before/stdout",
+            "sha256": "326320055df71345445b8cf65c642aaab075d44013e096dd48717b25dd143be2"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162109,
+              "ppid": 161954,
+              "start_ticks": 168476109
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 162109,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162109,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1684761094595874,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 32714904,
+        "work_end_monotonic_ns": 1684761126104181
+      }
+    },
+    {
+      "label": "actual-own-unit-swap-zero",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "set-property",
+          "--runtime",
+          "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "MemorySwapMax=0"
+        ],
+        "child_system_ns": 6344000,
+        "child_user_ns": 1057000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1235817,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1",
+        "end_monotonic_ns": 1684761181131286,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-own-unit-swap-zero/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-own-unit-swap-zero/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162112,
+              "ppid": 161954,
+              "start_ticks": 168476115
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 162112,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162112,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1684761150076399,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 31054887,
+        "work_end_monotonic_ns": 1684761179895469
+      }
+    },
+    {
+      "label": "actual-unit-after",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "show",
+          "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "-p",
+          "Id",
+          "-p",
+          "MainPID",
+          "-p",
+          "ControlGroup",
+          "-p",
+          "ActiveState",
+          "-p",
+          "MemoryMax",
+          "-p",
+          "MemorySwapMax"
+        ],
+        "child_system_ns": 4857000,
+        "child_user_ns": 4857000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 926355,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1",
+        "end_monotonic_ns": 1684761226585596,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-unit-after/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 240,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/actual-unit-after/stdout",
+            "sha256": "68f02921b299a541561dc462e1bef5042d1a55e22b8ac79645090a78995d685a"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162133,
+              "ppid": 161954,
+              "start_ticks": 168476120
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 162133,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162133,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1684761204118607,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 22466989,
+        "work_end_monotonic_ns": 1684761225659241
+      }
+    },
+    {
+      "label": "original-format",
+      "receipt": {
+        "actual_child_resource_binding": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "identity": {
+            "pid": 162147,
+            "ppid": 161954,
+            "start_ticks": 168476125,
+            "state": "R"
+          },
+          "raw_cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service\n"
+        },
+        "argv": [
+          "/home/qian-qi/.cargo/bin/just",
+          "fmt"
+        ],
+        "child_system_ns": 557566000,
+        "child_user_ns": 14483552000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 2404935,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs",
+        "development_resource_binding": {
+          "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+          "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "controller_ancestry": [
+            {
+              "pid": 161954,
+              "ppid": 161940,
+              "start_ticks": 168475838,
+              "state": "R"
+            },
+            {
+              "pid": 161940,
+              "ppid": 2356,
+              "start_ticks": 168475829,
+              "state": "S"
+            }
+          ],
+          "directory_identity": [
+            30,
+            77009062
+          ],
+          "first_kernel_snapshot": {
+            "address_space": {
+              "hard": -1,
+              "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+              "soft": -1
+            },
+            "memory_current": 78155776,
+            "memory_events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max": 17179869184,
+            "memory_peak": 131358720,
+            "memory_swap_current": 0,
+            "memory_swap_max": 0,
+            "observed_monotonic_ns": 1684761247337312
+          },
+          "frozen_maintenance_adapter_changed": false,
+          "inherited_address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_max": 17179869184,
+          "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+          "swap_controller_present": true,
+          "systemd_properties": {
+            "ActiveState": "active",
+            "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+            "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+            "MainPID": "161940",
+            "MemoryMax": "17179869184",
+            "MemorySwapMax": "0"
+          },
+          "unit": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "untrusted_candidate_confinement_claim": false
+        },
+        "end_monotonic_ns": 1684775941774399,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-format/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-format/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "former_16_gib_address_space_gate_unchanged": "FAIL retained in its original evidence",
+        "money": null,
+        "owned_descendants": {
+          "already_exited_adopted_reaped_during_work": [],
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 162147,
+              "ppid": 161954,
+              "start_ticks": 168476125
+            }
+          ],
+          "main_child_reaped_early": false,
+          "reaped": [
+            {
+              "pid": 162147,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 162147,
+        "resource_after": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_current": 90550272,
+          "memory_events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max": 17179869184,
+          "memory_peak": 272752640,
+          "memory_swap_current": 0,
+          "memory_swap_max": 0,
+          "observed_monotonic_ns": 1684775940929331
+        },
+        "resource_before": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_current": 78155776,
+          "memory_events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max": 17179869184,
+          "memory_peak": 131358720,
+          "memory_swap_current": 0,
+          "memory_swap_max": 0,
+          "observed_monotonic_ns": 1684761248553053
+        },
+        "returncode": 0,
+        "schema": "hepta.runtime.codex-development-owned-call.v1",
+        "start_monotonic_ns": 1684761253646434,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 1800,
+        "wall_ns": 14688127965,
+        "work_end_monotonic_ns": 1684775939369464
+      }
+    },
+    {
+      "label": "original-tests",
+      "receipt": {
+        "actual_child_resource_binding": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "identity": {
+            "pid": 163054,
+            "ppid": 161954,
+            "start_ticks": 168477874,
+            "state": "R"
+          },
+          "raw_cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service\n"
+        },
+        "argv": [
+          "/home/qian-qi/.cargo/bin/just",
+          "test",
+          "-p",
+          "codex-linux-sandbox",
+          "--locked",
+          "--test-threads=8",
+          "--success-output",
+          "final"
+        ],
+        "child_system_ns": 62370982000,
+        "child_user_ns": 690545508000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1768136,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs",
+        "development_resource_binding": {
+          "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+          "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "controller_ancestry": [
+            {
+              "pid": 161954,
+              "ppid": 161940,
+              "start_ticks": 168475838,
+              "state": "R"
+            },
+            {
+              "pid": 161940,
+              "ppid": 2356,
+              "start_ticks": 168475829,
+              "state": "S"
+            }
+          ],
+          "directory_identity": [
+            30,
+            77009062
+          ],
+          "first_kernel_snapshot": {
+            "address_space": {
+              "hard": -1,
+              "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+              "soft": -1
+            },
+            "memory_current": 78155776,
+            "memory_events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max": 17179869184,
+            "memory_peak": 131358720,
+            "memory_swap_current": 0,
+            "memory_swap_max": 0,
+            "observed_monotonic_ns": 1684761247337312
+          },
+          "frozen_maintenance_adapter_changed": false,
+          "inherited_address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_max": 17179869184,
+          "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+          "swap_controller_present": true,
+          "systemd_properties": {
+            "ActiveState": "active",
+            "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+            "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+            "MainPID": "161940",
+            "MemoryMax": "17179869184",
+            "MemorySwapMax": "0"
+          },
+          "unit": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+          "untrusted_candidate_confinement_claim": false
+        },
+        "end_monotonic_ns": 1684954156686928,
+        "files": {
+          "stderr": {
+            "bytes": 87702,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-tests/stderr",
+            "sha256": "a8f2a08bf04b25c43ce2fcc4d236574bb25a9cc38451fa77d09e4764a90b087d"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-tests/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "former_16_gib_address_space_gate_unchanged": "FAIL retained in its original evidence",
+        "money": null,
+        "owned_descendants": {
+          "already_exited_adopted_reaped_during_work": [
+            {
+              "identity": {
+                "pid": 171019,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951759978904,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171026,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951760412987,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171023,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951761517645,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171022,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951761913742,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171020,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951762314608,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171021,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951762702574,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171024,
+                "ppid": 161954,
+                "start_ticks": 168495170
+              },
+              "monotonic_ns": 1684951763084728,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171043,
+                "ppid": 161954,
+                "start_ticks": 168495173
+              },
+              "monotonic_ns": 1684951764767965,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 2
+            },
+            {
+              "identity": {
+                "pid": 171037,
+                "ppid": 161954,
+                "start_ticks": 168495173
+              },
+              "monotonic_ns": 1684951764976630,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171045,
+                "ppid": 161954,
+                "start_ticks": 168495173
+              },
+              "monotonic_ns": 1684951772162783,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171044,
+                "ppid": 161954,
+                "start_ticks": 168495173
+              },
+              "monotonic_ns": 1684951784871149,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 6
+            },
+            {
+              "identity": {
+                "pid": 171059,
+                "ppid": 161954,
+                "start_ticks": 168495174
+              },
+              "monotonic_ns": 1684951805244257,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171057,
+                "ppid": 161954,
+                "start_ticks": 168495174
+              },
+              "monotonic_ns": 1684951805567593,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171060,
+                "ppid": 161954,
+                "start_ticks": 168495174
+              },
+              "monotonic_ns": 1684951805891672,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171058,
+                "ppid": 161954,
+                "start_ticks": 168495174
+              },
+              "monotonic_ns": 1684951806233953,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171103,
+                "ppid": 161954,
+                "start_ticks": 168495178
+              },
+              "monotonic_ns": 1684951806565581,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171071,
+                "ppid": 161954,
+                "start_ticks": 168495177
+              },
+              "monotonic_ns": 1684951806849727,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171118,
+                "ppid": 161954,
+                "start_ticks": 168495179
+              },
+              "monotonic_ns": 1684951807129424,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171141,
+                "ppid": 161954,
+                "start_ticks": 168495180
+              },
+              "monotonic_ns": 1684951834176454,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171149,
+                "ppid": 161954,
+                "start_ticks": 168495180
+              },
+              "monotonic_ns": 1684951834446127,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171151,
+                "ppid": 161954,
+                "start_ticks": 168495181
+              },
+              "monotonic_ns": 1684951834643442,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 2
+            },
+            {
+              "identity": {
+                "pid": 171147,
+                "ppid": 161954,
+                "start_ticks": 168495180
+              },
+              "monotonic_ns": 1684951887259498,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171148,
+                "ppid": 161954,
+                "start_ticks": 168495180
+              },
+              "monotonic_ns": 1684951887472443,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171150,
+                "ppid": 161954,
+                "start_ticks": 168495180
+              },
+              "monotonic_ns": 1684951887682255,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171162,
+                "ppid": 161954,
+                "start_ticks": 168495182
+              },
+              "monotonic_ns": 1684951887884844,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171160,
+                "ppid": 161954,
+                "start_ticks": 168495182
+              },
+              "monotonic_ns": 1684951889197660,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171197,
+                "ppid": 161954,
+                "start_ticks": 168495185
+              },
+              "monotonic_ns": 1684951889407109,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171200,
+                "ppid": 161954,
+                "start_ticks": 168495186
+              },
+              "monotonic_ns": 1684951889595218,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171174,
+                "ppid": 161954,
+                "start_ticks": 168495184
+              },
+              "monotonic_ns": 1684951900354273,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171182,
+                "ppid": 161954,
+                "start_ticks": 168495184
+              },
+              "monotonic_ns": 1684951900555567,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171198,
+                "ppid": 161954,
+                "start_ticks": 168495185
+              },
+              "monotonic_ns": 1684951900758049,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 255
+            },
+            {
+              "identity": {
+                "pid": 171190,
+                "ppid": 161954,
+                "start_ticks": 168495184
+              },
+              "monotonic_ns": 1684951907503234,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171189,
+                "ppid": 161954,
+                "start_ticks": 168495184
+              },
+              "monotonic_ns": 1684951907707682,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171203,
+                "ppid": 161954,
+                "start_ticks": 168495186
+              },
+              "monotonic_ns": 1684951914986671,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171222,
+                "ppid": 161954,
+                "start_ticks": 168495188
+              },
+              "monotonic_ns": 1684951915224159,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 4
+            },
+            {
+              "identity": {
+                "pid": 171230,
+                "ppid": 161954,
+                "start_ticks": 168495189
+              },
+              "monotonic_ns": 1684951965773115,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171262,
+                "ppid": 161954,
+                "start_ticks": 168495191
+              },
+              "monotonic_ns": 1684951965973009,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171279,
+                "ppid": 161954,
+                "start_ticks": 168495192
+              },
+              "monotonic_ns": 1684951966179791,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171286,
+                "ppid": 161954,
+                "start_ticks": 168495192
+              },
+              "monotonic_ns": 1684951966358828,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171293,
+                "ppid": 161954,
+                "start_ticks": 168495193
+              },
+              "monotonic_ns": 1684951966540722,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171290,
+                "ppid": 161954,
+                "start_ticks": 168495192
+              },
+              "monotonic_ns": 1684951966745256,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171297,
+                "ppid": 161954,
+                "start_ticks": 168495193
+              },
+              "monotonic_ns": 1684951976637056,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171289,
+                "ppid": 161954,
+                "start_ticks": 168495192
+              },
+              "monotonic_ns": 1684951977893511,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171291,
+                "ppid": 161954,
+                "start_ticks": 168495192
+              },
+              "monotonic_ns": 1684951978128620,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171304,
+                "ppid": 161954,
+                "start_ticks": 168495194
+              },
+              "monotonic_ns": 1684952026392367,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171305,
+                "ppid": 161954,
+                "start_ticks": 168495194
+              },
+              "monotonic_ns": 1684952026607501,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171331,
+                "ppid": 161954,
+                "start_ticks": 168495196
+              },
+              "monotonic_ns": 1684952026805176,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171327,
+                "ppid": 161954,
+                "start_ticks": 168495196
+              },
+              "monotonic_ns": 1684952026997798,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171329,
+                "ppid": 161954,
+                "start_ticks": 168495196
+              },
+              "monotonic_ns": 1684952027303549,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171366,
+                "ppid": 161954,
+                "start_ticks": 168495200
+              },
+              "monotonic_ns": 1684952027489296,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171339,
+                "ppid": 161954,
+                "start_ticks": 168495197
+              },
+              "monotonic_ns": 1684952027680126,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171338,
+                "ppid": 161954,
+                "start_ticks": 168495197
+              },
+              "monotonic_ns": 1684952027859819,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171349,
+                "ppid": 161954,
+                "start_ticks": 168495198
+              },
+              "monotonic_ns": 1684952028057831,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171408,
+                "ppid": 161954,
+                "start_ticks": 168495202
+              },
+              "monotonic_ns": 1684952056410727,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171421,
+                "ppid": 161954,
+                "start_ticks": 168495202
+              },
+              "monotonic_ns": 1684952056610732,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171423,
+                "ppid": 161954,
+                "start_ticks": 168495203
+              },
+              "monotonic_ns": 1684952056789745,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171420,
+                "ppid": 161954,
+                "start_ticks": 168495202
+              },
+              "monotonic_ns": 1684952108012230,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171444,
+                "ppid": 161954,
+                "start_ticks": 168495204
+              },
+              "monotonic_ns": 1684952108234298,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171449,
+                "ppid": 161954,
+                "start_ticks": 168495205
+              },
+              "monotonic_ns": 1684952108431628,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171445,
+                "ppid": 161954,
+                "start_ticks": 168495204
+              },
+              "monotonic_ns": 1684952108622617,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171472,
+                "ppid": 161954,
+                "start_ticks": 168495208
+              },
+              "monotonic_ns": 1684952108805031,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171450,
+                "ppid": 161954,
+                "start_ticks": 168495205
+              },
+              "monotonic_ns": 1684952110128705,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171469,
+                "ppid": 161954,
+                "start_ticks": 168495207
+              },
+              "monotonic_ns": 1684952110326019,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171468,
+                "ppid": 161954,
+                "start_ticks": 168495207
+              },
+              "monotonic_ns": 1684952110521303,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171453,
+                "ppid": 161954,
+                "start_ticks": 168495205
+              },
+              "monotonic_ns": 1684952110708643,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171454,
+                "ppid": 161954,
+                "start_ticks": 168495205
+              },
+              "monotonic_ns": 1684952115350665,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171503,
+                "ppid": 161954,
+                "start_ticks": 168495210
+              },
+              "monotonic_ns": 1684952137888243,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171479,
+                "ppid": 161954,
+                "start_ticks": 168495208
+              },
+              "monotonic_ns": 1684952138127937,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171525,
+                "ppid": 161954,
+                "start_ticks": 168495212
+              },
+              "monotonic_ns": 1684952139459477,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171465,
+                "ppid": 161954,
+                "start_ticks": 168495207
+              },
+              "monotonic_ns": 1684952139663974,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171500,
+                "ppid": 161954,
+                "start_ticks": 168495210
+              },
+              "monotonic_ns": 1684952140110584,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171536,
+                "ppid": 161954,
+                "start_ticks": 168495212
+              },
+              "monotonic_ns": 1684952199236515,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171509,
+                "ppid": 161954,
+                "start_ticks": 168495211
+              },
+              "monotonic_ns": 1684952200520705,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171549,
+                "ppid": 161954,
+                "start_ticks": 168495213
+              },
+              "monotonic_ns": 1684952200884066,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171551,
+                "ppid": 161954,
+                "start_ticks": 168495214
+              },
+              "monotonic_ns": 1684952201086873,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171550,
+                "ppid": 161954,
+                "start_ticks": 168495213
+              },
+              "monotonic_ns": 1684952201272889,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171545,
+                "ppid": 161954,
+                "start_ticks": 168495213
+              },
+              "monotonic_ns": 1684952201431745,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171562,
+                "ppid": 161954,
+                "start_ticks": 168495215
+              },
+              "monotonic_ns": 1684952201768623,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171564,
+                "ppid": 161954,
+                "start_ticks": 168495215
+              },
+              "monotonic_ns": 1684952201947824,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171563,
+                "ppid": 161954,
+                "start_ticks": 168495215
+              },
+              "monotonic_ns": 1684952202228255,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171578,
+                "ppid": 161954,
+                "start_ticks": 168495219
+              },
+              "monotonic_ns": 1684952202413107,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171510,
+                "ppid": 161954,
+                "start_ticks": 168495211
+              },
+              "monotonic_ns": 1684952242860490,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171546,
+                "ppid": 161954,
+                "start_ticks": 168495213
+              },
+              "monotonic_ns": 1684952243916170,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171577,
+                "ppid": 161954,
+                "start_ticks": 168495218
+              },
+              "monotonic_ns": 1684952244147304,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171571,
+                "ppid": 161954,
+                "start_ticks": 168495218
+              },
+              "monotonic_ns": 1684952244307203,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171582,
+                "ppid": 161954,
+                "start_ticks": 168495220
+              },
+              "monotonic_ns": 1684952244634206,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171587,
+                "ppid": 161954,
+                "start_ticks": 168495221
+              },
+              "monotonic_ns": 1684952244818959,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 1
+            },
+            {
+              "identity": {
+                "pid": 171572,
+                "ppid": 161954,
+                "start_ticks": 168495218
+              },
+              "monotonic_ns": 1684952295418436,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171600,
+                "ppid": 161954,
+                "start_ticks": 168495223
+              },
+              "monotonic_ns": 1684952295621247,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171601,
+                "ppid": 161954,
+                "start_ticks": 168495224
+              },
+              "monotonic_ns": 1684952295811866,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171593,
+                "ppid": 161954,
+                "start_ticks": 168495223
+              },
+              "monotonic_ns": 1684952295968323,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171605,
+                "ppid": 161954,
+                "start_ticks": 168495225
+              },
+              "monotonic_ns": 1684952296322869,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171594,
+                "ppid": 161954,
+                "start_ticks": 168495223
+              },
+              "monotonic_ns": 1684952333859273,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171629,
+                "ppid": 161954,
+                "start_ticks": 168495230
+              },
+              "monotonic_ns": 1684952334066338,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171611,
+                "ppid": 161954,
+                "start_ticks": 168495226
+              },
+              "monotonic_ns": 1684952334255024,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171625,
+                "ppid": 161954,
+                "start_ticks": 168495229
+              },
+              "monotonic_ns": 1684952334417407,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171632,
+                "ppid": 161954,
+                "start_ticks": 168495231
+              },
+              "monotonic_ns": 1684952334757374,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171626,
+                "ppid": 161954,
+                "start_ticks": 168495229
+              },
+              "monotonic_ns": 1684952436658747,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171644,
+                "ppid": 161954,
+                "start_ticks": 168495242
+              },
+              "monotonic_ns": 1684952436982435,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171640,
+                "ppid": 161954,
+                "start_ticks": 168495241
+              },
+              "monotonic_ns": 1684952487649959,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 15
+            },
+            {
+              "identity": {
+                "pid": 171647,
+                "ppid": 161954,
+                "start_ticks": 168495243
+              },
+              "monotonic_ns": 1684952488052908,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 2,
+              "si_status": 9
+            },
+            {
+              "identity": {
+                "pid": 171641,
+                "ppid": 161954,
+                "start_ticks": 168495241
+              },
+              "monotonic_ns": 1684952517186944,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            },
+            {
+              "identity": {
+                "pid": 171478,
+                "ppid": 161954,
+                "start_ticks": 168495208
+              },
+              "monotonic_ns": 1684954117442484,
+              "pidfd_owned": true,
+              "sent_signal": false,
+              "si_code": 1,
+              "si_status": 0
+            }
+          ],
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 163054,
+              "ppid": 161954,
+              "start_ticks": 168477874
+            }
+          ],
+          "main_child_reaped_early": false,
+          "reaped": [
+            {
+              "pid": 163054,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 163054,
+        "resource_after": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_current": 4446261248,
+          "memory_events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max": 17179869184,
+          "memory_peak": 6898532352,
+          "memory_swap_current": 0,
+          "memory_swap_max": 0,
+          "observed_monotonic_ns": 1684954156136040
+        },
+        "resource_before": {
+          "address_space": {
+            "hard": -1,
+            "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+            "soft": -1
+          },
+          "memory_current": 146808832,
+          "memory_events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max": 17179869184,
+          "memory_peak": 272752640,
+          "memory_swap_current": 0,
+          "memory_swap_max": 0,
+          "observed_monotonic_ns": 1684778658138620
+        },
+        "returncode": 0,
+        "schema": "hepta.runtime.codex-development-owned-call.v1",
+        "start_monotonic_ns": 1684778735089277,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 1800,
+        "wall_ns": 175421597651,
+        "work_end_monotonic_ns": 1684954154918792
+      }
+    }
+  ],
+  "cleanup_seconds": 3,
+  "complete_linux_sandbox_project_executed": true,
+  "current_complete_source_binding": {
+    "bytes": 18318,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-59-v1/REPORT.json",
+    "sha256": "409f37dbf7ec8cf68668eb7fd9f6c992e9b0eb760eac42ebc9cd3a765b2b5f46"
+  },
+  "development_profile": {
+    "before_systemd_properties": {
+      "ActiveState": "active",
+      "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "MainPID": "161940",
+      "MemoryMax": "17179869184",
+      "MemorySwapMax": "infinity"
+    },
+    "original_helper": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/observer-tools/hia_maintenance_adapter.py",
+    "original_helper_sha256": "6ad95dc192748a0fa5909e1e1e004aa0f04bc9647fa9ac422558cc255a9749ad",
+    "original_isolation_sha256": "e9bf771316a3eb2a21dd4e468007717d5cef207e37dd41b908267f0b50a9f442",
+    "registered_maintenance_runner_changed": false,
+    "resource_profile": {
+      "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "controller_ancestry": [
+        {
+          "pid": 161954,
+          "ppid": 161940,
+          "start_ticks": 168475838,
+          "state": "R"
+        },
+        {
+          "pid": 161940,
+          "ppid": 2356,
+          "start_ticks": 168475829,
+          "state": "S"
+        }
+      ],
+      "directory_identity": [
+        30,
+        77009062
+      ],
+      "first_kernel_snapshot": {
+        "address_space": {
+          "hard": -1,
+          "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+          "soft": -1
+        },
+        "memory_current": 78155776,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_max": 17179869184,
+        "memory_peak": 131358720,
+        "memory_swap_current": 0,
+        "memory_swap_max": 0,
+        "observed_monotonic_ns": 1684761247337312
+      },
+      "frozen_maintenance_adapter_changed": false,
+      "inherited_address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_max": 17179869184,
+      "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+      "swap_controller_present": true,
+      "systemd_properties": {
+        "ActiveState": "active",
+        "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "MainPID": "161940",
+        "MemoryMax": "17179869184",
+        "MemorySwapMax": "0"
+      },
+      "unit": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "untrusted_candidate_confinement_claim": false
+    }
+  },
+  "development_source_capture": {
+    "bytes": 2739,
+    "files": [
+      {
+        "blob": "60b04021d1ce6e91656dfe53ada285320b6151f2",
+        "bytes": 9732,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/development_resources.py",
+        "physical_mode": "0400",
+        "sha256": "7d34eb139a50608d4d37c559a6911592bdd552c66b6a0f79e49c74175d901990"
+      },
+      {
+        "blob": "ceb35113ceac3500bcc8e7f110f920368a458c73",
+        "bytes": 14493,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/development_owned.py",
+        "physical_mode": "0400",
+        "sha256": "96e2902f2dc8e30d2361d64f5f853bf72cf366dee5af10fbf7b4d05a1489aa29"
+      },
+      {
+        "blob": "a5049b43e842953d3d7b49dc31466bf63c929645",
+        "bytes": 2889,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/test_development_resources.py",
+        "physical_mode": "0400",
+        "sha256": "b5e415c76ee504d6346181c15429ffff6624a441deddaf897c8e7758ad917971"
+      },
+      {
+        "blob": "6f4dccbbb155711504360641a7e7306b2ee0f406",
+        "bytes": 4771,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/README.md",
+        "physical_mode": "0400",
+        "sha256": "ccd19b2d0df3df6e4fada2d5c6c08390c6deb2636d694221c3fe17de8e7634df"
+      }
+    ],
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/REPORT.json",
+    "sha256": "104cbb8f36f91913a5e322ba1788de8b93f1f7f865f75393dfd0502889ed37a0",
+    "source_commit": "f7c04438094e0b20b020247f3900e20fe4f3a62d"
+  },
+  "elapsed_ns": 197879527053,
+  "environment_changes": {
+    "after": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "LC_CTYPE": "C",
+      "TMPDIR": "/var/tmp/hia-p1-linux-59-2c4ada-v1"
+    },
+    "before": {
+      "LANG": "zh_CN.UTF-8",
+      "LC_ALL": null,
+      "LC_CTYPE": null,
+      "TMPDIR": null
+    },
+    "scope": "previous independently proven test fixture corrections; production user configuration untouched"
+  },
+  "format_receipt": {
+    "actual_child_resource_binding": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "identity": {
+        "pid": 162147,
+        "ppid": 161954,
+        "start_ticks": 168476125,
+        "state": "R"
+      },
+      "raw_cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service\n"
+    },
+    "argv": [
+      "/home/qian-qi/.cargo/bin/just",
+      "fmt"
+    ],
+    "child_system_ns": 557566000,
+    "child_user_ns": 14483552000,
+    "cleanup_s": 3,
+    "cleanup_wall_ns": 2404935,
+    "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs",
+    "development_resource_binding": {
+      "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "controller_ancestry": [
+        {
+          "pid": 161954,
+          "ppid": 161940,
+          "start_ticks": 168475838,
+          "state": "R"
+        },
+        {
+          "pid": 161940,
+          "ppid": 2356,
+          "start_ticks": 168475829,
+          "state": "S"
+        }
+      ],
+      "directory_identity": [
+        30,
+        77009062
+      ],
+      "first_kernel_snapshot": {
+        "address_space": {
+          "hard": -1,
+          "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+          "soft": -1
+        },
+        "memory_current": 78155776,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_max": 17179869184,
+        "memory_peak": 131358720,
+        "memory_swap_current": 0,
+        "memory_swap_max": 0,
+        "observed_monotonic_ns": 1684761247337312
+      },
+      "frozen_maintenance_adapter_changed": false,
+      "inherited_address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_max": 17179869184,
+      "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+      "swap_controller_present": true,
+      "systemd_properties": {
+        "ActiveState": "active",
+        "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "MainPID": "161940",
+        "MemoryMax": "17179869184",
+        "MemorySwapMax": "0"
+      },
+      "unit": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "untrusted_candidate_confinement_claim": false
+    },
+    "end_monotonic_ns": 1684775941774399,
+    "files": {
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-format/stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-format/stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "former_16_gib_address_space_gate_unchanged": "FAIL retained in its original evidence",
+    "money": null,
+    "owned_descendants": {
+      "already_exited_adopted_reaped_during_work": [],
+      "complete": true,
+      "errors": [],
+      "killed": [
+        {
+          "pid": 162147,
+          "ppid": 161954,
+          "start_ticks": 168476125
+        }
+      ],
+      "main_child_reaped_early": false,
+      "reaped": [
+        {
+          "pid": 162147,
+          "wait_status": 0
+        }
+      ],
+      "remaining_pids": []
+    },
+    "pid": 162147,
+    "resource_after": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_current": 90550272,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max": 17179869184,
+      "memory_peak": 272752640,
+      "memory_swap_current": 0,
+      "memory_swap_max": 0,
+      "observed_monotonic_ns": 1684775940929331
+    },
+    "resource_before": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_current": 78155776,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max": 17179869184,
+      "memory_peak": 131358720,
+      "memory_swap_current": 0,
+      "memory_swap_max": 0,
+      "observed_monotonic_ns": 1684761248553053
+    },
+    "returncode": 0,
+    "schema": "hepta.runtime.codex-development-owned-call.v1",
+    "start_monotonic_ns": 1684761253646434,
+    "status": "RETURNED",
+    "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "termination_confirmed": true,
+    "timeout_s": 1800,
+    "wall_ns": 14688127965,
+    "work_end_monotonic_ns": 1684775939369464
+  },
+  "formatter_auxiliary_before_after_equal": true,
+  "frozen_maintenance_experiment_changed": false,
+  "full_project_qualification": false,
+  "input_count_requests": 0,
+  "intentional_selection": "entire codex-linux-sandbox package; no case filter",
+  "junit": {
+    "bytes": 25438,
+    "cases": [
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::digest_verification_skips_missing_expected_digest",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::digest_verification_rejects_mismatched_digest",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::finds_npm_bundled_bwrap_next_to_target_vendor_dir",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::parses_sha256_hex_digest",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::finds_package_layout_bwrap_from_install_context",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::finds_legacy_standalone_bundled_bwrap_next_to_exe_resources",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::finds_adjacent_dev_bwrap",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bundled_bwrap::tests::digest_verification_accepts_matching_digest",
+        "skipped": false,
+        "time": "0.010"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::full_disk_write_proxy_only_keeps_full_filesystem_but_unshares_network",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::full_disk_write_full_network_returns_unwrapped_command",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::default_unreadable_glob_scan_has_no_depth_cap",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::literal_deny_globs_do_not_require_glob_scanning",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::literal_deny_globs_mask_only_the_exact_file",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::ignores_missing_writable_roots",
+        "skipped": false,
+        "time": "0.011"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::missing_child_git_under_parent_repo_uses_protected_create_target",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::literal_deny_globs_preserve_missing_paths",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::missing_project_root_metadata_carveouts_use_metadata_path_masks",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::literal_deny_globs_preserve_canonical_targets",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::missing_read_only_subpath_uses_empty_file_bind_data",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::missing_user_project_root_subpath_rules_are_still_enforced",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::full_disk_write_with_unreadable_glob_still_wraps_and_masks_match",
+        "skipped": false,
+        "time": "0.023"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::restricted_read_only_uses_scoped_read_roots_instead_of_erroring",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::mounts_dev_before_writable_dev_binds",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::protected_symlinked_directory_subpaths_fail_closed",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::restricted_policy_chdirs_to_canonical_command_cwd",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::restricted_read_only_with_platform_defaults_includes_usr_when_present",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::root_prefix_unreadable_globs_are_too_broad_for_linux_expansion",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_masks_root_read_directory_carveouts",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_masks_root_read_file_carveouts",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_reapplies_unreadable_carveouts_after_writable_binds",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_reenables_nested_writable_roots_after_unreadable_parent",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_reenables_nested_writable_subpaths_after_read_only_parent",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_reenables_writable_subpaths_after_unreadable_parent",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::split_policy_reenables_writable_files_after_unreadable_parent",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::symlinked_missing_child_git_under_parent_repo_uses_effective_mount_root",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::symlinked_writable_roots_bind_real_target_and_remap_carveouts",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::unclosed_character_classes_are_escaped_for_ripgrep",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::symlinked_writable_roots_nested_symlink_escape_paths_fail_closed",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::transient_empty_preserved_file_uses_empty_file_bind_data",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::writable_roots_under_symlinked_ancestors_bind_real_target",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "exec_util::tests::preserved_files_are_made_inheritable",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::full_network_policy_without_managed_network_skips_seccomp",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::managed_network_enforces_seccomp_even_for_full_network_policy",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::full_network_without_managed_proxy_skips_network_seccomp_mode",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::unreadable_globs_expand_existing_matches_with_configured_depth",
+        "skipped": false,
+        "time": "0.016"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::unreadable_globs_add_canonical_targets_for_symlink_matches",
+        "skipped": false,
+        "time": "0.017"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::managed_proxy_routes_use_proxy_routed_seccomp_mode",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::restricted_network_policy_always_installs_seccomp",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "landlock::tests::restricted_network_without_proxy_routing_uses_restricted_mode",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "launcher::tests::ignores_system_bwrap_when_system_bwrap_lacks_perms",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "launcher::tests::ignores_system_bwrap_when_system_bwrap_is_missing",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "launcher::tests::prefers_system_bwrap_when_help_lists_argv0",
+        "skipped": false,
+        "time": "0.006"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "launcher::tests::prefers_system_bwrap_when_system_bwrap_lacks_argv0",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::bwrap_signal_forwarder_terminates_child_and_keeps_parent_alive",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::apply_seccomp_then_exec_with_legacy_landlock_panics",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_protected_create_targets_removes_created_path_and_reports_violation",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_protected_create_targets_waits_for_other_active_registrations",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_synthetic_mount_targets_preserves_real_pre_existing_empty_file",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_synthetic_mount_targets_removes_only_empty_mount_targets",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_synthetic_mount_targets_removes_transient_file_after_concurrent_owner_exits",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::cleanup_synthetic_mount_targets_waits_for_other_active_registrations",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::detects_proc_mount_invalid_argument_failure",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::detects_proc_mount_operation_not_permitted_failure",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::detects_proc_mount_permission_denied_failure",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::ignores_non_proc_mount_errors",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::inserts_bwrap_argv0_before_command_separator",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::inner_command_includes_permission_profile_flag",
+        "skipped": false,
+        "time": "0.009"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::inserts_unshare_net_when_network_isolation_requested",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::inserts_unshare_net_when_proxy_only_network_mode_requested",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::legacy_landlock_rejects_split_only_filesystem_policies",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::managed_proxy_inner_command_includes_route_spec",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::managed_proxy_inner_command_requires_route_spec",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::non_managed_inner_command_omits_route_spec",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::managed_proxy_preflight_argv_is_wrapped_for_full_access_policy",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::proxy_only_mode_takes_precedence_over_full_network_policy",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::resolve_permission_profile_derives_runtime_policies",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::resolve_permission_profile_preserves_direct_runtime_profile",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::rewrites_bwrap_helper_command_not_nested_user_command_when_current_exe_appears_later",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::resolve_permission_profile_rejects_missing_configuration",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::rewrites_inner_command_path_when_bwrap_lacks_argv0",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::root_write_read_only_carveout_requires_direct_runtime_enforcement",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::split_only_filesystem_policy_requires_direct_runtime_enforcement",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::synthetic_mount_registry_root_is_unique_to_effective_user",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "linux_run_main::tests::valid_inner_stage_modes_do_not_panic",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::attribution_token_is_extracted_before_proxy_route_planning",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::cleanup_proxy_socket_dir_removes_bridge_artifacts",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::cleanup_stale_proxy_socket_dirs_removes_dead_pid_directories",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::default_proxy_ports_match_expected_schemes",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::ignores_non_loopback_proxy_endpoint",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::parse_proxy_socket_dir_owner_pid_reads_owner_pid",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::parses_loopback_proxy_endpoint",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::plan_proxy_routes_only_includes_valid_loopback_endpoints",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::proxy_route_spec_serialization_omits_proxy_urls",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::recognizes_proxy_env_keys_case_insensitively",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::proxy_socket_paths_enforce_linux_path_limit",
+        "skipped": false,
+        "time": "0.007"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "proxy_routing::tests::rewrites_proxy_url_to_local_loopback_port",
+        "skipped": false,
+        "time": "0.008"
+      },
+      {
+        "classname": "codex-linux-sandbox",
+        "error": false,
+        "failed": false,
+        "name": "bwrap::tests::literal_deny_globs_enforce_the_existing_match_limit",
+        "skipped": false,
+        "time": "0.127"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_getent",
+        "skipped": false,
+        "time": "0.077"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_dev_tcp_redirection",
+        "skipped": false,
+        "time": "0.087"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_curl",
+        "skipped": false,
+        "time": "0.102"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_codex_symlink_replacement_attack",
+        "skipped": false,
+        "time": "0.123"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_nc",
+        "skipped": false,
+        "time": "0.069"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_ping",
+        "skipped": false,
+        "time": "0.064"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_ssh",
+        "skipped": false,
+        "time": "0.095"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::bwrap_populates_minimal_dev_nodes",
+        "skipped": false,
+        "time": "0.222"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_explicit_split_policy_carveouts_under_bwrap",
+        "skipped": false,
+        "time": "0.223"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::bwrap_preserves_writable_dev_shm_bind_mount",
+        "skipped": false,
+        "time": "0.227"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_wget",
+        "skipped": false,
+        "time": "0.081"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_root_read_carveouts_under_bwrap",
+        "skipped": false,
+        "time": "0.192"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_reports_codex_symlink_build_failure_without_panicking",
+        "skipped": false,
+        "time": "0.119"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_blocks_git_and_codex_writes_inside_writable_root",
+        "skipped": false,
+        "time": "0.319"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_no_new_privs_is_enabled",
+        "skipped": false,
+        "time": "0.112"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_ignores_missing_writable_roots_under_bwrap",
+        "skipped": false,
+        "time": "0.195"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_root_read",
+        "skipped": false,
+        "time": "0.080"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_dev_null_write",
+        "skipped": false,
+        "time": "0.206"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_reenables_writable_subpaths_under_unreadable_parents",
+        "skipped": false,
+        "time": "0.235"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_root_write",
+        "skipped": false,
+        "time": "0.114"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_writable_root",
+        "skipped": false,
+        "time": "0.121"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::managed_proxy::managed_proxy_mode_fails_closed_without_proxy_env",
+        "skipped": false,
+        "time": "0.186"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::sandbox_keeps_parent_repo_discovery_while_blocking_child_metadata",
+        "skipped": false,
+        "time": "0.433"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::managed_proxy::managed_proxy_mode_denies_af_unix_socket_but_allows_socketpair",
+        "skipped": false,
+        "time": "0.304"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::managed_proxy::managed_proxy_mode_routes_through_bridge_and_blocks_direct_egress",
+        "skipped": false,
+        "time": "0.401"
+      },
+      {
+        "classname": "codex-linux-sandbox::all",
+        "error": false,
+        "failed": false,
+        "name": "suite::landlock::test_timeout",
+        "skipped": false,
+        "time": "2.090"
+      }
+    ],
+    "errors": "0",
+    "failures": "0",
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/target/nextest/local/junit.xml",
+    "sha256": "e51c1e2504e9684d4953dcb23253a44cb316353b94988b1900dca6ba158958c3",
+    "tests": "123",
+    "uuid": "75ea4fda-ba91-4bf2-9fff-0652082c6427"
+  },
+  "model_requests": 0,
+  "nextest_configuration": {
+    "bytes": 3558,
+    "profile": {
+      "default": {
+        "junit": {
+          "path": "junit.xml"
+        },
+        "overrides": [
+          {
+            "filter": "test(rmcp_client) | test(humanlike_typing_1000_chars_appears_live_no_placeholder)",
+            "slow-timeout": {
+              "period": "1m",
+              "terminate-after": 4
+            }
+          },
+          {
+            "filter": "test(approval_matrix_covers_all_modes)",
+            "slow-timeout": {
+              "period": "30s",
+              "terminate-after": 2
+            }
+          },
+          {
+            "filter": "package(codex-app-server-protocol) & (test(typescript_schema_fixtures_match_generated) | test(json_schema_fixtures_match_generated) | test(generate_ts_with_experimental_api_retains_experimental_entries) | test(generated_ts_optional_nullable_fields_only_in_params) | test(generate_json_filters_experimental_fields_and_methods))",
+            "test-group": "app_server_protocol_codegen"
+          },
+          {
+            "filter": "package(codex-app-server) & kind(test)",
+            "test-group": "app_server_integration"
+          },
+          {
+            "filter": "package(codex-core) & kind(test) & test(apply_patch_cli)",
+            "test-group": "core_apply_patch_cli_integration"
+          },
+          {
+            "filter": "package(codex-windows-sandbox) & test(legacy_)",
+            "test-group": "windows_sandbox_legacy_sessions"
+          },
+          {
+            "filter": "test(start_thread_uses_all_default_environments_from_codex_home)",
+            "platform": "cfg(windows)",
+            "slow-timeout": {
+              "period": "1m",
+              "terminate-after": 2
+            }
+          },
+          {
+            "filter": "test(suite::resume::) | test(suite::cli_stream::) | test(suite::auth_env::) | test(start_thread_uses_all_default_environments_from_codex_home) | test(connect_stdio_command_initializes_json_rpc_client_on_windows)",
+            "platform": "cfg(windows)",
+            "slow-timeout": {
+              "period": "45s",
+              "terminate-after": 2
+            },
+            "test-group": "windows_process_heavy"
+          }
+        ],
+        "retries": 1,
+        "slow-timeout": {
+          "period": "30s",
+          "terminate-after": 2
+        }
+      },
+      "local": {
+        "inherits": "default",
+        "overrides": [
+          {
+            "filter": "package(codex-app-server) & kind(test)",
+            "test-group": "app_server_integration_local"
+          }
+        ]
+      }
+    },
+    "sha256": "e9aa471a55fea0dc59df110a7bba7d20560097b8d22c5d48f54f9fc2b9e03614"
+  },
+  "normal_formatter_source_unchanged": true,
+  "original_failed_resource_and_cleanup_parent_reports": {
+    "address_space": "85f5baf46424224c788f265fc099b4ca6f6852a324d839656240a9d2f68e0e69",
+    "adopted_children": "926e884b734dd4c8e0085c7fd5cfa7c82fc43743f42726f6ba86f09972f51604"
+  },
+  "original_prior_failed_runs_retained": true,
+  "phase": "scope",
+  "prior_junit": {
+    "bytes": 1976,
+    "sha256": "9aff85986eeac7bb9018ebfe7e0fd1d477a8a6b2102f5a33b4b781ce57a3b246"
+  },
+  "public_offline_git_fixture": {
+    "fixture": {
+      "config": {
+        "bytes": 277,
+        "ctime_ns": 1796304325738476301,
+        "dev": 2050,
+        "inode": 10286315,
+        "mode": 384,
+        "mtime_ns": 1796304325738476301,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-git.conf",
+        "sha256": "a35a6277d34f930cbeb3bfb63d4d36938c11ff7b304695d98fc43f391d9be438"
+      },
+      "global_user_config_touched": false,
+      "head": "438283f8e4b988cbfdb4e1ad6220783bec38863e",
+      "members": {
+        ".agents/plugins/marketplace.json": {
+          "bytes": 108,
+          "sha256": "10459cf1153e0931fa80cb21f2cf03d11b352151118a7c37fb3c7385f72d190b"
+        },
+        "plugins/gmail/.codex-plugin/plugin.json": {
+          "bytes": 17,
+          "sha256": "72211e4f30517eaf9bbb15062b199d3abd312dfcf8e295b1e3bdaf9d66743432"
+        }
+      },
+      "remote": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git"
+    },
+    "report": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v2/REPORT.json",
+    "report_sha256": "389008862bf94858a167e14ff45b70e9cd7ccb12887dfa80dc0e6f6483d45a4b"
+  },
+  "retained_previous_scope_report_sha256": "35de760a8a5fc447194d66ae0fd45f22238d19109999b640c21fe113516f9e29",
+  "same_source_seven_case_predecessor": {
+    "bytes": 72159,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-sandbox-fixture-image-targeted-gate-v1/REPORT.json",
+    "sha256": "a3b5c0270660acf2a87cf82afa9091a22160a6fe5cef93ac0ce44fc3743fb8de"
+  },
+  "schema": "hepta.runtime.codex-development-original-linux-sandbox-full-gate.v1",
+  "selected_source_defined_cases": [
+    {
+      "name": "bwrap::tests::literal_deny_globs_mask_only_the_exact_file",
+      "package": "codex-linux-sandbox"
+    },
+    {
+      "name": "bwrap::tests::literal_deny_globs_do_not_require_glob_scanning",
+      "package": "codex-linux-sandbox"
+    },
+    {
+      "name": "bwrap::tests::literal_deny_globs_preserve_missing_paths",
+      "package": "codex-linux-sandbox"
+    },
+    {
+      "name": "bwrap::tests::literal_deny_globs_preserve_canonical_targets",
+      "package": "codex-linux-sandbox"
+    },
+    {
+      "name": "bwrap::tests::literal_deny_globs_enforce_the_existing_match_limit",
+      "package": "codex-linux-sandbox"
+    }
+  ],
+  "source_after_sha256": "b87151dce8db1b1243c640c3b695ab3b7e4135d46f4e32e038905332c69d3a84",
+  "source_before_after_equal": true,
+  "source_before_sha256": "b87151dce8db1b1243c640c3b695ab3b7e4135d46f4e32e038905332c69d3a84",
+  "source_parent_changed": true,
+  "status": "PASS_COMPLETE_LINUX_SANDBOX_PROJECT_FIVE_ORIGINAL_PROJECTS_PENDING",
+  "stderr": {
+    "bytes": 87702,
+    "sha256": "a8f2a08bf04b25c43ce2fcc4d236574bb25a9cc38451fa77d09e4764a90b087d"
+  },
+  "stderr_tail": "ished in 0.12s\n\n\n        PASS [   0.077s] ( 98/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_getent\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_getent ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 2\n\n        PASS [   0.087s] ( 99/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_dev_tcp_redirection\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_dev_tcp_redirection ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.08s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"bash: socket: Operation not permitted\\nbash: line 1: /dev/tcp/127.0.0.1/80: Operation not permitted\\n\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 1\n\n        PASS [   0.102s] (100/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_curl\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_curl ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.09s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\\n                                 Dload  Upload   Total   Spent    Left  Speed\\n\\r  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: openai.com\\n\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 6\n\n        PASS [   0.123s] (101/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_codex_symlink_replacement_attack\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_codex_symlink_replacement_attack ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s\n\n\n        PASS [   0.069s] (102/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_nc\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_nc ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.06s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 1\n\n        PASS [   0.064s] (103/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_ping\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_ping ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.05s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"ping: socktype: SOCK_DGRAM\\nping: socket: Operation not permitted\\n\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 2\n\n        PASS [   0.095s] (104/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_ssh\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_ssh ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.08s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"Pseudo-terminal will not be allocated because stdin is not a terminal.\\r\\nssh: Could not resolve hostname github.com: Temporary failure in name resolution\\r\\n\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 255\n\n        PASS [   0.222s] (105/123) codex-linux-sandbox::all suite::landlock::bwrap_populates_minimal_dev_nodes\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::bwrap_populates_minimal_dev_nodes ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.21s\n\n\n        PASS [   0.223s] (106/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_explicit_split_policy_carveouts_under_bwrap\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_explicit_split_policy_carveouts_under_bwrap ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.21s\n\n\n        PASS [   0.227s] (107/123) codex-linux-sandbox::all suite::landlock::bwrap_preserves_writable_dev_shm_bind_mount\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::bwrap_preserves_writable_dev_shm_bind_mount ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.22s\n\n\n        PASS [   0.081s] (108/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_wget\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_wget ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s\n\n  stderr \u2500\u2500\u2500\n    [linux-sandbox/tests/suite/landlock.rs:465:5] &output.stderr.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:466:5] &output.stdout.text = \"\"\n    [linux-sandbox/tests/suite/landlock.rs:467:5] &output.exit_code = 4\n\n        PASS [   0.192s] (109/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_root_read_carveouts_under_bwrap\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_root_read_carveouts_under_bwrap ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.18s\n\n\n        PASS [   0.119s] (110/123) codex-linux-sandbox::all suite::landlock::sandbox_reports_codex_symlink_build_failure_without_panicking\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_reports_codex_symlink_build_failure_without_panicking ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s\n\n\n        PASS [   0.319s] (111/123) codex-linux-sandbox::all suite::landlock::sandbox_blocks_git_and_codex_writes_inside_writable_root\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_blocks_git_and_codex_writes_inside_writable_root ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.31s\n\n\n        PASS [   0.112s] (112/123) codex-linux-sandbox::all suite::landlock::test_no_new_privs_is_enabled\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_no_new_privs_is_enabled ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.10s\n\n\n        PASS [   0.195s] (113/123) codex-linux-sandbox::all suite::landlock::sandbox_ignores_missing_writable_roots_under_bwrap\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_ignores_missing_writable_roots_under_bwrap ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.18s\n\n\n        PASS [   0.080s] (114/123) codex-linux-sandbox::all suite::landlock::test_root_read\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_root_read ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s\n\n\n        PASS [   0.206s] (115/123) codex-linux-sandbox::all suite::landlock::test_dev_null_write\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_dev_null_write ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.20s\n\n\n        PASS [   0.235s] (116/123) codex-linux-sandbox::all suite::landlock::sandbox_reenables_writable_subpaths_under_unreadable_parents\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::sandbox_reenables_writable_subpaths_under_unreadable_parents ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.22s\n\n\n        PASS [   0.114s] (117/123) codex-linux-sandbox::all suite::landlock::test_root_write\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_root_write - should panic ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.10s\n\n  stderr \u2500\u2500\u2500\n\n    thread 'suite::landlock::test_root_write' (171425) panicked at linux-sandbox/tests/suite/landlock.rs:81:6:\n    sandboxed command should execute: Sandbox(Denied { output: ExecToolCallOutput { exit_code: 1, stdout: StreamOutput { text: \"\", truncated_after_lines: None }, stderr: StreamOutput { text: \"bash: line 1: /var/tmp/hia-p1-linux-59-2c4ada-v1/.tmp6U9xK9: Read-only file system\\n\", truncated_after_lines: None }, aggregated_output: StreamOutput { text: \"bash: line 1: /var/tmp/hia-p1-linux-59-2c4ada-v1/.tmp6U9xK9: Read-only file system\\n\", truncated_after_lines: None }, duration: 99.306647ms, timed_out: false }, network_policy_decision: None })\n    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n        PASS [   0.121s] (118/123) codex-linux-sandbox::all suite::landlock::test_writable_root\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_writable_root ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s\n\n\n        PASS [   0.186s] (119/123) codex-linux-sandbox::all suite::managed_proxy::managed_proxy_mode_fails_closed_without_proxy_env\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::managed_proxy::managed_proxy_mode_fails_closed_without_proxy_env ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.17s\n\n\n        PASS [   0.433s] (120/123) codex-linux-sandbox::all suite::landlock::sandbox_keeps_parent_repo_discovery_while_blocking_child_metadata\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    git version 2.43.0\n    Python 3.12.3\n    test suite::landlock::sandbox_keeps_parent_repo_discovery_while_blocking_child_metadata ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.42s\n\n\n        PASS [   0.304s] (121/123) codex-linux-sandbox::all suite::managed_proxy::managed_proxy_mode_denies_af_unix_socket_but_allows_socketpair\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::managed_proxy::managed_proxy_mode_denies_af_unix_socket_but_allows_socketpair ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.29s\n\n\n        PASS [   0.401s] (122/123) codex-linux-sandbox::all suite::managed_proxy::managed_proxy_mode_routes_through_bridge_and_blocks_direct_egress\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::managed_proxy::managed_proxy_mode_routes_through_bridge_and_blocks_direct_egress ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.39s\n\n\n        PASS [   2.090s] (123/123) codex-linux-sandbox::all suite::landlock::test_timeout\n  stdout \u2500\u2500\u2500\n\n    running 1 test\n    test suite::landlock::test_timeout - should panic ... ok\n\n    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 2.08s\n\n  stderr \u2500\u2500\u2500\n\n    thread 'suite::landlock::test_timeout' (171426) panicked at linux-sandbox/tests/suite/landlock.rs:81:6:\n    sandboxed command should execute: Sandbox(Timeout { output: ExecToolCallOutput { exit_code: 124, stdout: StreamOutput { text: \"\", truncated_after_lines: None }, stderr: StreamOutput { text: \"\", truncated_after_lines: None }, aggregated_output: StreamOutput { text: \"\", truncated_after_lines: None }, duration: 2.075861145s, timed_out: true } })\n    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "summary_lines": [
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.01s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.01s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.00s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.12s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.08s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.09s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.06s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.05s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.08s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.21s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.21s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.22s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.18s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.31s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.10s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.18s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.20s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.22s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.10s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.17s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.42s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.29s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.39s",
+    "    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 2.08s"
+  ],
+  "test_receipt": {
+    "actual_child_resource_binding": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "identity": {
+        "pid": 163054,
+        "ppid": 161954,
+        "start_ticks": 168477874,
+        "state": "R"
+      },
+      "raw_cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service\n"
+    },
+    "argv": [
+      "/home/qian-qi/.cargo/bin/just",
+      "test",
+      "-p",
+      "codex-linux-sandbox",
+      "--locked",
+      "--test-threads=8",
+      "--success-output",
+      "final"
+    ],
+    "child_system_ns": 62370982000,
+    "child_user_ns": 690545508000,
+    "cleanup_s": 3,
+    "cleanup_wall_ns": 1768136,
+    "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs",
+    "development_resource_binding": {
+      "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "controller_ancestry": [
+        {
+          "pid": 161954,
+          "ppid": 161940,
+          "start_ticks": 168475838,
+          "state": "R"
+        },
+        {
+          "pid": 161940,
+          "ppid": 2356,
+          "start_ticks": 168475829,
+          "state": "S"
+        }
+      ],
+      "directory_identity": [
+        30,
+        77009062
+      ],
+      "first_kernel_snapshot": {
+        "address_space": {
+          "hard": -1,
+          "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+          "soft": -1
+        },
+        "memory_current": 78155776,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_max": 17179869184,
+        "memory_peak": 131358720,
+        "memory_swap_current": 0,
+        "memory_swap_max": 0,
+        "observed_monotonic_ns": 1684761247337312
+      },
+      "frozen_maintenance_adapter_changed": false,
+      "inherited_address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_max": 17179869184,
+      "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+      "swap_controller_present": true,
+      "systemd_properties": {
+        "ActiveState": "active",
+        "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "Id": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+        "MainPID": "161940",
+        "MemoryMax": "17179869184",
+        "MemorySwapMax": "0"
+      },
+      "unit": "hepta-runtime-job-1a23de3931c-e37d-69bf.service",
+      "untrusted_candidate_confinement_claim": false
+    },
+    "end_monotonic_ns": 1684954156686928,
+    "files": {
+      "stderr": {
+        "bytes": 87702,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-tests/stderr",
+        "sha256": "a8f2a08bf04b25c43ce2fcc4d236574bb25a9cc38451fa77d09e4764a90b087d"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/original-tests/stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "former_16_gib_address_space_gate_unchanged": "FAIL retained in its original evidence",
+    "money": null,
+    "owned_descendants": {
+      "already_exited_adopted_reaped_during_work": [
+        {
+          "identity": {
+            "pid": 171019,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951759978904,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171026,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951760412987,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171023,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951761517645,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171022,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951761913742,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171020,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951762314608,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171021,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951762702574,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171024,
+            "ppid": 161954,
+            "start_ticks": 168495170
+          },
+          "monotonic_ns": 1684951763084728,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171043,
+            "ppid": 161954,
+            "start_ticks": 168495173
+          },
+          "monotonic_ns": 1684951764767965,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 2
+        },
+        {
+          "identity": {
+            "pid": 171037,
+            "ppid": 161954,
+            "start_ticks": 168495173
+          },
+          "monotonic_ns": 1684951764976630,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171045,
+            "ppid": 161954,
+            "start_ticks": 168495173
+          },
+          "monotonic_ns": 1684951772162783,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171044,
+            "ppid": 161954,
+            "start_ticks": 168495173
+          },
+          "monotonic_ns": 1684951784871149,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 6
+        },
+        {
+          "identity": {
+            "pid": 171059,
+            "ppid": 161954,
+            "start_ticks": 168495174
+          },
+          "monotonic_ns": 1684951805244257,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171057,
+            "ppid": 161954,
+            "start_ticks": 168495174
+          },
+          "monotonic_ns": 1684951805567593,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171060,
+            "ppid": 161954,
+            "start_ticks": 168495174
+          },
+          "monotonic_ns": 1684951805891672,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171058,
+            "ppid": 161954,
+            "start_ticks": 168495174
+          },
+          "monotonic_ns": 1684951806233953,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171103,
+            "ppid": 161954,
+            "start_ticks": 168495178
+          },
+          "monotonic_ns": 1684951806565581,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171071,
+            "ppid": 161954,
+            "start_ticks": 168495177
+          },
+          "monotonic_ns": 1684951806849727,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171118,
+            "ppid": 161954,
+            "start_ticks": 168495179
+          },
+          "monotonic_ns": 1684951807129424,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171141,
+            "ppid": 161954,
+            "start_ticks": 168495180
+          },
+          "monotonic_ns": 1684951834176454,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171149,
+            "ppid": 161954,
+            "start_ticks": 168495180
+          },
+          "monotonic_ns": 1684951834446127,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171151,
+            "ppid": 161954,
+            "start_ticks": 168495181
+          },
+          "monotonic_ns": 1684951834643442,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 2
+        },
+        {
+          "identity": {
+            "pid": 171147,
+            "ppid": 161954,
+            "start_ticks": 168495180
+          },
+          "monotonic_ns": 1684951887259498,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171148,
+            "ppid": 161954,
+            "start_ticks": 168495180
+          },
+          "monotonic_ns": 1684951887472443,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171150,
+            "ppid": 161954,
+            "start_ticks": 168495180
+          },
+          "monotonic_ns": 1684951887682255,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171162,
+            "ppid": 161954,
+            "start_ticks": 168495182
+          },
+          "monotonic_ns": 1684951887884844,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171160,
+            "ppid": 161954,
+            "start_ticks": 168495182
+          },
+          "monotonic_ns": 1684951889197660,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171197,
+            "ppid": 161954,
+            "start_ticks": 168495185
+          },
+          "monotonic_ns": 1684951889407109,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171200,
+            "ppid": 161954,
+            "start_ticks": 168495186
+          },
+          "monotonic_ns": 1684951889595218,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171174,
+            "ppid": 161954,
+            "start_ticks": 168495184
+          },
+          "monotonic_ns": 1684951900354273,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171182,
+            "ppid": 161954,
+            "start_ticks": 168495184
+          },
+          "monotonic_ns": 1684951900555567,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171198,
+            "ppid": 161954,
+            "start_ticks": 168495185
+          },
+          "monotonic_ns": 1684951900758049,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 255
+        },
+        {
+          "identity": {
+            "pid": 171190,
+            "ppid": 161954,
+            "start_ticks": 168495184
+          },
+          "monotonic_ns": 1684951907503234,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171189,
+            "ppid": 161954,
+            "start_ticks": 168495184
+          },
+          "monotonic_ns": 1684951907707682,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171203,
+            "ppid": 161954,
+            "start_ticks": 168495186
+          },
+          "monotonic_ns": 1684951914986671,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171222,
+            "ppid": 161954,
+            "start_ticks": 168495188
+          },
+          "monotonic_ns": 1684951915224159,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 4
+        },
+        {
+          "identity": {
+            "pid": 171230,
+            "ppid": 161954,
+            "start_ticks": 168495189
+          },
+          "monotonic_ns": 1684951965773115,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171262,
+            "ppid": 161954,
+            "start_ticks": 168495191
+          },
+          "monotonic_ns": 1684951965973009,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171279,
+            "ppid": 161954,
+            "start_ticks": 168495192
+          },
+          "monotonic_ns": 1684951966179791,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171286,
+            "ppid": 161954,
+            "start_ticks": 168495192
+          },
+          "monotonic_ns": 1684951966358828,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171293,
+            "ppid": 161954,
+            "start_ticks": 168495193
+          },
+          "monotonic_ns": 1684951966540722,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171290,
+            "ppid": 161954,
+            "start_ticks": 168495192
+          },
+          "monotonic_ns": 1684951966745256,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171297,
+            "ppid": 161954,
+            "start_ticks": 168495193
+          },
+          "monotonic_ns": 1684951976637056,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171289,
+            "ppid": 161954,
+            "start_ticks": 168495192
+          },
+          "monotonic_ns": 1684951977893511,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171291,
+            "ppid": 161954,
+            "start_ticks": 168495192
+          },
+          "monotonic_ns": 1684951978128620,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171304,
+            "ppid": 161954,
+            "start_ticks": 168495194
+          },
+          "monotonic_ns": 1684952026392367,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171305,
+            "ppid": 161954,
+            "start_ticks": 168495194
+          },
+          "monotonic_ns": 1684952026607501,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171331,
+            "ppid": 161954,
+            "start_ticks": 168495196
+          },
+          "monotonic_ns": 1684952026805176,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171327,
+            "ppid": 161954,
+            "start_ticks": 168495196
+          },
+          "monotonic_ns": 1684952026997798,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171329,
+            "ppid": 161954,
+            "start_ticks": 168495196
+          },
+          "monotonic_ns": 1684952027303549,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171366,
+            "ppid": 161954,
+            "start_ticks": 168495200
+          },
+          "monotonic_ns": 1684952027489296,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171339,
+            "ppid": 161954,
+            "start_ticks": 168495197
+          },
+          "monotonic_ns": 1684952027680126,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171338,
+            "ppid": 161954,
+            "start_ticks": 168495197
+          },
+          "monotonic_ns": 1684952027859819,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171349,
+            "ppid": 161954,
+            "start_ticks": 168495198
+          },
+          "monotonic_ns": 1684952028057831,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171408,
+            "ppid": 161954,
+            "start_ticks": 168495202
+          },
+          "monotonic_ns": 1684952056410727,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171421,
+            "ppid": 161954,
+            "start_ticks": 168495202
+          },
+          "monotonic_ns": 1684952056610732,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171423,
+            "ppid": 161954,
+            "start_ticks": 168495203
+          },
+          "monotonic_ns": 1684952056789745,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171420,
+            "ppid": 161954,
+            "start_ticks": 168495202
+          },
+          "monotonic_ns": 1684952108012230,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171444,
+            "ppid": 161954,
+            "start_ticks": 168495204
+          },
+          "monotonic_ns": 1684952108234298,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171449,
+            "ppid": 161954,
+            "start_ticks": 168495205
+          },
+          "monotonic_ns": 1684952108431628,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171445,
+            "ppid": 161954,
+            "start_ticks": 168495204
+          },
+          "monotonic_ns": 1684952108622617,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171472,
+            "ppid": 161954,
+            "start_ticks": 168495208
+          },
+          "monotonic_ns": 1684952108805031,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171450,
+            "ppid": 161954,
+            "start_ticks": 168495205
+          },
+          "monotonic_ns": 1684952110128705,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171469,
+            "ppid": 161954,
+            "start_ticks": 168495207
+          },
+          "monotonic_ns": 1684952110326019,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171468,
+            "ppid": 161954,
+            "start_ticks": 168495207
+          },
+          "monotonic_ns": 1684952110521303,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171453,
+            "ppid": 161954,
+            "start_ticks": 168495205
+          },
+          "monotonic_ns": 1684952110708643,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171454,
+            "ppid": 161954,
+            "start_ticks": 168495205
+          },
+          "monotonic_ns": 1684952115350665,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171503,
+            "ppid": 161954,
+            "start_ticks": 168495210
+          },
+          "monotonic_ns": 1684952137888243,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171479,
+            "ppid": 161954,
+            "start_ticks": 168495208
+          },
+          "monotonic_ns": 1684952138127937,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171525,
+            "ppid": 161954,
+            "start_ticks": 168495212
+          },
+          "monotonic_ns": 1684952139459477,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171465,
+            "ppid": 161954,
+            "start_ticks": 168495207
+          },
+          "monotonic_ns": 1684952139663974,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171500,
+            "ppid": 161954,
+            "start_ticks": 168495210
+          },
+          "monotonic_ns": 1684952140110584,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171536,
+            "ppid": 161954,
+            "start_ticks": 168495212
+          },
+          "monotonic_ns": 1684952199236515,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171509,
+            "ppid": 161954,
+            "start_ticks": 168495211
+          },
+          "monotonic_ns": 1684952200520705,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171549,
+            "ppid": 161954,
+            "start_ticks": 168495213
+          },
+          "monotonic_ns": 1684952200884066,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171551,
+            "ppid": 161954,
+            "start_ticks": 168495214
+          },
+          "monotonic_ns": 1684952201086873,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171550,
+            "ppid": 161954,
+            "start_ticks": 168495213
+          },
+          "monotonic_ns": 1684952201272889,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171545,
+            "ppid": 161954,
+            "start_ticks": 168495213
+          },
+          "monotonic_ns": 1684952201431745,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171562,
+            "ppid": 161954,
+            "start_ticks": 168495215
+          },
+          "monotonic_ns": 1684952201768623,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171564,
+            "ppid": 161954,
+            "start_ticks": 168495215
+          },
+          "monotonic_ns": 1684952201947824,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171563,
+            "ppid": 161954,
+            "start_ticks": 168495215
+          },
+          "monotonic_ns": 1684952202228255,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171578,
+            "ppid": 161954,
+            "start_ticks": 168495219
+          },
+          "monotonic_ns": 1684952202413107,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171510,
+            "ppid": 161954,
+            "start_ticks": 168495211
+          },
+          "monotonic_ns": 1684952242860490,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171546,
+            "ppid": 161954,
+            "start_ticks": 168495213
+          },
+          "monotonic_ns": 1684952243916170,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171577,
+            "ppid": 161954,
+            "start_ticks": 168495218
+          },
+          "monotonic_ns": 1684952244147304,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171571,
+            "ppid": 161954,
+            "start_ticks": 168495218
+          },
+          "monotonic_ns": 1684952244307203,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171582,
+            "ppid": 161954,
+            "start_ticks": 168495220
+          },
+          "monotonic_ns": 1684952244634206,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171587,
+            "ppid": 161954,
+            "start_ticks": 168495221
+          },
+          "monotonic_ns": 1684952244818959,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 1
+        },
+        {
+          "identity": {
+            "pid": 171572,
+            "ppid": 161954,
+            "start_ticks": 168495218
+          },
+          "monotonic_ns": 1684952295418436,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171600,
+            "ppid": 161954,
+            "start_ticks": 168495223
+          },
+          "monotonic_ns": 1684952295621247,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171601,
+            "ppid": 161954,
+            "start_ticks": 168495224
+          },
+          "monotonic_ns": 1684952295811866,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171593,
+            "ppid": 161954,
+            "start_ticks": 168495223
+          },
+          "monotonic_ns": 1684952295968323,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171605,
+            "ppid": 161954,
+            "start_ticks": 168495225
+          },
+          "monotonic_ns": 1684952296322869,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171594,
+            "ppid": 161954,
+            "start_ticks": 168495223
+          },
+          "monotonic_ns": 1684952333859273,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171629,
+            "ppid": 161954,
+            "start_ticks": 168495230
+          },
+          "monotonic_ns": 1684952334066338,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171611,
+            "ppid": 161954,
+            "start_ticks": 168495226
+          },
+          "monotonic_ns": 1684952334255024,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171625,
+            "ppid": 161954,
+            "start_ticks": 168495229
+          },
+          "monotonic_ns": 1684952334417407,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171632,
+            "ppid": 161954,
+            "start_ticks": 168495231
+          },
+          "monotonic_ns": 1684952334757374,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171626,
+            "ppid": 161954,
+            "start_ticks": 168495229
+          },
+          "monotonic_ns": 1684952436658747,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171644,
+            "ppid": 161954,
+            "start_ticks": 168495242
+          },
+          "monotonic_ns": 1684952436982435,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171640,
+            "ppid": 161954,
+            "start_ticks": 168495241
+          },
+          "monotonic_ns": 1684952487649959,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 15
+        },
+        {
+          "identity": {
+            "pid": 171647,
+            "ppid": 161954,
+            "start_ticks": 168495243
+          },
+          "monotonic_ns": 1684952488052908,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 2,
+          "si_status": 9
+        },
+        {
+          "identity": {
+            "pid": 171641,
+            "ppid": 161954,
+            "start_ticks": 168495241
+          },
+          "monotonic_ns": 1684952517186944,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "identity": {
+            "pid": 171478,
+            "ppid": 161954,
+            "start_ticks": 168495208
+          },
+          "monotonic_ns": 1684954117442484,
+          "pidfd_owned": true,
+          "sent_signal": false,
+          "si_code": 1,
+          "si_status": 0
+        }
+      ],
+      "complete": true,
+      "errors": [],
+      "killed": [
+        {
+          "pid": 163054,
+          "ppid": 161954,
+          "start_ticks": 168477874
+        }
+      ],
+      "main_child_reaped_early": false,
+      "reaped": [
+        {
+          "pid": 163054,
+          "wait_status": 0
+        }
+      ],
+      "remaining_pids": []
+    },
+    "pid": 163054,
+    "resource_after": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_current": 4446261248,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max": 17179869184,
+      "memory_peak": 6898532352,
+      "memory_swap_current": 0,
+      "memory_swap_max": 0,
+      "observed_monotonic_ns": 1684954156136040
+    },
+    "resource_before": {
+      "address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_current": 146808832,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max": 17179869184,
+      "memory_peak": 272752640,
+      "memory_swap_current": 0,
+      "memory_swap_max": 0,
+      "observed_monotonic_ns": 1684778658138620
+    },
+    "returncode": 0,
+    "schema": "hepta.runtime.codex-development-owned-call.v1",
+    "start_monotonic_ns": 1684778735089277,
+    "status": "RETURNED",
+    "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "termination_confirmed": true,
+    "timeout_s": 1800,
+    "wall_ns": 175421597651,
+    "work_end_monotonic_ns": 1684954154918792
+  },
+  "test_threads": 8,
+  "work_seconds": 1800
+}
