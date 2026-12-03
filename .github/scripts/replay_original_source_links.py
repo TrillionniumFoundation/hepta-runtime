@@ -9,7 +9,18 @@ if q.ROOT!=source:raise ValueError("original qualifier root differs")
 names=("test_view_search_native_evidence.py","test_view_regex_search_native_evidence.py","test_view_regex_search_public_evidence.py")
 fields=("st_dev","st_ino","st_mode","st_uid","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
 source_before=fs.preparation.snapshot(source)
-if len(source_before)!=13395:raise ValueError("original complete source domain differs")
+transport=load(runtime/".github/scripts/hia_native_prepare_transport.py","original_complete_source_transport_reader")
+packed=transport.read_pack(base/"hia-native-prepared-source"/transport.PACK)
+complete_source_before=transport.tree_inventory(source)
+if len(packed["qualification"]["files"])!=13395 or complete_source_before!=packed["qualification"]:
+    raise ValueError("whole original transported source differs")
+def in_original_selected_domain(name):
+    parts=pathlib.PurePosixPath(name).parts
+    if len(parts)==1:return name in fs.preparation.ROOT_FILES
+    return parts[0] in fs.preparation.DIRECTORIES and "__pycache__" not in parts and pathlib.PurePosixPath(name).suffix!=".pyc"
+expected_selected={name:row for name,row in packed["qualification"]["files"].items() if in_original_selected_domain(name)}
+if source_before!=expected_selected:raise ValueError("original filesystem selected source domain differs from complete source pack")
+print("ORIGINAL_SOURCE_DOMAINS "+json.dumps({"whole_transport_files":len(complete_source_before["files"]),"original_filesystem_selected_files":len(source_before),"selected_is_exact_original_domain":True}),flush=True)
 env=q.qualification_env()
 env.update({key:str(actual) for key in ("HIA_VIEW_SEARCH_QUALIFICATION_OUTPUT","HIA_VIEW_REGEX_SEARCH_QUALIFICATION_OUTPUT","HIA_VIEW_REGEX_SEARCH_PUBLIC_QUALIFICATION_OUTPUT")})
 env["PYTHONDONTWRITEBYTECODE"]="1"
@@ -34,10 +45,11 @@ for name in names:
             changes.append({"path":relative,"changed_fields":[fields[i] for i in range(len(fields)) if before[relative][i]!=after[relative][i]],"before":before[relative],"after":after[relative]})
     check=report["checks"][-1] if report["checks"] else {}
     stdout=(out/(name+".stdout")).read_bytes() if (out/(name+".stdout")).exists() else b""
-    same=logical==source_before
+    whole_transport_unchanged=transport.tree_inventory(source)==complete_source_before
+    same=logical==source_before and whole_transport_unchanged
     full=out/(name+".source-identities.json")
     full.write_text(json.dumps({"before":before,"after":after},sort_keys=True)+"\n")
-    record={"name":name,"test_bytes":len(raw),"test_sha256":actual_sha,"original_recorded_test_sha256":original_summary["test_sha256"],"original_stdout_sha256":hashlib.sha256(previous).hexdigest(),"replay_stdout_sha256":hashlib.sha256(stdout).hexdigest(),"complete_stdout_equals_original":stdout==previous,"exit_code":check.get("exit_code"),"timed_out":check.get("timed_out"),"budget_seconds":check.get("timeout_seconds"),"error":error,"complete_source_bytes_and_modes_unchanged":same,"identity_changes":changes,"full_identity_inventory":{"path":full.name,"bytes":full.stat().st_size,"sha256":hashlib.sha256(full.read_bytes()).hexdigest()}}
+    record={"name":name,"test_bytes":len(raw),"test_sha256":actual_sha,"original_recorded_test_sha256":original_summary["test_sha256"],"original_stdout_sha256":hashlib.sha256(previous).hexdigest(),"replay_stdout_sha256":hashlib.sha256(stdout).hexdigest(),"complete_stdout_equals_original":stdout==previous,"exit_code":check.get("exit_code"),"timed_out":check.get("timed_out"),"budget_seconds":check.get("timeout_seconds"),"error":error,"complete_source_bytes_and_modes_unchanged":same,"whole_transport_files":len(complete_source_before["files"]),"whole_transport_bytes_modes_and_namespace_unchanged":whole_transport_unchanged,"identity_changes":changes,"full_identity_inventory":{"path":full.name,"bytes":full.stat().st_size,"sha256":hashlib.sha256(full.read_bytes()).hexdigest()}}
     report["suites"].append(record)
     (out/"report.json").write_text(json.dumps(report,sort_keys=True)+"\n")
     print("ORIGINAL_SOURCE_LINK_SUITE "+json.dumps(record,sort_keys=True),flush=True)
