@@ -1,0 +1,139 @@
+{
+  "schema": "hia.protected-trace-v2-original-fixture-completion.v1",
+  "original_failed_run": 47161229137,
+  "original_failed_job": 144448940635,
+  "original_head": "8a0188e72a18ef8af81e6776219eea80afd2f840",
+  "original_artifact": {
+    "id": 15754295863,
+    "bytes": 17555,
+    "sha256": "244b23fd81e9cfe505106afe0e92fd47dab8d3d655dd6d02f5a733874f57028b"
+  },
+  "original_actual_four_cases": [
+    {
+      "label": "baseline-ordinary",
+      "native_fixture": {
+        "before_and_after_exec_uid_caps_checked": true,
+        "child_pid": 2836,
+        "descriptor_only_empty_path_exec": true,
+        "dumpability_disabled_before_exec": false,
+        "parent_pid": 2829,
+        "schema": "hia.protected-trace-control.v1",
+        "sealed_image": true,
+        "tracee_effective_permitted_inheritable_capabilities": 0,
+        "uid": 1001
+      },
+      "original_error": null,
+      "pointer_lines": [],
+      "strict_passed": true,
+      "trace": {
+        "bytes": 533,
+        "sha256": "da06a3c8ca53e4760fec9539b2c946f2472950f2c0b8a8372407f1d593a5e953"
+      }
+    },
+    {
+      "label": "baseline-protected",
+      "native_fixture": {
+        "before_and_after_exec_uid_caps_checked": true,
+        "child_pid": 2844,
+        "descriptor_only_empty_path_exec": true,
+        "dumpability_disabled_before_exec": true,
+        "parent_pid": 2837,
+        "schema": "hia.protected-trace-control.v1",
+        "sealed_image": true,
+        "tracee_effective_permitted_inheritable_capabilities": 0,
+        "uid": 1001
+      },
+      "original_error": {
+        "message": "native descendants must execute through empty-path descriptors",
+        "type": "RuntimeError"
+      },
+      "pointer_lines": [
+        "2844  execveat(25, 0x55bd8417d020, 0x7ffd00342870, 0x7ffd00342868, AT_EMPTY_PATH) = 0"
+      ],
+      "strict_passed": false,
+      "trace": {
+        "bytes": 483,
+        "sha256": "12c0b130fb06f00036c1572a15abe2657fc14e45f152fbbdfa8178ae0905fed7"
+      }
+    },
+    {
+      "label": "capable-ordinary",
+      "native_fixture": {
+        "before_and_after_exec_uid_caps_checked": true,
+        "child_pid": 2855,
+        "descriptor_only_empty_path_exec": true,
+        "dumpability_disabled_before_exec": false,
+        "parent_pid": 2848,
+        "schema": "hia.protected-trace-control.v1",
+        "sealed_image": true,
+        "tracee_effective_permitted_inheritable_capabilities": 0,
+        "uid": 1001
+      },
+      "original_error": null,
+      "pointer_lines": [],
+      "strict_passed": true,
+      "trace": {
+        "bytes": 533,
+        "sha256": "e2b03de77a255bd9cdb5d5d9a107e1e6c9fe498f80456e789fd7c99e259f33a3"
+      }
+    },
+    {
+      "label": "capable-protected",
+      "native_fixture": {
+        "before_and_after_exec_uid_caps_checked": true,
+        "child_pid": 2863,
+        "descriptor_only_empty_path_exec": true,
+        "dumpability_disabled_before_exec": true,
+        "parent_pid": 2856,
+        "schema": "hia.protected-trace-control.v1",
+        "sealed_image": true,
+        "tracee_effective_permitted_inheritable_capabilities": 0,
+        "uid": 1001
+      },
+      "original_error": null,
+      "pointer_lines": [],
+      "strict_passed": true,
+      "trace": {
+        "bytes": 535,
+        "sha256": "d72057172c5c93c14e4f81f37fbaa0a224963728c916b7f2aee900c159efe18c"
+      }
+    }
+  ],
+  "original_ten_control_failure": {
+    "errors": 0,
+    "failures": 1,
+    "ids": [
+      "exact_original_trace_controls.ActualExternalObserverControls.test_real_detached_trace_is_admitted_then_source_result_and_log_tampering_refused",
+      "exact_original_trace_controls.ActualExternalObserverControls.test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts",
+      "exact_original_trace_controls.ActualExternalObserverControls.test_real_valid_elf_substitution_is_refused_by_independent_entry_identity",
+      "exact_original_trace_controls.TraceReadbackTests.test_foreign_path_execution_and_descriptor_flag_spoof_are_refused",
+      "exact_original_trace_controls.TraceReadbackTests.test_owner_pid_budget_flags_and_exact_extent_are_bound",
+      "exact_original_trace_controls.TraceReadbackTests.test_real_audit_rejection_cannot_leak_an_open_evidence_descriptor",
+      "exact_original_trace_controls.TraceReadbackTests.test_self_reported_entry_and_full_argv_cannot_replace_trusted_inputs",
+      "exact_original_trace_controls.TraceReadbackTests.test_split_descriptor_call_and_actual_terminal_pids_are_bound",
+      "exact_original_trace_controls.TraceReadbackTests.test_trace_symlink_and_duplicate_receipt_keys_are_refused",
+      "exact_original_trace_controls.TraceReadbackTests.test_unmatched_resumes_truncation_and_missing_terminals_are_refused"
+    ],
+    "run": 10,
+    "skipped": 0,
+    "stderr": {
+      "bytes": 3306,
+      "sha256": "7eb82e603a2e523187debda78bf4f1913c6b34949c92a30e1b4b783040de8eb4"
+    }
+  },
+  "required_before_candidate": "Complete original failed ZIP/readback and exact stderr must confirm the absent original helper, otherwise stop before the corrected experiment.",
+  "correction": {
+    "added_original_fixture": "tests/hia_native_helper_mcp_integration.py",
+    "git_blob": "8bb5a47923867ee395ce3b8410bb2ed4ad263c6e",
+    "bytes": 74006,
+    "sha256": "beb5f9f21deff25dd3822c1c73954f99ce9c2c82b3199e824e34de7579924ba5",
+    "original_source": "24ddfd69abe1e7376a5790c1946f90f78ff4e549",
+    "only_probe_source_change": "Add this original helper to the before/after exact source pin map",
+    "probe_algorithm_whole_inverse": true
+  },
+  "parser_changed": false,
+  "original_ten_tests_changed": false,
+  "C_fixture_changed": false,
+  "scope_and_caps_cleanup_qualification_unchanged": true,
+  "old_failure_retained": true
+}

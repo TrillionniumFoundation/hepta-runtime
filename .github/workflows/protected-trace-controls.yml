@@ -2,9 +2,10 @@ name: Real unprivileged protected image trace controls
 on:
   push:
     branches:
-      - 'codex/evidence-r5-undumpable-trace-control-20261203-a0c846c577cc-v1'
+      - 'codex/evidence-r5-undumpable-trace-control-20261203-a0c846c577cc-v2'
 permissions:
   contents: read
+  actions: read
 jobs:
   controls:
     runs-on: ubuntu-24.04
@@ -21,6 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.10'
+      - name: Read complete original failure before correcting the exact missing fixture
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I -B scripts/read_previous_probe.py
       - name: Four real protected image observations and ten unchanged controls
         run: python -I -B scripts/check_protected_trace.py
       - name: Restore temporary external observer capability after interruption
@@ -41,7 +46,9 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: r5-real-protected-trace-controls-v1
-          path: ${{ runner.temp }}/r5-protected-trace-control/
+          name: r5-real-protected-trace-controls-v2
+          path: |
+            ${{ runner.temp }}/r5-protected-trace-control/
+            ${{ runner.temp }}/r5-protected-trace-v1-readback/
           if-no-files-found: error
           compression-level: 9

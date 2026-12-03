@@ -4,7 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=pathlib.Path(os.environ["RUNNER_TEMP"])/"r5-protected-trace-control"
 OUT.mkdir(mode=0o700)
 START=time.monotonic();END=START+300
-SOURCE_PINS={"tests/hia_native_execution_trace.py":{"bytes":16024,"sha256":"f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"},"tests/test_hia_native_execution_trace.py":{"bytes":14724,"sha256":"884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"},"fixtures/protected_trace.c":{"bytes":3303,"sha256":"34f0e386507f76691a6a77f7224c13afaf4ac7cc2dad4816d7d53e071b49df97"}}
+SOURCE_PINS={"tests/hia_native_execution_trace.py":{"bytes":16024,"sha256":"f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"},"tests/test_hia_native_execution_trace.py":{"bytes":14724,"sha256":"884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"},"fixtures/protected_trace.c":{"bytes":3303,"sha256":"34f0e386507f76691a6a77f7224c13afaf4ac7cc2dad4816d7d53e071b49df97"},"tests/hia_native_helper_mcp_integration.py":{"bytes":74006,"sha256":"beb5f9f21deff25dd3822c1c73954f99ce9c2c82b3199e824e34de7579924ba5"}}
 REPORT={"schema":"hia.real-protected-trace-observation-controls.v1","passed":False,"budget_seconds":300,"original_HIA_executed":False,"original_common_failure_retained":True,"production_activated":False,"source_pins":SOURCE_PINS,"cases":[],"commands":[]}
 def need(ok,reason):
     if not ok:raise ValueError(reason)
