@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = {"codex-rs/Cargo.lock","codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_http.rs","codex-rs/codex-api/src/maintenance_journal_tests.rs","codex-rs/codex-api/src/maintenance_journal.rs","codex-rs/codex-api/src/maintenance_transport_tests.rs","codex-rs/codex-api/src/maintenance_transport.rs"}
+EXPECTED = {"codex-rs/Cargo.lock","codex-rs/codex-api/src/auth.rs","codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_http.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_journal.rs","codex-rs/codex-api/src/maintenance_journal_tests.rs","codex-rs/codex-api/src/maintenance_transport.rs","codex-rs/codex-api/src/maintenance_transport_tests.rs","codex-rs/model-provider/src/auth.rs","codex-rs/model-provider/src/maintenance_auth_provider.rs","codex-rs/model-provider/src/maintenance_auth_provider_tests.rs"}
 
 def require(value, reason):
     if not value:

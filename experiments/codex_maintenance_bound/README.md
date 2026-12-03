@@ -8,8 +8,8 @@ maintenance MCP continues to refuse provider-origin trials. No model request
 was made while developing or testing these components.
 
 The retained filename `stage1.patch` now contains accounting, HTTP, durable journal and concrete transport
-components, plus the actual native Cargo lock reconciliation. `apply.py` verifies every one of the 5,389 upstream files, modes
-and Git blobs, rejects missing/extra files, checks the exact ten-path patch,
+components, the official typed auth bridge, and the actual native Cargo lock reconciliation. `apply.py` verifies every one of the 5,389 upstream files, modes
+and Git blobs, rejects missing/extra files, checks the exact fourteen-path patch,
 and verifies every resulting byte against `manifest.json`.
 
 ## Frozen experiment
@@ -53,6 +53,24 @@ trailing events, preserves bounded raw count/stream evidence, and keeps the
 same deadline through authentication, counting, sending and streaming.
 An incomplete response at the output cap is chargeable only with complete
 terminal usage.
+
+## Official typed authentication origin
+
+The bounded controller no longer accepts a caller-supplied auth-kind enum.
+The official `AuthProvider` trait has a maintenance-only metadata method whose
+default is unknown. Only the normal `CodexAuth::ApiKey` resolver branch and
+`provider.api_key()` branch produce the typed API-key wrapper; the underlying
+official bearer-header implementation is unchanged. Arbitrary Bearer headers,
+Header auth, ChatGPT, PAT, agent identity and unknown implementations do not
+become API-key authority. Empty/whitespace keys are not admitted.
+
+The controller checks this type at construction and before and after each auth
+hook. A type change during generation preparation keeps the synced reservation
+and prevents sending. The actual API-key and dummy ChatGPT constructors, header
+and generic bearer variants, configured-key branch and mode-change controls
+execute in the original API and model-provider test projects. They contain only
+fake in-memory placeholders and read no real credential store. A typed origin is
+not proof that a provider accepts a key or the frozen model.
 
 ## Durable cell custody
 
@@ -131,6 +149,9 @@ closure gate.
 | Desktop durable journal + HTTP full project, job 1a23a5f7336-e37d-298b | 188 passed, zero skipped; 16.860 seconds including compilation; 16 accounting + 23 HTTP/integration + 13 journal controls |
 | Desktop concrete transport full project, job 1a23a6cce65-e37d-2a70 | 198 passed, zero skipped; 75.471 seconds including compilation |
 | Desktop full-source → locked tests → full-source, job 1a23a79d35b-e37d-2b6c | All three gates passed in one execution; 198 tests, zero skipped, 9.743-second test command; identical before/after source receipts |
+| Hosted concrete transport and full source closure, run 47047049931 / job 144049304437 | Entire job passed: original complete formatter, 198/198 tests and both post-format/post-test full-source checks |
+| Desktop typed auth original full API + model-provider, job 1a23a82bd0a-e37d-2c1e | 261/261, zero skipped (201 API + 60 model-provider); test command 282.120 seconds including first model-provider dependency compilation; complete formatter independently failed for missing uv |
+| Desktop typed auth patch reverse-check → source → locked two-project tests → source, job 1a23a8b61ba-e37d-2cf1 | All four checks passed in one execution; 261/261, zero skipped; test command 5.681 seconds; before/after receipts SHA256 5ea06862d7f13cad8f0c0e1bc3fb34a316b89d8328da4ca2162cfc5d54249095 |
 | First hosted complete formatter | Failed because the Bazel/Starlark group lacked DotSlash |
 | Next hosted original formatter and full project, run 47041531191 / job 144030797397 | Entire job passed; actual DotSlash + uv installation, all formatter groups and 172 project tests passed |
 | Desktop complete formatter | Failed because the Python groups lacked uv; Rust/just/Bazel groups completed |
@@ -157,8 +178,9 @@ seconds. They are not counted as formatter success or model work.
 
 These private modules are not an end-to-end budget claim. Before a real cell:
 
-1. Bind the profile to the official resolved auth identity and all CLI call
-   sites; a caller-supplied enum is not an authentication proof.
+1. Connect the verified official typed-auth bridge to the distinct CLI entry
+   and every original inference call site. Typed origin alone is not provider
+   or complete CLI admission.
 2. Bind the implemented durable journal to one preregistered campaign directory
    and all sixteen complete cell identities. Recovery remains read-only and
    must never create a substitute trial directory.
@@ -188,7 +210,7 @@ From a clean checkout of the frozen upstream source:
 python experiments/codex_maintenance_bound/apply.py --source /path/to/codex --output /path/to/evidence
 cd /path/to/codex/codex-rs
 just fmt
-just test -p codex-api --locked
+just test -p codex-api -p codex-model-provider --locked
 ```
 
 Run the applier with `--verify-applied` into fresh evidence directories after

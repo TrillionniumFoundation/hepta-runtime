@@ -66,10 +66,10 @@ jobs:
         id: source_after_format
         if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' }}
         run: python runtime/experiments/codex_maintenance_bound/apply.py --source codex --output evidence/after-formatter --verify-applied
-      - name: Original codex-api project tests, including all new accounting controls
+      - name: Original API and model-provider project tests, including typed auth controls
         if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' && steps.source_after_format.conclusion == 'success' }}
         working-directory: codex/codex-rs
-        run: just test -p codex-api --locked
+        run: just test -p codex-api -p codex-model-provider --locked
       - name: Verify exact source after the original project tests
         if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' }}
         run: python runtime/experiments/codex_maintenance_bound/apply.py --source codex --output evidence/after-tests --verify-applied

@@ -1174,132 +1174,46 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-login",
+diff --git a/codex-rs/codex-api/src/auth.rs b/codex-rs/codex-api/src/auth.rs
+--- a/codex-rs/codex-api/src/auth.rs
++++ b/codex-rs/codex-api/src/auth.rs
+@@ -23,11 +23,29 @@
+     }
+ }
+ 
++/// Non-secret typed origin used only by the experimental maintenance profile.
++///
++/// This records the official resolver's auth variant, not proof that a remote
++/// server accepts a credential. An arbitrary Bearer header does not establish
++/// this origin. Existing and third-party implementations fail closed by default.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum MaintenanceAuthKind {
++    StandardApiKey,
++    ChatGpt,
++    #[default]
++    OtherOrUnknown,
++}
++
+ /// Applies authentication to API requests.
+ ///
+ /// Header-only providers can implement `add_auth_headers`; providers that sign
+ /// complete requests can override `apply_auth`.
+ pub trait AuthProvider: Send + Sync {
++    /// The maintenance-only auth origin. Ordinary request behavior is unchanged.
++    fn maintenance_auth_kind(&self) -> MaintenanceAuthKind {
++        MaintenanceAuthKind::OtherOrUnknown
++    }
++
+     /// Adds any auth headers that are available without request body access.
+     ///
+     /// Implementations should be cheap and non-blocking. This method is also
 diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 --- a/codex-rs/codex-api/src/lib.rs
 +++ b/codex-rs/codex-api/src/lib.rs
-@@ -1,115 +1,122 @@
--pub(crate) mod api_bridge;
--pub(crate) mod auth;
--pub(crate) mod common;
--pub(crate) mod endpoint;
--pub(crate) mod error;
--pub(crate) mod files;
--pub(crate) mod images;
--pub(crate) mod provider;
--pub(crate) mod rate_limits;
--pub(crate) mod requests;
--pub(crate) mod safety_buffering;
--pub(crate) mod search;
--pub(crate) mod sse;
--pub(crate) mod telemetry;
--
--pub use crate::requests::headers::build_session_headers;
--pub use codex_client::RequestTelemetry;
--pub use codex_client::ReqwestTransport;
--pub use codex_client::TransportError;
--
--pub use crate::api_bridge::map_api_error;
--pub use crate::auth::AgentIdentityTelemetry;
--pub use crate::auth::AuthError;
--pub use crate::auth::AuthHeaderTelemetry;
--pub use crate::auth::AuthProvider;
--pub use crate::auth::AuthProviderFuture;
--pub use crate::auth::SharedAuthProvider;
--pub use crate::auth::auth_header_telemetry;
--pub use crate::common::CompactionInput;
--pub use crate::common::MemorySummarizeInput;
--pub use crate::common::MemorySummarizeOutput;
--pub use crate::common::OpenAiVerbosity;
--pub use crate::common::RawMemory;
--pub use crate::common::RawMemoryMetadata;
--pub use crate::common::Reasoning;
--pub use crate::common::ReasoningContext;
--pub use crate::common::ReasoningSummaryDelivery;
--pub use crate::common::ResponseCreateWsRequest;
--pub use crate::common::ResponseEvent;
--pub use crate::common::ResponseStream;
--pub use crate::common::ResponsesApiRequest;
--pub use crate::common::ResponsesWsRequest;
--pub use crate::common::StreamOptions;
--pub use crate::common::TextControls;
--pub use crate::common::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
--pub use crate::common::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
--pub use crate::common::create_text_param_for_request;
--pub use crate::common::response_create_client_metadata;
--pub use crate::endpoint::CompactClient;
--pub use crate::endpoint::ImagesClient;
--pub use crate::endpoint::MemoriesClient;
--pub use crate::endpoint::ModelsClient;
--pub use crate::endpoint::RealtimeCallClient;
--pub use crate::endpoint::RealtimeCallResponse;
--pub use crate::endpoint::RealtimeEventParser;
--pub use crate::endpoint::RealtimeOutputModality;
--pub use crate::endpoint::RealtimeSessionConfig;
--pub use crate::endpoint::RealtimeSessionMode;
--pub use crate::endpoint::RealtimeWebsocketClient;
--pub use crate::endpoint::RealtimeWebsocketConnection;
--pub use crate::endpoint::RealtimeWebsocketEvents;
--pub use crate::endpoint::RealtimeWebsocketWriter;
--pub use crate::endpoint::ResponsesClient;
--pub use crate::endpoint::ResponsesOptions;
--pub use crate::endpoint::ResponsesWebsocketClient;
--pub use crate::endpoint::ResponsesWebsocketClose;
--pub use crate::endpoint::ResponsesWebsocketConnection;
--pub use crate::endpoint::ResponsesWebsocketProbe;
--pub use crate::endpoint::SearchClient;
--pub use crate::endpoint::session_update_session_json;
--pub use crate::error::ApiError;
--pub use crate::files::OPENAI_FILE_UPLOAD_LIMIT_BYTES;
--pub use crate::files::upload_openai_file;
--pub use crate::images::ImageBackground;
--pub use crate::images::ImageData;
--pub use crate::images::ImageEditRequest;
--pub use crate::images::ImageGenerationRequest;
--pub use crate::images::ImageQuality;
--pub use crate::images::ImageResponse;
--pub use crate::images::ImageUrl;
--pub use crate::provider::Provider;
--pub use crate::provider::RetryConfig;
--pub use crate::provider::is_azure_responses_provider;
--pub use crate::requests::Compression;
--pub use crate::search::AllowedCaller;
--pub use crate::search::ApproximateLocation;
--pub use crate::search::ClickOperation;
--pub use crate::search::ExternalWebAccess;
--pub use crate::search::ExternalWebAccessMode;
--pub use crate::search::FinanceAssetType;
--pub use crate::search::FinanceOperation;
--pub use crate::search::FindOperation;
--pub use crate::search::LocationType;
--pub use crate::search::OpenOperation;
--pub use crate::search::ScreenshotOperation;
--pub use crate::search::SearchCommands;
--pub use crate::search::SearchContextSize;
--pub use crate::search::SearchFilters;
--pub use crate::search::SearchImageSettings;
--pub use crate::search::SearchInput;
--pub use crate::search::SearchQuery;
--pub use crate::search::SearchRequest;
--pub use crate::search::SearchResponse;
--pub use crate::search::SearchResponseLength;
--pub use crate::search::SearchSettings;
--pub use crate::search::SportsFunction;
--pub use crate::search::SportsLeague;
--pub use crate::search::SportsOperation;
--pub use crate::search::SportsToolName;
--pub use crate::search::TimeOperation;
--pub use crate::search::WeatherOperation;
--pub use crate::telemetry::SseTelemetry;
--pub use crate::telemetry::WebsocketTelemetry;
--pub use codex_protocol::protocol::RealtimeAudioFrame;
--pub use codex_protocol::protocol::RealtimeEvent;
-+pub(crate) mod api_bridge;
-+pub(crate) mod auth;
-+pub(crate) mod common;
-+pub(crate) mod endpoint;
-+pub(crate) mod error;
-+pub(crate) mod files;
-+pub(crate) mod images;
+@@ -5,6 +5,13 @@
+ pub(crate) mod error;
+ pub(crate) mod files;
+ pub(crate) mod images;
 +mod maintenance_bound;
 +#[cfg(target_os = "linux")]
 +mod maintenance_http;
@@ -1307,487 +1221,17 @@ diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 +mod maintenance_journal;
 +#[cfg(target_os = "linux")]
 +mod maintenance_transport;
-+pub(crate) mod provider;
-+pub(crate) mod rate_limits;
-+pub(crate) mod requests;
-+pub(crate) mod safety_buffering;
-+pub(crate) mod search;
-+pub(crate) mod sse;
-+pub(crate) mod telemetry;
-+
-+pub use crate::requests::headers::build_session_headers;
-+pub use codex_client::RequestTelemetry;
-+pub use codex_client::ReqwestTransport;
-+pub use codex_client::TransportError;
-+
-+pub use crate::api_bridge::map_api_error;
-+pub use crate::auth::AgentIdentityTelemetry;
-+pub use crate::auth::AuthError;
-+pub use crate::auth::AuthHeaderTelemetry;
-+pub use crate::auth::AuthProvider;
-+pub use crate::auth::AuthProviderFuture;
-+pub use crate::auth::SharedAuthProvider;
-+pub use crate::auth::auth_header_telemetry;
-+pub use crate::common::CompactionInput;
-+pub use crate::common::MemorySummarizeInput;
-+pub use crate::common::MemorySummarizeOutput;
-+pub use crate::common::OpenAiVerbosity;
-+pub use crate::common::RawMemory;
-+pub use crate::common::RawMemoryMetadata;
-+pub use crate::common::Reasoning;
-+pub use crate::common::ReasoningContext;
-+pub use crate::common::ReasoningSummaryDelivery;
-+pub use crate::common::ResponseCreateWsRequest;
-+pub use crate::common::ResponseEvent;
-+pub use crate::common::ResponseStream;
-+pub use crate::common::ResponsesApiRequest;
-+pub use crate::common::ResponsesWsRequest;
-+pub use crate::common::StreamOptions;
-+pub use crate::common::TextControls;
-+pub use crate::common::WS_REQUEST_HEADER_TRACEPARENT_CLIENT_METADATA_KEY;
-+pub use crate::common::WS_REQUEST_HEADER_TRACESTATE_CLIENT_METADATA_KEY;
-+pub use crate::common::create_text_param_for_request;
-+pub use crate::common::response_create_client_metadata;
-+pub use crate::endpoint::CompactClient;
-+pub use crate::endpoint::ImagesClient;
-+pub use crate::endpoint::MemoriesClient;
-+pub use crate::endpoint::ModelsClient;
-+pub use crate::endpoint::RealtimeCallClient;
-+pub use crate::endpoint::RealtimeCallResponse;
-+pub use crate::endpoint::RealtimeEventParser;
-+pub use crate::endpoint::RealtimeOutputModality;
-+pub use crate::endpoint::RealtimeSessionConfig;
-+pub use crate::endpoint::RealtimeSessionMode;
-+pub use crate::endpoint::RealtimeWebsocketClient;
-+pub use crate::endpoint::RealtimeWebsocketConnection;
-+pub use crate::endpoint::RealtimeWebsocketEvents;
-+pub use crate::endpoint::RealtimeWebsocketWriter;
-+pub use crate::endpoint::ResponsesClient;
-+pub use crate::endpoint::ResponsesOptions;
-+pub use crate::endpoint::ResponsesWebsocketClient;
-+pub use crate::endpoint::ResponsesWebsocketClose;
-+pub use crate::endpoint::ResponsesWebsocketConnection;
-+pub use crate::endpoint::ResponsesWebsocketProbe;
-+pub use crate::endpoint::SearchClient;
-+pub use crate::endpoint::session_update_session_json;
-+pub use crate::error::ApiError;
-+pub use crate::files::OPENAI_FILE_UPLOAD_LIMIT_BYTES;
-+pub use crate::files::upload_openai_file;
-+pub use crate::images::ImageBackground;
-+pub use crate::images::ImageData;
-+pub use crate::images::ImageEditRequest;
-+pub use crate::images::ImageGenerationRequest;
-+pub use crate::images::ImageQuality;
-+pub use crate::images::ImageResponse;
-+pub use crate::images::ImageUrl;
-+pub use crate::provider::Provider;
-+pub use crate::provider::RetryConfig;
-+pub use crate::provider::is_azure_responses_provider;
-+pub use crate::requests::Compression;
-+pub use crate::search::AllowedCaller;
-+pub use crate::search::ApproximateLocation;
-+pub use crate::search::ClickOperation;
-+pub use crate::search::ExternalWebAccess;
-+pub use crate::search::ExternalWebAccessMode;
-+pub use crate::search::FinanceAssetType;
-+pub use crate::search::FinanceOperation;
-+pub use crate::search::FindOperation;
-+pub use crate::search::LocationType;
-+pub use crate::search::OpenOperation;
-+pub use crate::search::ScreenshotOperation;
-+pub use crate::search::SearchCommands;
-+pub use crate::search::SearchContextSize;
-+pub use crate::search::SearchFilters;
-+pub use crate::search::SearchImageSettings;
-+pub use crate::search::SearchInput;
-+pub use crate::search::SearchQuery;
-+pub use crate::search::SearchRequest;
-+pub use crate::search::SearchResponse;
-+pub use crate::search::SearchResponseLength;
-+pub use crate::search::SearchSettings;
-+pub use crate::search::SportsFunction;
-+pub use crate::search::SportsLeague;
-+pub use crate::search::SportsOperation;
-+pub use crate::search::SportsToolName;
-+pub use crate::search::TimeOperation;
-+pub use crate::search::WeatherOperation;
-+pub use crate::telemetry::SseTelemetry;
-+pub use crate::telemetry::WebsocketTelemetry;
-+pub use codex_protocol::protocol::RealtimeAudioFrame;
-+pub use codex_protocol::protocol::RealtimeEvent;
-diff --git a/codex-rs/codex-api/src/maintenance_bound_tests.rs b/codex-rs/codex-api/src/maintenance_bound_tests.rs
-new file mode 100644
---- /dev/null
-+++ b/codex-rs/codex-api/src/maintenance_bound_tests.rs
-@@ -0,0 +1,368 @@
-+use super::*;
-+use pretty_assertions::assert_eq;
-+use std::sync::Arc;
-+use std::sync::Mutex;
-+
-+fn request() -> Value {
-+    json!({
-+        "model": "gpt-6.1-sol", "instructions": "Preserve the frozen public requirement.",
-+        "input": [{"type": "message", "role": "user", "content": [{"type": "input_text", "text": "检查完整输入，包括工具。"}]}],
-+        "tools": [{"type": "function", "name": "maintenance_read", "parameters": {"type": "object"}}],
-+        "tool_choice": "auto", "parallel_tool_calls": false,
-+        "reasoning": {"effort": "high", "summary": "auto"},
-+        "text": {"format": {"type": "text"}}, "store": false, "stream": true,
-+        "include": ["reasoning.encrypted_content"], "prompt_cache_key": "same-cell"
-+    })
-+}
-+
-+fn count(tokens: u64) -> Value {
-+    json!({"object": "response.input_tokens", "input_tokens": tokens})
-+}
-+
-+fn usage(input: u64, cached: u64, output: u64, reasoning: u64) -> Value {
-+    json!({"input_tokens": input, "input_tokens_details": {"cached_tokens": cached},
-+        "output_tokens": output, "output_tokens_details": {"reasoning_tokens": reasoning},
-+        "total_tokens": input + output})
-+}
-+
-+#[test]
-+fn count_and_generation_keep_all_input_and_exact_output_cap() {
-+    let original = request();
-+    let counted = CountRequest::new(original.clone()).unwrap();
-+    let mut expected_count = original.clone();
-+    let fields = expected_count.as_object_mut().unwrap();
-+    for name in ["store", "stream", "include", "prompt_cache_key"] {
-+        fields.remove(name);
-+    }
-+    fields.insert("truncation".to_string(), json!("disabled"));
-+    assert_eq!(counted.count_body(), &expected_count);
-+    let mut budget = CellBudget::default();
-+    let reserved = budget
-+        .reserve(counted, &count(1000), /*output_limit*/ 2000)
-+        .unwrap();
-+    let mut expected_generation = original;
-+    expected_generation["max_output_tokens"] = json!(2000);
-+    expected_generation["truncation"] = json!("disabled");
-+    assert_eq!(reserved.wire_body(), &expected_generation);
-+    assert_eq!(
-+        serde_json::from_slice::<Value>(&serde_json::to_vec(reserved.wire_body()).unwrap())
-+            .unwrap(),
-+        expected_generation
-+    );
-+    assert_eq!(budget.held_or_charged(), 5000);
-+}
-+
-+#[test]
-+fn cached_input_is_charged_and_reasoning_is_additional() {
-+    let mut budget = CellBudget::default();
-+    let reserved = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    assert_eq!(
-+        budget
-+            .complete(&reserved, &usage(1000, 999, 800, 600))
-+            .unwrap(),
-+        ObservedUsage {
-+            input_tokens: 1000,
-+            cached_input_tokens: 999,
-+            output_tokens: 800,
-+            reasoning_output_tokens: 600,
-+            conservative_charge: 2400,
-+        }
-+    );
-+    assert_eq!(budget.held_or_charged(), 2400);
-+}
-+
-+#[test]
-+fn refusal_happens_before_oversized_reservation() {
-+    let mut budget = CellBudget::default();
-+    assert_eq!(
-+        budget.reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(125_000),
-+            /*output_limit*/ 16
-+        ),
-+        Err(BoundError::BudgetExhausted)
-+    );
-+    assert_eq!(budget.held_or_charged(), 0);
-+}
-+
-+#[test]
-+fn exact_limit_does_not_allow_another_request() {
-+    let mut budget = CellBudget::default();
-+    let reserved = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(124_968),
-+            /*output_limit*/ 16,
-+        )
-+        .unwrap();
-+    budget
-+        .complete(&reserved, &usage(124_968, 0, 16, 16))
-+        .unwrap();
-+    assert_eq!(
-+        budget.reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1),
-+            /*output_limit*/ 16
-+        ),
-+        Err(BoundError::BudgetExhausted)
-+    );
-+    assert_eq!(budget.held_or_charged(), 125_000);
-+}
-+
-+#[test]
-+fn count_must_be_an_actual_nonzero_unsigned_count_shape() {
-+    for response in [
-+        json!({}),
-+        count(0),
-+        json!({"object": "response.input_tokens", "input_tokens": true}),
-+        json!({"object": "response.input_tokens", "input_tokens": -1}),
-+        json!({"object": "response.input_tokens", "input_tokens": 4.5}),
-+    ] {
-+        let mut budget = CellBudget::default();
-+        assert_eq!(
-+            budget.reserve(
-+                CountRequest::new(request()).unwrap(),
-+                &response,
-+                /*output_limit*/ 100
-+            ),
-+            Err(BoundError::MissingCount)
-+        );
-+    }
-+}
-+
-+#[test]
-+fn output_bound_overflow_is_refused() {
-+    let mut budget = CellBudget::default();
-+    assert_eq!(
-+        budget.reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1),
-+            /*output_limit*/ u64::MAX
-+        ),
-+        Err(BoundError::BudgetExhausted)
-+    );
-+}
-+
-+#[test]
-+fn hidden_context_and_mutable_external_inputs_are_refused() {
-+    for (name, value) in [
-+        ("previous_response_id", json!("old-response")),
-+        ("conversation", json!("saved-conversation")),
-+        ("unknown_field", json!("unknown")),
-+        (
-+            "client_metadata",
-+            json!({"unproven_context": "not counted"}),
-+        ),
-+        ("stream_options", json!({"unproven_generation": true})),
-+    ] {
-+        let mut body = request();
-+        body[name] = value;
-+        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
-+    }
-+    let mut body = request();
-+    body["input"] =
-+        json!([{"type": "input_image", "image_url": "https://example.invalid/mutable"}]);
-+    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
-+}
-+
-+#[test]
-+fn model_or_effort_cannot_be_substituted() {
-+    let mut body = request();
-+    body["model"] = json!("another-model");
-+    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
-+    let mut body = request();
-+    body["reasoning"]["effort"] = json!("low");
-+    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
-+}
-+
-+#[test]
-+fn missing_reasoning_does_not_release_the_reservation() {
-+    let mut budget = CellBudget::default();
-+    let reserved = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    let mut incomplete = usage(1000, 0, 10, 0);
-+    incomplete
-+        .as_object_mut()
-+        .unwrap()
-+        .remove("output_tokens_details");
-+    assert_eq!(
-+        budget.complete(&reserved, &incomplete),
-+        Err(BoundError::MissingUsage)
-+    );
-+    assert_eq!(budget.held_or_charged(), 5000);
-+    assert_eq!(
-+        budget.reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1),
-+            /*output_limit*/ 16
-+        ),
-+        Err(BoundError::Halted)
-+    );
-+}
-+
-+#[test]
-+fn default_zero_usage_does_not_refund_any_cost() {
-+    let mut budget = CellBudget::default();
-+    let reserved = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    assert_eq!(
-+        budget.complete(&reserved, &usage(0, 0, 0, 0)),
-+        Err(BoundError::InvalidUsage)
-+    );
-+    assert_eq!(budget.held_or_charged(), 5000);
-+}
-+
-+#[test]
-+fn provider_bound_violation_is_retained_and_halts() {
-+    for observed in [
-+        usage(1001, 0, 1, 0),
-+        usage(1, 0, 2001, 0),
-+        usage(1, 2, 1, 0),
-+        usage(1, 0, 1, 2),
-+    ] {
-+        let mut budget = CellBudget::default();
-+        let reserved = budget
-+            .reserve(
-+                CountRequest::new(request()).unwrap(),
-+                &count(1000),
-+                /*output_limit*/ 2000,
-+            )
-+            .unwrap();
-+        assert_eq!(
-+            budget.complete(&reserved, &observed),
-+            Err(BoundError::InvalidUsage)
-+        );
-+        assert_eq!(budget.held_or_charged(), 5000);
-+    }
-+}
-+
-+#[test]
-+fn stale_or_foreign_completion_cannot_release_a_new_request() {
-+    let mut budget = CellBudget::default();
-+    let old = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    budget.complete(&old, &usage(1000, 0, 800, 600)).unwrap();
-+    let _new = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    assert_eq!(
-+        budget.complete(&old, &usage(1000, 0, 800, 600)),
-+        Err(BoundError::ForeignCompletion)
-+    );
-+    assert_eq!(budget.held_or_charged(), 7400);
-+}
-+
-+#[test]
-+fn an_abandoned_request_cannot_be_retried_with_the_same_reserve() {
-+    let mut budget = CellBudget::default();
-+    let _reserved = budget
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    budget.abandon();
-+    assert_eq!(
-+        budget.reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000
-+        ),
-+        Err(BoundError::Halted)
-+    );
-+    assert_eq!(budget.held_or_charged(), 5000);
-+}
-+
-+#[test]
-+fn concurrent_request_reservations_do_not_share_the_same_tokens() {
-+    let budget = Arc::new(Mutex::new(CellBudget::default()));
-+    let mut threads = Vec::new();
-+    for _ in 0..8 {
-+        let budget = Arc::clone(&budget);
-+        threads.push(std::thread::spawn(move || {
-+            budget
-+                .lock()
-+                .unwrap()
-+                .reserve(
-+                    CountRequest::new(request()).unwrap(),
-+                    &count(1000),
-+                    /*output_limit*/ 2000,
-+                )
-+                .is_ok()
-+        }));
-+    }
-+    assert_eq!(
-+        threads
-+            .into_iter()
-+            .map(|thread| u32::from(thread.join().unwrap()))
-+            .sum::<u32>(),
-+        1
-+    );
-+    assert_eq!(budget.lock().unwrap().held_or_charged(), 5000);
-+}
-+
-+#[test]
-+fn completion_from_another_cell_cannot_refund_identical_request() {
-+    let mut first = CellBudget::default();
-+    let mut second = CellBudget::default();
-+    let foreign = first
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    let _own = second
-+        .reserve(
-+            CountRequest::new(request()).unwrap(),
-+            &count(1000),
-+            /*output_limit*/ 2000,
-+        )
-+        .unwrap();
-+    assert_eq!(
-+        second.complete(&foreign, &usage(1000, 0, 800, 600)),
-+        Err(BoundError::ForeignCompletion)
-+    );
-+    assert_eq!(second.held_or_charged(), 5000);
-+}
-+
-+#[test]
-+fn every_hosted_or_unknown_tool_is_refused_before_counting() {
-+    for kind in [
-+        "image_generation",
-+        "future_hosted_tool",
-+        "mcp",
-+        "web_search",
-+        "file_search",
-+    ] {
-+        let mut body = request();
-+        body["tools"] = json!([{"type": kind}]);
-+        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
-+    }
-+}
+ pub(crate) mod provider;
+ pub(crate) mod rate_limits;
+ pub(crate) mod requests;
+@@ -24,6 +31,7 @@
+ pub use crate::auth::AuthHeaderTelemetry;
+ pub use crate::auth::AuthProvider;
+ pub use crate::auth::AuthProviderFuture;
++pub use crate::auth::MaintenanceAuthKind;
+ pub use crate::auth::SharedAuthProvider;
+ pub use crate::auth::auth_header_telemetry;
+ pub use crate::common::CompactionInput;
 diff --git a/codex-rs/codex-api/src/maintenance_bound.rs b/codex-rs/codex-api/src/maintenance_bound.rs
 new file mode 100644
 --- /dev/null
@@ -2162,11 +1606,886 @@ new file mode 100644
 +#[cfg(test)]
 +#[path = "maintenance_bound_tests.rs"]
 +mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_bound_tests.rs b/codex-rs/codex-api/src/maintenance_bound_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_bound_tests.rs
+@@ -0,0 +1,368 @@
++use super::*;
++use pretty_assertions::assert_eq;
++use std::sync::Arc;
++use std::sync::Mutex;
++
++fn request() -> Value {
++    json!({
++        "model": "gpt-6.1-sol", "instructions": "Preserve the frozen public requirement.",
++        "input": [{"type": "message", "role": "user", "content": [{"type": "input_text", "text": "检查完整输入，包括工具。"}]}],
++        "tools": [{"type": "function", "name": "maintenance_read", "parameters": {"type": "object"}}],
++        "tool_choice": "auto", "parallel_tool_calls": false,
++        "reasoning": {"effort": "high", "summary": "auto"},
++        "text": {"format": {"type": "text"}}, "store": false, "stream": true,
++        "include": ["reasoning.encrypted_content"], "prompt_cache_key": "same-cell"
++    })
++}
++
++fn count(tokens: u64) -> Value {
++    json!({"object": "response.input_tokens", "input_tokens": tokens})
++}
++
++fn usage(input: u64, cached: u64, output: u64, reasoning: u64) -> Value {
++    json!({"input_tokens": input, "input_tokens_details": {"cached_tokens": cached},
++        "output_tokens": output, "output_tokens_details": {"reasoning_tokens": reasoning},
++        "total_tokens": input + output})
++}
++
++#[test]
++fn count_and_generation_keep_all_input_and_exact_output_cap() {
++    let original = request();
++    let counted = CountRequest::new(original.clone()).unwrap();
++    let mut expected_count = original.clone();
++    let fields = expected_count.as_object_mut().unwrap();
++    for name in ["store", "stream", "include", "prompt_cache_key"] {
++        fields.remove(name);
++    }
++    fields.insert("truncation".to_string(), json!("disabled"));
++    assert_eq!(counted.count_body(), &expected_count);
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(counted, &count(1000), /*output_limit*/ 2000)
++        .unwrap();
++    let mut expected_generation = original;
++    expected_generation["max_output_tokens"] = json!(2000);
++    expected_generation["truncation"] = json!("disabled");
++    assert_eq!(reserved.wire_body(), &expected_generation);
++    assert_eq!(
++        serde_json::from_slice::<Value>(&serde_json::to_vec(reserved.wire_body()).unwrap())
++            .unwrap(),
++        expected_generation
++    );
++    assert_eq!(budget.held_or_charged(), 5000);
++}
++
++#[test]
++fn cached_input_is_charged_and_reasoning_is_additional() {
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    assert_eq!(
++        budget
++            .complete(&reserved, &usage(1000, 999, 800, 600))
++            .unwrap(),
++        ObservedUsage {
++            input_tokens: 1000,
++            cached_input_tokens: 999,
++            output_tokens: 800,
++            reasoning_output_tokens: 600,
++            conservative_charge: 2400,
++        }
++    );
++    assert_eq!(budget.held_or_charged(), 2400);
++}
++
++#[test]
++fn refusal_happens_before_oversized_reservation() {
++    let mut budget = CellBudget::default();
++    assert_eq!(
++        budget.reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(125_000),
++            /*output_limit*/ 16
++        ),
++        Err(BoundError::BudgetExhausted)
++    );
++    assert_eq!(budget.held_or_charged(), 0);
++}
++
++#[test]
++fn exact_limit_does_not_allow_another_request() {
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(124_968),
++            /*output_limit*/ 16,
++        )
++        .unwrap();
++    budget
++        .complete(&reserved, &usage(124_968, 0, 16, 16))
++        .unwrap();
++    assert_eq!(
++        budget.reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1),
++            /*output_limit*/ 16
++        ),
++        Err(BoundError::BudgetExhausted)
++    );
++    assert_eq!(budget.held_or_charged(), 125_000);
++}
++
++#[test]
++fn count_must_be_an_actual_nonzero_unsigned_count_shape() {
++    for response in [
++        json!({}),
++        count(0),
++        json!({"object": "response.input_tokens", "input_tokens": true}),
++        json!({"object": "response.input_tokens", "input_tokens": -1}),
++        json!({"object": "response.input_tokens", "input_tokens": 4.5}),
++    ] {
++        let mut budget = CellBudget::default();
++        assert_eq!(
++            budget.reserve(
++                CountRequest::new(request()).unwrap(),
++                &response,
++                /*output_limit*/ 100
++            ),
++            Err(BoundError::MissingCount)
++        );
++    }
++}
++
++#[test]
++fn output_bound_overflow_is_refused() {
++    let mut budget = CellBudget::default();
++    assert_eq!(
++        budget.reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1),
++            /*output_limit*/ u64::MAX
++        ),
++        Err(BoundError::BudgetExhausted)
++    );
++}
++
++#[test]
++fn hidden_context_and_mutable_external_inputs_are_refused() {
++    for (name, value) in [
++        ("previous_response_id", json!("old-response")),
++        ("conversation", json!("saved-conversation")),
++        ("unknown_field", json!("unknown")),
++        (
++            "client_metadata",
++            json!({"unproven_context": "not counted"}),
++        ),
++        ("stream_options", json!({"unproven_generation": true})),
++    ] {
++        let mut body = request();
++        body[name] = value;
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++    let mut body = request();
++    body["input"] =
++        json!([{"type": "input_image", "image_url": "https://example.invalid/mutable"}]);
++    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++}
++
++#[test]
++fn model_or_effort_cannot_be_substituted() {
++    let mut body = request();
++    body["model"] = json!("another-model");
++    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    let mut body = request();
++    body["reasoning"]["effort"] = json!("low");
++    assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++}
++
++#[test]
++fn missing_reasoning_does_not_release_the_reservation() {
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    let mut incomplete = usage(1000, 0, 10, 0);
++    incomplete
++        .as_object_mut()
++        .unwrap()
++        .remove("output_tokens_details");
++    assert_eq!(
++        budget.complete(&reserved, &incomplete),
++        Err(BoundError::MissingUsage)
++    );
++    assert_eq!(budget.held_or_charged(), 5000);
++    assert_eq!(
++        budget.reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1),
++            /*output_limit*/ 16
++        ),
++        Err(BoundError::Halted)
++    );
++}
++
++#[test]
++fn default_zero_usage_does_not_refund_any_cost() {
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    assert_eq!(
++        budget.complete(&reserved, &usage(0, 0, 0, 0)),
++        Err(BoundError::InvalidUsage)
++    );
++    assert_eq!(budget.held_or_charged(), 5000);
++}
++
++#[test]
++fn provider_bound_violation_is_retained_and_halts() {
++    for observed in [
++        usage(1001, 0, 1, 0),
++        usage(1, 0, 2001, 0),
++        usage(1, 2, 1, 0),
++        usage(1, 0, 1, 2),
++    ] {
++        let mut budget = CellBudget::default();
++        let reserved = budget
++            .reserve(
++                CountRequest::new(request()).unwrap(),
++                &count(1000),
++                /*output_limit*/ 2000,
++            )
++            .unwrap();
++        assert_eq!(
++            budget.complete(&reserved, &observed),
++            Err(BoundError::InvalidUsage)
++        );
++        assert_eq!(budget.held_or_charged(), 5000);
++    }
++}
++
++#[test]
++fn stale_or_foreign_completion_cannot_release_a_new_request() {
++    let mut budget = CellBudget::default();
++    let old = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    budget.complete(&old, &usage(1000, 0, 800, 600)).unwrap();
++    let _new = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    assert_eq!(
++        budget.complete(&old, &usage(1000, 0, 800, 600)),
++        Err(BoundError::ForeignCompletion)
++    );
++    assert_eq!(budget.held_or_charged(), 7400);
++}
++
++#[test]
++fn an_abandoned_request_cannot_be_retried_with_the_same_reserve() {
++    let mut budget = CellBudget::default();
++    let _reserved = budget
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    budget.abandon();
++    assert_eq!(
++        budget.reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000
++        ),
++        Err(BoundError::Halted)
++    );
++    assert_eq!(budget.held_or_charged(), 5000);
++}
++
++#[test]
++fn concurrent_request_reservations_do_not_share_the_same_tokens() {
++    let budget = Arc::new(Mutex::new(CellBudget::default()));
++    let mut threads = Vec::new();
++    for _ in 0..8 {
++        let budget = Arc::clone(&budget);
++        threads.push(std::thread::spawn(move || {
++            budget
++                .lock()
++                .unwrap()
++                .reserve(
++                    CountRequest::new(request()).unwrap(),
++                    &count(1000),
++                    /*output_limit*/ 2000,
++                )
++                .is_ok()
++        }));
++    }
++    assert_eq!(
++        threads
++            .into_iter()
++            .map(|thread| u32::from(thread.join().unwrap()))
++            .sum::<u32>(),
++        1
++    );
++    assert_eq!(budget.lock().unwrap().held_or_charged(), 5000);
++}
++
++#[test]
++fn completion_from_another_cell_cannot_refund_identical_request() {
++    let mut first = CellBudget::default();
++    let mut second = CellBudget::default();
++    let foreign = first
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    let _own = second
++        .reserve(
++            CountRequest::new(request()).unwrap(),
++            &count(1000),
++            /*output_limit*/ 2000,
++        )
++        .unwrap();
++    assert_eq!(
++        second.complete(&foreign, &usage(1000, 0, 800, 600)),
++        Err(BoundError::ForeignCompletion)
++    );
++    assert_eq!(second.held_or_charged(), 5000);
++}
++
++#[test]
++fn every_hosted_or_unknown_tool_is_refused_before_counting() {
++    for kind in [
++        "image_generation",
++        "future_hosted_tool",
++        "mcp",
++        "web_search",
++        "file_search",
++    ] {
++        let mut body = request();
++        body["tools"] = json!([{"type": kind}]);
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++}
+diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_http.rs
+@@ -0,0 +1,497 @@
++//! Experimental authenticated HTTP admission for the frozen maintenance cells.
++//!
++//! This is intentionally private and not connected to the CLI. Only the public
++//! Responses contract is admitted here. Production admission additionally needs
++//! preregistered campaign custody and coverage of every
++//! alternate inference path; component tests do not establish those properties.
++
++use crate::auth::MaintenanceAuthKind as AuthKind;
++use crate::auth::SharedAuthProvider;
++use crate::maintenance_bound::BoundError;
++use crate::maintenance_bound::CellBudget;
++use crate::maintenance_bound::CountRequest;
++use crate::maintenance_bound::ObservedUsage;
++use crate::maintenance_bound::Reservation;
++use crate::maintenance_journal::CellJournal;
++use crate::maintenance_journal::JournalError;
++use crate::provider::Provider;
++use codex_client::HttpTransport;
++use codex_client::Request;
++use codex_client::RequestCompression;
++use codex_client::StreamResponse;
++use codex_client::TransportError;
++use eventsource_stream::Eventsource;
++use futures::StreamExt;
++use http::HeaderMap;
++use http::Method;
++use http::header::AUTHORIZATION;
++use http::header::CONTENT_TYPE;
++use serde_json::Value;
++use std::future::Future;
++use std::sync::Arc;
++use std::sync::Mutex;
++use std::time::Duration;
++use tokio::time::Instant;
++
++const MODEL: &str = "gpt-6.1-sol";
++const COUNT_PATH: &str = "responses/input_tokens";
++const GENERATE_PATH: &str = "responses";
++const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
++
++#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
++pub(crate) enum HttpBoundError {
++    #[error("unsupported provider or authentication profile")]
++    UnsupportedProvider,
++    #[error("authentication did not preserve the exact bounded request")]
++    ChangedRequest,
++    #[error("authentication scope changed between counting and generation")]
++    ChangedIdentity,
++    #[error("authentication failed; no raw auth error is logged")]
++    Authentication,
++    #[error("single-attempt transport failed; automatic retry is forbidden")]
++    Transport,
++    #[error("the cell deadline expired")]
++    Deadline,
++    #[error("the response did not contain a bound terminal usage record")]
++    StreamEvidence,
++    #[error("the request was dropped without complete evidence")]
++    Cancelled,
++    #[error(transparent)]
++    Budget(#[from] BoundError),
++    #[error(transparent)]
++    Journal(#[from] JournalError),
++}
++
++/// Request/response evidence deliberately excludes every authentication header.
++/// The budget journal is durable; the final driver must also persist all raw evidence.
++#[derive(Debug, Default, Clone)]
++pub(crate) struct WireEvidence {
++    pub(crate) count_request: Option<Value>,
++    pub(crate) generation_request: Option<Value>,
++    pub(crate) count_response: Vec<u8>,
++    pub(crate) generation_response: Vec<u8>,
++    pub(crate) failure: Option<HttpBoundError>,
++    pub(crate) completed: bool,
++}
++
++type Evidence = Arc<Mutex<WireEvidence>>;
++
++pub(crate) struct BoundedResponses<T: HttpTransport> {
++    transport: T,
++    provider: Provider,
++    auth: SharedAuthProvider,
++    budget: CellBudget,
++    journal: CellJournal,
++    deadline: Instant,
++    evidence: Evidence,
++}
++
++impl BoundedResponses<crate::maintenance_transport::BoundTransport> {
++    pub(crate) fn new_concrete(
++        provider: Provider,
++        auth: SharedAuthProvider,
++        journal: CellJournal,
++        deadline: Instant,
++    ) -> Result<Self, HttpBoundError> {
++        let transport = crate::maintenance_transport::BoundTransport::new()
++            .map_err(|_| HttpBoundError::Transport)?;
++        Self::new(transport, provider, auth, journal, deadline)
++    }
++}
++
++impl<T: HttpTransport> BoundedResponses<T> {
++    pub(crate) fn new(
++        transport: T,
++        provider: Provider,
++        auth: SharedAuthProvider,
++        journal: CellJournal,
++        deadline: Instant,
++    ) -> Result<Self, HttpBoundError> {
++        if auth.maintenance_auth_kind() != AuthKind::StandardApiKey
++            || provider.base_url != "https://api.openai.com/v1"
++            || provider
++                .query_params
++                .as_ref()
++                .is_some_and(|v| !v.is_empty())
++            || provider
++                .headers
++                .keys()
++                .any(|name| !matches!(name.as_str(), "openai-organization" | "openai-project"))
++            || provider.retry.max_attempts != 1
++            || provider.retry.retry_429
++            || provider.retry.retry_5xx
++            || provider.retry.retry_transport
++            || deadline <= Instant::now()
++            || deadline > Instant::now() + Duration::from_secs(1800)
++        {
++            return Err(HttpBoundError::UnsupportedProvider);
++        }
++        Ok(Self {
++            transport,
++            provider,
++            auth,
++            budget: CellBudget::default(),
++            journal,
++            deadline,
++            evidence: Arc::new(Mutex::new(WireEvidence::default())),
++        })
++    }
++
++    pub(crate) fn evidence(&self) -> WireEvidence {
++        self.evidence
++            .lock()
++            .expect("evidence lock poisoned")
++            .clone()
++    }
++
++    pub(crate) fn held_or_charged(&self) -> u64 {
++        self.budget.held_or_charged()
++    }
++
++    pub(crate) async fn begin(
++        &mut self,
++        round: u8,
++        original: Value,
++        output_limit: u64,
++    ) -> Result<PendingResponse<'_>, HttpBoundError> {
++        self.budget.ensure_idle()?;
++        if self.journal.held_or_charged() != self.budget.held_or_charged() {
++            self.budget.abandon();
++            return Err(JournalError::State.into());
++        }
++        *self.evidence.lock().expect("evidence lock poisoned") = WireEvidence::default();
++        let mut guard = FlightGuard {
++            budget: &mut self.budget,
++            journal: &mut self.journal,
++            evidence: self.evidence.clone(),
++            done: false,
++        };
++        let result = async {
++            let counted = CountRequest::new(original.clone())?;
++            guard.journal.begin(round, &original)?;
++            guard
++                .evidence
++                .lock()
++                .expect("evidence lock poisoned")
++                .count_request = Some(counted.count_body().clone());
++            let (count_request, identity) = authenticate(
++                &self.provider,
++                &self.auth,
++                COUNT_PATH,
++                counted.count_body(),
++                self.deadline,
++            )
++            .await?;
++            let count_response = within(self.deadline, self.transport.execute(count_request))
++                .await?
++                .map_err(|_| HttpBoundError::Transport)?;
++            guard
++                .evidence
++                .lock()
++                .expect("evidence lock poisoned")
++                .count_response = count_response.body.to_vec();
++            if !count_response.status.is_success() || count_response.body.len() > 65_536 {
++                return Err(HttpBoundError::StreamEvidence);
++            }
++            let raw_count: Value = serde_json::from_slice(&count_response.body)
++                .map_err(|_| HttpBoundError::StreamEvidence)?;
++            let reservation = guard.budget.reserve(counted, &raw_count, output_limit)?;
++            // The fsynced reservation precedes every generation/auth attempt.
++            guard.journal.reserve(&reservation, &raw_count)?;
++            guard
++                .evidence
++                .lock()
++                .expect("evidence lock poisoned")
++                .generation_request = Some(reservation.wire_body().clone());
++            let (generation_request, generation_identity) = authenticate(
++                &self.provider,
++                &self.auth,
++                GENERATE_PATH,
++                reservation.wire_body(),
++                self.deadline,
++            )
++            .await?;
++            if generation_identity != identity {
++                return Err(HttpBoundError::ChangedIdentity);
++            }
++            // Deliberately bypass EndpointSession's retry loop. A transport
++            // error consumes this attempt and leaves the reservation held.
++            let response = within(self.deadline, self.transport.stream(generation_request))
++                .await?
++                .map_err(|_| HttpBoundError::Transport)?;
++            if !response.status.is_success()
++                || response
++                    .headers
++                    .get(CONTENT_TYPE)
++                    .and_then(|v| v.to_str().ok())
++                    .and_then(|v| v.split(';').next())
++                    != Some("text/event-stream")
++            {
++                return Err(HttpBoundError::StreamEvidence);
++            }
++            Ok((reservation, response))
++        }
++        .await;
++        match result {
++            Ok((reservation, response)) => Ok(PendingResponse {
++                guard,
++                reservation,
++                response: Some(response),
++                deadline: self.deadline,
++            }),
++            Err(error) => {
++                guard.fail(error.clone());
++                Err(error)
++            }
++        }
++    }
++}
++
++async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
++    if Instant::now() >= deadline {
++        return Err(HttpBoundError::Deadline);
++    }
++    tokio::time::timeout_at(deadline, future)
++        .await
++        .map_err(|_| HttpBoundError::Deadline)
++}
++
++// Intentionally has no Debug/Serialize implementation. Auth values stay inside
++// the official auth path and this in-memory equality guard, never the journal.
++#[derive(PartialEq, Eq)]
++struct AuthIdentity(HeaderMap);
++
++async fn authenticate(
++    provider: &Provider,
++    auth: &SharedAuthProvider,
++    path: &str,
++    body: &Value,
++    deadline: Instant,
++) -> Result<(Request, AuthIdentity), HttpBoundError> {
++    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
++        return Err(HttpBoundError::UnsupportedProvider);
++    }
++    let mut expected = provider.build_request(Method::POST, path).with_json(body);
++    expected.timeout = Some(deadline.saturating_duration_since(Instant::now()));
++    let expected = expected
++        .into_prepared()
++        .map_err(|_| HttpBoundError::ChangedRequest)?;
++    let request = within(deadline, auth.apply_auth(expected.clone()))
++        .await?
++        .map_err(|_| HttpBoundError::Authentication)?;
++    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
++        return Err(HttpBoundError::UnsupportedProvider);
++    }
++    if request.method != expected.method
++        || request.url != expected.url
++        || request.body != expected.body
++        || request.compression != RequestCompression::None
++        || request.timeout != expected.timeout
++        || expected
++            .headers
++            .iter()
++            .any(|(name, value)| request.headers.get(name) != Some(value))
++        || request.headers.keys().any(|name| {
++            !matches!(
++                name.as_str(),
++                "authorization" | "openai-organization" | "openai-project" | "content-type"
++            )
++        })
++        || request
++            .headers
++            .keys()
++            .any(|name| request.headers.get_all(name).iter().count() != 1)
++    {
++        return Err(HttpBoundError::ChangedRequest);
++    }
++    let valid = request
++        .headers
++        .get(AUTHORIZATION)
++        .and_then(|v| v.to_str().ok())
++        .and_then(|v| v.strip_prefix("Bearer "))
++        .is_some_and(|value| !value.trim().is_empty());
++    if !valid {
++        return Err(HttpBoundError::Authentication);
++    }
++    let mut identity = request.headers.clone();
++    identity.remove(CONTENT_TYPE);
++    Ok((request, AuthIdentity(identity)))
++}
++
++struct FlightGuard<'a> {
++    budget: &'a mut CellBudget,
++    journal: &'a mut CellJournal,
++    evidence: Evidence,
++    done: bool,
++}
++
++impl FlightGuard<'_> {
++    fn fail(&mut self, error: HttpBoundError) {
++        self.budget.abandon();
++        let _ = self.journal.halt();
++        self.evidence
++            .lock()
++            .expect("evidence lock poisoned")
++            .failure = Some(error);
++        self.done = true;
++    }
++}
++
++impl Drop for FlightGuard<'_> {
++    fn drop(&mut self) {
++        if !self.done {
++            self.budget.abandon();
++            let _ = self.journal.halt();
++            if let Ok(mut evidence) = self.evidence.lock() {
++                evidence.failure = Some(HttpBoundError::Cancelled);
++            }
++        }
++    }
++}
++
++pub(crate) struct PendingResponse<'a> {
++    guard: FlightGuard<'a>,
++    reservation: Reservation,
++    response: Option<StreamResponse>,
++    deadline: Instant,
++}
++
++pub(crate) struct Completion {
++    pub(crate) response_id: String,
++    pub(crate) terminal_response: Value,
++    pub(crate) usage: ObservedUsage,
++}
++
++impl PendingResponse<'_> {
++    pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
++        let result = self.read_bound_terminal().await;
++        match result {
++            Ok((response_id, terminal_response)) => {
++                let result = self
++                    .guard
++                    .budget
++                    .complete(&self.reservation, &terminal_response["usage"]);
++                match result {
++                    Ok(usage) => {
++                        if let Err(error) = self.guard.journal.complete(
++                            &response_id,
++                            &terminal_response["usage"],
++                            usage.conservative_charge,
++                        ) {
++                            let error = HttpBoundError::Journal(error);
++                            self.guard.fail(error.clone());
++                            return Err(error);
++                        }
++                        self.guard
++                            .evidence
++                            .lock()
++                            .expect("evidence lock poisoned")
++                            .completed = true;
++                        self.guard.done = true;
++                        Ok(Completion {
++                            response_id,
++                            terminal_response,
++                            usage,
++                        })
++                    }
++                    Err(error) => {
++                        let error = HttpBoundError::Budget(error);
++                        self.guard.fail(error.clone());
++                        Err(error)
++                    }
++                }
++            }
++            Err(error) => {
++                self.guard.fail(error.clone());
++                Err(error)
++            }
++        }
++    }
++
++    async fn read_bound_terminal(&mut self) -> Result<(String, Value), HttpBoundError> {
++        let response = self.response.take().ok_or(HttpBoundError::StreamEvidence)?;
++        let evidence = self.guard.evidence.clone();
++        let bytes = response.bytes.map(move |chunk| {
++            let chunk = chunk?;
++            let mut evidence = evidence.lock().expect("evidence lock poisoned");
++            if chunk.len() > MAX_STREAM_BYTES.saturating_sub(evidence.generation_response.len()) {
++                return Err(TransportError::Build(
++                    "maintenance stream byte limit".to_string(),
++                ));
++            }
++            evidence.generation_response.extend_from_slice(&chunk);
++            Ok(chunk)
++        });
++        let mut stream = bytes.eventsource();
++        let mut created = None;
++        let mut terminal = None;
++        let mut done = false;
++        while let Some(event) = within(self.deadline, stream.next()).await? {
++            let event = event.map_err(|_| HttpBoundError::StreamEvidence)?;
++            if event.data == "[DONE]" {
++                if terminal.is_none() || done {
++                    return Err(HttpBoundError::StreamEvidence);
++                }
++                done = true;
++                continue;
++            }
++            if done || terminal.is_some() {
++                return Err(HttpBoundError::StreamEvidence);
++            }
++            let item: Value =
++                serde_json::from_str(&event.data).map_err(|_| HttpBoundError::StreamEvidence)?;
++            let kind = item
++                .get("type")
++                .and_then(Value::as_str)
++                .ok_or(HttpBoundError::StreamEvidence)?;
++            if !event.event.is_empty() && event.event != "message" && event.event != kind {
++                return Err(HttpBoundError::StreamEvidence);
++            }
++            if kind == "response.created" {
++                if created.is_some() {
++                    return Err(HttpBoundError::StreamEvidence);
++                }
++                let response = &item["response"];
++                if response["model"] != MODEL || response["status"] != "in_progress" {
++                    return Err(HttpBoundError::StreamEvidence);
++                }
++                created = response["id"]
++                    .as_str()
++                    .filter(|id| !id.is_empty())
++                    .map(str::to_string);
++                if created.is_none() {
++                    return Err(HttpBoundError::StreamEvidence);
++                }
++            } else if matches!(kind, "response.completed" | "response.incomplete") {
++                let response = &item["response"];
++                if created.is_none()
++                    || response["id"].as_str() != created.as_deref()
++                    || response["model"] != MODEL
++                    || response["reasoning"]["effort"] != "high"
++                    || response["max_output_tokens"]
++                        != self.reservation.wire_body()["max_output_tokens"]
++                    || (kind == "response.completed" && response["status"] != "completed")
++                    || (kind == "response.incomplete"
++                        && (response["status"] != "incomplete"
++                            || response["incomplete_details"]["reason"] != "max_output_tokens"))
++                {
++                    return Err(HttpBoundError::StreamEvidence);
++                }
++                terminal = Some(response.clone());
++            } else if created.is_none()
++                || !kind.starts_with("response.")
++                || matches!(kind, "response.failed" | "response.error" | "error")
++            {
++                return Err(HttpBoundError::StreamEvidence);
++            }
++        }
++        Ok((
++            created.ok_or(HttpBoundError::StreamEvidence)?,
++            terminal.ok_or(HttpBoundError::StreamEvidence)?,
++        ))
++    }
++}
++
++#[cfg(test)]
++#[path = "maintenance_http_tests.rs"]
++mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_http_tests.rs b/codex-rs/codex-api/src/maintenance_http_tests.rs
 new file mode 100644
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http_tests.rs
-@@ -0,0 +1,863 @@
+@@ -0,0 +1,937 @@
 +use super::*;
 +use crate::auth::AuthProvider;
 +use crate::auth::AuthProviderFuture;
@@ -2196,23 +2515,42 @@ new file mode 100644
 +    GenerationBody,
 +    GenerationUrl,
 +    GenerationIdentity,
++    CountAuthMode,
++    GenerationAuthMode,
 +}
 +
 +struct FakeAuth {
 +    calls: AtomicUsize,
 +    mutation: Mutation,
++    kind: AuthKind,
 +}
 +
 +impl FakeAuth {
 +    fn new(mutation: Mutation) -> Arc<Self> {
++        Self::with_kind(mutation, AuthKind::StandardApiKey)
++    }
++
++    fn with_kind(mutation: Mutation, kind: AuthKind) -> Arc<Self> {
 +        Arc::new(Self {
 +            calls: AtomicUsize::new(0),
 +            mutation,
++            kind,
 +        })
 +    }
 +}
 +
 +impl AuthProvider for FakeAuth {
++    fn maintenance_auth_kind(&self) -> AuthKind {
++        let calls = self.calls.load(Ordering::SeqCst);
++        if (matches!(self.mutation, Mutation::CountAuthMode) && calls >= 1)
++            || (matches!(self.mutation, Mutation::GenerationAuthMode) && calls >= 2)
++        {
++            AuthKind::OtherOrUnknown
++        } else {
++            self.kind
++        }
++    }
++
 +    fn add_auth_headers(&self, headers: &mut HeaderMap) {
 +        headers.insert(AUTHORIZATION, HeaderValue::from_static(TEST_AUTH));
 +    }
@@ -2447,7 +2785,6 @@ new file mode 100644
 +        transport,
 +        provider(),
 +        FakeAuth::new(mutation),
-+        AuthKind::StandardApiKey,
 +        journal(),
 +        Instant::now() + Duration::from_secs(30),
 +    )
@@ -2498,14 +2835,13 @@ new file mode 100644
 +#[tokio::test]
 +async fn unsupported_route_auth_and_retry_profiles_make_no_auth_or_transport_calls() {
 +    for kind in [AuthKind::ChatGpt, AuthKind::OtherOrUnknown] {
-+        let auth = FakeAuth::new(Mutation::None);
++        let auth = FakeAuth::with_kind(Mutation::None, kind);
 +        let transport = FakeTransport::new(events(terminal()));
 +        assert!(matches!(
 +            BoundedResponses::new(
 +                transport.clone(),
 +                provider(),
 +                auth.clone(),
-+                kind,
 +                journal(),
 +                Instant::now() + Duration::from_secs(1)
 +            ),
@@ -2539,7 +2875,6 @@ new file mode 100644
 +                transport.clone(),
 +                p,
 +                FakeAuth::new(Mutation::None),
-+                AuthKind::StandardApiKey,
 +                journal(),
 +                Instant::now() + Duration::from_secs(1)
 +            ),
@@ -2869,7 +3204,6 @@ new file mode 100644
 +        transport,
 +        provider(),
 +        FakeAuth::new(Mutation::None),
-+        AuthKind::StandardApiKey,
 +        journal(),
 +        Instant::now() + Duration::from_millis(500),
 +    )
@@ -2946,7 +3280,6 @@ new file mode 100644
 +        transport,
 +        provider(),
 +        FakeAuth::new(Mutation::None),
-+        AuthKind::StandardApiKey,
 +        durable,
 +        Instant::now() + Duration::from_secs(10),
 +    )
@@ -2974,7 +3307,6 @@ new file mode 100644
 +        transport.clone(),
 +        provider(),
 +        FakeAuth::new(Mutation::None),
-+        AuthKind::StandardApiKey,
 +        durable,
 +        Instant::now() + Duration::from_secs(10),
 +    )
@@ -3012,7 +3344,6 @@ new file mode 100644
 +        BoundedResponses::new_concrete(
 +            nonstandard,
 +            FakeAuth::new(Mutation::None),
-+            AuthKind::StandardApiKey,
 +            journal(),
 +            Instant::now() + Duration::from_secs(10)
 +        ),
@@ -3021,8 +3352,7 @@ new file mode 100644
 +    assert!(matches!(
 +        BoundedResponses::new_concrete(
 +            provider(),
-+            FakeAuth::new(Mutation::None),
-+            AuthKind::ChatGpt,
++            FakeAuth::with_kind(Mutation::None, AuthKind::ChatGpt),
 +            journal(),
 +            Instant::now() + Duration::from_secs(10)
 +        ),
@@ -3030,901 +3360,68 @@ new file mode 100644
 +    ));
 +    assert!(server.received_requests().await.unwrap().is_empty());
 +}
-diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
-new file mode 100644
---- /dev/null
-+++ b/codex-rs/codex-api/src/maintenance_http.rs
-@@ -0,0 +1,499 @@
-+//! Experimental authenticated HTTP admission for the frozen maintenance cells.
-+//!
-+//! This is intentionally private and not connected to the CLI. Only the public
-+//! Responses contract is admitted here. Production admission additionally needs
-+//! the official AuthMode wiring, preregistered campaign custody and coverage of every
-+//! alternate inference path; component tests do not establish those properties.
 +
-+use crate::auth::SharedAuthProvider;
-+use crate::maintenance_bound::BoundError;
-+use crate::maintenance_bound::CellBudget;
-+use crate::maintenance_bound::CountRequest;
-+use crate::maintenance_bound::ObservedUsage;
-+use crate::maintenance_bound::Reservation;
-+use crate::maintenance_journal::CellJournal;
-+use crate::maintenance_journal::JournalError;
-+use crate::provider::Provider;
-+use codex_client::HttpTransport;
-+use codex_client::Request;
-+use codex_client::RequestCompression;
-+use codex_client::StreamResponse;
-+use codex_client::TransportError;
-+use eventsource_stream::Eventsource;
-+use futures::StreamExt;
-+use http::HeaderMap;
-+use http::Method;
-+use http::header::AUTHORIZATION;
-+use http::header::CONTENT_TYPE;
-+use serde_json::Value;
-+use std::future::Future;
-+use std::sync::Arc;
-+use std::sync::Mutex;
-+use std::time::Duration;
-+use tokio::time::Instant;
-+
-+const MODEL: &str = "gpt-6.1-sol";
-+const COUNT_PATH: &str = "responses/input_tokens";
-+const GENERATE_PATH: &str = "responses";
-+const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
-+
-+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-+pub(crate) enum AuthKind {
-+    StandardApiKey,
-+    ChatGpt,
-+    OtherOrUnknown,
-+}
-+
-+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-+pub(crate) enum HttpBoundError {
-+    #[error("unsupported provider or authentication profile")]
-+    UnsupportedProvider,
-+    #[error("authentication did not preserve the exact bounded request")]
-+    ChangedRequest,
-+    #[error("authentication scope changed between counting and generation")]
-+    ChangedIdentity,
-+    #[error("authentication failed; no raw auth error is logged")]
-+    Authentication,
-+    #[error("single-attempt transport failed; automatic retry is forbidden")]
-+    Transport,
-+    #[error("the cell deadline expired")]
-+    Deadline,
-+    #[error("the response did not contain a bound terminal usage record")]
-+    StreamEvidence,
-+    #[error("the request was dropped without complete evidence")]
-+    Cancelled,
-+    #[error(transparent)]
-+    Budget(#[from] BoundError),
-+    #[error(transparent)]
-+    Journal(#[from] JournalError),
-+}
-+
-+/// Request/response evidence deliberately excludes every authentication header.
-+/// The budget journal is durable; the final driver must also persist all raw evidence.
-+#[derive(Debug, Default, Clone)]
-+pub(crate) struct WireEvidence {
-+    pub(crate) count_request: Option<Value>,
-+    pub(crate) generation_request: Option<Value>,
-+    pub(crate) count_response: Vec<u8>,
-+    pub(crate) generation_response: Vec<u8>,
-+    pub(crate) failure: Option<HttpBoundError>,
-+    pub(crate) completed: bool,
-+}
-+
-+type Evidence = Arc<Mutex<WireEvidence>>;
-+
-+pub(crate) struct BoundedResponses<T: HttpTransport> {
-+    transport: T,
-+    provider: Provider,
-+    auth: SharedAuthProvider,
-+    budget: CellBudget,
-+    journal: CellJournal,
-+    deadline: Instant,
-+    evidence: Evidence,
-+}
-+
-+impl BoundedResponses<crate::maintenance_transport::BoundTransport> {
-+    pub(crate) fn new_concrete(
-+        provider: Provider,
-+        auth: SharedAuthProvider,
-+        auth_kind: AuthKind,
-+        journal: CellJournal,
-+        deadline: Instant,
-+    ) -> Result<Self, HttpBoundError> {
-+        let transport = crate::maintenance_transport::BoundTransport::new()
-+            .map_err(|_| HttpBoundError::Transport)?;
-+        Self::new(transport, provider, auth, auth_kind, journal, deadline)
-+    }
-+}
-+
-+impl<T: HttpTransport> BoundedResponses<T> {
-+    pub(crate) fn new(
-+        transport: T,
-+        provider: Provider,
-+        auth: SharedAuthProvider,
-+        auth_kind: AuthKind,
-+        journal: CellJournal,
-+        deadline: Instant,
-+    ) -> Result<Self, HttpBoundError> {
-+        if auth_kind != AuthKind::StandardApiKey
-+            || provider.base_url != "https://api.openai.com/v1"
-+            || provider
-+                .query_params
-+                .as_ref()
-+                .is_some_and(|v| !v.is_empty())
-+            || provider
-+                .headers
-+                .keys()
-+                .any(|name| !matches!(name.as_str(), "openai-organization" | "openai-project"))
-+            || provider.retry.max_attempts != 1
-+            || provider.retry.retry_429
-+            || provider.retry.retry_5xx
-+            || provider.retry.retry_transport
-+            || deadline <= Instant::now()
-+            || deadline > Instant::now() + Duration::from_secs(1800)
-+        {
-+            return Err(HttpBoundError::UnsupportedProvider);
-+        }
-+        Ok(Self {
-+            transport,
-+            provider,
-+            auth,
-+            budget: CellBudget::default(),
-+            journal,
-+            deadline,
-+            evidence: Arc::new(Mutex::new(WireEvidence::default())),
-+        })
-+    }
-+
-+    pub(crate) fn evidence(&self) -> WireEvidence {
-+        self.evidence
-+            .lock()
-+            .expect("evidence lock poisoned")
-+            .clone()
-+    }
-+
-+    pub(crate) fn held_or_charged(&self) -> u64 {
-+        self.budget.held_or_charged()
-+    }
-+
-+    pub(crate) async fn begin(
-+        &mut self,
-+        round: u8,
-+        original: Value,
-+        output_limit: u64,
-+    ) -> Result<PendingResponse<'_>, HttpBoundError> {
-+        self.budget.ensure_idle()?;
-+        if self.journal.held_or_charged() != self.budget.held_or_charged() {
-+            self.budget.abandon();
-+            return Err(JournalError::State.into());
-+        }
-+        *self.evidence.lock().expect("evidence lock poisoned") = WireEvidence::default();
-+        let mut guard = FlightGuard {
-+            budget: &mut self.budget,
-+            journal: &mut self.journal,
-+            evidence: self.evidence.clone(),
-+            done: false,
-+        };
-+        let result = async {
-+            let counted = CountRequest::new(original.clone())?;
-+            guard.journal.begin(round, &original)?;
-+            guard
-+                .evidence
-+                .lock()
-+                .expect("evidence lock poisoned")
-+                .count_request = Some(counted.count_body().clone());
-+            let (count_request, identity) = authenticate(
-+                &self.provider,
-+                &self.auth,
-+                COUNT_PATH,
-+                counted.count_body(),
-+                self.deadline,
-+            )
-+            .await?;
-+            let count_response = within(self.deadline, self.transport.execute(count_request))
-+                .await?
-+                .map_err(|_| HttpBoundError::Transport)?;
-+            guard
-+                .evidence
-+                .lock()
-+                .expect("evidence lock poisoned")
-+                .count_response = count_response.body.to_vec();
-+            if !count_response.status.is_success() || count_response.body.len() > 65_536 {
-+                return Err(HttpBoundError::StreamEvidence);
-+            }
-+            let raw_count: Value = serde_json::from_slice(&count_response.body)
-+                .map_err(|_| HttpBoundError::StreamEvidence)?;
-+            let reservation = guard.budget.reserve(counted, &raw_count, output_limit)?;
-+            // The fsynced reservation precedes every generation/auth attempt.
-+            guard.journal.reserve(&reservation, &raw_count)?;
-+            guard
-+                .evidence
-+                .lock()
-+                .expect("evidence lock poisoned")
-+                .generation_request = Some(reservation.wire_body().clone());
-+            let (generation_request, generation_identity) = authenticate(
-+                &self.provider,
-+                &self.auth,
-+                GENERATE_PATH,
-+                reservation.wire_body(),
-+                self.deadline,
-+            )
-+            .await?;
-+            if generation_identity != identity {
-+                return Err(HttpBoundError::ChangedIdentity);
-+            }
-+            // Deliberately bypass EndpointSession's retry loop. A transport
-+            // error consumes this attempt and leaves the reservation held.
-+            let response = within(self.deadline, self.transport.stream(generation_request))
-+                .await?
-+                .map_err(|_| HttpBoundError::Transport)?;
-+            if !response.status.is_success()
-+                || response
-+                    .headers
-+                    .get(CONTENT_TYPE)
-+                    .and_then(|v| v.to_str().ok())
-+                    .and_then(|v| v.split(';').next())
-+                    != Some("text/event-stream")
-+            {
-+                return Err(HttpBoundError::StreamEvidence);
-+            }
-+            Ok((reservation, response))
-+        }
-+        .await;
-+        match result {
-+            Ok((reservation, response)) => Ok(PendingResponse {
-+                guard,
-+                reservation,
-+                response: Some(response),
-+                deadline: self.deadline,
-+            }),
-+            Err(error) => {
-+                guard.fail(error.clone());
-+                Err(error)
-+            }
++#[tokio::test]
++async fn untyped_bearer_provider_cannot_be_asserted_into_standard_api_mode() {
++    struct UntypedBearer;
++    impl AuthProvider for UntypedBearer {
++        fn add_auth_headers(&self, headers: &mut HeaderMap) {
++            headers.insert(AUTHORIZATION, HeaderValue::from_static(TEST_AUTH));
 +        }
 +    }
-+}
-+
-+async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
-+    if Instant::now() >= deadline {
-+        return Err(HttpBoundError::Deadline);
-+    }
-+    tokio::time::timeout_at(deadline, future)
-+        .await
-+        .map_err(|_| HttpBoundError::Deadline)
-+}
-+
-+// Intentionally has no Debug/Serialize implementation. Auth values stay inside
-+// the official auth path and this in-memory equality guard, never the journal.
-+#[derive(PartialEq, Eq)]
-+struct AuthIdentity(HeaderMap);
-+
-+async fn authenticate(
-+    provider: &Provider,
-+    auth: &SharedAuthProvider,
-+    path: &str,
-+    body: &Value,
-+    deadline: Instant,
-+) -> Result<(Request, AuthIdentity), HttpBoundError> {
-+    let mut expected = provider.build_request(Method::POST, path).with_json(body);
-+    expected.timeout = Some(deadline.saturating_duration_since(Instant::now()));
-+    let expected = expected
-+        .into_prepared()
-+        .map_err(|_| HttpBoundError::ChangedRequest)?;
-+    let request = within(deadline, auth.apply_auth(expected.clone()))
-+        .await?
-+        .map_err(|_| HttpBoundError::Authentication)?;
-+    if request.method != expected.method
-+        || request.url != expected.url
-+        || request.body != expected.body
-+        || request.compression != RequestCompression::None
-+        || request.timeout != expected.timeout
-+        || expected
-+            .headers
-+            .iter()
-+            .any(|(name, value)| request.headers.get(name) != Some(value))
-+        || request.headers.keys().any(|name| {
-+            !matches!(
-+                name.as_str(),
-+                "authorization" | "openai-organization" | "openai-project" | "content-type"
-+            )
-+        })
-+        || request
-+            .headers
-+            .keys()
-+            .any(|name| request.headers.get_all(name).iter().count() != 1)
-+    {
-+        return Err(HttpBoundError::ChangedRequest);
-+    }
-+    let valid = request
-+        .headers
-+        .get(AUTHORIZATION)
-+        .and_then(|v| v.to_str().ok())
-+        .and_then(|v| v.strip_prefix("Bearer "))
-+        .is_some_and(|value| !value.trim().is_empty());
-+    if !valid {
-+        return Err(HttpBoundError::Authentication);
-+    }
-+    let mut identity = request.headers.clone();
-+    identity.remove(CONTENT_TYPE);
-+    Ok((request, AuthIdentity(identity)))
-+}
-+
-+struct FlightGuard<'a> {
-+    budget: &'a mut CellBudget,
-+    journal: &'a mut CellJournal,
-+    evidence: Evidence,
-+    done: bool,
-+}
-+
-+impl FlightGuard<'_> {
-+    fn fail(&mut self, error: HttpBoundError) {
-+        self.budget.abandon();
-+        let _ = self.journal.halt();
-+        self.evidence
-+            .lock()
-+            .expect("evidence lock poisoned")
-+            .failure = Some(error);
-+        self.done = true;
-+    }
-+}
-+
-+impl Drop for FlightGuard<'_> {
-+    fn drop(&mut self) {
-+        if !self.done {
-+            self.budget.abandon();
-+            let _ = self.journal.halt();
-+            if let Ok(mut evidence) = self.evidence.lock() {
-+                evidence.failure = Some(HttpBoundError::Cancelled);
-+            }
-+        }
-+    }
-+}
-+
-+pub(crate) struct PendingResponse<'a> {
-+    guard: FlightGuard<'a>,
-+    reservation: Reservation,
-+    response: Option<StreamResponse>,
-+    deadline: Instant,
-+}
-+
-+pub(crate) struct Completion {
-+    pub(crate) response_id: String,
-+    pub(crate) terminal_response: Value,
-+    pub(crate) usage: ObservedUsage,
-+}
-+
-+impl PendingResponse<'_> {
-+    pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
-+        let result = self.read_bound_terminal().await;
-+        match result {
-+            Ok((response_id, terminal_response)) => {
-+                let result = self
-+                    .guard
-+                    .budget
-+                    .complete(&self.reservation, &terminal_response["usage"]);
-+                match result {
-+                    Ok(usage) => {
-+                        if let Err(error) = self.guard.journal.complete(
-+                            &response_id,
-+                            &terminal_response["usage"],
-+                            usage.conservative_charge,
-+                        ) {
-+                            let error = HttpBoundError::Journal(error);
-+                            self.guard.fail(error.clone());
-+                            return Err(error);
-+                        }
-+                        self.guard
-+                            .evidence
-+                            .lock()
-+                            .expect("evidence lock poisoned")
-+                            .completed = true;
-+                        self.guard.done = true;
-+                        Ok(Completion {
-+                            response_id,
-+                            terminal_response,
-+                            usage,
-+                        })
-+                    }
-+                    Err(error) => {
-+                        let error = HttpBoundError::Budget(error);
-+                        self.guard.fail(error.clone());
-+                        Err(error)
-+                    }
-+                }
-+            }
-+            Err(error) => {
-+                self.guard.fail(error.clone());
-+                Err(error)
-+            }
-+        }
-+    }
-+
-+    async fn read_bound_terminal(&mut self) -> Result<(String, Value), HttpBoundError> {
-+        let response = self.response.take().ok_or(HttpBoundError::StreamEvidence)?;
-+        let evidence = self.guard.evidence.clone();
-+        let bytes = response.bytes.map(move |chunk| {
-+            let chunk = chunk?;
-+            let mut evidence = evidence.lock().expect("evidence lock poisoned");
-+            if chunk.len() > MAX_STREAM_BYTES.saturating_sub(evidence.generation_response.len()) {
-+                return Err(TransportError::Build(
-+                    "maintenance stream byte limit".to_string(),
-+                ));
-+            }
-+            evidence.generation_response.extend_from_slice(&chunk);
-+            Ok(chunk)
-+        });
-+        let mut stream = bytes.eventsource();
-+        let mut created = None;
-+        let mut terminal = None;
-+        let mut done = false;
-+        while let Some(event) = within(self.deadline, stream.next()).await? {
-+            let event = event.map_err(|_| HttpBoundError::StreamEvidence)?;
-+            if event.data == "[DONE]" {
-+                if terminal.is_none() || done {
-+                    return Err(HttpBoundError::StreamEvidence);
-+                }
-+                done = true;
-+                continue;
-+            }
-+            if done || terminal.is_some() {
-+                return Err(HttpBoundError::StreamEvidence);
-+            }
-+            let item: Value =
-+                serde_json::from_str(&event.data).map_err(|_| HttpBoundError::StreamEvidence)?;
-+            let kind = item
-+                .get("type")
-+                .and_then(Value::as_str)
-+                .ok_or(HttpBoundError::StreamEvidence)?;
-+            if !event.event.is_empty() && event.event != "message" && event.event != kind {
-+                return Err(HttpBoundError::StreamEvidence);
-+            }
-+            if kind == "response.created" {
-+                if created.is_some() {
-+                    return Err(HttpBoundError::StreamEvidence);
-+                }
-+                let response = &item["response"];
-+                if response["model"] != MODEL || response["status"] != "in_progress" {
-+                    return Err(HttpBoundError::StreamEvidence);
-+                }
-+                created = response["id"]
-+                    .as_str()
-+                    .filter(|id| !id.is_empty())
-+                    .map(str::to_string);
-+                if created.is_none() {
-+                    return Err(HttpBoundError::StreamEvidence);
-+                }
-+            } else if matches!(kind, "response.completed" | "response.incomplete") {
-+                let response = &item["response"];
-+                if created.is_none()
-+                    || response["id"].as_str() != created.as_deref()
-+                    || response["model"] != MODEL
-+                    || response["reasoning"]["effort"] != "high"
-+                    || response["max_output_tokens"]
-+                        != self.reservation.wire_body()["max_output_tokens"]
-+                    || (kind == "response.completed" && response["status"] != "completed")
-+                    || (kind == "response.incomplete"
-+                        && (response["status"] != "incomplete"
-+                            || response["incomplete_details"]["reason"] != "max_output_tokens"))
-+                {
-+                    return Err(HttpBoundError::StreamEvidence);
-+                }
-+                terminal = Some(response.clone());
-+            } else if created.is_none()
-+                || !kind.starts_with("response.")
-+                || matches!(kind, "response.failed" | "response.error" | "error")
-+            {
-+                return Err(HttpBoundError::StreamEvidence);
-+            }
-+        }
-+        Ok((
-+            created.ok_or(HttpBoundError::StreamEvidence)?,
-+            terminal.ok_or(HttpBoundError::StreamEvidence)?,
-+        ))
-+    }
-+}
-+
-+#[cfg(test)]
-+#[path = "maintenance_http_tests.rs"]
-+mod tests;
-diff --git a/codex-rs/codex-api/src/maintenance_journal_tests.rs b/codex-rs/codex-api/src/maintenance_journal_tests.rs
-new file mode 100644
---- /dev/null
-+++ b/codex-rs/codex-api/src/maintenance_journal_tests.rs
-@@ -0,0 +1,387 @@
-+use super::*;
-+use crate::maintenance_bound::CellBudget;
-+use pretty_assertions::assert_eq;
-+use serde_json::json;
-+use std::os::unix::fs::PermissionsExt;
-+use std::process::Command;
-+use std::sync::Arc;
-+use std::sync::Barrier;
-+use std::sync::atomic::AtomicU64;
-+use std::sync::atomic::Ordering;
-+
-+static DIRECTORY: AtomicU64 = AtomicU64::new(1);
-+
-+pub(crate) fn directory() -> PathBuf {
-+    let path = std::env::temp_dir().join(format!(
-+        "codex-maintenance-journal-{}-{}",
-+        std::process::id(),
-+        DIRECTORY.fetch_add(1, Ordering::SeqCst)
-+    ));
-+    fs::create_dir(&path).unwrap();
-+    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
-+    path
-+}
-+
-+pub(crate) fn identity() -> CellIdentity {
-+    CellIdentity {
-+        campaign_sha256: "a".repeat(64),
-+        cohort_sha256: "b".repeat(64),
-+        task_index: 0,
-+        task_id: "historical-fixture".to_string(),
-+        parent_commit: "c".repeat(40),
-+        public_requirement_sha256: "d".repeat(64),
-+        private_oracle_authority_sha256: "e".repeat(64),
-+        runtime_commit: "f".repeat(40),
-+        derived_cli_sha256: "1".repeat(64),
-+        native_evaluator_sha256: "2".repeat(64),
-+        arm: Arm::Ordinary,
-+        model: "gpt-6.1-sol".to_string(),
-+        reasoning_effort: "high".to_string(),
-+        token_limit: 125_000,
-+        feedback_rounds: 4,
-+        work_seconds: 1800,
-+        cleanup_seconds: 3,
-+    }
-+}
-+
-+pub(crate) fn journal() -> CellJournal {
-+    CellJournal::claim(&directory(), identity()).unwrap()
-+}
-+
-+fn request() -> Value {
-+    json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
-+        "input":[{"role":"user","content":"Frozen journal control."}]})
-+}
-+
-+fn count() -> Value {
-+    json!({"object":"response.input_tokens","input_tokens":1000})
-+}
-+fn usage() -> Value {
-+    json!({"input_tokens":1000,"input_tokens_details":{"cached_tokens":999},
-+        "output_tokens":800,"output_tokens_details":{"reasoning_tokens":600},"total_tokens":1800})
-+}
-+
-+fn reserve(journal: &mut CellJournal, round: u8) -> (CellBudget, Reservation) {
-+    let mut budget = CellBudget::default();
-+    journal.begin(round, &request()).unwrap();
-+    let reservation = budget
-+        .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
-+        .unwrap();
-+    journal.reserve(&reservation, &count()).unwrap();
-+    (budget, reservation)
-+}
-+
-+#[test]
-+fn reservation_is_durable_and_existing_cell_cannot_be_claimed_again() {
-+    let root = directory();
-+    let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+    reserve(&mut journal, 1);
-+    assert_eq!(journal.held_or_charged(), 5000);
-+    drop(journal);
++    let transport = FakeTransport::new(events(terminal()));
 +    assert!(matches!(
-+        CellJournal::claim(&root, identity()),
-+        Err(JournalError::AlreadyClaimed)
++        BoundedResponses::new(
++            transport.clone(),
++            provider(),
++            Arc::new(UntypedBearer),
++            journal(),
++            Instant::now() + Duration::from_secs(10)
++        ),
++        Err(HttpBoundError::UnsupportedProvider)
 +    ));
-+    assert_eq!(
-+        CellJournal::recover(&root, &identity()).unwrap(),
-+        Recovery {
-+            held_or_charged: 5000,
-+            completed_requests: 0,
-+            unresolved_request: true,
-+            generation_admitted: false,
-+        }
-+    );
++    assert!(transport.requests().is_empty());
 +}
 +
-+#[test]
-+fn completed_usage_is_replayed_without_permitting_generation_resume() {
-+    let root = directory();
-+    let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+    let (mut budget, reservation) = reserve(&mut journal, 1);
-+    let charge = budget
-+        .complete(&reservation, &usage())
-+        .unwrap()
-+        .conservative_charge;
-+    journal.complete("resp_fixture", &usage(), charge).unwrap();
-+    drop(journal);
-+    assert_eq!(
-+        CellJournal::recover(&root, &identity()).unwrap(),
-+        Recovery {
-+            held_or_charged: 2400,
-+            completed_requests: 1,
-+            unresolved_request: false,
-+            generation_admitted: false,
-+        }
-+    );
++#[tokio::test]
++async fn auth_mode_change_during_count_is_refused_before_count_wire() {
++    let transport = FakeTransport::new(events(terminal()));
++    let mut client = controller(transport.clone(), Mutation::CountAuthMode);
 +    assert!(matches!(
-+        CellJournal::claim(&root, identity()),
-+        Err(JournalError::AlreadyClaimed)
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::UnsupportedProvider)
 +    ));
-+}
-+
-+#[test]
-+fn interrupted_count_is_unknown_and_never_reopened_for_generation() {
-+    let root = directory();
-+    let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+    journal.begin(1, &request()).unwrap();
-+    journal.halt().unwrap();
-+    drop(journal);
-+    let result = CellJournal::recover(&root, &identity()).unwrap();
-+    assert!(result.unresolved_request);
-+    assert!(!result.generation_admitted);
-+    assert_eq!(result.held_or_charged, 0);
++    assert!(transport.requests().is_empty());
++    assert_eq!(client.held_or_charged(), 0);
 +    assert!(matches!(
-+        CellJournal::claim(&root, identity()),
-+        Err(JournalError::AlreadyClaimed)
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::Budget(BoundError::Halted))
 +    ));
 +}
 +
-+#[test]
-+fn complete_identity_binds_task_arm_oracle_source_and_executable() {
-+    let root = directory();
-+    let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+    reserve(&mut journal, 1);
-+    drop(journal);
-+    for index in 0..7 {
-+        let mut other = identity();
-+        match index {
-+            0 => other.campaign_sha256 = "3".repeat(64),
-+            1 => other.cohort_sha256 = "4".repeat(64),
-+            2 => other.task_id = "another".to_string(),
-+            3 => other.parent_commit = "5".repeat(40),
-+            4 => other.private_oracle_authority_sha256 = "6".repeat(64),
-+            5 => other.runtime_commit = "7".repeat(40),
-+            _ => other.derived_cli_sha256 = "8".repeat(64),
-+        }
-+        assert!(matches!(
-+            CellJournal::recover(&root, &other),
-+            Err(JournalError::State)
-+        ));
-+    }
-+}
-+
-+#[test]
-+fn weakened_budget_profile_or_unregistered_task_index_is_refused_before_claim() {
-+    for index in 0..7 {
-+        let root = directory();
-+        let mut other = identity();
-+        match index {
-+            0 => other.token_limit = 125001,
-+            1 => other.feedback_rounds = 5,
-+            2 => other.work_seconds = 1801,
-+            3 => other.cleanup_seconds = 4,
-+            4 => other.task_index = 8,
-+            5 => other.model = "other".to_string(),
-+            _ => other.reasoning_effort = "low".to_string(),
-+        }
-+        assert!(matches!(
-+            CellJournal::claim(&root, other),
-+            Err(JournalError::Identity)
-+        ));
-+        assert_eq!(fs::read_dir(root).unwrap().count(), 0);
-+    }
-+}
-+
-+#[test]
-+fn symlink_directory_and_world_readable_directory_are_not_journal_roots() {
-+    let root = directory();
-+    let link = root.join("link");
-+    std::os::unix::fs::symlink(&root, &link).unwrap();
++#[tokio::test]
++async fn auth_mode_change_during_generation_keeps_durable_reservation_without_wire() {
++    let root = crate::maintenance_journal::tests::directory();
++    let identity = crate::maintenance_journal::tests::identity();
++    let durable = CellJournal::claim(&root, identity.clone()).unwrap();
++    let transport = FakeTransport::new(events(terminal()));
++    let mut client = BoundedResponses::new(
++        transport.clone(),
++        provider(),
++        FakeAuth::new(Mutation::GenerationAuthMode),
++        durable,
++        Instant::now() + Duration::from_secs(10),
++    )
++    .unwrap();
 +    assert!(matches!(
-+        CellJournal::claim(&link, identity()),
-+        Err(JournalError::Identity)
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::UnsupportedProvider)
 +    ));
-+    fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
-+    assert!(matches!(
-+        CellJournal::claim(&root, identity()),
-+        Err(JournalError::Identity)
-+    ));
-+}
-+
-+#[test]
-+fn replaced_hardlinked_or_truncated_live_file_stops_append() {
-+    for kind in 0..3 {
-+        let root = directory();
-+        let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+        let path = root.join(identity().filename());
-+        match kind {
-+            0 => {
-+                fs::remove_file(&path).unwrap();
-+                fs::write(&path, b"replacement").unwrap();
-+            }
-+            1 => fs::hard_link(&path, root.join("alias")).unwrap(),
-+            _ => {
-+                OpenOptions::new()
-+                    .write(true)
-+                    .truncate(true)
-+                    .open(&path)
-+                    .unwrap();
-+            }
-+        }
-+        assert!(journal.begin(1, &request()).is_err());
-+    }
-+}
-+
-+#[test]
-+fn partial_or_unknown_record_never_recovers_as_free_budget() {
-+    for kind in 0..2 {
-+        let root = directory();
-+        let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+        reserve(&mut journal, 1);
-+        drop(journal);
-+        let path = root.join(identity().filename());
-+        let mut raw = fs::read(&path).unwrap();
-+        if kind == 0 {
-+            raw.extend_from_slice(b"{partial");
-+        } else {
-+            raw.extend_from_slice(
-+                b"{\"sequence\":3,\"elapsed_ns\":0,\"event\":{\"kind\":\"refund\"}}\n",
-+            );
-+        }
-+        fs::write(&path, raw).unwrap();
-+        assert!(matches!(
-+            CellJournal::recover(&root, &identity()),
-+            Err(JournalError::State)
-+        ));
-+        assert!(matches!(
-+            CellJournal::claim(&root, identity()),
-+            Err(JournalError::AlreadyClaimed)
-+        ));
-+    }
-+}
-+
-+#[test]
-+fn tampered_charge_or_counter_sequence_fails_independent_replay() {
-+    for kind in 0..2 {
-+        let root = directory();
-+        let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+        let (mut budget, reservation) = reserve(&mut journal, 1);
-+        let charge = budget
-+            .complete(&reservation, &usage())
-+            .unwrap()
-+            .conservative_charge;
-+        journal.complete("resp_fixture", &usage(), charge).unwrap();
-+        drop(journal);
-+        let path = root.join(identity().filename());
-+        let text = fs::read_to_string(&path).unwrap();
-+        let mut records = text
-+            .lines()
-+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
-+            .collect::<Vec<_>>();
-+        if kind == 0 {
-+            records[3]["event"]["conservative_charge"] = json!(0);
-+        } else {
-+            records[2]["sequence"] = json!(1);
-+        }
-+        let raw = records
-+            .into_iter()
-+            .map(|record| format!("{record}\n"))
-+            .collect::<String>();
-+        fs::write(path, raw).unwrap();
-+        assert!(matches!(
-+            CellJournal::recover(&root, &identity()),
-+            Err(JournalError::State)
-+        ));
-+    }
-+}
-+
-+#[test]
-+fn racing_process_owners_only_obtain_one_durable_cell_claim() {
-+    let root = Arc::new(directory());
-+    let barrier = Arc::new(Barrier::new(8));
-+    let threads = (0..8)
-+        .map(|_| {
-+            let root = root.clone();
-+            let barrier = barrier.clone();
-+            std::thread::spawn(move || {
-+                barrier.wait();
-+                CellJournal::claim(&root, identity()).is_ok()
-+            })
-+        })
-+        .collect::<Vec<_>>();
-+    let accepted = threads
-+        .into_iter()
-+        .map(|thread| usize::from(thread.join().unwrap()))
-+        .sum::<usize>();
-+    assert_eq!(accepted, 1);
-+    assert!(
-+        !CellJournal::recover(&root, &identity())
-+            .unwrap()
-+            .generation_admitted
-+    );
-+}
-+
-+#[test]
-+fn only_eight_tasks_by_two_arms_can_be_named_with_the_frozen_limits() {
-+    let root = directory();
-+    for task in 0..8 {
-+        for arm in [Arm::Ordinary, Arm::Ndu] {
-+            let mut id = identity();
-+            id.task_index = task;
-+            id.arm = arm;
-+            CellJournal::claim(&root, id).unwrap();
-+        }
-+    }
-+    assert_eq!(fs::read_dir(&root).unwrap().count(), 16);
-+    let mut extra = identity();
-+    extra.task_index = 8;
-+    assert!(matches!(
-+        CellJournal::claim(&root, extra),
-+        Err(JournalError::Identity)
-+    ));
-+}
-+
-+#[test]
-+fn skipped_reversed_and_fifth_feedback_round_are_refused() {
-+    let root = directory();
-+    let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+    assert!(journal.begin(0, &request()).is_err());
-+    assert!(journal.begin(2, &request()).is_err());
-+    for round in 1..=4 {
-+        let (_, reservation) = reserve(&mut journal, round);
-+        let mut budget = CellBudget::default();
-+        let local = budget
-+            .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
-+            .unwrap();
-+        assert_eq!(local.maximum_charge(), reservation.maximum_charge());
-+        let charge = budget
-+            .complete(&local, &usage())
-+            .unwrap()
-+            .conservative_charge;
-+        journal.complete("resp_fixture", &usage(), charge).unwrap();
-+    }
-+    assert!(journal.begin(3, &request()).is_err());
-+    assert!(journal.begin(5, &request()).is_err());
-+    assert_eq!(
-+        CellJournal::recover(&root, &identity())
-+            .unwrap()
-+            .held_or_charged,
-+        9600
-+    );
-+}
-+
-+#[test]
-+fn crashed_native_process_cannot_reset_the_durable_reservation() {
-+    const KEY: &str = "HIA_MAINTENANCE_JOURNAL_CRASH_FIXTURE";
-+    if let Some(root) = std::env::var_os(KEY) {
-+        let root = PathBuf::from(root);
-+        let mut journal = CellJournal::claim(&root, identity()).unwrap();
-+        reserve(&mut journal, 1);
-+        std::process::exit(73);
-+    }
-+    let root = directory();
-+    let output=Command::new(std::env::current_exe().unwrap())
-+        .arg("--exact").arg("maintenance_journal::tests::crashed_native_process_cannot_reset_the_durable_reservation")
-+        .arg("--nocapture").env(KEY,&root).output().unwrap();
-+    assert_eq!(output.status.code(), Some(73));
-+    assert_eq!(
-+        CellJournal::recover(&root, &identity())
-+            .unwrap()
-+            .held_or_charged,
-+        5000
-+    );
-+    assert!(matches!(
-+        CellJournal::claim(&root, identity()),
-+        Err(JournalError::AlreadyClaimed)
-+    ));
++    assert_eq!(transport.requests().len(), 1);
++    assert_eq!(client.held_or_charged(), 5000);
++    let recovered = CellJournal::recover(&root, &identity).unwrap();
++    assert_eq!(recovered.held_or_charged, 5000);
++    assert!(!recovered.generation_admitted);
 +}
 diff --git a/codex-rs/codex-api/src/maintenance_journal.rs b/codex-rs/codex-api/src/maintenance_journal.rs
 new file mode 100644
@@ -4393,6 +3890,636 @@ new file mode 100644
 +#[cfg(test)]
 +#[path = "maintenance_journal_tests.rs"]
 +pub(crate) mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_journal_tests.rs b/codex-rs/codex-api/src/maintenance_journal_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_journal_tests.rs
+@@ -0,0 +1,387 @@
++use super::*;
++use crate::maintenance_bound::CellBudget;
++use pretty_assertions::assert_eq;
++use serde_json::json;
++use std::os::unix::fs::PermissionsExt;
++use std::process::Command;
++use std::sync::Arc;
++use std::sync::Barrier;
++use std::sync::atomic::AtomicU64;
++use std::sync::atomic::Ordering;
++
++static DIRECTORY: AtomicU64 = AtomicU64::new(1);
++
++pub(crate) fn directory() -> PathBuf {
++    let path = std::env::temp_dir().join(format!(
++        "codex-maintenance-journal-{}-{}",
++        std::process::id(),
++        DIRECTORY.fetch_add(1, Ordering::SeqCst)
++    ));
++    fs::create_dir(&path).unwrap();
++    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
++    path
++}
++
++pub(crate) fn identity() -> CellIdentity {
++    CellIdentity {
++        campaign_sha256: "a".repeat(64),
++        cohort_sha256: "b".repeat(64),
++        task_index: 0,
++        task_id: "historical-fixture".to_string(),
++        parent_commit: "c".repeat(40),
++        public_requirement_sha256: "d".repeat(64),
++        private_oracle_authority_sha256: "e".repeat(64),
++        runtime_commit: "f".repeat(40),
++        derived_cli_sha256: "1".repeat(64),
++        native_evaluator_sha256: "2".repeat(64),
++        arm: Arm::Ordinary,
++        model: "gpt-6.1-sol".to_string(),
++        reasoning_effort: "high".to_string(),
++        token_limit: 125_000,
++        feedback_rounds: 4,
++        work_seconds: 1800,
++        cleanup_seconds: 3,
++    }
++}
++
++pub(crate) fn journal() -> CellJournal {
++    CellJournal::claim(&directory(), identity()).unwrap()
++}
++
++fn request() -> Value {
++    json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
++        "input":[{"role":"user","content":"Frozen journal control."}]})
++}
++
++fn count() -> Value {
++    json!({"object":"response.input_tokens","input_tokens":1000})
++}
++fn usage() -> Value {
++    json!({"input_tokens":1000,"input_tokens_details":{"cached_tokens":999},
++        "output_tokens":800,"output_tokens_details":{"reasoning_tokens":600},"total_tokens":1800})
++}
++
++fn reserve(journal: &mut CellJournal, round: u8) -> (CellBudget, Reservation) {
++    let mut budget = CellBudget::default();
++    journal.begin(round, &request()).unwrap();
++    let reservation = budget
++        .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
++        .unwrap();
++    journal.reserve(&reservation, &count()).unwrap();
++    (budget, reservation)
++}
++
++#[test]
++fn reservation_is_durable_and_existing_cell_cannot_be_claimed_again() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    reserve(&mut journal, 1);
++    assert_eq!(journal.held_or_charged(), 5000);
++    drop(journal);
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++    assert_eq!(
++        CellJournal::recover(&root, &identity()).unwrap(),
++        Recovery {
++            held_or_charged: 5000,
++            completed_requests: 0,
++            unresolved_request: true,
++            generation_admitted: false,
++        }
++    );
++}
++
++#[test]
++fn completed_usage_is_replayed_without_permitting_generation_resume() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    let (mut budget, reservation) = reserve(&mut journal, 1);
++    let charge = budget
++        .complete(&reservation, &usage())
++        .unwrap()
++        .conservative_charge;
++    journal.complete("resp_fixture", &usage(), charge).unwrap();
++    drop(journal);
++    assert_eq!(
++        CellJournal::recover(&root, &identity()).unwrap(),
++        Recovery {
++            held_or_charged: 2400,
++            completed_requests: 1,
++            unresolved_request: false,
++            generation_admitted: false,
++        }
++    );
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
++
++#[test]
++fn interrupted_count_is_unknown_and_never_reopened_for_generation() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    journal.begin(1, &request()).unwrap();
++    journal.halt().unwrap();
++    drop(journal);
++    let result = CellJournal::recover(&root, &identity()).unwrap();
++    assert!(result.unresolved_request);
++    assert!(!result.generation_admitted);
++    assert_eq!(result.held_or_charged, 0);
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
++
++#[test]
++fn complete_identity_binds_task_arm_oracle_source_and_executable() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    reserve(&mut journal, 1);
++    drop(journal);
++    for index in 0..7 {
++        let mut other = identity();
++        match index {
++            0 => other.campaign_sha256 = "3".repeat(64),
++            1 => other.cohort_sha256 = "4".repeat(64),
++            2 => other.task_id = "another".to_string(),
++            3 => other.parent_commit = "5".repeat(40),
++            4 => other.private_oracle_authority_sha256 = "6".repeat(64),
++            5 => other.runtime_commit = "7".repeat(40),
++            _ => other.derived_cli_sha256 = "8".repeat(64),
++        }
++        assert!(matches!(
++            CellJournal::recover(&root, &other),
++            Err(JournalError::State)
++        ));
++    }
++}
++
++#[test]
++fn weakened_budget_profile_or_unregistered_task_index_is_refused_before_claim() {
++    for index in 0..7 {
++        let root = directory();
++        let mut other = identity();
++        match index {
++            0 => other.token_limit = 125001,
++            1 => other.feedback_rounds = 5,
++            2 => other.work_seconds = 1801,
++            3 => other.cleanup_seconds = 4,
++            4 => other.task_index = 8,
++            5 => other.model = "other".to_string(),
++            _ => other.reasoning_effort = "low".to_string(),
++        }
++        assert!(matches!(
++            CellJournal::claim(&root, other),
++            Err(JournalError::Identity)
++        ));
++        assert_eq!(fs::read_dir(root).unwrap().count(), 0);
++    }
++}
++
++#[test]
++fn symlink_directory_and_world_readable_directory_are_not_journal_roots() {
++    let root = directory();
++    let link = root.join("link");
++    std::os::unix::fs::symlink(&root, &link).unwrap();
++    assert!(matches!(
++        CellJournal::claim(&link, identity()),
++        Err(JournalError::Identity)
++    ));
++    fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::Identity)
++    ));
++}
++
++#[test]
++fn replaced_hardlinked_or_truncated_live_file_stops_append() {
++    for kind in 0..3 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        let path = root.join(identity().filename());
++        match kind {
++            0 => {
++                fs::remove_file(&path).unwrap();
++                fs::write(&path, b"replacement").unwrap();
++            }
++            1 => fs::hard_link(&path, root.join("alias")).unwrap(),
++            _ => {
++                OpenOptions::new()
++                    .write(true)
++                    .truncate(true)
++                    .open(&path)
++                    .unwrap();
++            }
++        }
++        assert!(journal.begin(1, &request()).is_err());
++    }
++}
++
++#[test]
++fn partial_or_unknown_record_never_recovers_as_free_budget() {
++    for kind in 0..2 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        reserve(&mut journal, 1);
++        drop(journal);
++        let path = root.join(identity().filename());
++        let mut raw = fs::read(&path).unwrap();
++        if kind == 0 {
++            raw.extend_from_slice(b"{partial");
++        } else {
++            raw.extend_from_slice(
++                b"{\"sequence\":3,\"elapsed_ns\":0,\"event\":{\"kind\":\"refund\"}}\n",
++            );
++        }
++        fs::write(&path, raw).unwrap();
++        assert!(matches!(
++            CellJournal::recover(&root, &identity()),
++            Err(JournalError::State)
++        ));
++        assert!(matches!(
++            CellJournal::claim(&root, identity()),
++            Err(JournalError::AlreadyClaimed)
++        ));
++    }
++}
++
++#[test]
++fn tampered_charge_or_counter_sequence_fails_independent_replay() {
++    for kind in 0..2 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        let (mut budget, reservation) = reserve(&mut journal, 1);
++        let charge = budget
++            .complete(&reservation, &usage())
++            .unwrap()
++            .conservative_charge;
++        journal.complete("resp_fixture", &usage(), charge).unwrap();
++        drop(journal);
++        let path = root.join(identity().filename());
++        let text = fs::read_to_string(&path).unwrap();
++        let mut records = text
++            .lines()
++            .map(|line| serde_json::from_str::<Value>(line).unwrap())
++            .collect::<Vec<_>>();
++        if kind == 0 {
++            records[3]["event"]["conservative_charge"] = json!(0);
++        } else {
++            records[2]["sequence"] = json!(1);
++        }
++        let raw = records
++            .into_iter()
++            .map(|record| format!("{record}\n"))
++            .collect::<String>();
++        fs::write(path, raw).unwrap();
++        assert!(matches!(
++            CellJournal::recover(&root, &identity()),
++            Err(JournalError::State)
++        ));
++    }
++}
++
++#[test]
++fn racing_process_owners_only_obtain_one_durable_cell_claim() {
++    let root = Arc::new(directory());
++    let barrier = Arc::new(Barrier::new(8));
++    let threads = (0..8)
++        .map(|_| {
++            let root = root.clone();
++            let barrier = barrier.clone();
++            std::thread::spawn(move || {
++                barrier.wait();
++                CellJournal::claim(&root, identity()).is_ok()
++            })
++        })
++        .collect::<Vec<_>>();
++    let accepted = threads
++        .into_iter()
++        .map(|thread| usize::from(thread.join().unwrap()))
++        .sum::<usize>();
++    assert_eq!(accepted, 1);
++    assert!(
++        !CellJournal::recover(&root, &identity())
++            .unwrap()
++            .generation_admitted
++    );
++}
++
++#[test]
++fn only_eight_tasks_by_two_arms_can_be_named_with_the_frozen_limits() {
++    let root = directory();
++    for task in 0..8 {
++        for arm in [Arm::Ordinary, Arm::Ndu] {
++            let mut id = identity();
++            id.task_index = task;
++            id.arm = arm;
++            CellJournal::claim(&root, id).unwrap();
++        }
++    }
++    assert_eq!(fs::read_dir(&root).unwrap().count(), 16);
++    let mut extra = identity();
++    extra.task_index = 8;
++    assert!(matches!(
++        CellJournal::claim(&root, extra),
++        Err(JournalError::Identity)
++    ));
++}
++
++#[test]
++fn skipped_reversed_and_fifth_feedback_round_are_refused() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    assert!(journal.begin(0, &request()).is_err());
++    assert!(journal.begin(2, &request()).is_err());
++    for round in 1..=4 {
++        let (_, reservation) = reserve(&mut journal, round);
++        let mut budget = CellBudget::default();
++        let local = budget
++            .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
++            .unwrap();
++        assert_eq!(local.maximum_charge(), reservation.maximum_charge());
++        let charge = budget
++            .complete(&local, &usage())
++            .unwrap()
++            .conservative_charge;
++        journal.complete("resp_fixture", &usage(), charge).unwrap();
++    }
++    assert!(journal.begin(3, &request()).is_err());
++    assert!(journal.begin(5, &request()).is_err());
++    assert_eq!(
++        CellJournal::recover(&root, &identity())
++            .unwrap()
++            .held_or_charged,
++        9600
++    );
++}
++
++#[test]
++fn crashed_native_process_cannot_reset_the_durable_reservation() {
++    const KEY: &str = "HIA_MAINTENANCE_JOURNAL_CRASH_FIXTURE";
++    if let Some(root) = std::env::var_os(KEY) {
++        let root = PathBuf::from(root);
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        reserve(&mut journal, 1);
++        std::process::exit(73);
++    }
++    let root = directory();
++    let output=Command::new(std::env::current_exe().unwrap())
++        .arg("--exact").arg("maintenance_journal::tests::crashed_native_process_cannot_reset_the_durable_reservation")
++        .arg("--nocapture").env(KEY,&root).output().unwrap();
++    assert_eq!(output.status.code(), Some(73));
++    assert_eq!(
++        CellJournal::recover(&root, &identity())
++            .unwrap()
++            .held_or_charged,
++        5000
++    );
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
+diff --git a/codex-rs/codex-api/src/maintenance_transport.rs b/codex-rs/codex-api/src/maintenance_transport.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_transport.rs
+@@ -0,0 +1,233 @@
++//! Concrete HTTP transport for the experimental maintenance profile.
++//!
++//! This client has no credential store, redirects, automatic retries, cookies,
++//! pooled idle connections or tracing-header injector. Authentication remains
++//! in the official AuthProvider, followed by the final request guard here.
++
++use crate::maintenance_bound::CountRequest;
++use bytes::Bytes;
++use codex_client::HttpTransport;
++use codex_client::Request;
++use codex_client::RequestCompression;
++use codex_client::Response;
++use codex_client::StreamResponse;
++use codex_client::TransportError;
++use futures::StreamExt;
++use http::Method;
++use http::header::AUTHORIZATION;
++use http::header::CONTENT_TYPE;
++use serde_json::Value;
++use std::time::Duration;
++
++const PUBLIC_ORIGIN: &str = "https://api.openai.com/v1";
++const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
++const MAX_COUNT_BYTES: usize = 65_536;
++
++pub(crate) struct BoundTransport {
++    client: reqwest::Client,
++    origin: String,
++}
++
++fn build_client(https_only: bool) -> Result<reqwest::Client, TransportError> {
++    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
++    reqwest::Client::builder()
++        .default_headers(http::HeaderMap::new())
++        .no_gzip()
++        .no_brotli()
++        .no_deflate()
++        .no_zstd()
++        .redirect(reqwest::redirect::Policy::none())
++        .retry(reqwest::retry::never())
++        .referer(false)
++        .https_only(https_only)
++        .http1_only()
++        .pool_max_idle_per_host(0)
++        .build()
++        .map_err(|_| refused("maintenance concrete HTTP client could not initialize"))
++}
++
++fn refused(message: &'static str) -> TransportError {
++    TransportError::Build(message.to_string())
++}
++
++impl BoundTransport {
++    pub(crate) fn new() -> Result<Self, TransportError> {
++        Ok(Self {
++            client: build_client(true)?,
++            origin: PUBLIC_ORIGIN.to_string(),
++        })
++    }
++
++    #[cfg(test)]
++    fn loopback(origin: String) -> Self {
++        let url = url::Url::parse(&origin).unwrap();
++        assert_eq!(url.scheme(), "http");
++        assert_eq!(url.host_str(), Some("127.0.0.1"));
++        Self {
++            client: build_client(false).unwrap(),
++            origin,
++        }
++    }
++
++    fn prepare(
++        &self,
++        request: Request,
++        generation: bool,
++    ) -> Result<reqwest::RequestBuilder, TransportError> {
++        let path = if generation {
++            "responses"
++        } else {
++            "responses/input_tokens"
++        };
++        if request.method != Method::POST
++            || request.url != format!("{}/{path}", self.origin)
++            || request.compression != RequestCompression::None
++            || request
++                .timeout
++                .is_none_or(|value| value == Duration::ZERO || value > Duration::from_secs(1800))
++            || request.headers.keys().any(|name| {
++                !matches!(
++                    name.as_str(),
++                    "authorization" | "openai-organization" | "openai-project" | "content-type"
++                )
++            })
++            || request
++                .headers
++                .keys()
++                .any(|name| request.headers.get_all(name).iter().count() != 1)
++            || request
++                .headers
++                .get(AUTHORIZATION)
++                .and_then(|v| v.to_str().ok())
++                .and_then(|v| v.strip_prefix("Bearer "))
++                .is_none_or(|v| v.trim().is_empty())
++        {
++            return Err(refused("maintenance final request scope differs"));
++        }
++        let prepared = request
++            .prepare_body_for_send()
++            .map_err(|_| refused("maintenance body preparation failed"))?;
++        let bytes = prepared.body_bytes();
++        if bytes.len() > MAX_REQUEST_BYTES
++            || prepared
++                .headers
++                .get(CONTENT_TYPE)
++                .and_then(|v| v.to_str().ok())
++                != Some("application/json")
++        {
++            return Err(refused("maintenance final JSON envelope differs"));
++        }
++        let body: Value = serde_json::from_slice(&bytes)
++            .map_err(|_| refused("maintenance final body is not JSON"))?;
++        if serde_json::to_vec(&body)
++            .map_err(|_| refused("maintenance JSON encoding failed"))?
++            .as_slice()
++            != bytes.as_ref()
++        {
++            return Err(refused("maintenance final JSON bytes are not canonical"));
++        }
++        let mut original = body.clone();
++        let fields = original
++            .as_object_mut()
++            .ok_or_else(|| refused("maintenance final body is not an object"))?;
++        if fields.remove("truncation") != Some(Value::String("disabled".to_string())) {
++            return Err(refused("maintenance final truncation differs"));
++        }
++        if generation {
++            if fields
++                .remove("max_output_tokens")
++                .and_then(|v| v.as_u64())
++                .is_none_or(|v| v < 16 || v > 62_499)
++            {
++                return Err(refused(
++                    "maintenance final output cap is absent or exceeds the cell",
++                ));
++            }
++        } else {
++            fields.insert("store".to_string(), Value::Bool(false));
++            fields.insert("stream".to_string(), Value::Bool(true));
++        }
++        let counted = CountRequest::new(original)
++            .map_err(|_| refused("maintenance final model inputs differ"))?;
++        if !generation && counted.count_body() != &body {
++            return Err(refused(
++                "maintenance count request includes uncounted fields",
++            ));
++        }
++        // No HttpClient wrapper is used here: its send() injects trace headers
++        // after authentication. The fresh reqwest client adds only HTTP framing.
++        Ok(self
++            .client
++            .request(request.method, request.url)
++            .headers(prepared.headers)
++            .body(bytes)
++            .timeout(request.timeout.expect("validated timeout")))
++    }
++
++    async fn send(
++        &self,
++        request: Request,
++        generation: bool,
++    ) -> Result<reqwest::Response, TransportError> {
++        let response = self
++            .prepare(request, generation)?
++            .send()
++            .await
++            .map_err(|_| {
++                TransportError::Network("maintenance single HTTP attempt failed".to_string())
++            })?;
++        if !response.status().is_success() {
++            // A server's error body or headers can echo auth material. Preserve
++            // the status, never copy those values into the model/cost evidence.
++            return Err(TransportError::Http {
++                status: response.status(),
++                url: None,
++                headers: None,
++                body: None,
++            });
++        }
++        Ok(response)
++    }
++}
++
++impl HttpTransport for BoundTransport {
++    async fn execute(&self, request: Request) -> Result<Response, TransportError> {
++        let response = self.send(request, false).await?;
++        let status = response.status();
++        let headers = response.headers().clone();
++        let mut stream = response.bytes_stream();
++        let mut body = Vec::new();
++        while let Some(chunk) = stream.next().await {
++            let chunk = chunk.map_err(|_| {
++                TransportError::Network("maintenance count body interrupted".to_string())
++            })?;
++            if chunk.len() > MAX_COUNT_BYTES.saturating_sub(body.len()) {
++                return Err(refused("maintenance count response byte limit"));
++            }
++            body.extend_from_slice(&chunk);
++        }
++        Ok(Response {
++            status,
++            headers,
++            body: Bytes::from(body),
++        })
++    }
++
++    async fn stream(&self, request: Request) -> Result<StreamResponse, TransportError> {
++        let response = self.send(request, true).await?;
++        let status = response.status();
++        let headers = response.headers().clone();
++        let stream = response.bytes_stream().map(|chunk| {
++            chunk.map_err(|_| TransportError::Network("maintenance stream interrupted".to_string()))
++        });
++        Ok(StreamResponse {
++            status,
++            headers,
++            bytes: Box::pin(stream),
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "maintenance_transport_tests.rs"]
++mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_transport_tests.rs b/codex-rs/codex-api/src/maintenance_transport_tests.rs
 new file mode 100644
 --- /dev/null
@@ -4702,241 +4829,255 @@ new file mode 100644
 +    assert!(result.is_err());
 +    assert_eq!(calls.load(Ordering::SeqCst), 1);
 +}
-diff --git a/codex-rs/codex-api/src/maintenance_transport.rs b/codex-rs/codex-api/src/maintenance_transport.rs
+diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
+--- a/codex-rs/model-provider/src/auth.rs
++++ b/codex-rs/model-provider/src/auth.rs
+@@ -21,6 +21,10 @@
+ 
+ use crate::bearer_auth_provider::BearerAuthProvider;
+ 
++#[path = "maintenance_auth_provider.rs"]
++mod maintenance_auth_provider;
++use maintenance_auth_provider::ApiKeyAuthProvider;
++
+ const BEDROCK_API_KEY_UNSUPPORTED_MESSAGE: &str =
+     "Bedrock API key auth is only supported by the Amazon Bedrock model provider";
+ 
+@@ -187,7 +191,7 @@
+     }
+ 
+     if let Some(auth) = bearer_auth_for_provider(provider)? {
++        return Ok(auth);
+-        return Ok(Arc::new(auth));
+     }
+ 
+     Ok(match auth {
+@@ -266,13 +270,15 @@
+ 
+ fn bearer_auth_for_provider(
+     provider: &ModelProviderInfo,
++) -> codex_protocol::error::Result<Option<SharedAuthProvider>> {
+-) -> codex_protocol::error::Result<Option<BearerAuthProvider>> {
+     if let Some(api_key) = provider.api_key()? {
++        return Ok(Some(Arc::new(ApiKeyAuthProvider::from_configured_api_key(
++            api_key,
++        ))));
+-        return Ok(Some(BearerAuthProvider::new(api_key)));
+     }
+ 
+     if let Some(token) = provider.experimental_bearer_token.clone() {
++        return Ok(Some(Arc::new(BearerAuthProvider::new(token))));
+-        return Ok(Some(BearerAuthProvider::new(token)));
+     }
+ 
+     Ok(None)
+@@ -286,8 +292,10 @@
+         }
+         CodexAuth::Headers(auth) => Arc::new(HeaderAuthProvider { auth: auth.clone() }),
+         CodexAuth::BedrockApiKey(_) => unreachable!("{BEDROCK_API_KEY_UNSUPPORTED_MESSAGE}"),
++        CodexAuth::ApiKey(_) => Arc::new(
++            ApiKeyAuthProvider::from_snapshot(auth).expect("matched official API key variant"),
++        ),
++        CodexAuth::Chatgpt(_)
+-        CodexAuth::ApiKey(_)
+-        | CodexAuth::Chatgpt(_)
+         | CodexAuth::ChatgptAuthTokens(_)
+         | CodexAuth::PersonalAccessToken(_) => Arc::new(BearerAuthProvider {
+             token: auth.get_token().ok(),
+diff --git a/codex-rs/model-provider/src/maintenance_auth_provider.rs b/codex-rs/model-provider/src/maintenance_auth_provider.rs
 new file mode 100644
 --- /dev/null
-+++ b/codex-rs/codex-api/src/maintenance_transport.rs
-@@ -0,0 +1,233 @@
-+//! Concrete HTTP transport for the experimental maintenance profile.
++++ b/codex-rs/model-provider/src/maintenance_auth_provider.rs
+@@ -0,0 +1,62 @@
++//! Typed origin bridge for the separately identified maintenance experiment.
 +//!
-+//! This client has no credential store, redirects, automatic retries, cookies,
-+//! pooled idle connections or tracing-header injector. Authentication remains
-+//! in the official AuthProvider, followed by the final request guard here.
++//! Authentication itself still uses the unchanged official bearer provider.
++//! This wrapper is constructed only at the normal API-key resolution branches;
++//! arbitrary bearer/header, ChatGPT, PAT and agent-identity providers stay unknown.
++//! No credential store is read here and no auth value enters experiment evidence.
 +
-+use crate::maintenance_bound::CountRequest;
-+use bytes::Bytes;
-+use codex_client::HttpTransport;
-+use codex_client::Request;
-+use codex_client::RequestCompression;
-+use codex_client::Response;
-+use codex_client::StreamResponse;
-+use codex_client::TransportError;
-+use futures::StreamExt;
-+use http::Method;
-+use http::header::AUTHORIZATION;
-+use http::header::CONTENT_TYPE;
-+use serde_json::Value;
-+use std::time::Duration;
++use crate::bearer_auth_provider::BearerAuthProvider;
++use codex_api::AuthProvider;
++use codex_api::MaintenanceAuthKind;
++use codex_login::CodexAuth;
++use http::HeaderMap;
 +
-+const PUBLIC_ORIGIN: &str = "https://api.openai.com/v1";
-+const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
-+const MAX_COUNT_BYTES: usize = 65_536;
-+
-+pub(crate) struct BoundTransport {
-+    client: reqwest::Client,
-+    origin: String,
++pub(super) struct ApiKeyAuthProvider {
++    bearer: BearerAuthProvider,
 +}
 +
-+fn build_client(https_only: bool) -> Result<reqwest::Client, TransportError> {
-+    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
-+    reqwest::Client::builder()
-+        .default_headers(http::HeaderMap::new())
-+        .no_gzip()
-+        .no_brotli()
-+        .no_deflate()
-+        .no_zstd()
-+        .redirect(reqwest::redirect::Policy::none())
-+        .retry(reqwest::retry::never())
-+        .referer(false)
-+        .https_only(https_only)
-+        .http1_only()
-+        .pool_max_idle_per_host(0)
-+        .build()
-+        .map_err(|_| refused("maintenance concrete HTTP client could not initialize"))
-+}
-+
-+fn refused(message: &'static str) -> TransportError {
-+    TransportError::Build(message.to_string())
-+}
-+
-+impl BoundTransport {
-+    pub(crate) fn new() -> Result<Self, TransportError> {
-+        Ok(Self {
-+            client: build_client(true)?,
-+            origin: PUBLIC_ORIGIN.to_string(),
++impl ApiKeyAuthProvider {
++    pub(super) fn from_snapshot(auth: &CodexAuth) -> Option<Self> {
++        if !matches!(auth, CodexAuth::ApiKey(_)) {
++            return None;
++        }
++        Some(Self {
++            bearer: BearerAuthProvider {
++                token: auth.get_token().ok(),
++                account_id: auth.get_account_id(),
++                is_fedramp_account: auth.is_fedramp_account(),
++            },
 +        })
 +    }
 +
-+    #[cfg(test)]
-+    fn loopback(origin: String) -> Self {
-+        let url = url::Url::parse(&origin).unwrap();
-+        assert_eq!(url.scheme(), "http");
-+        assert_eq!(url.host_str(), Some("127.0.0.1"));
++    pub(super) fn from_configured_api_key(api_key: String) -> Self {
 +        Self {
-+            client: build_client(false).unwrap(),
-+            origin,
++            bearer: BearerAuthProvider::new(api_key),
 +        }
-+    }
-+
-+    fn prepare(
-+        &self,
-+        request: Request,
-+        generation: bool,
-+    ) -> Result<reqwest::RequestBuilder, TransportError> {
-+        let path = if generation {
-+            "responses"
-+        } else {
-+            "responses/input_tokens"
-+        };
-+        if request.method != Method::POST
-+            || request.url != format!("{}/{path}", self.origin)
-+            || request.compression != RequestCompression::None
-+            || request
-+                .timeout
-+                .is_none_or(|value| value == Duration::ZERO || value > Duration::from_secs(1800))
-+            || request.headers.keys().any(|name| {
-+                !matches!(
-+                    name.as_str(),
-+                    "authorization" | "openai-organization" | "openai-project" | "content-type"
-+                )
-+            })
-+            || request
-+                .headers
-+                .keys()
-+                .any(|name| request.headers.get_all(name).iter().count() != 1)
-+            || request
-+                .headers
-+                .get(AUTHORIZATION)
-+                .and_then(|v| v.to_str().ok())
-+                .and_then(|v| v.strip_prefix("Bearer "))
-+                .is_none_or(|v| v.trim().is_empty())
-+        {
-+            return Err(refused("maintenance final request scope differs"));
-+        }
-+        let prepared = request
-+            .prepare_body_for_send()
-+            .map_err(|_| refused("maintenance body preparation failed"))?;
-+        let bytes = prepared.body_bytes();
-+        if bytes.len() > MAX_REQUEST_BYTES
-+            || prepared
-+                .headers
-+                .get(CONTENT_TYPE)
-+                .and_then(|v| v.to_str().ok())
-+                != Some("application/json")
-+        {
-+            return Err(refused("maintenance final JSON envelope differs"));
-+        }
-+        let body: Value = serde_json::from_slice(&bytes)
-+            .map_err(|_| refused("maintenance final body is not JSON"))?;
-+        if serde_json::to_vec(&body)
-+            .map_err(|_| refused("maintenance JSON encoding failed"))?
-+            .as_slice()
-+            != bytes.as_ref()
-+        {
-+            return Err(refused("maintenance final JSON bytes are not canonical"));
-+        }
-+        let mut original = body.clone();
-+        let fields = original
-+            .as_object_mut()
-+            .ok_or_else(|| refused("maintenance final body is not an object"))?;
-+        if fields.remove("truncation") != Some(Value::String("disabled".to_string())) {
-+            return Err(refused("maintenance final truncation differs"));
-+        }
-+        if generation {
-+            if fields
-+                .remove("max_output_tokens")
-+                .and_then(|v| v.as_u64())
-+                .is_none_or(|v| v < 16 || v > 62_499)
-+            {
-+                return Err(refused(
-+                    "maintenance final output cap is absent or exceeds the cell",
-+                ));
-+            }
-+        } else {
-+            fields.insert("store".to_string(), Value::Bool(false));
-+            fields.insert("stream".to_string(), Value::Bool(true));
-+        }
-+        let counted = CountRequest::new(original)
-+            .map_err(|_| refused("maintenance final model inputs differ"))?;
-+        if !generation && counted.count_body() != &body {
-+            return Err(refused(
-+                "maintenance count request includes uncounted fields",
-+            ));
-+        }
-+        // No HttpClient wrapper is used here: its send() injects trace headers
-+        // after authentication. The fresh reqwest client adds only HTTP framing.
-+        Ok(self
-+            .client
-+            .request(request.method, request.url)
-+            .headers(prepared.headers)
-+            .body(bytes)
-+            .timeout(request.timeout.expect("validated timeout")))
-+    }
-+
-+    async fn send(
-+        &self,
-+        request: Request,
-+        generation: bool,
-+    ) -> Result<reqwest::Response, TransportError> {
-+        let response = self
-+            .prepare(request, generation)?
-+            .send()
-+            .await
-+            .map_err(|_| {
-+                TransportError::Network("maintenance single HTTP attempt failed".to_string())
-+            })?;
-+        if !response.status().is_success() {
-+            // A server's error body or headers can echo auth material. Preserve
-+            // the status, never copy those values into the model/cost evidence.
-+            return Err(TransportError::Http {
-+                status: response.status(),
-+                url: None,
-+                headers: None,
-+                body: None,
-+            });
-+        }
-+        Ok(response)
 +    }
 +}
 +
-+impl HttpTransport for BoundTransport {
-+    async fn execute(&self, request: Request) -> Result<Response, TransportError> {
-+        let response = self.send(request, false).await?;
-+        let status = response.status();
-+        let headers = response.headers().clone();
-+        let mut stream = response.bytes_stream();
-+        let mut body = Vec::new();
-+        while let Some(chunk) = stream.next().await {
-+            let chunk = chunk.map_err(|_| {
-+                TransportError::Network("maintenance count body interrupted".to_string())
-+            })?;
-+            if chunk.len() > MAX_COUNT_BYTES.saturating_sub(body.len()) {
-+                return Err(refused("maintenance count response byte limit"));
-+            }
-+            body.extend_from_slice(&chunk);
++impl AuthProvider for ApiKeyAuthProvider {
++    fn maintenance_auth_kind(&self) -> MaintenanceAuthKind {
++        if self
++            .bearer
++            .token
++            .as_ref()
++            .is_some_and(|value| !value.trim().is_empty())
++            && self.bearer.account_id.is_none()
++            && !self.bearer.is_fedramp_account
++        {
++            MaintenanceAuthKind::StandardApiKey
++        } else {
++            MaintenanceAuthKind::OtherOrUnknown
 +        }
-+        Ok(Response {
-+            status,
-+            headers,
-+            body: Bytes::from(body),
-+        })
 +    }
 +
-+    async fn stream(&self, request: Request) -> Result<StreamResponse, TransportError> {
-+        let response = self.send(request, true).await?;
-+        let status = response.status();
-+        let headers = response.headers().clone();
-+        let stream = response.bytes_stream().map(|chunk| {
-+            chunk.map_err(|_| TransportError::Network("maintenance stream interrupted".to_string()))
-+        });
-+        Ok(StreamResponse {
-+            status,
-+            headers,
-+            bytes: Box::pin(stream),
-+        })
++    fn add_auth_headers(&self, headers: &mut HeaderMap) {
++        self.bearer.add_auth_headers(headers);
 +    }
 +}
 +
 +#[cfg(test)]
-+#[path = "maintenance_transport_tests.rs"]
++#[path = "maintenance_auth_provider_tests.rs"]
 +mod tests;
+diff --git a/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs b/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs
+@@ -0,0 +1,125 @@
++use super::*;
++use crate::auth::auth_provider_from_auth;
++use crate::auth::resolve_provider_auth;
++use crate::auth::unauthenticated_auth_provider;
++use codex_login::AuthHeaders;
++use codex_model_provider_info::ModelProviderInfo;
++use http::HeaderValue;
++use http::header::AUTHORIZATION;
++use pretty_assertions::assert_eq;
++
++const PLACEHOLDER: &str = "offline-placeholder-not-a-credential";
++
++#[test]
++fn actual_api_key_variant_keeps_original_headers_and_has_typed_origin() {
++    let snapshot = CodexAuth::from_api_key(PLACEHOLDER);
++    let auth = auth_provider_from_auth(&snapshot);
++    assert_eq!(
++        auth.maintenance_auth_kind(),
++        MaintenanceAuthKind::StandardApiKey
++    );
++    assert_eq!(
++        auth.to_auth_headers(),
++        BearerAuthProvider::new(PLACEHOLDER.to_string()).to_auth_headers()
++    );
++    let mut provider = ModelProviderInfo::create_openai_provider(None);
++    provider.env_key = None;
++    provider.experimental_bearer_token = None;
++    let resolved = resolve_provider_auth(Some(&snapshot), &provider).unwrap();
++    assert_eq!(
++        resolved.maintenance_auth_kind(),
++        MaintenanceAuthKind::StandardApiKey
++    );
++}
++
++#[test]
++fn empty_or_whitespace_api_key_does_not_admit_generation() {
++    for value in ["", " ", "\t"] {
++        let snapshot = CodexAuth::from_api_key(value);
++        let auth = auth_provider_from_auth(&snapshot);
++        assert_eq!(
++            auth.maintenance_auth_kind(),
++            MaintenanceAuthKind::OtherOrUnknown
++        );
++    }
++}
++
++#[test]
++fn official_dummy_chatgpt_auth_cannot_enter_the_api_key_bridge() {
++    let snapshot = CodexAuth::create_dummy_chatgpt_auth_for_testing();
++    assert!(ApiKeyAuthProvider::from_snapshot(&snapshot).is_none());
++    let auth = auth_provider_from_auth(&snapshot);
++    assert_eq!(
++        auth.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++    assert!(!auth.to_auth_headers().is_empty());
++}
++
++#[test]
++fn identical_bearer_bytes_from_header_auth_are_not_api_key_authority() {
++    let mut headers = HeaderMap::new();
++    headers.insert(
++        AUTHORIZATION,
++        HeaderValue::from_static("Bearer offline-placeholder-not-a-credential"),
++    );
++    let snapshot = CodexAuth::Headers(AuthHeaders::new(headers.clone()));
++    assert!(ApiKeyAuthProvider::from_snapshot(&snapshot).is_none());
++    let auth = auth_provider_from_auth(&snapshot);
++    assert_eq!(
++        auth.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++    assert_eq!(auth.to_auth_headers(), headers);
++}
++
++#[test]
++fn ordinary_bearer_and_experimental_bearer_remain_untyped() {
++    let bearer = BearerAuthProvider::new(PLACEHOLDER.to_string());
++    assert_eq!(
++        bearer.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++    let mut provider = ModelProviderInfo::create_openai_provider(None);
++    provider.env_key = None;
++    provider.experimental_bearer_token = Some(PLACEHOLDER.to_string());
++    let resolved = resolve_provider_auth(None, &provider).unwrap();
++    assert_eq!(
++        resolved.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++    assert_eq!(resolved.to_auth_headers(), bearer.to_auth_headers());
++}
++
++#[test]
++fn official_configured_key_branch_preserves_header_behavior() {
++    let typed = ApiKeyAuthProvider::from_configured_api_key(PLACEHOLDER.to_string());
++    assert_eq!(
++        typed.maintenance_auth_kind(),
++        MaintenanceAuthKind::StandardApiKey
++    );
++    assert_eq!(
++        typed.to_auth_headers(),
++        BearerAuthProvider::new(PLACEHOLDER.to_string()).to_auth_headers()
++    );
++    let empty = ApiKeyAuthProvider::from_configured_api_key(String::new());
++    assert_eq!(
++        empty.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++}
++
++#[test]
++fn unauthenticated_and_account_routing_cannot_claim_api_key_origin() {
++    assert_eq!(
++        unauthenticated_auth_provider().maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++    let unexpected = ApiKeyAuthProvider {
++        bearer: BearerAuthProvider::for_test(Some(PLACEHOLDER), Some("offline-account")),
++    };
++    assert_eq!(
++        unexpected.maintenance_auth_kind(),
++        MaintenanceAuthKind::OtherOrUnknown
++    );
++}
