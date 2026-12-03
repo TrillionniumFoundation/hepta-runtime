@@ -27,6 +27,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qualify_hia_runtime_native as q
 import hia_native_shell_consumer as shell_consumer
 
+_CURRENT_BUILD_SOURCE = None
+
+
+def enable_current_native_builds():
+    """Select the explicitly bound derived qualifier for current CLI owners."""
+    global q, _CURRENT_BUILD_SOURCE
+    if _CURRENT_BUILD_SOURCE is None:
+        import hia_native_build_source as build_source
+        q = build_source.load_qualifier(Path(__file__).resolve().parents[1])
+        _CURRENT_BUILD_SOURCE = build_source
+    return _CURRENT_BUILD_SOURCE.identity(q)
+
 PARTITIONS = {
     "storage": tuple(q.storage_pipeline.KEYS),
     "batch_planning": ("batch_edit_params", "batch_plan_input", "batch_plan"),
@@ -457,8 +469,11 @@ def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
 def context(output: Path, hepta: Path, invocation: str) -> dict:
     if type(invocation) is not str or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", invocation):
         raise ValueError("workflow invocation identity is missing or malformed")
-    return {"invocation": invocation, "source": str(q.ROOT), "output": str(output),
-            "compiler": str(hepta), "python": sys.executable, "checkout_head": q.git_head()}
+    value = {"invocation": invocation, "source": str(q.ROOT), "output": str(output),
+             "compiler": str(hepta), "python": sys.executable, "checkout_head": q.git_head()}
+    if _CURRENT_BUILD_SOURCE is not None:
+        value["derived_qualifier_source"] = _CURRENT_BUILD_SOURCE.identity(q)
+    return value
 
 
 def validate_check(root: Path, row: dict, name: str, command: list[str], timeout: int, phase: str) -> None:
@@ -536,6 +551,8 @@ def admit_prepared(output: Path, hepta: Path, expected: str, invocation: str, *,
             or report.get("matching_source_full_cold_qualified") is not True):
         raise ValueError("prepared build lacks complete matching-source cold evidence")
     validate_cold_process(output, report, hepta)
+    if _CURRENT_BUILD_SOURCE is not None:
+        _CURRENT_BUILD_SOURCE.verify_owner(output, hepta, q, report)
     return seal, report, builder
 
 
@@ -565,7 +582,13 @@ def prepare(output: Path, hepta: Path, invocation: str) -> dict:
         producer_sources(q.ROOT)
         partitions = partition_tests()
         binding = context(output, hepta, invocation)
-        builder = q.prepare_native(output, hepta, report)
+        if _CURRENT_BUILD_SOURCE is None:
+            builder = q.prepare_native(output, hepta, report)
+        else:
+            report["derived_qualifier_source"] = _CURRENT_BUILD_SOURCE.identity(q)
+            with q.build_lanes.Builds(q.ROOT, hepta, output) as parallel_builds:
+                builder = q.prepare_native(output, hepta, report, parallel_builds=parallel_builds)
+            _CURRENT_BUILD_SOURCE.verify_owner(output, hepta, q, report)
         builder.bootstrap()
         builder._recheck()
         if report["source_sha256"] != q.sources() or context(output, hepta, invocation) != binding:
@@ -849,6 +872,7 @@ def main() -> int:
     parser.add_argument("--shards", type=Path)
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
+    enable_current_native_builds()
     hepta, output = args.hepta.resolve(strict=True), args.output.absolute()
     if args.phase == "prepare":
         result = prepare(output, hepta, args.invocation)

@@ -72,6 +72,8 @@ def identity(source):
     preparation.require(source.resolve(strict=True) == source, "ordinary historical source required")
     fixed = {name: pin(source / name) for name in HISTORICAL_PINS}
     if not all(fixed[name]["sha256"] == value for name, value in HISTORICAL_PINS.items()):
+        if fixed["scripts/hia_native_pipeline.py"]["sha256"] == BUILD_PIPELINE_SHA256:
+            return _build_source_identity(source)
         return _current_source_identity(source)
     return {"current": {name: pin(Path(__file__).parent / name) for name in
                         ("hia_native_partition.py", "hia_native_prepare.py")},
@@ -82,6 +84,14 @@ PIPELINE_RELATION = "hia_native_partition_pipeline_compat_source.json"
 PIPELINE_RELATION_PIN = {"bytes": 20297,
     "sha256": "59eb326702da634f95630c78acd71eed50d6c464c31529c1b857dd8ca56080e6",
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
+
+BUILD_RELATION = "hia_native_partition_build_source.json"
+BUILD_RELATION_PIN = {"bytes": 38883,
+    "sha256": "07ed2334b666114d95f1ac6e52ad385e4827bd7008e41307faa6131f636b45a7",
+    "git_blob": "c85d86853720d135cddce047b9a15007ed2f8087"}
+BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
+BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
+                         ".github/scripts/hia_native_prepare.py")
 
 
 def _source_stamp(info):
@@ -186,6 +196,142 @@ def _current_source_identity(source):
                 "pipeline_source_commit": relation["current_pipeline_source_commit"],
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
+
+
+def _build_relation(raw):
+    preparation.require(preparation.pin(raw) == BUILD_RELATION_PIN,
+                        "complete current build source relation changed")
+    value = json.loads(raw)
+    preparation.require(value["schema"] == "hepta.runtime.native-partition-build-source-relation.v1"
+        and value["historical_pipeline_source_commit"] == "f737e28f5dafa862b5993f246074e224c87b61d1"
+        and value["previous_pipeline_source_commit"] == "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80"
+        and value["current_pipeline_source_commit"] == "07fd25b654df0534d3a132de80f54bf7a49dd47a"
+        and value["source_identity_only"] is True and value["derived_qualifier_profile"] == "historical_public58"
+        and all(value[name] is False for name in ("current_pipeline_qualified", "current_workflow_qualified",
+                                                 "historical_pass_relabelled", "whole_runtime_replaced"))
+        and set(value["files"]) == set(HISTORICAL_PINS)
+        and set(value["execution_files"]) == set(BUILD_EXECUTION_FILES)
+        and all(row["historical_input"]["sha256"] == HISTORICAL_PINS[name]
+                for name, row in value["files"].items()),
+        "current build source relation scope differs")
+    return value
+
+
+def _build_inverse(raw, row, name):
+    preparation.require(preparation.pin(raw) == row["current"],
+                        "current build execution input differs: " + name)
+    previous = raw
+    for edit in reversed(row["edits"]):
+        before, after = edit["historical"].encode(), edit["current"].encode()
+        preparation.require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                            and previous.count(after) == edit["count"],
+                            "complete current build inverse differs: " + name)
+        previous = previous.replace(after, before)
+    preparation.require(preparation.pin(previous) == row["historical_input"],
+                        "complete retained current build input differs: " + name)
+    replay = previous
+    for edit in row["edits"]:
+        before, after = edit["historical"].encode(), edit["current"].encode()
+        preparation.require(replay.count(before) == edit["count"],
+                            "complete current build forward occurrence differs: " + name)
+        replay = replay.replace(before, after)
+    preparation.require(replay == raw and preparation.pin(replay) == row["current"],
+                        "complete current build forward bytes differ: " + name)
+    return previous
+
+
+def _build_directories(root, names):
+    """Capture every selected path's parent again from its original pathname."""
+    parents = {Path(".")}
+    for name in names:
+        parents.update(Path(name).parents)
+    values = {}
+    for name in sorted(parents, key=str):
+        path = root / name
+        before = path.lstat()
+        preparation.require(stat.S_ISDIR(before.st_mode) and path.resolve(strict=True) == path,
+                            "current build source parent is not an ordinary directory")
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            preparation.require(_source_stamp(os.fstat(descriptor)) == _source_stamp(before)
+                and _source_stamp(path.lstat()) == _source_stamp(before),
+                "current build source parent changed during capture")
+        finally:
+            os.close(descriptor)
+        values[name.as_posix()] = _source_stamp(before)
+    return values
+
+
+def _build_source_identity(source):
+    """Bind actual derived execution in addition to the intact historical q."""
+    coordinator = Path(__file__).absolute().parent
+    names = ("hia_native_partition.py", "hia_native_prepare.py", BUILD_RELATION)
+    coordinator_directories = _build_directories(coordinator, names)
+    current = {name: _source_content(coordinator, name) for name in names}
+    relation = _build_relation(current[BUILD_RELATION][0])
+    actual_names = (*HISTORICAL_PINS, *BUILD_EXECUTION_FILES)
+    source_directories = _build_directories(source, actual_names)
+    actual = {name: _source_content(source, name) for name in actual_names}
+    historical = {name: _build_inverse(actual[name][0], row, name)
+                  for name, row in relation["files"].items()}
+    preparation.require(all(preparation.pin(actual[name][0]) == expected
+                            for name, expected in relation["execution_files"].items()),
+                        "complete current build execution helper differs")
+    loader_name = "scripts/hia_native_build_source.py"
+    loader = type(sys)("_current_native_build_source_identity")
+    loader.__file__ = str(source / loader_name)
+    exec(compile(actual[loader_name][0], loader.__file__, "exec"), loader.__dict__)
+    generated, captured, derived = loader.derive(source)
+    preparation.require(derived["profile"] == relation["derived_qualifier_profile"]
+        and preparation.pin(generated) == relation["derived_qualifier_execution"]
+        and derived["executed"] == relation["derived_qualifier_execution"]
+        and derived["input"] == actual["scripts/qualify_hia_runtime_native.py"][1]
+        and derived["loader"] == actual[loader_name][1]
+        and derived["helper"] == actual["scripts/hia_native_build_lanes.py"][1]
+        and derived["owner"] == actual[".github/scripts/hia_native_prepare.py"][1],
+        "actual derived qualifier differs from the complete current execution profile")
+    preparation.require(loader.derive(source) == (generated, captured, derived)
+        and {name: _source_content(source, name) for name in actual_names} == actual
+        and _build_directories(source, actual_names) == source_directories,
+        "current build execution input changed at terminal readback")
+    preparation.require({name: _source_content(coordinator, name) for name in names} == current
+                        and _build_directories(coordinator, names) == coordinator_directories,
+                        "current build coordinator or source relation changed at terminal readback")
+    return {"schema": "hepta.runtime.native-partition-source-identity.v3",
+            "current": {name: value[1] for name, value in current.items()},
+            "historical": {name: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+                           for name, raw in historical.items()},
+            "executed": {name: value[1] for name, value in actual.items()},
+            "derived_qualifier_source": derived, "qualification_source": str(source),
+            "source_profile": {"name": "current-fixed-build-lanes-07fd25b",
+                "pipeline_source_commit": relation["current_pipeline_source_commit"],
+                "source_identity_only": True, "current_pipeline_qualified": False,
+                "current_workflow_qualified": False, "historical_pass_relabelled": False}}
+
+
+def retained_pipeline_for_controls(source):
+    """Supply the same previous complete pipeline to its unchanged controls."""
+    coordinator = Path(__file__).absolute().parent
+    capture = _source_content(coordinator, BUILD_RELATION)
+    relation = _build_relation(capture[0])
+    name = "scripts/hia_native_pipeline.py"
+    physical = _source_content(source, name)
+    previous = _build_inverse(physical[0], relation["files"][name], name)
+    old_map = _source_content(coordinator, PIPELINE_RELATION)
+    preparation.require(preparation.pin(old_map[0]) == PIPELINE_RELATION_PIN,
+                        "retained controls source relation changed")
+    row = json.loads(old_map[0])["files"][name]
+    for edit in row["edits"]:
+        preparation.require(previous.count(edit["historical"].encode()) == edit["count"],
+                            "retained controls forward occurrence differs")
+        previous = previous.replace(edit["historical"].encode(), edit["current"].encode())
+    preparation.require(preparation.pin(previous) == row["current"] == relation["previous_current_pipeline"],
+                        "retained controls pipeline bytes differ")
+    preparation.require(_source_content(source, name) == physical
+        and _source_content(coordinator, BUILD_RELATION) == capture
+        and _source_content(coordinator, PIPELINE_RELATION) == old_map,
+        "retained controls source changed at terminal readback")
+    return previous
 
 def plan(group, tests):
     expected = VIEW_TESTS if group == "view" else SYSTEM_TESTS if group == "system" else None
@@ -324,6 +470,9 @@ def load_pipeline(source):
     spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if before.get("schema") == "hepta.runtime.native-partition-source-identity.v3":
+        preparation.require(module.enable_current_native_builds() == before["derived_qualifier_source"],
+                            "pipeline executed a different derived qualifier")
     preparation.require(module.q.ROOT == source, "historical pipeline loaded another source root")
     preparation.require(identity(source) == before, "partition source changed while loading pipeline")
     return module

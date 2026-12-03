@@ -301,6 +301,16 @@
           "count": 1,
           "current": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}\n          path: ${{ runner.temp }}/hia-native-complete-transport/\n\n      - name: Restore every original native byte and mode before the unchanged reader\n        run: |\n          test -x /usr/bin/zstd\n          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \\\n            --artifact \"$RUNNER_TEMP/hia-native-complete-transport\" \\\n            --output \"$RUNNER_TEMP/hia-runtime-native\" \\\n            --native-sha256 \"${{ needs.native_collect.outputs.native_sha256 }}\" \\\n            --transport-sha256 \"${{ needs.native_collect.outputs.native_transport_sha256 }}\" \\\n            --invocation \"${{ needs.native_collect.outputs.invocation }}\"\n\n      - name: Download every successful original group separately",
           "old": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: hia-native-complete-${{ github.event.pull_request.head.sha || github.sha }}-${{ needs.native_collect.outputs.invocation }}\n          path: ${{ runner.temp }}/hia-runtime-native/\n\n      - name: Download every successful original group separately"
+        },
+        {
+          "count": 2,
+          "current": "      - '.github/scripts/test_hia_native_partition.py'\n      - '.github/scripts/hia_native_partition_*.json'\n      - '.github/scripts/test_hia_native_build_partition.py'\n",
+          "old": "      - '.github/scripts/test_hia_native_partition.py'\n"
+        },
+        {
+          "count": 1,
+          "current": "          python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py\n          python3 -I -B runtime/tests/hia_native/test_native_build_lanes.py\n          python3 -I -B runtime/tests/hia_native/test_native_build_source.py\n          python3 -I -B runtime/.github/scripts/test_hia_native_build_partition.py\n",
+          "old": "          python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py\n"
         }
       ],
       "historical_input": {
