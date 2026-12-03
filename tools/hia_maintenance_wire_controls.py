@@ -125,7 +125,17 @@ def choice(wire, key, action, version="v0", native=False):
     value, failed = wire.call("maintenance_plan", key, version=version, plans=rows,
                               preferred="chosen", stop_forecast_ns=100000000)
     a.require(not failed and value["selected"]["action"] == action
-              and value["native_ndu_evaluated"] is native, "actual selected plan was not bound to the requested controller")
+              and set(value) == {"selected", "authority", "hidden_correctness_used"}
+              and value["authority"] == "ADVISORY_ONLY" and value["hidden_correctness_used"] is False,
+              "public plan response leaked controller metadata or changed its advisory authority")
+    # Controller identity and actual native execution stay in private evidence.
+    # This observer checks the original receipt rather than exposing the arm to
+    # the model through an otherwise identical tools interface.
+    path = Path(wire.prepared["config"]).parent / "requests" / a.digest(key.encode()) / "controller-advice.json"
+    private = a.strict_json(a.ordinary(path, 1 << 20))
+    a.require(private["native_ndu_evaluated"] is native
+              and private["selected_id"] == value["selected"]["selected_id"],
+              "actual private advice was not bound to the requested controller")
     return value
 
 
@@ -145,8 +155,11 @@ def run(args):
         return m.prepare_cell(args.registration, args.expected_registration_sha256, task, arm,
                               output / name, origin="control")
 
+    a.require(args.worker_arm in ("ordinary", "ndu"), "control worker arm required")
+    arms = (args.worker_arm,)
     # Exact original already-correct historical parent, same API for both arms.
-    for arm in ("ordinary", "ndu"):
+    initial_descriptions = {}
+    for arm in arms:
         prepared = prepare("hepta-pr-826", arm, arm + "-keep-cell")
         wire = Wire(prepared, output / (arm + "-keep-wire"), native if arm == "ndu" else None)
         final_arguments = None
@@ -155,6 +168,14 @@ def run(args):
             described, failed = wire.call("maintenance_describe", "describe")
             check(arm + ":actual-source-bound-description", not failed and described["source_sha256"] ==
                   next(t["requirement"]["parent_source_sha256"] for t in registered["tasks"] if t["task_id"] == "hepta-pr-826"))
+            check(arm + ":no-public-controller-metadata",
+                  not {"controller", "arm", "native_ndu_evaluated"}.intersection(described)
+                  and 0 < described["status"]["remaining_wall_ns"] <= 1800 * 1_000_000_000)
+            # Only the per-cell nonce and elapsed-clock reading may differ.
+            # No requirement, source identity, budget or treatment field is
+            # removed from the actual public-information comparison.
+            initial_descriptions[arm] = {**described, "context": "<cell-context>",
+                "status": {**described["status"], "context": "<cell-context>", "remaining_wall_ns": 0}}
             replay, failed = wire.call("maintenance_describe", "describe")
             check(arm + ":same-key-original-response", not failed and replay == described)
             _, failed = wire.call("maintenance_status", "foreign-context", context="foreign")
@@ -217,7 +238,7 @@ def run(args):
     task = next(t for t in registered["tasks"] if t["task_id"] == "hepta-pr-199")
     raw = a.ordinary(args.references / "hepta-pr-199" / reference["path"])
     check("reference:exact-postfreeze-postimage", a.digest(raw) == reference["sha256"])
-    for arm in ("ordinary", "ndu"):
+    for arm in arms:
         prepared = prepare("hepta-pr-199", arm, arm + "-adopt-cell")
         wire = Wire(prepared, output / (arm + "-adopt-wire"), native if arm == "ndu" else None)
         try:
@@ -249,27 +270,120 @@ def run(args):
         route = router.snapshot(); router.close()
         check(arm + ":actual-journal-retains-old-and-new-routes", route["generation"] == 3 and route["active"] == proposed["version"])
 
-    # Original accepted key interrupted before response cannot execute again.
-    prepared = prepare("hepta-pr-826", "ordinary", "inflight-cell")
-    config = a.strict_json(a.ordinary(prepared["config"]))
-    request = {"name": "maintenance_describe", "arguments": {"idempotency_key": "interrupted"}}
-    folder = Path(prepared["config"]).parent / "requests" / a.digest(b"interrupted")
-    folder.mkdir(parents=True); a.save_new(folder / "request.json", request)
-    wire = Wire(prepared, output / "inflight-wire", None)
-    try:
-        wire.initialize()
-        held, failed = wire.call("maintenance_describe", "interrupted")
-        check("recovery:unfinished-original-key-HOLD-without-new-work", failed and held["status"] == "HOLD")
-    finally:
-        wire.stop()
-    final_config = a.strict_json(a.ordinary(prepared["config"]))
-    check("recovery:original-deadline-not-renewed", config == final_config)
+    if args.worker_arm == "ordinary":
+        # Original accepted key interrupted before response cannot execute again.
+        prepared = prepare("hepta-pr-826", "ordinary", "inflight-cell")
+        config = a.strict_json(a.ordinary(prepared["config"]))
+        request = {"name": "maintenance_describe", "arguments": {"idempotency_key": "interrupted"}}
+        folder = Path(prepared["config"]).parent / "requests" / a.digest(b"interrupted")
+        folder.mkdir(parents=True); a.save_new(folder / "request.json", request)
+        wire = Wire(prepared, output / "inflight-wire", None)
+        try:
+            wire.initialize()
+            held, failed = wire.call("maintenance_describe", "interrupted")
+            check("recovery:unfinished-original-key-HOLD-without-new-work", failed and held["status"] == "HOLD")
+        finally:
+            wire.stop()
+        final_config = a.strict_json(a.ordinary(prepared["config"]))
+        check("recovery:original-deadline-not-renewed", config == final_config)
     report = {"schema": "hepta.runtime.maintenance-wire-controls.v1", "checks": checks,
         "passed": len(checks), "errors": errors, "all_passed": not errors,
         "registration_sha256": args.expected_registration_sha256,
         "native_evaluator_sha256": a.NATIVE_BINARY_SHA256, "model_requests": 0,
         "scripted_observer_controls": True, "real_model_maintenance_campaign_qualified": False,
+        "public_initial_descriptions": initial_descriptions, "worker_arm": args.worker_arm,
         "wall_ns": time.monotonic_ns() - began, "money": None}
+    a.save_new(output / "report.json", report)
+    return report
+
+
+def common_arguments(args, output):
+    values = []
+    for name in ("registration", "references", "native_evaluator", "native_build_receipt", "native_source"):
+        values += ["--" + name.replace("_", "-"), str(getattr(args, name))]
+    values += ["--expected-registration-sha256", args.expected_registration_sha256,
+               "--expected-reference-manifest-sha256", args.expected_reference_manifest_sha256,
+               "--output", str(output)]
+    return values
+
+
+def run_parallel_inner(args):
+    """Independent controls run concurrently; their entire parent stays owned."""
+    output = args.output
+    output.mkdir(parents=True, exist_ok=False, mode=0o700)
+    began = time.monotonic_ns()
+    children, reports = [], {}
+    # This process is itself the child of the original run_owned 180+3 gate.
+    # Each worker has its own child-free subreaper for actual MCP ownership.
+    # A timeout/error never lets one worker adopt or kill a sibling's children.
+    for arm in ("ordinary", "ndu"):
+        stdout = (output / (arm + ".stdout")).open("xb")
+        stderr = (output / (arm + ".stderr")).open("xb")
+        argv = [sys.executable, "-I", "-B", str(Path(__file__).resolve()),
+                "--worker-arm", arm, *common_arguments(args, output / arm)]
+        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+            env={"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"})
+        children.append((arm, child, stdout, stderr))
+    failures = []
+    for arm, child, stdout, stderr in children:
+        code = child.wait()
+        stdout.close(); stderr.close()
+        if code:
+            failures.append({"arm": arm, "returncode": code})
+        else:
+            reports[arm] = a.strict_json(a.ordinary(output / arm / "report.json", 1 << 20))
+    a.save_new(output / "worker-exits.json", {"failures": failures,
+        "returncodes": {arm: child.returncode for arm, child, _out, _err in children}})
+    a.require(not failures and set(reports) == {"ordinary", "ndu"},
+              "one or more original control workers failed; every result is retained")
+    checks, descriptions, report_hashes = [], {}, {}
+    for arm in ("ordinary", "ndu"):
+        report = reports[arm]
+        a.require(report["all_passed"] and not report["errors"]
+                  and report["worker_arm"] == arm and report["model_requests"] == 0
+                  and report["registration_sha256"] == args.expected_registration_sha256
+                  and report["native_evaluator_sha256"] == a.NATIVE_BINARY_SHA256
+                  and set(report["public_initial_descriptions"]) == {arm},
+                  "worker result changed its frozen source, controller or qualification scope")
+        descriptions[arm] = report["public_initial_descriptions"][arm]
+        report_hashes[arm] = a.digest(a.ordinary(output / arm / "report.json", 1 << 20))
+        for name in report["checks"]:
+            if name in checks:
+                a.require(name == "reference:exact-postfreeze-postimage",
+                          "unexpected duplicate control would conceal missing execution")
+            else:
+                checks.append(name)
+    a.require(descriptions["ordinary"] == descriptions["ndu"],
+              "paired controllers received different public initial information")
+    checks.append("paired:identical-public-initial-information")
+    a.require(len(checks) == 50, "original fifty control obligations are incomplete")
+    report = {"schema": "hepta.runtime.maintenance-wire-controls.v2",
+        "checks": checks, "passed": len(checks), "errors": [], "all_passed": True,
+        "registration_sha256": args.expected_registration_sha256,
+        "native_evaluator_sha256": a.NATIVE_BINARY_SHA256, "model_requests": 0,
+        "scripted_observer_controls": True, "real_model_maintenance_campaign_qualified": False,
+        "worker_report_sha256": report_hashes, "independent_controls_run_concurrently": True,
+        "wall_ns": time.monotonic_ns() - began, "money": None}
+    a.save_new(output / "report.json", report)
+    return report
+
+
+def run_parallel(args):
+    output = args.output
+    output.mkdir(parents=True, exist_ok=False, mode=0o700)
+    argv = [sys.executable, "-I", "-B", str(Path(__file__).resolve()),
+            "--parallel-dispatch", *common_arguments(args, output / "components")]
+    receipt, stdout, _stderr = a.run_owned(argv, cwd=HERE.parent, stdin=b"",
+        output=output / "owned-execution", timeout_s=180, cleanup_s=3,
+        memory_bytes=1024 << 20,
+        env={"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"})
+    a.require(receipt["status"] == "RETURNED" and receipt["returncode"] == 0
+              and receipt["termination_confirmed"], "original complete 180+3 control gate failed")
+    report = a.strict_json(a.ordinary(output / "components/report.json", 1 << 20))
+    a.require(a.strict_json(stdout) == report, "control stdout and retained report differ")
+    report = {**report, "whole_gate_wall_ns": receipt["wall_ns"],
+              "work_seconds": 180, "cleanup_seconds": 3,
+              "owned_execution_receipt_sha256": a.digest(a.ordinary(output / "owned-execution/receipt.json", 1 << 20))}
     a.save_new(output / "report.json", report)
     return report
 
@@ -280,9 +394,12 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     for name in ("registration", "reference-manifest"):
         p.add_argument("--expected-" + name + "-sha256", required=True)
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--worker-arm", choices=("ordinary", "ndu"), help=argparse.SUPPRESS)
+    modes.add_argument("--parallel-dispatch", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     try:
-        result = run(args)
+        result = run(args) if args.worker_arm else (run_parallel_inner(args) if args.parallel_dispatch else run_parallel(args))
         print(a.encoded(result).decode())
     except BaseException as error:
         if args.output.is_dir():

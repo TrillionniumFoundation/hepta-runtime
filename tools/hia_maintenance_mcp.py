@@ -119,6 +119,7 @@ def catalog():
 def prepare_cell(registration_path, registration_sha256, task_id, arm, output, *, origin,
                  independent_labels=None, labels_sha256=None):
     began = time.monotonic_ns()
+    began_unix = time.time_ns()
     registered = reg.load_registration(Path(registration_path), registration_sha256)
     a.require(arm in a.ARM_NAMES and origin in ("control", "provider"), "unregistered arm/origin")
     a.require(origin == "control", "provider calls require a separately verified in-flight token admission; not yet implemented")
@@ -128,8 +129,8 @@ def prepare_cell(registration_path, registration_sha256, task_id, arm, output, *
         "registration": str(Path(registration_path).resolve()), "registration_sha256": registration_sha256,
         "task_id": task_id, "arm": arm, "root": str(output),
         "context": "maintenance:" + secrets.token_hex(32),
-        "started_unix_ns": time.time_ns(), "started_monotonic_ns": began,
-        "deadline_unix_ns": time.time_ns() + 1800 * 1_000_000_000,
+        "started_unix_ns": began_unix, "started_monotonic_ns": began,
+        "deadline_unix_ns": began_unix + 1800 * 1_000_000_000,
         "tokens_limit": 125000, "rounds_limit": 4, "labels_path": independent_labels,
         "labels_sha256": labels_sha256, "provider_admitted": False,
         "mcp_observer_sha256": a.digest(a.ordinary(Path(__file__))),
@@ -281,7 +282,7 @@ class Cell:
                 "source_sha256": self.task["requirement"]["parent_source_sha256"],
                 "allowed_existing_symbols": self.task["requirement"]["allowed_existing_symbols"],
                 "new_helpers_and_imports_allowed": True, "unrelated_original_code_must_remain": True,
-                "controller": self.config["arm"], "protocol": self.registration["protocol"],
+                "protocol": self.registration["protocol"],
                 "status": self.public_status(), "private_oracle_disclosed": False}
         if name == "maintenance_status":
             return self.public_status()
@@ -324,8 +325,8 @@ class Cell:
             pending = {"round": generation, "selected_id": decision["selected_id"],
                        "action": action, "version": arguments["version"]}
             self.save_state(rounds=generation, pending=pending)
-            return {"selected": pending, "native_ndu_evaluated": decision["native_ndu_evaluated"],
-                    "authority": "ADVISORY_ONLY", "hidden_correctness_used": False}
+            return {"selected": pending, "authority": "ADVISORY_ONLY",
+                    "hidden_correctness_used": False}
         if name == "maintenance_candidate":
             self.pending("propose")
             active = self.router.snapshot()

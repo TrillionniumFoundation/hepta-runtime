@@ -97,6 +97,21 @@ The ordinary arm remains the same high-effort model with adaptive reads,
 probes, proposals, checks and keep/adopt decisions. It is not reduced to a fixed
 single-shot or deliberately weak strategy.
 
+Both arms receive the same public description and plan-response fields.
+Controller identity and the native execution receipt remain in the private
+observer ledger. Real stdio controls compare both initial descriptions after
+normalizing only the per-cell context nonce and elapsed-clock reading; source,
+requirement, tools and original budget are retained in that comparison. The
+selected action can differ as the actual treatment, while hidden qualification
+and the arm label do not become extra model input.
+
+The two scripted control workers run concurrently under one complete 180-second
+work gate and three-second owned cleanup. Each worker still executes its own
+actual parent copy, native admission, MCP lifecycle and private qualification.
+Their original receipts remain separate; a partial or failed worker cannot make
+the aggregate pass. This scheduling applies only to observer controls and does
+not run, parallelize or qualify any of the sixteen model trials.
+
 The ledger retains measured setup, advice, measurement, validation, deployment,
 downstream use, rollback and cleanup intervals, raw child outputs and failures.
 Nested intervals use their union rather than double charging elapsed time.
@@ -140,3 +155,26 @@ freezes and assesses those inputs; `hia_maintenance_calibrate.py` and
 Their CLI arguments require the corresponding evidence hashes. Existing
 output directories are never silently overwritten.
 
+
+## Public information and original setup budget correction
+
+The final source at this checkpoint also freezes the 1,800-second cell deadline
+before registration loading and historical source copying begin. A real
+VersionRouter fixture with delayed registration checks this ordering; setup
+work cannot silently extend the cell budget. The historical registrations,
+private oracle bytes, model, four rounds and 125,000-token limit are unchanged.
+
+The complete final Desktop job `1a23a254bec-e37d-2709` passed 28 scope/budget
+controls and all 50 actual wire controls in one 47.415069476-second work/cleanup
+interval. The outer ownership receipt confirms zero exit, complete cleanup and
+no remaining child. [The exact public reports](../benchmarks/hia_real_maintenance/evidence/controls-20261203/history.json)
+retain source-attempt identities and full original hashes. The final wire
+report SHA-256 is
+`84c57198bf76e27032f8f470e2cfa02e18b6d6ae4e2ab6435ce0494a3bd6e385`.
+
+The preceding sequential attempt `1a23a170baf-e37d-2694` remains HOLD at its
+original 180-second limit. Its earlier completed lifecycle phases are not
+combined with later runs. The first complete concurrent execution also remains
+recorded separately, with 50 controls in 67.389072138 seconds. These controls
+verify the interface and execution boundaries; they are not timing evidence
+for a model policy comparison.

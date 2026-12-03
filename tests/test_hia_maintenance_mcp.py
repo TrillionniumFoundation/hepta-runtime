@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 def module(name):
@@ -75,6 +76,35 @@ class ScopeControls(unittest.TestCase):
             self.assertIs(schema["additionalProperties"], False)
             self.assertFalse({"oracle", "oracle_receipt", "oracle_sha256", "source_root", "deadline"}
                              .intersection(schema["properties"]))
+
+
+class PreparationBudgetControl(unittest.TestCase):
+    def test_registration_and_actual_source_copy_consume_original_deadline(self):
+        # The tiny source is only a setup-budget boundary fixture. The actual
+        # VersionRouter copies and verifies it; no oracle success is supplied.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            parent = root / "parent"; parent.mkdir()
+            m.a.write_new(parent / "code.py", b"print(1)\\n", 0o644)
+            inventory = m.a.source_inventory(parent)
+            requirement = {"schema": "hepta.runtime.maintenance-requirement.v1",
+                "public_requirement_sha256": "1" * 64, "oracle_sha256": "2" * 64,
+                "parent_source_sha256": m.a.digest(inventory)}
+            registered = {"tasks": [{"task_id": "setup-budget-fixture",
+                "requirement": requirement, "requirement_sha256": m.a.digest(requirement),
+                "source": str(parent), "inventory": inventory}]}
+            entered = []
+            def delayed_registration(_path, _sha256):
+                entered.append(time.time_ns())
+                time.sleep(.02)
+                return registered
+            with mock.patch.object(m.reg, "load_registration", side_effect=delayed_registration):
+                prepared = m.prepare_cell(root / "fixture-registration", "0" * 64,
+                    "setup-budget-fixture", "ordinary", root / "cell", origin="control")
+            config = m.a.strict_json(m.a.ordinary(prepared["config"]))
+            self.assertLessEqual(config["started_unix_ns"], entered[0])
+            self.assertEqual(config["deadline_unix_ns"], config["started_unix_ns"] + 1800_000_000_000)
+            self.assertLess(config["deadline_unix_ns"] - time.time_ns(), 1800_000_000_000)
 
 
 class BudgetControls(unittest.TestCase):
