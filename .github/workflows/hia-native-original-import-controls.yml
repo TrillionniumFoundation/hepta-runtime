@@ -25,11 +25,20 @@ jobs:
           path: candidate
           fetch-depth: 8
           persist-credentials: false
+      - name: Checkout the exact original whole-source authority independently of shallow candidate history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd
+          path: original-reference
+          fetch-depth: 1
+          persist-credentials: false
       - name: Verify the complete old tests, physical qualifiers and original source authorities
         run: |
           python3 -I -B - <<'PY'
-          import ast, pathlib, subprocess
+          import ast, os, pathlib, subprocess
           parent = "a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd"
+          reference = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "original-reference"
+          assert subprocess.check_output(["git", "-C", str(reference), "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == parent
           names = ("scripts/qualify_hia_runtime_native.py", "scripts/compare_hia_runtime_rust.py",
                    "tests/hia_native/test_original_pipeline.py", "tests/hia_native/test_native_pipeline.py",
                    "scripts/hia_native_rust_pipeline.py", "tests/hia_native/test_info_service.py",
@@ -40,16 +49,16 @@ jobs:
                    "tests/hia_native/historical_public58/batch_routing_projection.py",
                    "tests/hia_native/historical_public58/BATCH_ROUTING_PROFILE.json")
           for name in names:
-              old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+              old = subprocess.check_output(["git", "-C", str(reference), "--no-replace-objects", "show", parent + ":" + name])
               assert pathlib.Path(name).read_bytes() == old, name
           name = ".github/scripts/test_hia_native_partition.py"
-          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          old = subprocess.check_output(["git", "-C", str(reference), "--no-replace-objects", "show", parent + ":" + name])
           current = pathlib.Path(name).read_bytes()
           before = b'(ROOT / "scripts/hia_native_pipeline.py").read_bytes()'
           after = b'm.retained_pipeline_for_controls(ROOT)'
           assert current.count(after) == 2 and current.replace(after, before) == old
           name = ".github/scripts/hia_native_partition.py"
-          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          old = subprocess.check_output(["git", "-C", str(reference), "--no-replace-objects", "show", parent + ":" + name])
           current = pathlib.Path(name).read_bytes()
           def historical_pins(raw):
               begin = raw.index(b"HISTORICAL_PINS = ")
