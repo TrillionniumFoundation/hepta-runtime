@@ -94,3 +94,39 @@ sizes are recorded; private database contents are not published.
 These are explicit observer/configuration changes on the same source-bound
 inspection ELF. They do not qualify a paid execution or replace any of the
 sixteen frozen model trials.
+
+## Exact namespace observation
+
+The namespace observer successor accepts the actual original Codex representation:
+one `mcp__hia_maintenance` namespace containing exactly the eight registered
+functions. It retains the complete namespace bytes for hashing and never flattens
+or rewrites the request. The namespace envelope, default description, member
+names, descriptions and complete input schemas are checked independently.
+Mixed flat/namespaced inventories, extra builtin/hosted tools, duplicate members,
+deferred or unknown fields and changed constraints remain refusals. Canonical
+JSON comparison distinguishes booleans from integers, including inside arrays.
+
+Desktop job `1a23bc78d63-e37d-4a77` completed the original 23 controls and all
+31 successor controls. The successor suite against the original observer failed
+four subcases: the valid namespace and three boolean/integer schema substitutions.
+All source and test bytes remained identical before and after execution.
+The complete positive namespace control uses the retained registered catalog
+and the original namespace shape; it is a control, not a new provider capture.
+Every one of the 25 missing constraints in the retained schema comparison is
+individually refused.
+
+The same job independently re-read the complete original 39,120-byte capture
+(`40c5a4c190b36d8208e5a022b88856a092149896186595873e4397ebb16bc8f6`).
+It remains unchanged and HOLD for null reasoning, altered parameter schemas,
+extra model-visible tools and rejected count admission. This observer cannot
+admit a provider even when its local inspection controls pass. Input-count and
+generation requests remain zero, all sixteen model cells remain disabled, and
+the frozen model, reasoning, token and time budgets are unchanged.
+
+The separate stage7b Rust candidate remains HOLD at 401/402 original tests,
+with the original 60-second resume timeout and retry retained in
+`../stage7b_pending/evidence/`. This observer change neither repeats that gate
+nor promotes the pending Rust source over active revision six.
+
+Exact reports, failure controls, terminal publication and hashes are in
+[`namespace-observer-20261203-INDEX.json`](../evidence/namespace-observer-20261203-INDEX.json).
