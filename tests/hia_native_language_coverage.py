@@ -208,6 +208,7 @@ def main(argv=None):
     parser.add_argument("--native-toolchain", type=Path, required=True)
     parser.add_argument("--prebuild-execution", type=Path, required=True)
     parser.add_argument("--cold-execution", type=Path, required=True)
+    parser.add_argument("--cold-trace-user", help="explicit ordinary account selected for the privileged cold observer")
     parser.add_argument("--post-execution", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)

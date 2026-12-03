@@ -423,10 +423,22 @@ def admit_native_execution_observations(hepta, args, *, include_release=False):
         "selected_runtime_native_execution_chain", Path(__file__).with_name("hia_native_execution_chain.py"))
     chain = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(chain)
+    trace_user = getattr(args, "cold_trace_user", None)
+    trace_limits = None
+    if trace_user is not None:
+        observer = native_execution_observer()
+        selected, actual = observer.trace_user_identity(trace_user), observer.process_credentials()
+        require(actual["uid"] == [selected["uid"]] * 4
+                and actual["gid"] == [selected["gid"]] * 4
+                and actual["groups"] == selected["groups"]
+                and all(value == 0 for value in actual["capabilities"].values()),
+                "cold trace admission must select this ordinary caller's original credentials")
+        trace_limits = observer.native_limits()
     return chain.admit_chain(hepta=hepta, source=args.expected_hepta_source,
         distribution=args.bootstrap_distribution, distribution_commit=args.expected_bootstrap_distribution,
         staging=args.native_bootstrap, toolchain=args.native_toolchain, prebuild_execution=args.prebuild_execution,
         cold_report=args.cold_report, cold_execution=args.cold_execution,
+        cold_trace_user=trace_user, cold_trace_limits=trace_limits,
         post=args.native_source_bootstrap, post_execution=args.post_execution,
         release_execution=args.release_execution if include_release else None,
         release_package=args.native_release_package if include_release else None,
@@ -809,6 +821,7 @@ def main(argv=None):
     parser.add_argument("--native-toolchain", type=Path)
     parser.add_argument("--prebuild-execution", type=Path)
     parser.add_argument("--cold-execution", type=Path)
+    parser.add_argument("--cold-trace-user", help="explicit ordinary account selected for the privileged cold observer")
     parser.add_argument("--post-execution", type=Path)
     parser.add_argument("--release-execution", type=Path)
     parser.add_argument("--native-release-package", type=Path)
