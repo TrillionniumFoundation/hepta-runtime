@@ -1,0 +1,53 @@
+name: One-time exact HIA status readback
+
+on:
+  push:
+    branches:
+      - 'evidence/hia-status-v12-portable-readback-20261203-a0c846c577cc-v1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readback:
+    name: Read exact source and evidence, render status without native execution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OBSERVER_BLOB: '54d47bf03cd9cbe7b23277d4c616a2fb2e4e01c3'
+    steps:
+      - name: Read and verify the exact observer Git bytes
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, urllib.request
+          from pathlib import Path
+          blob = os.environ["OBSERVER_BLOB"]
+          url = "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/" + blob
+          request = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json", "Authorization":"Bearer "+os.environ["GH_TOKEN"], "User-Agent":"hia-status-observer-bootstrap"})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              wire = response.read((1 << 20) + 1)
+          assert len(wire) <= 1 << 20
+          result = json.loads(wire)
+          assert result["sha"] == blob and result["encoding"] == "base64"
+          raw = base64.b64decode("".join(result["content"].splitlines()), validate=True)
+          assert len(raw) == result["size"]
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == blob
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-status-v12-portable" / "observer.py"
+          path.parent.mkdir(mode=0o700, exist_ok=False)
+          with path.open("xb") as output:
+              output.write(raw); output.flush(); os.fsync(output.fileno())
+          assert path.read_bytes() == raw
+          print(json.dumps({"observer_git":blob,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}))
+          PY
+      - name: Preserve original 17 status controls and all failed or incomplete gates
+        run: python3 -I -B "$RUNNER_TEMP/hia-status-v12-portable/observer.py"
+      - name: Retain complete source and observation bytes including failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-status-v12-exact-readback
+          path: ${{ runner.temp }}/hia-status-v12-portable/
+          if-no-files-found: error
+          retention-days: 14
