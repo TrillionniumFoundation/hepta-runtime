@@ -1,0 +1,163 @@
+{
+  "actual_checkpoint_calls": 0,
+  "actual_graph_qualification_calls": 0,
+  "additional_executable_identities": [
+    {
+      "bytes": 42185192,
+      "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    {
+      "bytes": 21347088,
+      "path": "/home/qq/.cargo/bin/rustup",
+      "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+    }
+  ],
+  "aggregate_child_cpu_seconds": 24.813398,
+  "aggregate_wall_seconds": 28.79277038993314,
+  "automatic_retry": false,
+  "cleanup_incomplete": false,
+  "combined_cpu_seconds": 24.967641999999998,
+  "commands": [
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs",
+        "owner_bundle_qualification.rs",
+        "owner_bundle_qualification_worker.rs"
+      ],
+      "child_cpu_seconds": 0.10690799999999999,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "src/mcp",
+      "exit_code": 0,
+      "index": 0,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "00.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "00.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.31595749221742153
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets"
+      ],
+      "child_cpu_seconds": 24.70649,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_bundle",
+      "exit_code": 101,
+      "index": 1,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 2741,
+        "path": "01.stderr",
+        "sha256": "ce7e895adf23a398a01316720e65f8bb1ce576d857445fca370b2a71d65a254b"
+      },
+      "stdout": {
+        "bytes": 4139,
+        "path": "01.stdout",
+        "sha256": "11acb2422123bbfb3595633a118366535a3f2a8212ebfbb44736e991393fc3ee"
+      },
+      "timed_out": false,
+      "wall_seconds": 26.965002459008247
+    }
+  ],
+  "copied_private_registry": {
+    "Cargo_normal_extraction_not_precomputed": true,
+    "bytes": 4147461,
+    "files": 45,
+    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2/registry",
+    "source_snapshot_written": false
+  },
+  "cost_partial": false,
+  "cumulative_round_cpu_seconds": 77.66660542599999,
+  "dependency_recovery_result_sha256": "10bc99977f1bbee3a767f15428df6251f8452131cc0b3e846fdaa41f0ac6d31a",
+  "error": "AssertionError: failed gate; preserve output",
+  "final_adopted_children": [],
+  "final_aggregate_budget_gate_passed": true,
+  "full_owner_cpu_seconds": 0.154244,
+  "full_runtime_build_claimed": false,
+  "live_children_after_final_cleanup": [],
+  "measurement_scope": "Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. Prior failed build and its two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.",
+  "native_named_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
+  "plan_sha256": "559efdaa2d09a620a4fe561845038a46d40ce7da6f6e8dc394d175cd70920163",
+  "previous_round_cpu_seconds": 52.698963426,
+  "python": {
+    "executable": "/usr/bin/python3",
+    "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+    "realpath": "/usr/bin/python3.14",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "receipt_reserve_allocated_bytes": 1048576,
+  "receipt_reserve_bytes": 1048576,
+  "receipt_reserve_fsync_and_complete_readback_verified": true,
+  "receipt_reserve_released_before_final_cost_snapshot": true,
+  "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+  "reused_native_gates": {
+    "complete_new_source_all_tests_rerun_claimed": false,
+    "native_format_passed": true,
+    "native_tests": 172,
+    "original_result_sha256": "898022e7bc35d919dc9cc9ebe0c68b7ae1a6b8d2506ef2068daf96f7617f2d51",
+    "owner_tests_reused": false,
+    "source_binding": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e"
+  },
+  "rustc_executable": {
+    "bytes": 644784,
+    "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+  },
+  "schema": "hepta.wsp.shared-bundle-offline-build-result.v2",
+  "source_manifest_sha256": "5f8079ad0ec8b19e16445e5a2750d30de72d9332ef9d34f3267eda82399c26a4",
+  "source_only_extraction": {
+    "async_auth_durable_seccomp_executed_here": false,
+    "extraction_sha256": "f905e10d69bbb2912a34310211aa2c6cf1395c369d1bf18cefd77e8786f1376e",
+    "shipping_logic_byte_identical": true,
+    "worker_fragment_only_one_final_blank_line_removed": true
+  },
+  "status": "FAILED_PRESERVED_NO_RETRY",
+  "synthetic_unit_arithmetic_is_nonzero": true,
+  "test_evidence_reused_from_other_native_source_bindings": false,
+  "toolchain_environment": {
+    "PATH": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin",
+    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc"
+  },
+  "volumes": [
+    {
+      "device": 66306,
+      "free_bytes": 225535459328,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2",
+      "role": "source_and_output"
+    },
+    {
+      "device": 66306,
+      "free_bytes": 225535459328,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+      "role": "cargo_target"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+--- v1/BUILD_PLAN_v1.json
++++ v2/BUILD_PLAN_v2.json
+@@ -11,43 +11,34 @@
+       "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+     }
+   ],
+-  "aggregate_child_cpu_limit": 144.0,
+-  "aggregate_wall_limit": 300.0,
++  "aggregate_child_cpu_limit": 92.301036574,
++  "aggregate_wall_limit": 240.0,
+   "automatic_retry": false,
+   "binaries": [
+     [
+       "hepta-weight-program-native",
+-      "shared_bundle_native_v1"
++      "shared_bundle_native_v2"
+     ],
+     [
+       "hepta-owner-bundle-qualification",
+-      "shared_bundle_owner_checker_v1"
++      "shared_bundle_owner_checker_v2"
+     ]
+   ],
+   "budget_basis": {
++    "budget_reset_or_increase": false,
+     "estimate_is_not_completion_guarantee": true,
+     "estimated_extra_bundle_and_owner_compilation_cpu": 30.0,
+     "new_feature_build_budget_not_a_reset_of_prior_failed_scientific_attempts": true,
++    "original_failed_build_cpu_including_formatter": 52.698963426,
+     "preceding_qualified_six_build_gates_combined_cpu": 100.8482,
+     "prior_Pplus_builds_and_dependency_combined_cpu_separately_retained": 101.472256,
+     "prior_science_not_repeated": true,
+-    "remaining_budget_headroom_cpu": 14.1518
++    "remaining_budget_headroom_cpu": 92.301036574
+   },
+   "child_address_space_limit": 4294967296,
+   "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+-  "combined_cpu_limit": 144.892283574,
++  "combined_cpu_limit": 92.301036574,
+   "commands": [
+-    {
+-      "argv": [
+-        "/home/qq/.cargo/bin/cargo",
+-        "+1.95.0",
+-        "fmt",
+-        "--all",
+-        "--",
+-        "--check"
+-      ],
+-      "cwd": "crates/weight-program-native"
+-    },
+     {
+       "argv": [
+         "/home/qq/.cargo/bin/rustfmt",
+@@ -71,19 +62,6 @@
+         "test",
+         "--locked",
+         "--offline",
+-        "--workspace",
+-        "--all-targets"
+-      ],
+-      "cwd": "crates/weight-program-native",
+-      "expected_tests": 172
+-    },
+-    {
+-      "argv": [
+-        "/home/qq/.cargo/bin/cargo",
+-        "+1.95.0",
+-        "test",
+-        "--locked",
+-        "--offline",
+         "--all-targets"
+       ],
+       "cwd": "qualification/owner_bundle",
+@@ -143,7 +121,7 @@
+   ],
+   "environment": {
+     "CARGO_BUILD_JOBS": "1",
+-    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/cargo_home_v1",
++    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2",
+     "CARGO_TARGET_DIR": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HIP_VISIBLE_DEVICES": "",
+@@ -159,15 +137,20 @@
+   },
+   "expected_tests_scope": {
+     "full_async_durable_auth_seccomp": false,
+-    "native_workspace_all_targets": 172,
++    "native_workspace_all_targets": "172 reused under identical native binding; not rerun",
+     "new_async_controls_reserved_for_full_Runtime_CI": 2,
+     "pure_owner_all_targets": 35
+   },
+-  "h_outer_timeout_seconds": 330,
++  "h_outer_timeout_seconds": 270,
+   "measurement_scope": "Whole owner CPU and waited child CPU; wall from same-process launcher start, including extraction. Final small receipt serialization excluded; all bulk hashes/readbacks precede cost snapshot.",
+   "minimum_volume_free_bytes": 2147483648,
+   "native_named_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
+-  "output_directory": "build_v1",
++  "only_changed_source_files": [
++    "qualification/owner_bundle/EXTRACTION.json",
++    "src/mcp/owner_bundle_qualification.rs",
++    "src/mcp/weight_program_bundle.rs"
++  ],
++  "output_directory": "build_v2",
+   "owner_cpu_limit": 10,
+   "previous_formatter_costs": [
+     {
+@@ -181,7 +164,33 @@
+       "scope": "24 new/changed Rust files, formatter only"
+     }
+   ],
+-  "previous_round_cpu_seconds": 0.107716426,
++  "previous_round_cpu_seconds": 52.698963426,
++  "prior_failed_build": {
++    "native_named_source_binding_unchanged": true,
++    "original_failed_status_preserved": true,
++    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/build_v1/RESULT.json",
++    "reused_argv": {
++      "0": [
++        "/home/qq/.cargo/bin/cargo",
++        "+1.95.0",
++        "fmt",
++        "--all",
++        "--",
++        "--check"
++      ],
++      "2": [
++        "/home/qq/.cargo/bin/cargo",
++        "+1.95.0",
++        "test",
++        "--locked",
++        "--offline",
++        "--workspace",
++        "--all-targets"
++      ]
++    },
++    "sha256": "898022e7bc35d919dc9cc9ebe0c68b7ae1a6b8d2506ef2068daf96f7617f2d51",
++    "source_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/source"
++  },
+   "python_identity": {
+     "executable": "/usr/bin/python3",
+     "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+@@ -191,30 +200,30 @@
+   "receipt_reserve_bytes": 1048576,
+   "receipt_reserve_contents": "Fixed SHAKE256 stream from hepta.strict-build.receipt-reserve.v1; full write/fsync/readback plus st_blocks >=1MiB. No scientific RNG.",
+   "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+-  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1",
+-  "reuse_scope": "Fresh source/output and private Cargo home; full copy of the verified immutable 45-file registry snapshot; own existing warm target only. No network, shared registry mutation or new dependency. Prior-source tests are not relabelled; all current listed gates execute once.",
++  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2",
++  "reuse_scope": "Reuse native 172 tests and native format from the original failed build with the same native source binding and independently pinned logs. New isolated source/private Cargo home; existing exclusively owned warm target. No network or shared registry mutation.",
+   "round_combined_cpu_limit": 145.0,
+-  "runner_sha256": "5767f7836a250b5c1e06d4e3243b487be31b2201b1a9b715370ce1d442f70043",
++  "runner_sha256": "927946bc820d2d172cabce2e782e80dba7bdbbd3f93631def58b72add0beea37",
+   "rustc_executable": {
+     "bytes": 644784,
+     "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+     "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+   },
+-  "schema": "hepta.wsp.shared-bundle-offline-build-plan.v1",
++  "schema": "hepta.wsp.shared-bundle-offline-build-plan.v2",
+   "scientific_qualification_authorized_here": false,
+-  "scope": "New one-candidate/two-goal native source and exact captured-owner checks. Eight fixed build gates; complete manufactured tests, two Clippy gates, two release binaries. No actual checkpoint/graph, shared solve, scientific quality claim, production adoption or full Runtime build.",
++  "scope": "Mechanical compilation repair: remove mistakenly extracted async-only guard type; construct captured anchor JSON from its same two existing fields. Owner format plus five unfinished gates; native 172 tests and native format reused with identical native bytes. No shared scientific request, QR, new target, or threshold change.",
+   "source_archive": {
+-    "bytes": 459687,
+-    "complete_uncompressed_bytes": 1345915,
+-    "filename": "SHARED_BUNDLE_SOURCE.zip",
++    "bytes": 459797,
++    "complete_uncompressed_bytes": 1346193,
++    "filename": "SHARED_BUNDLE_SOURCE_v2.zip",
+     "members": 138,
+-    "sha256": "26d1e1b4cafb34c3a431487f99e51cc3fd0d44fcf18670c18ee6e1daae5aea27"
++    "sha256": "aba308dbc2ff01eb3ee8e2bfad8cd5720b08188e6eb4849e79e6404548b41d33"
+   },
+   "source_base_commit": "ac368109dd8d3c178bccc53b4c2dff202ef70277",
+-  "source_manifest_sha256": "68b848791fd406d5235a641d32b9d1895c6e49726263258eee98317481f56434",
++  "source_manifest_sha256": "5f8079ad0ec8b19e16445e5a2750d30de72d9332ef9d34f3267eda82399c26a4",
+   "source_only_extraction": {
+     "async_auth_durable_seccomp_executed_here": false,
+-    "extraction_sha256": "ffaf1872b58eec5a554fdc7e692c5764830362814a05a333cd086b846f302591",
++    "extraction_sha256": "f905e10d69bbb2912a34310211aa2c6cf1395c369d1bf18cefd77e8786f1376e",
+     "shipping_logic_byte_identical": true,
+     "worker_fragment_only_one_final_blank_line_removed": true
+   },

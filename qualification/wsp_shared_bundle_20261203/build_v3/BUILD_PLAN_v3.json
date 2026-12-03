@@ -1,0 +1,254 @@
+{
+  "additional_executable_identities": [
+    {
+      "bytes": 42185192,
+      "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    {
+      "bytes": 21347088,
+      "path": "/home/qq/.cargo/bin/rustup",
+      "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+    }
+  ],
+  "aggregate_child_cpu_limit": 67.333394574,
+  "aggregate_wall_limit": 200.0,
+  "automatic_retry": false,
+  "binaries": [
+    [
+      "hepta-weight-program-native",
+      "shared_bundle_native_v3"
+    ],
+    [
+      "hepta-owner-bundle-qualification",
+      "shared_bundle_owner_checker_v3"
+    ]
+  ],
+  "budget_basis": {
+    "budget_reset_or_increase": false,
+    "estimate_is_not_completion_guarantee": true,
+    "estimated_extra_bundle_and_owner_compilation_cpu": 30.0,
+    "new_feature_build_budget_not_a_reset_of_prior_failed_scientific_attempts": true,
+    "new_wall_bound_plus_prior_wall_below_300": true,
+    "original_failed_build_cpu_including_formatter": 77.66660542599999,
+    "preceding_qualified_six_build_gates_combined_cpu": 100.8482,
+    "prior_Pplus_builds_and_dependency_combined_cpu_separately_retained": 101.472256,
+    "prior_combined_wall_seconds": 81.39713041996583,
+    "prior_science_not_repeated": true,
+    "remaining_budget_headroom_cpu": 67.333394574
+  },
+  "child_address_space_limit": 4294967296,
+  "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+  "combined_cpu_limit": 67.333394574,
+  "commands": [
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs",
+        "owner_bundle_qualification.rs",
+        "owner_bundle_qualification_worker.rs"
+      ],
+      "cwd": "src/mcp"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "shared_numerical_pplus_cannot_replace_original_p_or_change_the_least_upward_rhs"
+      ],
+      "cwd": "qualification/owner_bundle",
+      "expected_filtered_tests": 34,
+      "expected_tests": 1
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "qualification/owner_bundle"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "qualification/owner_bundle"
+    }
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2",
+    "CARGO_TARGET_DIR": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PATH": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ROCR_VISIBLE_DEVICES": "",
+    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTFLAGS": "-C target-cpu=x86-64 -C target-feature=-fma",
+    "RUST_TEST_THREADS": "1"
+  },
+  "expected_tests_scope": {
+    "full_async_durable_auth_seccomp": false,
+    "native_workspace_all_targets": "172 reused under identical native binding; not rerun",
+    "new_async_controls_reserved_for_full_Runtime_CI": 2,
+    "pure_owner_all_targets": "34 unchanged passing tests reused; one repaired test rerun, 34 filtered"
+  },
+  "h_outer_timeout_seconds": 230,
+  "measurement_scope": "Whole owner CPU and waited child CPU; wall from same-process launcher start, including extraction. Final small receipt serialization excluded; all bulk hashes/readbacks precede cost snapshot.",
+  "minimum_volume_free_bytes": 2147483648,
+  "native_named_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
+  "native_success_evidence_cumulative_cpu": 52.698963426,
+  "only_changed_source_files": [
+    "qualification/owner_bundle/EXTRACTION.json",
+    "src/mcp/owner_bundle_qualification.rs",
+    "src/mcp/weight_program_bundle.rs",
+    "src/mcp/weight_program_bundle_tests.rs"
+  ],
+  "output_directory": "build_v3",
+  "owned_completed_prior_CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2",
+  "owner_cpu_limit": 10,
+  "previous_formatter_costs": [
+    {
+      "combined_cpu_seconds": 0.023832015999999998,
+      "job_id": "1a23b5881e4-e37d-3e69",
+      "scope": "five draft native Rust files, formatter only"
+    },
+    {
+      "combined_cpu_seconds": 0.08388441,
+      "job_id": "1a23b6e2727-e37d-405f",
+      "scope": "24 new/changed Rust files, formatter only"
+    }
+  ],
+  "previous_round_cpu_seconds": 77.66660542599999,
+  "prior_failed_build": {
+    "native_named_source_binding_unchanged": true,
+    "original_failed_status_preserved": true,
+    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/build_v1/RESULT.json",
+    "reused_argv": {
+      "0": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "2": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ]
+    },
+    "sha256": "898022e7bc35d919dc9cc9ebe0c68b7ae1a6b8d2506ef2068daf96f7617f2d51",
+    "source_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/source"
+  },
+  "prior_owner_failed_build": {
+    "failed_test_name": "bundle::tests::shared_numerical_Pplus_cannot_replace_original_P_or_change_the_least_upward_rhs",
+    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/build_v2/RESULT.json",
+    "sha256": "f3484d2ea4a76c0ab6cdd3d17a067fd2a7ac98e721975d00bfc843a5c333aec8",
+    "source_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/source"
+  },
+  "python_identity": {
+    "executable": "/usr/bin/python3",
+    "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+    "realpath": "/usr/bin/python3.14",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "receipt_reserve_bytes": 1048576,
+  "receipt_reserve_contents": "Fixed SHAKE256 stream from hepta.strict-build.receipt-reserve.v1; full write/fsync/readback plus st_blocks >=1MiB. No scientific RNG.",
+  "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v3",
+  "reuse_scope": "Reuse identical-native 172 tests and native format from v1; 34 unchanged owner tests from the explicitly FAILED v2. New isolated source/output, exclusively owned target and terminal-v2 private Cargo home; archives/index plus every extracted official archive member are verified before/after. No new download, source mutation or budget increase.",
+  "round_combined_cpu_limit": 145.0,
+  "runner_sha256": "9766dad3b495adbd2730432e10e65212414aee4978e99f603dfdf44930cadb70",
+  "rustc_executable": {
+    "bytes": 644784,
+    "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+  },
+  "schema": "hepta.wsp.shared-bundle-offline-build-plan.v3",
+  "scientific_qualification_authorized_here": false,
+  "scope": "Test-only repair of exact rejection ordering plus snake_case. Entire bundle must first reject changed source reference; same shipping projection separately tests the deeper upward-RHS/coefficient rejection. Owner format, one affected test, two Clippy and two release gates. All production/native bytes unchanged from v2; no actual graph science.",
+  "source_archive": {
+    "bytes": 460031,
+    "complete_uncompressed_bytes": 1346915,
+    "filename": "SHARED_BUNDLE_SOURCE_v3.zip",
+    "members": 138,
+    "sha256": "e24a0dd4a7218174f7a2414f4b66d0d8ffa805e646eb334a72ee6e6f5fe88ff3"
+  },
+  "source_base_commit": "ac368109dd8d3c178bccc53b4c2dff202ef70277",
+  "source_manifest_sha256": "68eb241136dd3f1a780395ad0fd76f6025151ac4544632ec5b734f683ed1e016",
+  "source_only_extraction": {
+    "async_auth_durable_seccomp_executed_here": false,
+    "extraction_sha256": "f905e10d69bbb2912a34310211aa2c6cf1395c369d1bf18cefd77e8786f1376e",
+    "shipping_logic_byte_identical": true,
+    "worker_fragment_only_one_final_blank_line_removed": true
+  },
+  "status": "FROZEN_AFTER_INDEPENDENT_REVIEW",
+  "verified_dependency_recovery": {
+    "bulk_manifest_sha256": "da53c2dbc6ec7b29e6736a24a5b4252db50e653010fb1ac37a1781ea271919fd",
+    "combined_cpu_seconds": 0.162874,
+    "main_wall_seconds": 26.90651918388903,
+    "network_attempts": 21,
+    "packages": 22,
+    "received_network_bytes": 2171806,
+    "result_sha256": "10bc99977f1bbee3a767f15428df6251f8452131cc0b3e846fdaa41f0ac6d31a",
+    "root": "/home/qq/.local/state/hepta-compute/wsp-20a6-cargo-lock-recovery-v1/attempt_v1"
+  }
+}

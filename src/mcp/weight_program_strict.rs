@@ -79,7 +79,7 @@ fn complete_bytes(r: &Value) -> Result<Vec<u8>> {
 	Ok(raw)
 }
 
-fn check_goal(r: &Value) -> Result<usize> {
+pub(super) fn check_goal(r: &Value) -> Result<usize> {
 	let g = &r["goal"];
 	let n = number(&g["states"])?;
 	ensure!(
@@ -244,7 +244,7 @@ fn check_goal(r: &Value) -> Result<usize> {
 	Ok(n)
 }
 
-fn check_rows(r: &Value, n: usize) -> Result<String> {
+pub(super) fn check_rows(r: &Value, n: usize) -> Result<String> {
 	let h = &r["compiled_halfspaces"];
 	if h.is_null() {
 		ensure!(
@@ -386,6 +386,35 @@ fn check_rows(r: &Value, n: usize) -> Result<String> {
 	Ok(binding)
 }
 
+pub(super) fn check_domain_and_circuit(r: &Value) -> Result<()> {
+	let domain = &r["domain"];
+	ensure!(
+		domain["original_q147_squared_norm_strictly_below_four"] == true
+			&& domain["rational_error_bound_verified"] == true
+			&& domain["opaque_backend_conformance_claimed"] == false
+			&& domain["candidate_q147_norm_strict_upper_bound_if_budget_passes"] == 3
+			&& domain["hidden_l2_upper_bound"] == 7
+			&& domain["absolute_Q_dot_upper_bound"] == 21
+			&& domain["finite_Q_intermediate_absolute_upper_bound"] == 22
+			&& domain["readout_multiplications"] == 49
+			&& domain["readout_additions"] == 49
+			&& domain["unit_roundoff_exponent"] == -53
+			&& domain["absolute_underflow_exponent"] == -1075
+			&& domain["uniform_score_error_word"] == "3d70000000000000",
+		"strict rounding-domain contract differs"
+	);
+	let circuit = &r["circuit"];
+	ensure!(circuit["schema"]=="hepta.weight.admitted-neuron-circuit-map.v1"
+		&&circuit["complete_checkpoint_sha256"]==r["session_parent_sha256"]
+		&&circuit["fixed_noneditable_model_semantics_sha256"]==r["fixed_noneditable_model_semantics_sha256"]
+		&&circuit["input_dimensions"]==85&&circuit["hidden_dimensions"]==48
+		&&circuit["scope"]=="admitted fixed architecture and declared feature-profile roles; not causal circuit discovery"
+		&&circuit["feature_producer_execution_authenticated"]==false
+		&&circuit["physical_reset_or_financial_call_put_semantics_verified"]==false
+		&&circuit["general_ndu_aggregator_verified"]==false,"strict circuit identity or claimed authority differs");
+	Ok(())
+}
+
 pub(super) fn checked(
 	r: &Value,
 	limits: &Value,
@@ -424,31 +453,7 @@ pub(super) fn checked(
 		"fused_word":"bc90000000000000","underflow_word":"0008000000000000","tiny_add_word":"0000000000000002"}),
 		"strict numeric profile probe differs"
 	);
-	let domain = &r["domain"];
-	ensure!(
-		domain["original_q147_squared_norm_strictly_below_four"] == true
-			&& domain["rational_error_bound_verified"] == true
-			&& domain["opaque_backend_conformance_claimed"] == false
-			&& domain["candidate_q147_norm_strict_upper_bound_if_budget_passes"] == 3
-			&& domain["hidden_l2_upper_bound"] == 7
-			&& domain["absolute_Q_dot_upper_bound"] == 21
-			&& domain["finite_Q_intermediate_absolute_upper_bound"] == 22
-			&& domain["readout_multiplications"] == 49
-			&& domain["readout_additions"] == 49
-			&& domain["unit_roundoff_exponent"] == -53
-			&& domain["absolute_underflow_exponent"] == -1075
-			&& domain["uniform_score_error_word"] == "3d70000000000000",
-		"strict rounding-domain contract differs"
-	);
-	let circuit = &r["circuit"];
-	ensure!(circuit["schema"]=="hepta.weight.admitted-neuron-circuit-map.v1"
-		&&circuit["complete_checkpoint_sha256"]==r["session_parent_sha256"]
-		&&circuit["fixed_noneditable_model_semantics_sha256"]==r["fixed_noneditable_model_semantics_sha256"]
-		&&circuit["input_dimensions"]==85&&circuit["hidden_dimensions"]==48
-		&&circuit["scope"]=="admitted fixed architecture and declared feature-profile roles; not causal circuit discovery"
-		&&circuit["feature_producer_execution_authenticated"]==false
-		&&circuit["physical_reset_or_financial_call_put_semantics_verified"]==false
-		&&circuit["general_ndu_aggregator_verified"]==false,"strict circuit identity or claimed authority differs");
+	check_domain_and_circuit(r)?;
 	let n = check_goal(r)?;
 	let row_binding = check_rows(r, n)?;
 	let numerical = clearance::check(r)?;
@@ -902,6 +907,17 @@ pub(super) fn check_request(r: &Value, raw: &[u8], expected_sha: &str) -> Result
 		composed::check_request(&r["composed"], &view_bytes, &core_json::sha(&view_bytes))?;
 	}
 	Ok(())
+}
+
+/// Reuse the exact P/P+ relation checker on an explicit internal projection.
+/// This creates no authority frame and performs no worker or neural call.
+pub(super) fn check_numerical_projection(r: &Value) -> Result<(bool, String, Option<Value>)> {
+	let checked = clearance::check(r)?;
+	Ok((
+		checked.available,
+		checked.certificate_sha256,
+		checked.reference,
+	))
 }
 
 #[cfg(test)]

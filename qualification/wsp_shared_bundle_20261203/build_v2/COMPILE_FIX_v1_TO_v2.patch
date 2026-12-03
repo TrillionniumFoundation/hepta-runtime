@@ -1,0 +1,63 @@
+--- v1/qualification/owner_bundle/EXTRACTION.json
++++ v2/qualification/owner_bundle/EXTRACTION.json
+@@ -14,8 +14,8 @@
+       "sha256": "b1670da8f5d05f98e360f053206b99415942e74f89005ce114ade7fb6f43547f"
+     },
+     "src/mcp/owner_bundle_qualification.rs": {
+-      "bytes": 35572,
+-      "sha256": "683bcc876b7c3c7dff25a0aaf8b43e6ecbae2ff132c85bb0d806a1c2c8070813"
++      "bytes": 35454,
++      "sha256": "dfc88ad2400f907ce6abd7e6da89f6fd5437574a06bfcb1c65e8c2e9353a2a42"
+     },
+     "src/mcp/owner_bundle_qualification_worker.rs": {
+       "bytes": 2030,
+@@ -28,6 +28,12 @@
+   },
+   "full_runtime_compiled_here": false,
+   "generated_wrapper_allow_dead_code_is_not_shipping_lint_suppression": true,
++  "mechanical_compile_repair": {
++    "all_semantic_shipping_fragments_remain_byte_identical": true,
++    "prior_extraction_sha256": "ffaf1872b58eec5a554fdc7e692c5764830362814a05a333cd086b846f302591",
++    "removed_only_accidentally_extracted_async_RuntimeGuards_type": true,
++    "shipping_request_view_uses_explicit_existing_anchor_fields": true
++  },
+   "native_source_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
+   "post_format_recheck_pending": false,
+   "post_format_source_fragments": [
+@@ -52,10 +58,10 @@
+       "target": "src/mcp/owner_bundle_qualification.rs"
+     },
+     {
+-      "end_byte": 46205,
++      "end_byte": 46087,
+       "full_segment_byte_identical": true,
+       "only_trailing_blank_space_removed": false,
+-      "segment_sha256": "66da180ff29b1a56723b442b92897f3b74d7281b7b266f16dfb01f151d8fc6a2",
++      "segment_sha256": "d1800cd80e619129ff71e8d409e30f1acee28a90abe74675ac85943d447a93f6",
+       "source": "src/mcp/weight_program.rs",
+       "source_sha256": "387c61197a6949df9feafd4e045c05991e93b020f22f95247bb66fc07ea6d2a5",
+       "start_byte": 14115,
+--- v1/src/mcp/owner_bundle_qualification.rs
++++ v2/src/mcp/owner_bundle_qualification.rs
+@@ -931,10 +931,6 @@
+ 		Some(bytes),
+ 	))
+ }
+-struct RuntimeGuards {
+-	_slot: OwnedSemaphorePermit,
+-	admission: Arc<runtime::effect_owner_fence::AdmissionPermit>,
+-}
+ pub fn review(captured: &[u8], retained: &Value) -> Result<Value> {
+ 	ensure!(
+ 		!captured.is_empty() && captured.len() <= hepta_weight_program_native::MAX_INPUT_BYTES,
+--- v1/src/mcp/weight_program_bundle.rs
++++ v2/src/mcp/weight_program_bundle.rs
+@@ -398,7 +398,7 @@
+ 		view["final_sha256"] = json!(anchor.sha256);
+ 		view["final_checkpoint_hex"] = json!(anchor.bytes_hex);
+ 		view["minimum_gain_word"] = json!(gate.minimum_gain_word);
+-		let request_view = json!({"operation":strict_native::OPERATION,"anchor":anchor,
++		let request_view = json!({"operation":strict_native::OPERATION,"anchor":{"sha256":anchor.sha256,"bytes_hex":anchor.bytes_hex},
+ 			"objective_profile":objective_profile,"planning_profile":planning_profile,"goal_profile":strict_native::PROFILE,"gate":gate});
+ 		let bytes = serde_json::to_vec(&request_view)?;
+ 		strict::check_request(&view, &bytes, &core_json::sha(&bytes))?;

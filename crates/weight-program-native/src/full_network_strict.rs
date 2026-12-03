@@ -23,7 +23,7 @@ use hepta_wisa_typed_qualification::rounding;
 use serde_json::{json, Value};
 
 #[path = "full_network_strict_rows.rs"]
-mod rows;
+pub(super) mod rows;
 
 pub const OPERATION: &str = "plan_strict_transact_neuron_charge244_q147";
 pub const SCHEMA: &str = "hepta.weight.native-strict-plan-transaction.v2";
@@ -89,7 +89,7 @@ fn baseline_trace(values: &[ExactValue], state_ids: &[String]) -> Result<String>
 
 /// The cap is a profile admission, not an inferred property of all checkpoints.
 /// Candidate norm is enforced later using actual stored q-q0, never solver delta.
-fn anchor_domain(image: &FullImage) -> Result<Value> {
+pub(super) fn anchor_domain(image: &FullImage) -> Result<Value> {
 	let mut squared = Integer::zero();
 	for &word in &image.parameters[1].words()[..147] {
 		let value = exact::scaled(f64::from_bits(word))?;
@@ -128,7 +128,7 @@ fn anchor_domain(image: &FullImage) -> Result<Value> {
 	}))
 }
 
-fn goal_report(
+pub(super) fn goal_report(
 	image: &FullImage,
 	params: &FullGate,
 	prepared: &gate::PreparedParent,
@@ -212,7 +212,7 @@ fn goal_report(
 	}))
 }
 
-fn source(name: &str, bytes: usize, sha256: &str) -> planner::SourceReference {
+pub(super) fn source(name: &str, bytes: usize, sha256: &str) -> planner::SourceReference {
 	planner::SourceReference {
 		name: name.into(),
 		bytes: bytes as u64,

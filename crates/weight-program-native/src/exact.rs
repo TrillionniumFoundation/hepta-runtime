@@ -15,7 +15,7 @@
 
 //! Exact dyadic norms and MSE sums use the same checked 8192-bit core as NDU/dual.
 use anyhow::{ensure, Result};
-use hepta_exact_core::integer::Integer;
+pub use hepta_exact_core::integer::Integer;
 use hepta_wisa_typed_qualification::{Parameter, Storage};
 use serde_json::{json, Value};
 

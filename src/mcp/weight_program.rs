@@ -31,6 +31,8 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
+#[path = "weight_program_bundle.rs"]
+mod bundle;
 #[path = "weight_program_composed.rs"]
 mod composed;
 #[path = "weight_program_strict.rs"]
@@ -320,7 +322,17 @@ fn terminal_checkpoint_required(status: &str) -> Result<bool> {
 		| "REJECTED_AND_RESTORED"
 		| "PLANNING_ABSTAINED_PARENT_RETAINED"
 		| "STRICT_GOAL_UNAVAILABLE_PARENT_RETAINED"
-		| "NUMERICAL_CLEARANCE_UNAVAILABLE_PARENT_RETAINED" => Ok(true),
+		| "NUMERICAL_CLEARANCE_UNAVAILABLE_PARENT_RETAINED"
+		| "SOME_STRICT_GOAL_UNAVAILABLE_PARENT_RETAINED"
+		| "SOME_GRAPH_ROWS_UNAVAILABLE_PARENT_RETAINED"
+		| "SEMANTIC_UNION_UNAVAILABLE_PARENT_RETAINED"
+		| "FIXED_SEMANTIC_BRANCH_EXCLUDED_PARENT_RETAINED"
+		| "ABSTAINED"
+		| "ISA_ABSTAINED_PARENT_RETAINED"
+		| "STORED_CANDIDATE_ABSTAINED_PARENT_RETAINED"
+		| "ALL_GRAPHS_ACCEPTED_ONE_SHARED_CANDIDATE"
+		| "GATE_ERROR_ONE_SHARED_CANDIDATE_RESTORED"
+		| "SOME_GRAPH_REJECTED_ONE_SHARED_CANDIDATE_RESTORED" => Ok(true),
 		"COMPLETED_INSPECTION"
 		| "COMPLETED_CERTIFICATE"
 		| "PLANNED_NUMERICAL_PROPOSAL"
@@ -863,6 +875,14 @@ fn checked_reply_for_request(
 		strict::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
 		summary["captured_request_binding_verified"] = json!(true);
 	}
+	if reply["ok"] == true && reply["operation_report"]["schema"] == bundle::SCHEMA {
+		ensure!(
+			request.len() == intent.request.bytes,
+			"captured shared bundle request extent differs"
+		);
+		bundle::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
+		summary["captured_request_binding_verified"] = json!(true);
+	}
 	Ok((status, summary, final_bytes))
 }
 
@@ -970,6 +990,9 @@ fn checked_operation(
 	}
 	if schema == strict::SCHEMA {
 		return strict::checked(r, limits, intent);
+	}
+	if schema == bundle::SCHEMA {
+		return bundle::checked(r, limits, intent);
 	}
 	if schema == "hepta.weight.native-plan.v1" {
 		use hepta_weight_program_native::full_network::planner::{
@@ -1669,6 +1692,10 @@ mod composed_owner_tests;
 #[cfg(test)]
 #[path = "weight_program_strict_owner_tests.rs"]
 mod strict_owner_tests;
+
+#[cfg(test)]
+#[path = "weight_program_bundle_owner_tests.rs"]
+mod bundle_owner_tests;
 
 #[cfg(test)]
 #[path = "weight_program_terminal_tests.rs"]

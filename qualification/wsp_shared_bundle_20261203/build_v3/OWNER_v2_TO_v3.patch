@@ -1,0 +1,156 @@
+--- v2/qualify_build_v2.py
++++ v3/qualify_build_v3.py
+@@ -16,6 +16,7 @@
+ import sys
+ import time
+ import tomllib
++import tarfile
+ 
+ 
+ def sha(raw):
+@@ -89,24 +90,53 @@
+     assert len(files) == 45
+     assert {str(p.relative_to(snapshot)) for p in snapshot.rglob('*') if p.is_file()} == set(files)
+     home = Path(plan['environment']['CARGO_HOME'])
+-    home.mkdir(mode=0o700, exist_ok=False)
++    assert str(home) == plan['owned_completed_prior_CARGO_HOME']
++    assert home.is_dir() and not home.is_symlink()
+     copied = 0
+     for relative, pin in sorted(files.items()):
+         original = snapshot/relative
+-        assert not original.is_symlink()
+-        data = original.read_bytes()
++        current = home/'registry'/relative
++        assert not original.is_symlink() and not current.is_symlink()
++        data = current.read_bytes()
++        assert data == original.read_bytes()
+         assert len(data) == pin['bytes'] and sha(data) == pin['sha256']
+-        destination = home/'registry'/relative
+-        destination.parent.mkdir(parents=True, exist_ok=True)
+-        with destination.open('xb') as file:
+-            assert file.write(data) == len(data)
+-            file.flush()
+-            os.fsync(file.fileno())
+-        assert destination.read_bytes() == data
+         copied += len(data)
++    # Verify extracted compiler inputs against every regular tar member of each
++    # already checksum-qualified official archive. Cargo's own generated
++    # checksum/ok files are not fabricated, replaced or treated as source.
++    member_count = member_bytes = 0
++    for package in packages:
++        name = package['name']+'-'+package['version']
++        matches = list((home/'registry/cache').glob('*/'+name+'.crate'))
++        assert len(matches) == 1 and sha(matches[0].read_bytes()) == package['checksum']
++        registry_id = matches[0].parent.name
++        extracted = home/'registry/src'/registry_id/name
++        expected = set()
++        with tarfile.open(matches[0], 'r:gz') as archive:
++            for member in archive:
++                parts = Path(member.name).parts
++                assert parts and parts[0] == name and all(p not in ('.','..','') for p in parts)
++                if member.isdir():
++                    continue
++                assert member.isfile(), 'unsupported archive source member'
++                relative = Path(*parts[1:])
++                path = extracted/relative
++                assert not path.is_symlink()
++                raw = archive.extractfile(member).read()
++                assert path.read_bytes() == raw, 'extracted source differs from qualified archive'
++                expected.add(str(relative))
++                member_count += 1
++                member_bytes += len(raw)
++        actual = {str(p.relative_to(extracted)) for p in extracted.rglob('*') if p.is_file()}
++        assert expected <= actual <= expected | {'.cargo-ok','.cargo-checksum.json'}
++        checksum = extracted/'.cargo-checksum.json'
++        if checksum.exists():
++            assert json.loads(checksum.read_bytes())['package'] == package['checksum']
+     result['dependency_recovery_result_sha256'] = dependency['result_sha256']
+-    result['copied_private_registry'] = dict(files=len(files), bytes=copied, path=str(home/'registry'),
+-        source_snapshot_written=False, Cargo_normal_extraction_not_precomputed=True)
++    result['reused_private_registry'] = dict(files=len(files), bytes=copied, path=str(home/'registry'),
++        source_snapshot_written=False, reused_only_owned_terminal_build_home=True,
++        extracted_archive_members_checked=member_count, extracted_archive_bytes_checked=member_bytes,
++        compiler_inputs_match_all_official_archive_members=True, registry_downloads=0)
+ 
+ 
+ def main():
+@@ -114,14 +144,14 @@
+     wall_start = float(sys.argv[2])
+     assert math.isfinite(wall_start) and 0 <= time.monotonic()-wall_start < 330
+     root = Path(sys.argv[1]).resolve(strict=True)
+-    raw_plan = (root / 'BUILD_PLAN_v2.json').read_bytes()
++    raw_plan = (root / 'BUILD_PLAN_v3.json').read_bytes()
+     plan = json.loads(raw_plan)
+-    assert plan['schema'] == 'hepta.wsp.shared-bundle-offline-build-plan.v2'
++    assert plan['schema'] == 'hepta.wsp.shared-bundle-offline-build-plan.v3'
+     assert sha(Path(__file__).read_bytes()) == plan['runner_sha256']
+     assert plan['status'] == 'FROZEN_AFTER_INDEPENDENT_REVIEW'
+     output = root / plan['output_directory']
+     output.mkdir(exist_ok=False)
+-    result = dict(schema='hepta.wsp.shared-bundle-offline-build-result.v2', status='RUNNING',
++    result = dict(schema='hepta.wsp.shared-bundle-offline-build-result.v3', status='RUNNING',
+                   plan_sha256=sha(raw_plan), commands=[], actual_checkpoint_calls=0,
+                   actual_graph_qualification_calls=0, full_runtime_build_claimed=False,
+                   synthetic_unit_arithmetic_is_nonzero=True, cost_partial=False,
+@@ -193,7 +223,7 @@
+         prior = json.loads(prior_raw)
+         assert prior['status'] == 'FAILED_PRESERVED_NO_RETRY'
+         assert prior['cost_partial'] is False and prior['cleanup_incomplete'] is False
+-        assert prior['cumulative_round_cpu_seconds'] == plan['previous_round_cpu_seconds']
++        assert prior['cumulative_round_cpu_seconds'] == plan['native_success_evidence_cumulative_cpu']
+         assert prior['native_named_manifest_sha256'] == plan['native_named_manifest_sha256']
+         prior_root = Path(prior_pin['source_root'])
+         prior_manifest = json.loads((prior_root/'SOURCE_FILES.json').read_bytes())
+@@ -237,6 +267,34 @@
+             else:
+                 assert segment['only_trailing_blank_space_removed'] and fragment.endswith(b'\n\n')
+                 assert fragment[:-1] in target
++        prior_owner_pin = plan['prior_owner_failed_build']
++        prior_owner_raw = Path(prior_owner_pin['path']).read_bytes()
++        assert sha(prior_owner_raw) == prior_owner_pin['sha256']
++        prior_owner = json.loads(prior_owner_raw)
++        assert prior_owner['status'] == 'FAILED_PRESERVED_NO_RETRY'
++        assert not prior_owner['cost_partial'] and not prior_owner['cleanup_incomplete']
++        assert prior_owner['cumulative_round_cpu_seconds'] == plan['previous_round_cpu_seconds']
++        old_source = Path(prior_owner_pin['source_root'])
++        old_manifest = json.loads((old_source/'SOURCE_FILES.json').read_bytes())
++        changed_from_v2 = [r for r,p in manifest['files'].items() if p != old_manifest['files'][r]]
++        assert changed_from_v2 == ['src/mcp/weight_program_bundle_tests.rs']
++        row = prior_owner['commands'][1]
++        assert row['exit_code'] == 101 and row['child_reaped'] and not row['cost_partial'] and not row['cleanup_incomplete']
++        assert not row['timed_out'] and not row['adopted_children_reaped'] and not row['live_children_after_cleanup']
++        streams = {}
++        for stream in ('stdout','stderr'):
++            data = (Path(prior_owner_pin['path']).parent/row[stream]['path']).read_bytes()
++            assert len(data) == row[stream]['bytes'] and sha(data) == row[stream]['sha256']
++            streams[stream] = data.decode()
++        passed = re.findall(r'^test ([^ ]+) \.\.\. ok$', streams['stdout'], re.M)
++        failed = re.findall(r'^test ([^ ]+) \.\.\. FAILED$', streams['stdout'], re.M)
++        assert len(passed) == len(set(passed)) == 34
++        assert failed == [prior_owner_pin['failed_test_name']]
++        assert 'test result: FAILED. 34 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;' in streams['stdout']
++        result['reused_owner_tests'] = {'original_failed_result_sha256': prior_owner_pin['sha256'],
++            'unchanged_passed_tests':passed, 'reused_test_count':34,
++            'one_affected_test_rerun_under_current_source':True,
++            'full_35_current_manifest_rerun_claimed':False}
+         result['source_only_extraction'] = plan['source_only_extraction']
+         result['test_evidence_reused_from_other_native_source_bindings'] = False
+         admit_locked_registry(plan, result, source)
+@@ -326,6 +384,8 @@
+             assert len(raw) == pin['bytes'] and sha(raw) == pin['sha256'], 'source changed during build'
+         assert (source/'SOURCE_FILES.json').read_bytes() == manifest_raw, 'manifest changed during build'
+         assert {str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()} == expected_files, 'source file-set changed during build'
++        admit_locked_registry(plan, result, source)
++        result['owned_registry_45_and_all_extracted_archive_sources_reverified_after_build'] = True
+         result['status'] = 'PASS_OFFLINE_BUILD_AND_MANUFACTURED_UNIT_GATES'
+     except BaseException as error:
+         result.update(status='FAILED_PRESERVED_NO_RETRY', error=f'{type(error).__name__}: {error}')
+@@ -358,7 +418,7 @@
+         result['final_aggregate_budget_gate_passed'] = within
+         if result['status'].startswith('PASS_') and not within:
+             result['status'] = 'FAILED_FINAL_AGGREGATE_BUDGET'
+-        result['measurement_scope'] = 'Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. Prior failed build and its two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.'
++        result['measurement_scope'] = 'Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. Both prior failed builds and the two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.'
+         write(output/'RESULT.json', result)
+         print(json.dumps({key:value for key,value in result.items() if key!='commands'}), flush=True)
+         if not result['status'].startswith('PASS_'):
