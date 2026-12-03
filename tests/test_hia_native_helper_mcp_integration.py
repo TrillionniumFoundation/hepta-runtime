@@ -228,8 +228,13 @@ class NativeColdReadbackTests(unittest.TestCase):
                   "origin_hashes_preserved", "owned_process_tree_cleanup_confirmed", "source_export_hashes_preserved",
                   "all_independent_references_before_B0", "lossless_phase_archives_verified",
                   "all_19_families_both_compilers"]
+        self.frozen_tools = ("cold-inputs.receipt", "hia-release", "hia-release-build",
+                             "hia-release-owner", "hia-release-set", "hia-source-bootstrap",
+                             "hia-source-build", "hia-source-capture", "hia-subprocess")
+        recipe_files = self.write_frozen_recipe()
         self.contract = {"schema": "hepta.hia.selfhost-core-support.v1", "profile": "native-reader-fixture",
-                         "source_identity": {"files": {"examples/fixture.hepta": integration.digest(self.source)}},
+                         "source_identity": {"files": {
+                             name: integration.digest(self.hepta / name) for name in recipe_files}},
                          "native_cold_qualification": {"schema": "hepta.hia.selfhost-cold-replay.v2",
                                                        "checks": checks}}
         self.sources = {**self.contract["source_identity"]["files"],
@@ -252,14 +257,48 @@ class NativeColdReadbackTests(unittest.TestCase):
         written(self.report_path, self.report)
         self.bootstrap = self.root / "post-cold"
         self.bootstrap.mkdir()
-        self.tools = {name: b"never executable: " + name.encode() for name in (
-            "hia-source-build", "hia-release-owner", "hia-subprocess", "hia-source-capture",
-            "hia-release-build", "hia-source-bootstrap", "hia-release")}
+        self.tools = {name: b"never executable: " + name.encode()
+                      for name in self.frozen_tools if name != "cold-inputs.receipt"}
         self.tools["cold-inputs.receipt"] = (b"HIASBIN1" + bytes.fromhex(self.compiler_sha)
             + bytes.fromhex(integration.digest(self.report_path)) + b"HIAADC01"
             + bytes.fromhex(self.compiler_sha) + struct.pack("<Q", len(self.sources)))
         self.source_manifest = self.manifest({name: (self.hepta / name).read_bytes() for name in self.sources})
         self.save_bootstrap()
+
+    def write_frozen_recipe(self):
+        """Freeze a non-executable nine-output recipe before any output fixture."""
+        self.recipe_name = "examples/hia_bootstrap/cold_source_bootstrap_recipe.hiadat"
+        authority_name = "examples/hia_bootstrap/cold_build_sources.hiadat"
+        plan_name = "examples/hia_bootstrap/cold_source_bootstrap_plans/00-reader-fixture.hiacases"
+        names = sorted(["docs/HIA_SELFHOST_CORE_SUPPORT.json", "examples/fixture.hepta",
+                        self.recipe_name, authority_name, plan_name])
+        for name in names:
+            (self.hepta / name).parent.mkdir(parents=True, exist_ok=True)
+        authority = b"HIATBS01" + struct.pack("<3Q", 1, len(names), 0)
+        authority += b"".join(struct.pack("<Q", len(name)) + name.encode("ascii")
+                              + bytes((-len(name)) % 8) for name in names)
+        (self.hepta / authority_name).write_bytes(authority)
+        (self.hepta / plan_name).write_bytes(
+            b"HIAQPL01" + struct.pack("<3Q", 3, 0, 0) + b"non-executable custody fixture")
+        publications = []
+        for name in self.frozen_tools:
+            mode, maximum = (0o400, 120) if name == "cold-inputs.receipt" else (0o500, 64 * 1024 * 1024)
+            publications.append(struct.pack("<8Q", len(name), len(name), mode, 1, maximum, 0, 0, 0)
+                                + name.encode().ljust(64, b"\0") + name.encode().ljust(192, b"\0"))
+        count = len(publications)
+        raw = b"HIATBR01" + struct.pack("<15Q", 1, 1, 2, count, len(names),
+                                        128, 192, 448, 448 + count * 320, 0, 0, 0, 0, 0, 0)
+        raw += struct.pack("<8Q", 0, names.index(plan_name), 0, 2, 0, count, 0, 0)
+        raw += bytes(256) + b"".join(publications)
+        (self.hepta / self.recipe_name).write_bytes(raw)
+        return [name for name in names if name != "docs/HIA_SELFHOST_CORE_SUPPORT.json"]
+
+    def write_tool(self, name, value):
+        path = self.bootstrap / name
+        if path.exists():
+            path.chmod(0o600)
+        path.write_bytes(value)
+        path.chmod(0o400 if name == "cold-inputs.receipt" else 0o500)
 
     def git(self, *arguments):
         return subprocess.check_output(["git", "-C", str(self.hepta), *arguments], text=True).strip()
@@ -274,7 +313,7 @@ class NativeColdReadbackTests(unittest.TestCase):
 
     def save_bootstrap(self):
         for name, value in self.tools.items():
-            (self.bootstrap / name).write_bytes(value)
+            self.write_tool(name, value)
         tools = self.manifest(self.tools)
         (self.bootstrap / "source.manifest.hiasxm").write_bytes(self.source_manifest)
         (self.bootstrap / "toolchain.manifest.hiasxm").write_bytes(tools)
@@ -295,6 +334,46 @@ class NativeColdReadbackTests(unittest.TestCase):
         self.assertEqual(binding["post_cold_inputs_receipt_sha256"],
                          integration.digest(self.bootstrap / "cold-inputs.receipt"))
 
+    def test_source_recipe_admits_the_additional_release_set_role(self):
+        _, _, binding = self.admit()
+        self.assertEqual(set(self.tools), set(self.frozen_tools))
+        self.assertEqual(len(self.tools), 9)
+        self.assertIn("hia-release-set", self.tools)
+        self.assertEqual(binding["post_cold_tool_manifest_sha256"],
+                         integration.digest(self.bootstrap / "toolchain.manifest.hiasxm"))
+
+    def test_self_consistent_manifest_cannot_omit_a_source_published_role(self):
+        del self.tools["hia-release-set"]
+        self.save_bootstrap()
+        with self.assertRaisesRegex(RuntimeError, "inventory differs from its frozen source recipe"):
+            self.admit()
+
+    def test_same_count_substituted_role_cannot_select_its_own_inventory(self):
+        self.tools["foreign-release-set"] = self.tools.pop("hia-release-set")
+        self.save_bootstrap()
+        with self.assertRaisesRegex(RuntimeError, "inventory differs from its frozen source recipe"):
+            self.admit()
+
+    def test_post_cold_stage_count_must_match_the_source_recipe(self):
+        path = self.bootstrap / "build.receipt"
+        raw = bytearray(path.read_bytes())
+        struct.pack_into("<Q", raw, 16, 2)
+        path.write_bytes(raw)
+        with self.assertRaisesRegex(RuntimeError, "stage count differs"):
+            self.admit()
+
+    def test_same_bytes_with_a_changed_source_published_mode_are_refused(self):
+        (self.bootstrap / "hia-release-set").chmod(0o700)
+        with self.assertRaisesRegex(RuntimeError, "tool mode differs"):
+            self.admit()
+
+    def test_recipe_cannot_change_after_source_contract_admission(self):
+        path = self.hepta / self.recipe_name
+        raw = path.read_bytes()
+        path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+        with self.assertRaisesRegex(RuntimeError, "file differs from its source contract"):
+            self.admit()
+
     def test_packed_tool_can_exceed_one_flat_image_within_native_capture_bound(self):
         self.tools["hia-source-build"] = b"x" * (1024 * 1024 + 1)
         self.save_bootstrap()
@@ -306,8 +385,10 @@ class NativeColdReadbackTests(unittest.TestCase):
     def test_packed_tool_beyond_native_64_MiB_capture_bound_is_refused(self):
         # A sparse extent exercises the pre-read bound without allocating a
         # 64 MiB buffer or treating the non-executable fixture as a native tool.
+        (self.bootstrap / "hia-source-build").chmod(0o700)
         with (self.bootstrap / "hia-source-build").open("r+b") as stream:
             stream.truncate(64 * 1024 * 1024 + 1)
+        (self.bootstrap / "hia-source-build").chmod(0o500)
         with self.assertRaisesRegex(RuntimeError, "file type or extent differs"):
             self.admit()
 
@@ -340,7 +421,7 @@ class NativeColdReadbackTests(unittest.TestCase):
             self.admit()
 
     def test_unchanged_cold_and_source_cannot_hide_a_substituted_installer(self):
-        (self.bootstrap / "hia-release").write_bytes(b"substituted installer")
+        self.write_tool("hia-release", b"substituted installer")
         with self.assertRaisesRegex(RuntimeError, "installed tool differs from its receipt: hia-release"):
             self.admit()
 

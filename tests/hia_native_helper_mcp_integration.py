@@ -379,15 +379,23 @@ def admit_native_cold_compiler(hepta, cold_report, source_bootstrap):
     require(source_rows == {name: {"bytes": (hepta / name).stat().st_size, "sha256": pin}
                             for name, pin in sources.items()},
             "native post-cold source manifest differs from the selected Git source")
-    expected_tools = {"cold-inputs.receipt", "hia-source-build", "hia-release-owner",
+    recipe = "examples/hia_bootstrap/cold_source_bootstrap_recipe.hiadat"
+    stage_rows, expected_tools = native_execution_chain().recipe_layout(hepta, recipe, sources)
+    required_tools = {"cold-inputs.receipt", "hia-source-build", "hia-release-owner",
                       "hia-subprocess", "hia-source-capture", "hia-release-build",
                       "hia-source-bootstrap", "hia-release"}
-    require(set(tool_rows) == expected_tools and len(tool_rows) == tool_count,
-            "native post-cold installed tool inventory differs")
+    require(required_tools <= set(expected_tools),
+            "native post-cold recipe omits a required consumer role")
+    require(set(tool_rows) == set(expected_tools) and len(tool_rows) == tool_count,
+            "native post-cold installed tool inventory differs from its frozen source recipe")
+    require(stages == len(stage_rows), "native post-cold stage count differs from its frozen source recipe")
     for name, row in tool_rows.items():
-        raw = ordinary_bytes(source_bootstrap / name, NATIVE_INSTALLED_TOOL_CAPTURE_BYTES)
+        path = source_bootstrap / name
+        raw = ordinary_bytes(path, min(NATIVE_INSTALLED_TOOL_CAPTURE_BYTES, expected_tools[name]["maximum"]))
         require(len(raw) == row["bytes"] and sha256(raw).hexdigest() == row["sha256"],
                 "native post-cold installed tool differs from its receipt: " + name)
+        require(stat.S_IMODE(path.stat(follow_symlinks=False).st_mode) == expected_tools[name]["mode"],
+                "native post-cold installed tool mode differs from its frozen source recipe: " + name)
     inputs = ordinary_bytes(source_bootstrap / "cold-inputs.receipt", 120)
     expected = (b"HIASBIN1" + bytes.fromhex(compiler_sha) + sha256(cold_bytes).digest()
                 + b"HIAADC01" + bytes.fromhex(compiler_sha) + struct.pack("<Q", len(sources)))
@@ -416,13 +424,19 @@ def native_execution_observer():
     return observer
 
 
-def admit_native_execution_observations(hepta, args, *, include_release=False):
-    """Require the trusted distribution→prebuild→cold/post→release chain."""
+def native_execution_chain():
+    """Load the same source-bound recipe reader used by execution admission."""
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "selected_runtime_native_execution_chain", Path(__file__).with_name("hia_native_execution_chain.py"))
     chain = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(chain)
+    return chain
+
+
+def admit_native_execution_observations(hepta, args, *, include_release=False):
+    """Require the trusted distribution→prebuild→cold/post→release chain."""
+    chain = native_execution_chain()
     trace_user = getattr(args, "cold_trace_user", None)
     trace_limits = None
     if trace_user is not None:
