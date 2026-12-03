@@ -200,7 +200,8 @@ def main(argv=None):
         "claims": {"product_sources_changed": False, "original_stage_budgets_changed": False,
                    "historical_add_only_profile_qualified": False, "production_activated": False,
                    "github_hosted_profile_qualified": False, "whole_worker_qualified": False},
-        "outer_resource_request": {"cpu_quota_percent": 400, "memory_max_bytes": 8589934592, "nice": 5},
+        "outer_resource_request": {"cpu_quota_percent": None if run_agent else 400,
+                                   "memory_max_bytes": 8589934592, "nice": 0 if run_agent else 5},
     }
     started = time.monotonic_ns()
     ssh = progress = envelope = None
