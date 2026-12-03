@@ -64,8 +64,9 @@ def main():
     write("stdout",stdout);write("stderr",stderr)
     after=full_read()
     text=stderr.decode("utf-8","strict")
-    observed=re.findall(r"^(test_[a-z0-9_]+) \(__main__\.Controls\.[a-z0-9_]+\) \.\.\.",text,re.M)
-    complete=sorted(observed)==declared and len(observed)==len(set(observed)) and re.search(r"Ran 37 tests in [0-9.]+s\n\nOK\n",text) is not None
+    frames=re.findall(r"^(test_[a-z0-9_]+) \(__main__\.Controls(?:\.(test_[a-z0-9_]+))?\) \.\.\.",text,re.M)
+    observed=[first for first,second in frames]
+    complete=all(not second or second==first for first,second in frames) and sorted(observed)==declared and len(observed)==len(set(observed)) and re.search(r"Ran 37 tests in [0-9.]+s\n\nOK\n",text) is not None
     passed=process.returncode==0 and not timed_out and cleanup_error is None and before==after and complete
     report={"schema":"hia.filesystem-hex-profile-controls.remote.v2","status":"PASS" if passed else "HOLD",
             "python":sys.version,"argv":argv,"exit_code":process.returncode,"timed_out":timed_out,
