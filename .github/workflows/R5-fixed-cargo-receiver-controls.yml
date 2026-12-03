@@ -1,0 +1,48 @@
+name: R5 fixed Cargo receiver source controls
+on:
+  push:
+    branches:
+      - codex/evidence-R5-locked-cargo-receiver-controls-20261203-a0c846c577cc-v1
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Normal checkout of the exact complete transport data
+        uses: actions/checkout@v4
+        with:
+          ref: 3a90ca7ba6b44b43f28890957daff2323584f780
+          path: transport
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Select a new owned source-control output
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "CUSTODY=$RUNNER_TEMP/R5-fixed-cargo-receiver-controls-v1" >> "$GITHUB_ENV"
+      - name: All fixed archive and real held-FD publication controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=3s 300s python3 -I -B observer/scripts/verify_transported_crates_controls.py \
+            --data "$GITHUB_WORKSPACE/transport" --output "$CUSTODY" \
+            --expected-self-sha256 91b6ba1eca8baa730f5ab9f01b1936028aa57fceecdaa555eac1218a46552936
+      - name: Preserve actual source controls and late/refusal markers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: R5-fixed-cargo-receiver-source-controls
+          if-no-files-found: error
+          retention-days: 90
+          path: |
+            ${{ env.CUSTODY }}/report.json
+            ${{ env.CUSTODY }}/tests.stderr
+            ${{ env.CUSTODY }}/HOLD.json
