@@ -1,0 +1,65 @@
+name: Single working source isolated controls
+on:
+  push:
+    branches: [evidence/hia-single-working-source-controls-20261203-a0c846c577cc-v1]
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Full source pins and actual boundary controls
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -I -B - <<'PY'
+          import base64, hashlib, json, os, pathlib, re, signal, subprocess, sys, time
+          pins={".github/scripts/hia_native_single_working_source.py":{"bytes":39455,"sha256":"cbc15d5141eae343393f4939b91511590fae19c40eaca26d3fe31a211f326b49"},".github/scripts/test_hia_native_single_working_source.py":{"bytes":11360,"sha256":"52cb72f258b2a008e7b8e7cbdccfa6c01a2026cbe66b623752155e4fd8ab29fb"},".github/scripts/fixtures/hia_native_prepare.py":{"bytes":67008,"sha256":"8c5296352b5f31fe40c4a41c5161468e44b12a630db8277504ac466d6fc7e2bd"}}
+          def capture():
+              value={}
+              for name,expected in pins.items():
+                  p=pathlib.Path(name)
+                  raw=p.read_bytes()
+                  actual={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+                  assert actual==expected,(name,actual,expected)
+                  st=p.stat()
+                  value[name]={"pin":actual,"identity":[st.st_dev,st.st_ino,st.st_mode,st.st_uid,st.st_nlink,st.st_size,st.st_mtime_ns,st.st_ctime_ns]}
+              return value
+          before=capture()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"single-working-controls-v1"
+          out.mkdir(mode=0o700)
+          command=[sys.executable,"-I","-B",".github/scripts/test_hia_native_single_working_source.py","--original-prepare",".github/scripts/fixtures/hia_native_prepare.py"]
+          start=time.monotonic();error=None
+          with (out/"stdout").open("xb") as stdout,(out/"stderr").open("xb") as stderr:
+              child=subprocess.Popen(command,stdout=stdout,stderr=stderr,start_new_session=True)
+              try:code=child.wait(timeout=120)
+              except BaseException as caught:
+                  error=type(caught).__name__+": "+str(caught)
+                  os.killpg(child.pid,signal.SIGKILL)
+                  code=child.wait(timeout=3)
+          elapsed=time.monotonic()-start
+          after=capture()
+          streams={name:(out/name).read_bytes() for name in ("stdout","stderr")}
+          text=streams["stderr"].decode()
+          tests=re.findall(r"^test_.* \.\.\. ok$",text,re.M)
+          passed=error is None and code==0 and elapsed<=120 and before==after and len(tests)==26 and re.search(r"\nRan 26 tests in [^\n]+\n\nOK\n\Z",text) is not None
+          report={"schema":"hepta.runtime.single-working-source-controls.v1","status":"PASS" if passed else "HOLD","tests":len(tests),"returncode":code,"error":error,"elapsed_seconds":elapsed,"source_before":before,"source_after":after,"streams":{n:{"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()} for n,b in streams.items()},"whole_source_equivalence":False,"native_executed":False}
+          (out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print("SINGLE_WORKING_CONTROLS "+json.dumps(report,sort_keys=True),flush=True)
+          for name,raw in streams.items():print("SINGLE_WORKING_STREAM "+json.dumps({"path":name,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"base64":base64.b64encode(raw).decode()},sort_keys=True),flush=True)
+          raise SystemExit(0 if passed else 1)
+          PY
+      - name: Preserve exact controls and source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-working-source-controls-v1
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/single-working-controls-v1/
+            .github/scripts/
