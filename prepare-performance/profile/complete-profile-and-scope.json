@@ -1,0 +1,2495 @@
+{
+  "schema": "hepta.R3.complete-source-materialization-profile-custody.v1",
+  "original_run": 47108735866,
+  "original_job": 144261424395,
+  "source_head": "3c3ec9c2b7e84bbf8fcc331704395ef9fb691186",
+  "scope": {
+    "schema": "hepta.R3.profile-observation-correct-scope.v1",
+    "original_profile_report_status": "EXACT_SOURCE_MATERIALIZATION_PROFILE_COMPLETED",
+    "original_report_elapsed_seconds": 721.2176081939999,
+    "diagnostic_limit_seconds": 720,
+    "original_timer_scope": "720-second alarm begins after complete before-snapshot and ends after profile_script returns; full receipt preparation is outside that interval",
+    "profiled_call_elapsed_seconds": 716.10013207,
+    "original_source_files": 25433,
+    "all_physical_source_unchanged": true,
+    "all_eight_processes_exit_zero": true,
+    "complete_report_within720": false,
+    "native_product_or_original_job_qualification": false,
+    "profile_data_complete": true,
+    "interpretation": "Function counts/timings are diagnostic and include cProfile overhead; original R3 uninstrumented materializer310.900737992s remains the production observation."
+  },
+  "full_profile_summary": {
+    "complete_source_inventories": {
+      "physical-after.json": {
+        "bytes": 6818839,
+        "sha256": "ee5abe8d75a8a54759cd67dc72ecbcea6f5371d7857eb8d4c0887989c3b4da79"
+      },
+      "physical-before.json": {
+        "bytes": 6818839,
+        "sha256": "ee5abe8d75a8a54759cd67dc72ecbcea6f5371d7857eb8d4c0887989c3b4da79"
+      }
+    },
+    "diagnostic_wall_limit_seconds": 720,
+    "elapsed_seconds": 721.2176081939999,
+    "error": null,
+    "head": "3c3ec9c2b7e84bbf8fcc331704395ef9fb691186",
+    "native_or_rust_executed": false,
+    "original_job_and_inner_budgets_modified": false,
+    "physical_source_files": 25433,
+    "physical_source_unchanged": true,
+    "profiles": [
+      {
+        "complete_profile_pin": {
+          "bytes": 101934,
+          "sha256": "f51efee6ff6974f172178bcf75d180fae3c26670939b756d0489bcc0c998fbe4"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 716.10013207,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 395,
+        "original_argv": [
+          "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+          "materialize",
+          "--source",
+          "/home/runner/work/hepta-runtime/hepta-runtime/runtime",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 67008,
+          "sha256": "8c5296352b5f31fe40c4a41c5161468e44b12a630db8277504ac466d6fc7e2bd"
+        },
+        "pid": 3123,
+        "ppid": 3122,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 67008,
+          "sha256": "8c5296352b5f31fe40c4a41c5161468e44b12a630db8277504ac466d6fc7e2bd"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 716.086039097,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000032121,
+            "total_calls": 8
+          },
+          {
+            "cumulative_seconds": 716.086033816,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000030988,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 716.0859827610001,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "main",
+            "line": 990,
+            "primitive_calls": 1,
+            "self_seconds": 0.00030366700000000003,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 716.083600831,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "materialize",
+            "line": 900,
+            "primitive_calls": 1,
+            "self_seconds": 0.107969383,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 651.446570176,
+            "file": "~",
+            "function": "<built-in method time.sleep>",
+            "line": 0,
+            "primitive_calls": 32427,
+            "self_seconds": 651.446570176,
+            "total_calls": 32427
+          },
+          {
+            "cumulative_seconds": 37.525757989,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "tick",
+            "line": 716,
+            "primitive_calls": 32427,
+            "self_seconds": 0.088024108,
+            "total_calls": 32427
+          },
+          {
+            "cumulative_seconds": 37.248788783,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "observe",
+            "line": 666,
+            "primitive_calls": 3244,
+            "self_seconds": 0.18418632000000001,
+            "total_calls": 3244
+          },
+          {
+            "cumulative_seconds": 37.049641053,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "proc_table",
+            "line": 614,
+            "primitive_calls": 3244,
+            "self_seconds": 2.731540656,
+            "total_calls": 3244
+          },
+          {
+            "cumulative_seconds": 23.409364709000002,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "read_text",
+            "line": 1024,
+            "primitive_calls": 553081,
+            "self_seconds": 0.9005724230000001,
+            "total_calls": 553081
+          },
+          {
+            "cumulative_seconds": 20.642713914,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "normalize_source",
+            "line": 520,
+            "primitive_calls": 1,
+            "self_seconds": 0.25725733700000003,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 16.257435142000002,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 731870,
+            "self_seconds": 8.107138253,
+            "total_calls": 731870
+          },
+          {
+            "cumulative_seconds": 16.17975899,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "open",
+            "line": 1007,
+            "primitive_calls": 603963,
+            "self_seconds": 0.33127645,
+            "total_calls": 603963
+          },
+          {
+            "cumulative_seconds": 14.950755791,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "snapshot",
+            "line": 77,
+            "primitive_calls": 5,
+            "self_seconds": 0.020778641,
+            "total_calls": 5
+          },
+          {
+            "cumulative_seconds": 14.901679925000002,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "walk",
+            "line": 113,
+            "primitive_calls": 50,
+            "self_seconds": 0.716410369,
+            "total_calls": 20410
+          },
+          {
+            "cumulative_seconds": 11.575731946000001,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "read_file",
+            "line": 94,
+            "primitive_calls": 127067,
+            "self_seconds": 1.352762306,
+            "total_calls": 127067
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 651.446570176,
+            "file": "~",
+            "function": "<built-in method time.sleep>",
+            "line": 0,
+            "primitive_calls": 32427,
+            "self_seconds": 651.446570176,
+            "total_calls": 32427
+          },
+          {
+            "cumulative_seconds": 16.257435142000002,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 731870,
+            "self_seconds": 8.107138253,
+            "total_calls": 731870
+          },
+          {
+            "cumulative_seconds": 6.4733092480000005,
+            "file": "~",
+            "function": "<method 'update' of '_hashlib.HASH' objects>",
+            "line": 0,
+            "primitive_calls": 253174,
+            "self_seconds": 6.4733092480000005,
+            "total_calls": 253174
+          },
+          {
+            "cumulative_seconds": 5.491915985,
+            "file": "~",
+            "function": "<method 'read' of '_io.TextIOWrapper' objects>",
+            "line": 0,
+            "primitive_calls": 553080,
+            "self_seconds": 4.869979934000001,
+            "total_calls": 553080
+          },
+          {
+            "cumulative_seconds": 37.049641053,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "proc_table",
+            "line": 614,
+            "primitive_calls": 3244,
+            "self_seconds": 2.731540656,
+            "total_calls": 3244
+          },
+          {
+            "cumulative_seconds": 2.3849517000000002,
+            "file": "~",
+            "function": "<method '__exit__' of '_io._IOBase' objects>",
+            "line": 0,
+            "primitive_calls": 731869,
+            "self_seconds": 2.3849517000000002,
+            "total_calls": 731869
+          },
+          {
+            "cumulative_seconds": 3.4747332780000004,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 1568190,
+            "self_seconds": 2.282918538,
+            "total_calls": 1568190
+          },
+          {
+            "cumulative_seconds": 3.871639206,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 787236,
+            "self_seconds": 1.869649665,
+            "total_calls": 787236
+          },
+          {
+            "cumulative_seconds": 8.468649171000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__str__",
+            "line": 437,
+            "primitive_calls": 1594631,
+            "self_seconds": 1.5575680040000002,
+            "total_calls": 1594631
+          },
+          {
+            "cumulative_seconds": 2.307112891,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 912658,
+            "self_seconds": 1.415589419,
+            "total_calls": 912658
+          },
+          {
+            "cumulative_seconds": 5.076333376,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_make_child_relpath",
+            "line": 1067,
+            "primitive_calls": 754202,
+            "self_seconds": 1.410618312,
+            "total_calls": 754202
+          },
+          {
+            "cumulative_seconds": 11.575731946000001,
+            "file": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/.github/scripts/hia_native_prepare.py",
+            "function": "read_file",
+            "line": 94,
+            "primitive_calls": 127067,
+            "self_seconds": 1.352762306,
+            "total_calls": 127067
+          },
+          {
+            "cumulative_seconds": 6.219240653,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 1411439,
+            "self_seconds": 1.278572493,
+            "total_calls": 1411439
+          },
+          {
+            "cumulative_seconds": 4.747750783,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 1568190,
+            "self_seconds": 1.273017505,
+            "total_calls": 1568190
+          },
+          {
+            "cumulative_seconds": 1.226399266,
+            "file": "~",
+            "function": "<method 'read' of '_io.BufferedReader' objects>",
+            "line": 0,
+            "primitive_calls": 279987,
+            "self_seconds": 1.226399266,
+            "total_calls": 279987
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 127039,
+          "sha256": "6b13ed4fdc80d5df9ca5d33f97dc9326d425ad26eb14049efe24d0e5f0c751fd"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 688.982723618,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 498,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/materialize.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 29625,
+          "sha256": "1514929fd5ba64584da8879bd5956f03652353cadf25c31346f53bd2253a515b"
+        },
+        "pid": 3131,
+        "ppid": 3123,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/materialize.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 29625,
+          "sha256": "1514929fd5ba64584da8879bd5956f03652353cadf25c31346f53bd2253a515b"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 688.972364499,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000031125000000000004,
+            "total_calls": 9
+          },
+          {
+            "cumulative_seconds": 688.97235973,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/materialize.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000028011000000000003,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 688.970129303,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/materialize.py",
+            "function": "main",
+            "line": 485,
+            "primitive_calls": 1,
+            "self_seconds": 0.00016662100000000002,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 688.96365654,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "materialize_current",
+            "line": 359,
+            "primitive_calls": 1,
+            "self_seconds": 0.000022501,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 688.963353806,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "compose",
+            "line": 361,
+            "primitive_calls": 1,
+            "self_seconds": 0.021808132,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.9496414700001,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000019286,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.9490217250001,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000012244,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.949007487,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.000087636,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.948738979,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.000044565000000000004,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 616.94868767,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 616.94868767,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 59.072333415,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "snapshot",
+            "line": 82,
+            "primitive_calls": 5,
+            "self_seconds": 0.150945239,
+            "total_calls": 5
+          },
+          {
+            "cumulative_seconds": 47.210888079,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "project",
+            "line": 261,
+            "primitive_calls": 1,
+            "self_seconds": 0.275438878,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 31.502236139,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "identity",
+            "line": 58,
+            "primitive_calls": 126751,
+            "self_seconds": 0.202598451,
+            "total_calls": 126751
+          },
+          {
+            "cumulative_seconds": 30.073276710000002,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "regular",
+            "line": 45,
+            "primitive_calls": 159674,
+            "self_seconds": 1.21273402,
+            "total_calls": 159674
+          },
+          {
+            "cumulative_seconds": 27.438707543000003,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.preparation-input/tests/hia_native/historical_public58/inode_source_projection.py",
+            "function": "file_names",
+            "line": 63,
+            "primitive_calls": 5,
+            "self_seconds": 0.511323563,
+            "total_calls": 5
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 616.94868767,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 616.94868767,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 5.175526416,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 1887101,
+            "self_seconds": 5.175526416,
+            "total_calls": 1887101
+          },
+          {
+            "cumulative_seconds": 4.705778488,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 167115,
+            "self_seconds": 4.705778488,
+            "total_calls": 167115
+          },
+          {
+            "cumulative_seconds": 4.290127255000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 167107,
+            "self_seconds": 4.290127255000001,
+            "total_calls": 167107
+          },
+          {
+            "cumulative_seconds": 4.993633423,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 2627906,
+            "self_seconds": 3.2368501220000003,
+            "total_calls": 2627906
+          },
+          {
+            "cumulative_seconds": 6.044242811,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 889898,
+            "self_seconds": 3.232012343,
+            "total_calls": 889898
+          },
+          {
+            "cumulative_seconds": 5.047720266000001,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 2200662,
+            "self_seconds": 3.0150400900000003,
+            "total_calls": 2200662
+          },
+          {
+            "cumulative_seconds": 3.4345437540000003,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 795865,
+            "self_seconds": 3.006457483,
+            "total_calls": 795865
+          },
+          {
+            "cumulative_seconds": 12.214063946000001,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 159740,
+            "self_seconds": 2.3822167050000003,
+            "total_calls": 159740
+          },
+          {
+            "cumulative_seconds": 2.349369262,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 184950,
+            "self_seconds": 2.172104896,
+            "total_calls": 184950
+          },
+          {
+            "cumulative_seconds": 9.280071623000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 2468218,
+            "self_seconds": 1.963940996,
+            "total_calls": 2468218
+          },
+          {
+            "cumulative_seconds": 5.4326515550000005,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 2079670,
+            "self_seconds": 1.897945691,
+            "total_calls": 2079670
+          },
+          {
+            "cumulative_seconds": 6.7124394060000006,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 2627906,
+            "self_seconds": 1.7188059830000002,
+            "total_calls": 2627906
+          },
+          {
+            "cumulative_seconds": 1.70958465,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 12709881,
+            "self_seconds": 1.709568189,
+            "total_calls": 12709881
+          },
+          {
+            "cumulative_seconds": 10.586237383,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 1650279,
+            "self_seconds": 1.588685946,
+            "total_calls": 1650279
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 143846,
+          "sha256": "a7a29b18f6f11d5e9f3b1e36caeb960b3a8a71f26cb231f9952e4e2e83d64511"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 616.8819727,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 548,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/materialize.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 28448,
+          "sha256": "dcd92ea116c0e0a9a1e06edc6b858db91a84d3a7097e105d6150fcefedb4c941"
+        },
+        "pid": 3145,
+        "ppid": 3131,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/materialize.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 28448,
+          "sha256": "dcd92ea116c0e0a9a1e06edc6b858db91a84d3a7097e105d6150fcefedb4c941"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 616.870598479,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000085442,
+            "total_calls": 24
+          },
+          {
+            "cumulative_seconds": 616.8705945620001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/materialize.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000026929000000000003,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.868317698,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/materialize.py",
+            "function": "materializer_with_workflow_source",
+            "line": 461,
+            "primitive_calls": 1,
+            "self_seconds": 0.000167133,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.862392941,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/workflow_source_projection.py",
+            "function": "materialize_current",
+            "line": 222,
+            "primitive_calls": 1,
+            "self_seconds": 0.000017604,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 616.862175025,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/workflow_source_projection.py",
+            "function": "compose",
+            "line": 224,
+            "primitive_calls": 1,
+            "self_seconds": 0.015429836,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.467144352,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000020148,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.466474863,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000012994000000000001,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.466459875,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.00010247,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.466151932,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.000049142000000000005,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 544.466095876,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 544.466095876,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 47.070937219,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/workflow_source_projection.py",
+            "function": "normalize",
+            "line": 132,
+            "primitive_calls": 1,
+            "self_seconds": 0.280769735,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 25.308219951,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/workflow_source_projection.py",
+            "function": "verify_normalized",
+            "line": 176,
+            "primitive_calls": 1,
+            "self_seconds": 0.036633481,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 23.97727039,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.inode207/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "snapshot",
+            "line": 113,
+            "primitive_calls": 2,
+            "self_seconds": 0.34250834,
+            "total_calls": 2
+          },
+          {
+            "cumulative_seconds": 19.710048374000003,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 127458,
+            "self_seconds": 0.798146648,
+            "total_calls": 127458
+          },
+          {
+            "cumulative_seconds": 17.023264740000002,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "resolve",
+            "line": 1230,
+            "primitive_calls": 160657,
+            "self_seconds": 0.171800098,
+            "total_calls": 160657
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 544.466095876,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 544.466095876,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 5.244319685000001,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 1894438,
+            "self_seconds": 5.244319685000001,
+            "total_calls": 1894438
+          },
+          {
+            "cumulative_seconds": 4.374727173,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 157541,
+            "self_seconds": 4.374727173,
+            "total_calls": 157541
+          },
+          {
+            "cumulative_seconds": 3.9847733140000003,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 157498,
+            "self_seconds": 3.9847733140000003,
+            "total_calls": 157498
+          },
+          {
+            "cumulative_seconds": 6.155986746,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 889673,
+            "self_seconds": 3.316943616,
+            "total_calls": 889673
+          },
+          {
+            "cumulative_seconds": 5.018122276000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 2617178,
+            "self_seconds": 3.2601188920000004,
+            "total_calls": 2617178
+          },
+          {
+            "cumulative_seconds": 5.139622028000001,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 2207937,
+            "self_seconds": 3.066738765,
+            "total_calls": 2207937
+          },
+          {
+            "cumulative_seconds": 12.495838382,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 160657,
+            "self_seconds": 2.504666593,
+            "total_calls": 160657
+          },
+          {
+            "cumulative_seconds": 2.8482899560000003,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 636444,
+            "self_seconds": 2.4964149040000003,
+            "total_calls": 636444
+          },
+          {
+            "cumulative_seconds": 2.3779301310000003,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 185873,
+            "self_seconds": 2.194961864,
+            "total_calls": 185873
+          },
+          {
+            "cumulative_seconds": 9.316315554,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 2456564,
+            "self_seconds": 1.977912174,
+            "total_calls": 2456564
+          },
+          {
+            "cumulative_seconds": 5.552701928,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 2073224,
+            "self_seconds": 1.949864545,
+            "total_calls": 2073224
+          },
+          {
+            "cumulative_seconds": 6.7420955970000005,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 2617178,
+            "self_seconds": 1.7239733210000001,
+            "total_calls": 2617178
+          },
+          {
+            "cumulative_seconds": 1.7107722870000002,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 12683156,
+            "self_seconds": 1.7107562870000002,
+            "total_calls": 12683156
+          },
+          {
+            "cumulative_seconds": 10.564333641000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 1640052,
+            "self_seconds": 1.572559199,
+            "total_calls": 1640052
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 141053,
+          "sha256": "ab6cb1d7c5d6344bf611ae100d07e8dd8624db09a5933a121faa5c6e95053456"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 544.397215892,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 540,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/materialize.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 27148,
+          "sha256": "590b91b1ba4dfd85a9ebbc716c0a6b4746ea893394880b30fda42c8dc53422a9"
+        },
+        "pid": 3153,
+        "ppid": 3145,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/materialize.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 27148,
+          "sha256": "590b91b1ba4dfd85a9ebbc716c0a6b4746ea893394880b30fda42c8dc53422a9"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 544.3847123390001,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000107504,
+            "total_calls": 28
+          },
+          {
+            "cumulative_seconds": 544.3847083420001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/materialize.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000024017,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.382510795,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/materialize.py",
+            "function": "materializer_with_upload",
+            "line": 442,
+            "primitive_calls": 1,
+            "self_seconds": 0.000037792,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.3761895490001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/upload_projection.py",
+            "function": "main",
+            "line": 281,
+            "primitive_calls": 1,
+            "self_seconds": 0.000033010000000000004,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 544.3754275580001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/upload_projection.py",
+            "function": "compose",
+            "line": 293,
+            "primitive_calls": 1,
+            "self_seconds": 0.015400225000000002,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 395.41586494800003,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000019175000000000002,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 395.415175643,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000012325000000000001,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 395.415161275,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.000076623,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 395.414890883,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.000035409,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 395.41485093700004,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 395.41485093700004,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 99.282861431,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/upload_projection.py",
+            "function": "project",
+            "line": 199,
+            "primitive_calls": 1,
+            "self_seconds": 0.27481929,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 98.90713700500001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/upload_projection.py",
+            "function": "verify",
+            "line": 243,
+            "primitive_calls": 2,
+            "self_seconds": 0.12051207300000001,
+            "total_calls": 2
+          },
+          {
+            "cumulative_seconds": 46.916226872,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.workflow207/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "snapshot",
+            "line": 113,
+            "primitive_calls": 4,
+            "self_seconds": 0.663155582,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 43.046424662,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 281847,
+            "self_seconds": 1.73743752,
+            "total_calls": 281847
+          },
+          {
+            "cumulative_seconds": 34.648026183,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "resolve",
+            "line": 1230,
+            "primitive_calls": 333038,
+            "self_seconds": 0.33550725800000003,
+            "total_calls": 333038
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 395.41485093700004,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 395.41485093700004,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 10.669755389,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 3903635,
+            "self_seconds": 10.669755389,
+            "total_calls": 3903635
+          },
+          {
+            "cumulative_seconds": 9.041339374000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 322799,
+            "self_seconds": 9.041339374000001,
+            "total_calls": 322799
+          },
+          {
+            "cumulative_seconds": 8.260749619,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 322771,
+            "self_seconds": 8.260749619,
+            "total_calls": 322771
+          },
+          {
+            "cumulative_seconds": 10.630048649,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 5651530,
+            "self_seconds": 6.8818095580000005,
+            "total_calls": 5651530
+          },
+          {
+            "cumulative_seconds": 12.631345356,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 1870038,
+            "self_seconds": 6.846020565000001,
+            "total_calls": 1870038
+          },
+          {
+            "cumulative_seconds": 10.551086525,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 4543977,
+            "self_seconds": 6.294830801000001,
+            "total_calls": 4543977
+          },
+          {
+            "cumulative_seconds": 5.867175929,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 1333073,
+            "self_seconds": 5.143679151000001,
+            "total_calls": 1333073
+          },
+          {
+            "cumulative_seconds": 25.446498464,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 333038,
+            "self_seconds": 5.087448858,
+            "total_calls": 333038
+          },
+          {
+            "cumulative_seconds": 19.841708893,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 5318606,
+            "self_seconds": 4.1569655,
+            "total_calls": 5318606
+          },
+          {
+            "cumulative_seconds": 11.655883052,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 4527292,
+            "self_seconds": 4.111213975,
+            "total_calls": 4527292
+          },
+          {
+            "cumulative_seconds": 4.021335272,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 358195,
+            "self_seconds": 3.7561824710000002,
+            "total_calls": 358195
+          },
+          {
+            "cumulative_seconds": 3.7345830400000004,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 27981862,
+            "self_seconds": 3.7345664490000003,
+            "total_calls": 27981862
+          },
+          {
+            "cumulative_seconds": 14.343118334000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 5651530,
+            "self_seconds": 3.7130696850000002,
+            "total_calls": 5651530
+          },
+          {
+            "cumulative_seconds": 23.11701188,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 3621059,
+            "self_seconds": 3.4621822580000003,
+            "total_calls": 3621059
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 159150,
+          "sha256": "016df3d376f56d1e64704dda49c4bc5c623fccc4ee51204f61a37abd1cccdbb6"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 395.342040807,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 599,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/materialize.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 25899,
+          "sha256": "2611e2d63c5b89f9ef4b7d42522104d758be8e76faba1a06ef52a8c254d73c7e"
+        },
+        "pid": 3169,
+        "ppid": 3153,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/materialize.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 25899,
+          "sha256": "2611e2d63c5b89f9ef4b7d42522104d758be8e76faba1a06ef52a8c254d73c7e"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 395.329485894,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000131635,
+            "total_calls": 31
+          },
+          {
+            "cumulative_seconds": 395.329480934,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/materialize.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000043461,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 395.327176387,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/materialize.py",
+            "function": "materializer_with_original_recipes",
+            "line": 393,
+            "primitive_calls": 1,
+            "self_seconds": 0.009787746,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 318.640962951,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/public_routes_projection.py",
+            "function": "main",
+            "line": 213,
+            "primitive_calls": 1,
+            "self_seconds": 0.000034946,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 318.64016519300003,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/public_routes_projection.py",
+            "function": "compose",
+            "line": 225,
+            "primitive_calls": 1,
+            "self_seconds": 0.013756153,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.927526865,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000022483,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.92682052700002,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000016009000000000002,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.926802263,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.00010243900000000001,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.92649128300002,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.000045447,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 169.92643948600002,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 169.92643948600002,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 99.409853239,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/public_routes_projection.py",
+            "function": "project",
+            "line": 124,
+            "primitive_calls": 1,
+            "self_seconds": 0.279401401,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 98.810436652,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/public_routes_projection.py",
+            "function": "verify",
+            "line": 171,
+            "primitive_calls": 2,
+            "self_seconds": 0.10887234000000001,
+            "total_calls": 2
+          },
+          {
+            "cumulative_seconds": 65.741072961,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 430830,
+            "self_seconds": 2.650340867,
+            "total_calls": 430830
+          },
+          {
+            "cumulative_seconds": 48.301529277,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "resolve",
+            "line": 1230,
+            "primitive_calls": 465694,
+            "self_seconds": 0.48378956300000003,
+            "total_calls": 465694
+          },
+          {
+            "cumulative_seconds": 47.483699507000004,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.upload190/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "snapshot",
+            "line": 113,
+            "primitive_calls": 4,
+            "self_seconds": 0.6640720750000001,
+            "total_calls": 4
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 169.92643948600002,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 169.92643948600002,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 14.696979166,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 5411572,
+            "self_seconds": 14.696979166,
+            "total_calls": 5411572
+          },
+          {
+            "cumulative_seconds": 13.718997732,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 469306,
+            "self_seconds": 13.718997732,
+            "total_calls": 469306
+          },
+          {
+            "cumulative_seconds": 12.614738322000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 469275,
+            "self_seconds": 12.614738322000001,
+            "total_calls": 469275
+          },
+          {
+            "cumulative_seconds": 15.896225131000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 8396046,
+            "self_seconds": 10.311735708,
+            "total_calls": 8396046
+          },
+          {
+            "cumulative_seconds": 18.412861923,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 2716894,
+            "self_seconds": 9.792952012,
+            "total_calls": 2716894
+          },
+          {
+            "cumulative_seconds": 10.246985303,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 2348431,
+            "self_seconds": 8.958244636,
+            "total_calls": 2348431
+          },
+          {
+            "cumulative_seconds": 14.904556805,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 6336477,
+            "self_seconds": 8.929910814000001,
+            "total_calls": 6336477
+          },
+          {
+            "cumulative_seconds": 35.362232497,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 465694,
+            "self_seconds": 7.085566069,
+            "total_calls": 465694
+          },
+          {
+            "cumulative_seconds": 29.806242384,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 7930393,
+            "self_seconds": 6.286697469000001,
+            "total_calls": 7930393
+          },
+          {
+            "cumulative_seconds": 17.248556312,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 6679822,
+            "self_seconds": 6.0711193560000005,
+            "total_calls": 6679822
+          },
+          {
+            "cumulative_seconds": 6.067062763,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 46769216,
+            "self_seconds": 6.0670460020000005,
+            "total_calls": 46769216
+          },
+          {
+            "cumulative_seconds": 21.428484621000003,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 8395734,
+            "self_seconds": 5.532974877,
+            "total_calls": 8395734
+          },
+          {
+            "cumulative_seconds": 35.173498753000004,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 5460745,
+            "self_seconds": 5.233502101,
+            "total_calls": 5460745
+          },
+          {
+            "cumulative_seconds": 5.385428121,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 504184,
+            "self_seconds": 5.0410288130000005,
+            "total_calls": 504184
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 128745,
+          "sha256": "6f4071935be9bff2c35d29d84fd0fd4e255b9c0f5f55bd4651397b9217c63a5f"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 169.86021229999994,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 506,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 13163,
+          "sha256": "87814848731d6c3fee2173ad0421a41ade3956753320616fffd8c791851b6bef"
+        },
+        "pid": 3219,
+        "ppid": 3169,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 13163,
+          "sha256": "87814848731d6c3fee2173ad0421a41ade3956753320616fffd8c791851b6bef"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 169.852303252,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000047017,
+            "total_calls": 13
+          },
+          {
+            "cumulative_seconds": 169.85229929500002,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000039785,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.84827878800002,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "main",
+            "line": 217,
+            "primitive_calls": 1,
+            "self_seconds": 0.000032139000000000005,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 169.846652344,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "compose",
+            "line": 230,
+            "primitive_calls": 1,
+            "self_seconds": 0.016455399000000002,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 82.868965965,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "snapshot",
+            "line": 113,
+            "primitive_calls": 7,
+            "self_seconds": 1.1623439210000002,
+            "total_calls": 7
+          },
+          {
+            "cumulative_seconds": 74.30156590700001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "project",
+            "line": 138,
+            "primitive_calls": 1,
+            "self_seconds": 0.286407042,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 70.45531850900001,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000022041,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 70.45461504800001,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000012975,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 70.45460022,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.00008654100000000001,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 70.454323614,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.000046106,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 70.454272149,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 70.454272149,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 50.194077685,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.public-writer/tests/hia_native/historical_public58/writer_projection.py",
+            "function": "verify",
+            "line": 184,
+            "primitive_calls": 2,
+            "self_seconds": 0.067952973,
+            "total_calls": 2
+          },
+          {
+            "cumulative_seconds": 27.517405721000003,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 180254,
+            "self_seconds": 1.103615153,
+            "total_calls": 180254
+          },
+          {
+            "cumulative_seconds": 23.187610147,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "resolve",
+            "line": 1230,
+            "primitive_calls": 222095,
+            "self_seconds": 0.231267257,
+            "total_calls": 222095
+          },
+          {
+            "cumulative_seconds": 22.019465578000002,
+            "file": "<frozen posixpath>",
+            "function": "realpath",
+            "line": 428,
+            "primitive_calls": 222095,
+            "self_seconds": 0.287450576,
+            "total_calls": 222095
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 70.454272149,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 70.454272149,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 7.162693903,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 2599898,
+            "self_seconds": 7.162693903,
+            "total_calls": 2599898
+          },
+          {
+            "cumulative_seconds": 5.980882586000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 214311,
+            "self_seconds": 5.980882586000001,
+            "total_calls": 214311
+          },
+          {
+            "cumulative_seconds": 5.462747133000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 214307,
+            "self_seconds": 5.462747133000001,
+            "total_calls": 214307
+          },
+          {
+            "cumulative_seconds": 8.515371644,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 1232441,
+            "self_seconds": 4.563468943,
+            "total_calls": 1232441
+          },
+          {
+            "cumulative_seconds": 6.913872116,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 3656815,
+            "self_seconds": 4.4648363820000005,
+            "total_calls": 3656815
+          },
+          {
+            "cumulative_seconds": 6.983862269,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 3027841,
+            "self_seconds": 4.163119363,
+            "total_calls": 3027841
+          },
+          {
+            "cumulative_seconds": 3.8936659280000003,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 876238,
+            "self_seconds": 3.415819308,
+            "total_calls": 876238
+          },
+          {
+            "cumulative_seconds": 17.011692788,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 222095,
+            "self_seconds": 3.3826935500000004,
+            "total_calls": 222095
+          },
+          {
+            "cumulative_seconds": 2.9472577180000004,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 247275,
+            "self_seconds": 2.7377654750000002,
+            "total_calls": 247275
+          },
+          {
+            "cumulative_seconds": 12.854278540000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 3434793,
+            "self_seconds": 2.69949482,
+            "total_calls": 3434793
+          },
+          {
+            "cumulative_seconds": 7.670944783,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 2907202,
+            "self_seconds": 2.670702395,
+            "total_calls": 2907202
+          },
+          {
+            "cumulative_seconds": 2.4657382990000003,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 18470449,
+            "self_seconds": 2.465722459,
+            "total_calls": 18470449
+          },
+          {
+            "cumulative_seconds": 9.317291745,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 3656815,
+            "self_seconds": 2.403419629,
+            "total_calls": 3656815
+          },
+          {
+            "cumulative_seconds": 14.755197645,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 2312640,
+            "self_seconds": 2.193171958,
+            "total_calls": 2312640
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 125638,
+          "sha256": "24dcf850f3b40d55060a1c2ccb5c1531f3df2cdaab9a45f0602d9c9907cdd8bd"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 70.38553228300003,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 495,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 14865,
+          "sha256": "85d5995c7fefe666a769bb0b2aaeeab63ff7c7752aef4fdac270599083eee2c2"
+        },
+        "pid": 3231,
+        "ppid": 3219,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 14865,
+          "sha256": "85d5995c7fefe666a769bb0b2aaeeab63ff7c7752aef4fdac270599083eee2c2"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 70.378276845,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000029396,
+            "total_calls": 9
+          },
+          {
+            "cumulative_seconds": 70.378272376,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.002311229,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 70.372025448,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "main",
+            "line": 253,
+            "primitive_calls": 1,
+            "self_seconds": 0.00514499,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 45.641971982,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "snapshot",
+            "line": 85,
+            "primitive_calls": 7,
+            "self_seconds": 0.233168232,
+            "total_calls": 7
+          },
+          {
+            "cumulative_seconds": 40.826357836,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "project",
+            "line": 163,
+            "primitive_calls": 1,
+            "self_seconds": 0.149442487,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 27.275503437,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "verify",
+            "line": 218,
+            "primitive_calls": 2,
+            "self_seconds": 0.028983381000000003,
+            "total_calls": 2
+          },
+          {
+            "cumulative_seconds": 22.485492565,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "regular",
+            "line": 40,
+            "primitive_calls": 119155,
+            "self_seconds": 1.149564677,
+            "total_calls": 119155
+          },
+          {
+            "cumulative_seconds": 20.497683815000002,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.writer-read/tests/hia_native/historical_public58/current_projection.py",
+            "function": "selected",
+            "line": 62,
+            "primitive_calls": 7,
+            "self_seconds": 0.5482320700000001,
+            "total_calls": 7
+          },
+          {
+            "cumulative_seconds": 15.938669922,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "run",
+            "line": 506,
+            "primitive_calls": 1,
+            "self_seconds": 0.000018406,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.938050446000002,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "communicate",
+            "line": 1165,
+            "primitive_calls": 1,
+            "self_seconds": 0.000012914,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.938035858000001,
+            "file": "/usr/lib/python3.12/subprocess.py",
+            "function": "_communicate",
+            "line": 2062,
+            "primitive_calls": 1,
+            "self_seconds": 0.00009432100000000001,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.93776302,
+            "file": "/usr/lib/python3.12/selectors.py",
+            "function": "select",
+            "line": 402,
+            "primitive_calls": 4,
+            "self_seconds": 0.00007346900000000001,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 15.93768228,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 15.93768228,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 14.441296703,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 99121,
+            "self_seconds": 0.595989474,
+            "total_calls": 99121
+          },
+          {
+            "cumulative_seconds": 11.967980895,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "resolve",
+            "line": 1230,
+            "primitive_calls": 119218,
+            "self_seconds": 0.12121148300000001,
+            "total_calls": 119218
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 15.93768228,
+            "file": "~",
+            "function": "<method 'poll' of 'select.poll' objects>",
+            "line": 0,
+            "primitive_calls": 4,
+            "self_seconds": 15.93768228,
+            "total_calls": 4
+          },
+          {
+            "cumulative_seconds": 3.8167966840000003,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 115173,
+            "self_seconds": 3.8167966840000003,
+            "total_calls": 115173
+          },
+          {
+            "cumulative_seconds": 3.65377017,
+            "file": "~",
+            "function": "<built-in method posix.lstat>",
+            "line": 0,
+            "primitive_calls": 1333850,
+            "self_seconds": 3.65377017,
+            "total_calls": 1333850
+          },
+          {
+            "cumulative_seconds": 3.4964283820000004,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 115173,
+            "self_seconds": 3.4964283820000004,
+            "total_calls": 115173
+          },
+          {
+            "cumulative_seconds": 3.6341912460000003,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 1933401,
+            "self_seconds": 2.363185746,
+            "total_calls": 1933401
+          },
+          {
+            "cumulative_seconds": 4.453478797000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 669038,
+            "self_seconds": 2.3619932080000003,
+            "total_calls": 669038
+          },
+          {
+            "cumulative_seconds": 3.5942131880000003,
+            "file": "<frozen posixpath>",
+            "function": "join",
+            "line": 71,
+            "primitive_calls": 1566488,
+            "self_seconds": 2.143996075,
+            "total_calls": 1566488
+          },
+          {
+            "cumulative_seconds": 2.438123584,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 565199,
+            "self_seconds": 2.136004289,
+            "total_calls": 565199
+          },
+          {
+            "cumulative_seconds": 8.687202351,
+            "file": "<frozen posixpath>",
+            "function": "_joinrealpath",
+            "line": 437,
+            "primitive_calls": 119218,
+            "self_seconds": 1.709622028,
+            "total_calls": 119218
+          },
+          {
+            "cumulative_seconds": 1.621702932,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 132991,
+            "self_seconds": 1.506935804,
+            "total_calls": 132991
+          },
+          {
+            "cumulative_seconds": 6.743678279,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 1814242,
+            "self_seconds": 1.420106351,
+            "total_calls": 1814242
+          },
+          {
+            "cumulative_seconds": 4.018991769,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 1475424,
+            "self_seconds": 1.3723384040000002,
+            "total_calls": 1475424
+          },
+          {
+            "cumulative_seconds": 1.3184323610000002,
+            "file": "~",
+            "function": "<method 'read' of '_io.BufferedReader' objects>",
+            "line": 0,
+            "primitive_calls": 119163,
+            "self_seconds": 1.3184323610000002,
+            "total_calls": 119163
+          },
+          {
+            "cumulative_seconds": 1.294195838,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 9640778,
+            "self_seconds": 1.294181271,
+            "total_calls": 9640778
+          },
+          {
+            "cumulative_seconds": 4.8960048050000005,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 1933401,
+            "self_seconds": 1.2618135590000001,
+            "total_calls": 1933401
+          }
+        ]
+      },
+      {
+        "complete_profile_pin": {
+          "bytes": 113454,
+          "sha256": "a49706ad922c70d35e2383ca26911665ec5823e11ceb2aba74637012daa7ec4b"
+        },
+        "diagnostic_instrumentation": true,
+        "elapsed_seconds": 15.879784973000028,
+        "error": null,
+        "exit_code": 0,
+        "function_count": 441,
+        "original_argv": [
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+          "--source",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile",
+          "--output",
+          "/home/runner/work/_temp/r3-materialize-profile/historical-public58"
+        ],
+        "original_script": {
+          "bytes": 25899,
+          "sha256": "2611e2d63c5b89f9ef4b7d42522104d758be8e76faba1a06ef52a8c254d73c7e"
+        },
+        "pid": 3236,
+        "ppid": 3231,
+        "qualification_result": false,
+        "schema": "hepta.R3.original-materialize-function-profile.v1",
+        "script": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+        "source_body_modified": false,
+        "terminal_script": {
+          "bytes": 25899,
+          "sha256": "2611e2d63c5b89f9ef4b7d42522104d758be8e76faba1a06ef52a8c254d73c7e"
+        },
+        "top_cumulative": [
+          {
+            "cumulative_seconds": 15.870418163000002,
+            "file": "~",
+            "function": "<built-in method builtins.exec>",
+            "line": 0,
+            "primitive_calls": 1,
+            "self_seconds": 0.000036938000000000004,
+            "total_calls": 11
+          },
+          {
+            "cumulative_seconds": 15.870412833000001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "<module>",
+            "line": 1,
+            "primitive_calls": 1,
+            "self_seconds": 0.000025238,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.868073559,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "materializer_with_original_recipes",
+            "line": 393,
+            "primitive_calls": 1,
+            "self_seconds": 0.000025507,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.866411368000001,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "main",
+            "line": 306,
+            "primitive_calls": 1,
+            "self_seconds": 0.007171157,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 15.851235532,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "historical_main",
+            "line": 244,
+            "primitive_calls": 1,
+            "self_seconds": 0.17148661,
+            "total_calls": 1
+          },
+          {
+            "cumulative_seconds": 8.704696201,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "selected",
+            "line": 205,
+            "primitive_calls": 3,
+            "self_seconds": 0.17197013500000002,
+            "total_calls": 3
+          },
+          {
+            "cumulative_seconds": 6.187228658,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "relative_to",
+            "line": 663,
+            "primitive_calls": 41530,
+            "self_seconds": 0.252593973,
+            "total_calls": 41530
+          },
+          {
+            "cumulative_seconds": 3.5037285710000003,
+            "file": "<frozen _collections_abc>",
+            "function": "__iter__",
+            "line": 1022,
+            "primitive_calls": 552940,
+            "self_seconds": 0.21428174600000002,
+            "total_calls": 552940
+          },
+          {
+            "cumulative_seconds": 3.289446825,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 511410,
+            "self_seconds": 0.487948955,
+            "total_calls": 511410
+          },
+          {
+            "cumulative_seconds": 3.1400092510000004,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "is_relative_to",
+            "line": 690,
+            "primitive_calls": 41531,
+            "self_seconds": 0.075331092,
+            "total_calls": 41531
+          },
+          {
+            "cumulative_seconds": 2.981845212,
+            "file": "/home/runner/work/_temp/r3-materialize-profile/historical-public58.current-profile/tests/hia_native/historical_public58/materialize.py",
+            "function": "pin",
+            "line": 16,
+            "primitive_calls": 42474,
+            "self_seconds": 0.278908466,
+            "total_calls": 42474
+          },
+          {
+            "cumulative_seconds": 2.575067551,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 685443,
+            "self_seconds": 0.532628196,
+            "total_calls": 685443
+          },
+          {
+            "cumulative_seconds": 2.286881685,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_from_parsed_parts",
+            "line": 420,
+            "primitive_calls": 484487,
+            "self_seconds": 0.322612125,
+            "total_calls": 484487
+          },
+          {
+            "cumulative_seconds": 2.258826167,
+            "file": "<frozen _collections_abc>",
+            "function": "__contains__",
+            "line": 1032,
+            "primitive_calls": 41531,
+            "self_seconds": 0.153642726,
+            "total_calls": 41531
+          },
+          {
+            "cumulative_seconds": 1.735079084,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 687464,
+            "self_seconds": 0.43154680500000003,
+            "total_calls": 687464
+          }
+        ],
+        "top_self": [
+          {
+            "cumulative_seconds": 1.3494334540000001,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha256>",
+            "line": 0,
+            "primitive_calls": 42484,
+            "self_seconds": 1.3494334540000001,
+            "total_calls": 42484
+          },
+          {
+            "cumulative_seconds": 1.2617865300000002,
+            "file": "~",
+            "function": "<built-in method _hashlib.openssl_sha1>",
+            "line": 0,
+            "primitive_calls": 42474,
+            "self_seconds": 1.2617865300000002,
+            "total_calls": 42474
+          },
+          {
+            "cumulative_seconds": 1.033395872,
+            "file": "~",
+            "function": "<built-in method posix.stat>",
+            "line": 0,
+            "primitive_calls": 219450,
+            "self_seconds": 0.866716778,
+            "total_calls": 219450
+          },
+          {
+            "cumulative_seconds": 1.3035322790000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 357,
+            "primitive_calls": 687464,
+            "self_seconds": 0.840371241,
+            "total_calls": 687464
+          },
+          {
+            "cumulative_seconds": 0.8202982940000001,
+            "file": "~",
+            "function": "<built-in method _io.open>",
+            "line": 0,
+            "primitive_calls": 70647,
+            "self_seconds": 0.782540408,
+            "total_calls": 70647
+          },
+          {
+            "cumulative_seconds": 2.575067551,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "with_segments",
+            "line": 380,
+            "primitive_calls": 685443,
+            "self_seconds": 0.532628196,
+            "total_calls": 685443
+          },
+          {
+            "cumulative_seconds": 3.289446825,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__getitem__",
+            "line": 276,
+            "primitive_calls": 511410,
+            "self_seconds": 0.487948955,
+            "total_calls": 511410
+          },
+          {
+            "cumulative_seconds": 0.8891074470000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_parse_path",
+            "line": 387,
+            "primitive_calls": 145373,
+            "self_seconds": 0.469012721,
+            "total_calls": 145373
+          },
+          {
+            "cumulative_seconds": 0.43308096700000004,
+            "file": "~",
+            "function": "<built-in method posix.sendfile>",
+            "line": 0,
+            "primitive_calls": 27573,
+            "self_seconds": 0.43308096700000004,
+            "total_calls": 27573
+          },
+          {
+            "cumulative_seconds": 1.735079084,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "__init__",
+            "line": 1159,
+            "primitive_calls": 687464,
+            "self_seconds": 0.43154680500000003,
+            "total_calls": 687464
+          },
+          {
+            "cumulative_seconds": 0.9444725930000001,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_str_normcase",
+            "line": 484,
+            "primitive_calls": 527578,
+            "self_seconds": 0.426561797,
+            "total_calls": 527578
+          },
+          {
+            "cumulative_seconds": 0.40180562400000003,
+            "file": "~",
+            "function": "<method 'read' of '_io.BufferedReader' objects>",
+            "line": 0,
+            "primitive_calls": 42940,
+            "self_seconds": 0.40180562400000003,
+            "total_calls": 42940
+          },
+          {
+            "cumulative_seconds": 0.586601769,
+            "file": "~",
+            "function": "<built-in method builtins.len>",
+            "line": 0,
+            "primitive_calls": 1481295,
+            "self_seconds": 0.400604773,
+            "total_calls": 2462602
+          },
+          {
+            "cumulative_seconds": 0.38316190800000005,
+            "file": "~",
+            "function": "<built-in method builtins.isinstance>",
+            "line": 0,
+            "primitive_calls": 2893389,
+            "self_seconds": 0.38316190800000005,
+            "total_calls": 2893389
+          },
+          {
+            "cumulative_seconds": 2.286881685,
+            "file": "/usr/lib/python3.12/pathlib.py",
+            "function": "_from_parsed_parts",
+            "line": 420,
+            "primitive_calls": 484487,
+            "self_seconds": 0.322612125,
+            "total_calls": 484487
+          }
+        ]
+      }
+    ],
+    "qualification_result": false,
+    "schema": "hepta.R3.source-materialize-profile.v1",
+    "status": "EXACT_SOURCE_MATERIALIZATION_PROFILE_COMPLETED"
+  }
+}
