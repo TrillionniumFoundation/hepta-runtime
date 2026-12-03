@@ -84,9 +84,9 @@
   ],
   "independent_source_bindings_git": "54594ee6fc12671dcf0e24d5155e374fbc48e76f",
   "original_profile_source": {
-    "bytes": 61391,
-    "sha256": "60e9c470d3ddf78a8147a6bbea234f88613222dc7fc9029a670c929712163eb8",
-    "tests": 24
+    "bytes": 67109,
+    "sha256": "312629edaef2fa9745931d312b55ff8c805237c991047db3afacaf31265ace86",
+    "tests": 28
   },
   "original_byte_equal_baselines": [
     {
@@ -143,6 +143,11 @@
       "bytes": 57515,
       "sha256": "99d3c76968c9489760b14ae7eb611782a4590c5c801de08f1450e89a2f5a01b6",
       "tests": 21
+    },
+    {
+      "bytes": 61391,
+      "sha256": "60e9c470d3ddf78a8147a6bbea234f88613222dc7fc9029a670c929712163eb8",
+      "tests": 24
     }
   ],
   "retained_original_refusal_copy": {
@@ -151,8 +156,9 @@
     "original_script_git": "b3912e08c5471fdd81cb55e137a192121b1b280a",
     "source": "first scenario observed process stdout.bin.gz",
     "full_bytes_and_mode_must_equal": true,
-    "only_allowed_additional_file": true,
-    "whole_original_subtree_count_hash_unchanged": true
+    "only_allowed_additional_file": false,
+    "whole_original_subtree_count_hash_unchanged": true,
+    "description": "The previous one-file assumption failed; both original scratch files are now enumerated explicitly."
   },
   "prior_profile_failures": [
     {
@@ -168,6 +174,29 @@
       "job": 144061848699,
       "reason": "mapping inputs omitted retained original refusal-copy file",
       "child_started": false
+    },
+    {
+      "head": "554f1afecf70dc81f39e926990958036ca0fa12d",
+      "run": 47051520826,
+      "job": 144064362012,
+      "reason": "restoration allowed only the stdout refusal copy and omitted actual-observer.bin created by the unchanged original suite",
+      "child_started": false,
+      "original_inputs_changed": false
     }
-  ]
+  ],
+  "retained_original_observer_copy": {
+    "relative_path": "actual-observer.bin",
+    "created_by_original_source": "test_native_evidence.py",
+    "original_script_git": "b3912e08c5471fdd81cb55e137a192121b1b280a",
+    "source": "first initialized scope/lease slot-33 body in original scene order; complete stdout gzip and exchanges read from immutable original archive",
+    "whole_body_bytes_must_equal": true,
+    "mode": 384,
+    "full_semantics_remain_in_unchanged_original_child": true
+  },
+  "only_allowed_unmapped_regular_files": [
+    "mapping.json",
+    "owned-copy-of-stdout.gz",
+    "actual-observer.bin"
+  ],
+  "file_domain_failure_reports_exact_missing_and_unexpected_names": true
 }

@@ -22,6 +22,7 @@ import pstats
 import shutil
 import signal
 import stat
+import struct
 import subprocess
 import sys
 import tarfile
@@ -541,12 +542,17 @@ def restore_payload(helper, reader, scanner, payload, expected, reports, sink, r
 
 
 def verify_control_copy(sink, metadata):
-    """Bind the one retained scratch copy created by the unchanged refusal suite."""
-    name = "owned-copy-of-stdout.gz"
+    """Bind both retained scratch files created by the unchanged refusal suite."""
+    name, state_name = "owned-copy-of-stdout.gz", "actual-observer.bin"
     originals = set(metadata["copy_pins"])
-    require(set(sink.bundle.files) == originals | {"mapping.json", name}
-            and name not in originals and "mapping.json" not in originals,
-            "original input and retained refusal-copy file set differs")
+    retained = {"mapping.json", name, state_name}
+    expected = originals | retained
+    actual = set(sink.bundle.files)
+    require(not originals & retained and actual == expected,
+            "original input and retained refusal-copy file set differs: " +
+            json.dumps({"missing": sorted(expected - actual),
+                        "unexpected": sorted(actual - expected),
+                        "overlap": sorted(originals & retained)}, sort_keys=True))
     root = sink.bundle.root
     corpus = strict_json(read_raw(root / "native/INPUTS.json"))
     scenes = [scene for group in corpus["groups"] for scene in group["scenarios"]]
@@ -558,8 +564,59 @@ def verify_control_copy(sink, metadata):
     require(before == copied, "retained refusal copy differs from its original source")
     identity = {key: before[key] for key in ("bytes", "sha256")}
     equality = compare_bytes(root / name, root / source, identity, sink.deadline)
+    state = verify_observer_copy(sink, originals, scenes, state_name)
     return {"relative_path": name, "copied_from": source, "mode": before["mode"],
-            **equality, "original_refusal_suite_copy": True}
+            **equality, "original_refusal_suite_copy": True, "observer_state_copy": state}
+
+
+def verify_observer_copy(sink, originals, scenes, state_name):
+    """Bind retained state bytes to the original first initialized stdout span.
+
+    The full unchanged state semantics remain in the original admission child.
+    This restoration check only identifies its original scratch-file source.
+    """
+    root = sink.bundle.root
+    state_pin = sink.bundle.files[state_name]
+    require(state_pin["mode"] == 0o600, "original observer scratch-file mode differs")
+    copied = read_raw(root / state_name, state_pin)
+    for scene in scenes:
+        remaining(sink.deadline)
+        identifier = scene["scenario_id"]
+        require(type(identifier) is int and identifier >= 0, "original state scene differs")
+        folder = "native/observed/scenario-%03d/process/" % identifier
+        exchanges, stdout_name = folder + "exchanges.json", folder + "stdout.bin.gz"
+        require(exchanges in originals and stdout_name in originals,
+                "original observer-copy sources are not mapped")
+        rows = strict_json(read_raw(root / exchanges, sink.bundle.files[exchanges]))
+        require(type(rows) is list, "original exchanges type differs")
+        selected = [row for row in rows if row["slot"] == 33]
+        if not selected:
+            continue
+        compressed = read_raw(root / stdout_name, sink.bundle.files[stdout_name])
+        stdout = gzip.decompress(compressed)
+        for row in selected:
+            remaining(sink.deadline)
+            area = row["body"]
+            offset, size = area["offset"], area["bytes"]
+            require(type(offset) is int and type(size) is int and offset >= 0
+                    and size >= 64 and offset <= len(stdout)
+                    and size <= len(stdout) - offset, "original observer body extent differs")
+            raw = stdout[offset:offset + size]
+            require(raw[:8] == b"HFSOBS02", "original observer header differs")
+            n, m, context, scope, lease, z0, z1 = struct.unpack_from("<7Q", raw, 8)
+            require((context, scope, lease, z0, z1) == (64, 256, 256, 0, 0)
+                    and n >= 64 and m >= 64 and len(raw) == 640 + n + m,
+                    "original observer span layout differs")
+            scope_at, lease_at = 128 + n + m, 384 + n + m
+            if raw[scope_at:scope_at + 8] != b"HRSCST01" or raw[lease_at:lease_at + 8] != b"HRCLST01":
+                continue
+            require(raw == copied, "retained observer state differs from original stdout body")
+            return {"relative_path": state_name, "copied_from": stdout_name,
+                    "exchanges": exchanges, "scenario_id": identifier,
+                    "body_span": area, **digest(raw), "mode": state_pin["mode"],
+                    "whole_bytes_equal": True, "first_initialized_observer": True,
+                    "new_state_semantics_claimed": False}
+    raise ValueError("original first initialized observer source missing")
 
 
 def verify_mapping(sink):
@@ -569,7 +626,7 @@ def verify_mapping(sink):
             {"files", "arguments", "blocked_original_paths", "copy_pins"},
             "original mapping schema differs")
     control_copy = verify_control_copy(sink, metadata)
-    files = set(sink.bundle.files) - {"mapping.json", "owned-copy-of-stdout.gz"}
+    files = set(sink.bundle.files) - {"mapping.json", "owned-copy-of-stdout.gz", "actual-observer.bin"}
     require(set(metadata["copy_pins"]) == files, "original complete copy pin set differs")
     for name, expected in metadata["copy_pins"].items():
         safe_relative(name)
@@ -1164,18 +1221,32 @@ class SourceControls(unittest.TestCase):
             strict_json(b'{"bytes":1,"bytes":2}')
 
 
-    def control_copy_fixture(self, *, copy_body=b"original stdout", extra=True):
+    def control_copy_fixture(self, *, copy_body=b"original stdout", extra=True,
+                             changed_state=False, bad_span=False, initialized=True):
         tree = PrivateTree(self.temporary() / "tree")
         self.addCleanup(tree.close)
-        corpus = canonical({"groups": [{"scenarios": [{"scenario_id": 0}]}]})
+        corpus = canonical({"groups": [{"scenarios": [{"scenario_id": 0}, {"scenario_id": 1}]}]})
         original = "native/observed/scenario-000/process/stdout.bin.gz"
-        for name, body in (("mapping.json", b"{}"),
-                           ("native/INPUTS.json", corpus), (original, b"original stdout")):
+        state = (b"HFSOBS02" + struct.pack("<7Q", 64, 64, 64, 256, 256, 0, 0)
+                 + bytes(192) + (b"HRSCST01" if initialized else bytes(8)) + bytes(248)
+                 + (b"HRCLST01" if initialized else bytes(8)) + bytes(248))
+        area = {"offset": -1 if bad_span else 6, "bytes": len(state)}
+        rows = canonical([{"slot": 33, "body": area}])
+        compressed = gzip.compress(b"prefix" + state + b"suffix", mtime=0)
+        for name, body in (("mapping.json", b"{}"), ("native/INPUTS.json", corpus),
+                           (original, b"original stdout"),
+                           ("native/observed/scenario-000/process/exchanges.json", b"[]"),
+                           ("native/observed/scenario-001/process/stdout.bin.gz", compressed),
+                           ("native/observed/scenario-001/process/exchanges.json", rows)):
             writer = tree.open_writer(name, 0o600, len(body))
             writer.write(body)
             writer.close()
         metadata = {"copy_pins": {name: pin for name, pin in tree.files.items()
                                   if name != "mapping.json"}}
+        copied_state = state[:-1] + bytes([state[-1] ^ 1]) if changed_state else state
+        writer = tree.open_writer("actual-observer.bin", 0o600, len(copied_state))
+        writer.write(copied_state)
+        writer.close()
         if extra:
             writer = tree.open_writer("owned-copy-of-stdout.gz", 0o600, len(copy_body))
             writer.write(copy_body)
@@ -1207,6 +1278,30 @@ class SourceControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs from its original source"):
             verify_control_copy(sink, metadata)
 
+
+    def test_original_state_copy_is_bound_to_complete_stdout_span(self):
+        sink, metadata = self.control_copy_fixture()
+        result = verify_control_copy(sink, metadata)["observer_state_copy"]
+        self.assertTrue(result["whole_bytes_equal"])
+        self.assertTrue(result["first_initialized_observer"])
+        self.assertFalse(result["new_state_semantics_claimed"])
+        self.assertEqual(result["scenario_id"], 1)
+        self.assertEqual(result["body_span"], {"offset": 6, "bytes": 768})
+
+    def test_original_state_copy_content_change_is_refused(self):
+        sink, metadata = self.control_copy_fixture(changed_state=True)
+        with self.assertRaisesRegex(ValueError, "differs from original stdout body"):
+            verify_control_copy(sink, metadata)
+
+    def test_original_state_copy_body_extent_change_is_refused(self):
+        sink, metadata = self.control_copy_fixture(bad_span=True)
+        with self.assertRaisesRegex(ValueError, "body extent differs"):
+            verify_control_copy(sink, metadata)
+
+    def test_original_state_copy_requires_initialized_spans(self):
+        sink, metadata = self.control_copy_fixture(initialized=False)
+        with self.assertRaisesRegex(ValueError, "first initialized observer source missing"):
+            verify_control_copy(sink, metadata)
 
 
 if __name__ == "__main__":
