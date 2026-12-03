@@ -367,7 +367,7 @@ class PipelineSourceIdentityControls(unittest.TestCase):
         (self.source / "scripts").mkdir(parents=True)
         self.pipeline = self.source / "scripts/hia_native_pipeline.py"
         self.qualifier = self.source / "scripts/qualify_hia_runtime_native.py"
-        self.pipeline.write_bytes((ROOT / "scripts/hia_native_pipeline.py").read_bytes())
+        self.pipeline.write_bytes(m.retained_pipeline_for_controls(ROOT))
         self.qualifier.write_bytes((ROOT /
             "tests/hia_native/historical_public58/batch_routing_projection_source/historical_after/scripts/qualify_hia_runtime_native.py").read_bytes())
         self.relation = json.loads((MODULE.parent / m.PIPELINE_RELATION).read_bytes())

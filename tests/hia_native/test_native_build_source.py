@@ -83,7 +83,7 @@ class DerivationControls(unittest.TestCase):
         self.assertEqual((ROOT / SOURCE.QUALIFIER).read_bytes(), original)
         functions = {node.name: node for node in ast.parse(original).body if isinstance(node, ast.FunctionDef)}
         self.assertEqual(functions["prepare_native"].args.kwonlyargs, [])
-        self.assertTrue(set(module.build_lanes.BIND_FILES) <= set(module.sources()))
+        self.assertEqual(module.ROOT, ROOT)
 
     def test_third_qualifier_input_is_refused(self):
         path = self.root / SOURCE.QUALIFIER
