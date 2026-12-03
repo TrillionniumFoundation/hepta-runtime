@@ -44,7 +44,13 @@ fn acknowledgement(original: &JobRecord) -> Value {
 
 #[test]
 fn only_original_uncertain_operator_records_select_the_prelaunch_writer() {
-	for state in ["pending", "launch_unknown", "launched", "launch_failed", "cancelled"] {
+	for state in [
+		"pending",
+		"launch_unknown",
+		"launched",
+		"launch_failed",
+		"cancelled",
+	] {
 		let mut original = record(state);
 		let enabled = matches!(state, "pending" | "launch_unknown");
 		assert_eq!(prelaunch_candidate(&original), enabled);
@@ -93,7 +99,10 @@ fn rebound_malformed_or_promoted_fence_acknowledgements_remain_cancel_unknown() 
 		("past_effect_outcome", json!("not_started")),
 		("original_launch_nonce", json!("c".repeat(32))),
 		("fence_sha256", json!("d".repeat(64))),
-		("fence_directory", json!({"device":1,"inode":3,"uid":3,"mode":0o700})),
+		(
+			"fence_directory",
+			json!({"device":1,"inode":3,"uid":3,"mode":0o700}),
+		),
 		("fence_bytes", json!("{partial")),
 		("fence_schema", json!("self-described-qualification")),
 	] {
@@ -115,11 +124,14 @@ fn rebound_malformed_or_promoted_fence_acknowledgements_remain_cancel_unknown() 
 		("scope", json!("all_past_and_future_execution")),
 	] {
 		let mut changed = acknowledgement(&original);
-		let mut receipt: Value = serde_json::from_str(changed["fence_bytes"].as_str().unwrap()).unwrap();
+		let mut receipt: Value =
+			serde_json::from_str(changed["fence_bytes"].as_str().unwrap()).unwrap();
 		receipt[field] = value;
 		let raw = serde_json::to_string(&receipt).unwrap() + "\n";
 		changed["fence_sha256"] = json!(Sha256::digest(raw.as_bytes())
-			.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
+			.iter()
+			.map(|byte| format!("{byte:02x}"))
+			.collect::<String>());
 		changed["fence_bytes"] = json!(raw);
 		let output = retain_cancel(&original, Ok(changed));
 		assert_eq!(output["result"], "cancel_unknown", "{field}");
@@ -140,7 +152,10 @@ fn ordinary_cancel_ack_and_transport_unknown_keep_their_original_projection() {
 		);
 	}
 	assert_eq!(
-		retain_cancel(&record("launch_unknown"), Err(anyhow::anyhow!("private error"))),
+		retain_cancel(
+			&record("launch_unknown"),
+			Err(anyhow::anyhow!("private error"))
+		),
 		retain_cancel_outcome("fence-job", Err(anyhow::anyhow!("private error")))
 	);
 	let original = record("launched");
@@ -156,31 +171,61 @@ fn actual_embedded_fence_and_readback_pass_the_controller_full_byte_binding() {
 	use std::process::{Command, Stdio};
 	let temporary = tempfile::tempdir().unwrap();
 	let mut original = record("launch_unknown");
-	original.remote_job_dir = temporary.path().canonicalize().unwrap()
-		.join("state/jobs/fence-job").to_string_lossy().into_owned();
+	original.remote_job_dir = temporary
+		.path()
+		.canonicalize()
+		.unwrap()
+		.join("state/jobs/fence-job")
+		.to_string_lossy()
+		.into_owned();
 	let query = json!({"job_id":original.id,"job_dir":original.remote_job_dir,
 		"unit":original.unit,"request_digest":original.request_digest});
 	let run = |source: String| {
 		let mut child = Command::new("python3")
 			.args(["-I", "-S", "-c", &source])
-			.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
-			.spawn().unwrap();
-		child.stdin.take().unwrap().write_all(query.to_string().as_bytes()).unwrap();
+			.stdin(Stdio::piped())
+			.stdout(Stdio::piped())
+			.stderr(Stdio::piped())
+			.spawn()
+			.unwrap();
+		child
+			.stdin
+			.take()
+			.unwrap()
+			.write_all(query.to_string().as_bytes())
+			.unwrap();
 		let result = child.wait_with_output().unwrap();
-		assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+		assert!(
+			result.status.success(),
+			"{}",
+			String::from_utf8_lossy(&result.stderr)
+		);
 		serde_json::from_slice::<Value>(&result.stdout).unwrap()
 	};
 	let remote = run(cancel_code(&original).unwrap());
 	let acknowledged = retain_cancel(&original, Ok(remote));
 	assert_eq!(acknowledged["result"], "launch_fenced");
-	let before = std::fs::read(Path::new(&original.remote_job_dir).join("owner-intent.json")).unwrap();
+	let before =
+		std::fs::read(Path::new(&original.remote_job_dir).join("owner-intent.json")).unwrap();
 	let observed = retain_observation(&original, run(status_code().unwrap())).unwrap();
 	assert_eq!(acknowledged, observed);
-	assert_eq!(acknowledged, retain_cancel(&original, Ok(run(cancel_code(&original).unwrap()))));
-	assert_eq!(before, std::fs::read(Path::new(&original.remote_job_dir).join("owner-intent.json")).unwrap());
-	assert!(!Path::new(&original.remote_job_dir).join("request.json").exists());
-	assert!(!Path::new(&original.remote_job_dir).join("exit.json").exists());
-	assert!(!Path::new(&original.remote_job_dir).join("exit.witness.json").exists());
+	assert_eq!(
+		acknowledged,
+		retain_cancel(&original, Ok(run(cancel_code(&original).unwrap())))
+	);
+	assert_eq!(
+		before,
+		std::fs::read(Path::new(&original.remote_job_dir).join("owner-intent.json")).unwrap()
+	);
+	assert!(!Path::new(&original.remote_job_dir)
+		.join("request.json")
+		.exists());
+	assert!(!Path::new(&original.remote_job_dir)
+		.join("exit.json")
+		.exists());
+	assert!(!Path::new(&original.remote_job_dir)
+		.join("exit.witness.json")
+		.exists());
 	assert_eq!(original.launch_state, "launch_unknown");
 }
 
@@ -190,7 +235,8 @@ fn original_launchers_and_real_supervisors_obey_all_forward_fence_controls() {
 	let result = std::process::Command::new("python3")
 		.args(["-I", "-B"])
 		.arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/test_operator_launch_fence.py"))
-		.output().unwrap();
+		.output()
+		.unwrap();
 	assert!(
 		result.status.success(),
 		"stdout:\n{}\nstderr:\n{}",

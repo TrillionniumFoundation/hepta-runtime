@@ -50,7 +50,10 @@ fn lower_hex(value: &str, width: usize) -> bool {
 }
 
 fn fence_receipt(record: &JobRecord, value: &Value) -> Option<Value> {
-	record.request_digest.as_deref().filter(|value| lower_hex(value, 64))?;
+	record
+		.request_digest
+		.as_deref()
+		.filter(|value| lower_hex(value, 64))?;
 	let encoded = value["fence_bytes"].as_str()?;
 	if encoded.len() > 16_384
 		|| value["job_id"].as_str() != Some(record.id.as_str())
@@ -85,7 +88,10 @@ fn fence_receipt(record: &JobRecord, value: &Value) -> Option<Value> {
 	let directory = receipt["directory"].as_object()?;
 	if directory.len() != 4
 		|| directory.get("device")?.as_u64().is_none()
-		|| !directory.get("inode")?.as_u64().is_some_and(|value| value > 0)
+		|| !directory
+			.get("inode")?
+			.as_u64()
+			.is_some_and(|value| value > 0)
 		|| directory.get("uid")?.as_u64().is_none()
 		|| directory.get("mode")? != &json!(0o700)
 	{
