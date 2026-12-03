@@ -1,135 +1,97 @@
-name: Read original failure evidence without replay
-
+name: Read original published-job failure receipts
 on:
   push:
     branches:
-      - research/hia-original-failure-priority-readback-20261203-b1359c98
-
+      - research/hia-original-job-receipts-20261203-b1359c98
 permissions:
   contents: read
   actions: read
-
 jobs:
-  read-original-artifacts:
+  original-byte-ranges:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Read exact original ZIP bytes and every member without executing artifacts
+      - name: Read complete named original members against the already fully verified ZIP inventory
         env:
           GH_READ_TOKEN: ${{ github.token }}
-          EVIDENCE_ROOT: ${{ runner.temp }}/original-failure-readback
+          OUTPUT: ${{ runner.temp }}/original-job-receipts
         run: |
           python3 -I -B - <<'PY'
+          import io,json,os,pathlib,urllib.request,urllib.error,zipfile
           from hashlib import sha256
-          import json, os, pathlib, stat, urllib.error, urllib.request, zipfile
-          roots = pathlib.Path(os.environ['EVIDENCE_ROOT'])
-          roots.mkdir(mode=0o700)
-          originals = [
-            ('7fb-common', 15772827114, 2993355554, '65c4d7dba331a9eba0640945e00dd51c3d18fe4ae4e0243cff036972a8e8c786'),
-          ]
-          ndu_products = {'hia-ndu-evaluator.elf', 'hia-ndu-evaluator-native-build.json',
-              'hia-ndu-rank-engine.bin', 'hia-ndu-rank-context.bin', 'hia-ndu-normalizer.elf',
-              'hia-ndu-public-proof.elf', 'hia-ndu-threshold.hiadat', 'hia-ndu-rank-build.json'}
+          size=2993355554
+          prefix='hia-current-rust-native/native/acceptance/'
+          selected={
+            'native-control-1.stdout':(685,'bb462d2793f56daf95717e4215c3231f1b4df6697d5f8aa20f4f3125564599b9'),
+            'native-control-1.stdin':(310,'6125d524af35c8c693937b0e7a31f3af580d34f06d5ab5edf657853d1b4c8175'),
+            'native-control-2.stdin':(508989,'ce48aa7d0f8349b8180c2cd1896bb1a52d10df38f7925a4f025c6a1d8cbed025'),
+            'native-control-2.stdout':(0,'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'),
+            'native-control-2.stderr':(0,'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'),
+            'calls.jsonl':(547,'762d5de3781ec7877aec1a09f805499dc4de66546b7191a0f7253a6372d302c3'),
+          }
           class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, request, handle, code, message, headers, url):
-                  return None
-          opener = urllib.request.build_opener(NoRedirect)
-          def encoded(value):
-              return (json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n').encode()
-          def retained(path, raw):
-              path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-              with path.open('xb') as stream:
-                  stream.write(raw); stream.flush(); os.fsync(stream.fileno())
-              path.chmod(0o400)
-          overall = {'schema': 'hepta.runtime.original-failure-readback.v1', 'artifacts': [],
-                     'original_jobs_replayed': False, 'test_or_qualification_executed': False}
-          for label, identifier, size, digest in originals:
-              target = roots / label
-              target.mkdir(mode=0o700)
-              request = urllib.request.Request(
-                  f'https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/{identifier}/zip',
-                  headers={'Authorization': 'Bearer ' + os.environ['GH_READ_TOKEN'],
-                           'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
-              try:
-                  opener.open(request, timeout=60)
-                  raise RuntimeError('artifact API did not return its signed redirect')
-              except urllib.error.HTTPError as error:
-                  assert error.code in (301, 302, 303, 307, 308)
-                  download_url = error.headers['Location']
-              assert download_url.startswith('https://')
-              archive_path = pathlib.Path(os.environ['RUNNER_TEMP']) / (label + '-original.zip')
-              actual, count = sha256(), 0
-              with urllib.request.urlopen(download_url, timeout=120) as incoming, archive_path.open('xb') as outgoing:
-                  while chunk := incoming.read(1 << 20):
-                      count += len(chunk); assert count <= size
-                      actual.update(chunk); outgoing.write(chunk)
-                  outgoing.flush(); os.fsync(outgoing.fileno())
-              assert count == size and actual.hexdigest() == digest
-              archive_path.chmod(0o400)
-              inventory, exported, omitted, total, export_bytes, names, products = [], [], [], 0, 0, set(), []
-              with zipfile.ZipFile(archive_path) as archive:
-                  assert len(archive.infolist()) <= 250000
-                  def priority(info):
-                      path = pathlib.PurePosixPath(info.filename)
-                      first = (path.name in ndu_products or
-                               (len(path.parts) <= 5 and path.name in {'report.json', 'result.json'}) or
-                               (len(path.parts) <= 6 and path.name.endswith('.stderr')))
-                      return (0 if first else 1 if path.name in {'build.json', 'distribution.json'} else 2,
-                              len(path.parts), info.filename)
-                  for info in sorted(archive.infolist(), key=priority):
-                      name = info.filename
-                      path = pathlib.PurePosixPath(name)
-                      assert name and name not in names and not path.is_absolute()
-                      assert all(part not in ('', '.', '..') for part in path.parts)
-                      names.add(name)
-                      assert not info.flag_bits & 1
-                      total += info.file_size; assert total <= 64 << 30
-                      wanted = (not info.is_dir() and ('private' not in path.parts) and (
-                          name.endswith(('.stderr', '.command.json', '.receipt', '.receipt.json'))
-                          or path.name in ndu_products
-                          or path.name in {'report.json', 'result.json', 'preparation-result.json',
-                                           'build.json', 'distribution.json', 'owner.json',
-                                           'process-owner.json', 'process-owner.receipt'}))
-                      selected = wanted and info.file_size <= 32 << 20 and export_bytes + info.file_size <= 128 << 20
-                      member_hash, member_count, pieces = sha256(), 0, []
-                      with archive.open(info) as stream:
-                          while chunk := stream.read(1 << 20):
-                              member_hash.update(chunk); member_count += len(chunk)
-                              if selected: pieces.append(chunk)
-                      assert member_count == info.file_size
-                      row = {'name': name, 'bytes': member_count, 'sha256': member_hash.hexdigest(),
-                             'crc32': info.CRC, 'compressed_bytes': info.compress_size,
-                             'unix_mode': (info.external_attr >> 16) & 65535, 'directory': info.is_dir()}
-                      inventory.append(row)
-                      if path.name in ndu_products: products.append(row)
-                      if selected:
-                          raw = b''.join(pieces)
-                          retained(target / 'members' / path, raw)
-                          exported.append(row); export_bytes += len(raw)
-                      elif wanted:
-                          omitted.append(row)
-              inventory_raw = encoded(inventory)
-              retained(target / 'complete-member-inventory.json', inventory_raw)
-              record = {'label': label, 'artifact_id': identifier, 'zip_bytes': size, 'zip_sha256': digest,
-                        'every_member_crc_and_sha256_read': True, 'member_count': len(inventory),
-                        'uncompressed_bytes': total, 'inventory_bytes': len(inventory_raw),
-                        'inventory_sha256': sha256(inventory_raw).hexdigest(), 'selected_full_members': exported,
-                        'selected_bytes': export_bytes, 'selected_too_large_not_exported': omitted,
-                        'original_public_ndu_products': products,
-                        'missing_public_ndu_product_names': sorted(ndu_products - {pathlib.PurePosixPath(row['name']).name for row in products}),
-                        'original_package_members': [row for row in inventory if pathlib.PurePosixPath(row['name']).name == 'store.hiapack'],
-                        'original_failure_reclassified_as_pass': False}
-              retained(target / 'READBACK.json', encoded(record))
-              overall['artifacts'].append(record)
-              print(json.dumps({key: record[key] for key in ('label', 'artifact_id', 'member_count',
-                    'uncompressed_bytes', 'selected_bytes', 'inventory_sha256')}, sort_keys=True), flush=True)
-          retained(roots / 'READBACK.json', encoded(overall))
+            def redirect_request(self,*args,**kwargs):return None
+          request=urllib.request.Request('https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15772827114/zip',
+              headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+            urllib.request.build_opener(NoRedirect).open(request,timeout=60)
+            raise RuntimeError('expected signed artifact redirect')
+          except urllib.error.HTTPError as error:
+            assert error.code in (301,302,303,307,308)
+            location=error.headers['Location']
+          assert location.startswith('https://')
+          class Ranges(io.RawIOBase):
+            def __init__(self):self.position=0;self.transferred=0;self.requests=0
+            def readable(self):return True
+            def seekable(self):return True
+            def tell(self):return self.position
+            def seek(self,offset,whence=0):
+              base=0 if whence==0 else self.position if whence==1 else size if whence==2 else None
+              assert base is not None and 0<=base+offset<=size
+              self.position=base+offset
+              return self.position
+            def read(self,count=-1):
+              if count<0:count=size-self.position
+              count=min(count,size-self.position)
+              assert 0<=count<=16<<20
+              if not count:return b''
+              first,last=self.position,self.position+count-1
+              request=urllib.request.Request(location,headers={'Range':f'bytes={first}-{last}','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(request,timeout=60) as reply:
+                assert reply.status==206 and reply.headers.get('Content-Range')==f'bytes {first}-{last}/{size}'
+                raw=reply.read(count+1)
+              assert len(raw)==count
+              self.position+=count;self.transferred+=count;self.requests+=1
+              assert self.transferred<=64<<20 and self.requests<=128
+              return raw
+          output=pathlib.Path(os.environ['OUTPUT']);output.mkdir(mode=0o700)
+          remote=Ranges();rows={}
+          with zipfile.ZipFile(remote) as archive:
+            assert len(archive.infolist())==7884
+            assert len({row.filename for row in archive.infolist()})==7884
+            for name,(extent,digest) in selected.items():
+              info=archive.getinfo(prefix+name)
+              assert info.file_size==extent and not info.flag_bits&1
+              raw=archive.read(info)
+              assert len(raw)==extent and sha256(raw).hexdigest()==digest
+              path=output/name;path.write_bytes(raw);path.chmod(0o400)
+              rows[name]={'bytes':extent,'sha256':digest,'crc32':info.CRC,'original_mode':(info.external_attr>>16)&65535}
+          record={'schema':'hepta.runtime.original-member-range-readback.v1','artifact_id':15772827114,
+            'original_zip_bytes':size,'original_zip_sha256':'65c4d7dba331a9eba0640945e00dd51c3d18fe4ae4e0243cff036972a8e8c786',
+            'full_zip_hash_and_every_member_authority_run':47210148244,
+            'full_inventory_sha256':'e915125c0b2d3b1ebc118b2648aec0b209a6329b15a04fb3b901542c44c50b74',
+            'full_zip_hash_recomputed_in_this_range_read':False,'complete_named_members_crc_and_sha256_verified':True,
+            'transferred_bytes':remote.transferred,'range_requests':remote.requests,'members':rows,
+            'original_jobs_replayed':False,'native_or_model_executed':False,'original_unknown_terminal_reclassified':False}
+          (output/'READBACK.json').write_text(json.dumps(record,sort_keys=True,separators=(',',':'))+'\n')
+          print(json.dumps(record,sort_keys=True),flush=True)
+          print((output/'native-control-1.stdout').read_text(),flush=True)
           PY
-      - name: Retain complete original small evidence and full inventories
+      - name: Retain all original named raw receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: original-failure-readback-${{ github.sha }}
-          path: ${{ runner.temp }}/original-failure-readback/
+          name: original-job-receipts-${{ github.sha }}
+          path: ${{ runner.temp }}/original-job-receipts/
           if-no-files-found: error
           retention-days: 14
