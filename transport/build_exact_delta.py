@@ -27,16 +27,16 @@ BASE_MANIFEST=ROOT/'base-manifest.json'
 CURRENT_SOURCE=ROOT/'source'
 CURRENT_MANIFEST=ROOT/'current-manifest.json'
 HELPER=ROOT/'export_hia_exact_source.py'
-NATIVE='e0a7312fbab4aa29a1af39f446678579ebb0a139'
-NATIVE_TREE='4dfd583e21d818586e7043b200561408f9666146'
-BASE='e0a7312fbab4aa29a1af39f446678579ebb0a139'
-BASE_TREE='4dfd583e21d818586e7043b200561408f9666146'
-HEAD='24ddfd69abe1e7376a5790c1946f90f78ff4e549'
-TREE='2f5544efbba685878c01031ba7224161bbee4e62'
+NATIVE='24ddfd69abe1e7376a5790c1946f90f78ff4e549'
+NATIVE_TREE='2f5544efbba685878c01031ba7224161bbee4e62'
+BASE='24ddfd69abe1e7376a5790c1946f90f78ff4e549'
+BASE_TREE='2f5544efbba685878c01031ba7224161bbee4e62'
+HEAD='564ed860ddb3cd8561ce3255b3bc26050bbf7a12'
+TREE='0990e794f31d498b961ec57f283923fbbed9caf1'
 REPOSITORY=ROOT/'objects.git'
-EXPECTED_FILES=29895
-EXPECTED_BYTES=1185808407
-EXPECTED_INVENTORY='d88e19b6c7b3ea383329adfadf69ded5d023cbe5528fad77a52252ecb49409e7'
+EXPECTED_FILES=29896
+EXPECTED_BYTES=1185951116
+EXPECTED_INVENTORY='0cb4eba98d74c0434ef51e9a4daeb74be2e89fc0b0981f01d58530ace9e230ef'
 
 
 def need(ok,message):
@@ -172,11 +172,11 @@ def main():
         head_compare=json.loads(read_input(ROOT/'head_compare.json'))
         ci=json.loads(read_input(ROOT/'actual-ci-source.json'))
         need(base_commit['tree']['sha']==BASE_TREE and head_commit['tree']['sha']==TREE,'Git API tree identity differs')
-        need([p['sha'] for p in head_commit['parents']]==['e0a7312fbab4aa29a1af39f446678579ebb0a139','016a48c6898f643a63813579e34b26c24949d05c'],'ordered final parents differ')
+        need([p['sha'] for p in head_commit['parents']]==['609417c61240343eea39b2a96f82eb2a77113962','15878b433087e2a5163dd56d5508c1c135e060a8'],'ordered final parents differ')
         need(ci['runtime']=={'bytes':EXPECTED_BYTES,'commit':HEAD,'files':EXPECTED_FILES,
               'full_gitblob_sha256_mode_readback':True,'inventory_sha256':EXPECTED_INVENTORY,'tree':TREE},'actual complete CI binding differs')
         need(base_compare['merge_base']==head_compare['merge_base']==NATIVE
-             and len(base_compare['files'])==0 and len(head_compare['files'])==6,'actual complete Git compare scopes differ')
+             and len(base_compare['files'])==0 and len(head_compare['files'])==13,'actual complete Git compare scopes differ')
         baseline_manifest=json.loads(read_input(BASE_MANIFEST))['control_source_inventory']
         current_manifest=json.loads(read_input(CURRENT_MANIFEST))['control_source_inventory']
         native={}
@@ -256,7 +256,7 @@ def main():
         report.update(status='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE',
             exact_current_Git_tree_reconstructed=True,exact_receiver_base_Git_tree_reconstructed=True,
             native_tree_files=len(native),git_graph_baseline_head=NATIVE,git_graph_baseline_tree=NATIVE_TREE,
-            git_graph_baseline_role='actual R4 receiver base; not original native491 qualification',
+            git_graph_baseline_role='actual R5 receiver base; not original native491 qualification',
             expected_full_source_files=EXPECTED_FILES,
             expected_full_source_bytes=EXPECTED_BYTES,source_inventory_sha256=EXPECTED_INVENTORY,
             actual_ci=ci,full_current_objects=len(current_objects),baseline_objects=len(base_objects),

@@ -43,10 +43,10 @@ with path.open("xb") as stream:
     os.fsync(stream.fileno())
 payload = base64.b64encode(raw).decode()
 count = (len(payload) + 15999) // 16000
-print("HIA_R5_DELTA_PACKET " + json.dumps({"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+print("HIA_R7_DELTA_PACKET " + json.dumps({"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                                        "parts": count}, sort_keys=True), flush=True)
 for index in range(count):
-    print("HIA_R5_DELTA_PART " + str(index) + " " + payload[index*16000:(index+1)*16000], flush=True)
-print("HIA_R5_DELTA_CUSTODY " + json.dumps({"status": "COMPLETE_OUTPUT_BYTES",
+    print("HIA_R7_DELTA_PART " + str(index) + " " + payload[index*16000:(index+1)*16000], flush=True)
+print("HIA_R7_DELTA_CUSTODY " + json.dumps({"status": "COMPLETE_OUTPUT_BYTES",
     "seconds": time.monotonic() - started, "source_transport_seconds": report["seconds"],
     "source_head": report["source_head"], "pack": report["pack"]}, sort_keys=True), flush=True)
