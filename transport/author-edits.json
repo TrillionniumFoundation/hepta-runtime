@@ -1,0 +1,107 @@
+[
+  {
+    "before": "NATIVE_REPO=Path('/workspace/scratch/a0c846c577cc/runtime-observability')",
+    "after": "NATIVE_REPO=ROOT.parent.parent/'receiver-base'",
+    "count": 1
+  },
+  {
+    "before": "BASE_SOURCE=Path('/workspace/scratch/a0c846c577cc/runtime-next-r-20261203-v4/source')",
+    "after": "BASE_SOURCE=ROOT/'source'",
+    "count": 1
+  },
+  {
+    "before": "BASE_MANIFEST=BASE_SOURCE.parent/'relation-generation-report.json'",
+    "after": "BASE_MANIFEST=ROOT/'base-manifest.json'",
+    "count": 1
+  },
+  {
+    "before": "CURRENT_SOURCE=Path('/tmp/hia-next-runtime-product-final-a0c846c577cc-v2/source')",
+    "after": "CURRENT_SOURCE=ROOT/'source'",
+    "count": 1
+  },
+  {
+    "before": "CURRENT_MANIFEST=CURRENT_SOURCE.parent/'relation-generation-report.json'",
+    "after": "CURRENT_MANIFEST=ROOT/'current-manifest.json'",
+    "count": 1
+  },
+  {
+    "before": "HELPER=Path('/workspace/scratch/a0c846c577cc/runtime-fusion-source-export/scripts/export_hia_exact_source.py')",
+    "after": "HELPER=ROOT/'export_hia_exact_source.py'",
+    "count": 1
+  },
+  {
+    "before": "NATIVE='491884d89956953e6d1cc279d14c2794f6056669'",
+    "after": "NATIVE='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'",
+    "count": 1
+  },
+  {
+    "before": "NATIVE_TREE='8b90da0e6331d50e43175bccceff96da5ce7f915'",
+    "after": "NATIVE_TREE='f9dd16dec608f49071277f7404106b27c8fa2250'",
+    "count": 1
+  },
+  {
+    "before": "BASE='cc02b29459bcb8320c241c65015279d37b3f2836'",
+    "after": "BASE='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'",
+    "count": 1
+  },
+  {
+    "before": "BASE_TREE='6d014aea62521f2440b739de452e316742eb54a9'",
+    "after": "BASE_TREE='f9dd16dec608f49071277f7404106b27c8fa2250'",
+    "count": 1
+  },
+  {
+    "before": "HEAD='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'",
+    "after": "HEAD='3c3ec9c2b7e84bbf8fcc331704395ef9fb691186'",
+    "count": 1
+  },
+  {
+    "before": "TREE='f9dd16dec608f49071277f7404106b27c8fa2250'\nREPOSITORY",
+    "after": "TREE='ded40a3fbe5edc83a0b9ae56b5b1927fe65b2b53'\nREPOSITORY",
+    "count": 1
+  },
+  {
+    "before": "EXPECTED_FILES=29891",
+    "after": "EXPECTED_FILES=29893",
+    "count": 1
+  },
+  {
+    "before": "EXPECTED_BYTES=1185556756",
+    "after": "EXPECTED_BYTES=1185697089",
+    "count": 1
+  },
+  {
+    "before": "EXPECTED_INVENTORY='573890d7b8ca97cd2a130a8ccb8846423c8f91a1bde72632dd8658c3e48ea9cb'",
+    "after": "EXPECTED_INVENTORY='582b00dac309f3dd0cf5fc6692c385dd300d6b070e26b5f80c9f171e3cafa41f'",
+    "count": 1
+  },
+  {
+    "before": "['48324186091367f444ad9a88691bbe179b6ddee3','906389439a5d62132a715b42817b92b6f9a573af']",
+    "after": "['0f72a0a8c777c1c0545f83ee7d23b51299517ed7','4cb9f5beb73fe82394f38f5568a225419fc8ad80']",
+    "count": 1
+  },
+  {
+    "before": "len(base_compare['files'])==101 and len(head_compare['files'])==125",
+    "after": "len(base_compare['files'])==0 and len(head_compare['files'])==15",
+    "count": 1
+  },
+  {
+    "before": "need(len(native)==29837,",
+    "after": "need(len(native)==29891,",
+    "count": 1
+  },
+  {
+    "before": "need(len(base_paths)==29873 and len(current_paths)==EXPECTED_FILES,",
+    "after": "need(len(base_paths)==29891 and len(current_paths)==EXPECTED_FILES,",
+    "count": 1
+  },
+  {
+    "before": "            native_tree_files=len(native),expected_full_source_files=EXPECTED_FILES,",
+    "after": "            native_tree_files=len(native),git_graph_baseline_head=NATIVE,git_graph_baseline_tree=NATIVE_TREE,\n            git_graph_baseline_role='actual R0 receiver base; not original native491 qualification',\n            expected_full_source_files=EXPECTED_FILES,",
+    "count": 1
+  },
+  {
+    "before": "    return 0 if report['status']=='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE' else 1\n",
+    "after": "    if report['status']=='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE' and time.monotonic()>=deadline:\n        durable(ROOT/'report-before-late-output.json',first)\n        report['status']='HOLD';report['error']={'type':'TimeoutError','message':'flushed output exceeded original 180-second deadline'}\n        report['late_report_preserved']=pin(first);save()\n        return 1\n    return 0 if report['status']=='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE' else 1\n",
+    "count": 1
+  }
+]
