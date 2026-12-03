@@ -162,7 +162,7 @@ jobs:
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-            --profile hepta.runtime.current-source-observers.v1 \
+            --profile hepta.runtime.current-source-observers.v2 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
             --hepta "$GITHUB_WORKSPACE/compiler" \

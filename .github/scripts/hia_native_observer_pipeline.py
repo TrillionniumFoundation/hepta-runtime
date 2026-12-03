@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Explicit source profiles around unchanged native/original pipeline entries.
 
-The selected shell and filesystem sources travel with their actual native
-shards. Every reader reopens both complete source closures before calling the
+The selected shell, filesystem and copied view fixtures travel with their actual
+native shards. Every reader reopens all selected source closures before calling the
 original full-byte evidence reader. The two current partition owners retain
 their original scheduler, wait, cleanup and receipt verifier. This adapter
 does not qualify a native case, transfer an earlier PASS, or change a budget.
@@ -24,14 +24,16 @@ import hia_native_prepare as preparation
 import hia_shell_process_observer_profile as shell_profile
 import hia_shell_process_observer_pipeline as shell
 import hia_native_filesystem_hex_profile as filesystem
+import hia_native_view_fixture_profile as view_fixtures
 
-PROFILE = "hepta.runtime.current-source-observers.v1"
+PROFILE = "hepta.runtime.current-source-observers.v2"
 FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
 IMPLEMENTATIONS = (
     "hia_native_observer_pipeline.py",
     "hia_shell_process_observer_profile.py",
     "hia_shell_process_observer_pipeline.py",
     "hia_native_filesystem_hex_profile.py",
+    "hia_native_view_fixture_profile.py",
 )
 
 
@@ -185,24 +187,91 @@ def reopen_filesystem(source, private, inventory, data):
     return selection
 
 
+
+def transport_view_fixtures(selection, output):
+    values = selection.transport()
+    view_fixtures.write_closure(Path(output).absolute() / view_fixtures.TRANSPORT, values)
+    require(selection.transport() == values, "selected view fixtures changed during transport")
+
+
+def admit_view_fixture_transport(pipeline, data, receipt_path, report_path,
+                                 expected, invocation, *, exact_files):
+    receipt = pipeline.read_json(receipt_path)
+    binding = {"group": "view", "invocation": invocation, "prepared_sha256": expected,
+               "tests": list(pipeline.partition_tests()["view"])}
+    require(set(receipt) == {"schema", "binding", "files", "directories", "report_sha256"}
+            and receipt["schema"] == "hepta.runtime.native-shard.v2"
+            and shell_profile.encoded(receipt["binding"]) == shell_profile.encoded(binding)
+            and pipeline.digest(report_path) == receipt["report_sha256"],
+            "original view shard binding differs before fixture restoration")
+    root = Path(data).absolute() / view_fixtures.TRANSPORT
+    values = view_fixtures.closure(root, exact_modes=not exact_files)
+    wanted = {view_fixtures.TRANSPORT + "/" + name:
+              {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "mode": 0o400}
+              for name, raw in values.items()}
+    require(type(receipt["files"]) is dict
+            and shell_profile.encoded({name: row for name, row in receipt["files"].items()
+                if name == view_fixtures.TRANSPORT or name.startswith(view_fixtures.TRANSPORT + "/")})
+                == shell_profile.encoded(wanted),
+            "original view receipt omits or changes a selected fixture member")
+    expected_directories = sorted(view_fixtures.TRANSPORT + ("/" + name if name else "")
+                                  for name in directories(view_fixtures.MEMBERS))
+    require(type(receipt["directories"]) is list
+            and [name for name in receipt["directories"]
+                 if name == view_fixtures.TRANSPORT or name.startswith(view_fixtures.TRANSPORT + "/")]
+                == expected_directories,
+            "original view receipt fixture directory domain differs")
+    if exact_files:
+        pipeline.verify_files(Path(data), wanted, restore_modes=True)
+        restore_directory_modes(data, expected_directories)
+    require(view_fixtures.closure(root) == values,
+            "selected fixture transport changed during original mode restoration")
+    return values
+
+
+def reopen_view_fixtures(source, private, inventory, data):
+    values = view_fixtures.closure(Path(data).absolute() / view_fixtures.TRANSPORT)
+    private = Path(private).absolute()
+    selection = view_fixtures.Selection(source, private, inventory,
+        create=not (private.exists() or private.is_symlink()))
+    require(selection.transport() == values,
+            "reopened selected fixtures differ from the actual transported profile")
+    selection.verify()
+    return selection
+
+
 class FilesystemBinding:
     """Admit the original source first; retain every original reader invocation."""
 
-    def __init__(self, pipeline, source, output, inventory, *, create):
+    def __init__(self, pipeline, source, output, inventory, *, create, view_fixture_profile=False):
         self.pipeline = pipeline
         self.source, self.output = Path(source).absolute(), Path(output).absolute()
         self.private = self.output.with_name(self.output.name + ".filesystem-hex-v1")
         self.inventory, self.create = inventory, create
         self.selection, self.binding = None, None
+        self.view_fixture_profile = view_fixture_profile
+        self.view_private = self.output.with_name(self.output.name + ".view-fixture-copy-v1")
+        self.view_selection = None
         self.original_prepared = pipeline.admit_prepared
         self.original_export = pipeline.export_shard
         self.original_admit = pipeline.admit_shard
 
-    def activate(self, selection):
+    def activate(self, selection, view_selection=None):
         require(self.selection is None, "filesystem profile was already selected")
-        self.selection = selection
-        self.binding = selection.bind(self.pipeline.q)
-        self.binding.__enter__()
+        require((view_selection is not None) == self.view_fixture_profile,
+                "explicit combined view fixture profile selection differs")
+        binding = ExitStack()
+        binding.__enter__()
+        try:
+            # The original filesystem record wrapper must bind first. The view
+            # wrapper delegates every other command to that exact owner.
+            binding.enter_context(selection.bind(self.pipeline.q))
+            if self.view_fixture_profile:
+                binding.enter_context(view_selection.bind(self.pipeline.q))
+        except BaseException:
+            binding.__exit__(*sys.exc_info())
+            raise
+        self.selection, self.view_selection, self.binding = selection, view_selection, binding
 
     def __enter__(self):
         def prepared(output, hepta, expected, invocation, *, exact=True):
@@ -211,8 +280,14 @@ class FilesystemBinding:
                 require(exact is True and Path(output).absolute() == self.output,
                         "filesystem selection requires original complete prepared admission")
                 exists = self.private.exists() or self.private.is_symlink()
-                self.activate(filesystem.Selection(self.source, self.private, self.inventory,
-                                                    create=not exists))
+                fs_selection = filesystem.Selection(self.source, self.private, self.inventory,
+                                                    create=not exists)
+                view_selection = None
+                if self.view_fixture_profile:
+                    view_exists = self.view_private.exists() or self.view_private.is_symlink()
+                    view_selection = view_fixtures.Selection(self.source, self.view_private,
+                                                            self.inventory, create=not view_exists)
+                self.activate(fs_selection, view_selection)
             return result
 
         def export(output, destination, seal, report):
@@ -221,6 +296,8 @@ class FilesystemBinding:
                     and self.selection is not None,
                     "only the selected view shard may publish the filesystem profile")
             transport_filesystem(self.selection, output)
+            if self.view_fixture_profile:
+                transport_view_fixtures(self.view_selection, output)
             return self.original_export(output, destination, seal, report)
 
         def admit(data, receipt_path, report_path, prepared, expected, invocation, group, *, exact_files):
@@ -228,23 +305,42 @@ class FilesystemBinding:
                 admitted = admit_filesystem_transport(self.pipeline, self.inventory, data, receipt_path,
                     report_path, expected, invocation, exact_files=exact_files)
                 selection = reopen_filesystem(self.source, self.private, self.inventory, data)
+                view_selection, view_admitted = None, None
+                if self.view_fixture_profile:
+                    view_admitted = admit_view_fixture_transport(self.pipeline, data, receipt_path,
+                        report_path, expected, invocation, exact_files=exact_files)
+                    view_selection = reopen_view_fixtures(self.source, self.view_private,
+                                                           self.inventory, data)
                 if self.selection is None:
-                    self.activate(selection)
+                    self.activate(selection, view_selection)
                 else:
                     require(shell_profile.encoded(selection.description)
                             == shell_profile.encoded(self.selection.description),
                             "one pipeline contains mixed filesystem profiles")
                     self.selection.verify()
+                    if self.view_fixture_profile:
+                        require(shell_profile.encoded(view_selection.description)
+                                == shell_profile.encoded(self.view_selection.description),
+                                "one pipeline contains mixed view fixture profiles")
+                        self.view_selection.verify()
             elif exact_files:
                 require(not (Path(data) / FILESYSTEM_TRANSPORT).exists()
                         and not (Path(data) / FILESYSTEM_TRANSPORT).is_symlink(),
                         "only the view shard may supply the filesystem profile")
+                if self.view_fixture_profile:
+                    require(not (Path(data) / view_fixtures.TRANSPORT).exists()
+                            and not (Path(data) / view_fixtures.TRANSPORT).is_symlink(),
+                            "only the view shard may supply selected view fixtures")
             result = self.original_admit(data, receipt_path, report_path, prepared,
                                          expected, invocation, group, exact_files=exact_files)
             if group == "view":
                 require(filesystem_closure(Path(data) / FILESYSTEM_TRANSPORT, self.inventory) == admitted,
                         "filesystem transport changed during original complete shard admission")
                 self.selection.verify()
+                if self.view_fixture_profile:
+                    require(view_fixtures.closure(Path(data) / view_fixtures.TRANSPORT) == view_admitted,
+                            "selected fixtures changed during original complete shard admission")
+                    self.view_selection.verify()
             return result
 
         self.pipeline.admit_prepared = prepared
@@ -257,6 +353,12 @@ class FilesystemBinding:
         require(filesystem_closure(self.output / FILESYSTEM_TRANSPORT, self.inventory)
                 == self.selection.transport(), "final pipeline lost or replaced the filesystem closure")
         self.selection.verify()
+        if self.view_fixture_profile:
+            require(self.view_selection is not None
+                    and view_fixtures.closure(self.output / view_fixtures.TRANSPORT)
+                    == self.view_selection.transport(),
+                    "final pipeline lost or replaced its selected view fixtures")
+            self.view_selection.verify()
 
     def __exit__(self, kind, error, trace):
         self.pipeline.admit_prepared = self.original_prepared
@@ -281,8 +383,9 @@ class PartitionBinding:
     functions execute unchanged; they call the three bound functions below.
     """
 
-    def __init__(self, module, source, arguments, inventory):
+    def __init__(self, module, source, arguments, inventory, *, view_fixture_profile=False):
         self.module, self.source, self.arguments, self.inventory = module, source, arguments, inventory
+        self.view_fixture_profile = view_fixture_profile
         self.original_identity = module.identity
         self.original_command = module.worker_command
         self.original_loader = module.load_pipeline
@@ -298,6 +401,7 @@ class PartitionBinding:
             return {"schema": PROFILE, "original_partition": self.original_identity(source),
                     "implementations": actual,
                     "shell_profile": shell_profile.PROFILE, "filesystem_profile": filesystem.PROFILE,
+                    "view_fixture_profile": view_fixtures.PROFILE if self.view_fixture_profile else None,
                     "original_owner_and_schedule_unchanged": True,
                     "whole_pipeline_qualified": False, "historical_pass_relabelled": False}
 
@@ -316,8 +420,10 @@ class PartitionBinding:
             pipeline = self.original_loader(source)
             group = one_argument(self.arguments, "--group")
             if group == "view":
+                options = {"view_fixture_profile": True} if self.view_fixture_profile else {}
                 self.selection = self.contexts.enter_context(FilesystemBinding(
-                    pipeline, self.source, shell.output_argument(self.arguments), self.inventory, create=True))
+                    pipeline, self.source, shell.output_argument(self.arguments), self.inventory,
+                    create=True, **options))
             return pipeline
 
         self.module.identity, self.module.worker_command, self.module.load_pipeline = identity, command, load
@@ -385,7 +491,8 @@ def main():
             if args.entry == "partition":
                 root = Path(__file__).resolve().parent
                 entry = shell.load_module(root, "hia_native_partition.py", "hia_native_partition")
-                chosen = contexts.enter_context(PartitionBinding(entry, source, arguments, before))
+                chosen = contexts.enter_context(PartitionBinding(entry, source, arguments, before,
+                                                                  view_fixture_profile=True))
                 required.append(chosen)
             else:
                 output = shell.output_argument(arguments)
@@ -397,11 +504,12 @@ def main():
                 required.append(shell_binding)
                 if args.entry == "original" or arguments[0] == "collect":
                     fs_binding = contexts.enter_context(FilesystemBinding(
-                        pipeline, source, output, before, create=False))
+                        pipeline, source, output, before, create=False, view_fixture_profile=True))
                     required.append(fs_binding)
                 if args.entry == "original":
                     shell_binding.activate(shell.reopen(source, shell_binding.private, before, output))
-                    fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output))
+                    fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),
+                        reopen_view_fixtures(source, fs_binding.view_private, before, output))
                     entry = shell.load_module(source, "scripts/hia_native_rust_pipeline.py", "hia_native_rust_pipeline")
                 else:
                     entry = pipeline
