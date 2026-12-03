@@ -9,6 +9,8 @@ on:
       - '.github/hia-current-native-source-tuple.json'
       - '.github/scripts/hia_current_native_*.py'
       - '.github/scripts/test_hia_current_native_ci.py'
+      - '.github/scripts/hia_native_collector*.py'
+      - '.github/scripts/test_hia_native_collector*.py'
       - '.github/workflows/hia-current-native-*.yml'
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -79,6 +81,12 @@ jobs:
           python3 -I -B control/.github/scripts/test_hia_current_native_ci.py -v \
             > "$RUNNER_TEMP/hia-current-source/source-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/source-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_collector_transport.py -v \
+            > "$RUNNER_TEMP/hia-current-source/transport-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/transport-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_collector_workflow.py -v \
+            > "$RUNNER_TEMP/hia-current-source/transport-workflow-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/transport-workflow-controls.stderr"
       - name: Select only this event head and the checked-in current F/D
         id: select
         env:

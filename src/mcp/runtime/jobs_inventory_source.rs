@@ -50,6 +50,10 @@ pub(super) use capture::before_publish;
 mod progress;
 pub(super) use progress::Progress;
 
+#[cfg(any(target_os = "macos", test))]
+#[path = "jobs_inventory_parallel.rs"]
+mod parallel;
+
 impl SourceProof {
 	pub(super) fn retained_bytes(&self) -> usize {
 		name_bytes(&self.names)
@@ -123,8 +127,20 @@ pub(super) struct Budget {
 }
 
 impl Budget {
+	#[cfg_attr(test, track_caller)]
 	pub(super) fn check(&self) -> Result<()> {
 		if self.started.elapsed() >= self.limits.time {
+			#[cfg(test)]
+			if std::env::var_os("HEPTA_INVENTORY_BUDGET_TRACE").as_deref()
+				== Some(std::ffi::OsStr::new("1"))
+			{
+				eprintln!(
+					"INVENTORY_BUDGET_TRACE location={} elapsed_ns={} limit_ns={}",
+					std::panic::Location::caller(),
+					self.started.elapsed().as_nanos(),
+					self.limits.time.as_nanos()
+				);
+			}
 			bail!("durable inventory source time budget exceeded; no partial inventory returned");
 		}
 		Ok(())
