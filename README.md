@@ -1,3 +1,3 @@
-# Isolated original-failure reader
+# Isolated original source identity replay
 
-This private evidence branch reads the fixed failed Runtime view artifact 15703783459. It executes no product code, changes no original acceptance budget, and never reclassifies the failed run as a pass. The only declared 600-second budget is for this diagnostic artifact readback.
+This private observer restores the immutable failed view output and the exact original prepared historical source. It reruns only the three original evidence suites under their original 180-second per-process budgets and records every source inode stamp before and after. It does not execute HIA or Rust products or qualify the whole failed view gate. The diagnostic job cap is 15 minutes for complete artifact downloads, source restoration, and three independent original tests.
