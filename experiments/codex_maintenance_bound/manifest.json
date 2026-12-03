@@ -1,0 +1,41 @@
+{
+  "schema": "hepta.runtime.codex-maintenance-bound-source.v1",
+  "upstream_repository": "openai/codex",
+  "upstream_commit": "44918ea10c0f99151c6710411b4322c2f5c96bea",
+  "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
+  "upstream_file_count": 5389,
+  "original_lib_blob": "1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be",
+  "profile": "experimental-private-accounting-module-no-provider-admission",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "tokens_per_cell": 125000,
+  "cells": 16,
+  "full_tokens_ceiling": 2000000,
+  "request_bound": "complete input_tokens + 2 * max_output_tokens",
+  "new_module_controls": 16,
+  "files": [
+    {
+      "path": "codex-rs/codex-api/src/maintenance_bound.rs",
+      "sha256": "1ff4dde796d981e73c90247f7939a6d09d87542b0b18358f43409de048152bd0",
+      "bytes": 11387
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
+      "sha256": "623c7bcb5fd1d6891497e715987517e3064c31e674da1eedb8104c782d165885",
+      "bytes": 11152
+    },
+    {
+      "path": "codex-rs/codex-api/src/lib.rs",
+      "sha256": "2edfdc423f9595d56c6d44f4430ca10589bcd56651167838ac26cc552c7add00",
+      "bytes": 4638
+    }
+  ],
+  "actual_provider_admitted": false,
+  "whole_derived_cli_qualified": false,
+  "tooling": {
+    "rust": "1.95.0",
+    "just": "1.51.0",
+    "cargo_nextest": "0.9.137",
+    "uv": "0.9.26"
+  }
+}
