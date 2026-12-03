@@ -89,8 +89,8 @@ def command(argv, directory):
 
 def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
     """Parse the complete original stream, including paired split syscall lines."""
-    pending, terminated, executed = {}, {}, set()
-    roots, calls = [], 0
+    pending, terminated, attempted, executed = {}, {}, set(), set()
+    roots, calls, successful_calls = [], 0, 0
     value, extent = sha256(), 0
     entry_literal = json.dumps(str(entry), ensure_ascii=True)
     with ordinary_stream(path) as stream:
@@ -117,7 +117,10 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
                     continue
                 require(re.search(r"\)\s+=\s+(?:0|-1 [A-Z0-9_]+ \([^\n]*\))$", body),
                         "native execution trace has an incomplete syscall result")
-                executed.add(pid)
+                attempted.add(pid)
+                succeeded = re.search(r"\)\s+=\s+0$", body) is not None
+                if succeeded:
+                    executed.add(pid)
                 if kind == "execve":
                     require(body.startswith("execve(" + entry_literal + ", ")
                             and re.search(r"\)\s+=\s+0$", body),
@@ -128,6 +131,7 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
                             and re.search(r", AT_EMPTY_PATH\s*\)\s+=", body),
                             "native descendants must execute through empty-path descriptors")
                     calls += 1
+                    successful_calls += int(succeeded)
             elif body.startswith("+++"):
                 terminal = re.fullmatch(r"\+\+\+ (exited with ([0-9]+)|killed by [A-Z0-9]+(?: \(core dumped\))?) \+\+\+", body)
                 require(terminal is not None and pid not in pending and pid not in terminated,
@@ -137,14 +141,15 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
                 require(body.startswith("--- SIG") and body.endswith(" ---"),
                         "unexpected event in native execution-only trace")
     require(not pending and len(roots) == 1 and terminated.get(roots[0]) == 0
-            and executed <= terminated.keys(),
+            and attempted <= terminated.keys(),
             "native execution trace lacks one complete successful entry and terminal descendants")
     require(expected_pid is None or roots[0] == expected_pid,
             "native execution trace entry PID differs from the waited child")
     require(set(required_pids) <= executed,
             "native execution trace does not contain the retained native owner")
     return {"bytes": extent, "sha256": value.hexdigest(), "entry_pid": roots[0],
-            "execve": 1, "execveat": calls, "executed_processes": len(executed),
+            "execve": 1, "execveat": calls, "successful_execveat": successful_calls,
+            "executed_processes": len(executed),
             "terminal_processes": len(terminated)}
 
 
@@ -201,7 +206,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                            expected_pid=receipt["pid"], required_pids=required_pids)
     require(receipt.get("trace") == parsed
             and receipt.get("trace_raw") == {key: parsed[key] for key in ("bytes", "sha256")}
-            and parsed["execveat"] > 0,
+            and parsed["successful_execveat"] > 0,
             "native execution trace changed or contains no native descendants")
     if expected_result is not None:
         expected_result = Path(expected_result).absolute()
@@ -262,6 +267,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
         row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
+        require(row["trace"]["successful_execveat"] > 0,
+                "native execution contains no successful descriptor descendants")
         if result is not None:
             row["result"] = pin(result)
             require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")

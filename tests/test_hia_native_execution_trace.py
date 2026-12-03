@@ -43,6 +43,37 @@ class TraceReadbackTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "retained native owner"):
             self.parse(required_pids=[999])
 
+    def test_failed_descriptor_attempt_cannot_establish_native_owner(self):
+        failure = '102 <... execveat resumed>) = -1 EBADF (Bad file descriptor)\n'
+        rows = [*self.lines[:2], failure, *self.lines[3:]]
+        with self.assertRaisesRegex(RuntimeError, "retained native owner"):
+            self.parse(rows, required_pids=[102])
+        result = self.parse(rows)
+        self.assertEqual(result["execveat"], 1)
+        self.assertEqual(result["successful_execveat"], 0)
+        self.assertEqual(result["executed_processes"], 1)
+        with self.assertRaisesRegex(RuntimeError, "terminal descendants"):
+            self.parse(rows[:3] + rows[4:])
+        mixed = [*rows[:3], '102 execveat(5, "", ["child"], 0x0, AT_EMPTY_PATH) = 0\n',
+                 *rows[3:]]
+        result = self.parse(mixed, required_pids=[102])
+        self.assertEqual((result["execveat"], result["successful_execveat"],
+                          result["executed_processes"]), (2, 1, 2))
+
+    def test_failed_only_descriptor_trace_cannot_be_admitted(self):
+        directory, row = self.observation_fixture()
+        trace = directory / "execution.trace"
+        raw = trace.read_text().replace(
+            'execveat resumed>) = 0', 'execveat resumed>) = -1 EBADF (Bad file descriptor)')
+        raw = raw.replace('AT_EMPTY_PATH) = 0', 'AT_EMPTY_PATH) = -1 EBADF (Bad file descriptor)')
+        trace.write_text(raw)
+        row["trace"] = observer.trace_summary(trace, self.entry)
+        row["trace_raw"] = observer.pin(trace)
+        (directory / "observation.json").write_text(json.dumps(row))
+        with self.assertRaisesRegex(RuntimeError, "no native descendants"):
+            observer.admit_execution(directory, source="1" * 40, stage="cold",
+                                     expected_argv=row["argv"], expected_entry=row["entry"])
+
     def test_foreign_path_execution_and_descriptor_flag_spoof_are_refused(self):
         replacements = [
             '102 execve("/usr/bin/python3", ["python3"], 0x0) = 0\n',
