@@ -19,13 +19,13 @@
 //! No feature rows, hidden caches, candidate policies, paths or publication enter.
 //! A numerical proposal is always subject to a later full-network transaction.
 
-use super::{budget, FullCheckpoint, FullImage, FAMILY};
+use super::{budget, clearance::StrictNumericalProblem, FullCheckpoint, FullImage, FAMILY};
 use crate::{exact, json as encoding, request::Instruction};
 use anyhow::{ensure, Context, Result};
 use hepta_bounded_qr_planner::{solver, wire};
 use hepta_exact_core::integer::Integer;
 use hepta_wisa_typed_qualification::{rounding, Program, Runtime};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -37,7 +37,7 @@ pub const MAX_SUMMARY_BYTES: usize = 16 + MAX_ROWS * (DIMENSIONS + 1) * 8;
 pub const ZERO_CHARGE_PROFILE: &str = "zero-charge-column.fixed-B49.original-anchor-Q147-delta.v1";
 pub const ORIGINAL_TRUNK_PROFILE: &str = "original-trunk.fixed-B49.q147.v1";
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceReference {
 	pub name: String,
@@ -45,7 +45,7 @@ pub struct SourceReference {
 	pub sha256: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConditionalQ147 {
 	pub fixed_b_words: Vec<String>,
@@ -127,6 +127,44 @@ fn bind_summary(
 		"conditional summary binding mismatch"
 	);
 	Ok((source_sha, fixed_b_sha))
+}
+
+/// Construct the existing bounded planner packet from an internal compiler.
+/// This does not add a caller-facing path for inferred H, values or actions.
+pub(super) fn bind_generated_summary(
+	anchor: &FullImage,
+	raw: Vec<u8>,
+	sources: Vec<SourceReference>,
+) -> Result<ConditionalQ147> {
+	let problem = wire::decode(&raw).map_err(anyhow::Error::msg)?;
+	ensure!(
+		problem.dimensions == DIMENSIONS && problem.rows <= MAX_ROWS,
+		"generated complete Q147 summary exceeds planner bounds"
+	);
+	let fixed_b = &anchor.parameters[1].words()[147..];
+	let b_raw: Vec<u8> = fixed_b.iter().flat_map(|word| word.to_le_bytes()).collect();
+	let problem_sha = encoding::sha(&raw);
+	let source_sha = sources_binding(&sources)?;
+	let binding = encoding::framed_sha(
+		"hepta.weight.conditional-q147-summary.v1",
+		&[
+			ORIGINAL_TRUNK_PROFILE.as_bytes(),
+			anchor.model.sha().as_bytes(),
+			anchor.fixed_identity.as_bytes(),
+			problem_sha.as_bytes(),
+			encoding::sha(&b_raw).as_bytes(),
+			source_sha.as_bytes(),
+			&(problem.rows as u64).to_le_bytes(),
+			&(DIMENSIONS as u64).to_le_bytes(),
+		],
+	);
+	Ok(ConditionalQ147 {
+		fixed_b_words: fixed_b.iter().map(|word| format!("{word:016x}")).collect(),
+		problem_wire_hex: encoding::hex(&raw),
+		problem_sha256: problem_sha,
+		sources,
+		summary_binding_sha256: binding,
+	})
 }
 
 fn word(value: f64) -> String {
@@ -241,6 +279,25 @@ pub fn plan_with_profile(
 	summary: ConditionalQ147,
 	profile: &str,
 ) -> Result<Value> {
+	plan_internal(anchor, summary, profile, None)
+}
+
+/// Only the native strict compiler can supply this non-deserializable P+ token.
+/// The semantic summary and every stored-word slack remain bound to original P.
+pub(super) fn plan_with_clearance(
+	anchor: FullCheckpoint,
+	summary: ConditionalQ147,
+	numerical: StrictNumericalProblem,
+) -> Result<Value> {
+	plan_internal(anchor, summary, ORIGINAL_TRUNK_PROFILE, Some(numerical))
+}
+
+fn plan_internal(
+	anchor: FullCheckpoint,
+	summary: ConditionalQ147,
+	profile: &str,
+	numerical: Option<StrictNumericalProblem>,
+) -> Result<Value> {
 	ensure!(
 		matches!(profile, ZERO_CHARGE_PROFILE | ORIGINAL_TRUNK_PROFILE),
 		"unsupported conditional Q147 representation profile"
@@ -275,9 +332,31 @@ pub fn plan_with_profile(
 		);
 	}
 	let (sources_sha, fixed_b_sha) = bind_summary(&anchor, &summary, &fixed_b, &problem, profile)?;
+	let solver_problem = match &numerical {
+		Some(numerical) => {
+			ensure!(
+				preserve_trunk,
+				"strict clearance requires the original trunk"
+			);
+			for expected in numerical.sources() {
+				ensure!(
+					summary
+						.sources
+						.iter()
+						.filter(|source| source.name == expected.name
+							&& source.bytes == expected.bytes
+							&& source.sha256 == expected.sha256)
+						.count() == 1,
+					"strict P+ and clearance certificate are not bound to the semantic summary"
+				);
+			}
+			numerical.for_semantic(&summary.problem_sha256)?
+		}
+		None => &problem,
+	};
 	let started = Instant::now();
-	let outcome =
-		solver::solve_with_limit(&problem, Duration::from_secs(15)).map_err(anyhow::Error::msg)?;
+	let outcome = solver::solve_with_limit(solver_problem, Duration::from_secs(15))
+		.map_err(anyhow::Error::msg)?;
 	let elapsed = started.elapsed().as_secs_f64();
 	let mut report = json!({
 		"schema":"hepta.weight.native-plan.v1","family":FAMILY,
@@ -294,6 +373,13 @@ pub fn plan_with_profile(
 		"policy_quality_verified":false,"production_eligible":false
 	});
 	report["solver"] = solver_report(&outcome, elapsed);
+	if let Some(numerical) = &numerical {
+		let reference = numerical.reference();
+		report["solver"]["input_problem_sha256"] = reference["numerical_problem_sha256"].clone();
+		report["solver"]["input_problem_role"] = json!("numerical_Pplus");
+		report["solver"]["exact_Pplus_feasibility_verified"] = json!(false);
+		report["numerical_planning"] = reference;
+	}
 	report["optimizer_invocations"] = json!(1);
 	report["gradient_steps"] = json!(0);
 	report["neural_forwards"] = json!(0);

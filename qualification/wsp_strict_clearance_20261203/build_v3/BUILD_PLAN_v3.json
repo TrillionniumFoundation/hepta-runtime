@@ -1,0 +1,276 @@
+{
+  "additional_executable_identities": [
+    {
+      "bytes": 42185192,
+      "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    {
+      "bytes": 21347088,
+      "path": "/home/qq/.cargo/bin/rustup",
+      "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+    }
+  ],
+  "aggregate_child_cpu_limit": 118.0,
+  "aggregate_wall_limit": 271.13364743767306,
+  "automatic_retry": false,
+  "binaries": [
+    [
+      "hepta-weight-program-native",
+      "clearance_native_v3"
+    ],
+    [
+      "hepta-owner-strict-qualification",
+      "clearance_owner_checker_v3"
+    ]
+  ],
+  "budget_basis": {
+    "estimate_not_guarantee": true,
+    "full_new_gates_required_because_changed_planner_and_owner_semantics": true,
+    "known_previous_strict_native_full_tests_cpu_upper_bound": 47.630477,
+    "new_budget_not_relabeling_old_failures": true,
+    "no_round_budget_reset": true,
+    "preceding_v2_environment_failure_cpu": 0.13466599999999998,
+    "previous_dependency_and_readonly_preparation_cpu": 0.233048,
+    "previous_failed_clearance_build_cpu": 0.256342,
+    "previous_owner_tests_round_cpu_upper_bound": 13.337907,
+    "previous_two_release_plus_owner_clippy_cpu": 38.697297,
+    "prior_clearance_format_owner_failed_combined_cpu": 0.216941,
+    "prior_strict_build_combined_cpu_separately_retained": 135.059871,
+    "remaining_native_clippy_estimate_cpu": 8,
+    "total_basis_upper_approx_cpu": 107.665681
+  },
+  "child_address_space_limit": 4294967296,
+  "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+  "combined_cpu_limit": 119.375944,
+  "commands": [
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "crates/weight-program-native",
+      "expected_tests": 160
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets"
+      ],
+      "cwd": "qualification/owner_strict",
+      "expected_tests": 27
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "qualification/owner_strict"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "qualification/owner_strict"
+    }
+  ],
+  "current_source_reconciliation": {
+    "actual_change": "Only inherited stale whole-source SOURCE_FILES.json was replaced with complete current 120 non-self file map. All Rust/math/checker/lock/source-binding bytes match source_review_v1. No build or science execution.",
+    "native_named_manifest_unchanged": "d66f75fc1f7f8e139fd1d21f14d9e84eca425f0186230326a94a40ebc6427e06",
+    "new_build_root_manifest_sha256": "f28c41e0de0d46302a6fce4f76afa451cabd2d268a0ede28a7e1f72353c983d2",
+    "nonself_files": 120,
+    "old_embedded_root_manifest_sha256": "5a7303cc40ce62d4f24ed34af4aa0288ee48673a75edd946de9b0511e0a86eaf",
+    "prior_review_full_inventory_remains_authoritative_for_that_snapshot": true,
+    "schema": "hepta.clearance.source-review-inventory-reconciliation.v1"
+  },
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v3/cargo_home_v3",
+    "CARGO_TARGET_DIR": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PATH": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "ROCR_VISIBLE_DEVICES": "",
+    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTFLAGS": "-C target-cpu=x86-64 -C target-feature=-fma",
+    "RUST_TEST_THREADS": "1"
+  },
+  "expected_tests_scope": {
+    "full_async_durable_auth_seccomp": false,
+    "native_workspace_all_targets": 160,
+    "pure_owner_all_targets": 27
+  },
+  "h_outer_timeout_seconds": 330,
+  "measurement_scope": "Full waited child plus whole owner CPU; main-entry wall. Final receipt serialization excluded. Complete final aggregate acceptance separate from per-process rlimit.",
+  "minimum_volume_free_bytes": 2147483648,
+  "native_named_manifest_sha256": "d66f75fc1f7f8e139fd1d21f14d9e84eca425f0186230326a94a40ebc6427e06",
+  "other_prior_preparation_costs": [
+    {
+      "job": "1a23b08c84a-e37d-3672",
+      "main_wall_seconds": 0.1234729872085154,
+      "scope": "readonly toolchain/cache metadata",
+      "whole_process_CPU_seconds": 0.046179
+    },
+    {
+      "job": "1a23b0c95b4-e37d-36bf",
+      "main_wall_seconds": 0.008767758030444384,
+      "scope": "readonly exact lock inventory",
+      "whole_process_CPU_seconds": 0.013254
+    },
+    {
+      "job": "1a23b1121d7-e37d-3724",
+      "main_wall_seconds": 0.00025246478617191315,
+      "scope": "create dependency preparation directory",
+      "whole_process_CPU_seconds": 0.010741
+    },
+    {
+      "job": "1a23b1d5492-e37d-3880",
+      "main_wall_seconds": 1.3539126859977841,
+      "scope": "failed v2 before compiler discovery, source/cache copy costs retained",
+      "whole_process_CPU_seconds": 0.13466599999999998
+    }
+  ],
+  "output_directory": "build_v3",
+  "owner_cpu_limit": 10,
+  "preceding_environment_failure": {
+    "combined_cpu_seconds": 0.13466599999999998,
+    "job_id": "1a23b1d5492-e37d-3880",
+    "main_wall_seconds": 1.3539126859977841,
+    "result_path": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2/build_v2/RESULT.json",
+    "result_sha256": "bd126bfd8a8f5e50d1261f17740f1469de53014109cec23b3fda039671feaad1",
+    "scope": "Cargo exit101 before rustc -vV was executed; no compilation/tests/science. This original FAILED receipt remains immutable.",
+    "stderr_path": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2/build_v2/00.stderr"
+  },
+  "previous_round_cpu_seconds": 0.624056,
+  "prior_build": {
+    "all_manufactured_tests_executed": 0,
+    "combined_cpu_seconds": 0.256342,
+    "failure_stage": "offline archive missing before first test compilation",
+    "main_wall_seconds": 0.47342748241499066,
+    "plan_sha256": "4e54198d37a46c39ed36fa1923525e47e28a9f9be627c2be55ad652c8f8c3084",
+    "result_sha256": "388a98d4c233534002589484d976da60f6506929ddc4d113e227e50bfeea0250",
+    "root": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v1"
+  },
+  "prior_measured_main_wall_seconds": 28.866352562326938,
+  "python_identity": {
+    "executable": "/usr/bin/python3",
+    "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+    "realpath": "/usr/bin/python3.14",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "receipt_reserve_bytes": 1048576,
+  "receipt_reserve_contents": "Fixed SHAKE256 stream from hepta.strict-build.receipt-reserve.v1; full write/fsync/readback plus st_blocks >=1MiB. No scientific RNG.",
+  "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v3",
+  "reuse_scope": "New create-only source/output and CARGO_HOME; copy all 45 verified registry snapshot files into private registry. Cargo normal extraction occurs privately. Existing warm target is exclusively owned by this agent. No shared registry writes or new download here. New v3 adds exact pinned RUSTC and existing toolchain bin PATH prefix so private CARGO_HOME cannot hide rustc/cargo-clippy/rustdoc. No package/lock/source/command/flag change.",
+  "reused_same_source_fmt_commands": [
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs"
+      ],
+      "cwd": "src/mcp"
+    }
+  ],
+  "round_combined_cpu_limit": 120.0,
+  "runner_sha256": "aed224abe3c6556ca90a4fa3bce5eeeab584e5acb6865e56011abf0925ebb747",
+  "rustc_executable": {
+    "bytes": 644784,
+    "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+  },
+  "schema": "hepta.wsp.clearance-offline-build-plan.v3",
+  "scientific_qualification_authorized_here": false,
+  "scope": "Identical d66f/f28c sources and all original locks. Reuse only first two same-source successful fmt receipts. Execute remaining six original gates once: 160 native and 27 pure-owner tests, two Clippy and two releases. No actual checkpoints/graphs, deployment, parameter edits or quality claims.",
+  "source_base_commit": "171c983f568e2851dadeb199aefc95fefe57fa32",
+  "source_manifest_sha256": "f28c41e0de0d46302a6fce4f76afa451cabd2d268a0ede28a7e1f72353c983d2",
+  "source_only_extraction": {
+    "async_auth_durable_seccomp_executed_here": false,
+    "extraction_sha256": "20e17f2fda6608a017dd7137f7bfd1e1ebc43ea38b1bdd06b7c1e9785d1d4f3f",
+    "shipping_logic_byte_identical": true,
+    "two_generated_prefixes_only_final_blank_line_removed": true
+  },
+  "source_review_v1_zip_sha256": "8a8e4318e3bd1f9dd75d7bac9b15762e859ee8965329afbd91e9340dfb54e594",
+  "status": "FROZEN_AFTER_INDEPENDENT_REVIEW",
+  "toolchain_PATH_prefix": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin",
+  "verified_dependency_recovery": {
+    "bulk_manifest_sha256": "da53c2dbc6ec7b29e6736a24a5b4252db50e653010fb1ac37a1781ea271919fd",
+    "combined_cpu_seconds": 0.162874,
+    "main_wall_seconds": 26.90651918388903,
+    "network_attempts": 21,
+    "packages": 22,
+    "received_network_bytes": 2171806,
+    "result_sha256": "10bc99977f1bbee3a767f15428df6251f8452131cc0b3e846fdaa41f0ac6d31a",
+    "root": "/home/qq/.local/state/hepta-compute/wsp-20a6-cargo-lock-recovery-v1/attempt_v1"
+  },
+  "wall_accounting": "New owner limit deducts prior measured main-entry work durations from 300s. Controller/agent review intervals and process startup before main were never claimed measured wall. Launcher copy preparation wall is separately recorded; its CPU is already in whole owner CPU."
+}

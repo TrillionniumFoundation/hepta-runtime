@@ -5,7 +5,9 @@
 //! The original anchor is also the session parent in this version. Named
 //! constraint-source commitments do not prove their semantic derivation.
 
-use super::{gate, planner, FullCheckpoint, FullGate, FullImage, FAMILY};
+use super::{
+	clearance::StrictNumericalProblem, gate, planner, FullCheckpoint, FullGate, FullImage, FAMILY,
+};
 use crate::{admission::MAX_CHECKPOINT_BYTES, json as encoding, request::Instruction};
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
@@ -36,7 +38,7 @@ fn required_source(
 	Ok(())
 }
 
-fn circuit(image: &FullImage) -> Value {
+pub(super) fn circuit(image: &FullImage) -> Value {
 	json!({
 		"schema":"hepta.weight.admitted-neuron-circuit-map.v1",
 		"complete_checkpoint_sha256":image.model.sha(),
@@ -74,6 +76,53 @@ pub fn plan_transact(
 	summary: planner::ConditionalQ147,
 	gate: FullGate,
 ) -> Result<Value> {
+	plan_transact_internal(
+		anchor,
+		objective_profile,
+		planning_profile,
+		summary,
+		gate,
+		None,
+		None,
+	)
+}
+
+/// Only the graph-derived compiler can provide this non-deserializable token.
+/// Unlike the legacy conditional planner, it requires every exact stored-delta
+/// halfspace before dispatching the final candidate transaction.
+pub(super) fn plan_transact_prepared(
+	anchor: FullCheckpoint,
+	objective_profile: String,
+	summary: planner::ConditionalQ147,
+	gate: FullGate,
+	prepared: gate::PreparedParent,
+	numerical: StrictNumericalProblem,
+) -> Result<Value> {
+	plan_transact_internal(
+		anchor,
+		objective_profile,
+		planner::ORIGINAL_TRUNK_PROFILE.into(),
+		summary,
+		gate,
+		Some(prepared),
+		Some(numerical),
+	)
+}
+
+fn plan_transact_internal(
+	anchor: FullCheckpoint,
+	objective_profile: String,
+	planning_profile: String,
+	summary: planner::ConditionalQ147,
+	gate: FullGate,
+	prepared: Option<gate::PreparedParent>,
+	numerical: Option<StrictNumericalProblem>,
+) -> Result<Value> {
+	ensure!(
+		prepared.is_some() == numerical.is_some(),
+		"strict prepared parent and P+ token must travel together"
+	);
+	let require_exact_stored_halfspaces = prepared.is_some();
 	ensure!(
 		gate.require_all_states_nondecreasing,
 		"composed transaction requires the complete all-state parent floor"
@@ -121,7 +170,10 @@ pub fn plan_transact(
 		"probability_renormalization_performed":false
 	});
 	let inspection = super::inspect(anchor.clone())?;
-	let planning = planner::plan_with_profile(anchor.clone(), summary, &planning_profile)?;
+	let planning = match numerical {
+		Some(numerical) => planner::plan_with_clearance(anchor.clone(), summary, numerical)?,
+		None => planner::plan_with_profile(anchor.clone(), summary, &planning_profile)?,
+	};
 	ensure!(
 		inspection["complete_source_sha256"] == image.model.sha()
 			&& planning["anchor_checkpoint_sha256"] == image.model.sha()
@@ -132,9 +184,13 @@ pub fn plan_transact(
 			&& planning["problem_sha256"] == problem_sha,
 		"internal inspection/planning identity join differs"
 	);
-	let ready = planning["proposal_ready"]
+	let numerical_ready = planning["proposal_ready"]
 		.as_bool()
 		.context("planning readiness missing")?;
+	let exact_halfspaces = planning["stored_candidate_halfspaces"]
+		["exact_stored_candidate_satisfies_supplied_halfspaces"]
+		== true;
+	let ready = numerical_ready && (!require_exact_stored_halfspaces || exact_halfspaces);
 	let mut report = json!({
 		"schema":SCHEMA,"family":FAMILY,"operation":OPERATION,
 		"planning_profile":planning_profile,
@@ -164,6 +220,15 @@ pub fn plan_transact(
 	] {
 		report[key] = json!(false);
 	}
+	if require_exact_stored_halfspaces {
+		report["strict_stored_halfspaces_required"] = json!(true);
+		report["strict_stored_halfspaces_pass"] = json!(exact_halfspaces);
+		report["strict_planning_refusal"] = if numerical_ready && !exact_halfspaces {
+			json!("stored candidate fails one or more internally derived exact halfspaces")
+		} else {
+			Value::Null
+		};
+	}
 	report["policy_composition_scope"] = json!("accepted complete episode policy; arbitrary stepwise mixing is not authorized; later chaining needs a current-parent all-state gate and CAS or a common-floor action certificate");
 	report["scope"] = json!("one internally bound conditional Q147 proposal followed by the fixed supplied-graph full-network gate; original parent equals norm anchor; no production publication, external law proof, or general NDU claim");
 	if ready {
@@ -182,7 +247,12 @@ pub fn plan_transact(
 			.as_str()
 			.context("planned candidate identity missing")?
 			.to_owned();
-		let transaction = super::transact(anchor.clone(), anchor, instructions, gate)?;
+		let transaction = match prepared {
+			Some(prepared) => {
+				super::transact_prepared(anchor.clone(), anchor, instructions, gate, prepared)?
+			}
+			None => super::transact(anchor.clone(), anchor, instructions, gate)?,
+		};
 		ensure!(
 			transaction["session_parent_sha256"] == image.model.sha()
 				&& transaction["anchor_checkpoint_sha256"] == image.model.sha()

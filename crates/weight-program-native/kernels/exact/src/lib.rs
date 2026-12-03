@@ -24,8 +24,8 @@ pub mod wire;
 
 pub use graph::{
 	decode_word, validate_bump_words, BumpFloorCompilation, BumpFloorWork, Dyadic, Edge,
-	ExactValue, GpiCompilation, GpiPolicySource, GpiWork, Graph, Maximum, Node, MAX_POLICIES,
-	MAX_STATES,
+	ExactValue, GpiCompilation, GpiPolicySource, GpiWork, Graph, Maximum, Node, SafeImprovement,
+	SafeImprovementWork, SafePathStep, SafeTarget, MAX_POLICIES, MAX_STATES,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]

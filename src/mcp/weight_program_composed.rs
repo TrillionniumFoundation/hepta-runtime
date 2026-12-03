@@ -226,6 +226,25 @@ pub(super) fn checked(
 	limits: &Value,
 	intent: &Intent,
 ) -> Result<(String, Value, Option<Vec<u8>>)> {
+	checked_internal(r, limits, intent, false)
+}
+
+/// Only the separate graph-derived operation uses the stricter readiness rule.
+/// The legacy conditional route keeps its original semantics and request schema.
+pub(super) fn checked_strict(
+	r: &Value,
+	limits: &Value,
+	intent: &Intent,
+) -> Result<(String, Value, Option<Vec<u8>>)> {
+	checked_internal(r, limits, intent, true)
+}
+
+fn checked_internal(
+	r: &Value,
+	limits: &Value,
+	intent: &Intent,
+	require_exact_stored_halfspaces: bool,
+) -> Result<(String, Value, Option<Vec<u8>>)> {
 	ensure!(
 		r["schema"] == SCHEMA
 			&& r["operation"] == native::OPERATION
@@ -308,6 +327,10 @@ pub(super) fn checked(
 		&& circuit["general_ndu_aggregator_verified"] == false, "composed circuit scope differs");
 	let plan = &r["planning"];
 	ensure!(
+		require_exact_stored_halfspaces || plan["numerical_planning"].is_null(),
+		"legacy conditional composition cannot claim the private strict P+ profile"
+	);
+	ensure!(
 		plan["schema"] == "hepta.weight.native-plan.v1"
 			&& plan["anchor_checkpoint_sha256"] == *parent
 			&& plan["requires_session_parent_sha256"] == *parent
@@ -323,9 +346,58 @@ pub(super) fn checked(
 		"composed conditional plan identity or extent differs"
 	);
 	let (_, plan_summary, _) = checked_operation(plan, limits, intent)?;
-	let ready = plan["proposal_ready"]
+	let numerical_ready = plan["proposal_ready"]
 		.as_bool()
 		.context("composed planning readiness")?;
+	let exact_halfspaces = plan["stored_candidate_halfspaces"]
+		["exact_stored_candidate_satisfies_supplied_halfspaces"]
+		== true;
+	if require_exact_stored_halfspaces {
+		ensure!(
+			r["strict_stored_halfspaces_required"] == true
+				&& r["strict_stored_halfspaces_pass"] == exact_halfspaces,
+			"strict composed readiness omitted actual stored halfspaces"
+		);
+		let stored = &plan["stored_candidate_halfspaces"];
+		if !stored.is_null() {
+			let rows = plan["rows"]
+				.as_u64()
+				.context("strict complete halfspace count")?;
+			let negative = stored["negative_rows"]
+				.as_array()
+				.context("strict negative rows")?;
+			let mut seen = BTreeSet::new();
+			for row in negative {
+				let row = row.as_u64().context("strict negative row index")?;
+				ensure!(
+					row < rows && seen.insert(row),
+					"strict negative row extent or duplicate"
+				);
+			}
+			ensure!(
+				stored["rows_verified"] == rows
+					&& stored["negative_row_count"] == negative.len()
+					&& stored["zero_row_count"].as_u64().is_some_and(|n| n <= rows)
+					&& exact_halfspaces == negative.is_empty()
+					&& (diagnostic_exact(&stored["minimum_slack"])? != Ordering::Less)
+						== negative.is_empty(),
+				"strict stored halfspace boolean disagrees with its complete exact slacks"
+			);
+		}
+		if numerical_ready && !exact_halfspaces {
+			ensure!(
+				r["strict_planning_refusal"]
+					== "stored candidate fails one or more internally derived exact halfspaces",
+				"strict composed exact-halfspace refusal missing"
+			);
+		} else {
+			ensure!(
+				r["strict_planning_refusal"].is_null(),
+				"unexpected strict planning refusal"
+			);
+		}
+	}
+	let ready = numerical_ready && (!require_exact_stored_halfspaces || exact_halfspaces);
 	let accepted = r["accepted"].as_bool().context("composed acceptance")?;
 	let bytes = complete_bytes(r)?;
 	let mut transaction_summary = Value::Null;

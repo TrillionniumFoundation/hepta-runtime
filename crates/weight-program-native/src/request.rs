@@ -181,6 +181,14 @@ pub enum Request {
 		summary: Box<crate::full_network::planner::ConditionalQ147>,
 		gate: Box<crate::full_network::FullGate>,
 	},
+	#[serde(rename = "plan_strict_transact_neuron_charge244_q147")]
+	PlanStrictTransactNeuronCharge244Q147 {
+		anchor: crate::full_network::FullCheckpoint,
+		objective_profile: String,
+		planning_profile: String,
+		goal_profile: String,
+		gate: Box<crate::full_network::FullGate>,
+	},
 	#[serde(rename = "diagnose_neuron_charge244_fixed_b_q_family")]
 	DiagnoseNeuronFixedBQFamily {
 		baseline: crate::full_network::FullCheckpoint,

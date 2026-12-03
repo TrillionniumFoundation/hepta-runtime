@@ -27,7 +27,7 @@ use crate::{
 };
 use anyhow::{ensure, Context, Result};
 use hepta_wisa_typed_qualification::{rounding, Parameter, Program, Runtime, Storage};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 #[path = "full_network_diagnostic.rs"]
@@ -39,6 +39,8 @@ pub mod bump_floor;
 #[path = "full_network_gpi.rs"]
 pub mod gpi;
 
+#[path = "full_network_clearance.rs"]
+mod clearance;
 #[path = "full_network_composed.rs"]
 pub mod composed;
 #[path = "full_network_gate.rs"]
@@ -47,6 +49,8 @@ mod gate;
 mod hidden;
 #[path = "full_network_planner.rs"]
 pub mod planner;
+#[path = "full_network_strict.rs"]
+pub mod strict;
 #[path = "full_network_views.rs"]
 mod views;
 
@@ -61,7 +65,7 @@ pub struct FullCheckpoint {
 	pub bytes_hex: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FullGate {
 	pub graph_wire_hex: String,
@@ -308,6 +312,26 @@ pub fn transact(
 	program: Vec<Instruction>,
 	gate: FullGate,
 ) -> Result<Value> {
+	transact_internal(parent, anchor, program, gate, None)
+}
+
+fn transact_prepared(
+	parent: FullCheckpoint,
+	anchor: FullCheckpoint,
+	program: Vec<Instruction>,
+	gate: FullGate,
+	prepared: gate::PreparedParent,
+) -> Result<Value> {
+	transact_internal(parent, anchor, program, gate, Some(prepared))
+}
+
+fn transact_internal(
+	parent: FullCheckpoint,
+	anchor: FullCheckpoint,
+	program: Vec<Instruction>,
+	gate: FullGate,
+	prepared: Option<gate::PreparedParent>,
+) -> Result<Value> {
 	let parent = FullImage::admit(&parent)?;
 	let anchor = FullImage::admit(&anchor)?;
 	parent.same_family(&anchor)?;
@@ -369,7 +393,10 @@ pub fn transact(
 		report["anchor_budget_pass"] = json!(pass);
 		report["candidate_budget"] = candidate_budget;
 		ensure!(pass, "candidate exceeds an exact full-family anchor budget");
-		let result = gate::verify(&parent, &anchor, &candidate, &gate)?;
+		let result = match prepared {
+			Some(prepared) => gate::verify_prepared(&parent, &anchor, &candidate, &gate, prepared)?,
+			None => gate::verify(&parent, &anchor, &candidate, &gate)?,
+		};
 		let after = rounding::check_numeric_profile()?;
 		ensure!(
 			after.mxcsr_control == executed.profile.mxcsr_control,
