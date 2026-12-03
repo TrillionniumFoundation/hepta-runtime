@@ -1,0 +1,161 @@
+{
+  "schema": "hepta.runtime.current-migration-target-validation.v1",
+  "status": "SOURCE_CONTROLS_PASS_LIVE_CHECKOUT_GATE_PENDING",
+  "base_commit": "3d1e27866af6f3bb007c42297ecaede1b9eaf8aa",
+  "host": "rog",
+  "workspace": "/home/qian-qi/HeptaRuntimeTasks/runtime-current-target-b1359c98-v1",
+  "original_failure": {
+    "run_id": 47084271250,
+    "job_id": 144175997573,
+    "old_target_commit": "d3d75c30719db966b004756f610007a7c723729e",
+    "observed_current_main": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+    "changed_source_paths": [
+      "src/mcp/hia_provider.rs",
+      "src/mcp/hia_provider_tests.rs",
+      "src/mcp/hia_scoped_proof_fixture.json"
+    ]
+  },
+  "source_files": {
+    ".github/hia-current-migration-target.json": {
+      "bytes": 87109,
+      "git_blob": "63a13c9fddc16bf62bf951e3ea75db5a220ddb39",
+      "mode": "100644",
+      "sha256": "c788a3c67076a17f2cdf853832d08c758b0ec056a040de02e2d59a856f9857d6"
+    },
+    ".github/scripts/check_hia_current_native_target.py": {
+      "bytes": 12470,
+      "git_blob": "2be0c6edb61424f936afbc7a8d599d3effb49427",
+      "mode": "100644",
+      "sha256": "606de7d4f181b9f27421d70db1c3233973c4feb23150f3f189c9f9d429b37234"
+    },
+    ".github/scripts/hia_native_prepare_projection.json": {
+      "bytes": 196946,
+      "git_blob": "66ec1ecaebe905287fc262a4b6723e1dde82f59c",
+      "mode": "100644",
+      "sha256": "f9260d29f7c59b7cf81bf381ae10cf0bf294d7dc35841f00f55ee12f47e40f71"
+    },
+    ".github/scripts/test_hia_current_native_target.py": {
+      "bytes": 18806,
+      "git_blob": "1f8e4aa7e69a871021f6e73b848fe960b46b8f1f",
+      "mode": "100644",
+      "sha256": "d4abc49b06025bf6195b4f4b6771e47db1669999f390c5b28d217028775f034c"
+    },
+    ".github/workflows/hia-migration-target.yml": {
+      "bytes": 3041,
+      "git_blob": "de6d92466420488f79de391ce6cab3199bb8310d",
+      "mode": "100644",
+      "sha256": "0a4dd4e7b210c150d0b5df33058c9dee647c5c7ef059737c4f0a0e0f58950e15"
+    }
+  },
+  "controls": {
+    "job_id": "1a23b7a7f18-e37d-41a5",
+    "counts": {
+      "original_target": 22,
+      "current_target": 21,
+      "preparation": 42,
+      "transport": 16
+    },
+    "elapsed_seconds": 5.97739046101924,
+    "results": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tests/hia_native/test_migration_target.py",
+          "-v"
+        ],
+        "elapsed_seconds": 0.21401126397540793,
+        "name": "original-target-controls",
+        "returncode": 0,
+        "stderr_bytes": 3809,
+        "stderr_sha256": "2737f9edfd001e51fe4c4a6c93afdd80386457bbd6d7d8bae3d4610f1640a033",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "python3",
+          "-I",
+          "-B",
+          ".github/scripts/test_hia_current_native_target.py",
+          "-v"
+        ],
+        "elapsed_seconds": 0.8069027439923957,
+        "name": "current-target-controls",
+        "returncode": 0,
+        "stderr_bytes": 3749,
+        "stderr_sha256": "98a4fca4831ba8dd6515b94be6e1a67b7f33c90267111f7072d6a1f15078f084",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "python3",
+          "-I",
+          "-B",
+          ".github/scripts/test_hia_native_prepare.py",
+          "-v"
+        ],
+        "elapsed_seconds": 4.283007570018526,
+        "name": "preparation-controls",
+        "returncode": 0,
+        "stderr_bytes": 7155,
+        "stderr_sha256": "39a6f66a4cd10915fe14e04fc2a59f1f0f1e2ee1f04b5771cc321f27d9f4d79f",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "python3",
+          "-I",
+          "-B",
+          ".github/scripts/test_hia_native_prepare_transport.py",
+          "-v"
+        ],
+        "elapsed_seconds": 0.6731941500329413,
+        "name": "transport-controls",
+        "returncode": 0,
+        "stderr_bytes": 2849,
+        "stderr_sha256": "a312dc2dd096cc9d316976aa55436dd98b406efcd105c5ad3fb6ddcde8067595",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "status": "PASS"
+  },
+  "preserved_outputs": [
+    {
+      "path": "/home/qian-qi/HeptaRuntimeTasks/runtime-current-target-b1359c98-v1/controls-v1/RESULT.json",
+      "bytes": 2068,
+      "sha256": "c9f0c5860b6435218b85803943afaab3e7ca31763744d79aafba22518d17e281",
+      "text": "{\n  \"elapsed_seconds\": 5.97739046101924,\n  \"results\": [\n    {\n      \"command\": [\n        \"python3\",\n        \"-B\",\n        \"tests/hia_native/test_migration_target.py\",\n        \"-v\"\n      ],\n      \"elapsed_seconds\": 0.21401126397540793,\n      \"name\": \"original-target-controls\",\n      \"returncode\": 0,\n      \"stderr_bytes\": 3809,\n      \"stderr_sha256\": \"2737f9edfd001e51fe4c4a6c93afdd80386457bbd6d7d8bae3d4610f1640a033\",\n      \"stdout_bytes\": 0,\n      \"stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    {\n      \"command\": [\n        \"python3\",\n        \"-I\",\n        \"-B\",\n        \".github/scripts/test_hia_current_native_target.py\",\n        \"-v\"\n      ],\n      \"elapsed_seconds\": 0.8069027439923957,\n      \"name\": \"current-target-controls\",\n      \"returncode\": 0,\n      \"stderr_bytes\": 3749,\n      \"stderr_sha256\": \"98a4fca4831ba8dd6515b94be6e1a67b7f33c90267111f7072d6a1f15078f084\",\n      \"stdout_bytes\": 0,\n      \"stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    {\n      \"command\": [\n        \"python3\",\n        \"-I\",\n        \"-B\",\n        \".github/scripts/test_hia_native_prepare.py\",\n        \"-v\"\n      ],\n      \"elapsed_seconds\": 4.283007570018526,\n      \"name\": \"preparation-controls\",\n      \"returncode\": 0,\n      \"stderr_bytes\": 7155,\n      \"stderr_sha256\": \"39a6f66a4cd10915fe14e04fc2a59f1f0f1e2ee1f04b5771cc321f27d9f4d79f\",\n      \"stdout_bytes\": 0,\n      \"stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    {\n      \"command\": [\n        \"python3\",\n        \"-I\",\n        \"-B\",\n        \".github/scripts/test_hia_native_prepare_transport.py\",\n        \"-v\"\n      ],\n      \"elapsed_seconds\": 0.6731941500329413,\n      \"name\": \"transport-controls\",\n      \"returncode\": 0,\n      \"stderr_bytes\": 2849,\n      \"stderr_sha256\": \"a312dc2dd096cc9d316976aa55436dd98b406efcd105c5ad3fb6ddcde8067595\",\n      \"stdout_bytes\": 0,\n      \"stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    }\n  ],\n  \"status\": \"PASS\"\n}\n"
+    },
+    {
+      "path": "/home/qian-qi/HeptaRuntimeTasks/runtime-current-target-b1359c98-v1/controls-v1/current-target-controls.stderr",
+      "bytes": 3749,
+      "sha256": "98a4fca4831ba8dd6515b94be6e1a67b7f33c90267111f7072d6a1f15078f084",
+      "text": "test_all_three_checkouts_are_required_and_must_be_independent (__main__.CurrentTargetControls.test_all_three_checkouts_are_required_and_must_be_independent) ... ok\ntest_complete_current_source_is_rechecked_at_terminal_readback (__main__.CurrentTargetControls.test_complete_current_source_is_rechecked_at_terminal_readback) ... ok\ntest_current_and_frozen_checkouts_are_both_verified_without_relabelling_parity (__main__.CurrentTargetControls.test_current_and_frozen_checkouts_are_both_verified_without_relabelling_parity) ... ok\ntest_current_bytes_and_both_dependency_declarations_are_read (__main__.CurrentTargetControls.test_current_bytes_and_both_dependency_declarations_are_read) ... ok\ntest_current_commit_must_match_even_when_the_entire_tree_is_identical (__main__.CurrentTargetControls.test_current_commit_must_match_even_when_the_entire_tree_is_identical) ... ok\ntest_current_source_closure_rejects_added_missing_and_mode_changed_files (__main__.CurrentTargetControls.test_current_source_closure_rejects_added_missing_and_mode_changed_files) ... ok\ntest_current_tree_cannot_be_resealed_independently_of_the_actual_commit (__main__.CurrentTargetControls.test_current_tree_cannot_be_resealed_independently_of_the_actual_commit) ... ok\ntest_duplicate_profile_json_and_qualification_claims_remain_invalid_when_resealed (__main__.CurrentTargetControls.test_duplicate_profile_json_and_qualification_claims_remain_invalid_when_resealed) ... ok\ntest_frozen_target_working_bytes_and_git_identity_are_required (__main__.CurrentTargetControls.test_frozen_target_working_bytes_and_git_identity_are_required) ... ok\ntest_historical_working_bytes_and_git_identity_are_required (__main__.CurrentTargetControls.test_historical_working_bytes_and_git_identity_are_required) ... ok\ntest_invalid_paths_duplicate_entries_and_non_integer_sizes_are_rejected (__main__.CurrentTargetControls.test_invalid_paths_duplicate_entries_and_non_integer_sizes_are_rejected) ... ok\ntest_original_handler_admission_is_still_enforced (__main__.CurrentTargetControls.test_original_handler_admission_is_still_enforced) ... ok\ntest_original_snapshot_and_reader_and_controls_cannot_be_replaced (__main__.CurrentTargetControls.test_original_snapshot_and_reader_and_controls_cannot_be_replaced) ... ok\ntest_production_profile_retains_original_authorities_and_exact_current_drift (__main__.CurrentTargetControls.test_production_profile_retains_original_authorities_and_exact_current_drift) ... ok\ntest_profile_cannot_self_describe_a_new_target_or_change_its_own_bytes (__main__.CurrentTargetControls.test_profile_cannot_self_describe_a_new_target_or_change_its_own_bytes) ... ok\ntest_profile_is_rechecked_after_all_source_reads (__main__.CurrentTargetControls.test_profile_is_rechecked_after_all_source_reads) ... ok\ntest_replacement_objects_cannot_rebind_current_git_identity (__main__.CurrentTargetControls.test_replacement_objects_cannot_rebind_current_git_identity) ... ok\ntest_require_complete_still_returns_two_for_verified_current_and_frozen_targets (__main__.CurrentTargetControls.test_require_complete_still_returns_two_for_verified_current_and_frozen_targets) ... ok\ntest_resealed_current_rows_still_require_the_actual_complete_git_tree (__main__.CurrentTargetControls.test_resealed_current_rows_still_require_the_actual_complete_git_tree) ... ok\ntest_resealed_handler_list_must_still_match_the_current_server (__main__.CurrentTargetControls.test_resealed_handler_list_must_still_match_the_current_server) ... ok\ntest_symlink_and_special_file_do_not_count_as_current_custody (__main__.CurrentTargetControls.test_symlink_and_special_file_do_not_count_as_current_custody) ... ok\n\n----------------------------------------------------------------------\nRan 21 tests in 0.737s\n\nOK\n"
+    }
+  ],
+  "original_historical_campaign": {
+    "job_id": "1a23b7be740-e37d-41d3",
+    "budget_seconds": 600,
+    "cleanup_seconds": 3,
+    "status": "RUNNING_AT_CHECKPOINT"
+  },
+  "independent_source_checkouts": {
+    "job_id": "1a23b7d5366-e37d-41f2",
+    "status": "LAUNCH_UNKNOWN_RECONCILIATION_REQUIRED",
+    "blobs_verified": 69,
+    "blob_source_bytes": 1613474,
+    "blobs_launch_jobs": [
+      "1a23b7b8d2d-e37d-41c2",
+      "1a23b7b9b2b-e37d-41c4",
+      "1a23b7ba91d-e37d-41c9"
+    ],
+    "automatic_retry": false
+  },
+  "current_behavior_qualified": false,
+  "whole_runtime_replaced": false,
+  "production_activated": false
+}
