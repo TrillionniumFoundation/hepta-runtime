@@ -240,6 +240,10 @@ def main(argv=None):
     parser.add_argument("--expected-distribution", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
+    parser.add_argument("--distribution-profile", default="historical-add-only-v1",
+                        choices=("historical-add-only-v1", "current-pinned13-v1"))
+    parser.add_argument("--runtime-source", type=Path)
+    parser.add_argument("--expected-runtime-source")
     args = parser.parse_args(argv)
     report_path = args.report.absolute()
     custody.require(not report_path.exists() and report_path.parent.is_dir()
@@ -249,8 +253,23 @@ def main(argv=None):
               "scope": "pinned artifact transport and exact source copy; no compiler or seed construction",
               "fresh_native_cold_qualified": False, "whole_native_qualified": False}
     try:
-        report["binding"] = stage_distribution(args.hepta.resolve(), args.distribution.resolve(),
-            args.expected_hepta_source, args.expected_distribution, args.output.absolute())
+        report["distribution_profile"] = args.distribution_profile
+        if args.distribution_profile == "current-pinned13-v1":
+            custody.require(args.runtime_source is not None and args.expected_runtime_source is not None,
+                            "current distribution requires its exact Runtime source identity")
+            spec = importlib.util.spec_from_file_location(
+                "selected_current_distribution", Path(__file__).with_name("hia_native_current_distribution.py"))
+            current = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(current)
+            report["binding"] = current.stage_current_distribution(
+                args.hepta.resolve(), args.distribution.resolve(), args.expected_hepta_source,
+                args.expected_distribution, args.output.absolute(), runtime=args.runtime_source.absolute(),
+                expected_runtime=args.expected_runtime_source)
+        else:
+            custody.require(args.runtime_source is None and args.expected_runtime_source is None,
+                            "historical distribution does not accept current-profile Runtime overrides")
+            report["binding"] = stage_distribution(args.hepta.resolve(), args.distribution.resolve(),
+                args.expected_hepta_source, args.expected_distribution, args.output.absolute())
         report["status"] = "BOOTSTRAP_DISTRIBUTION_ADMITTED"
     except Exception as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc)}

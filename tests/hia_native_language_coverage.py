@@ -204,6 +204,8 @@ def main(argv=None):
     parser.add_argument("--native-source-bootstrap", type=Path, required=True)
     parser.add_argument("--bootstrap-distribution", type=Path, required=True)
     parser.add_argument("--expected-bootstrap-distribution", required=True)
+    parser.add_argument("--distribution-profile", default="historical-add-only-v1",
+                        choices=("historical-add-only-v1", "current-pinned13-v1"))
     parser.add_argument("--native-bootstrap", type=Path, required=True)
     parser.add_argument("--native-toolchain", type=Path, required=True)
     parser.add_argument("--prebuild-execution", type=Path, required=True)
@@ -220,6 +222,7 @@ def main(argv=None):
     directory = output.with_suffix(".evidence")
     directory.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.native-cold-language-qualification.v1", "status": "FAIL",
+              "distribution_profile": args.distribution_profile,
               "checks": {}, "positive": [], "negative": [], "traps": [],
               "claims": {"whole_HIA_language_self_hosted": False, "compiler_correctness_formally_proved": False,
                          "finite_witnesses_prove_all_inputs": False, "Python_seed_constructed": False,
@@ -231,7 +234,8 @@ def main(argv=None):
                              "hepta": custody.source_identity(hepta, args.expected_hepta_source)}
         report["python_source_imports"] = custody.prepare_source_imports(
             [hepta, runtime], directory / "import-cache")
-        _, _, binding = custody.admit_native_cold_compiler(hepta, args.cold_report, args.native_source_bootstrap)
+        _, _, binding = custody.native_cold_for_profile(
+            hepta, args.cold_report, args.native_source_bootstrap, args.distribution_profile)
         report["cold_source_binding"] = binding
         report["native_execution_observations"] = custody.admit_native_execution_observations(hepta, args)
         compilers, observer, report["cold_generations"] = cold_successors(args.cold_report, binding)
@@ -256,7 +260,8 @@ def main(argv=None):
             inventory_matches_actual_compiler_source=True, original_fixed_point=True, modified_fixed_point=True,
             raw_native_cold_evidence_retained=True)
         report["counts"] = run_fixtures(language, compiler_api, compilers, observer, directory, report)
-        _, _, following = custody.admit_native_cold_compiler(hepta, args.cold_report, args.native_source_bootstrap)
+        _, _, following = custody.native_cold_for_profile(
+            hepta, args.cold_report, args.native_source_bootstrap, args.distribution_profile)
         custody.require(following == binding, "native language source/cold/bootstrap inputs changed during execution")
         custody.require(custody.admit_native_execution_observations(hepta, args) == report["native_execution_observations"],
             "native execution observations changed during language qualification")

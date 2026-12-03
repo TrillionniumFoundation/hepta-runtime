@@ -60,7 +60,36 @@ After admission, the actual distribution must have the selected source as its
 sole parent. The existing complete distribution reader still requires its
 original add-only bootstrap-directory source relationship. It does not admit a
 current Hepta source that already contains that directory by deleting or
-weakening this historical condition. The native prebuild, cold 180-second plus
+weakening this historical condition. This remains the default
+`historical-add-only-v1` profile for explicit historical/manual tuples.
+
+The explicit `current-pinned13-v1` profile requires the common tuple and
+`.github/hia-current-native-source-tuple.json` to agree on F, D, their trees and
+the complete catalog. The reader binds its code to the selected Runtime commit,
+reads every tracked F/D file and mode, requires D's sole parent to be F, and
+allows changes only within the thirteen pinned delivery inputs, including both
+refreshed manifests. It rechecks the complete native source manifest, all eight
+bootstrap entries, both frontend images, the frontend source table and the nine
+actual image digest entries before staging. Retained historical construction
+files do not become current execution evidence. Automatic selection cannot
+fall back to the historical profile.
+
+Both profiles require the original external distribution/prebuild/cold/post/
+release invocation chain. Current cold admission retains all fourteen checks
+and admits exactly the source-bound nine-tool post-cold inventory, including
+`hia-release-set`. Current release admission reads all bounded collection
+volumes, invokes the admitted set installer for install and verify under their
+original 180-second budgets, verifies the actual installed source and entries,
+and performs a separate installed-source rebuild with the original 1800-second
+owner deadline and 1830-second observer deadline plus 3-second cleanup. Its
+physical rebuilt collection must match the original complete package bytes.
+The rebuild uses the installed entry and the admitted staged F source; it does
+not claim the package contains all source needed for an independent rebuild.
+The current reader's 512 MiB complete-package capture bound is separate from
+the selected F parser's original per-volume, member and total-size bounds.
+The same explicit profile is used before and after language and MCP execution.
+
+The native prebuild, cold 180-second plus
 3-second cleanup gate, post-cold build, 1800-second release owner, language
 witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
