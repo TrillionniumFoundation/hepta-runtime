@@ -1,0 +1,47 @@
+name: R5 original native archive independent readback
+on:
+  push:
+    branches:
+      - codex/hia-r5-original-archive-reader-20261203-2c4ada
+    paths:
+      - .github/scripts/hia_r5_original_native_archive_readback.py
+      - .github/workflows/hia-r5-original-native-archive-readback.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-archive-complete-byte-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'
+      - name: Read original ZIP CRC and all nested Unix archive bytes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python -I -B .github/scripts/hia_r5_original_native_archive_readback.py
+          --output "$RUNNER_TEMP/R5-original-archive-readback"
+      - name: Retain independent readback and original selected reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: R5-original-native-independent-byte-readback-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/R5-original-archive-readback/REPORT.json
+            ${{ runner.temp }}/R5-original-archive-readback/progress.json
+            ${{ runner.temp }}/R5-original-archive-readback/github-*.json
+            ${{ runner.temp }}/R5-original-archive-readback/*.stderr
+            ${{ runner.temp }}/R5-original-archive-readback/complete-*.json*
+            ${{ runner.temp }}/R5-original-archive-readback/selected-reports.json
+            ${{ runner.temp }}/R5-original-archive-readback/selected/*.json
+          if-no-files-found: error
+          retention-days: 14
