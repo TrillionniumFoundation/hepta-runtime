@@ -127,3 +127,41 @@ filter, a stored-F32-matrix ball, or a full 321M model no-go. Every such scope
 and authority flag stays false. The executable remains standalone with no
 MCP registration, production activation, or checkpoint write.
 
+## Additional confidence-cube and stored-F32-matrix profile
+
+`hepta.laya.act.confidence-cube-stored-f32-request.v1` is independently typed.
+It contains `model_request`, the complete original admission request, and
+`upstream_source`, the complete reviewed confidence-feature source witness.
+Both are SHA-bound byte blobs. No caller margin, interval, hidden value, norm,
+activation-error choice, or precomputed result is accepted. The verifier
+always reports all four fixed `(cube upper, activation error)` pairs:
+`(1,0)`, `(1,1)`, `(2,0)`, and `(2,1)`.
+
+It reconstructs W1 intervals from fixed pooled768, W1, b1, and the k=7 word,
+allows the three confidence coordinates to vary over the whole named cube,
+and permits activation gates to change. First-layer RNE32 errors use the
+1546-primitive envelope. The real-GELU/ReLU enclosure is enlarged by the
+specified whole-interval activation-error assumption. These assumptions are
+not inferred from the captured rows or certified for opaque backends.
+
+The original and current centers use the actual stored-F32 matrices
+`D(C)=RN32(W2+RN32(BA))`. A separate integer RNE32 quantizer reconstructs
+current-center parameter words, including signed zero, subnormals and ties.
+The stored-word ball is bridged to an outer exact BA ball. Candidate A and B
+need not satisfy individual norm caps, but must be finite F32 rank-one P64
+factors with finite final readouts and conforming expression semantics.
+
+The parent adapter is provenance with its own complete schema and SHA. Its
+scorer words need not match the current adapter. A candidate scorer may
+change only while pooled/W1/b1/k remain fixed and its confidence output lies
+inside the named cube. This condition does not establish PRICE quality or
+admit arbitrary upstream representation changes.
+
+Every row, center and profile is retained. A nonpositive or unavailable bound
+is `INCONCLUSIVE`. A positive certificate retains false flags for opaque
+backend conformance, globally proved activation accuracy, equivalence to the
+historical F64 norm-report filter, PRICE improvement, full-model or universal
+infeasibility, and production eligibility. The previous profile declarations
+are unchanged. See `CONFIDENCE_CUBE_PROOF_ZH.md` for the reviewed theorem and
+`CONFIDENCE_CUBE_ARITHMETIC.md` for the independent integer/storage bounds.
+
