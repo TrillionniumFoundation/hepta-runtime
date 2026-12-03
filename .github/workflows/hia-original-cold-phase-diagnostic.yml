@@ -1,0 +1,95 @@
+name: Original cold phase diagnostic r3_common
+on:
+  push:
+    branches:
+      - 'codex/evidence-current-cold-phases-r3_common-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-phases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the isolated readonly observer
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Select private diagnostic output
+        shell: bash
+        run: echo "CUSTODY=$RUNNER_TEMP/original-cold-r3_common-phase-v1" >> "$GITHUB_ENV"
+      - name: Preserve all original transport and 44 journal controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B observer/.github/scripts/test_original_artifact.py \
+            "$GITHUB_WORKSPACE/observer/.github/scripts/read_original_artifact.py"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B observer/.github/scripts/run_parser_controls.py
+      - name: Bind complete observer source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B observer/.github/scripts/artifact_ci.py prepare \
+            --root "$CUSTODY" --observer "$GITHUB_WORKSPACE/observer" --case r3_common
+      - name: Read exact original official artifact with all CRC and byte pins
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          started=$(python3 -I -B -c 'import time; print(time.monotonic_ns())')
+          set +e
+          timeout --signal=TERM --kill-after=3s 300s \
+            python3 -I -B observer/.github/scripts/read_original_artifact.py \
+            r3_common "$CUSTODY/readback" 34754e804b531e2f04ef74ba590feefd32f7af627abb18fccad3e9702c44d8c7 \
+            > "$CUSTODY/reader.stdout" 2> "$CUSTODY/reader.stderr"
+          result=$?
+          set -e
+          python3 -I -B observer/.github/scripts/artifact_ci.py finish \
+            --root "$CUSTODY" --observer "$GITHUB_WORKSPACE/observer" --case r3_common \
+            --returncode "$result" --start-ns "$started"
+      - name: Parse all original available phases without replaying a plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          started=$(python3 -I -B -c 'import time; print(time.monotonic_ns())')
+          set +e
+          timeout --signal=TERM --kill-after=3s 300s \
+            python3 -I -B observer/.github/scripts/analyze_original_phases.py \
+            --root "$CUSTODY" --observer "$GITHUB_WORKSPACE/observer" --case r3_common \
+            --self-sha256 dcf58e2365f19f54718931e98a0e30bf17c6e5702c55e0422cb5f1e1bb0487a4 \
+            > "$CUSTODY/phase-analysis.stdout" 2> "$CUSTODY/phase-analysis.stderr"
+          result=$?
+          set -e
+          python3 -I -B observer/.github/scripts/artifact_ci.py phase-finish \
+            --root "$CUSTODY" --observer "$GITHUB_WORKSPACE/observer" --case r3_common \
+            --returncode "$result" --start-ns "$started"
+          cat "$CUSTODY/phase-analysis.stdout"
+      - name: Retain all original receipts and complete parser reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-cold-r3_common-complete-phase-diagnostic
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 3
+          path: |
+            ${{ env.CUSTODY }}/prepare.json
+            ${{ env.CUSTODY }}/terminal-admission.json
+            ${{ env.CUSTODY }}/phase-terminal-admission.json
+            ${{ env.CUSTODY }}/late-*.json
+            ${{ env.CUSTODY }}/*.stdout
+            ${{ env.CUSTODY }}/*.stderr
+            ${{ env.CUSTODY }}/readback/*.json
+            ${{ env.CUSTODY }}/readback/selected-complete-reports.zip
+            ${{ env.CUSTODY }}/phase-analysis/*.json
+            ${{ env.CUSTODY }}/phase-analysis/*.json.gz
+            ${{ env.CUSTODY }}/phase-analysis/*.receipt
+            ${{ env.CUSTODY }}/phase-analysis/*.elf
+            ${{ env.CUSTODY }}/phase-analysis/*/*.json.gz
