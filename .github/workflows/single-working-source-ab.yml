@@ -1,0 +1,48 @@
+name: Original and single-working full source materializer comparison
+on:
+  push:
+    branches: [evidence/hia-single-working-source-ab-20261203-a0c846c577cc-v1]
+permissions:
+  contents: read
+jobs:
+  original-and-explicit-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: observer
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c3ec9c2b7e84bbf8fcc331704395ef9fb691186
+          fetch-depth: 2
+          path: source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Complete fixed Runtime source and both original-budget materializers
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -I -B observer/.github/scripts/observe_single_working_ab.py observe \
+            --source "$GITHUB_WORKSPACE/source" \
+            --evidence "$RUNNER_TEMP/single-working-full-ab-v1"
+      - name: Preserve full reports, maps, preimages and original streams
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-working-full-source-ab-v1
+          retention-days: 90
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/single-working-full-ab-v1/report.json
+            ${{ runner.temp }}/single-working-full-ab-v1/*.json.gz
+            ${{ runner.temp }}/single-working-full-ab-v1/baseline/
+            ${{ runner.temp }}/single-working-full-ab-v1/candidate/
+            ${{ runner.temp }}/single-working-full-ab-v1/baseline-source.preparation-evidence/
+            ${{ runner.temp }}/single-working-full-ab-v1/candidate-source.preparation-evidence/
+            ${{ runner.temp }}/single-working-full-ab-v1/candidate-source.single-working-evidence/
+            ${{ runner.temp }}/single-working-full-ab-v1/baseline-source/HISTORICAL*.json
+            ${{ runner.temp }}/single-working-full-ab-v1/candidate-source/HISTORICAL*.json
+            observer/.github/scripts/
