@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 import tempfile
 import types
 import unittest
@@ -26,12 +27,14 @@ class ReleaseContractControls(unittest.TestCase):
     def original(self):
         expected = {"source": {"head": "a" * 40, "tree": "b" * 40},
                     "compiler_sha256": "c" * 64, "cold_report_sha256": "d" * 64,
-                    "native_package_sha256": "e" * 64, "native_wheel_sha256": "f" * 64}
+                    "native_package_sha256": "e" * 64, "native_wheel_sha256": "f" * 64,
+                    "native_installation_root": "/qualified/native-store/exact-digest"}
         release = {"schema": loaded.RELEASE_SCHEMA, "source": expected["source"],
                    "compiler": {"sha256": expected["compiler_sha256"]},
                    "cold_report": {"sha256": expected["cold_report_sha256"]},
                    "native_package": {"store": {"sha256": expected["native_package_sha256"]},
-                                      "wheel": {"sha256": expected["native_wheel_sha256"]}},
+                                      "wheel": {"sha256": expected["native_wheel_sha256"]},
+                                      "installation_root": expected["native_installation_root"]},
                    "reference_companion": {"installation_root": "/qualified/checker",
                        "site_packages": ["/qualified/checker/lib/site-packages"],
                        "installed_files": [{"path": "/qualified/checker/library"}],
@@ -46,7 +49,8 @@ class ReleaseContractControls(unittest.TestCase):
 
     def test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses(self):
         for mutation in ("source", "compiler", "cold_report", "store", "wheel", "solver",
-                         "dso_missing", "no_record", "no_files", "two_sites", "outside_site"):
+                         "dso_missing", "no_record", "no_files", "two_sites", "outside_site",
+                         "native_installation"):
             release, expected = self.original()
             if mutation == "source":
                 release["source"] = {"head": "1" * 40, "tree": "2" * 40}
@@ -54,6 +58,8 @@ class ReleaseContractControls(unittest.TestCase):
                 release[mutation]["sha256"] = "0" * 64
             elif mutation in ("store", "wheel"):
                 release["native_package"][mutation]["sha256"] = "0" * 64
+            elif mutation == "native_installation":
+                release["native_package"]["installation_root"] = "/other/native-store/exact-digest"
             elif mutation == "solver":
                 release["solver"]["version"] = "4.15.4.1"
             elif mutation == "dso_missing":
@@ -68,6 +74,12 @@ class ReleaseContractControls(unittest.TestCase):
                 release["reference_companion"]["site_packages"] = ["/source"]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 loaded.release_binding(release, expected)
+
+    def test_slot_observation_rejects_a_foreign_release_before_import_or_state_access(self):
+        with self.assertRaisesRegex(ValueError, "another native installation"):
+            loaded.slot_snapshot({
+                "slot_store": {"read_only_observer": True, "release": "/foreign/native"},
+                "expected": {"native_installation_root": "/accepted/native"}})
 
     def wheel(self, changed=False, directory=True, duplicate=False):
         files = {"z3/__init__.py": b"value = 3\n",
@@ -120,6 +132,47 @@ class ReleaseContractControls(unittest.TestCase):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 loaded.wheel_files(raw)
 
+    def test_both_complete_installed_records_and_their_exact_union_are_required(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, site = Path(temporary), Path(temporary) / "site"
+            capture, wheels, records = {}, [], []
+            for package in ("hepta", "z3"):
+                member = package + "/__init__.py"
+                record = package + "-1.dist-info/RECORD"
+                raw = (package + " bytes").encode()
+                digest = "sha256=" + base64.urlsafe_b64encode(sha256(raw).digest()).rstrip(b"=").decode()
+                out = io.StringIO()
+                csv.writer(out, lineterminator="\n").writerows([
+                    [member, digest, str(len(raw))], [record, "", ""]])
+                files = {member: raw, record: out.getvalue().encode()}
+                wheels.append(files)
+                records.append({"path": str(site / record)})
+                for name, data in files.items():
+                    path = site / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                    capture[path] = data
+            entries = [{"path": str(path)} for path in capture]
+            loaded.installed_record_inventory(*wheels, records, entries, site, root, capture)
+            for mutation in ("missing_record", "duplicate_record", "unowned_file", "omitted_file", "corrupt_record"):
+                changed_records, changed_entries, changed_capture = copy.deepcopy(records), copy.deepcopy(entries), dict(capture)
+                if mutation == "missing_record":
+                    changed_records.pop()
+                elif mutation == "duplicate_record":
+                    changed_records[-1] = copy.deepcopy(changed_records[0])
+                elif mutation == "unowned_file":
+                    path = site / "unclaimed"
+                    path.write_bytes(b"not owned by either wheel")
+                    changed_capture[path] = path.read_bytes()
+                    changed_entries.append({"path": str(path)})
+                elif mutation == "omitted_file":
+                    changed_entries = [row for row in changed_entries if not row["path"].endswith("hepta/__init__.py")]
+                else:
+                    path = Path(records[-1]["path"])
+                    changed_capture[path] = changed_capture[path].replace(b"sha256=", b"sha512=", 1)
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    loaded.installed_record_inventory(*wheels, changed_records, changed_entries, site, root, changed_capture)
+
     def test_captured_python_bytes_ignore_changed_disk_and_refuse_producer_imports(self):
         with tempfile.TemporaryDirectory() as temporary:
             site = Path(temporary)
@@ -141,6 +194,32 @@ class ReleaseContractControls(unittest.TestCase):
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     loader.find_spec(name)
 
+    def test_actual_import_refuses_each_native_producer_even_when_captured(self):
+        import importlib
+        names = ("hepta.hia_program_native", "hepta.hia_machine_x64",
+                 "hepta.hia_machine_elf", "hepta.hia_native_byte_abi")
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary)
+            files = {"hepta/__init__.py": b""}
+            files.update({name.replace(".", "/") + ".py": b"producer_loaded = True\n" for name in names})
+            loader = loaded.CapturedPackages(site, files)
+            saved = {key: value for key, value in sys.modules.items()
+                     if key == "hepta" or key.startswith("hepta.")}
+            original_meta = sys.meta_path[:]
+            try:
+                for key in saved:
+                    del sys.modules[key]
+                sys.meta_path.insert(0, loader)
+                for name in names:
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        importlib.import_module(name)
+            finally:
+                sys.meta_path[:] = original_meta
+                for key in list(sys.modules):
+                    if key == "hepta" or key.startswith("hepta."):
+                        del sys.modules[key]
+                sys.modules.update(saved)
+
     def test_file_custody_rejects_changed_bytes_mode_and_symlink(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "input"
@@ -160,6 +239,22 @@ class ReleaseContractControls(unittest.TestCase):
                     changed["path"] = str(link)
                 with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                     loaded.file_pin(changed, {})
+
+    def test_special_mode_bits_cannot_change_before_or_after_capture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "member"
+            path.write_bytes(b"same installed bytes")
+            expected = {"path": str(path), "mode": 0o755, **loaded.pin(path.read_bytes())}
+            for mode in (0o4755, 0o2755, 0o1755):
+                path.chmod(0o755)
+                capture = loaded.Capture()
+                loaded.file_pin(expected, capture)
+                path.chmod(mode)
+                self.assertEqual(path.stat().st_mode & 0o7777, mode)
+                with self.subTest(mode=oct(mode), phase="admission"), self.assertRaises(ValueError):
+                    loaded.file_pin(expected, loaded.Capture())
+                with self.subTest(mode=oct(mode), phase="unchanged"), self.assertRaises(ValueError):
+                    loaded.unchanged(capture)
 
 
 class SuppliedTripleControls(unittest.TestCase):

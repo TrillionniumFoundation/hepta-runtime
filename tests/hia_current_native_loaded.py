@@ -30,6 +30,7 @@ RELEASE_SCHEMA = "hepta.runtime.independent-checker-release.v1"
 REQUEST_SCHEMA = "hepta.runtime.independent-loaded-request.v1"
 MAX_BYTES = 512 << 20
 PRODUCERS = ("tools", "hepta.hia_program_native", "hepta.hia_machine",
+             "hepta.hia_machine_x64", "hepta.hia_machine_elf", "hepta.hia_native_byte_abi",
              "hepta.hia_agent_service", "hepta.hia_agent_worker", "hepta.hia_native_differential")
 
 
@@ -74,7 +75,7 @@ def ordinary(path, maximum=MAX_BYTES, *, single_link=True):
     fields = ("st_dev", "st_ino", "st_size", "st_mode", "st_nlink", "st_mtime_ns", "st_ctime_ns")
     require(len(raw) == info.st_size and all(getattr(info, key) == getattr(after, key) for key in fields),
             "file changed during capture: " + str(path))
-    return raw, info.st_mode & 0o777
+    return raw, stat.S_IMODE(info.st_mode)
 
 
 def file_pin(value, capture, *, single_link=True):
@@ -110,6 +111,10 @@ def release_binding(release, expected):
             expected["native_package_sha256"]
             and release["native_package"].get("wheel", {}).get("sha256") == expected["native_wheel_sha256"],
             "checker and MCP used different native packages")
+    native_root = release["native_package"].get("installation_root")
+    require(type(native_root) is str and Path(native_root).is_absolute()
+            and native_root == expected["native_installation_root"],
+            "checker release does not name the original accepted native installation")
     solver = release.get("solver", {})
     require(solver.get("distribution") == "z3-solver" and solver.get("version") == "4.15.4.0"
             and type(solver.get("libraries")) is list and bool(solver["libraries"]),
@@ -187,6 +192,20 @@ def installed_record(path, site, root, capture):
         else:
             expected = "sha256=" + base64.urlsafe_b64encode(sha256(capture[target]).digest()).rstrip(b"=").decode()
             require(digest == expected and size == str(len(capture[target])), "installed RECORD differs")
+    return names
+
+
+def installed_record_inventory(reference, solver, records, entries, site, root, capture):
+    expected = {site / name for files in (reference, solver) for name in files
+                if name.endswith(".dist-info/RECORD")}
+    declared = {Path(row["path"]) for row in records}
+    require(len(expected) == 2 and len(records) == 2 and declared == expected,
+            "installed RECORD selection differs from the two original wheels")
+    owned = set()
+    for path in sorted(expected):
+        owned.update(installed_record(path, site, root, capture))
+    require(owned == {Path(row["path"]) for row in entries},
+            "installed file custody is not the complete union of both RECORDs")
 
 
 def installed_package(files, package, site, capture):
@@ -229,8 +248,7 @@ def admit_release(release, expected, capture):
     solver = wheel_files(file_pin(release["solver"]["wheel"], capture))
     installed_wheel(reference, root, site, capture)
     installed_wheel(solver, root, site, capture)
-    for row in companion["installed_records"]:
-        installed_record(Path(row["path"]), site, root, capture)
+    installed_record_inventory(reference, solver, companion["installed_records"], entries, site, root, capture)
     packages = {**installed_package(reference, "hepta", site, capture),
                 **installed_package(solver, "z3", site, capture)}
     provenances = [raw for name, raw in reference.items()
@@ -443,9 +461,11 @@ def state_bytes(root):
 
 def slot_snapshot(request):
     """Read the actual native Store under one rolled-back read transaction."""
-    from hepta.hia_agent_store_native import NativeStoreConnection
     value = request["slot_store"]
     require(value.get("read_only_observer") is True, "slot observation must be read-only")
+    require(value.get("release") == request["expected"]["native_installation_root"],
+            "slot observer selected another native installation")
+    from hepta.hia_agent_store_native import NativeStoreConnection
     roles = value["roles"]
     before = state_bytes(value["state_root"])
     connection = NativeStoreConnection(value["state_root"], value["release"],

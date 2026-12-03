@@ -118,9 +118,10 @@ class FreshAgentWireControls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 agent.ordinary(path, 100)
             hard.unlink()
-            path.chmod(0o644)
-            with self.assertRaises(ValueError):
-                agent.ordinary(path, 100, 0o600)
+            for mode in (0o644, 0o4600, 0o2600, 0o1600):
+                path.chmod(mode)
+                with self.subTest(mode=oct(mode)), self.assertRaises(ValueError):
+                    agent.ordinary(path, 100, 0o600)
 
 
 class FreshAgentEventControls(unittest.TestCase):
@@ -870,9 +871,16 @@ class ColdObserverExecutionControls(unittest.TestCase):
         arguments, accepted, completed = self.responses()
         transport = self.Transport([accepted, completed])
         record, journal = [], []
-        actual = agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
-                                     time.monotonic() + 3, lambda: journal.append(copy.deepcopy(record)))
+        from unittest import mock
+        # This transport is synchronous fixture data, so advance an explicit
+        # shared clock instead of charging cold dependency imports to its 3s.
+        with mock.patch.object(agent.time, "monotonic", side_effect=[100.0, 100.05, 100.10, 100.15]), \
+             mock.patch.object(agent.time, "sleep", return_value=None):
+            actual = agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
+                                         103.0, lambda: journal.append(copy.deepcopy(record)))
         self.assertEqual(actual, completed)
+        self.assertAlmostEqual(transport.calls[0][2], 3.0)
+        self.assertAlmostEqual(transport.calls[1][2], 2.9)
         self.assertEqual(len(transport.calls), 2)
         self.assertEqual(transport.calls[0][:2], transport.calls[1][:2])
         self.assertLessEqual(transport.calls[1][2], transport.calls[0][2])

@@ -106,3 +106,51 @@ actual original acceptance, same-release companion, and a real configured
 fresh model run. Missing inputs remain HOLD. P1 frozen-model budget eligibility,
 other ISA/device targets and Worker-internal live-mapping attestation are
 separate work.
+
+## Independent review follow-up
+
+The follow-up closes four concrete review findings without changing product
+budgets, final candidate pins or manifest schema:
+
+1. Preserve all permission bits with `stat.S_IMODE` for installed and private
+   inputs. Actual additions of setuid, setgid and sticky bits are refused both
+   at admission and after capture. The pre-fix reader fails nine such subcases;
+   the fixed 52-test run passes.
+2. Refuse the actual producer modules `hepta.hia_machine_x64`,
+   `hepta.hia_machine_elf` and `hepta.hia_native_byte_abi`, in addition to
+   `hepta.hia_program_native`. The control attempts real imports while those
+   files exist in the captured source inventory. The earlier reader imports
+   all three omitted modules; an absent-file refusal is not used as evidence.
+3. Bind the declared native installation root to the original acceptance depot
+   and to the release actually selected by the native Store observer.
+4. Require exactly the two wheel-derived installed RECORD paths, validate both,
+   and require the complete installed file inventory to be their exact union.
+   Missing/duplicate records, corrupt record hashes, omitted files and extra
+   unowned files are rejected.
+
+Additional original records:
+
+| Run | Durable job | Outcome |
+| --- | --- | --- |
+| Permission-bit regression and successor | `1a23c0c0b41-e37d-5004` | Original: 9 failures; successor: 52 passed in 3.609 seconds |
+| Producer/root regressions and retained fixture deadline failure | `1a23c0e27e9-e37d-5032` | Original: 4 failures; successor: 54 tests, one error |
+| Same production source, deterministic synchronous fixture clock | `1a23c105994-e37d-5057` | 54 passed in 3.690 seconds |
+| Four reviewed fixes including complete RECORD union | `1a23c147ae0-e37d-5084` | 55 passed in 4.390 seconds |
+
+The 54-test error remains in `controls-review.json` and
+`controls-review.stderr`: the synchronous fake transport's three-second test
+window expired during the first JSON-schema import before an RPC. Its successor
+uses an explicit advancing clock and checks that the same deadline reduces the
+second RPC allowance from 3.0 to 2.9 seconds. Product deadlines and the actual
+pipe/process/deadline controls are unchanged. This is a test fixture change,
+not a retry of a real model or native request.
+
+The final exact-source command is:
+
+```sh
+/usr/bin/python3 -I -B -m unittest discover -s /tmp/runtime-p0-loaded-20261203-v10/tests -p 'test_hia_current_native_*.py' -v
+```
+
+`controls-final.json` binds every tested source before and after the final run.
+All previous raw reports remain separate. This follow-up still contains no
+real model call or final native release qualification.

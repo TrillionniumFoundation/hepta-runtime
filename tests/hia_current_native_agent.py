@@ -69,7 +69,7 @@ def ordinary(path, maximum, mode=None, *, single_link=True):
     require(stat.S_ISREG(info.st_mode) and (not single_link or info.st_nlink == 1)
             and info.st_size <= maximum, "unsafe or oversized file: " + str(path))
     if mode is not None:
-        require(info.st_mode & 0o777 == mode, "file mode changed: " + str(path))
+        require(stat.S_IMODE(info.st_mode) == mode, "file mode changed: " + str(path))
     raw = path.read_bytes()
     after = path.lstat()
     fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
@@ -1516,6 +1516,7 @@ def main(argv=None):
                     "cold_report_sha256": pin(keep(Path(selected["cold_report"])))["sha256"],
                     "native_package_sha256": selected["package_sha256"],
                     "native_wheel_sha256": selected["wheel"]["sha256"],
+                    "native_installation_root": str(depot),
                     "source_manifest": source_manifest, "source_python": source_python,
                     "forbidden_source_files": [str(source / "hepta/hia_program.py"),
                                                str(source / "tools/build_hia_native_distribution.py"),
