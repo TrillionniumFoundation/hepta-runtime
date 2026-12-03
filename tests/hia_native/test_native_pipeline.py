@@ -1816,5 +1816,61 @@ class NativeFileCustodyTests(unittest.TestCase):
             self.assertEqual(set(os.listdir(descriptors)), before)
 
 
+
+class InventorySymlinkClassificationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-inventory-link-classification-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.artifact = self.root / "artifact"
+        self.artifact.mkdir()
+        self.link = self.artifact / "link"
+
+    def test_directory_symlink_keeps_original_directory_refusal_without_reading_target(self):
+        target = self.root / "target-directory"
+        target.mkdir()
+        (target / "unread").write_bytes(b"must not be inventoried")
+        self.link.symlink_to(target, target_is_directory=True)
+        with patch.object(p, "_artifact_read") as reader:
+            with self.assertRaisesRegex(ValueError, "^artifact directory is not owned or crosses a symlink$"):
+                p.inventory(self.artifact)
+        reader.assert_not_called()
+
+    def test_file_dangling_and_loop_links_keep_original_path_refusal(self):
+        target = self.root / "target-file"
+        target.write_bytes(b"must not be read through the link")
+        for destination in (target, self.root / "missing-target", self.link):
+            with self.subTest(destination=destination):
+                self.link.symlink_to(destination)
+                with patch.object(p, "_artifact_read") as reader:
+                    with self.assertRaisesRegex(ValueError, "^artifact path crosses a symlink$"):
+                        p.inventory(self.artifact)
+                reader.assert_not_called()
+                self.link.unlink()
+
+    def test_link_replacement_during_target_classification_is_rejected(self):
+        target = self.root / "target-directory"
+        target.mkdir()
+        replacement = self.root / "target-file"
+        replacement.write_bytes(b"unread replacement target")
+        self.link.symlink_to(target, target_is_directory=True)
+        original_stat = os.stat
+        changed = False
+        def replacing(path, *args, **kwargs):
+            nonlocal changed
+            result = original_stat(path, *args, **kwargs)
+            if path == "link" and kwargs.get("dir_fd") is not None and kwargs.get("follow_symlinks", True):
+                self.link.unlink()
+                self.link.symlink_to(replacement)
+                changed = True
+            return result
+        with patch.object(p.os, "stat", side_effect=replacing):
+            with patch.object(p, "_artifact_read") as reader:
+                with self.assertRaisesRegex(ValueError, "symbolic link changed during classification"):
+                    p.inventory(self.artifact)
+        self.assertTrue(changed)
+        reader.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

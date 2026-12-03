@@ -297,6 +297,18 @@ def inventory(root: Path, exclude=()) -> tuple[dict, list[str]]:
             for name in names:
                 info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
                 child = parts + (name,)
+                if stat.S_ISLNK(info.st_mode):
+                    # os.walk classified a link by its target solely to choose
+                    # the original refusal. Never open, read or admit its target.
+                    try:
+                        directory_target = stat.S_ISDIR(os.stat(name, dir_fd=descriptor).st_mode)
+                    except OSError:
+                        directory_target = False
+                    if _artifact_stamp(os.stat(name, dir_fd=descriptor, follow_symlinks=False)) != _artifact_stamp(info):
+                        raise ValueError("artifact symbolic link changed during classification")
+                    if directory_target:
+                        raise ValueError("artifact directory is not owned or crosses a symlink")
+                    raise ValueError("artifact path crosses a symlink")
                 if stat.S_ISDIR(info.st_mode):
                     if info.st_uid != os.getuid():
                         raise ValueError("artifact directory is not owned or crosses a symlink")

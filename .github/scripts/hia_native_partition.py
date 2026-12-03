@@ -78,10 +78,10 @@ def identity(source):
             "historical": fixed, "qualification_source": str(source)}
 
 
-PIPELINE_RELATION = "hia_native_partition_pipeline_source.json"
-PIPELINE_RELATION_PIN = {"bytes": 19165,
-    "sha256": "1d26516fc65241f432ad0c1b62c116a0a304f2b8c9ec3cd0ebb4618d8f130efc",
-    "git_blob": "1234f55c3cc0f86695f82f4d6fefaf49b78bf776"}
+PIPELINE_RELATION = "hia_native_partition_pipeline_compat_source.json"
+PIPELINE_RELATION_PIN = {"bytes": 20297,
+    "sha256": "59eb326702da634f95630c78acd71eed50d6c464c31529c1b857dd8ca56080e6",
+    "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 
 def _source_stamp(info):
@@ -142,7 +142,7 @@ def _current_source_identity(source):
     relation = json.loads(relation_raw)
     preparation.require(relation["schema"] == "hepta.runtime.native-partition-pipeline-source-relation.v1"
         and relation["historical_pipeline_source_commit"] == "f737e28f5dafa862b5993f246074e224c87b61d1"
-        and relation["current_pipeline_source_commit"] == "79a07e678453a5168da44636e6ec4b9fa91e9d8c"
+        and relation["current_pipeline_source_commit"] == "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80"
         and relation["source_identity_only"] is True
         and all(relation[name] is False for name in ("current_pipeline_qualified", "current_workflow_qualified",
                                                     "historical_pass_relabelled", "whole_runtime_replaced"))
@@ -182,7 +182,7 @@ def _current_source_identity(source):
             "current": {name: value[1] for name, value in current.items()},
             "historical": historical, "executed": {name: value[1] for name, value in actual.items()},
             "qualification_source": str(source),
-            "source_profile": {"name": "current-file-custody-79a07e6",
+            "source_profile": {"name": "current-file-custody-cf5a1bf",
                 "pipeline_source_commit": relation["current_pipeline_source_commit"],
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
