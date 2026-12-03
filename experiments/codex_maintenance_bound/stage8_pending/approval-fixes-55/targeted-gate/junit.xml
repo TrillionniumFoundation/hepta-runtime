@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="6" failures="2" errors="0" uuid="f08ca03d-b6d3-4c57-a34e-bec65a40aa8e" timestamp="2026-12-03T15:58:52.707-05:00" time="22.905">
+    <testsuite name="codex-core" tests="2" disabled="0" errors="0" failures="0">
+        <testcase name="tools::runtimes::shell::unix_escalation::tests::denied_reads_keep_granular_sandbox_rejection_for_escalation" classname="codex-core" timestamp="2026-12-03T15:58:52.741-05:00" time="0.096">
+        </testcase>
+        <testcase name="tools::runtimes::shell::unix_escalation::tests::denied_reads_keep_prefix_rule_allow_inside_sandbox" classname="codex-core" timestamp="2026-12-03T15:58:52.741-05:00" time="0.144">
+        </testcase>
+    </testsuite>
+    <testsuite name="codex-core::all" tests="4" disabled="0" errors="0" failures="2">
+        <testcase name="suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_keeps_explicit_prompt_rule" classname="codex-core::all" timestamp="2026-12-03T15:58:52.741-05:00" time="18.758">
+        </testcase>
+        <testcase name="suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_escalates_intercepted_exec" classname="codex-core::all" timestamp="2026-12-03T15:58:52.741-05:00" time="19.491">
+        </testcase>
+        <testcase name="suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions" classname="codex-core::all" timestamp="2026-12-03T15:58:52.741-05:00" time="19.492">
+            <failure message="thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (50462) panicked at core/tests/suite/skill_approval.rs:222:5" type="test failure with exit code 101">thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (50462) panicked at core/tests/suite/skill_approval.rs:222:5:
+expected the turn sandbox to block the out-of-workspace write, got output: &quot;Exit code: 0\nWall time: 0.1 seconds\nOutput:\nallowed&quot;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <rerunFailure timestamp="2026-12-03T15:59:12.234-05:00" time="3.347" message="thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (51257) panicked at core/tests/suite/skill_approval.rs:222:5" type="test failure with exit code 101">thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (51257) panicked at core/tests/suite/skill_approval.rs:222:5:
+expected the turn sandbox to block the out-of-workspace write, got output: &quot;Exit code: 0\nWall time: 0.1 seconds\nOutput:\nallowed&quot;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+                <system-out>
+running 1 test
+test suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions ... FAILED
+
+failures:
+
+failures:
+    suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 941 filtered out; finished in 3.32s
+
+</system-out>
+                <system-err>
+thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (51257) panicked at core/tests/suite/skill_approval.rs:222:5:
+expected the turn sandbox to block the out-of-workspace write, got output: &quot;Exit code: 0\nWall time: 0.1 seconds\nOutput:\nallowed&quot;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+            </rerunFailure>
+            <system-out>
+running 1 test
+test suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions ... FAILED
+
+failures:
+
+failures:
+    suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 941 filtered out; finished in 19.46s
+
+</system-out>
+            <system-err>
+thread &apos;suite::skill_approval::shell_zsh_fork_skill_scripts_ignore_declared_permissions&apos; (50462) panicked at core/tests/suite/skill_approval.rs:222:5:
+expected the turn sandbox to block the out-of-workspace write, got output: &quot;Exit code: 0\nWall time: 0.1 seconds\nOutput:\nallowed&quot;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+        <testcase name="suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads" classname="codex-core::all" timestamp="2026-12-03T15:58:52.741-05:00" time="18.808">
+            <failure message="thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (50469) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5" type="test failure with exit code 101">thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (50469) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5:
+assertion `left != right` failed: denied-read command should stay sandboxed after parent approval
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <rerunFailure timestamp="2026-12-03T15:59:11.640-05:00" time="3.971" message="thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (51146) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5" type="test failure with exit code 101">thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (51146) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5:
+assertion `left != right` failed: denied-read command should stay sandboxed after parent approval
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+                <system-out>
+running 1 test
+test suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads ... FAILED
+
+failures:
+
+failures:
+    suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 941 filtered out; finished in 3.94s
+
+</system-out>
+                <system-err>
+thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (51146) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5:
+assertion `left != right` failed: denied-read command should stay sandboxed after parent approval
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+            </rerunFailure>
+            <system-out>
+running 1 test
+test suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads ... FAILED
+
+failures:
+
+failures:
+    suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 941 filtered out; finished in 18.78s
+
+</system-out>
+            <system-err>
+thread &apos;suite::unified_exec_zsh_fork_approvals::unified_exec_zsh_fork_parent_approval_preserves_denied_reads&apos; (50469) panicked at core/tests/suite/unified_exec_zsh_fork_approvals.rs:99:5:
+assertion `left != right` failed: denied-read command should stay sandboxed after parent approval
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+    </testsuite>
+</testsuites>
