@@ -523,7 +523,9 @@ def load_runtime(root, name):
     require(path.read_bytes() == expected, "Runtime helper differs from the frozen source: " + name)
     spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # Bootstrap helpers precede source/cache admission. Compile the bytes just
+    # compared with Git, never a cache or a second read of the mutable pathname.
+    exec(compile(expected, str(path), "exec"), module.__dict__)
     return module
 
 

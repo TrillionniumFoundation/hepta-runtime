@@ -6,11 +6,13 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 PATH = Path(__file__).with_name("hia_current_native_acceptance.py")
@@ -221,6 +223,72 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(header[:5], (b"HIAJCQ02", 1000000000, 107, 107, 0))
         self.assertEqual(cancel[-278:-214], b"".join(bytes.fromhex(consumer.digest(raw)) for raw in images))
         self.assertEqual(cancel[-214:], b"".join(images))
+
+
+class RuntimeBootstrapSourceControls(unittest.TestCase):
+    """The initial custody helpers must execute their admitted source bytes."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-runtime-bootstrap-source-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        (self.root / "tests").mkdir()
+        self.path = self.root / "tests/probe.py"
+        self.good = b"SELECTED = 'tracked'\n"
+        self.other = b"SELECTED = 'foreign'\n"
+        self.assertEqual(len(self.good), len(self.other))
+        self.path.write_bytes(self.good)
+        for args in (("init", "-q"), ("add", "tests/probe.py"),
+                     ("-c", "user.name=Source Control", "-c", "user.email=source@example.invalid",
+                      "commit", "-qm", "Freeze source fixture")):
+            subprocess.run(["git", "-C", str(self.root), *args], check=True,
+                           capture_output=True, timeout=10)
+        lifecycle_path = Path(__file__).with_name("hia_current_native_lifecycle.py")
+        spec = importlib.util.spec_from_file_location("bootstrap_lifecycle_control", lifecycle_path)
+        lifecycle = importlib.util.module_from_spec(spec)
+        exec(compile(lifecycle_path.read_bytes(), str(lifecycle_path), "exec"), lifecycle.__dict__)
+        self.loaders = (consumer.load_runtime, lifecycle.load_runtime)
+
+    def test_timestamp_valid_foreign_cache_cannot_execute_before_source_admission(self):
+        original = self.path.stat()
+        self.path.write_bytes(self.other)
+        os.utime(self.path, ns=(original.st_atime_ns, original.st_mtime_ns))
+        cached = Path(py_compile.compile(str(self.path), doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+        self.path.write_bytes(self.good)
+        os.utime(self.path, ns=(original.st_atime_ns, original.st_mtime_ns))
+        before = cached.read_bytes()
+        # Establish that the adversarial cache is actually valid for CPython,
+        # including when the caller is launched with -I -B.
+        spec = importlib.util.spec_from_file_location("cache_positive_control", self.path)
+        substituted = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(substituted)
+        self.assertEqual(substituted.SELECTED, "foreign")
+        for load in self.loaders:
+            with self.subTest(loader=load.__module__):
+                selected = load(self.root, self.path.name)
+                self.assertEqual(selected.SELECTED, "tracked")
+                self.assertEqual(selected.__file__, str(self.path))
+                self.assertEqual(self.path.read_bytes(), self.good)
+                self.assertEqual(cached.read_bytes(), before)
+
+    def test_source_replacement_after_comparison_cannot_change_executed_buffer(self):
+        original_spec = importlib.util.spec_from_file_location
+        for load in self.loaders:
+            self.path.write_bytes(self.good)
+            def replace_after_admission(name, path, *args, **kwargs):
+                self.path.write_bytes(self.other)
+                return original_spec(name, path, *args, **kwargs)
+            with self.subTest(loader=load.__module__), mock.patch.object(
+                    importlib.util, "spec_from_file_location", side_effect=replace_after_admission):
+                self.assertEqual(load(self.root, self.path.name).SELECTED, "tracked")
+            self.assertEqual(self.path.read_bytes(), self.other)
+
+    def test_changed_source_is_refused_before_module_execution(self):
+        self.path.write_bytes(self.other)
+        for load in self.loaders:
+            with self.subTest(loader=load.__module__), self.assertRaises(ValueError):
+                load(self.root, self.path.name)
 
 
 
