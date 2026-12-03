@@ -1,0 +1,54 @@
+name: Exact R4 partition identity source controls
+on:
+  push:
+    branches:
+      - evidence/hia-r4-partition-json-identity-controls-20261203-a0c846c577cc-v1
+permissions:
+  contents: read
+jobs:
+  source-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: e0a7312fbab4aa29a1af39f446678579ebb0a139
+          path: base
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /scripts/
+            /tests/hia_native/
+            /Cargo.toml
+            /Cargo.lock
+            /AGENTS.md
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.14"
+      - name: Full original owner predicates and unchanged source controls
+        run: python3 -I -B observer/identity_controls.py
+      - name: Preserve complete child streams
+        if: always()
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import sys
+          for path in sorted(Path("identity-output").glob("*.stderr")):
+              print(path.name, flush=True)
+              sys.stdout.buffer.write(path.read_bytes())
+              sys.stdout.buffer.flush()
+          PY
+      - name: Preserve all original reports and source manifests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-R4-owner-json-controls-${{ github.sha }}
+          path: |
+            identity-output/*.json
+            identity-output/*.stdout
+            identity-output/*.stderr
+          if-no-files-found: error
+          compression-level: 1
