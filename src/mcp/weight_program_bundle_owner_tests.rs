@@ -103,6 +103,7 @@ async fn shared_candidate_and_unavailability_replay_one_original_durable_result(
 			.await
 			.unwrap();
 		assert_eq!(queried["status"], status);
+		terminal_tests::retained_terminal_corruption_is_refused(&scope, &done).await;
 	}
 }
 
@@ -118,11 +119,12 @@ async fn shared_transport_unknown_is_not_a_claimed_rollback_or_automatic_retry()
 	assert_eq!(done["durable_receipt"], true);
 	assert!(done["artifacts"]["final_checkpoint"].is_null());
 	assert!(done["summary"]["transaction_rollback_verified"].is_null());
-	let again = execute_at(scope, params, (), |_, _| async {
+	let again = execute_at(scope.clone(), params, (), |_, _| async {
 		panic!("unknown shared execution redispatched")
 	})
 	.await
 	.unwrap();
 	assert_eq!(again["terminal_sha256"], done["terminal_sha256"]);
 	assert_eq!(again["reused"], true);
+	terminal_tests::unconfirmed_terminal_rejects_a_fabricated_checkpoint(&scope, &done).await;
 }
