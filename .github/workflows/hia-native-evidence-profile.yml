@@ -1,0 +1,239 @@
+name: Original native evidence reader profile
+
+on:
+  push:
+    branches: ['research/hia-native-evidence-profile-20261203-b1359c98']
+    paths: ['.github/workflows/hia-native-evidence-profile.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  profile:
+    name: Read original native evidence without qualification or execution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install filesystem syscall trace observer
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y strace
+
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: f737e28f5dafa862b5993f246074e224c87b61d1
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-f737e28f5dafa862b5993f246074e224c87b61d1-47090816748-1
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47090816748-1" \
+            --expected-sha256 "ea30fe0edfa8cdd31a1e56badfc65f4e61803f6748398f360affa5faa91c681a" \
+            --prepared-sha256 "06c8ada45ed8bd8ff2c017e43f94c8290f26e18710382f562bee5a7babb69cb3"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: f737e28f5dafa862b5993f246074e224c87b61d1
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-f737e28f5dafa862b5993f246074e224c87b61d1-47090816748-1
+          path: ${{ runner.temp }}/hia-native-toolchain/
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47090816748-1" \
+            --expected-sha256 "b5c8fee405362c603c2468b508f475a4d9c3b21b681a2e44d3d2c1eee2cfb795"
+
+      - name: Download the original completed transport retained after cancellation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15713354910
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+          merge-multiple: true
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Independently restore every original byte and mode
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --native-sha256 "e29b0be437fd4aa700102abfa7115e2f65fb6b9572e2e8388dded3a005417c96" \
+            --transport-sha256 "2af6f18255d10ae5a8541d48ee002fd99667e967d8782ffbfb50449128a95777" \
+            --invocation "47090816748-1"
+
+      - name: Profile the complete original reader without changing any function or result
+        run: |
+          python3 -I -B - <<'PY'
+          import cProfile, json, os, pathlib, pstats, sys, time, traceback
+          root = pathlib.Path(os.environ["HIA_QUALIFICATION_SOURCE"])
+          output = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-runtime-native"
+          evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-native-reader-profile"
+          evidence.mkdir(mode=0o700)
+          started = time.monotonic_ns()
+          rows, commands = [], []
+          profile = cProfile.Profile()
+          result = {"schema": "hepta.runtime.original-native-reader-profile.v1",
+                    "source_head": "f737e28f5dafa862b5993f246074e224c87b61d1",
+                    "source_run": 47090816748, "source_job": 144214613594,
+                    "invocation": "47090816748-1", "diagnostic_only": True,
+                    "full_native_gate_pass": False, "original_failure_reclassified_as_pass": False,
+                    "current_product_qualified": False, "result_cache_used": False, "original_reader_functions_modified": False,
+                    "original_job_budget_minutes": 15, "observer_job_budget_minutes": 15,
+                    "status": "STARTING", "commands": commands}
+          
+          def save():
+              result["whole_observer_wall_ns"] = time.monotonic_ns() - started
+              (evidence / "RESULT.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+          
+          def audit(event, args):
+              if event == "subprocess.Popen":
+                  argv = args[1]
+                  if type(argv) is not list and type(argv) is not tuple:
+                      raise RuntimeError("diagnostic refuses shell subprocess")
+                  command = [os.fsdecode(value) for value in argv]
+                  commands.append(command)
+                  executable = pathlib.Path(command[0]).name
+                  if executable not in {"git", "ld", "as", "strace", "readelf", "objdump", "file", "uname"}:
+                      raise RuntimeError("diagnostic refuses product/build/test subprocess: " + executable)
+                  if executable == "git" and any(value in command for value in
+                          ("clone", "fetch", "pull", "push", "commit", "checkout", "reset", "clean", "add", "rm", "update-ref")):
+                      raise RuntimeError("diagnostic refuses Git mutation")
+              elif event in {"os.system", "os.exec", "os.posix_spawn", "os.posix_spawnp"}:
+                  raise RuntimeError("diagnostic refuses an unobserved process launch")
+              elif event == "ctypes.dlopen" and args and args[0] is not None:
+                  name = os.fsdecode(args[0])
+                  if name.startswith(str(output) + "/"):
+                      raise RuntimeError("diagnostic refuses loading a retained product image")
+          
+          sys.addaudithook(audit)
+          save()
+          sys.path.insert(0, str(root / "scripts"))
+          try:
+              import hia_native_pipeline as p
+              import qualify_hia_runtime_native as q
+              import compare_hia_runtime_rust as r
+              import hia_native_rust_pipeline as original
+              raw = (output / "result.json").read_bytes()
+              if raw != (output / "original-native-report.json").read_bytes():
+                  raise ValueError("original completed report bytes differ")
+              if p.digest(output / "original-native.json") != "e29b0be437fd4aa700102abfa7115e2f65fb6b9572e2e8388dded3a005417c96":
+                  raise ValueError("original native seal differs")
+              report = p.read_json(output / "result.json")
+              original.pending_native(report)
+              before_files, before_dirs = p.inventory(output)
+              before_sources = q.sources()
+          
+              reader_started, reader_cpu = time.monotonic_ns(), time.process_time_ns()
+              profile.enable()
+              try:
+                  r.check_input_pins(output, report)
+              finally:
+                  profile.disable()
+                  result["original_reader_wall_ns"] = time.monotonic_ns() - reader_started
+                  result["original_reader_process_cpu_ns"] = time.process_time_ns() - reader_cpu
+              after_files, after_dirs = p.inventory(output)
+              after_sources = q.sources()
+              if (before_files != after_files or before_dirs != after_dirs
+                      or before_sources != after_sources or raw != (output / "result.json").read_bytes()):
+                  raise ValueError("original evidence/source bytes or modes changed during observation")
+              result.update(status="ORIGINAL_READER_COMPLETED", original_reader_completed=True,
+                            complete_original_input_files=len(before_files),
+                            complete_original_input_directories=len(before_dirs),
+                            complete_original_input_bytes=sum(row["bytes"] for row in before_files.values()),
+                            physical_input_bytes_modes_unchanged=True,
+                            source_bytes_unchanged=True, original_report_bytes_unchanged=True)
+          except BaseException as error:
+              result.update(status="FAILED", error={"type": type(error).__name__, "message": str(error)[:2000]},
+                            traceback=traceback.format_exc())
+              raise
+          finally:
+              profile.disable()
+              stats = pstats.Stats(profile).stats if profile.getstats() else {}
+              for (filename, line, name), (primitive, total, own, cumulative, callers) in stats.items():
+                  if filename.startswith(str(root) + "/"):
+                      filename = str(pathlib.Path(filename).relative_to(root))
+                  rows.append({"file": filename, "line": line, "function": name,
+                               "primitive_calls": primitive, "total_calls": total,
+                               "own_wall_seconds": own, "cumulative_wall_seconds": cumulative})
+              (evidence / "functions.jsonl").write_text(
+                  "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
+              result["functions"] = rows
+              result["nested_wall_times_must_not_be_added"] = True
+              save()
+              print(json.dumps({"status": result["status"],
+                  "whole_observer_wall_ns": result["whole_observer_wall_ns"],
+                  "top_functions": sorted(rows, key=lambda row: row["cumulative_wall_seconds"], reverse=True)[:35],
+                  "full_native_gate_pass": False}, sort_keys=True))
+          
+          PY
+
+      - name: Retain only the diagnostic profile and original restore receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-native-reader-profile-47090816748-1
+          path: |
+            ${{ runner.temp }}/hia-native-reader-profile/
+            ${{ runner.temp }}/hia-native-complete-transport/native-transport-restore.json
+            ${{ runner.temp }}/hia-native-complete-transport/native-transport-inspect.stdout
+            ${{ runner.temp }}/hia-native-complete-transport/native-transport-inspect.stderr
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 1
