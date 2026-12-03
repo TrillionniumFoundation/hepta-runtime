@@ -1,0 +1,34 @@
+name: HIA filesystem explicit profile controls
+on:
+  push:
+    branches:
+      - 'work/hia-filesystem-profile-controls-20261203-a0c846c577cc-v2'
+permissions:
+  contents: read
+jobs:
+  controls:
+    name: Original selection controls Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run original source and scheduler controls
+        run: python -I -B .github/scripts/run_hia_filesystem_profile_controls.py
+      - name: Retain complete actual controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-filesystem-profile-controls-${{ matrix.python }}
+          path: profile-control-evidence
+          if-no-files-found: error
+          retention-days: 30
