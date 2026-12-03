@@ -46,7 +46,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/hia-r5-restorer-python"
           "$RUNNER_TEMP/hia-r5-restorer-python/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
-          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          ijson==3.6.0 --hash=sha256:09ab289fc2faf66575c4a1c626cddd413843f5508829fb4c2370fe584624d396
           REQUIREMENTS
       - name: Restore every fixed original byte and mode without following archive links
         env:
