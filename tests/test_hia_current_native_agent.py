@@ -228,6 +228,7 @@ class FreshAgentTaskControls(unittest.TestCase):
         build = {"id": "build", "sha256": "6" * 64}
         behavior = {"id": "behavior", "sha256": "7" * 64}
         encoding = {"id": "encoding", "sha256": "8" * 64}
+        refinement = {"id": "refinement", "sha256": "f" * 64}
         evaluated = {"id": "evaluation", "sha256": "9" * 64}
         row("hia_candidate", {"change": {"kind": "import", "format": "core-json",
             "source": refs["baseline_core"]}}, {"candidate": baseline})
@@ -237,26 +238,38 @@ class FreshAgentTaskControls(unittest.TestCase):
         row("hia_candidate", {"context": context, "change": {
             "kind": "import", "format": "core-json", "source": optimized}}, {"candidate": candidate})
         row("hia_emit", {"context": context, "candidate": baseline},
-            {"native_artifact": base_artifact, "build_receipt": {"id": "base-build"}})
+            {"candidate": baseline, "native_artifact": base_artifact, "build_receipt": {"id": "base-build"}})
         row("hia_emit", {"context": context, "candidate": candidate},
-            {"native_artifact": code, "build_receipt": build})
+            {"candidate": candidate, "native_artifact": code, "build_receipt": build})
         row("hia_verify", {"context": context, "candidate": candidate,
             "claims": ["core_admission", "behavior_equivalence"], "base_program": baseline},
-            {"checks": [{"status": "proved"}], "verification_receipt": behavior})
+            {"checks": [{"claim": name, "status": "proved"} for name in
+                        ("core_admission", "behavior_equivalence")], "verification_receipt": behavior})
         row("hia_verify", {"context": context, "candidate": candidate,
             "claims": ["encoding_check"], "subject": {"native_artifact": code, "build_receipt": build}},
-            {"checks": [{"status": "proved"}], "verification_receipt": encoding})
+            {"checks": [{"claim": "encoding_check", "status": "proved"}], "verification_receipt": encoding})
+        subject = {"kind": "native_artifact", "native_artifact": code, "build_receipt": build}
+        row("hia_verify", {"context": context, "candidate": candidate,
+            "claims": ["lowering_refinement"], "subject": subject},
+            {"checks": [{"claim": "lowering_refinement", "status": "proved",
+                         "subject": {**subject, "candidate": candidate, "context": context},
+                         "checker": {"method": "checked_supplied_machine_bytes"},
+                         "global_safety_proved": False, "execution_authority_granted": False}],
+             "verification_receipt": refinement})
         row("hia_evaluate", {"context": context, "baseline_artifact": base_artifact,
             "candidate_artifact": code}, {"planned_workload_complete": True,
             "outcome": "improved", "evaluation_receipt": evaluated})
         row("hia_adopt", {"context": context, "target_slot": "private-slot",
             "expected_current": {"generation": "0", "epoch": "0"}, "candidate_artifact": code,
-            "evaluation_receipt": evaluated, "verification_receipts": [behavior, encoding]},
-            {"previous": {"generation": "0", "epoch": "0"},
+            "evaluation_receipt": evaluated, "verification_receipts": [behavior, encoding, refinement]},
+            {"target_slot": "private-slot", "active_artifact": code,
+             "previous": {"generation": "0", "epoch": "0"},
              "current": {"generation": "1", "epoch": "1"}})
         row("hia_rollback", {"context": context, "target_slot": "private-slot",
             "expected_current": {"generation": "1", "epoch": "1"}, "retained_generation": "0"},
-            {"current": {"generation": "0", "epoch": "2"}})
+            {"target_slot": "private-slot", "active_artifact": base_artifact,
+             "previous": {"generation": "1", "epoch": "1"},
+             "current": {"generation": "0", "epoch": "2"}})
         for tool in ("hia_describe", "hia_read", "hia_inspect"):
             row(tool, {}, {})
         return calls, task, descriptor()
@@ -306,6 +319,255 @@ class FreshAgentTaskControls(unittest.TestCase):
                 next(row for row in calls if row["tool"] == "hia_adopt")["arguments"]["verification_receipts"] = []
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 agent.verify_scenario(calls, desc)
+
+
+
+    def test_conditional_foreign_or_unrequested_machine_proofs_cannot_admit_adoption(self):
+        for mutation in ("missing", "conditional", "canonical", "foreign", "claim",
+                         "omitted_admission", "activation", "post_adoption"):
+            calls, task, desc = self.original()
+            row = next(row for row in calls if row["tool"] == "hia_verify"
+                       and "lowering_refinement" in row["arguments"]["claims"])
+            check = row["response"]["result"]["checks"][0]
+            if mutation == "missing":
+                calls.remove(row)
+            elif mutation == "conditional":
+                check["checker"]["method"] = "checked_explicit_machine_choices"
+            elif mutation == "canonical":
+                row["arguments"]["subject"]["kind"] = "canonical_lowering"
+            elif mutation == "foreign":
+                check["subject"]["candidate"] = {"id": "other"}
+            elif mutation == "claim":
+                check["claim"] = "encoding_check"
+            elif mutation == "omitted_admission":
+                proof = next(item for item in calls if item["tool"] == "hia_verify"
+                             and "core_admission" in item["arguments"]["claims"])
+                proof["arguments"]["claims"].remove("core_admission")
+                proof["response"]["result"]["checks"] = [
+                    item for item in proof["response"]["result"]["checks"] if item["claim"] != "core_admission"]
+            elif mutation == "activation":
+                check["execution_authority_granted"] = True
+            else:
+                calls.remove(row)
+                calls.append(row)
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                agent.verify_scenario(calls, desc)
+
+    def test_actual_adoption_and_rollback_active_artifacts_are_bound(self):
+        for tool in ("hia_adopt", "hia_rollback"):
+            calls, task, desc = self.original()
+            next(row for row in calls if row["tool"] == tool)["response"]["result"]["active_artifact"] = {"id": "other"}
+            with self.subTest(tool=tool), self.assertRaises(ValueError):
+                scenario = agent.verify_scenario(calls, desc)
+                agent.verify_task_binding(calls, task, scenario)
+
+
+class PublicDescriptorControls(unittest.TestCase):
+    def test_only_environment_names_and_private_descriptor_pin_are_publishable(self):
+        synthetic = {"environment": {"OPENAI_API_KEY": "synthetic-do-not-publish-top", "PATH": "/bin"},
+                     "loaded_consumer": {"environment": {"TOKEN": "synthetic-do-not-publish-nested"},
+                                         "release_sha256": "a" * 64},
+                     "command": ["/fixed/native-service"]}
+        original = copy.deepcopy(synthetic)
+        public = agent.public_descriptor(synthetic)
+        self.assertEqual(synthetic, original)
+        self.assertNotIn("environment", public)
+        self.assertNotIn("environment", public["loaded_consumer"])
+        self.assertEqual(public["environment_keys"], ["OPENAI_API_KEY", "PATH"])
+        self.assertEqual(public["loaded_consumer"]["environment_keys"], ["TOKEN"])
+        self.assertEqual(public["loaded_consumer"]["release_sha256"], "a" * 64)
+        self.assertNotIn("synthetic-do-not-publish", json.dumps(public))
+        self.assertNotIn("/bin", json.dumps(public))
+
+
+class CurrentSlotBarrierControls(unittest.TestCase):
+    def original(self):
+        calls, task, desc = FreshAgentTaskControls().original()
+        scenario = agent.verify_scenario(calls, desc)
+        bound = agent.verify_task_binding(calls, task, scenario)
+        rows = []
+        for index, (phase, tool, selected, candidate) in enumerate((
+                ("candidate_after_restart", "hia_adopt", scenario["adoption"], scenario["candidate"]),
+                ("baseline_after_rollback", "hia_rollback", scenario["rollback"], bound["baseline"]))):
+            actual = next(row for row in calls if row["tool"] == tool)
+            mapping = {"exact_live_executable_bytes_observed": True, "image_binding": {"fixture": "exact"}}
+            slot = {"current": selected["current"], "active_artifact": selected["active_artifact"],
+                    "context_id": bound["context"]["id"]}
+            observed = {"phase": phase, "status": "PASS", "actor": "independent_installed_consumer",
+                "worker_live_mapping_proved": False, "native_artifact": selected["active_artifact"],
+                "selection": {"operation": tool, "response": selected}, "slot_before": slot, "slot_after": copy.deepcopy(slot),
+                "triple": {"core": {"sha256": candidate["sha256"]},
+                           "final": {"sha256": selected["active_artifact"]["sha256"]}},
+                "semantic_validation": {"ok": True, "complete": True,
+                    "validation_mode": "independent_supplied_bytes", "image_binding": mapping["image_binding"]},
+                "execution": {"native_calls": 256, "observations": [None] * 256, "resources_closed": True,
+                              "loaded_before": mapping, "loaded_after": copy.deepcopy(mapping)}}
+            row = {"phase": phase, "status": "PASS", "original_response_withheld": True,
+                   "current_slot_actually_observed": True, "source_object_final_proved_and_executed": True,
+                   "original_terminal": actual, "old_service_pid": 100 + index, "started_ns": 10 + index * 100,
+                   "completed_ns": 50 + index * 100, "original_response_released_ns": 60 + index * 100,
+                   "independent": {"observation": observed}}
+            if index == 0:
+                row.update(old_service_returncode=0, new_service_pid=101, old_service_reaped_ns=20,
+                           restart_initialized_ns=30, original_adoption_replay=actual["response"])
+            rows.append(row)
+        return {"lifecycle_barriers": rows}, scenario, bound
+
+    def test_ordered_actual_current_artifact_evidence_is_required(self):
+        proxy, scenario, bound = self.original()
+        self.assertEqual(agent.verify_lifecycle_barriers(proxy, scenario, bound), proxy["lifecycle_barriers"])
+
+    def test_replayed_historical_artifact_or_claimed_mapping_cannot_replace_current_execution(self):
+        for mutation in ("absent", "already_rolled_back", "same_process", "wrong_epoch", "different_active",
+                         "mapping_hash_only", "incomplete_calls", "conditional", "wrong_actor", "wrong_replay",
+                         "retained_candidate", "unreleased", "reverse_order", "changed_during_calls"):
+            proxy, scenario, bound = self.original()
+            rows = proxy["lifecycle_barriers"]
+            first, second = rows
+            obs = first["independent"]["observation"]
+            if mutation == "absent":
+                rows.pop()
+            elif mutation == "already_rolled_back":
+                first["original_response_released_ns"] = second["completed_ns"] + 1
+            elif mutation == "same_process":
+                first["new_service_pid"] = first["old_service_pid"]
+            elif mutation == "wrong_epoch":
+                obs["slot_before"]["current"] = {"generation": "1", "epoch": "999"}
+            elif mutation == "different_active":
+                obs["slot_before"]["active_artifact"] = {"id": "other"}
+            elif mutation == "mapping_hash_only":
+                obs["execution"]["loaded_before"]["exact_live_executable_bytes_observed"] = False
+            elif mutation == "incomplete_calls":
+                obs["execution"]["native_calls"] = 255
+            elif mutation == "conditional":
+                obs["semantic_validation"]["complete"] = False
+            elif mutation == "wrong_actor":
+                obs["worker_live_mapping_proved"] = True
+            elif mutation == "wrong_replay":
+                first["original_adoption_replay"] = {}
+            elif mutation == "retained_candidate":
+                obs["slot_after"] = {"active_artifact": scenario["rollback"]["active_artifact"]}
+            elif mutation == "unreleased":
+                first["original_response_released_ns"] = first["completed_ns"]
+            elif mutation == "reverse_order":
+                rows.reverse()
+            else:
+                obs["execution"]["loaded_after"]["image_binding"] = {"fixture": "changed"}
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                agent.verify_lifecycle_barriers(proxy, scenario, bound)
+
+
+
+class LifecycleBarrierProcessControls(unittest.TestCase):
+    def fixture(self, root, *, refuse=False):
+        import base64
+        def ref(name, raw):
+            return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
+        core, obj, final = b"fixture Core", b"fixture object", b"fixture final"
+        candidate, object_ref, artifact = ref("core", core), ref("object", obj), ref("final", final)
+        context = {"id": "context", "sha256": "a" * 64}
+        built_raw = agent.encoded({"object_artifact": object_ref})
+        build = ref("build", built_raw)
+        arguments = {"request_key": "private/adopt", "context": context}
+        envelope_value = envelope({"target_slot": "private-slot", "current": {"generation": "1", "epoch": "1"},
+                                   "active_artifact": artifact})
+        original = {"tool": "hia_adopt", "arguments": arguments, "response": envelope_value}
+        configuration = {"adoption": envelope_value, "refuse": refuse, "artifacts": {
+            reference["id"]: base64.b64encode(raw).decode() for reference, raw in
+            ((candidate, core), (object_ref, obj), (artifact, final), (build, built_raw))}}
+        config_path = root / "fixture.json"
+        config_path.write_text(json.dumps(configuration))
+        server = root / "fixture_server.py"
+        server.write_text(
+            "import base64,json,sys\n"
+            "config=json.load(open(sys.argv[1]))\n"
+            "for line in sys.stdin.buffer:\n"
+            " request=json.loads(line)\n"
+            " if 'id' not in request: continue\n"
+            " if request['method']=='initialize': answer={'protocolVersion':'fixture','serverInfo':{'name':'fixture'}}\n"
+            " else:\n"
+            "  params=request['params']\n"
+            "  if params['name']=='hia_adopt':\n"
+            "   value={'contract_version':'fixture.v1','status':'failed'} if config['refuse'] else config['adoption']\n"
+            "  else:\n"
+            "   artifact=params['arguments']['artifact']\n"
+            "   value={'contract_version':'fixture.v1','status':'completed','result':{'artifact':artifact,"
+            "'encoding':'base64','content':config['artifacts'][artifact['id']],'next_cursor':None}}\n"
+            "  answer={'content':[{'type':'text','text':json.dumps(value)}]}\n"
+            " print(json.dumps({'jsonrpc':'2.0','id':request['id'],'result':answer}),flush=True)\n")
+        descriptor_value = {"command": [sys.executable, "-I", "-B", str(server), str(config_path)],
+            "cwd": str(root), "environment": {"PATH": ""}, "catalog_sha256": "a" * 64,
+            "loaded_consumer": {"workload": {"fixture": True}, "slot_store": {"fixture": True}}}
+        calls = [{"tool": "hia_emit", "arguments": {"candidate": candidate}, "response": envelope({
+            "candidate": candidate, "native_artifact": artifact, "build_receipt": build})}]
+        return descriptor_value, original, calls
+
+    def test_actual_process_restart_precedes_private_reads_and_consumer_before_response_release(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            desc, original, calls = self.fixture(root)
+            with (root / "stderr").open("wb") as stderr:
+                old = subprocess.Popen(desc["command"], cwd=root, env=desc["environment"],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, bufsize=0)
+                for stream in (old.stdin, old.stdout):
+                    os.set_blocking(stream.fileno(), False)
+                (root / "initial").mkdir()
+                client = agent.ProxyObserver(old, time.monotonic() + 10, root / "initial")
+                initialized = client.rpc("initialize", {})
+                seen = []
+                def fixture_consumer(_spec, request, _folder, _deadline):
+                    self.assertEqual(old.poll(), 0)
+                    self.assertEqual(request["selection"]["response"], original["response"]["result"])
+                    for value in request["files"].values():
+                        self.assertEqual(sha256(Path(value["path"]).read_bytes()).hexdigest(), value["sha256"])
+                    seen.append(request["phase"])
+                    # A protocol fixture is explicitly not a native checker or qualification.
+                    return {"observation": {"execution": {"native_calls": 256}}}
+                current = None
+                try:
+                    with patch.object(agent, "run_loaded_consumer", side_effect=fixture_consumer):
+                        current, observed = agent.lifecycle_barrier(desc, root, old, original, calls,
+                            {}, initialized, stderr, time.monotonic() + 10)
+                    self.assertNotEqual(current.pid, old.pid)
+                    self.assertEqual(observed["original_adoption_replay"], original["response"])
+                    self.assertEqual(observed["status"], "PASS")
+                    self.assertEqual(seen, ["candidate_after_restart"])
+                    records = json.loads((root / "candidate_after_restart/observer-rpc.json").read_bytes())
+                    self.assertEqual(records[0]["request"]["method"], "initialize")
+                    self.assertEqual(records[1]["request"]["params"]["arguments"], original["arguments"])
+                    self.assertEqual([row["request"]["params"]["name"] for row in records[1:]],
+                                     ["hia_adopt", "hia_read", "hia_read", "hia_read", "hia_read"])
+                finally:
+                    if current is not None:
+                        current.stdin.close()
+                        current.wait(timeout=3)
+                        current.stdout.close()
+                    elif old.poll() is None:
+                        old.kill()
+                        old.wait(timeout=3)
+
+    def test_original_replay_refusal_holds_before_any_consumer_and_reaps_restarted_process(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            desc, original, calls = self.fixture(root, refuse=True)
+            with (root / "stderr").open("wb") as stderr:
+                old = subprocess.Popen(desc["command"], cwd=root, env=desc["environment"],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, bufsize=0)
+                for stream in (old.stdin, old.stdout):
+                    os.set_blocking(stream.fileno(), False)
+                (root / "initial").mkdir()
+                client = agent.ProxyObserver(old, time.monotonic() + 10, root / "initial")
+                initialized = client.rpc("initialize", {})
+                with patch.object(agent, "run_loaded_consumer") as checker, self.assertRaises(ValueError):
+                    agent.lifecycle_barrier(desc, root, old, original, calls, {}, initialized,
+                                            stderr, time.monotonic() + 10)
+                checker.assert_not_called()
+                report = json.loads((root / "candidate_after_restart/barrier.json").read_bytes())
+                self.assertEqual(report["status"], "HOLD")
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(report["new_service_pid"], 0)
 
 
 class FreshAgentProxyControls(unittest.TestCase):

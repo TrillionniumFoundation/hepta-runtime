@@ -81,21 +81,21 @@ jobs:
       - name: Install the original verification and local SSH prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y binutils build-essential strace openssh-client openssh-server
+          sudo apt-get install -y binutils build-essential strace openssh-client openssh-server bubblewrap
           python -m pip install z3-solver==4.15.4.0 jsonschema==4.26.0 setuptools==78.1.1 wheel==0.46.3
 
       - name: Exercise current source, protocol, parent and lifecycle refusals
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/hia-current-controls"
-          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent; do
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_loaded; do
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
 
       - name: Check complete native archive transport without changing original consumers
         run: python -I -B .github/scripts/test_hia_native_complete_transport.py -v
 
-      - name: Execute the same installed candidate through both real MCP consumers
+      - name: Require the actual fresh Agent and current-slot machine proofs
         # Preserve time for original-owner cleanup and retained failure evidence.
         timeout-minutes: 330
         env:

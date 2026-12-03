@@ -75,9 +75,9 @@ source-F/distribution-D reader and its add-only relationship unchanged.
 
 The tests/hia_current_native_campaign.py owner first requires the exact Runtime
 commit, frozen Hepta commit/tree, byte-identical native and Runtime catalogs,
-and complete deployment tool contract. It runs the existing current acceptance
-and original-job lifecycle scripts unchanged, on the same installed package.
-Its temporary SSH owner remains alive across both consumers, and cleanup errors
+and complete deployment tool contract. It runs current acceptance, the original-job lifecycle, and the actual fresh
+Agent with independent installed-machine consumers on the same installed package.
+Its temporary SSH owner remains alive across the consumers, and cleanup errors
 keep the combined result at HOLD. The parent report is passed by complete SHA256
 and read back after lifecycle verification. Exports contain the exact admitted
 controller, Worker and service image bytes; private SSH material is excluded.
@@ -91,8 +91,9 @@ not a qualification. The same command can use an already authorized same-host
 SSH target under the existing durable operator on a named Linux host.
 
 Neither adding this workflow nor a component control pass qualifies its pinned
-pair. Qualification requires retained PASS reports from both actual consumers
-and their combined owner, with all source and installation identities intact.
+pair. Qualification requires retained PASS reports from acceptance, lifecycle, the
+real model Agent and both independent current-slot consumers, with all source
+and installation identities intact.
 It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
 
@@ -111,6 +112,36 @@ The Agent observer retains the original 1800-second model window, 192-call
 limit and observed token accounting. Model or monetary costs that are not
 known remain unknown. The scalar 256-input functional exercise is not unseen
 repository maintenance, NDU evidence, or proof of model training exposure.
+The selected model and the existing medium reasoning setting are retained with
+the actual CLI identity; the observed token ceiling is not a provider-enforced
+generation cap and does not admit the separate frozen P1 experiment.
+
+The Agent must obtain a proved `lowering_refinement` result with method
+`checked_supplied_machine_bytes` on its exact emitted native artifact and build
+receipt. Conditional canonical/plan results cannot satisfy this requirement.
+Before forwarding the original successful adoption response, the proxy closes
+and reaps the original service, initializes a new process, and replays the exact
+original adoption. The separate installed consumer reads the actual current
+native Store slot under a read transaction that rolls back without a commit;
+its complete Store bytes must remain unchanged. It requires the current
+generation, epoch and artifact, independently proves the supplied Core/object/
+final triple, seals and loads that final image, reads actual executable mapping
+bytes before and after all 256 native calls, and verifies every result.
+Only then does the Agent receive its original adoption response and continue
+to rollback. The rollback response is likewise withheld until the restored
+current baseline is independently proved, loaded and executed. Each barrier
+stays inside the existing 180-second tool window and 1800-second model window;
+each semantic proof remains at most 60000 ms.
+
+`tests/hia_current_native_loaded.py` runs in a fresh bubblewrap namespace with
+no network route or source checkout, under the selected installed interpreter
+with `-I -S -B`. It reads the full pinned native package, companion and solver
+wheel RECORDs, actual installed bytes/modes, proof bundle owners and actual Z3
+DSO mappings. Python modules execute captured wheel-verified source buffers
+with compiler option inheritance disabled; producer imports are refused.
+Native decoder/CNF and ELF-binder capabilities must actually load from the
+companion. The consumer attests its own mapping and current-slot execution;
+the earlier Worker `hia_evaluate` mapping remains a separate unproved capability.
 
 After the model exits, a fresh service process must replay an original
 request without a new native job. The observer then executes the Agent's same
@@ -118,14 +149,33 @@ candidate under a fresh private request key, preserving the original context,
 workload, artifacts and remaining budget. One shared 180-second observer
 window covers evaluation and full readback of both original and new receipts,
 measurements and cost ledgers. Actual native execution must complete every
-registered input. The separate final-loaded-byte gate still has to bind the
-same release; an encoding receipt is not a memory readback.
+registered input. This original replay/evaluation scenario remains in addition to the two
+ordered independent current-slot execution barriers.
 
 A named host must provide an already authorized persistent same-host SSH
 endpoint (for example the campaign's `--ssh-target localhost`) when this
-consumer follows the combined campaign. The disposable hosted SSH endpoint
-is owned only through the acceptance/lifecycle campaign and is closed at its
-end. The hosted scripted campaign does not run or qualify a model Agent.
+consumer follows the combined campaign. The campaign now retains its disposable SSH endpoint through the actual model
+Agent as well. Missing CLI/model configuration or a same-release checker
+manifest leaves the campaign at HOLD; scripted receipts alone cannot qualify it.
+
+The checker release schema is `hepta.runtime.independent-checker-release.v1`.
+Its source commit/tree, original compiler/cold report and native store/wheel
+must match `distribution_inputs[0]` of the actual acceptance. The explicit
+reference companion provides the hosted independent checker; it does not
+replace or relabel the default native wheel. The solver remains pinned to
+`z3-solver==4.15.4.0` with actual installed DSO identity. Native and checker
+installations occupy separate roots under this one release definition.
+
+To build the companion from the exact acceptance cold/compiler/package, first
+run acceptance on a persistent authorized same-host SSH endpoint, then build
+and install the companion using its original inputs. The campaign can continue
+with `--acceptance-report` and `--acceptance-report-sha256`; it refuses stale
+Runtime/Hepta identities, partial PASS claims, changed catalogs, cold inputs,
+whole native wheels/packages, depot membership/modes or installed controller/
+Worker bytes/modes. It runs the original lifecycle and fresh Agent after that
+readback. The default path still executes acceptance itself. The required
+model options are `--codex` and `--model`; checker options are
+`--checker-release` and `--checker-release-sha256`.
 
 The separate Agent control workflow installs the same pinned JSON schema
 verifier. Passing parser, transport or cold-observer controls does not imply

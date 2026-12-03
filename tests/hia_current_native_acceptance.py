@@ -670,7 +670,10 @@ def main(argv=None):
             physical.append({"depot": str(depot), "package": str(package), "package_sha256": digest(raw),
                 "compiler": str(inputs.compiler), "cold_report": str(cold),
                 "native_receipt": pin((construction / "distribution.json").read_bytes()),
-                "wheel": archive["wheel"], "members": {name: content(row) for name, row in members.items()}})
+                "wheel": archive["wheel"], "wheel_path": str(wheel),
+                "depot_mode": depot.lstat().st_mode & 0o7777,
+                "member_modes": {name: row["mode"] for name, row in members.items()},
+                "members": {name: content(row) for name, row in members.items()}})
         report["distribution_inputs"] = physical
         report["checks"]["both_public_builds_installs_and_full_source_rebuilds"] = True
         save()
@@ -730,6 +733,9 @@ def main(argv=None):
         catalog = public.ordinary(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         config_path, config, manifest_path, binding = public.installed_binding(installation, base, catalog)
         report["installed_binding"] = binding
+        installed_paths = [config_path, manifest_path, installation / "hia-agent-worker", installation / "worker.json",
+                           *(Path(binding["controller_directory"]) / name for name in binding["roles"])]
+        report["installed_file_modes"] = {str(path): path.lstat().st_mode & 0o7777 for path in installed_paths}
         report["native_catalog_sha256"] = digest(catalog)
         report["legacy_runtime_catalog_sha256"] = digest((runtime / "src/mcp/hia_tool_catalog.json").read_bytes())
         report["legacy_runtime_catalog_identical"] = report["native_catalog_sha256"] == report["legacy_runtime_catalog_sha256"]
