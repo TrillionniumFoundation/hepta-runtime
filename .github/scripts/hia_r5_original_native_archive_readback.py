@@ -51,6 +51,11 @@ class Count(io.RawIOBase):
   raw=self.read(len(b));b[:len(raw)]=raw;return len(raw)
  def finish(self):return {"bytes":self.count,"sha256":self.hasher.hexdigest()}
 progress["prior_observer_failure"]={"job_id":"1a23a49cab6-e37d-282f","phase":"before_download_or_artifact_read","error":"JSON boolean serialized as Python source","production_execution_affected":False}
+progress["prior_observer_failures"]=[progress["prior_observer_failure"],
+ {"job_id":"1a23a4a9141-e37d-283a","phase":"Mac download","status":"HOLD_ARCHIVE_READBACK","original_download_bound_seconds":3600,"original_partial_bytes_preserved":True},
+ {"workflow_run":47046425819,"job_id":144047217481,"source":"24e4cfd44b311869c22f78a13f60aa21aa73278d","artifact_id":15690079002,"artifact_sha256":"694473f52153d738611c9a28d965059620fb3c2866e93d7eac196cc09f5f22c6","status":"HOLD_ARCHIVE_READBACK","error":"selected report capture ceiling","complete_original_zip_sha256_verified":True,"complete_nested_readback_finished":False}]
+progress["optional_json_retention_ceiling_bytes"]=256*1024*1024
+progress["all_archive_bytes_remain_mandatory"]=True
 progress["observer_source"]=os.environ.get("GITHUB_SHA")
 progress["profile"]="independent fresh hosted byte reader of historical R5 native CI"
 progress["current_D5_installed_campaign_granted"]=False
@@ -58,10 +63,14 @@ selected=base/"selected";selected.mkdir(mode=0o700);selected_rows=[];selected_to
 def capture(path,raw,layer):
  global selected_total
  if len(raw)>16*1024*1024:return
- need(selected_total+len(raw)<=256*1024*1024,"selected report capture ceiling")
- selected_total+=len(raw);name=hashlib.sha256((layer+"\0"+path).encode("utf-8","surrogatepass")).hexdigest()+".json"
- (selected/name).write_bytes(raw)
- row={"original_name":path,"layer":layer,"stored_name":name,**pin(raw)}
+ name=hashlib.sha256((layer+"\0"+path).encode("utf-8","surrogatepass")).hexdigest()+".json"
+ retained=selected_total+len(raw)<=256*1024*1024
+ if retained:
+  (selected/name).write_bytes(raw);selected_total+=len(raw)
+ row={"original_name":path,"layer":layer,"stored_name":name if retained else None,
+      "original_bytes_retained":retained,
+      "retention_note":None if retained else "optional JSON copy omitted at the unchanged 256 MiB retention ceiling; all original bytes still fully hashed",
+      **pin(raw)}
  try:
   value=json.loads(raw)
   if isinstance(value,dict):
@@ -137,7 +146,7 @@ try:
  need(tar_records,"complete original Unix evidence archive missing")
  (base/"complete-zip-members.json").write_text(json.dumps(zip_records,sort_keys=True,indent=2)+"\n")
  (base/"selected-reports.json").write_text(json.dumps(selected_rows,sort_keys=True,indent=2)+"\n")
- progress.update(status="PASS_COMPLETE_ARCHIVE_BYTE_READBACK",phase="complete",zip_members=len(zip_records),tar_archives=tar_records,tar_regular_files=tar_files,tar_regular_file_bytes=tar_total_bytes,selected_reports=len(selected_rows),selected_report_bytes=selected_total,wall_ns=time.monotonic_ns()-started,semantic_execution_qualification_source="original successful 47023010044 CI run",whole_current_installed_candidate_qualified=False)
+ progress.update(status="PASS_COMPLETE_ARCHIVE_BYTE_READBACK",phase="complete",zip_members=len(zip_records),tar_archives=tar_records,tar_regular_files=tar_files,tar_regular_file_bytes=tar_total_bytes,selected_reports=len(selected_rows),selected_reports_retained=sum(row["original_bytes_retained"] for row in selected_rows),selected_reports_not_copied=sum(not row["original_bytes_retained"] for row in selected_rows),selected_report_bytes=selected_total,wall_ns=time.monotonic_ns()-started,semantic_execution_qualification_source="original successful 47023010044 CI run",whole_current_installed_candidate_qualified=False)
  save();(base/"REPORT.json").write_text(json.dumps(progress,sort_keys=True,indent=2)+"\n")
  print(json.dumps(progress,sort_keys=True),flush=True)
 except BaseException as e:
