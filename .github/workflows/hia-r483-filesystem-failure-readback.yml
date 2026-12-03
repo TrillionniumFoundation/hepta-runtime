@@ -1,0 +1,65 @@
+name: HIA R483 filesystem failure complete readback
+
+on:
+  push:
+    branches: ['evidence/hia-r483-filesystem-failure-readback-20261203-a0c846c577cc-v1']
+    paths:
+      - '.github/workflows/hia-r483-filesystem-failure-readback.yml'
+      - '.github/scripts/read_hia_filesystem_failure_artifact.py'
+      - '.github/scripts/test_read_hia_filesystem_failure_artifact.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-original-filesystem-failure:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    # Independent read-only custody; no native qualification or retry occurs.
+    # The original download limit remains 900 seconds and this job 20 minutes.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - name: Install the unchanged pinned complete streaming parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-r483-failure-python"
+          "$RUNNER_TEMP/hia-r483-failure-python/bin/python" -m pip install \
+            --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+          test -f /usr/bin/zstd
+          /usr/bin/zstd --version
+      - name: Execute original 24 controls and complete failure-tar counterexamples
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-r483-failure-controls"
+          "$RUNNER_TEMP/hia-r483-failure-python/bin/python" -I -B .github/scripts/test_read_hia_native_artifact.py \
+            2>&1 | tee "$RUNNER_TEMP/hia-r483-failure-controls/original-reader-controls.log"
+          "$RUNNER_TEMP/hia-r483-failure-python/bin/python" -I -B .github/scripts/test_read_hia_filesystem_failure_artifact.py \
+            2>&1 | tee "$RUNNER_TEMP/hia-r483-failure-controls/complete-failure-controls.log"
+      - name: Fully read the fixed original ZIP and every Unix archive member
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-r483-failure-python/bin/python" -I -B .github/scripts/read_hia_filesystem_failure_artifact.py \
+            --output "$RUNNER_TEMP/hia-r483-filesystem-failure-readback"
+      - name: Retain full inventories, original reports, and actual observer outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r483-filesystem-failure-readback-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-r483-filesystem-failure-readback/reports/
+            ${{ runner.temp }}/hia-r483-failure-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
