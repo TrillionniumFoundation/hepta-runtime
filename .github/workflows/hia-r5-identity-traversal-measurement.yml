@@ -1,0 +1,38 @@
+name: Measure complete R5 directory traversal
+
+on:
+  push:
+    branches:
+      - 'evidence/hia-r5-identity-dirfd-measurement-20261203-a0c846c577cc-v1'
+
+permissions:
+  contents: read
+
+jobs:
+  readonly-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 24ddfd69abe1e7376a5790c1946f90f78ff4e549
+          path: runtime
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Compare fresh identity traversal with every original full-byte snapshot retained
+        run: python3 -I -B observer/.github/scripts/measure_hia_r5_identity_traversal.py
+      - name: Retain complete measurement and whole source custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-directory-traversal-measurement-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-r5-directory-traversal-measurement
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
