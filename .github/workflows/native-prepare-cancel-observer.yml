@@ -79,13 +79,23 @@ jobs:
                   raise SystemExit("unexpected original build artifact entry")
               rel=path.relative_to(partial).as_posix()
               inventory.append({"path":rel,"bytes":info.st_size})
-              if path.suffix in (".json",".log",".stdout",".stderr") and info.st_size <= 2*1024*1024:
+              if (len(path.relative_to(partial).parts) <= 2 or path.name in ("module.receipt.json","pack.receipt.json")) and path.suffix in (".json",".log",".stdout",".stderr") and info.st_size <= 2*1024*1024:
                   raw=path.read_bytes()
                   report_bytes+=len(raw)
                   if report_bytes > 32*1024*1024:
                       raise SystemExit("original progress reports exceed observer bound")
                   print("BUILD_REPORT "+json.dumps({"path":rel,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},sort_keys=True))
-                  print(raw.decode("utf-8",errors="replace")[-16000:])
+                  if rel == "result.json":
+                      value=json.loads(raw)
+                      projected={key:item for key,item in value.items() if not isinstance(item,(dict,list))}
+                      projected["modules"]=list(value.get("modules",{}))
+                      projected["checks"]=[{key:item for key,item in check.items() if not isinstance(item,(dict,list))} for check in value.get("checks",[])]
+                      print("PRODUCER_PROGRESS "+json.dumps(projected,sort_keys=True))
+                  elif path.name in ("module.receipt.json","pack.receipt.json"):
+                      value=json.loads(raw)
+                      print("MODULE_TIMING "+json.dumps({"path":rel,**{key:value.get(key) for key in ("status","native_elapsed_ns","wall_elapsed_ns","source_unchanged")}},sort_keys=True))
+                  else:
+                      print(raw.decode("utf-8",errors="replace")[-16000:])
           print("BUILD_INVENTORY "+json.dumps(inventory,sort_keys=True))
           pathlib.Path("partial-build-inventory.json").write_text(json.dumps(inventory,sort_keys=True,indent=2)+"\n")
           PY
