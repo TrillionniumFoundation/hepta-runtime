@@ -1,5 +1,5 @@
 import base64,hashlib,json,os,pathlib
-root=pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-status-v17"
+root=pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-status-v18"
 data=json.loads((root/"observed-input.json").read_bytes())
 print("STATUS_REFRESH "+json.dumps({"observed_at":data["observed_at"],"github_snapshot":data["github_snapshot"]},sort_keys=False),flush=True)
 for name in ("observed-input.json","status.md","status.json"):
