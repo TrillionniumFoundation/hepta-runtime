@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 import os
+import py_compile
 import tempfile
 import types
 import unittest
@@ -37,7 +38,7 @@ class BuildSourceIdentityControls(unittest.TestCase):
 
     def test_current_execution_includes_whole_derived_qualifier_and_physical_inputs(self):
         value = m.identity(self.source)
-        self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v4")
+        self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v5")
         self.assertEqual(set(value["executed"]), set(self.names))
         self.assertEqual(value["derived_qualifier_source"]["profile"], "historical_public58")
         self.assertEqual(value["derived_qualifier_source"]["input"]["sha256"],
@@ -196,6 +197,84 @@ class BuildSourceIdentityControls(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "execution helper differs"):
                     m.identity(self.source)
                 path.write_bytes(self.before[name][0])
+
+    def test_valid_pipeline_and_qualifier_cache_are_refused_before_module_execution(self):
+        for name in ("scripts/hia_native_pipeline.py", "scripts/qualify_hia_runtime_native.py"):
+            with self.subTest(name=name):
+                path = self.source / name
+                raw = path.read_bytes()
+                path.write_bytes(b'raise AssertionError("UNADMITTED_CURRENT_CACHE")\n'.ljust(len(raw), b" "))
+                stamp = path.stat()
+                cache = Path(py_compile.compile(str(path), doraise=True,
+                    invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+                path.write_bytes(raw)
+                os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+                self.assertEqual(int.from_bytes(cache.read_bytes()[8:12], "little"),
+                                 int(path.stat().st_mtime) & 0xffffffff)
+                self.assertEqual(int.from_bytes(cache.read_bytes()[12:16], "little"), len(raw))
+                with self.assertRaisesRegex(ValueError, "current import source contains bytecode cache"):
+                    m.load_pipeline(self.source)
+                cache.unlink()
+                cache.parent.rmdir()
+
+    def test_import_directory_inventory_binds_new_names_and_create_remove_aba(self):
+        before = m.import_custody(self.source, MODULE.parent)
+        path = self.source / "scripts/extra-current-import.py"
+        path.write_bytes(b"# extra name\n")
+        self.assertNotEqual(m.import_custody(self.source, MODULE.parent), before)
+        path.unlink()
+        self.assertEqual(sorted((self.source / "scripts").iterdir()),
+                         sorted(self.source / name for name in self.names if name.startswith("scripts/")))
+        self.assertNotEqual(m.import_custody(self.source, MODULE.parent), before)
+
+    def test_coordinator_cache_is_in_the_same_current_import_custody(self):
+        coordinator_root = self.root / "coordinator"
+        coordinator = coordinator_root / ".github/scripts"
+        coordinator.mkdir(parents=True)
+        (coordinator_root / "scripts").mkdir()
+        (coordinator / "hia_native_prepare.pyc").write_bytes(b"unadmitted cache")
+        with self.assertRaisesRegex(ValueError, "current import source contains bytecode cache"):
+            m.import_custody(self.source, coordinator)
+
+    def test_import_directory_symlink_is_not_followed(self):
+        (self.source / "scripts/redirected").symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "redirected or special entry"):
+            m.import_custody(self.source, MODULE.parent)
+
+    def test_v5_owner_keeps_producer_physical_custody_without_requiring_receiver_inode_equality(self):
+        local = m.identity(self.source)
+        remote = copy.deepcopy(local)
+        for row in remote["execution_import_custody"].values():
+            for index in (0, 1, 3, 4, 7, 8):
+                row["physical"][index] += 1
+        self.assertNotEqual(remote, local)
+        self.assertTrue(m.owner_identity_matches(remote, copy.deepcopy(remote), local))
+        self.assertEqual(m.identity(self.source), local)
+
+    def test_v5_owner_refuses_changed_producer_physical_endpoint_or_logical_import_domain(self):
+        local = m.identity(self.source)
+        path = next(iter(local["execution_import_custody"]))
+        changed = copy.deepcopy(local)
+        changed["execution_import_custody"][path]["physical"][8] += 1
+        with self.assertRaisesRegex(ValueError, "physical import custody changed"):
+            m.owner_identity_matches(local, changed, local)
+        for field in ("names", "mode", "incomplete", "cache"):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(local)
+                row = changed["execution_import_custody"][path]
+                if field == "names":
+                    row["names"] = sorted(row["names"] + ["unadmitted-current-entry.py"])
+                elif field == "mode":
+                    row["physical"][2] ^= 0o020
+                elif field == "incomplete":
+                    row["physical"].pop()
+                else:
+                    row["names"] = sorted(row["names"] + ["__pycache__"])
+                if field in ("incomplete", "cache"):
+                    with self.assertRaisesRegex(ValueError, "custody values differ"):
+                        m.owner_identity_matches(changed, copy.deepcopy(changed), local)
+                else:
+                    self.assertFalse(m.owner_identity_matches(changed, copy.deepcopy(changed), local))
 
 
 class InfoFixtureEnvironmentControls(unittest.TestCase):

@@ -21,7 +21,17 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hia_native_prepare as preparation
+_preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
+_preparation_raw = _preparation_path.read_bytes()
+if (len(_preparation_raw) != 48946
+        or hashlib.sha256(_preparation_raw).hexdigest()
+        != "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699"
+        or hashlib.sha1(b"blob 48946\0" + _preparation_raw).hexdigest()
+        != "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667"):
+    raise ValueError("partition requires the complete fixed preparation source")
+preparation = type(sys)("_partition_actual_preparation")
+preparation.__file__ = str(_preparation_path)
+exec(compile(_preparation_raw, str(_preparation_path), "exec"), preparation.__dict__)
 
 GROUPS = ("view", "system")
 HISTORICAL_PINS = {
@@ -86,9 +96,9 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
-BUILD_RELATION_PIN = {"bytes": 39765,
-    "sha256": "1b4aa2b22041bcbac0cc0d50f5b3e693f20b38bbbabbef9e970a6676a7a32b73",
-    "git_blob": "d923bff21e2ac17b2419151d08099ba7ade985a4"}
+BUILD_RELATION_PIN = {"bytes": 39766,
+    "sha256": "b58aa4f70413a070fb1c34ce721d893851266e6b57142be26a50503b6ffc18bc",
+    "git_blob": "587982bc5fe737b4ea353e6955d70f9d5e3ede59"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
                          ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",
@@ -266,6 +276,56 @@ def _build_directories(root, names):
     return values
 
 
+def import_custody(source, coordinator):
+    """Capture the current reachable source directories and refuse bytecode.
+
+    The external complete source transport is the bootstrap authority. This
+    fresh pathname walk covers both qualification and coordinator import roots;
+    terminal calls repeat it, including names and every directory identity.
+    """
+    source, coordinator = Path(source).absolute(), Path(coordinator).absolute()
+    preparation.require(coordinator.name == "scripts" and coordinator.parent.name == ".github",
+            "current coordinator requires its ordinary import directory")
+    projects = sorted({source, coordinator.parents[1]}, key=str)
+    result = {}
+    def stamp(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    def directory(path, descend):
+        original = path.lstat()
+        preparation.require(stat.S_ISDIR(original.st_mode) and path.resolve(strict=True) == path,
+                "current import source directory is redirected")
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            preparation.require(stamp(os.fstat(descriptor)) == stamp(original),
+                    "current import directory changed while opening")
+            names = sorted(os.listdir(descriptor))
+            preparation.require(not any(name == "__pycache__" or name.endswith(".pyc") for name in names),
+                    "current import source contains bytecode cache")
+            if descend:
+                for name in names:
+                    info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                    preparation.require(stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode),
+                            "current import source contains redirected or special entry")
+                    if stat.S_ISDIR(info.st_mode):
+                        directory(path / name, True)
+                        preparation.require(stamp(os.stat(name, dir_fd=descriptor, follow_symlinks=False)) == stamp(info),
+                                "current import child directory changed during capture")
+            preparation.require(sorted(os.listdir(descriptor)) == names
+                and stamp(os.fstat(descriptor)) == stamp(original)
+                and stamp(path.lstat()) == stamp(original),
+                "current import directory changed during complete capture")
+            result[str(path)] = {"physical": list(stamp(original)), "names": names}
+        finally:
+            os.close(descriptor)
+    for project in projects:
+        directory(project, False)
+        directory(project / ".github", False)
+        directory(project / "scripts", True)
+        directory(project / ".github/scripts", True)
+    return result
+
+
 def _build_source_identity(source):
     """Bind actual derived execution in addition to the intact historical q."""
     coordinator = Path(__file__).absolute().parent
@@ -273,6 +333,7 @@ def _build_source_identity(source):
     coordinator_directories = _build_directories(coordinator, names)
     current = {name: _source_content(coordinator, name) for name in names}
     relation = _build_relation(current[BUILD_RELATION][0])
+    imports = import_custody(source, coordinator)
     actual_names = (*HISTORICAL_PINS, *BUILD_EXECUTION_FILES)
     source_directories = _build_directories(source, actual_names)
     actual = {name: _source_content(source, name) for name in actual_names}
@@ -301,16 +362,20 @@ def _build_source_identity(source):
     preparation.require({name: _source_content(coordinator, name) for name in names} == current
                         and _build_directories(coordinator, names) == coordinator_directories,
                         "current build coordinator or source relation changed at terminal readback")
-    return {"schema": "hepta.runtime.native-partition-source-identity.v4",
+    preparation.require(import_custody(source, coordinator) == imports,
+                        "current build import directory changed at terminal readback")
+    return {"schema": "hepta.runtime.native-partition-source-identity.v5",
             "current": {name: value[1] for name, value in current.items()},
             "historical": {name: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
                            for name, raw in historical.items()},
             "executed": {name: value[1] for name, value in actual.items()},
             "derived_qualifier_source": derived, "qualification_source": str(source),
+            "execution_import_custody": imports,
             "source_profile": {"name": "current-fixed-build-lanes-07fd25b",
                 "pipeline_source_commit": relation["current_pipeline_source_commit"],
                 "current_original_reader_entry": relation["current_original_reader_entry"],
                 "current_original_reader_profile": relation["current_original_reader_profile"],
+                "current_import_policy": "no-bytecode-complete-directories-v1",
                 "original_reader_bodies_modified": False,
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
@@ -499,12 +564,21 @@ def load_pipeline(source):
     before = identity(source)
     sys.path.insert(0, str(source / "scripts"))
     path = source / "scripts/hia_native_pipeline.py"
-    spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    if before.get("schema") == "hepta.runtime.native-partition-source-identity.v4":
+    if before.get("schema") == "hepta.runtime.native-partition-source-identity.v5":
+        captured = _source_content(source, "scripts/hia_native_pipeline.py")
+        preparation.require(captured[1] == before["executed"]["scripts/hia_native_pipeline.py"],
+                            "current pipeline source changed before execution")
+        module = type(sys)("_frozen_native_pipeline")
+        module.__file__ = str(path)
+        exec(compile(captured[0], str(path), "exec"), module.__dict__)
         preparation.require(module.enable_current_native_builds() == before["derived_qualifier_source"],
                             "pipeline executed a different derived qualifier")
+        preparation.require(_source_content(source, "scripts/hia_native_pipeline.py") == captured,
+                            "current pipeline source changed after execution")
+    else:
+        spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
     preparation.require(module.q.ROOT == source, "historical pipeline loaded another source root")
     preparation.require(identity(source) == before, "partition source changed while loading pipeline")
     return module
@@ -616,6 +690,39 @@ def supervise(command, evidence, binding, identity_reader):
     return result
 
 
+def owner_identity_matches(initial, terminal, expected):
+    """Transport v5 directory custody without pretending two hosts share inodes.
+
+    The producing owner must retain every physical field exactly from initial
+    capture through terminal capture. The independent receiver reopens its own
+    complete source and compares every logical identity, directory name and
+    permission. Old identity domains retain their original exact comparison.
+    """
+    if expected.get("schema") != "hepta.runtime.native-partition-source-identity.v5":
+        return initial == expected and terminal == expected
+    preparation.require(initial == terminal, "current owner physical import custody changed")
+    def portable(value):
+        result = copy.deepcopy(value)
+        directories = result.get("execution_import_custody")
+        preparation.require(type(directories) is dict and directories,
+                            "current owner import custody is missing")
+        for path, row in directories.items():
+            preparation.require(type(path) is str and type(row) is dict
+                and set(row) == {"physical", "names"}, "current owner import custody shape differs")
+            physical, names = row["physical"], row["names"]
+            preparation.require(type(physical) is list and len(physical) == 9
+                and all(type(value) is int for value in physical)
+                and physical[0] >= 0 and physical[1] > 0 and stat.S_ISDIR(physical[2])
+                and physical[3] >= 0 and physical[4] >= 0 and physical[5] > 0 and physical[6] >= 0
+                and type(names) is list and all(type(name) is str and name not in ("", ".", "..")
+                    and "/" not in name and "\0" not in name and name != "__pycache__"
+                    and not name.endswith(".pyc") for name in names)
+                and names == sorted(set(names)), "current owner import custody values differ")
+            directories[path] = {"mode": stat.S_IMODE(physical[2]), "names": names}
+        return result
+    return portable(initial) == portable(expected)
+
+
 def verify_owners(source, owners, shards, invocation, prepared_sha256):
     """Admit current ownership and schedule before the unchanged full collector."""
     expected_identity = identity(source)
@@ -640,8 +747,9 @@ def verify_owners(source, owners, shards, invocation, prepared_sha256):
         preparation.require(group in GROUPS and group not in admitted and binding == {
             "group": group, "invocation": invocation, "prepared_sha256": prepared_sha256}, "current owner binding differs")
         preparation.require(owner["schema"] == "hepta.runtime.native-partition-owner.v1"
-            and owner["status"] == "OWNED_PARTITION_COMPLETED" and owner["identity"] == expected_identity
-            and owner["terminal_identity"] == expected_identity and owner["error"] is None
+            and owner["status"] == "OWNED_PARTITION_COMPLETED"
+            and owner_identity_matches(owner["identity"], owner["terminal_identity"], expected_identity)
+            and owner["error"] is None
             and owner["interrupted_signal"] is None and type(owner["child_returncode"]) is int
             and owner["child_returncode"] == 0 and owner["quiescent_before_cleanup"] is True
             and owner["cleanup"]["complete"] is True and owner["cleanup"]["observed_echild"] is True

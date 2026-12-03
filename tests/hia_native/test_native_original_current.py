@@ -38,7 +38,8 @@ def load(path, name):
 
 
 def child(case):
-    if case in ("partition_timestamp_pyc", "preparation_timestamp_pyc"):
+    if case in ("partition_timestamp_pyc", "preparation_timestamp_pyc",
+                "pipeline_timestamp_pyc", "qualifier_timestamp_pyc"):
         check = unittest.TestCase()
         with tempfile.TemporaryDirectory(prefix="current-original-pyc-") as directory:
             source = Path(directory) / "source"
@@ -50,7 +51,15 @@ def child(case):
             partition.write_bytes(b'raise ValueError("ACTUAL_PARTITION_SOURCE_BEFORE_ADMISSION")\n')
             preparation = partition.with_name("hia_native_prepare.py")
             preparation.write_bytes((ROOT / ".github/scripts/hia_native_prepare.py").read_bytes())
-            poisoned = partition if case == "partition_timestamp_pyc" else preparation
+            if case == "partition_timestamp_pyc":
+                poisoned = partition
+            elif case == "preparation_timestamp_pyc":
+                poisoned = preparation
+            else:
+                name = ("scripts/hia_native_pipeline.py" if case == "pipeline_timestamp_pyc"
+                        else "scripts/qualify_hia_runtime_native.py")
+                poisoned = source / name
+                poisoned.write_bytes((ROOT / name).read_bytes())
             source_code = poisoned.read_bytes()
             cached_code = b'raise ValueError("UNADMITTED_TIMESTAMP_PYC_EXECUTED")\n'
             size = max(len(source_code), len(cached_code))
@@ -76,13 +85,13 @@ def child(case):
             current = subprocess.run([sys.executable, "-I", "-B", str(entry), "--help"],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
             check.assertNotEqual(current.returncode, 0)
-            check.assertIn(b"ACTUAL_PARTITION_SOURCE_BEFORE_ADMISSION", current.stderr)
+            check.assertIn(b"current import source contains bytecode cache", current.stderr)
             check.assertNotIn(b"UNADMITTED_TIMESTAMP_PYC_EXECUTED", current.stderr)
             check.assertEqual(poisoned.read_bytes(), source_code)
             check.assertEqual(cache.read_bytes(), raw_cache)
         print(json.dumps({"case": case, "fresh_process_control": True,
             "valid_timestamp_pyc_executed_by_original_loader": True,
-            "current_entry_used_actual_source_bytes": True, "native_qualification": False,
+            "current_entry_refused_cached_execution_sources": True, "native_qualification": False,
             "rust_qualification": False}, sort_keys=True))
         return
     original_files = {name: ((ROOT / name).read_bytes(), (ROOT / name).stat().st_mode & 0o777)
@@ -264,6 +273,12 @@ class FreshOriginalImportControls(unittest.TestCase):
 
     def test_actual_valid_timestamp_pyc_cannot_replace_preparation_source_before_admission(self):
         self.run_case("preparation_timestamp_pyc")
+
+    def test_actual_valid_timestamp_pyc_cannot_replace_pipeline_source_before_admission(self):
+        self.run_case("pipeline_timestamp_pyc")
+
+    def test_actual_valid_timestamp_pyc_cannot_replace_physical_qualifier_before_admission(self):
+        self.run_case("qualifier_timestamp_pyc")
 
 
 if __name__ == "__main__":

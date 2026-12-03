@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 import sys
 import types
 
@@ -39,6 +41,56 @@ def require(value, reason):
 def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
         "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def import_custody(source, coordinator):
+    """Capture the current reachable source directories and refuse bytecode.
+
+    The external complete source transport is the bootstrap authority. This
+    fresh pathname walk covers both qualification and coordinator import roots;
+    terminal calls repeat it, including names and every directory identity.
+    """
+    source, coordinator = Path(source).absolute(), Path(coordinator).absolute()
+    require(coordinator.name == "scripts" and coordinator.parent.name == ".github",
+            "current coordinator requires its ordinary import directory")
+    projects = sorted({source, coordinator.parents[1]}, key=str)
+    result = {}
+    def stamp(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    def directory(path, descend):
+        original = path.lstat()
+        require(stat.S_ISDIR(original.st_mode) and path.resolve(strict=True) == path,
+                "current import source directory is redirected")
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            require(stamp(os.fstat(descriptor)) == stamp(original),
+                    "current import directory changed while opening")
+            names = sorted(os.listdir(descriptor))
+            require(not any(name == "__pycache__" or name.endswith(".pyc") for name in names),
+                    "current import source contains bytecode cache")
+            if descend:
+                for name in names:
+                    info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                    require(stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode),
+                            "current import source contains redirected or special entry")
+                    if stat.S_ISDIR(info.st_mode):
+                        directory(path / name, True)
+                        require(stamp(os.stat(name, dir_fd=descriptor, follow_symlinks=False)) == stamp(info),
+                                "current import child directory changed during capture")
+            require(sorted(os.listdir(descriptor)) == names
+                and stamp(os.fstat(descriptor)) == stamp(original)
+                and stamp(path.lstat()) == stamp(original),
+                "current import directory changed during complete capture")
+            result[str(path)] = {"physical": list(stamp(original)), "names": names}
+        finally:
+            os.close(descriptor)
+    for project in projects:
+        directory(project, False)
+        directory(project / ".github", False)
+        directory(project / "scripts", True)
+        directory(project / ".github/scripts", True)
+    return result
 
 
 def bind_original_readers(source, pipeline, capture):
@@ -109,28 +161,28 @@ def main():
             "current original reader requires -I -B and enabled assertions")
     require(ROOT.resolve(strict=True) == ROOT and Path(__file__).absolute() == ROOT / SELF,
             "current original reader requires its exact ordinary source path")
+    # This entry consumes an externally admitted complete source transport.
+    # Reject reachable caches before loading the current coordinator; no
+    # self-referential coordinator hash is invented as an admission authority.
+    imports = import_custody(ROOT, ROOT / ".github/scripts")
     owner_path = ROOT / PREPARATION["path"]
     owner_raw = owner_path.read_bytes()
     require(pin(owner_raw) == {key: PREPARATION[key] for key in ("bytes", "sha256", "git_blob")}
         and "hia_native_prepare" not in sys.modules,
         "current original reader requires the complete fresh preparation source")
-    preparation = types.ModuleType("hia_native_prepare")
-    preparation.__file__ = str(owner_path)
-    exec(compile(owner_raw, str(owner_path), "exec"), preparation.__dict__)
-    sys.modules["hia_native_prepare"] = preparation
     path = ROOT / ".github/scripts/hia_native_partition.py"
     partition = types.ModuleType("_current_original_partition")
     partition.__file__ = str(path)
     # -B prevents writes, but an import loader can still execute valid pyc.
     # The admission authority must start from the actual source bytes.
     exec(compile(path.read_bytes(), str(path), "exec"), partition.__dict__)
-    require(partition.preparation is preparation,
-            "partition imported another preparation authority")
     before = partition.identity(ROOT)
-    require(before.get("schema") == "hepta.runtime.native-partition-source-identity.v4"
+    require(before.get("schema") == "hepta.runtime.native-partition-source-identity.v5"
         and SELF in before["executed"]
         and all(row["path"] in before["executed"] for row in READERS.values()),
         "current original reader lacks the complete explicit current source profile")
+    require(before["execution_import_custody"] == imports,
+            "current original reader import directories changed during bootstrap")
     names = tuple(sorted(set(before["executed"]) | {
         ".github/scripts/" + name for name in before["current"]}))
     physical = {name: partition._source_content(ROOT, name) for name in names}
@@ -150,6 +202,8 @@ def main():
         require({name: partition._source_content(ROOT, name) for name in names} == physical
                 and partition._build_directories(ROOT, names) == directories,
                 "current original reader physical source or parent directory changed")
+        require(import_custody(ROOT, ROOT / ".github/scripts") == imports,
+                "current original reader import directories changed at terminal readback")
         print("HIA_CURRENT_ORIGINAL_SOURCE " + json.dumps({
             "source_identity": before, "original_reader_bodies_modified": False,
             "original_cli_arguments": sys.argv[1:], "historical_pass_relabelled": False,
