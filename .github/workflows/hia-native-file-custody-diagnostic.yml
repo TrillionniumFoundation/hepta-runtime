@@ -1,0 +1,292 @@
+name: Native file custody diagnostic
+
+on:
+  push:
+    branches: ['research/hia-native-file-custody-20261203-b1359c98']
+    paths: ['.github/workflows/hia-native-file-custody-diagnostic.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    name: Actual filesystem custody controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the exact candidate sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 79a07e678453a5168da44636e6ec4b9fa91e9d8c
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify unchanged frozen readers and every original test byte
+        run: |
+          python3 -I -B - <<'PY'
+          import pathlib, subprocess
+          parent = "f737e28f5dafa862b5993f246074e224c87b61d1"
+          for name in ("scripts/qualify_hia_runtime_native.py", "scripts/compare_hia_runtime_rust.py"):
+              old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+              assert pathlib.Path(name).read_bytes() == old, name
+          name = "tests/hia_native/test_native_pipeline.py"
+          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          current = pathlib.Path(name).read_bytes()
+          start = current.index(b"\n\nclass NativeFileCustodyTests")
+          end = current.rindex(b'if __name__ == "__main__":')
+          assert current[:start] + current[end:] == old
+          print("TWO_FROZEN_READERS_AND_EVERY_ORIGINAL_TEST_BYTE_UNCHANGED")
+          PY
+      - name: Install the original pinned Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-custody-controls-python"
+          "$RUNNER_TEMP/hia-custody-controls-python/bin/python" -m pip install --only-binary=:all: \
+            -r tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-custody-controls-python/bin" >> "$GITHUB_PATH"
+      - name: Execute 19 physical custody controls and two original IO controls
+        run: |
+          python3 -I -B tests/hia_native/test_native_pipeline.py \
+            NativeFileCustodyTests \
+            NativePipelineTests.test_transport_mode_restore_requires_all_exact_owned_bytes \
+            NativePipelineTests.test_artifact_path_symlink_and_special_mode_refusals -v
+
+  retained_profile:
+    name: Read the already completed original profile and descendant execution trace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Download the original completed diagnostic record
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15717753101
+          path: original-profile
+          merge-multiple: true
+          run-id: 47103159374
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Print the complete original observer metadata and execution trace
+        run: |
+          python3 -I -B - <<'PY'
+          import json, pathlib
+          folder = pathlib.Path("original-profile/hia-native-reader-profile")
+          result = json.loads((folder / "RESULT.json").read_bytes())
+          assert result["status"] == "ORIGINAL_READER_COMPLETED"
+          assert result["physical_input_bytes_modes_unchanged"] is True
+          assert result["full_native_gate_pass"] is False
+          print("BEGIN_ORIGINAL_PROFILE_METADATA")
+          print(json.dumps({key: value for key, value in result.items() if key != "functions"}, sort_keys=True))
+          print("END_ORIGINAL_PROFILE_METADATA")
+          print("BEGIN_ORIGINAL_DESCENDANT_EXEC_TRACE")
+          print((folder / "process-exec.trace").read_text())
+          print("END_ORIGINAL_DESCENDANT_EXEC_TRACE")
+          PY
+
+  complete_input_comparison:
+    name: Compare complete original artifact readers without qualification
+    needs: controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install filesystem syscall trace observer
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y strace
+
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: f737e28f5dafa862b5993f246074e224c87b61d1
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-f737e28f5dafa862b5993f246074e224c87b61d1-47090816748-1
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47090816748-1" \
+            --expected-sha256 "ea30fe0edfa8cdd31a1e56badfc65f4e61803f6748398f360affa5faa91c681a" \
+            --prepared-sha256 "06c8ada45ed8bd8ff2c017e43f94c8290f26e18710382f562bee5a7babb69cb3"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: f737e28f5dafa862b5993f246074e224c87b61d1
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-f737e28f5dafa862b5993f246074e224c87b61d1-47090816748-1
+          path: ${{ runner.temp }}/hia-native-toolchain/
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47090816748-1" \
+            --expected-sha256 "b5c8fee405362c603c2468b508f475a4d9c3b21b681a2e44d3d2c1eee2cfb795"
+
+      - name: Download the original completed transport retained after cancellation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15713354910
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+          merge-multiple: true
+          run-id: 47090816748
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Independently restore every original byte and mode
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/hia_native_complete_transport.py restore \
+            --artifact "$RUNNER_TEMP/hia-native-complete-transport" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --native-sha256 "e29b0be437fd4aa700102abfa7115e2f65fb6b9572e2e8388dded3a005417c96" \
+            --transport-sha256 "2af6f18255d10ae5a8541d48ee002fd99667e967d8782ffbfb50449128a95777" \
+            --invocation "47090816748-1"
+
+      - name: Checkout only the exact candidate helper source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          ref: 79a07e678453a5168da44636e6ec4b9fa91e9d8c
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/hia_native_pipeline.py
+
+      - name: Compare every original physical input in original-candidate-candidate-original order
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, hashlib, json, os, pathlib, re, stat, sys, time, types
+          root = pathlib.Path(os.environ["HIA_QUALIFICATION_SOURCE"])
+          output = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-runtime-native"
+          result_dir = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-file-custody-comparison"
+          result_dir.mkdir(mode=0o700)
+          sys.path.insert(0, str(root / "scripts"))
+          import hia_native_pipeline as original
+          candidate = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "candidate/scripts/hia_native_pipeline.py"
+          source = candidate.read_bytes()
+          syntax = ast.parse(source, str(candidate))
+          selected = {"relative_path", "_artifact_stamp", "_ArtifactDirectories", "_artifact_read", "inventory", "verify_files"}
+          nodes = [node for node in syntax.body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in selected]
+          if {node.name for node in nodes} != selected:
+              raise ValueError("candidate helper definition inventory differs")
+          fast = types.ModuleType("candidate_native_file_custody")
+          fast.__dict__.update(os=os, pathlib=pathlib, stat=stat, hashlib=hashlib,
+                              Path=pathlib.Path, PurePosixPath=pathlib.PurePosixPath,
+                              SHA256=re.compile(r"[0-9a-f]{64}"))
+          exec(compile(ast.Module(body=nodes, type_ignores=[]), str(candidate), "exec"), fast.__dict__)
+          seal = output / "original-native.json"
+          expected_native = "e29b0be437fd4aa700102abfa7115e2f65fb6b9572e2e8388dded3a005417c96"
+          if original.digest(seal) != expected_native:
+              raise ValueError("original native seal differs")
+          report_before = (output / "result.json").read_bytes()
+          expected_files, expected_directories = original.inventory(output)
+          rows = []
+          result = {
+              "schema": "hepta.runtime.complete-file-custody-comparison.v1",
+              "source_head": "f737e28f5dafa862b5993f246074e224c87b61d1",
+              "candidate_head": "79a07e678453a5168da44636e6ec4b9fa91e9d8c",
+              "candidate_file_sha256": hashlib.sha256(source).hexdigest(),
+              "source_run": 47090816748, "source_job": 144214613594, "invocation": "47090816748-1",
+              "native_sha256": expected_native, "file_count": len(expected_files),
+              "directory_count": len(expected_directories),
+              "full_original_input_bytes": sum(row["bytes"] for row in expected_files.values()),
+              "order": ["original", "candidate", "candidate", "original"],
+              "budget_minutes": 15, "diagnostic_only": True, "full_native_gate_pass": False,
+              "original_failure_reclassified_as_pass": False, "current_product_qualified": False,
+              "qualifier_sources_modified": False, "result_cache_used": False, "rows": rows,
+              "status": "STARTED"}
+          def save():
+              (result_dir / "RESULT.json").write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
+          save()
+          try:
+              for operation in ("inventory", "verify_files"):
+                  for index, label in enumerate(result["order"]):
+                      module = original if label == "original" else fast
+                      began, cpu = time.monotonic_ns(), time.process_time_ns()
+                      if operation == "inventory":
+                          files, directories = module.inventory(output)
+                          if files != expected_files or directories != expected_directories or list(files) != list(expected_files):
+                              raise ValueError("candidate changed the complete original inventory or its order")
+                      else:
+                          module.verify_files(output, expected_files)
+                      row = {"operation": operation, "implementation": label, "order_index": index,
+                             "wall_ns": time.monotonic_ns() - began, "process_cpu_ns": time.process_time_ns() - cpu,
+                             "complete_original_domain": True}
+                      rows.append(row)
+                      save()
+                      print(json.dumps(row, sort_keys=True), flush=True)
+              after_files, after_directories = original.inventory(output)
+              if (after_files != expected_files or after_directories != expected_directories
+                      or original.digest(seal) != expected_native or (output / "result.json").read_bytes() != report_before
+                      or candidate.read_bytes() != source):
+                  raise ValueError("original physical inputs or exact candidate source changed")
+              result.update(status="COMPLETE_ORIGINAL_INPUT_COMPARISON", physical_bytes_modes_unchanged=True,
+                            complete_inventory_names_order_unchanged=True, original_report_bytes_unchanged=True)
+          except BaseException as error:
+              result.update(status="FAILED", error_type=type(error).__name__, error_message=str(error))
+              raise
+          finally:
+              save()
+              print(json.dumps(result, sort_keys=True), flush=True)
+          
+          PY
+
+      - name: Retain complete diagnostic comparison and restore identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-native-file-custody-comparison-47090816748-1
+          path: |
+            ${{ runner.temp }}/hia-file-custody-comparison/
+            ${{ runner.temp }}/hia-native-complete-transport/native-transport-restore.json
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 1
