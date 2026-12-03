@@ -15,6 +15,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -33,7 +34,7 @@ SUBJECT = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = SUBJECT
 SPEC.loader.exec_module(SUBJECT)
 RUNTIME = None
-PIN = "969729af8672bdd772019347eaa839a414886884"
+PIN = None
 ECHO = "import os\nwhile True:\n b=os.read(0,65536)\n if not b:break\n while b:\n  n=os.write(1,b);b=b[n:]\nos.write(2,b'fixture-stderr')"
 
 
@@ -90,6 +91,7 @@ def endpoint(service=ECHO):
     with tempfile.TemporaryDirectory(prefix="hia-fo-") as temporary:
         output = Path(temporary)
         process = subprocess.Popen([sys.executable, "-I", "-B", SELF, "--runtime-source", RUNTIME,
+            "--expected-runtime-source", PIN,
             "--fixture-owner", output, "--service", service],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
         try:
@@ -132,6 +134,18 @@ def active_for(ready, process):
 
 
 class OwnerControls(unittest.TestCase):
+    def test_fixture_rejects_foreign_commit_before_starting_an_owner(self):
+        with tempfile.TemporaryDirectory(prefix="hia-fo-source-") as temporary:
+            output = Path(temporary)
+            result = subprocess.run([sys.executable, "-I", "-B", SELF,
+                "--runtime-source", RUNTIME, "--expected-runtime-source", "0" * 40,
+                "--fixture-owner", output, "--service", ECHO],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"fixture Runtime source changed", result.stderr)
+            self.assertEqual(result.stdout, b"")
+            self.assertEqual(list(output.iterdir()), [])
+
     def physical_parent_fixture(self):
         # Explicitly synthetic report-binding control; no product executes.
         parent_path = Path("/original/campaign/acceptance/report.json")
@@ -486,13 +500,22 @@ class OwnerControls(unittest.TestCase):
 
 
 def main():
-    global RUNTIME
+    global RUNTIME, PIN
     parser = argparse.ArgumentParser()
     parser.add_argument("--runtime-source", type=Path, default=SELF.parents[1])
+    parser.add_argument("--expected-runtime-source")
     parser.add_argument("--fixture-owner", type=Path)
     parser.add_argument("--service", default=ECHO)
     args, rest = parser.parse_known_args()
     RUNTIME = args.runtime_source.absolute()
+    # A shallow CI checkout has the exact tested head, not an unrelated older
+    # candidate. Child fixtures carry this identity instead of selecting a new
+    # head after the parent has started. module() still checks every physical
+    # dependency against the corresponding committed Git blob.
+    actual = SUBJECT.git(RUNTIME, "rev-parse", "HEAD").decode("ascii").strip()
+    PIN = args.expected_runtime_source or actual
+    SUBJECT.require(re.fullmatch(r"[0-9a-f]{40}", PIN) is not None and PIN == actual,
+                    "fixture Runtime source changed from its selected commit")
     if args.fixture_owner is not None:
         fixture_owner(args.fixture_owner.absolute(), args.service)
         return 0
