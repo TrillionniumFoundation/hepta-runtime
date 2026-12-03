@@ -1,0 +1,50 @@
+{
+  "base": "564ed860ddb3cd8561ce3255b3bc26050bbf7a12",
+  "files": [
+    {
+      "after": {
+        "bytes": 34207,
+        "git_blob": "fc165cc79a80f6c4ea9c7aa3b52c65affd5d71a2",
+        "sha256": "dc6c9a840551dd04b3590bf8697b7f4a6aa605df2272594ef2eace99f8cb5b19"
+      },
+      "before": {
+        "bytes": 34144,
+        "git_blob": "12b7d028510b7eedfaae9bbc43b06dc6e5a2e95d",
+        "sha256": "289ec7f80f6dde140169d0a909784f5b511e44f304c64995f37043eceb11ec07"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": [
+        {
+          "after": "    require(not os.path.lexists(rebuild), \"current installed rebuild output must not exist\")\n",
+          "before": "    rebuild.mkdir(mode=0o700)\n"
+        }
+      ],
+      "path": "tests/hia_native_current_release.py"
+    },
+    {
+      "after": {
+        "bytes": 34462,
+        "git_blob": "1818c89f74c0185c901eaebed268a93222d023a8",
+        "sha256": "921a8a5e3e2c0ad234cacbb8aec05629b440f3491265cb4b54a2cf45e9f3078c"
+      },
+      "before": {
+        "bytes": 32829,
+        "git_blob": "017e8f454b299e589e291105e6a2c22a53dc7680",
+        "sha256": "1c9b4dbc70ec537c50f09da34f25da0c1e6a54e182f500a7358c43213d485086"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": [
+        {
+          "after": "        if label == \"installed-source-rebuild\":\n            target = Path(argv[argv.index(\"--output\") + 1])\n            self.assertEqual(target, output / \"installed-rebuild\")\n            self.assertFalse(os.path.lexists(target), \"native release entry requires an absent output\")\n            target.mkdir(mode=0o700)\n            path = target / \"store.hiapack\"\n",
+          "before": "        if label == \"installed-source-rebuild\":\n            path = output / \"installed-rebuild/store.hiapack\"\n"
+        },
+        {
+          "after": "    def test_preexisting_rebuild_directory_is_preserved_before_native_launch(self):\n        target = self.output / \"current-release-set/installed-rebuild\"\n        def change(label, installation):\n            if label == \"release-verify\":\n                target.mkdir(mode=0o700)\n                (target / \"keep\").write_bytes(b\"existing private output\")\n        self.mutate = change\n        with self.assertRaisesRegex(RuntimeError, \"rebuild output must not exist\"):\n            self.admit()\n        self.assertEqual(len(self.calls), 2)\n        self.assertEqual(set(target.iterdir()), {target / \"keep\"})\n        self.assertEqual((target / \"keep\").read_bytes(), b\"existing private output\")\n\n    def test_dangling_rebuild_symlink_is_preserved_before_native_launch(self):\n        target = self.output / \"current-release-set/installed-rebuild\"\n        destination = self.root / \"absent-link-target\"\n        def change(label, installation):\n            if label == \"release-verify\":\n                target.symlink_to(destination, target_is_directory=True)\n        self.mutate = change\n        with self.assertRaisesRegex(RuntimeError, \"rebuild output must not exist\"):\n            self.admit()\n        self.assertEqual(len(self.calls), 2)\n        self.assertTrue(target.is_symlink())\n        self.assertEqual(target.readlink(), destination)\n        self.assertFalse(destination.exists())\n\n    def test_rebuild_output_must_match_every_original_byte(self):\n",
+          "before": "    def test_rebuild_output_must_match_every_original_byte(self):\n"
+        }
+      ],
+      "path": "tests/test_hia_native_current_release.py"
+    }
+  ],
+  "schema": "hepta.runtime.installed-rebuild-output-caller-inverse.v1"
+}
