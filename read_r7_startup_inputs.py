@@ -11,6 +11,7 @@ SIZE = 1016479802
 DIGEST = 'cfa69359107b2b67bb5cf25db1e71cf665bd17c73dfb512305a6f162ebb20198'
 NAME = 'hia-common-native-' + HEAD + '-1'
 MAX_SELECTED = 160 << 20
+EXTRA_INPUTS = {'hia-common-cold/qualification/base/B3.flat': {'bytes': 641344, 'sha256': 'acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9'}, 'hia-common-native/current-release-set/installed-release/7d822188edb6b629071383b82f4624e240a5c0add4f21a62dba39bbc70a55a85/hia-release-build': {'bytes': 330573, 'sha256': '5cb995eab1610dabd29403e9a36fc29166067164fb9d64a84b4cd0dfba0f8c56'}, 'hia-common-native/current-release-set/installed-release/7d822188edb6b629071383b82f4624e240a5c0add4f21a62dba39bbc70a55a85/hia-release-owner': {'bytes': 946725, 'sha256': 'df0507054504bc6e5567e6be303ee7f417843ab59631fee7755584acb1f9691f'}, 'hia-common-native/current-release-set/installed-release/7d822188edb6b629071383b82f4624e240a5c0add4f21a62dba39bbc70a55a85/hia-source-build': {'bytes': 814475, 'sha256': 'd3f6ad17b19c179fa799e80d0220e2c20cfe17af2a007b40dd04c16219818073'}, 'hia-common-native/current-release-set/installed-release/7d822188edb6b629071383b82f4624e240a5c0add4f21a62dba39bbc70a55a85/hia-source-capture': {'bytes': 136977, 'sha256': '1b0dc25ceb6d868392fd8a9c6b280a2ca0c15ee30b7975a257085c30e29c09e5'}, 'hia-common-native/current-release-set/installed-release/7d822188edb6b629071383b82f4624e240a5c0add4f21a62dba39bbc70a55a85/hia-subprocess': {'bytes': 198303, 'sha256': 'a2d80e53f9616b5ec7acb4e24b600cb2cff9b42fb72024fef0cf5f955c28c684'}}
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, message, headers, newurl):
@@ -29,11 +30,11 @@ def wire(value):
 
 def main():
     require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize, 'isolated reader')
-    out = Path(os.environ['RUNNER_TEMP']) / 'r7-common-original-complete-readback-v1'
+    out = Path(os.environ['RUNNER_TEMP']) / 'r7-common-original-startup-inputs-v1'
     out.mkdir(mode=0o700)
     token = os.environ.pop('GITHUB_TOKEN')
     started = time.monotonic_ns()
-    report = {'schema': 'hepta.runtime.r7-common-complete-readback.v1', 'passed': False,
+    report = {'schema': 'hepta.runtime.r7-common-startup-input-readback.v1', 'passed': False,
               'artifact': {'id': ARTIFACT, 'bytes': SIZE, 'sha256': DIGEST},
               'original_run': RUN, 'original_job': JOB, 'original_runtime_source': HEAD,
               'native_executed': False, 'original_run_qualified': False, 'selected': [],
@@ -110,6 +111,7 @@ def main():
                 wanted = name.startswith(('hia-common-stage/', 'hia-common-cold/', 'hia-common-post/',
                                          'hia-common-release/', 'hia-common-native/', 'hia-common-language')) and (
                           name.endswith(('.json', '.jsonl', '.stderr', '.stdout', '.log', '.trace', '.txt')))
+                wanted = wanted or name in EXTRA_INPUTS
                 keep = wanted and item.file_size <= 16 << 20
                 if wanted and not keep:
                     report['selected_oversize'].append({'path': name, 'bytes': item.file_size})
@@ -126,6 +128,8 @@ def main():
                 row = {'path': name, 'bytes': size, 'sha256': hasher.hexdigest(),
                        'crc32': format(item.CRC, '08x'), 'zip_external_attr': item.external_attr}
                 report['members'].append(row)
+                if name in EXTRA_INPUTS:
+                    require({key: row[key] for key in ('bytes', 'sha256')} == EXTRA_INPUTS[name], 'exact complete original startup input')
                 if keep:
                     require(selected_bytes + size <= MAX_SELECTED, 'bounded complete diagnostic export')
                     raw = b''.join(chunks); saved = save('selected/' + name, raw)
@@ -133,6 +137,8 @@ def main():
                     selected_bytes += size
                 if index % 500 == 0:
                     print('COMPLETE_MEMBER_PROGRESS', index, len(members), flush=True)
+        require(set(EXTRA_INPUTS) <= {row['path'] for row in report['selected']}, 'all six original startup inputs preserved')
+        report['extra_startup_inputs'] = EXTRA_INPUTS
         report.update(passed=True, all_original_members_complete=True, all_original_crc_and_sha=True,
                       selected_bytes=selected_bytes, total_original_uncompressed_bytes=sum(row['bytes'] for row in report['members']))
     except BaseException as error:

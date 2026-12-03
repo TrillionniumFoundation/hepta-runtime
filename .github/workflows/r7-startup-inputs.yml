@@ -1,8 +1,8 @@
-name: Read fixed original R7 common complete artifact
+name: Export exact original R7 installed rebuild inputs
 on:
   push:
     branches:
-      - codex/evidence-r7-common-readback-20261203-a0c846c577cc-v1
+      - codex/evidence-r7-startup-inputs-20261203-a0c846c577cc-v1
 permissions:
   contents: read
   actions: read
@@ -21,13 +21,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=3s 900s python3 -I -B read_r7_common_complete.py
+          timeout --signal=TERM --kill-after=3s 900s python3 -I -B read_r7_startup_inputs.py
       - name: Preserve complete readback and original diagnostic members
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r7-common-original-complete-readback
-          path: ${{ runner.temp }}/r7-common-original-complete-readback-v1
+          name: r7-common-original-startup-inputs
+          path: ${{ runner.temp }}/r7-common-original-startup-inputs-v1
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 6
