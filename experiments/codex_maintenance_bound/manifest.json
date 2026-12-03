@@ -1,18 +1,67 @@
 {
+  "actual_inspection_image": {
+    "bytes": 1111075960,
+    "mode": "0o500",
+    "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/revision7-export-02/inspection/codex-maintenance-inspect",
+    "sha256": "fbb7edfeb7b92fe114ad80ac28017da5a7f0663fce5d789cae15aa7eacb54690"
+  },
+  "actual_original_cli_capture": {
+    "actual_reanalysis_sha256": "9b80c046b035111db7ece75e52825a5f6513d7472de222728b152e47eaddeb17",
+    "generation_requests": 0,
+    "ingress_receipt_sha256": "a8203d04ccd262bc2713938908677e57dc109a7d172e72bb3a920aaa8fcb379d",
+    "input_count_requests": 0,
+    "inspection_reader_controls": 23,
+    "original_attempt": "1a23af49c7c-e37d-34b2",
+    "original_harness_exception_retained": "TypeError: 'NoneType' object is not subscriptable",
+    "original_request_bytes": 39120,
+    "original_request_sha256": "40c5a4c190b36d8208e5a022b88856a092149896186595873e4397ebb16bc8f6",
+    "owned_status": "RETURNED",
+    "reasoning_observed": null,
+    "registered_mcp_members_complete": true,
+    "registered_mcp_parameters_exact": false,
+    "request_captured": true,
+    "returncode": 1,
+    "status": "HOLD",
+    "work_and_cleanup_wall_ns": 1694543823977
+  },
+  "actual_original_cli_capture_history": [
+    {
+      "corrected_profile": "exclusive per-cell persistent SQLite and logs; normal auth home unchanged",
+      "corrected_profile_controls": 14,
+      "generation_requests": 0,
+      "input_count_requests": 0,
+      "original_attempt": "1a23ae43d0e-e37d-3314",
+      "request_captured": false,
+      "returncode": -25,
+      "status": "HOLD",
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    }
+  ],
   "actual_provider_admitted": false,
   "authored_control_inventory": {
-    "codex-rs/codex-api/src/maintenance_bound_tests.rs": 16,
+    "codex-rs/codex-api/src/maintenance_bound_tests.rs": 24,
     "codex-rs/codex-api/src/maintenance_cli_tests.rs": 6,
-    "codex-rs/codex-api/src/maintenance_http_tests.rs": 29,
+    "codex-rs/codex-api/src/maintenance_http_tests.rs": 31,
     "codex-rs/codex-api/src/maintenance_journal_tests.rs": 13,
     "codex-rs/codex-api/src/maintenance_transport_tests.rs": 9,
     "codex-rs/model-provider/src/maintenance_auth_provider_tests.rs": 7
   },
   "cells": 16,
   "complete_formatter": {
-    "report": "stage6-cli-build-v3/original-complete-formatter/receipt.json",
+    "command_wall_ns": 18121205974,
+    "phase": "original-complete-formatter",
+    "report": "evidence/stage7-combined-gate.json",
     "status": "PASS"
   },
+  "composed_namespace_controller": {
+    "active_patch_updated": true,
+    "actual_original_cli_schema_losses_still_open": true,
+    "retained_directory": "stage7b_pending",
+    "source_gate_status": "PASS",
+    "wire_namespace": "mcp__hia_maintenance"
+  },
+  "controller_execution_integrated": false,
   "files": [
     {
       "bytes": 364400,
@@ -60,14 +109,14 @@
       "sha256": "1a05a00e23b5b90a53f74c47455e8a53be2abee280e3f24e32c05205871170f5"
     },
     {
-      "bytes": 11659,
+      "bytes": 13838,
       "path": "codex-rs/codex-api/src/maintenance_bound.rs",
-      "sha256": "e250adc97b7f84fd113f761621ba6504ccf9f2af17edda2855f1aebe37ac69bc"
+      "sha256": "0f1974741e5bb7b60b7ab6793c08edfb8c3d35b79de0271b327eb0276b894e3f"
     },
     {
-      "bytes": 11152,
+      "bytes": 19817,
       "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
-      "sha256": "623c7bcb5fd1d6891497e715987517e3064c31e674da1eedb8104c782d165885"
+      "sha256": "908630692c682b48ed5d3f743059a42e74375bd448dac9e6c3dde69178daf1ce"
     },
     {
       "bytes": 12837,
@@ -85,14 +134,19 @@
       "sha256": "c1a8d35a6153a0c8ea8f14a214d152f46cc929949bbc966f7d77604e276b5b90"
     },
     {
-      "bytes": 19279,
+      "bytes": 18711,
       "path": "codex-rs/codex-api/src/maintenance_http.rs",
-      "sha256": "64488d31293809cb3b183ebdce1c554de894b333597ab950fa3dd0937fde4d90"
+      "sha256": "4d86480424795bf77c65f5e9bb8c74ebd1b52df3136fac80396a7ed61d24ecdb"
     },
     {
-      "bytes": 34604,
+      "bytes": 2835,
+      "path": "codex-rs/codex-api/src/maintenance_http_auth.rs",
+      "sha256": "a9e976e5ca2d798ce044d0913da39925d8b930dd5a5825c8b78221bfded93edf"
+    },
+    {
+      "bytes": 36856,
       "path": "codex-rs/codex-api/src/maintenance_http_tests.rs",
-      "sha256": "a3d737595c93bf56ef6bfc295154e321708518cdb08342395ca806c451dcc3a1"
+      "sha256": "ea8eca21058cca04205d2432d55fbed1c9365acc6fc5f96fc700425385c02dc1"
     },
     {
       "bytes": 15080,
@@ -125,6 +179,11 @@
       "sha256": "05987485457af1a551d21fa3fde80c15a59a229cc728af457a723733a2d11bc7"
     },
     {
+      "bytes": 22491,
+      "path": "codex-rs/exec/tests/suite/resume.rs",
+      "sha256": "2cb15fe96114321fc9256effc7e92944edbcc010dca13cb5cb68c91d3c2076c7"
+    },
+    {
       "bytes": 25720,
       "path": "codex-rs/model-provider/src/auth.rs",
       "sha256": "e61d1f9713b9e184bf114ef9ff45c78f48e4c0dab9cbf54f9b36cde358b091ba"
@@ -140,43 +199,63 @@
       "sha256": "6b42c6ff073a44fb5424b230d14589a380cc7a658790ec96b79e2615de731223"
     }
   ],
+  "fixture_isolation": {
+    "original_assertions_unchanged": true,
+    "original_five_requests_unchanged": true,
+    "original_timeout_seconds": 60,
+    "path": "codex-rs/exec/tests/suite/resume.rs",
+    "plugins": false,
+    "provider": "resume_http_fixture",
+    "same_local_http_sse_server": true,
+    "scope": "only five existing cwd-filter test subprocesses",
+    "sha256": "2cb15fe96114321fc9256effc7e92944edbcc010dca13cb5cb68c91d3c2076c7",
+    "shared_helper_unchanged": true,
+    "supports_websockets": false
+  },
   "full_three_project_tests": {
-    "status": "PASS",
-    "total": 398,
-    "passed": 398,
-    "skipped": 0,
+    "command_wall_ns": 1095654774594,
     "flaky": 0,
-    "slow": 1,
-    "test_threads": 8,
     "original_per_test_timeout_seconds": 60,
-    "command_wall_ns": 98379642045,
-    "owned_cleanup_ns": 46911309,
-    "report_sha256": "50382aa770653b5095eb89d862262346cae81ce7e45bd68232f5660c201fb1f1",
-    "original_stderr_sha256": "bf84fe0ee0eb5eafaab9846fa19ca24fdf744e7dbdce7e0a585072c5e7c74a04",
-    "source_before_after_equal": true,
-    "rust_source_inventory_sha256": "3a7db9b91eab30fba462cab12af07def47300f8b3f82a27d57b6bd0a9311adbc",
+    "original_stderr_sha256": "ab98e6556d8f944207d284ccfbb2c4ca26ea87458da49327c37763f3883d03ce",
+    "owned_cleanup_ns": 33032133,
+    "passed": 408,
+    "report_sha256": "b1b7ae7e0226c270578bd4e30606502b4a543345a6a12275787b53826a951d09",
     "retained_prior_failures": [
       "stage6-cli-build-v1",
       "stage6-cli-build-v2",
-      "stage6-cli-build-v3"
-    ]
+      "stage6-cli-build-v3",
+      "stage7a_pending",
+      "stage7b_pending",
+      "1a23c2a0931-e37d-5163"
+    ],
+    "rust_source_inventory_sha256": "9398537f4cde66f21e2c00d487f039f9e6e873c41d404f2e2e3fa47f74d9e154",
+    "skipped": 0,
+    "slow": 1,
+    "source_before_after_equal": true,
+    "status": "PASS",
+    "test_threads": 8,
+    "total": 408
   },
   "full_tokens_ceiling": 2000000,
   "inspection_only": true,
+  "inspection_source_inventory": {
+    "files": 5404,
+    "sha256": "9398537f4cde66f21e2c00d487f039f9e6e873c41d404f2e2e3fa47f74d9e154"
+  },
   "model": "gpt-6.1-sol",
   "native_bazel_lock": {
-    "status": "PASS",
+    "after_sha256": "e2fd8f0428ddfb915fad7decbed3d99e9d1298763572299a2cf52384b8933baa",
+    "before_sha256": "e2fd8f0428ddfb915fad7decbed3d99e9d1298763572299a2cf52384b8933baa",
+    "changed": false,
+    "cleanup_ns": 1358817,
     "native_startup_profile": "batch",
     "native_tool_version": "9.0.0",
-    "tool_sha256": "c44a93f25398c68f904fa1d19b61d321de6c0d2f09dca375d7bc0dc9b9428403",
     "original_recipe_attempts": 2,
     "original_recipe_results": "HOLD retained",
-    "wall_ns": 607592254667,
-    "cleanup_ns": 1358817,
-    "before_sha256": "e2fd8f0428ddfb915fad7decbed3d99e9d1298763572299a2cf52384b8933baa",
-    "after_sha256": "e2fd8f0428ddfb915fad7decbed3d99e9d1298763572299a2cf52384b8933baa",
-    "changed": false,
-    "report_sha256": "c57513774a566b7cb07f289169c47b146d3845e59c324d6c4fbf6906a182f2c7"
+    "report_sha256": "c57513774a566b7cb07f289169c47b146d3845e59c324d6c4fbf6906a182f2c7",
+    "status": "PASS",
+    "tool_sha256": "c44a93f25398c68f904fa1d19b61d321de6c0d2f09dca375d7bc0dc9b9428403",
+    "wall_ns": 607592254667
   },
   "native_lock_reconciliation": {
     "external_dependency_changes": 0,
@@ -199,20 +278,62 @@
   },
   "original_cli_entry": "codex_exec::run_main -> InProcessAppServerClient",
   "original_lib_blob": "1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be",
-  "patch_revision": 6,
+  "patch_revision": 7,
+  "patch_sha256": "7f894354dbf618f8b94361566f3f76f77602b58b7d99d1944012a11a6cf95dfb",
+  "pending_adaptive_controller": {
+    "active_patch_updated": true,
+    "combined_passed": 408,
+    "combined_skipped": 0,
+    "combined_tests": 408,
+    "directory": "stage7a_pending",
+    "passed": 403,
+    "retained_gate_status": "HOLD",
+    "skipped": 0,
+    "status": "COMPOSED_SOURCE_GATE_PASS",
+    "tests": 404,
+    "timed_out": 1
+  },
   "profile": "experimental-original-cli-inspection-only-no-provider-admission",
   "provider_admission_blockers": [
     "the actual original wire has null reasoning despite frozen high argv and missing model metadata",
     "the actual original wire includes builtins/hosted search and loses seven MCP parameter constraints",
-    "reviewed namespace counting/profile adaptation preserving original bytes and exact registered schemas",
     "single-authority execute integration covering every alternate inference path",
     "durable raw-wire and complete cost ledger integration before charge release",
     "a configured provider and credential contract serving the frozen model and exact count/cap/usage semantics"
   ],
   "reasoning_effort": "high",
   "request_bound": "complete input_tokens + 2 * max_output_tokens",
-  "revision": 6,
+  "retained_inspection_image": {
+    "bytes": 1111069440,
+    "mode": "0o700",
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/codex-maintenance-inspect",
+    "sha256": "40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30"
+  },
+  "retained_revision_six_gate": {
+    "command_wall_ns": 98379642045,
+    "flaky": 0,
+    "original_per_test_timeout_seconds": 60,
+    "original_stderr_sha256": "bf84fe0ee0eb5eafaab9846fa19ca24fdf744e7dbdce7e0a585072c5e7c74a04",
+    "owned_cleanup_ns": 46911309,
+    "passed": 398,
+    "report_sha256": "50382aa770653b5095eb89d862262346cae81ce7e45bd68232f5660c201fb1f1",
+    "retained_prior_failures": [
+      "stage6-cli-build-v1",
+      "stage6-cli-build-v2",
+      "stage6-cli-build-v3"
+    ],
+    "rust_source_inventory_sha256": "3a7db9b91eab30fba462cab12af07def47300f8b3f82a27d57b6bd0a9311adbc",
+    "skipped": 0,
+    "slow": 1,
+    "source_before_after_equal": true,
+    "status": "PASS",
+    "test_threads": 8,
+    "total": 398
+  },
+  "revision": 7,
+  "same_source_build_report": "evidence/stage7-combined-freeze.json",
   "schema": "hepta.runtime.codex-maintenance-bound-source.v1",
+  "source_gate_qualified": true,
   "tokens_per_cell": 125000,
   "tooling": {
     "cargo_nextest": "0.9.137",
@@ -224,53 +345,5 @@
   "upstream_file_count": 5389,
   "upstream_repository": "openai/codex",
   "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
-  "whole_derived_cli_qualified": false,
-  "actual_inspection_image": {
-    "bytes": 1111069440,
-    "mode": "0o700",
-    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/codex-maintenance-inspect",
-    "sha256": "40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30"
-  },
-  "actual_original_cli_capture": {
-    "status": "HOLD",
-    "original_attempt": "1a23af49c7c-e37d-34b2",
-    "returncode": 1,
-    "owned_status": "RETURNED",
-    "work_and_cleanup_wall_ns": 1694543823977,
-    "request_captured": true,
-    "original_request_bytes": 39120,
-    "original_request_sha256": "40c5a4c190b36d8208e5a022b88856a092149896186595873e4397ebb16bc8f6",
-    "ingress_receipt_sha256": "a8203d04ccd262bc2713938908677e57dc109a7d172e72bb3a920aaa8fcb379d",
-    "reasoning_observed": null,
-    "registered_mcp_members_complete": true,
-    "registered_mcp_parameters_exact": false,
-    "input_count_requests": 0,
-    "generation_requests": 0,
-    "inspection_reader_controls": 23,
-    "actual_reanalysis_sha256": "9b80c046b035111db7ece75e52825a5f6513d7472de222728b152e47eaddeb17",
-    "original_harness_exception_retained": "TypeError: 'NoneType' object is not subscriptable"
-  },
-  "actual_original_cli_capture_history": [
-    {
-      "status": "HOLD",
-      "original_attempt": "1a23ae43d0e-e37d-3314",
-      "returncode": -25,
-      "stdout_bytes": 0,
-      "stderr_bytes": 0,
-      "request_captured": false,
-      "corrected_profile": "exclusive per-cell persistent SQLite and logs; normal auth home unchanged",
-      "corrected_profile_controls": 14,
-      "input_count_requests": 0,
-      "generation_requests": 0
-    }
-  ],
-  "pending_adaptive_controller": {
-    "directory": "stage7a_pending",
-    "active_patch_updated": false,
-    "status": "HOLD",
-    "tests": 404,
-    "passed": 403,
-    "timed_out": 1,
-    "skipped": 0
-  }
+  "whole_derived_cli_qualified": false
 }

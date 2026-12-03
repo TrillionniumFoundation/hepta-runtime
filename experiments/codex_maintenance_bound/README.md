@@ -10,7 +10,7 @@ was made while developing or testing these components.
 The retained filename `stage1.patch` now contains accounting, HTTP, durable journal and concrete transport
 components, the official typed auth bridge, native Cargo lock reconciliation,
 and a separate Linux inspection-only entry using the original complete CLI loop. `apply.py` verifies every one of the 5,389 upstream files, modes
-and Git blobs, rejects missing/extra files, checks the exact twenty-five-path patch,
+and Git blobs, rejects missing/extra files, checks the exact twenty-seven-path patch,
 and verifies every resulting byte against `manifest.json`.
 
 ## Frozen experiment
@@ -296,4 +296,14 @@ The public [input-token-count API reference](https://developers.openai.com/api/r
 
 One ordinary original CLI directory query ran once on Desktop with its unchanged local authentication and returned four model entries; only `gpt-5.6-luna` was visible. This is read-only catalog evidence, not a P1 model substitution or inference-capability test. The wrapper's tuple postprocessing error and subsequent read-only reconciliation are preserved. P1 remains `gpt-6.1-sol/high`.
 
-The separately retained [stage7a pending source](stage7a_pending/README.md) adds maximum-remaining reservation and durable-before-release ordering. All six new controls passed, but its full original three-project gate is 403/404 with one original resume timeout. The active revision-six patch and its 398/398 source-verified gate remain distinct. No failed attempts are discarded or combined into a pass.
+The separately retained [stage7a pending source](stage7a_pending/README.md) adds maximum-remaining reservation and durable-before-release ordering. All six new controls passed, but its full original three-project gate is 403/404 with one original resume timeout. The original revision-six 398/398 gate and the failed 403/404 attempt remain retained. Revision seven below separately qualifies their complete composition after the local fixture transport was made explicit; the earlier failure is unchanged.
+
+## Complete revision-seven source composition (2026-12-03)
+
+Revision seven contains the maximum-remaining adaptive controller, durable-before-release ordering, exact registered namespace profile, and the original resume test's explicit local HTTP SSE fixture. The patch now has exactly 27 paths. No shared CLI fixture, production provider default, existing assertion, five-session request sequence, sleep, per-test timeout or retry count changed. Only the five subprocesses in the original cwd-filter test disable plugin synchronization and choose the already-running local SSE server with WebSockets disabled.
+
+The complete original three-project gate ran from one composed source tree: **408/408 passed, zero skipped and no flaky retry**, with the original 60-second per-test limit and eight test threads. The previously failing resume test passed in 27.391 seconds; nextest took 132.192 seconds. Compilation plus the test command took 1095.654774594 seconds, followed by 0.033032133 seconds of confirmed owned cleanup, within the original 1800+3 budget. The complete formatter and original scoped fix also passed. All 5,404 tracked and registered source files had the same inventory before and after, and the old frozen inspection image remained byte-identical. See [the complete source-gate receipt](evidence/stage7-combined-gate.json).
+
+The original combined predecessor remains **407/408 with one timeout**. The earlier transport observation remains **launch_unknown**, was not replayed, and grants no qualification. A distinct explicit-HTTP diagnostic captured the same five actual local POST requests and finished with owned cleanup inside 60+3 seconds. These failures and diagnostic boundaries are retained beside the new gate.
+
+This closes source composition only. The inspection executable built and frozen from these exact bytes remains inspection-only. The actual captured original CLI request still has null reasoning, extra builtins/hosted search, and seven MCP schema losses. The controller still needs execution integration across every inference route and a configured provider contract that serves the frozen model with exact count, output-cap and complete-usage semantics. Actual input-count requests, model requests and maintenance trials remain zero; all 16 paid experiment cells remain disabled.

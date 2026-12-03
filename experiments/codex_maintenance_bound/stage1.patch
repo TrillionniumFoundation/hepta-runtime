@@ -1399,96 +1399,12 @@ index 1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be..8062d76ade29afd38432cf97214f9e8d
  pub use crate::auth::SharedAuthProvider;
  pub use crate::auth::auth_header_telemetry;
  pub use crate::common::CompactionInput;
-diff --git a/codex-rs/exec/Cargo.toml b/codex-rs/exec/Cargo.toml
-index cdfc569b681157629c236db2040d4907cc8072fa..0f8637fcce8e4a3bacce6dc75d74af0d10a37b29 100644
---- a/codex-rs/exec/Cargo.toml
-+++ b/codex-rs/exec/Cargo.toml
-@@ -9,6 +9,14 @@ autotests = false
- name = "codex-exec"
- path = "src/main.rs"
- 
-+[[bin]]
-+name = "codex-maintenance-inspect"
-+path = "src/maintenance_main.rs"
-+required-features = ["maintenance-inspection"]
-+
-+[features]
-+maintenance-inspection = []
-+
- [lib]
- name = "codex_exec"
- path = "src/lib.rs"
-@@ -24,6 +32,7 @@ workspace = true
- [dependencies]
- anyhow = { workspace = true }
- clap = { workspace = true, features = ["derive"] }
-+codex-api = { workspace = true }
- codex-arg0 = { workspace = true }
- codex-app-server-client = { workspace = true }
- codex-app-server-protocol = { workspace = true }
-diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
-index a8c937fb5feeeecf4a8a2fa369fe7596a1009edd..20187b008f2a742a19dd18d037d2cef9d020a928 100644
---- a/codex-rs/model-provider/src/auth.rs
-+++ b/codex-rs/model-provider/src/auth.rs
-@@ -21,6 +21,10 @@ use http::HeaderValue;
- 
- use crate::bearer_auth_provider::BearerAuthProvider;
- 
-+#[path = "maintenance_auth_provider.rs"]
-+mod maintenance_auth_provider;
-+use maintenance_auth_provider::ApiKeyAuthProvider;
-+
- const BEDROCK_API_KEY_UNSUPPORTED_MESSAGE: &str =
-     "Bedrock API key auth is only supported by the Amazon Bedrock model provider";
- 
-@@ -187,7 +191,7 @@ pub(crate) fn resolve_provider_auth(
-     }
- 
-     if let Some(auth) = bearer_auth_for_provider(provider)? {
--        return Ok(Arc::new(auth));
-+        return Ok(auth);
-     }
- 
-     Ok(match auth {
-@@ -266,13 +270,15 @@ fn should_bootstrap_chatgpt_agent_identity(
- 
- fn bearer_auth_for_provider(
-     provider: &ModelProviderInfo,
--) -> codex_protocol::error::Result<Option<BearerAuthProvider>> {
-+) -> codex_protocol::error::Result<Option<SharedAuthProvider>> {
-     if let Some(api_key) = provider.api_key()? {
--        return Ok(Some(BearerAuthProvider::new(api_key)));
-+        return Ok(Some(Arc::new(ApiKeyAuthProvider::from_configured_api_key(
-+            api_key,
-+        ))));
-     }
- 
-     if let Some(token) = provider.experimental_bearer_token.clone() {
--        return Ok(Some(BearerAuthProvider::new(token)));
-+        return Ok(Some(Arc::new(BearerAuthProvider::new(token))));
-     }
- 
-     Ok(None)
-@@ -286,8 +292,11 @@ pub fn auth_provider_from_auth(auth: &CodexAuth) -> SharedAuthProvider {
-         }
-         CodexAuth::Headers(auth) => Arc::new(HeaderAuthProvider { auth: auth.clone() }),
-         CodexAuth::BedrockApiKey(_) => unreachable!("{BEDROCK_API_KEY_UNSUPPORTED_MESSAGE}"),
--        CodexAuth::ApiKey(_)
--        | CodexAuth::Chatgpt(_)
-+        CodexAuth::ApiKey(_) => match ApiKeyAuthProvider::from_snapshot(auth) {
-+            Some(provider) => Arc::new(provider),
-+            None => unauthenticated_auth_provider(),
-+        },
-+        CodexAuth::Chatgpt(_)
-         | CodexAuth::ChatgptAuthTokens(_)
-         | CodexAuth::PersonalAccessToken(_) => Arc::new(BearerAuthProvider {
-             token: auth.get_token().ok(),
 diff --git a/codex-rs/codex-api/src/maintenance_bound.rs b/codex-rs/codex-api/src/maintenance_bound.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6e409cf05
+index 0000000000000000000000000000000000000000..df437acd77d79b770bed8dab2fc2a63ef61fd5ad
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_bound.rs
-@@ -0,0 +1,369 @@
+@@ -0,0 +1,426 @@
 +//! Experimental maintenance request accounting, before provider admission.
 +//!
 +//! A caller must obtain the count response from the authenticated public
@@ -1600,11 +1516,34 @@ index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6
 +    // An allowlist prevents a newly introduced hosted tool from starting work
 +    // outside the counted text-model response and its output-token cap.
 +    tools.iter().all(|tool| {
-+        matches!(
-+            tool.get("type").and_then(Value::as_str),
-+            Some("function" | "custom")
-+        )
++        if bounded_leaf_tool(tool) {
++            return true;
++        }
++        let Some(fields) = tool.as_object() else {
++            return false;
++        };
++        // A namespace is a container of explicit client tools, not a hosted
++        // tool or an instruction to fetch definitions later. Keep its name,
++        // description and complete member schemas in both request bodies.
++        fields.len() == 4
++            && fields.get("type") == Some(&json!("namespace"))
++            && fields
++                .get("name")
++                .and_then(Value::as_str)
++                .is_some_and(|name| !name.is_empty())
++            && fields.get("description").is_some_and(Value::is_string)
++            && fields
++                .get("tools")
++                .and_then(Value::as_array)
++                .is_some_and(|members| !members.is_empty() && members.iter().all(bounded_leaf_tool))
 +    })
++}
++
++fn bounded_leaf_tool(tool: &Value) -> bool {
++    matches!(
++        tool.get("type").and_then(Value::as_str),
++        Some("function" | "custom")
++    )
 +}
 +
 +fn contains_external_input(value: &Value) -> bool {
@@ -1767,8 +1706,35 @@ index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6
 +        Ok(reservation)
 +    }
 +
-+    pub(crate) fn complete(
++    /// Give the original adaptive loop every output token still permitted by
++    /// the conservative cell bound. No per-round quota is invented here.
++    pub(crate) fn reserve_remaining(
 +        &mut self,
++        counted_request: CountRequest,
++        count_response: &Value,
++    ) -> Result<Reservation, BoundError> {
++        self.ensure_idle()?;
++        if count_response.get("object") != Some(&json!("response.input_tokens")) {
++            return Err(BoundError::MissingCount);
++        }
++        let input = count_response
++            .get("input_tokens")
++            .and_then(Value::as_u64)
++            .filter(|value| *value > 0)
++            .ok_or(BoundError::MissingCount)?;
++        let output_limit = CELL_TOKENS
++            .checked_sub(self.charged)
++            .and_then(|remaining| remaining.checked_sub(input))
++            .ok_or(BoundError::BudgetExhausted)?
++            / 2;
++        if output_limit < 16 {
++            return Err(BoundError::BudgetExhausted);
++        }
++        self.reserve(counted_request, count_response, output_limit)
++    }
++
++    pub(crate) fn validate_completion(
++        &self,
 +        reservation: &Reservation,
 +        raw_usage: &Value,
 +    ) -> Result<ObservedUsage, BoundError> {
@@ -1776,10 +1742,17 @@ index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6
 +            return Err(BoundError::Halted);
 +        }
 +        if self.pending.as_ref() != Some(reservation) {
-+            self.halted = true;
 +            return Err(BoundError::ForeignCompletion);
 +        }
-+        let observed = self.checked_usage(reservation, raw_usage);
++        self.checked_usage(reservation, raw_usage)
++    }
++
++    pub(crate) fn complete(
++        &mut self,
++        reservation: &Reservation,
++        raw_usage: &Value,
++    ) -> Result<ObservedUsage, BoundError> {
++        let observed = self.validate_completion(reservation, raw_usage);
 +        match observed {
 +            Ok(observed) => {
 +                self.charged += observed.conservative_charge;
@@ -1860,10 +1833,10 @@ index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6
 +mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_bound_tests.rs b/codex-rs/codex-api/src/maintenance_bound_tests.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..1f87b6eb326209d62dbb053b857b84d837996ee8
+index 0000000000000000000000000000000000000000..d10663b760f241f74abbace6aa1c8d667efd8273
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_bound_tests.rs
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,601 @@
 +use super::*;
 +use pretty_assertions::assert_eq;
 +use std::sync::Arc;
@@ -2229,6 +2202,239 @@ index 0000000000000000000000000000000000000000..1f87b6eb326209d62dbb053b857b84d8
 +    ] {
 +        let mut body = request();
 +        body["tools"] = json!([{"type": kind}]);
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++}
++
++#[test]
++fn adaptive_request_receives_maximum_remaining_cap_after_full_prior_charge() {
++    let mut budget = CellBudget::default();
++    let first = budget
++        .reserve_remaining(CountRequest::new(request()).unwrap(), &count(1000))
++        .unwrap();
++    assert_eq!(first.wire_body()["max_output_tokens"], 62000);
++    assert_eq!(first.maximum_charge(), 125000);
++    assert_eq!(
++        budget
++            .complete(&first, &usage(1000, 999, 800, 600))
++            .unwrap()
++            .conservative_charge,
++        2400
++    );
++    let second = budget
++        .reserve_remaining(CountRequest::new(request()).unwrap(), &count(1001))
++        .unwrap();
++    assert_eq!(second.wire_body()["max_output_tokens"], 60799);
++    assert_eq!(budget.held_or_charged(), 124999);
++}
++
++#[test]
++fn remaining_cap_refuses_unknown_counts_and_fewer_than_sixteen_output_tokens() {
++    let mut budget = CellBudget::default();
++    for raw in [
++        json!({}),
++        json!({"object":"response.input_tokens"}),
++        count(0),
++    ] {
++        assert_eq!(
++            budget.reserve_remaining(CountRequest::new(request()).unwrap(), &raw),
++            Err(BoundError::MissingCount)
++        );
++    }
++    for value in [124969, 125000, u64::MAX] {
++        assert_eq!(
++            budget.reserve_remaining(CountRequest::new(request()).unwrap(), &count(value)),
++            Err(BoundError::BudgetExhausted)
++        );
++    }
++    assert_eq!(budget.held_or_charged(), 0);
++    let exact = budget
++        .reserve_remaining(CountRequest::new(request()).unwrap(), &count(124968))
++        .unwrap();
++    assert_eq!(exact.wire_body()["max_output_tokens"], 16);
++    assert_eq!(budget.held_or_charged(), 125000);
++}
++
++#[test]
++fn repeated_adaptive_requests_cannot_reset_pending_or_halted_allowance() {
++    let mut budget = CellBudget::default();
++    let first = budget
++        .reserve_remaining(CountRequest::new(request()).unwrap(), &count(1))
++        .unwrap();
++    assert_eq!(
++        budget.reserve_remaining(CountRequest::new(request()).unwrap(), &count(1)),
++        Err(BoundError::RequestAlreadyInFlight)
++    );
++    assert_eq!(
++        budget
++            .complete(&first, &usage(1, 0, 62499, 62499))
++            .unwrap()
++            .conservative_charge,
++        124999
++    );
++    assert_eq!(
++        budget.reserve_remaining(CountRequest::new(request()).unwrap(), &count(1)),
++        Err(BoundError::BudgetExhausted)
++    );
++    budget.abandon();
++    assert_eq!(
++        budget.reserve_remaining(CountRequest::new(request()).unwrap(), &count(1)),
++        Err(BoundError::Halted)
++    );
++    assert_eq!(budget.held_or_charged(), 124999);
++}
++
++#[test]
++fn validated_usage_does_not_release_tokens_before_durable_commit() {
++    let mut budget = CellBudget::default();
++    let reservation = budget
++        .reserve_remaining(CountRequest::new(request()).unwrap(), &count(1000))
++        .unwrap();
++    assert_eq!(
++        budget
++            .validate_completion(&reservation, &usage(1000, 999, 800, 600))
++            .unwrap()
++            .conservative_charge,
++        2400
++    );
++    assert_eq!(budget.held_or_charged(), 125000);
++    budget.abandon();
++    assert_eq!(
++        budget.complete(&reservation, &usage(1000, 999, 800, 600)),
++        Err(BoundError::Halted)
++    );
++    assert_eq!(budget.held_or_charged(), 125000);
++}
++
++#[test]
++fn namespaces_keep_member_schemas_and_custom_grammar_in_both_requests() {
++    let mut original = request();
++    original["tools"].as_array_mut().unwrap().push(json!({
++        "type": "namespace",
++        "name": "mcp__hia_maintenance",
++        "description": "Frozen, source-bound maintenance tools.",
++        "tools": [{
++            "type": "function", "name": "maintenance_candidate",
++            "description": "Submit a scoped source repair.", "strict": false,
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 160},
++                    "patches": {"type": "array", "minItems": 1, "maxItems": 3,
++                        "items": {"type": "object", "properties": {
++                            "start_line": {"type": "integer", "minimum": 1},
++                            "line_count": {"type": "integer", "minimum": 0, "maximum": 240},
++                            "replacement": {"type": "string"}
++                        }, "required": ["start_line", "line_count", "replacement"],
++                        "additionalProperties": false}
++                    }
++                },
++                "required": ["idempotency_key", "patches"],
++                "additionalProperties": false
++            }
++        }, {
++            "type": "custom", "name": "local_text",
++            "description": "Return text to an explicit local handler.",
++            "format": {"type": "grammar", "syntax": "lark", "definition": "start: \"keep\""}
++        }]
++    }));
++    let original_bytes = serde_json::to_vec(&original).unwrap();
++    let counted = CountRequest::new(original.clone()).unwrap();
++    let mut expected_count = original.clone();
++    let fields = expected_count.as_object_mut().unwrap();
++    for name in ["store", "stream", "include", "prompt_cache_key"] {
++        fields.remove(name);
++    }
++    fields.insert("truncation".to_string(), json!("disabled"));
++    assert_eq!(counted.count_body(), &expected_count);
++    let mut budget = CellBudget::default();
++    let reserved = budget
++        .reserve(counted, &count(1000), /*output_limit*/ 2000)
++        .unwrap();
++    let mut expected_generation = original.clone();
++    expected_generation["max_output_tokens"] = json!(2000);
++    expected_generation["truncation"] = json!("disabled");
++    assert_eq!(reserved.wire_body(), &expected_generation);
++    assert_eq!(serde_json::to_vec(&original).unwrap(), original_bytes);
++    assert_eq!(budget.held_or_charged(), 5000);
++}
++
++#[test]
++fn namespaces_cannot_nest_hosted_unknown_or_other_namespace_tools() {
++    for kind in [
++        "image_generation",
++        "future_hosted_tool",
++        "mcp",
++        "web_search",
++        "web_search_preview",
++        "file_search",
++        "code_interpreter",
++        "computer",
++        "tool_search",
++        "namespace",
++    ] {
++        let mut body = request();
++        body["tools"] = json!([{
++            "type": "namespace", "name": "mcp__hia_maintenance",
++            "description": "Explicit tools only.",
++            "tools": [{"type": kind, "name": "nested", "description": "", "tools": []}]
++        }]);
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++}
++
++#[test]
++fn malformed_or_extensible_namespace_envelopes_are_refused() {
++    let namespace = json!({
++        "type": "namespace", "name": "mcp__hia_maintenance", "description": "",
++        "tools": [{"type": "function", "name": "maintenance_read",
++            "parameters": {"type": "object"}}]
++    });
++    for (field, value) in [
++        ("name", Value::Null),
++        ("name", json!("")),
++        ("name", json!(1)),
++        ("description", Value::Null),
++        ("description", json!(true)),
++        ("tools", Value::Null),
++        ("tools", json!({})),
++        ("tools", json!([])),
++        ("tools", json!([null])),
++        (
++            "tools",
++            json!([{"type": "function"}, {"type": "web_search"}]),
++        ),
++        ("future_external_context", json!("unaccounted")),
++    ] {
++        let mut invalid = namespace.clone();
++        invalid[field] = value;
++        let mut body = request();
++        body["tools"] = json!([invalid]);
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++    for field in ["name", "description", "tools"] {
++        let mut invalid = namespace.clone();
++        invalid.as_object_mut().unwrap().remove(field);
++        let mut body = request();
++        body["tools"] = json!([invalid]);
++        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
++    }
++}
++
++#[test]
++fn namespaced_tools_cannot_hide_external_context_references() {
++    for external in [
++        json!({"previous_response_id": "unseen"}),
++        json!({"conversation": "unseen"}),
++        json!({"type": "input_file", "file_id": "file-unseen"}),
++        json!({"type": "input_image", "image_url": "https://example.invalid/mutable"}),
++    ] {
++        let mut body = request();
++        body["tools"] = json!([{
++            "type": "namespace", "name": "mcp__hia_maintenance", "description": "",
++            "tools": [{"type": "function", "name": "maintenance_read",
++                "parameters": {"type": "object", "external": external}}]
++        }]);
 +        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
 +    }
 +}
@@ -3061,10 +3267,10 @@ index 0000000000000000000000000000000000000000..f66a47dcfe3b65ad16da058efa05c6a0
 +}
 diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372abda1e572
+index 0000000000000000000000000000000000000000..736f38417cee2859426be98a60abfef10012d81c
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http.rs
-@@ -0,0 +1,515 @@
+@@ -0,0 +1,508 @@
 +//! Experimental authenticated HTTP admission for the frozen maintenance cells.
 +//!
 +//! This is intentionally private and not connected to the CLI. Only the public
@@ -3083,14 +3289,19 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +use crate::maintenance_journal::JournalError;
 +use crate::provider::Provider;
 +use codex_client::HttpTransport;
++#[cfg(test)]
 +use codex_client::Request;
++#[cfg(test)]
 +use codex_client::RequestCompression;
 +use codex_client::StreamResponse;
 +use codex_client::TransportError;
 +use eventsource_stream::Eventsource;
 +use futures::StreamExt;
++#[cfg(test)]
 +use http::HeaderMap;
++#[cfg(test)]
 +use http::Method;
++#[cfg(test)]
 +use http::header::AUTHORIZATION;
 +use http::header::CONTENT_TYPE;
 +use serde_json::Value;
@@ -3099,6 +3310,10 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +use std::sync::Mutex;
 +use std::time::Duration;
 +use tokio::time::Instant;
++
++#[path = "maintenance_http_auth.rs"]
++mod authentication;
++use authentication::authenticate;
 +
 +const MODEL: &str = "gpt-6.1-sol";
 +const COUNT_PATH: &str = "responses/input_tokens";
@@ -3142,6 +3357,12 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +}
 +
 +type Evidence = Arc<Mutex<WireEvidence>>;
++
++enum OutputAllowance {
++    MaximumRemaining,
++    #[cfg(test)]
++    FixedControl(u64),
++}
 +
 +pub(crate) struct BoundedResponses<T: HttpTransport> {
 +    transport: T,
@@ -3219,11 +3440,31 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +        self.budget.held_or_charged()
 +    }
 +
++    pub(crate) async fn begin_remaining(
++        &mut self,
++        round: u8,
++        original: Value,
++    ) -> Result<PendingResponse<'_>, HttpBoundError> {
++        self.begin_inner(round, original, OutputAllowance::MaximumRemaining)
++            .await
++    }
++
++    #[cfg(test)]
 +    pub(crate) async fn begin(
 +        &mut self,
 +        round: u8,
 +        original: Value,
 +        output_limit: u64,
++    ) -> Result<PendingResponse<'_>, HttpBoundError> {
++        self.begin_inner(round, original, OutputAllowance::FixedControl(output_limit))
++            .await
++    }
++
++    async fn begin_inner(
++        &mut self,
++        round: u8,
++        original: Value,
++        allowance: OutputAllowance,
 +    ) -> Result<PendingResponse<'_>, HttpBoundError> {
 +        self.budget.ensure_idle()?;
 +        if self.journal.held_or_charged() != self.budget.held_or_charged() {
@@ -3270,7 +3511,15 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +            }
 +            let raw_count: Value = serde_json::from_slice(&count_response.body)
 +                .map_err(|_| HttpBoundError::StreamEvidence)?;
-+            let reservation = guard.budget.reserve(counted, &raw_count, output_limit)?;
++            let reservation = match allowance {
++                OutputAllowance::MaximumRemaining => {
++                    guard.budget.reserve_remaining(counted, &raw_count)?
++                }
++                #[cfg(test)]
++                OutputAllowance::FixedControl(output_limit) => {
++                    guard.budget.reserve(counted, &raw_count, output_limit)?
++                }
++            };
 +            // The fsynced reservation precedes every generation/auth attempt.
 +            guard.journal.reserve(&reservation, &raw_count)?;
 +            guard
@@ -3331,68 +3580,6 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +        .map_err(|_| HttpBoundError::Deadline)
 +}
 +
-+// Intentionally has no Debug/Serialize implementation. Auth values stay inside
-+// the official auth path and this in-memory equality guard, never the journal.
-+#[derive(PartialEq, Eq)]
-+struct AuthIdentity(HeaderMap);
-+
-+async fn authenticate(
-+    provider: &Provider,
-+    auth: &SharedAuthProvider,
-+    path: &str,
-+    body: &Value,
-+    deadline: Instant,
-+) -> Result<(Request, AuthIdentity), HttpBoundError> {
-+    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
-+        return Err(HttpBoundError::UnsupportedProvider);
-+    }
-+    let mut expected = provider.build_request(Method::POST, path).with_json(body);
-+    expected.timeout = Some(deadline.saturating_duration_since(Instant::now()));
-+    let expected = expected
-+        .into_prepared()
-+        .map_err(|_| HttpBoundError::ChangedRequest)?;
-+    let request = within(deadline, auth.apply_auth(expected.clone()))
-+        .await?
-+        .map_err(|_| HttpBoundError::Authentication)?;
-+    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
-+        return Err(HttpBoundError::UnsupportedProvider);
-+    }
-+    if request.method != expected.method
-+        || request.url != expected.url
-+        || request.body != expected.body
-+        || request.compression != RequestCompression::None
-+        || request.timeout != expected.timeout
-+        || expected
-+            .headers
-+            .iter()
-+            .any(|(name, value)| request.headers.get(name) != Some(value))
-+        || request.headers.keys().any(|name| {
-+            !matches!(
-+                name.as_str(),
-+                "authorization" | "openai-organization" | "openai-project" | "content-type"
-+            )
-+        })
-+        || request
-+            .headers
-+            .keys()
-+            .any(|name| request.headers.get_all(name).iter().count() != 1)
-+    {
-+        return Err(HttpBoundError::ChangedRequest);
-+    }
-+    let valid = request
-+        .headers
-+        .get(AUTHORIZATION)
-+        .and_then(|v| v.to_str().ok())
-+        .and_then(|v| v.strip_prefix("Bearer "))
-+        .is_some_and(|value| !value.trim().is_empty());
-+    if !valid {
-+        return Err(HttpBoundError::Authentication);
-+    }
-+    let mut identity = request.headers.clone();
-+    identity.remove(CONTENT_TYPE);
-+    Ok((request, AuthIdentity(identity)))
-+}
-+
 +struct FlightGuard<'a> {
 +    budget: &'a mut CellBudget,
 +    journal: &'a mut CellJournal,
@@ -3448,7 +3635,7 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +                let result = self
 +                    .guard
 +                    .budget
-+                    .complete(&self.reservation, &terminal_response["usage"]);
++                    .validate_completion(&self.reservation, &terminal_response["usage"]);
 +                match result {
 +                    Ok(usage) => {
 +                        if let Err(error) = self.guard.journal.complete(
@@ -3460,6 +3647,18 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +                            self.guard.fail(error.clone());
 +                            return Err(error);
 +                        }
++                        let usage = match self
++                            .guard
++                            .budget
++                            .complete(&self.reservation, &terminal_response["usage"])
++                        {
++                            Ok(usage) => usage,
++                            Err(error) => {
++                                let error = HttpBoundError::Budget(error);
++                                self.guard.fail(error.clone());
++                                return Err(error);
++                            }
++                        };
 +                        let recorded = self
 +                            .guard
 +                            .evidence
@@ -3580,12 +3779,96 @@ index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372a
 +#[cfg(test)]
 +#[path = "maintenance_http_tests.rs"]
 +mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_http_auth.rs b/codex-rs/codex-api/src/maintenance_http_auth.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..325fba518134b06354bd2da0264ef08061d70b8b
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_http_auth.rs
+@@ -0,0 +1,78 @@
++//! Exact official authentication boundary for the maintenance HTTP controller.
++//! Auth values are compared only in memory and are never evidence fields.
++
++use super::HttpBoundError;
++use super::within;
++use crate::auth::MaintenanceAuthKind as AuthKind;
++use crate::auth::SharedAuthProvider;
++use crate::provider::Provider;
++use codex_client::Request;
++use codex_client::RequestCompression;
++use http::HeaderMap;
++use http::Method;
++use http::header::AUTHORIZATION;
++use http::header::CONTENT_TYPE;
++use serde_json::Value;
++use tokio::time::Instant;
++
++// Intentionally has no Debug/Serialize implementation. Auth values stay inside
++// the official auth path and this in-memory equality guard, never the journal.
++#[derive(PartialEq, Eq)]
++pub(super) struct AuthIdentity(HeaderMap);
++
++pub(super) async fn authenticate(
++    provider: &Provider,
++    auth: &SharedAuthProvider,
++    path: &str,
++    body: &Value,
++    deadline: Instant,
++) -> Result<(Request, AuthIdentity), HttpBoundError> {
++    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
++        return Err(HttpBoundError::UnsupportedProvider);
++    }
++    let mut expected = provider.build_request(Method::POST, path).with_json(body);
++    expected.timeout = Some(deadline.saturating_duration_since(Instant::now()));
++    let expected = expected
++        .into_prepared()
++        .map_err(|_| HttpBoundError::ChangedRequest)?;
++    let request = within(deadline, auth.apply_auth(expected.clone()))
++        .await?
++        .map_err(|_| HttpBoundError::Authentication)?;
++    if auth.maintenance_auth_kind() != AuthKind::StandardApiKey {
++        return Err(HttpBoundError::UnsupportedProvider);
++    }
++    if request.method != expected.method
++        || request.url != expected.url
++        || request.body != expected.body
++        || request.compression != RequestCompression::None
++        || request.timeout != expected.timeout
++        || expected
++            .headers
++            .iter()
++            .any(|(name, value)| request.headers.get(name) != Some(value))
++        || request.headers.keys().any(|name| {
++            !matches!(
++                name.as_str(),
++                "authorization" | "openai-organization" | "openai-project" | "content-type"
++            )
++        })
++        || request
++            .headers
++            .keys()
++            .any(|name| request.headers.get_all(name).iter().count() != 1)
++    {
++        return Err(HttpBoundError::ChangedRequest);
++    }
++    let valid = request
++        .headers
++        .get(AUTHORIZATION)
++        .and_then(|v| v.to_str().ok())
++        .and_then(|v| v.strip_prefix("Bearer "))
++        .is_some_and(|value| !value.trim().is_empty());
++    if !valid {
++        return Err(HttpBoundError::Authentication);
++    }
++    let mut identity = request.headers.clone();
++    identity.remove(CONTENT_TYPE);
++    Ok((request, AuthIdentity(identity)))
++}
 diff --git a/codex-rs/codex-api/src/maintenance_http_tests.rs b/codex-rs/codex-api/src/maintenance_http_tests.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9d3f3bee15480ae901023dd37c1d579a24f8f9fa
+index 0000000000000000000000000000000000000000..01955bc3a3e79d4d2da1322c449a2bf2152e78c9
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http_tests.rs
-@@ -0,0 +1,1019 @@
+@@ -0,0 +1,1084 @@
 +use super::*;
 +use crate::auth::AuthProvider;
 +use crate::auth::AuthProviderFuture;
@@ -4604,6 +4887,71 @@ index 0000000000000000000000000000000000000000..9d3f3bee15480ae901023dd37c1d579a
 +    let recovery = CellJournal::recover(&root, &identity).unwrap();
 +    assert_eq!(recovery.held_or_charged, 5000);
 +    assert!(!recovery.generation_admitted);
++}
++
++#[tokio::test]
++async fn actual_controller_uses_remaining_allowance_across_adaptive_requests() {
++    let mut first = terminal();
++    first["max_output_tokens"] = json!(62000);
++    let transport = FakeTransport::new(events(first));
++    let mut client = controller(transport.clone(), Mutation::None);
++    let first = client
++        .begin_remaining(1, request())
++        .await
++        .unwrap()
++        .finish()
++        .await
++        .unwrap();
++    assert_eq!(first.usage.conservative_charge, 2400);
++    let mut second = terminal();
++    second["max_output_tokens"] = json!(60800);
++    transport.0.lock().unwrap().stream = events(second);
++    let second = client
++        .begin_remaining(1, request())
++        .await
++        .unwrap()
++        .finish()
++        .await
++        .unwrap();
++    assert_eq!(second.usage.conservative_charge, 2400);
++    assert_eq!(client.held_or_charged(), 4800);
++    let requests = transport.requests();
++    assert_eq!(requests.len(), 4);
++    assert_eq!(body(&requests[1])["max_output_tokens"], 62000);
++    assert_eq!(body(&requests[3])["max_output_tokens"], 60800);
++}
++
++#[tokio::test]
++async fn failed_durable_completion_retains_the_entire_remaining_reservation() {
++    let root = crate::maintenance_journal::tests::directory();
++    let durable = CellJournal::claim(&root, crate::maintenance_journal::tests::identity()).unwrap();
++    let mut response = terminal();
++    response["max_output_tokens"] = json!(62000);
++    let transport = FakeTransport::new(events(response));
++    let mut client = BoundedResponses::new(
++        transport.clone(),
++        provider(),
++        FakeAuth::new(Mutation::None),
++        durable,
++        Instant::now() + Duration::from_secs(30),
++    )
++    .unwrap();
++    let pending = client.begin_remaining(1, request()).await.unwrap();
++    std::fs::write(
++        root.join("task-00-ordinary.jsonl"),
++        b"changed-after-reservation",
++    )
++    .unwrap();
++    assert!(matches!(
++        pending.finish().await,
++        Err(HttpBoundError::Journal(_))
++    ));
++    assert_eq!(client.held_or_charged(), 125000);
++    assert!(matches!(
++        client.begin_remaining(1, request()).await,
++        Err(HttpBoundError::Budget(BoundError::Halted))
++    ));
++    assert_eq!(transport.requests().len(), 2);
 +}
 diff --git a/codex-rs/codex-api/src/maintenance_journal.rs b/codex-rs/codex-api/src/maintenance_journal.rs
 new file mode 100644
@@ -6018,6 +6366,33 @@ index 0000000000000000000000000000000000000000..11b757d737e45b2eb548e8da23e62b0f
 +    assert!(result.is_err());
 +    assert_eq!(calls.load(Ordering::SeqCst), 1);
 +}
+diff --git a/codex-rs/exec/Cargo.toml b/codex-rs/exec/Cargo.toml
+index cdfc569b681157629c236db2040d4907cc8072fa..0f8637fcce8e4a3bacce6dc75d74af0d10a37b29 100644
+--- a/codex-rs/exec/Cargo.toml
++++ b/codex-rs/exec/Cargo.toml
+@@ -9,6 +9,14 @@ autotests = false
+ name = "codex-exec"
+ path = "src/main.rs"
+ 
++[[bin]]
++name = "codex-maintenance-inspect"
++path = "src/maintenance_main.rs"
++required-features = ["maintenance-inspection"]
++
++[features]
++maintenance-inspection = []
++
+ [lib]
+ name = "codex_exec"
+ path = "src/lib.rs"
+@@ -24,6 +32,7 @@ workspace = true
+ [dependencies]
+ anyhow = { workspace = true }
+ clap = { workspace = true, features = ["derive"] }
++codex-api = { workspace = true }
+ codex-arg0 = { workspace = true }
+ codex-app-server-client = { workspace = true }
+ codex-app-server-protocol = { workspace = true }
 diff --git a/codex-rs/exec/src/maintenance_main.rs b/codex-rs/exec/src/maintenance_main.rs
 new file mode 100644
 index 0000000000000000000000000000000000000000..da926494875b80568f0ba386d9eccb748ba8b14b
@@ -6121,6 +6496,144 @@ index 0000000000000000000000000000000000000000..da926494875b80568f0ba386d9eccb74
 +fn main() -> anyhow::Result<()> {
 +    anyhow::bail!("maintenance inspection is explicitly Linux-only")
 +}
+diff --git a/codex-rs/exec/tests/suite/resume.rs b/codex-rs/exec/tests/suite/resume.rs
+index 25e3b65979b1badcac0be3ccc7ea78fdf3c44339..47c82fbef352159061fd7d4e5b0d2db56dfe5a13 100644
+--- a/codex-rs/exec/tests/suite/resume.rs
++++ b/codex-rs/exec/tests/suite/resume.rs
+@@ -241,12 +241,24 @@ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<(
+     let server = MockServer::start().await;
+     let _response_mock = mount_exec_responses(&server, /*count*/ 5).await;
+ 
++    // This fixture serves HTTP SSE, so its provider must not try WebSocket
++    // upgrades. Keep unrelated plugin synchronization out of all five processes.
++    let base = serde_json::to_string(&format!("{}/v1", server.uri()))?;
++    let http_provider = format!(
++        "model_providers.resume_http_fixture={{name=\"OpenAI\",base_url={base},wire_api=\"responses\",requires_openai_auth=true,supports_websockets=false}}",
++    );
+     let dir_a = TempDir::new()?;
+     let dir_b = TempDir::new()?;
+ 
+     let marker_a = format!("resume-cwd-a-{}", Uuid::new_v4());
+     let prompt_a = format!("echo {marker_a}");
+     test.cmd_with_server(&server)
++        .arg("-c")
++        .arg("features.plugins=false")
++        .arg("-c")
++        .arg("model_provider=\"resume_http_fixture\"")
++        .arg("-c")
++        .arg(&http_provider)
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+@@ -257,6 +269,12 @@ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<(
+     let marker_b = format!("resume-cwd-b-{}", Uuid::new_v4());
+     let prompt_b = format!("echo {marker_b}");
+     test.cmd_with_server(&server)
++        .arg("-c")
++        .arg("features.plugins=false")
++        .arg("-c")
++        .arg("model_provider=\"resume_http_fixture\"")
++        .arg("-c")
++        .arg(&http_provider)
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_b.path())
+@@ -279,6 +297,12 @@ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<(
+     let marker_b_touch = format!("resume-cwd-b-touch-{}", Uuid::new_v4());
+     let prompt_b_touch = format!("echo {marker_b_touch}");
+     test.cmd_with_server(&server)
++        .arg("-c")
++        .arg("features.plugins=false")
++        .arg("-c")
++        .arg("model_provider=\"resume_http_fixture\"")
++        .arg("-c")
++        .arg(&http_provider)
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_b.path())
+@@ -296,6 +320,12 @@ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<(
+     let marker_b2 = format!("resume-cwd-b-2-{}", Uuid::new_v4());
+     let prompt_b2 = format!("echo {marker_b2}");
+     test.cmd_with_server(&server)
++        .arg("-c")
++        .arg("features.plugins=false")
++        .arg("-c")
++        .arg("model_provider=\"resume_http_fixture\"")
++        .arg("-c")
++        .arg(&http_provider)
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+@@ -316,6 +346,12 @@ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<(
+     let marker_a2 = format!("resume-cwd-a-2-{}", Uuid::new_v4());
+     let prompt_a2 = format!("echo {marker_a2}");
+     test.cmd_with_server(&server)
++        .arg("-c")
++        .arg("features.plugins=false")
++        .arg("-c")
++        .arg("model_provider=\"resume_http_fixture\"")
++        .arg("-c")
++        .arg(&http_provider)
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
+index a8c937fb5feeeecf4a8a2fa369fe7596a1009edd..20187b008f2a742a19dd18d037d2cef9d020a928 100644
+--- a/codex-rs/model-provider/src/auth.rs
++++ b/codex-rs/model-provider/src/auth.rs
+@@ -21,6 +21,10 @@ use http::HeaderValue;
+ 
+ use crate::bearer_auth_provider::BearerAuthProvider;
+ 
++#[path = "maintenance_auth_provider.rs"]
++mod maintenance_auth_provider;
++use maintenance_auth_provider::ApiKeyAuthProvider;
++
+ const BEDROCK_API_KEY_UNSUPPORTED_MESSAGE: &str =
+     "Bedrock API key auth is only supported by the Amazon Bedrock model provider";
+ 
+@@ -187,7 +191,7 @@ pub(crate) fn resolve_provider_auth(
+     }
+ 
+     if let Some(auth) = bearer_auth_for_provider(provider)? {
+-        return Ok(Arc::new(auth));
++        return Ok(auth);
+     }
+ 
+     Ok(match auth {
+@@ -266,13 +270,15 @@ fn should_bootstrap_chatgpt_agent_identity(
+ 
+ fn bearer_auth_for_provider(
+     provider: &ModelProviderInfo,
+-) -> codex_protocol::error::Result<Option<BearerAuthProvider>> {
++) -> codex_protocol::error::Result<Option<SharedAuthProvider>> {
+     if let Some(api_key) = provider.api_key()? {
+-        return Ok(Some(BearerAuthProvider::new(api_key)));
++        return Ok(Some(Arc::new(ApiKeyAuthProvider::from_configured_api_key(
++            api_key,
++        ))));
+     }
+ 
+     if let Some(token) = provider.experimental_bearer_token.clone() {
+-        return Ok(Some(BearerAuthProvider::new(token)));
++        return Ok(Some(Arc::new(BearerAuthProvider::new(token))));
+     }
+ 
+     Ok(None)
+@@ -286,8 +292,11 @@ pub fn auth_provider_from_auth(auth: &CodexAuth) -> SharedAuthProvider {
+         }
+         CodexAuth::Headers(auth) => Arc::new(HeaderAuthProvider { auth: auth.clone() }),
+         CodexAuth::BedrockApiKey(_) => unreachable!("{BEDROCK_API_KEY_UNSUPPORTED_MESSAGE}"),
+-        CodexAuth::ApiKey(_)
+-        | CodexAuth::Chatgpt(_)
++        CodexAuth::ApiKey(_) => match ApiKeyAuthProvider::from_snapshot(auth) {
++            Some(provider) => Arc::new(provider),
++            None => unauthenticated_auth_provider(),
++        },
++        CodexAuth::Chatgpt(_)
+         | CodexAuth::ChatgptAuthTokens(_)
+         | CodexAuth::PersonalAccessToken(_) => Arc::new(BearerAuthProvider {
+             token: auth.get_token().ok(),
 diff --git a/codex-rs/model-provider/src/maintenance_auth_provider.rs b/codex-rs/model-provider/src/maintenance_auth_provider.rs
 new file mode 100644
 index 0000000000000000000000000000000000000000..aabbe8ab2077e96229150a7e77292cb9d3dc82ba
