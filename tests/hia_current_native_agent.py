@@ -916,7 +916,9 @@ def main(argv=None):
         report["commands"].append(row)
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = strict_json(ordinary(output / (label + ".stdout"), 8 << 20))
-        require(value.get("job_id") == query["job_id"], "native control selected another job")
+        value, verification = consumer.verify_native_terminal_observation(value, query, public)
+        if verification is not None:
+            row["independent_terminal_verification"] = verification
         return value
     def jobs():
         folder = Path(config["state_dir"]) / "jobs"

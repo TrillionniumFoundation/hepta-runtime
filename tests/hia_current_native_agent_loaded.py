@@ -743,7 +743,9 @@ class NativeJobs:
             wall_seconds=remaining, input_bytes=frame)
         self.commands.append(row)
         value = strict_json(ordinary(folder / "stdout.raw", 4 << 20))
-        require(value.get("job_id") == query["job_id"], "installed control observed another native job")
+        value, verification = self.consumer.verify_native_terminal_observation(value, query, self.public)
+        if verification is not None:
+            row["independent_terminal_verification"] = verification
         return value
 
     def reconcile(self, arguments, operation=None):
