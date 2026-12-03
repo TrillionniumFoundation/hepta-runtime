@@ -14,10 +14,15 @@
 // limitations under the License.
 
 //! Bounded stdin/stdout proof prototype. No paths, edits, activation or MCP registration.
+#![recursion_limit = "256"]
+
+mod confidence_cube;
 mod factor_f32;
 mod input;
 mod math;
+mod parameter_f32;
 mod proof;
+mod stored_matrix;
 
 #[cfg(test)]
 #[path = "tests.rs"]
@@ -38,6 +43,9 @@ fn evaluate() -> anyhow::Result<Vec<u8>> {
 	let mut report = match parsed.get("schema").and_then(serde_json::Value::as_str) {
 		Some("hepta.laya.act.exact-real-request.v1") => proof::run(input::admit(&bytes)?)?,
 		Some("hepta.laya.act.factor-f32-fixed-h-request.v1") => factor_f32::evaluate(&bytes)?,
+		Some("hepta.laya.act.confidence-cube-stored-f32-request.v1") => {
+			confidence_cube::evaluate(&bytes)?
+		}
 		_ => anyhow::bail!("unsupported ACT request profile"),
 	};
 	report["request_sha256"] = serde_json::json!(json::sha(&bytes));
