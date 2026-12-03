@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
+import os
+import stat
 from pathlib import Path
 import sys
 import time
@@ -69,12 +71,121 @@ def identity(source):
     source = Path(source).absolute()
     preparation.require(source.resolve(strict=True) == source, "ordinary historical source required")
     fixed = {name: pin(source / name) for name in HISTORICAL_PINS}
-    preparation.require(all(fixed[name]["sha256"] == value for name, value in HISTORICAL_PINS.items()),
-                        "historical pipeline or qualification source differs")
+    if not all(fixed[name]["sha256"] == value for name, value in HISTORICAL_PINS.items()):
+        return _current_source_identity(source)
     return {"current": {name: pin(Path(__file__).parent / name) for name in
                         ("hia_native_partition.py", "hia_native_prepare.py")},
             "historical": fixed, "qualification_source": str(source)}
 
+
+PIPELINE_RELATION = "hia_native_partition_pipeline_source.json"
+PIPELINE_RELATION_PIN = {"bytes": 19165,
+    "sha256": "1d26516fc65241f432ad0c1b62c116a0a304f2b8c9ec3cd0ebb4618d8f130efc",
+    "git_blob": "1234f55c3cc0f86695f82f4d6fefaf49b78bf776"}
+
+
+def _source_stamp(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _source_content(root, name):
+    """Read actual bytes and physical mode, without changing transport custody."""
+    root = Path(root).absolute()
+    relative = Path(name)
+    preparation.require(not relative.is_absolute() and relative.parts
+                        and ".." not in relative.parts, "ordinary partition source path required")
+    preparation.require(root.resolve(strict=True) == root and root.is_dir(),
+                        "ordinary partition source root required")
+    opened = []
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+    try:
+        descriptor = os.open(root, flags | os.O_DIRECTORY)
+        path = root
+        opened.append((descriptor, path, _source_stamp(os.fstat(descriptor))))
+        for component in relative.parts[:-1]:
+            descriptor = os.open(component, flags | os.O_DIRECTORY, dir_fd=descriptor)
+            path = path / component
+            opened.append((descriptor, path, _source_stamp(os.fstat(descriptor))))
+        path = root / relative
+        descriptor = os.open(relative.parts[-1], flags | os.O_NONBLOCK, dir_fd=descriptor)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            preparation.require(stat.S_ISREG(before.st_mode) and stat.S_IMODE(before.st_mode) <= 0o777,
+                                "ordinary partition source file required: " + name)
+            raw = stream.read()
+            preparation.require(_source_stamp(os.fstat(stream.fileno())) == _source_stamp(before)
+                and _source_stamp(path.lstat()) == _source_stamp(before) and len(raw) == before.st_size,
+                "partition source changed during complete read: " + name)
+        preparation.require(path.resolve(strict=True) == path,
+                            "partition source path redirected during read: " + name)
+        for descriptor, directory, before_directory in opened:
+            preparation.require(_source_stamp(os.fstat(descriptor)) == before_directory
+                and _source_stamp(directory.lstat()) == before_directory,
+                "partition source directory changed during read: " + name)
+        return raw, {**preparation.pin(raw), "mode": stat.S_IMODE(before.st_mode)}, _source_stamp(before)
+    except OSError as error:
+        raise ValueError("partition source is missing or crosses a symbolic link: " + name) from error
+    finally:
+        for descriptor, _, _ in reversed(opened):
+            os.close(descriptor)
+
+
+def _current_source_identity(source):
+    """Admit exactly the reviewed current pipeline; never relabel an old PASS."""
+    coordinator = Path(__file__).absolute().parent
+    names = ("hia_native_partition.py", "hia_native_prepare.py", PIPELINE_RELATION)
+    current = {name: _source_content(coordinator, name) for name in names}
+    relation_raw = current[PIPELINE_RELATION][0]
+    preparation.require(preparation.pin(relation_raw) == PIPELINE_RELATION_PIN,
+                        "complete partition pipeline source relation changed")
+    relation = json.loads(relation_raw)
+    preparation.require(relation["schema"] == "hepta.runtime.native-partition-pipeline-source-relation.v1"
+        and relation["historical_pipeline_source_commit"] == "f737e28f5dafa862b5993f246074e224c87b61d1"
+        and relation["current_pipeline_source_commit"] == "79a07e678453a5168da44636e6ec4b9fa91e9d8c"
+        and relation["source_identity_only"] is True
+        and all(relation[name] is False for name in ("current_pipeline_qualified", "current_workflow_qualified",
+                                                    "historical_pass_relabelled", "whole_runtime_replaced"))
+        and set(relation["files"]) == set(HISTORICAL_PINS)
+        and all(row["historical_input"]["sha256"] == HISTORICAL_PINS[name]
+                for name, row in relation["files"].items()),
+        "partition pipeline source relation scope differs")
+    actual = {name: _source_content(source, name) for name in HISTORICAL_PINS}
+    preparation.require(all(preparation.pin(actual[name][0]) == row["current"]
+                            for name, row in relation["files"].items()),
+                        "historical pipeline or qualification source differs from both complete tuples")
+    historical = {}
+    for name, row in relation["files"].items():
+        previous = actual[name][0]
+        for edit in reversed(row["edits"]):
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            preparation.require(after and type(edit["count"]) is int and edit["count"] > 0
+                                and previous.count(after) == edit["count"],
+                                "complete partition pipeline inverse differs: " + name)
+            previous = previous.replace(after, before)
+        preparation.require(preparation.pin(previous) == row["historical_input"],
+                            "complete historical partition pipeline input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            preparation.require(before and replay.count(before) == edit["count"],
+                                "complete partition pipeline forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        preparation.require(replay == actual[name][0] and preparation.pin(replay) == row["current"],
+                            "complete current partition pipeline replay differs: " + name)
+        historical[name] = {"bytes": len(previous), "sha256": hashlib.sha256(previous).hexdigest()}
+    preparation.require({name: _source_content(source, name) for name in HISTORICAL_PINS} == actual,
+                        "partition execution source changed at terminal readback")
+    preparation.require({name: _source_content(coordinator, name) for name in names} == current,
+                        "partition coordinator or source relation changed at terminal readback")
+    return {"schema": "hepta.runtime.native-partition-source-identity.v2",
+            "current": {name: value[1] for name, value in current.items()},
+            "historical": historical, "executed": {name: value[1] for name, value in actual.items()},
+            "qualification_source": str(source),
+            "source_profile": {"name": "current-file-custody-79a07e6",
+                "pipeline_source_commit": relation["current_pipeline_source_commit"],
+                "source_identity_only": True, "current_pipeline_qualified": False,
+                "current_workflow_qualified": False, "historical_pass_relabelled": False}}
 
 def plan(group, tests):
     expected = VIEW_TESTS if group == "view" else SYSTEM_TESTS if group == "system" else None
@@ -207,13 +318,14 @@ def scheduled_checks(pipeline, output, report, group, tests, env):
 
 
 def load_pipeline(source):
-    identity(source)
+    before = identity(source)
     sys.path.insert(0, str(source / "scripts"))
     path = source / "scripts/hia_native_pipeline.py"
     spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     preparation.require(module.q.ROOT == source, "historical pipeline loaded another source root")
+    preparation.require(identity(source) == before, "partition source changed while loading pipeline")
     return module
 
 
@@ -406,6 +518,7 @@ def verify_owners(source, owners, shards, invocation, prepared_sha256):
                 "current early receipt differs from complete original shard")
         admitted[group] = pin(folder / "process-owner.json")
     preparation.require(set(admitted) == set(GROUPS), "one current partition owner is missing")
+    preparation.require(identity(source) == expected_identity, "partition source changed during owner admission")
     return {"status": "CURRENT_PARTITION_OWNERS_ADMITTED", "owners": admitted,
             "historical_full_collector_still_required": True, "whole_runtime_replaced": False}
 

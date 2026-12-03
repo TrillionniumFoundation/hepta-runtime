@@ -353,5 +353,235 @@ complete historical native artifacts and cannot qualify the full collector.
         self.admit()
 
 
+# Source identity cases below are additional controls. The original fifteen
+# owner, schedule and receipt-schema tests above remain byte-for-byte intact.
+from unittest import mock
+
+
+class PipelineSourceIdentityControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-partition-source-identity-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source = self.root / "source"
+        (self.source / "scripts").mkdir(parents=True)
+        self.pipeline = self.source / "scripts/hia_native_pipeline.py"
+        self.qualifier = self.source / "scripts/qualify_hia_runtime_native.py"
+        self.pipeline.write_bytes((ROOT / "scripts/hia_native_pipeline.py").read_bytes())
+        self.qualifier.write_bytes((ROOT /
+            "tests/hia_native/historical_public58/batch_routing_projection_source/historical_after/scripts/qualify_hia_runtime_native.py").read_bytes())
+        self.relation = json.loads((MODULE.parent / m.PIPELINE_RELATION).read_bytes())
+
+    def historical_pipeline(self):
+        raw = self.pipeline.read_bytes()
+        row = self.relation["files"]["scripts/hia_native_pipeline.py"]
+        for edit in reversed(row["edits"]):
+            raw = raw.replace(edit["current"].encode(), edit["historical"].encode())
+        self.assertEqual(m.preparation.pin(raw), row["historical_input"])
+        return raw
+
+    def coordinator(self):
+        root = self.root / "coordinator"
+        root.mkdir()
+        for name in ("hia_native_partition.py", "hia_native_prepare.py", m.PIPELINE_RELATION):
+            (root / name).write_bytes((MODULE.parent / name).read_bytes())
+        return root
+
+    def admission_fixture(self):
+        fixture = AdmissionControls()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        return fixture
+
+    def test_current_whole_tuple_has_explicit_executed_identity(self):
+        value = m.identity(self.source)
+        self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v2")
+        self.assertEqual(value["source_profile"]["pipeline_source_commit"],
+                         "79a07e678453a5168da44636e6ec4b9fa91e9d8c")
+        self.assertTrue(value["source_profile"]["source_identity_only"])
+        for name in ("current_pipeline_qualified", "current_workflow_qualified", "historical_pass_relabelled"):
+            self.assertIs(value["source_profile"][name], False)
+        for name, row in self.relation["files"].items():
+            self.assertEqual(value["historical"][name],
+                             {key: row["historical_input"][key] for key in ("bytes", "sha256")})
+            self.assertEqual({key: value["executed"][name][key] for key in ("bytes", "sha256", "git_blob")},
+                             row["current"])
+        self.assertNotEqual(value["historical"]["scripts/hia_native_pipeline.py"]["sha256"],
+                            value["executed"]["scripts/hia_native_pipeline.py"]["sha256"])
+
+    def test_old_tuple_retains_exact_original_identity_shape(self):
+        self.pipeline.write_bytes(self.historical_pipeline())
+        self.pipeline.chmod(0o400)
+        expected = {"current": {name: m.pin(MODULE.parent / name) for name in
+                               ("hia_native_partition.py", "hia_native_prepare.py")},
+                    "historical": {name: m.pin(self.source / name) for name in m.HISTORICAL_PINS},
+                    "qualification_source": str(self.source)}
+        self.assertEqual(m.identity(self.source), expected)
+        self.assertEqual(set(expected), {"current", "historical", "qualification_source"})
+
+    def test_legitimate_read_only_transport_modes_are_bound_without_chmod(self):
+        self.pipeline.chmod(0o400)
+        self.qualifier.chmod(0o400)
+        value = m.identity(self.source)
+        self.assertEqual({row["mode"] for row in value["executed"].values()}, {0o400})
+        self.assertEqual(self.pipeline.stat().st_mode & 0o777, 0o400)
+        self.assertEqual(self.qualifier.stat().st_mode & 0o777, 0o400)
+
+    def test_unreviewed_third_pipeline_is_rejected(self):
+        raw = self.pipeline.read_bytes()
+        self.assertEqual(raw.count(b"LIMIT = 64"), 1)
+        self.pipeline.write_bytes(raw.replace(b"LIMIT = 64", b"LIMIT = 63"))
+        with self.assertRaisesRegex(ValueError, "both complete tuples"):
+            m.identity(self.source)
+
+    def test_current_or_retained_pipeline_cannot_mix_another_qualifier(self):
+        current, historical = self.pipeline.read_bytes(), self.historical_pipeline()
+        for pipeline in (current, historical):
+            with self.subTest(pipeline_sha256=hashlib.sha256(pipeline).hexdigest()):
+                self.pipeline.write_bytes(pipeline)
+                self.qualifier.write_bytes((ROOT / "scripts/qualify_hia_runtime_native.py").read_bytes())
+                with self.assertRaisesRegex(ValueError, "both complete tuples"):
+                    m.identity(self.source)
+
+    def test_missing_source_is_not_admitted(self):
+        self.qualifier.unlink()
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            m.identity(self.source)
+
+    def test_current_leaf_symlink_is_rejected(self):
+        target = self.pipeline.with_name("owned-target.py")
+        self.pipeline.rename(target)
+        self.pipeline.symlink_to(target.name)
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            m.identity(self.source)
+
+    def test_current_parent_symlink_is_rejected(self):
+        target = self.source / "actual-scripts"
+        (self.source / "scripts").rename(target)
+        (self.source / "scripts").symlink_to(target.name, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            m.identity(self.source)
+
+    def test_same_bytes_rewrite_during_identity_is_rejected(self):
+        reader = m._source_content
+        changed = False
+        def rewriting(root, name):
+            nonlocal changed
+            result = reader(root, name)
+            if Path(root) == self.source and name == "scripts/hia_native_pipeline.py" and not changed:
+                changed = True
+                self.pipeline.write_bytes(result[0])
+                os.utime(self.pipeline, ns=(self.pipeline.stat().st_atime_ns, result[2][-2]))
+            return result
+        with mock.patch.object(m, "_source_content", side_effect=rewriting):
+            with self.assertRaisesRegex(ValueError, "terminal readback"):
+                m.identity(self.source)
+        self.assertTrue(changed)
+
+    def test_mode_drift_after_initial_capture_is_rejected(self):
+        reader = m._source_content
+        changed = False
+        def changing(root, name):
+            nonlocal changed
+            result = reader(root, name)
+            if Path(root) == self.source and name == "scripts/hia_native_pipeline.py" and not changed:
+                changed = True
+                self.pipeline.chmod(0o400)
+            return result
+        with mock.patch.object(m, "_source_content", side_effect=changing):
+            with self.assertRaisesRegex(ValueError, "terminal readback"):
+                m.identity(self.source)
+
+    def test_relation_cannot_authorize_itself_by_changed_claims(self):
+        coordinator = self.coordinator()
+        path = coordinator / m.PIPELINE_RELATION
+        altered = copy.deepcopy(self.relation)
+        altered["current_pipeline_qualified"] = True
+        path.write_text(json.dumps(altered, sort_keys=True) + "\n")
+        with mock.patch.object(m, "__file__", str(coordinator / MODULE.name)):
+            with self.assertRaisesRegex(ValueError, "complete partition pipeline source relation changed"):
+                m.identity(self.source)
+
+    def test_relation_is_reread_after_complete_source_replay(self):
+        coordinator = self.coordinator()
+        path = coordinator / m.PIPELINE_RELATION
+        reader = m._source_content
+        changed = False
+        def changing(root, name):
+            nonlocal changed
+            result = reader(root, name)
+            if Path(root) == self.source and name == "scripts/qualify_hia_runtime_native.py" and not changed:
+                changed = True
+                path.write_bytes(path.read_bytes() + b"\n")
+            return result
+        with mock.patch.object(m, "__file__", str(coordinator / MODULE.name)):
+            with mock.patch.object(m, "_source_content", side_effect=changing):
+                with self.assertRaisesRegex(ValueError, "source relation changed at terminal"):
+                    m.identity(self.source)
+
+    def test_loaded_pipeline_has_a_terminal_source_identity_check(self):
+        spec, module = mock.Mock(), mock.Mock()
+        module.q.ROOT = self.source
+        spec.loader.exec_module.side_effect = lambda unused: self.pipeline.chmod(0o400)
+        with mock.patch.object(m.importlib.util, "spec_from_file_location", return_value=spec):
+            with mock.patch.object(m.importlib.util, "module_from_spec", return_value=module):
+                with self.assertRaisesRegex(ValueError, "source changed while loading"):
+                    m.load_pipeline(self.source)
+
+    def test_current_owner_cannot_relabel_profile_or_borrow_old_identity(self):
+        fixture = self.admission_fixture()
+        path = fixture.owners / "view/process-owner.json"
+        baseline = json.loads(path.read_bytes())
+        changes = [
+            lambda value: value["identity"]["source_profile"].update(current_pipeline_qualified=True),
+            lambda value: value["terminal_identity"]["source_profile"].update(pipeline_source_commit="0" * 40),
+            lambda value: value["identity"]["executed"]["scripts/hia_native_pipeline.py"].update(sha256="0" * 64),
+            lambda value: value["identity"].pop("schema"),
+            lambda value: value["identity"].pop("executed"),
+        ]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                value = copy.deepcopy(baseline)
+                change(value)
+                fixture.write(path, value)
+                with self.assertRaises(ValueError):
+                    fixture.admit()
+        fixture.write(path, baseline)
+        fixture.admit()
+
+    def test_current_owner_mode_change_after_capture_is_rejected(self):
+        fixture = self.admission_fixture()
+        (fixture.source / "scripts/hia_native_pipeline.py").chmod(0o400)
+        with self.assertRaisesRegex(ValueError, "successful ownership"):
+            fixture.admit()
+
+    def test_current_owner_reader_rechecks_source_at_terminal(self):
+        fixture = self.admission_fixture()
+        original_pin = m.pin
+        calls = 0
+        def changing(path):
+            nonlocal calls
+            result = original_pin(path)
+            if Path(path).name == "process-owner.json":
+                calls += 1
+                if calls == 2:
+                    (fixture.source / "scripts/hia_native_pipeline.py").chmod(0o400)
+            return result
+        with mock.patch.object(m, "pin", side_effect=changing):
+            with self.assertRaisesRegex(ValueError, "source changed during owner admission"):
+                fixture.admit()
+        self.assertEqual(calls, 2)
+
+    def test_source_descriptor_cleanup_after_success_and_rejection(self):
+        before = len(list(Path("/proc/self/fd").iterdir()))
+        for unused in range(8):
+            m.identity(self.source)
+        self.pipeline.write_bytes(self.pipeline.read_bytes() + b"# unreviewed\n")
+        for unused in range(8):
+            with self.assertRaises(ValueError):
+                m.identity(self.source)
+        self.assertEqual(len(list(Path("/proc/self/fd").iterdir())), before)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
