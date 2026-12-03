@@ -1,0 +1,32 @@
+{
+  "cases": [],
+  "error": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/qualify_hia_native_default_distribution.py\", line 298, in build_defaults\n    name = backend.build_wheel(str(wheels))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/hia_wheel_backend.py\", line 136, in build_wheel\n    compiler, report = _select_cold_inputs(work)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/qualify_hia_native_default_distribution.py\", line 274, in observed_select\n    value = original_select(work)\n            ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/hia_wheel_backend.py\", line 34, in _select_cold_inputs\n    replay(report)\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/replay_hia_native_cold.py\", line 19, in replay\n    return replay_native_cold(output)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/build_hia_native_distribution.py\", line 681, in replay_native_cold\n    receipt, sources, captured, observer = _invoke_distribution(\n                                           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/build_hia_native_distribution.py\", line 600, in _invoke_distribution\n    stdout = _native_call(control, \"native-owner\", command, timeout, observer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/build_hia_native_distribution.py\", line 141, in _native_call\n    _require(child.returncode == 0 and stderr_raw == b\"\",\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/hia-source/tools/build_hia_native_distribution.py\", line 43, in _require\n    raise ValueError(message)\nValueError: native product construction failed: native-owner\n",
+  "passed": false,
+  "schema": "hepta.hia.native-default-pep517-install-qualification.v1",
+  "scope": "ACTUAL_PUBLIC_PEP517_DEFAULT_AND_FALSE_NATIVE_BUILDS",
+  "source_head": "b58405d7742b7f132a28ed4a63209724acd85dbc",
+  "source_inputs": {
+    "tools/build_hia_native_command_wheel.py": {
+      "bytes": 22050,
+      "sha256": "9a2e787f70018d023c0d64ac670981f269a2c744613df238a09d16720cd4cd1a"
+    },
+    "tools/build_hia_native_distribution.py": {
+      "bytes": 42626,
+      "sha256": "3dd26364d3ffddf3e1675754d3d352827707329679d9e6e234ad4da2cd8f6844"
+    },
+    "tools/hia_native_sdist.py": {
+      "bytes": 32389,
+      "sha256": "e3070d2e45d73777b2d2bd82c301f7c7a0848a9ca7278b71eb8a4ec3c5dfd849"
+    },
+    "tools/hia_wheel_backend.py": {
+      "bytes": 7681,
+      "sha256": "7ba327fb309efe0cb20a1779789512e83b80dbf6abb48f9b9f06610814d37212"
+    },
+    "tools/qualify_hia_native_default_distribution.py": {
+      "bytes": 21674,
+      "sha256": "1c860e072c6ba03a0fce000cd2d082ae96ddd486e5469e08c296bccefbe44486"
+    }
+  },
+  "whole_native_delivery_qualified": false,
+  "worker_business_qualified": false
+}

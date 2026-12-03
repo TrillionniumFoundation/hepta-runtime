@@ -1,0 +1,107 @@
+{
+  "candidate": {
+    "bytes": 375,
+    "path": ".github/hia-current-native-candidate.json",
+    "selection": {
+      "catalog_sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+      "commit": "b58405d7742b7f132a28ed4a63209724acd85dbc",
+      "tree": "dc539c850b1f93a195c61864f49145c72d8df635"
+    },
+    "sha256": "15249efd151fdbca4392cc4a41e126319ae32ae9a21b1ad94ac41bfb3e834995"
+  },
+  "catalogs": {
+    "deployment": {
+      "bytes": 233059,
+      "sha256": "227a37f5d73133b98fec398a9d6f1b46a0f9adb4c25c5664d25540bdbd3498d2"
+    },
+    "native": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "runtime": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "tools": [
+      "hia_adopt",
+      "hia_artifact",
+      "hia_candidate",
+      "hia_context",
+      "hia_describe",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_inspect",
+      "hia_read",
+      "hia_rollback",
+      "hia_verify"
+    ]
+  },
+  "checks": {},
+  "claims": {
+    "general_136_routes_replaced": false,
+    "historical_1146_protocol_qualified": false,
+    "historical_F_D_qualified": false,
+    "production_activated": false,
+    "whole_worker_qualified": false
+  },
+  "cleanup_errors": [],
+  "commands": [
+    {
+      "argv": [
+        "/home/qq/HeptaRuntimeTasks/hia-E-bootstrap-entry-component-ai395-20261203-2c4ada-v3/schema-auditor-env-v1/bin/python",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-common-R12-runtime-source-ai395-20261203-2c4ada-v1/runtime/tests/hia_current_native_acceptance.py",
+        "--runtime-source",
+        "/home/qq/HeptaRuntimeTasks/hia-common-R12-runtime-source-ai395-20261203-2c4ada-v1/runtime",
+        "--hepta",
+        "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta",
+        "--expected-runtime-source",
+        "265b8f3653ff99466f881749054416c259c15dc1",
+        "--expected-hepta-source",
+        "b58405d7742b7f132a28ed4a63209724acd85dbc",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-R12-current-installed-ai395-20261203-2c4ada-v1/campaign/acceptance",
+        "--ssh-target",
+        "hia-common-ai395-loopback-v1"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 728237054634,
+      "exit_code": 1,
+      "pid": 1002440,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 156,
+        "sha256": "6a082160ad12734da8099a59cde9c013a3704ee3410ad735940c77e4629340f2"
+      },
+      "timed_out": false,
+      "timeout_seconds": 43200
+    }
+  ],
+  "error": {
+    "message": "acceptance failed; original captures are retained",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qq/HeptaRuntimeTasks/hia-common-R12-runtime-source-ai395-20261203-2c4ada-v1/runtime/tests/hia_current_native_campaign.py\", line 250, in main\n    consumer.capture_owned([sys.executable, \"-I\", \"-B\", runtime / \"tests\" / script, *arguments],\n  File \"/home/qq/HeptaRuntimeTasks/hia-common-R12-runtime-source-ai395-20261203-2c4ada-v1/runtime/tests/hia_current_native_acceptance.py\", line 275, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n  File \"/home/qq/HeptaRuntimeTasks/hia-common-R12-runtime-source-ai395-20261203-2c4ada-v1/runtime/tests/hia_current_native_acceptance.py\", line 38, in require\n    raise ValueError(message)\nValueError: acceptance failed; original captures are retained\n",
+    "type": "ValueError"
+  },
+  "profile": "committed_seven_roots_and_derived_native_frontend",
+  "schema": "hepta.runtime.current-native-campaign.v1",
+  "sources": {
+    "hepta": {
+      "commit": "b58405d7742b7f132a28ed4a63209724acd85dbc",
+      "tree": "dc539c850b1f93a195c61864f49145c72d8df635"
+    },
+    "runtime": {
+      "commit": "265b8f3653ff99466f881749054416c259c15dc1",
+      "tree": "a5ddc19f40ce2ecedc659a547f65441f4d3d16a9"
+    }
+  },
+  "ssh": {
+    "disposable_owned_by_campaign": false,
+    "shared_by_original_consumers": true,
+    "target": "hia-common-ai395-loopback-v1"
+  },
+  "status": "HOLD"
+}

@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "<string>", line 13, in <module>
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/qualify_hia_native_default_distribution.py", line 385, in <module>
+    main()
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/qualify_hia_native_default_distribution.py", line 372, in main
+    result = build_defaults(source, output, reuse_cold_for_false=args.reuse_cold_for_false)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/qualify_hia_native_default_distribution.py", line 298, in build_defaults
+    name = backend.build_wheel(str(wheels))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/hia_wheel_backend.py", line 137, in build_wheel
+    wheel = build(work / 'release', compiler, report)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/qualify_hia_native_default_distribution.py", line 282, in observed_build
+    value = original_build(*args, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/build_hia_native_distribution.py", line 714, in build
+    receipt, sources, captured, observer = _invoke_distribution(output, cold_directory=cold_directory)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/build_hia_native_distribution.py", line 600, in _invoke_distribution
+    stdout = _native_call(control, "native-owner", command, timeout, observer)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/build_hia_native_distribution.py", line 141, in _native_call
+    _require(child.returncode == 0 and stderr_raw == b"",
+  File "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta/tools/build_hia_native_distribution.py", line 43, in _require
+    raise ValueError(message)
+ValueError: native product construction failed: native-owner

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "/home/qq/HeptaRuntimeTasks/hia-E-bootstrap-entry-component-ai395-20261203-2c4ada-v3/schema-auditor-env-v1/bin/python",
+    "-I",
+    "-B",
+    "-c",
+    "import importlib.machinery, importlib.util, runpy, sys\nfrom pathlib import Path\nroot, module, cache = sys.argv[1:4]\nsys.pycache_prefix = cache\nsys.path.insert(0, root)\nspec = importlib.machinery.PathFinder.find_spec('tools', [root])\nassert spec is not None\nassert list(spec.submodule_search_locations or []) == [str(Path(root) / 'tools')]\nsys.modules['tools'] = importlib.util.module_from_spec(spec)\nif spec.loader is not None:\n    spec.loader.exec_module(sys.modules['tools'])\nsys.argv = [module, *sys.argv[4:]]\nrunpy.run_module(module, run_name='__main__', alter_sys=True)\n",
+    "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta",
+    "tools.qualify_hia_native_default_distribution",
+    "/home/qq/HeptaRuntimeTasks/hia-R12-current-installed-ai395-20261203-2c4ada-v1/campaign/acceptance/private/default-import-cache",
+    "--source",
+    "/home/qq/HeptaRuntimeTasks/hia-common-final-D-source-ai395-20261203-2c4ada-v12/hepta",
+    "--output",
+    "/home/qq/HeptaRuntimeTasks/hia-R12-current-installed-ai395-20261203-2c4ada-v1/campaign/acceptance/default-distribution",
+    "--build-default",
+    "--reuse-cold-for-false"
+  ],
+  "automatic_retry": false,
+  "elapsed_ns": 722346191592,
+  "exit_code": 1,
+  "pid": 1002559,
+  "stderr": {
+    "bytes": 2672,
+    "sha256": "fcb64f3ccdde59c954f74dc9bca7af19c8e3f074811358e642b96333dde8244e"
+  },
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "timed_out": false,
+  "timeout_seconds": 20178
+}
