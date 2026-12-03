@@ -1,0 +1,75 @@
+name: R7 original shell ESRCH profile source controls
+on:
+  push:
+    branches:
+      - 'evidence/hia-r7-shell-real-os-profile-controls-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+concurrency:
+  group: r7-shell-real-os-source-controls-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: 1
+jobs:
+  source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/run_shell_real_os_source_controls.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 'bb827a0338eca70812ef3bb691a4b9107ae08268'
+          path: control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /scripts/hia_native_pipeline.py
+            /scripts/qualify_hia_runtime_native.py
+            /scripts/hia_native_filesystem_public_pipeline.py
+            /scripts/hia_native_filesystem_public_build.py
+            /scripts/hia_native_filesystem_public_reference_source.py
+            /scripts/hia_native_runtime_mcp_evidence.py
+            /scripts/hia_native_shell_process_evidence.py
+            /scripts/hia_native_shell_process_qualification.py
+            /tests/hia_native/shell_process_transport.py
+            /tests/hia_native/shell_process_cases.py
+            /tests/hia_native/shell_process_evidence_controls.py
+            /tests/hia_native/filesystem_sdk_oracle/strict_reference.py
+            /tests/hia_native/filesystem_sdk_oracle/source_manifest.json
+            /tests/hia_native/filesystem_public/native_capture.py
+            /tests/hia_native/filesystem_public/replay_original.py
+            /tests/hia_native/filesystem_public/strict_original.py
+            /tests/hia_native/filesystem_public/strict_native.py
+            /tests/hia_native/filesystem_public/source_manifest.json
+            /tests/hia_native/test_view_search_native_evidence.py
+            /tests/hia_native/test_view_regex_search_native_evidence.py
+            /tests/hia_native/test_view_regex_search_public_evidence.py
+            /scripts/hia_native_view_search_qualification.py
+            /scripts/hia_native_view_regex_search_qualification.py
+            /scripts/hia_native_view_regex_search_public_qualification.py
+            /tests/hia_native/evidence_snapshot.py
+            /tests/hia_current_native_acceptance.py
+            /tests/hia_installed_public_jobs_integration.py
+            /tests/check_hia_operator_acceptance_config.py
+      - name: All original 308 controls and 58 explicit real-OS controls
+        run: |
+          set -euo pipefail
+          umask 022
+          python3 -I -B observer/.github/scripts/run_shell_real_os_source_controls.py
+      - name: Retain all complete streams and exact sparse source identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r7-shell-real-os-source-controls-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-r7-shell-real-os-source-controls/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
