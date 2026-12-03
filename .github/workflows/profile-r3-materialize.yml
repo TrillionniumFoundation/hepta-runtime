@@ -1,0 +1,49 @@
+name: Profile exact R3 source materialization
+on:
+  push:
+    branches: ['codex/evidence-r3-materialize-profile-20261203-a0c846c577cc-v1']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout exact original source and sparse domain
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 3c3ec9c2b7e84bbf8fcc331704395ef9fb691186
+          path: runtime
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+            tests
+            qualification
+            asm
+      - name: Instrument original source projections without source edits
+        run: python3 -I -B .github/scripts/profile_r3_materialize.py --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/r3-materialize-profile"
+      - name: Preserve complete profiles and all source inventories
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r3-materialize-diagnostic-profile
+          path: |
+            ${{ runner.temp }}/r3-materialize-profile/process-*.json
+            ${{ runner.temp }}/r3-materialize-profile/process-*.pstats
+            ${{ runner.temp }}/r3-materialize-profile/physical-*.json
+            ${{ runner.temp }}/r3-materialize-profile/report.json
+            ${{ runner.temp }}/r3-materialize-profile/historical-public58.preparation-evidence/
+          if-no-files-found: error
+          compression-level: 6
