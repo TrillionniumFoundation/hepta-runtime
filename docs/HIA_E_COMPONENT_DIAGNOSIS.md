@@ -103,3 +103,52 @@ and Runtime config admission is 21f9ebb2758e807a925170317cea5ad3c9c6bf25
 Twenty-three observer controls passed locally and on ROG, including exact source,
 executable, composition, budget, malformed-packer-control and failed-parent scope
 refusals. All previous E failures remain retained. No model request was made.
+
+
+## Original business refusal and independent terminal verification
+
+The normally packed candidate service completed initialize, ping and the exact
+tool listing. Its first business request, `hia_describe(section=manifest)`,
+created native job `1a23b593afa-3a0bde-1`, whose original child exited **4**.
+The 35-byte stderr is `native HIA Worker launcher refused\n`. The original
+component remains **HOLD**; no business request was resubmitted.
+
+The installed observation image returned a 1,796-byte deferred
+`_hia_terminal` envelope. Its receipt and disk witness were already complete,
+but the previous component reader expected a public projected status and
+spent its original 30-second cleanup window polling. That observer error and
+the real Worker refusal are separate retained outcomes.
+
+The component now loads the exact shared terminal verifier published in
+Runtime `2de659c36f5e2fdec6713fe14f32c2ce2037286f` (PR #322), with enforced
+SHA256 `d6a41d9999258e4717fba1f4a5a553d74dc596e572904ac2226876ce7bbbfe92`.
+It reads the verifier from this observer's adjacent acceptance file and never
+replaces the product R6 checkout or its imported observers. The selected
+verifier bytes are retained as immutable observer evidence. Native stdout is
+not rewritten; independent verification is a separate command record.
+
+Final validation: **30 acceptance + 22 fresh-Agent + 27 loaded controls**
+passed, plus **26 component controls**. The original 15-second native-control,
+30-second cleanup, stdout 64 MiB and stderr 16 MiB bounds remain unchanged.
+A real 9 MiB stdout control checks that verification does not shrink native
+output capacity. Same-job read-only observations through the shared helper and
+local loaded consumer confirmed **failed / exit 4**, with no cancellation, no
+new business key or job, and unchanged original files and reports.
+
+Complete evidence is in
+`tests/data/hia_e_native_terminal/v1/`. The original archive contains all
+1,763 regular files / 4,759,814 logical bytes from the failed component and
+native job; its complete SHA256 is
+`30415f77cefd134cbb55b03d8f1dfb622cdcf1a9b9400a1f8c45ed56dd9710e8`.
+The compressed INDEX and READBACK retain every original path, mode, file
+identity and full digest. The reader consumed the complete gzip stream and
+verified EOF/CRC and unchanged original metadata, excluding read atime.
+The archive's Git blob is independently matched to the original host's
+complete blob hash.
+
+Earlier failures remain under `previous/`: an archive reader that incorrectly
+compared access times, a control copy missing its unchanged catalog fixture,
+and an unresolved control-launch transport result. The latter was reconciled
+with the same key and a read-only absence check; a single successor used the
+same exclusive output-directory claim plus a lock. The original unknown
+record was not converted to success.

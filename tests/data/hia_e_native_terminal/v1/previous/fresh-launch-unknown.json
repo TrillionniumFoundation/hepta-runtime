@@ -1,0 +1,113 @@
+{
+  "original": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-B",
+        "-c",
+        "import hashlib,json,subprocess,sys,time\nfrom pathlib import Path\nroot=Path(\"/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v2\")\nout=root/\"fresh-controls\";out.mkdir(mode=0o700,exist_ok=False)\ns=time.monotonic()\nwith (out/\"stdout\").open(\"xb\") as stdout,(out/\"stderr\").open(\"xb\") as stderr:\n p=subprocess.run([sys.executable,\"-I\",\"-B\",str(root/\"tests/test_hia_current_native_agent.py\"),\"-v\"],cwd=root,stdout=stdout,stderr=stderr,timeout=120)\nr={\"returncode\":p.returncode,\"elapsed_seconds\":time.monotonic()-s,\"sources\":{name:hashlib.sha256((root/\"tests\"/name).read_bytes()).hexdigest() for name in (\"hia_current_native_agent.py\",\"test_hia_current_native_agent.py\")},\"stdout\":hashlib.sha256((out/\"stdout\").read_bytes()).hexdigest(),\"stderr\":hashlib.sha256((out/\"stderr\").read_bytes()).hexdigest()}\n(out/\"REPORT.json\").write_text(json.dumps(r,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(r,sort_keys=True));print((out/\"stderr\").read_text());sys.exit(p.returncode)\n"
+      ],
+      "created_unix_ms": 1796293560909,
+      "cwd": "/home/qian-qi",
+      "env_keys": [],
+      "executable": "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/python/bin/python",
+      "execution_mode": "operator",
+      "host": "desktop",
+      "id": "1a23b708a4d-e37d-409e",
+      "idempotency_key": "hia-native-terminal-local-fresh-controls-v2-20261203-2c4ada",
+      "launch_error": "Remote launch outcome unavailable",
+      "launch_state": "launch_unknown",
+      "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a23b708a4d-e37d-409e",
+      "request_digest": "3fcff0f1e6ecdad00fc51d08d82f6c68305a1dbfab9de764ecba4771d0747ebd",
+      "request_fingerprint": 4598158666320632300,
+      "ssh_target": "desktop-ts",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a23b708a4d-e37d-409e"
+    },
+    "launch": {
+      "automatic_retry": false,
+      "job_id": "1a23b708a4d-e37d-409e",
+      "outcome": "unknown",
+      "reconcile_via": "process_status",
+      "state": "launch_unknown",
+      "status_authoritative": false
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "status_error": {
+    "content": [
+      {
+        "type": "text",
+        "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a23b708a4d-e37d-409e'"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "same_key_reconcile": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-B",
+        "-c",
+        "import hashlib,json,subprocess,sys,time\nfrom pathlib import Path\nroot=Path(\"/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v2\")\nout=root/\"fresh-controls\";out.mkdir(mode=0o700,exist_ok=False)\ns=time.monotonic()\nwith (out/\"stdout\").open(\"xb\") as stdout,(out/\"stderr\").open(\"xb\") as stderr:\n p=subprocess.run([sys.executable,\"-I\",\"-B\",str(root/\"tests/test_hia_current_native_agent.py\"),\"-v\"],cwd=root,stdout=stdout,stderr=stderr,timeout=120)\nr={\"returncode\":p.returncode,\"elapsed_seconds\":time.monotonic()-s,\"sources\":{name:hashlib.sha256((root/\"tests\"/name).read_bytes()).hexdigest() for name in (\"hia_current_native_agent.py\",\"test_hia_current_native_agent.py\")},\"stdout\":hashlib.sha256((out/\"stdout\").read_bytes()).hexdigest(),\"stderr\":hashlib.sha256((out/\"stderr\").read_bytes()).hexdigest()}\n(out/\"REPORT.json\").write_text(json.dumps(r,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(r,sort_keys=True));print((out/\"stderr\").read_text());sys.exit(p.returncode)\n"
+      ],
+      "created_unix_ms": 1796293560909,
+      "cwd": "/home/qian-qi",
+      "env_keys": [],
+      "executable": "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/python/bin/python",
+      "execution_mode": "operator",
+      "host": "desktop",
+      "id": "1a23b708a4d-e37d-409e",
+      "idempotency_key": "hia-native-terminal-local-fresh-controls-v2-20261203-2c4ada",
+      "launch_error": "Remote launch outcome unavailable",
+      "launch_state": "launch_unknown",
+      "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a23b708a4d-e37d-409e",
+      "request_digest": "3fcff0f1e6ecdad00fc51d08d82f6c68305a1dbfab9de764ecba4771d0747ebd",
+      "request_fingerprint": 4598158666320632300,
+      "ssh_target": "desktop-ts",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a23b708a4d-e37d-409e"
+    },
+    "launch": null,
+    "retried_launch": false,
+    "reused": true,
+    "status": {
+      "automatic_retry": false,
+      "job_id": "1a23b708a4d-e37d-409e",
+      "outcome": "unknown",
+      "state": "status_unavailable",
+      "status_authoritative": false
+    }
+  },
+  "absence": {
+    "catalog_sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+    "job_directory_exists": false,
+    "original_job_id": "1a23b708a4d-e37d-409e",
+    "output_directory_exists": false,
+    "report_exists": false,
+    "schema": "hia.fresh-controls-launch-unknown-readonly-reconciliation.v1",
+    "source_sha256": "bb3cf4045a381334a5f8e96ffacad473f70e4a9175e9a1a2df2ed3f9af52e911",
+    "systemd": {
+      "argv": [
+        "systemctl",
+        "--user",
+        "show",
+        "hepta-runtime-job-1a23b708a4d-e37d-409e",
+        "--no-pager",
+        "--property=LoadState,ActiveState,SubState,ExecMainPID,Result"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "Result=success\nExecMainPID=0\nLoadState=not-found\nActiveState=inactive\nSubState=dead\n"
+    }
+  },
+  "successor": {
+    "job_id": "1a23b76de83-e37d-4141",
+    "shared_atomic_directory_claim": true,
+    "original_unknown_not_promoted": true
+  }
+}

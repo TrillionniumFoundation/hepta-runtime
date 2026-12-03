@@ -103,6 +103,22 @@ def pinned(path, expected):
     return raw
 
 
+TERMINAL_READER_SOURCE = "2de659c36f5e2fdec6713fe14f32c2ce2037286f"
+TERMINAL_READER_SHA256 = "d6a41d9999258e4717fba1f4a5a553d74dc596e572904ac2226876ce7bbbfe92"
+
+
+def load_terminal_reader(path):
+    """Load the exact published shared verifier without changing product R6."""
+    raw = pinned(path, TERMINAL_READER_SHA256)
+    spec = importlib.util.spec_from_file_location("component_terminal_reader", path)
+    module = importlib.util.module_from_spec(spec)
+    # Execute only the bytes just captured and verified; do not reopen the path.
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    require(callable(getattr(module, "verify_native_terminal_observation", None)),
+            "pinned terminal reader does not expose the required verifier")
+    return module, raw
+
+
 def validate_parent(parent, runtime_head, hepta_head):
     require(type(parent) is dict and parent.get("schema") == PARENT_SCHEMA
             and parent.get("status") == "HOLD", "parent must retain its failed qualification")
@@ -273,6 +289,8 @@ def main(argv=None):
                     for path in (runtime, source, parent_path.parent)),
             "component output must be independent of product source and original evidence")
     observer_raw = pinned(Path(__file__).resolve(), args.expected_observer_sha256)
+    terminal_reader_path = Path(__file__).resolve().with_name("hia_current_native_acceptance.py")
+    terminal_reader, terminal_reader_raw = load_terminal_reader(terminal_reader_path)
     parent_raw = pinned(parent_path, args.expected_parent_sha256)
     seal_raw = pinned(seal_path, args.expected_seal_sha256)
     parent = read_json(parent_raw)
@@ -288,7 +306,9 @@ def main(argv=None):
         "status": "HOLD", "parent_status": "HOLD",
         "parent_report": {"path": str(parent_path), **pin(parent_raw)},
         "parent_seal": {"path": str(seal_path), **pin(seal_raw)},
-        "observer": {"source_commit": args.observer_source_commit, **pin(observer_raw)},
+        "observer": {"source_commit": args.observer_source_commit, **pin(observer_raw),
+            "terminal_reader": {"source_commit": TERMINAL_READER_SOURCE,
+                "path": str(terminal_reader_path), **pin(terminal_reader_raw)}},
         "product_sources": {}, "checks": {}, "commands": [], "transport_sessions": [],
         "claims": {
             "parent_installation_qualified": False, "receipt_repaired": False,
@@ -307,7 +327,8 @@ def main(argv=None):
     native_control_sequence = 0
     cleanup_errors = []
     journal = (output / "calls.jsonl").open("xb")
-    immutable = {parent_path: parent_raw, seal_path: seal_raw, Path(__file__).resolve(): observer_raw}
+    immutable = {parent_path: parent_raw, seal_path: seal_raw, Path(__file__).resolve(): observer_raw,
+                 terminal_reader_path: terminal_reader_raw}
 
     def save():
         report["elapsed_ns"] = time.monotonic_ns() - started
@@ -388,7 +409,9 @@ def main(argv=None):
         report.setdefault("native_job_controls", []).append({"role": role, "query": query, "command": row})
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = read_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
-        require(value.get("job_id") == query["job_id"], "native job control observed another identity")
+        value, verification = terminal_reader.verify_native_terminal_observation(value, query, public)
+        if verification is not None:
+            report["native_job_controls"][-1]["independent_terminal_verification"] = verification
         save()
         return value
 

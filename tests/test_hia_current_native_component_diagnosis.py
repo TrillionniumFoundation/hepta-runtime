@@ -278,5 +278,35 @@ class Controls(unittest.TestCase):
                     module.load_runtime(root, "product.py", RUNTIME)
 
 
+
+class TerminalReaderControls(unittest.TestCase):
+    def test_independent_reader_has_exact_published_shared_bytes(self):
+        path = PATH.with_name("hia_current_native_acceptance.py")
+        reader, raw = module.load_terminal_reader(path)
+        self.assertEqual(module.digest(raw), module.TERMINAL_READER_SHA256)
+        self.assertEqual(module.TERMINAL_READER_SOURCE, "2de659c36f5e2fdec6713fe14f32c2ce2037286f")
+        self.assertTrue(callable(reader.verify_native_terminal_observation))
+
+    def test_changed_reader_is_refused_before_any_python_exec(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory).resolve() / "reader.py"
+            path.write_text("raise AssertionError('must not execute')\n")
+            with self.assertRaisesRegex(ValueError, "SHA256 differs"):
+                module.load_terminal_reader(path)
+
+    def test_linked_reader_cannot_replace_the_pinned_independent_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path, alias = root / "reader.py", root / "alias.py"
+            path.write_bytes(PATH.with_name("hia_current_native_acceptance.py").read_bytes())
+            alias.symlink_to(path)
+            with self.assertRaises(OSError):
+                module.load_terminal_reader(alias)
+            alias.unlink()
+            alias.hardlink_to(path)
+            with self.assertRaisesRegex(ValueError, "unsafe"):
+                module.load_terminal_reader(path)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
