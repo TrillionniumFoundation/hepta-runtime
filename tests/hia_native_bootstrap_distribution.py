@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Admit and stage a pinned native bootstrap distribution without compiling it.
 
-F is the frozen Hepta source commit. D is its direct child, adding only the
-declared distribution. These checks establish transport/source custody; the
+F is the frozen Hepta source commit. D is its direct child, changing only the
+declared distribution. The historical added-directory and current thirteen-file
+source-derived profiles are admitted independently. These checks establish transport/source custody; the
 native prebuild still has to rebuild and compare all seven initial roots.
 """
 from __future__ import annotations
@@ -22,6 +23,11 @@ SPEC = importlib.util.spec_from_file_location(
     "hia_native_helper_mcp_integration", Path(__file__).with_name("hia_native_helper_mcp_integration.py"))
 custody = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(custody)
+
+DERIVED_SPEC = importlib.util.spec_from_file_location(
+    "hia_source_derived_distribution", Path(__file__).with_name("hia_source_derived_distribution.py"))
+derived = importlib.util.module_from_spec(DERIVED_SPEC)
+DERIVED_SPEC.loader.exec_module(derived)
 
 PREFIX = "native/bootstrap/linux-x86_64"
 ROOT_NAMES = ("hia-seed-assembly", "hia-seed-projector", "hia-seed-backend",
@@ -95,12 +101,15 @@ def admit_distribution(hepta, distribution, expected_source, expected_distributi
                     "bootstrap distribution must be a direct child of the frozen source commit")
     source_tree, distribution_tree = git_tree(hepta), git_tree(distribution)
     prefix = PREFIX + "/"
-    custody.require(not any(name.startswith(prefix) for name in source_tree)
-        and {name: row for name, row in distribution_tree.items() if not name.startswith(prefix)} == source_tree,
-        "bootstrap distribution changed files outside its sole added directory")
     root = distribution / PREFIX
     manifest_bytes = custody.ordinary_bytes(root / "manifest.json", MIB)
     manifest = custody.native_json(manifest_bytes)
+    if type(manifest) is dict and set(manifest) == derived.BOOT_FIELDS:
+        return derived.admit(hepta, distribution, source, published, source_tree,
+                             distribution_tree, manifest_bytes, manifest, custody)
+    custody.require(not any(name.startswith(prefix) for name in source_tree)
+        and {name: row for name, row in distribution_tree.items() if not name.startswith(prefix)} == source_tree,
+        "bootstrap distribution changed files outside its sole added directory")
     custody.require(type(manifest) is dict
         and set(manifest) == {"schema", "target", "source", "source_files", "executables", "evidence"}
         and manifest["schema"] == "hepta.hia.native-bootstrap-distribution.v1"
