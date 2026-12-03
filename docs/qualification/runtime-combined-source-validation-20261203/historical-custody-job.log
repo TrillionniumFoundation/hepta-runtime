@@ -1,0 +1,369 @@
+﻿2026-12-03T11:41:46.7755596Z Current runner version: '2.338.2'
+2026-12-03T11:41:46.7779882Z ##[group]Runner Image Provisioner
+2026-12-03T11:41:46.7780872Z Hosted Compute Agent
+2026-12-03T11:41:46.7781518Z Version: 20261111.635
+2026-12-03T11:41:46.7782138Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T11:41:46.7782977Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T11:41:46.7783645Z Worker ID: {5a5e9707-8233-47eb-b9cd-c339069b3afe}
+2026-12-03T11:41:46.7784391Z Region: westus
+2026-12-03T11:41:46.7784966Z Cloud: Azure
+2026-12-03T11:41:46.7785469Z ##[endgroup]
+2026-12-03T11:41:46.7787351Z ##[group]Operating System
+2026-12-03T11:41:46.7787998Z Ubuntu
+2026-12-03T11:41:46.7788614Z 26.04.1
+2026-12-03T11:41:46.7789191Z LTS
+2026-12-03T11:41:46.7790017Z ##[endgroup]
+2026-12-03T11:41:46.7790689Z ##[group]Runner Image
+2026-12-03T11:41:46.7791297Z Image: ubuntu-26.04
+2026-12-03T11:41:46.7791888Z Version: 20261129.15.1
+2026-12-03T11:41:46.7793193Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-03T11:41:46.7794780Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-03T11:41:46.7795736Z ##[endgroup]
+2026-12-03T11:41:46.7796884Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T11:41:46.7798778Z Contents: read
+2026-12-03T11:41:46.7799858Z Metadata: read
+2026-12-03T11:41:46.7800483Z ##[endgroup]
+2026-12-03T11:41:46.7802583Z Secret source: Actions
+2026-12-03T11:41:46.7803714Z Cache mode: write
+2026-12-03T11:41:46.7804406Z Prepare workflow directory
+2026-12-03T11:41:46.8162039Z Prepare all required actions
+2026-12-03T11:41:46.8264242Z Getting action download info
+2026-12-03T11:41:47.2524834Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-03T11:41:47.4377120Z Complete job name: Complete historical source reference controls
+2026-12-03T11:41:47.5258425Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-03T11:41:47.5259706Z with:
+2026-12-03T11:41:47.5260178Z   persist-credentials: false
+2026-12-03T11:41:47.5261090Z   sparse-checkout: native
+asm
+scripts
+src
+tests
+.github
+authoring
+vendor
+runtime_support
+qualification
+
+2026-12-03T11:41:47.5262111Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T11:41:47.5266243Z   token: ***
+2026-12-03T11:41:47.5266712Z   ssh-strict: true
+2026-12-03T11:41:47.5267173Z   ssh-user: git
+2026-12-03T11:41:47.5267621Z   clean: true
+2026-12-03T11:41:47.5268086Z   sparse-checkout-cone-mode: true
+2026-12-03T11:41:47.5268632Z   fetch-depth: 1
+2026-12-03T11:41:47.5269087Z   fetch-tags: false
+2026-12-03T11:41:47.5269674Z   show-progress: true
+2026-12-03T11:41:47.5270225Z   lfs: false
+2026-12-03T11:41:47.5270700Z   submodules: false
+2026-12-03T11:41:47.5271174Z   set-safe-directory: true
+2026-12-03T11:41:47.5271713Z   allow-unsafe-pr-checkout: false
+2026-12-03T11:41:47.5272556Z ##[endgroup]
+2026-12-03T11:41:47.7877859Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T11:41:47.7880809Z ##[group]Getting Git version info
+2026-12-03T11:41:47.7881703Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-12-03T11:41:47.7883455Z [command]/usr/bin/git version
+2026-12-03T11:41:47.7884171Z git version 2.56.1
+2026-12-03T11:41:47.7904247Z ##[endgroup]
+2026-12-03T11:41:47.7915372Z Temporarily overriding HOME='/home/runner/work/_temp/d834adaf-6fa7-4487-b594-41bbcc7c9d2f' before making global git config changes
+2026-12-03T11:41:47.7917217Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T11:41:47.7920901Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-03T11:41:47.7984882Z Deleting the contents of '/home/runner/work/hepta-runtime/hepta-runtime'
+2026-12-03T11:41:47.7989789Z ##[group]Determining repository object format
+2026-12-03T11:41:47.7991571Z ##[endgroup]
+2026-12-03T11:41:47.7992854Z ##[group]Initializing the repository
+2026-12-03T11:41:47.7996728Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-03T11:41:47.8103212Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T11:41:47.8105457Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T11:41:47.8107511Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T11:41:47.8109229Z hint: call:
+2026-12-03T11:41:47.8110480Z hint:
+2026-12-03T11:41:47.8111773Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T11:41:47.8113142Z hint:
+2026-12-03T11:41:47.8114410Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T11:41:47.8116255Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T11:41:47.8117771Z hint:
+2026-12-03T11:41:47.8118701Z hint: 	git branch -m <name>
+2026-12-03T11:41:47.8120083Z hint:
+2026-12-03T11:41:47.8121432Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T11:41:47.8123486Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/.git/
+2026-12-03T11:41:47.8127338Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T11:41:47.8181056Z ##[endgroup]
+2026-12-03T11:41:47.8182419Z ##[group]Disabling automatic garbage collection
+2026-12-03T11:41:47.8185429Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T11:41:47.8224614Z ##[endgroup]
+2026-12-03T11:41:47.8226391Z ##[group]Setting up auth
+2026-12-03T11:41:47.8227418Z Removing SSH command configuration
+2026-12-03T11:41:47.8232705Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T11:41:47.8273122Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T11:41:47.8787664Z Removing HTTP extra header
+2026-12-03T11:41:47.8804737Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T11:41:47.8885021Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T11:41:47.9232898Z Removing includeIf entries pointing to credentials config files
+2026-12-03T11:41:47.9239180Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T11:41:47.9275690Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T11:41:47.9552871Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T11:41:47.9593016Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path /home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:47.9625269Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:47.9660468Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:47.9692749Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:47.9722859Z ##[endgroup]
+2026-12-03T11:41:47.9723748Z ##[group]Fetching the repository
+2026-12-03T11:41:47.9729570Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +806084cd5e320f27e26bf352bc7e28cda823d90f:refs/remotes/pull/329/merge
+2026-12-03T11:41:48.3849183Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T11:41:48.3851608Z  * [new ref]         806084cd5e320f27e26bf352bc7e28cda823d90f -> pull/329/merge
+2026-12-03T11:41:48.3855828Z ##[endgroup]
+2026-12-03T11:41:48.3857325Z ##[group]Determining the checkout info
+2026-12-03T11:41:48.3859200Z ##[endgroup]
+2026-12-03T11:41:48.3861486Z ##[group]Setting up sparse checkout
+2026-12-03T11:41:48.3864042Z [command]/usr/bin/git sparse-checkout set native asm scripts src tests .github authoring vendor runtime_support qualification
+2026-12-03T11:41:48.3919720Z ##[endgroup]
+2026-12-03T11:41:48.3921943Z ##[group]Checking out the ref
+2026-12-03T11:41:48.3924117Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/329/merge
+2026-12-03T11:41:55.1277300Z Updating files:   0% (1/25413)
+2026-12-03T11:41:55.1444677Z Updating files:   1% (255/25413)
+2026-12-03T11:41:55.1885234Z Updating files:   2% (509/25413)
+2026-12-03T11:41:55.2570086Z Updating files:   3% (763/25413)
+2026-12-03T11:41:55.3108696Z Updating files:   4% (1017/25413)
+2026-12-03T11:41:55.3541187Z Updating files:   5% (1271/25413)
+2026-12-03T11:41:55.3962672Z Updating files:   6% (1525/25413)
+2026-12-03T11:41:55.4176978Z Updating files:   7% (1779/25413)
+2026-12-03T11:41:55.4214729Z Updating files:   7% (1996/25413)
+2026-12-03T11:41:55.4407822Z Updating files:   8% (2034/25413)
+2026-12-03T11:41:55.4602556Z Updating files:   9% (2288/25413)
+2026-12-03T11:41:55.4814771Z Updating files:  10% (2542/25413)
+2026-12-03T11:41:55.5054555Z Updating files:  11% (2796/25413)
+2026-12-03T11:41:55.5221305Z Updating files:  12% (3050/25413)
+2026-12-03T11:41:55.5398028Z Updating files:  13% (3304/25413)
+2026-12-03T11:41:55.5668003Z Updating files:  14% (3558/25413)
+2026-12-03T11:41:55.5887551Z Updating files:  15% (3812/25413)
+2026-12-03T11:41:55.6221475Z Updating files:  16% (4067/25413)
+2026-12-03T11:41:55.6544108Z Updating files:  17% (4321/25413)
+2026-12-03T11:41:55.6784193Z Updating files:  18% (4575/25413)
+2026-12-03T11:41:55.7056587Z Updating files:  19% (4829/25413)
+2026-12-03T11:41:55.7228593Z Updating files:  20% (5083/25413)
+2026-12-03T11:41:55.7444481Z Updating files:  21% (5337/25413)
+2026-12-03T11:41:55.7643533Z Updating files:  22% (5591/25413)
+2026-12-03T11:41:55.7841365Z Updating files:  23% (5845/25413)
+2026-12-03T11:41:55.8044954Z Updating files:  24% (6100/25413)
+2026-12-03T11:41:55.8238444Z Updating files:  25% (6354/25413)
+2026-12-03T11:41:55.8468996Z Updating files:  26% (6608/25413)
+2026-12-03T11:41:55.8663381Z Updating files:  27% (6862/25413)
+2026-12-03T11:41:55.8905255Z Updating files:  28% (7116/25413)
+2026-12-03T11:41:55.9194857Z Updating files:  29% (7370/25413)
+2026-12-03T11:41:55.9502107Z Updating files:  30% (7624/25413)
+2026-12-03T11:41:55.9710109Z Updating files:  31% (7879/25413)
+2026-12-03T11:41:55.9938005Z Updating files:  32% (8133/25413)
+2026-12-03T11:41:56.0111173Z Updating files:  33% (8387/25413)
+2026-12-03T11:41:56.0341060Z Updating files:  34% (8641/25413)
+2026-12-03T11:41:56.0502610Z Updating files:  35% (8895/25413)
+2026-12-03T11:41:56.0656305Z Updating files:  36% (9149/25413)
+2026-12-03T11:41:56.0864779Z Updating files:  37% (9403/25413)
+2026-12-03T11:41:56.1095573Z Updating files:  38% (9657/25413)
+2026-12-03T11:41:56.1249873Z Updating files:  39% (9912/25413)
+2026-12-03T11:41:56.1592952Z Updating files:  40% (10166/25413)
+2026-12-03T11:41:56.1944263Z Updating files:  41% (10420/25413)
+2026-12-03T11:41:56.2178697Z Updating files:  42% (10674/25413)
+2026-12-03T11:41:56.2417608Z Updating files:  43% (10928/25413)
+2026-12-03T11:41:56.2608656Z Updating files:  44% (11182/25413)
+2026-12-03T11:41:56.2858115Z Updating files:  45% (11436/25413)
+2026-12-03T11:41:56.3192168Z Updating files:  46% (11690/25413)
+2026-12-03T11:41:56.4089847Z Updating files:  47% (11945/25413)
+2026-12-03T11:41:56.4175968Z Updating files:  48% (12199/25413)
+2026-12-03T11:41:56.4313349Z Updating files:  48% (12302/25413)
+2026-12-03T11:41:56.4542264Z Updating files:  49% (12453/25413)
+2026-12-03T11:41:56.4770698Z Updating files:  50% (12707/25413)
+2026-12-03T11:41:56.5104375Z Updating files:  51% (12961/25413)
+2026-12-03T11:41:56.5533110Z Updating files:  52% (13215/25413)
+2026-12-03T11:41:56.5846472Z Updating files:  53% (13469/25413)
+2026-12-03T11:41:56.6104614Z Updating files:  54% (13724/25413)
+2026-12-03T11:41:56.6341472Z Updating files:  55% (13978/25413)
+2026-12-03T11:41:56.6589944Z Updating files:  56% (14232/25413)
+2026-12-03T11:41:56.6881830Z Updating files:  57% (14486/25413)
+2026-12-03T11:41:56.7063387Z Updating files:  58% (14740/25413)
+2026-12-03T11:41:56.7262632Z Updating files:  59% (14994/25413)
+2026-12-03T11:41:56.7628681Z Updating files:  60% (15248/25413)
+2026-12-03T11:41:56.8057040Z Updating files:  61% (15502/25413)
+2026-12-03T11:41:56.8535136Z Updating files:  62% (15757/25413)
+2026-12-03T11:41:56.9032950Z Updating files:  63% (16011/25413)
+2026-12-03T11:41:56.9517349Z Updating files:  64% (16265/25413)
+2026-12-03T11:41:56.9843565Z Updating files:  65% (16519/25413)
+2026-12-03T11:41:57.0329914Z Updating files:  66% (16773/25413)
+2026-12-03T11:41:57.0677944Z Updating files:  67% (17027/25413)
+2026-12-03T11:41:57.0949027Z Updating files:  68% (17281/25413)
+2026-12-03T11:41:57.1191727Z Updating files:  69% (17535/25413)
+2026-12-03T11:41:57.1445804Z Updating files:  70% (17790/25413)
+2026-12-03T11:41:57.2537158Z Updating files:  71% (18044/25413)
+2026-12-03T11:41:57.2771040Z Updating files:  72% (18298/25413)
+2026-12-03T11:41:57.3000320Z Updating files:  73% (18552/25413)
+2026-12-03T11:41:57.3398409Z Updating files:  74% (18806/25413)
+2026-12-03T11:41:57.3586575Z Updating files:  75% (19060/25413)
+2026-12-03T11:41:57.3752029Z Updating files:  76% (19314/25413)
+2026-12-03T11:41:57.3893383Z Updating files:  77% (19569/25413)
+2026-12-03T11:41:57.4039181Z Updating files:  78% (19823/25413)
+2026-12-03T11:41:57.4176561Z Updating files:  79% (20077/25413)
+2026-12-03T11:41:57.4291057Z Updating files:  79% (20201/25413)
+2026-12-03T11:41:57.4719092Z Updating files:  80% (20331/25413)
+2026-12-03T11:41:57.5137345Z Updating files:  81% (20585/25413)
+2026-12-03T11:41:57.5624782Z Updating files:  82% (20839/25413)
+2026-12-03T11:41:57.6128382Z Updating files:  83% (21093/25413)
+2026-12-03T11:41:57.6503731Z Updating files:  84% (21347/25413)
+2026-12-03T11:41:57.6891798Z Updating files:  85% (21602/25413)
+2026-12-03T11:41:57.7148651Z Updating files:  86% (21856/25413)
+2026-12-03T11:41:57.7585665Z Updating files:  87% (22110/25413)
+2026-12-03T11:41:57.8108485Z Updating files:  88% (22364/25413)
+2026-12-03T11:41:57.8599869Z Updating files:  89% (22618/25413)
+2026-12-03T11:41:57.9053434Z Updating files:  90% (22872/25413)
+2026-12-03T11:41:57.9330552Z Updating files:  91% (23126/25413)
+2026-12-03T11:41:57.9617269Z Updating files:  92% (23380/25413)
+2026-12-03T11:41:58.0017634Z Updating files:  93% (23635/25413)
+2026-12-03T11:41:58.0363802Z Updating files:  94% (23889/25413)
+2026-12-03T11:41:58.0663462Z Updating files:  95% (24143/25413)
+2026-12-03T11:41:58.1146193Z Updating files:  96% (24397/25413)
+2026-12-03T11:41:58.1373704Z Updating files:  97% (24651/25413)
+2026-12-03T11:41:58.1636374Z Updating files:  98% (24905/25413)
+2026-12-03T11:41:58.1850042Z Updating files:  99% (25159/25413)
+2026-12-03T11:41:58.1850651Z Updating files: 100% (25413/25413)
+2026-12-03T11:41:58.1851110Z Updating files: 100% (25413/25413), done.
+2026-12-03T11:41:58.2173197Z Note: switching to 'refs/remotes/pull/329/merge'.
+2026-12-03T11:41:58.2173700Z 
+2026-12-03T11:41:58.2174162Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T11:41:58.2175271Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T11:41:58.2176272Z state without impacting any branches by switching back to a branch.
+2026-12-03T11:41:58.2176851Z 
+2026-12-03T11:41:58.2177242Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T11:41:58.2177912Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T11:41:58.2178215Z 
+2026-12-03T11:41:58.2178568Z   git switch -c <new-branch-name>
+2026-12-03T11:41:58.2178762Z 
+2026-12-03T11:41:58.2178867Z Or undo this operation with:
+2026-12-03T11:41:58.2179043Z 
+2026-12-03T11:41:58.2179138Z   git switch -
+2026-12-03T11:41:58.2179510Z 
+2026-12-03T11:41:58.2179765Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T11:41:58.2180106Z 
+2026-12-03T11:41:58.2180526Z HEAD is now at 806084c Merge 4ec9617824255bc2b1978ded638c86723c7b478d into d445075e908b77d43e1d9d55306656799d18b951
+2026-12-03T11:41:58.2266047Z ##[endgroup]
+2026-12-03T11:41:58.2318839Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T11:41:58.2346817Z 806084cd5e320f27e26bf352bc7e28cda823d90f
+2026-12-03T11:41:58.2355868Z ##[group]Removing auth
+2026-12-03T11:41:58.2356305Z Removing SSH command configuration
+2026-12-03T11:41:58.2360758Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T11:41:58.2393612Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T11:41:58.2716049Z Removing HTTP extra header
+2026-12-03T11:41:58.2719848Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T11:41:58.2752602Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T11:41:58.3077143Z Removing includeIf entries pointing to credentials config files
+2026-12-03T11:41:58.3082150Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T11:41:58.3110014Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-12-03T11:41:58.3111396Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-12-03T11:41:58.3112221Z includeif.gitdir:/github/workspace/.git.path
+2026-12-03T11:41:58.3112851Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-03T11:41:58.3118883Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path
+2026-12-03T11:41:58.3143360Z /home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:58.3153726Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2a0ad1f0\-2b30\-4f34\-b64e\-179cbed45dea\.config
+2026-12-03T11:41:58.3190680Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path
+2026-12-03T11:41:58.3213462Z /home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:58.3222749Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2a0ad1f0\-2b30\-4f34\-b64e\-179cbed45dea\.config
+2026-12-03T11:41:58.3256272Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-03T11:41:58.3279653Z /github/runner_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:58.3292351Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2a0ad1f0\-2b30\-4f34\-b64e\-179cbed45dea\.config
+2026-12-03T11:41:58.3328330Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-03T11:41:58.3355045Z /github/runner_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config
+2026-12-03T11:41:58.3364013Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2a0ad1f0\-2b30\-4f34\-b64e\-179cbed45dea\.config
+2026-12-03T11:41:58.3400248Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T11:41:58.3712175Z Removing credentials config '/home/runner/work/_temp/git-credentials-2a0ad1f0-2b30-4f34-b64e-179cbed45dea.config'
+2026-12-03T11:41:58.3721100Z ##[endgroup]
+2026-12-03T11:41:58.3926781Z ##[group]Run python3 -I -B .github/scripts/hia_native_prepare.py retained \
+2026-12-03T11:41:58.3927412Z [36;1mpython3 -I -B .github/scripts/hia_native_prepare.py retained \[0m
+2026-12-03T11:41:58.3927852Z [36;1m  --source "$GITHUB_WORKSPACE" \[0m
+2026-12-03T11:41:58.3928201Z [36;1m  --output "$RUNNER_TEMP/hia-retained-writer"[0m
+2026-12-03T11:41:58.3964235Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:41:58.3964509Z ##[endgroup]
+2026-12-03T11:45:06.3396930Z {"current_preparation_historical_input_mapping": {"catalog_input_relation": {"contract_controls_fixture": "tests/fixtures/hia_contract_tests_reference_491884.rs", "contract_controls_reference_commit": "491884d89956953e6d1cc279d14c2794f6056669", "current_catalog": {"bytes": 233965, "git_blob": "9e9df0c266e0d7d5e2c16ad30938b4eb55cbffe5", "mode": 420, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"}, "current_contract_controls": {"bytes": 11847, "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12", "mode": 420, "sha256": "88dd6477e6f2b86180781596aa73fb3723959888e6c24c49de0e20e9ca17025b"}, "current_product_qualified": false, "historical_admission_only": true, "historical_contract_controls": {"bytes": 10387, "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000", "mode": 420, "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc"}, "historical_input_catalog": {"bytes": 233965, "git_blob": "2cb355307a6a8fcd0b95bf3f42147ae5a9be5857", "mode": 420, "sha256": "b6b8054ce46ae9ceac260e99a3d1beaf5d6c9343bc4c6e5d96281eedd3c3edfd"}, "historical_pass_relabelled": false, "only_catalog_difference": "/transport/protocol", "production_activated": false, "reference_commit": "d022649c64b48fb2a43263faf90103a9a8957b94", "reference_fixture": "tests/fixtures/hia_protocol_reference_catalog_d022649.json", "schema": "hepta.runtime.catalog-historical-input-relation.v1", "source_profile": "current-native"}, "complete_input_and_output_bytes_and_modes_checked": true, "current_launcher": {"bytes": 48946, "git_blob": "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667", "mode": 420, "sha256": "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699"}, "current_mapping": {"bytes": 196946, "git_blob": "66ec1ecaebe905287fc262a4b6723e1dde82f59c", "mode": 420, "sha256": "f9260d29f7c59b7cf81bf381ae10cf0bf294d7dc35841f00f55ee12f47e40f71"}, "current_workflow_qualified": false, "current_workflows": {".github/workflows/hia-historical-source-custody.yml": {"bytes": 3087, "git_blob": "727c7c28a699296c7bcea537515fd4b74a63e8eb", "mode": 420, "sha256": "7c2e061a1ba89cd7b1c314152c81aba261dee9d53187ded516be868eb7b715b7"}, ".github/workflows/hia-history99-inspect.yml": {"bytes": 3949, "git_blob": "0bbd94b1ed89690050357514849ac6b993686104", "mode": 420, "sha256": "014940eda6637f00a8720b7a46fd952ffb816f70484b855a7429231532635c66"}, ".github/workflows/hia-history99-pending-controls.yml": {"bytes": 6899, "git_blob": "e8e874f4f108a850cd7f01981e305dc894685a17", "mode": 420, "sha256": "dcce16a2f64a5ec338df77b7b607617376358a930da0d5cdf51708bf55075831"}, ".github/workflows/hia-local-text-body-native.yml": {"bytes": 5853, "git_blob": "bc87ef68080d06d4eeefef0cba1b457798666ca1", "mode": 420, "sha256": "9103ddd199a784c954e2c341643124fac373e49e78eaf8a0fd622728655de46d"}, ".github/workflows/hia-migration-target.yml": {"bytes": 3041, "git_blob": "de6d92466420488f79de391ce6cab3199bb8310d", "mode": 420, "sha256": "0a4dd4e7b210c150d0b5df33058c9dee647c5c7ef059737c4f0a0e0f58950e15"}, ".github/workflows/hia-public-current.yml": {"bytes": 7948, "git_blob": "b2624ffce07136131369828e85d120f9ec3b63a8", "mode": 420, "sha256": "dd6e081dc1069876a66fcdec1e59df6a1769711dd474b7dfe154266b8742f313"}, ".github/workflows/hia-runtime-native.yml": {"bytes": 51152, "git_blob": "62f47a755d120c7949c6e00934cf32987ca620f0", "mode": 420, "sha256": "8d6c224e0e79d73a4096965ee441eeea97c978c288130c19ff87dbfbfb7d56f7"}, ".github/workflows/hia-runtime-original-shard.yml": {"bytes": 7470, "git_blob": "6bbe97affcbcdf376b948c3ebdd71f18d9191747", "mode": 420, "sha256": "2ae57de8644650e8e7c258752acd3fe7f5422a643600aba6b1b6f4bec92fd098"}, ".github/workflows/hia-runtime-shell-process.yml": {"bytes": 7524, "git_blob": "c9a70dba120c1a6d347ac7bcd6b1d88ebdcb9b0e", "mode": 420, "sha256": "0e98d45a76cbc6099ba65a8a3ce95c8479d9fbc4485a7df4fe663031f6462833"}, ".github/workflows/hia-runtime-shell.yml": {"bytes": 3905, "git_blob": "7095b424854207ffbf53632925a8eece231afe38", "mode": 420, "sha256": "ed82b80ebe1cc1c61ae3610ee4eb1c4c2761e0f37206e229090e075af3f7a02b"}}, "historical_admission_only": true, "historical_input": "/home/runner/work/_temp/hia-retained-writer.preparation-input", "historical_pass_relabelled": false, "historical_workflows": {".github/workflows/hia-historical-source-custody.yml": {"bytes": 3107, "git_blob": "251cc77c096d29368444ddf68a083b2ea0e1da5f", "mode": 420, "sha256": "4ceee84312de1de811b0772b4638514064d69da692ee197492fd4e84f3580913"}, ".github/workflows/hia-history99-inspect.yml": {"bytes": 3951, "git_blob": "3f01baacdd6faddd1c9c84d42566b281072fb6ca", "mode": 420, "sha256": "9a12f7d027f0dee30ffe42dca48e2dec8df8c9bfc5cd5d8cadd76f358b7a28d4"}, ".github/workflows/hia-history99-pending-controls.yml": {"bytes": 6901, "git_blob": "c3f1219ee7cc3fa5b66b2ada91d4f74621e4a062", "mode": 420, "sha256": "cce91c77ea368d5b24a7554c9a571e7e6b678c2fb71e3e07952fbaf8dfa39df3"}, ".github/workflows/hia-local-text-body-native.yml": {"bytes": 5855, "git_blob": "3e427dc501d54594b5462dbd678ea3fbb37c399f", "mode": 420, "sha256": "8ff149397b6b9b19c01c5034949337323f3782745712978b41625c24f45a88ec"}, ".github/workflows/hia-migration-target.yml": {"bytes": 2114, "git_blob": "fd4ed83027a0631cd570f6227067b0e95609427f", "mode": 420, "sha256": "d231a3f305ae10ce42238e21de138c2d0eca39f9ec96229531dc129981b98e25"}, ".github/workflows/hia-public-current.yml": {"bytes": 7968, "git_blob": "fdda1c2d514c3ac4ced6b7d1998a745d5e1e1ef2", "mode": 420, "sha256": "dde7e6a58454673523d6cbfd3bc19c7b81009ee2d70aed93cf38aacec05f768b"}, ".github/workflows/hia-runtime-native.yml": {"bytes": 33371, "git_blob": "8f3fe74f12b87effdbaab768166c46093adf5477", "mode": 420, "sha256": "eb1e77d1512dbc119f093ca09d66d94f71f4aa20072eeee563c888fdac90beda"}, ".github/workflows/hia-runtime-original-shard.yml": {"bytes": 5315, "git_blob": "e515af7de969f7f12b33e306ac17544803e98023", "mode": 420, "sha256": "054f6ef46076efa7bba728764847b0337abb66fbac9def57491f460beff91d28"}, ".github/workflows/hia-runtime-shell-process.yml": {"bytes": 6611, "git_blob": "42c74a66fd140022cecad855c0442d050009ff54", "mode": 420, "sha256": "13743bb76b9341b153e37a86b346e5c9077f7b2c213ebc3c63a0e783a1e7121d"}, ".github/workflows/hia-runtime-shell.yml": {"bytes": 3907, "git_blob": "7f018499a05f4355a686dcbc76db97893413bc61", "mode": 420, "sha256": "4abe0e8533892c91ea064abd58dc880162514032fb5e475a3daaf3a0ed976343"}}, "native_or_rust_executed": false, "operator_cwd_input_relation": {"current_files": {"src/mcp/runtime/config.rs": {"bytes": 29552, "git_blob": "99cdba73115841250adc382daee852620e1ca7ec", "mode": 420, "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"}, "src/mcp/runtime/config_tests.rs": {"bytes": 23193, "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6", "mode": 420, "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"}}, "current_product_qualified": false, "current_product_source_commit": "21f9ebb2758e807a925170317cea5ad3c9c6bf25", "historical_admission_only": true, "historical_input_commit": "79cd6acdc6a412152a8fc80cc12097d1122a57f0", "historical_input_files": {"src/mcp/runtime/config.rs": {"bytes": 29323, "git_blob": "908ddbd2f502b4a48123b200521ab0e6fbda4756", "mode": 420, "sha256": "e4129a31dd5312be4d97ac9f68508f760bdb5a9e77c769fe65cd807f1ab73502"}, "src/mcp/runtime/config_tests.rs": {"bytes": 21470, "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b", "mode": 420, "sha256": "1a7e8d9505579ee23f5c1d59d111d01bbba2f7cb8528e212a14ecc68b40e2ae8"}}, "historical_pass_relabelled": false, "production_activated": false, "relation": {"bytes": 17182, "git_blob": "d83844ec5acd3364ddc6d18624644183bd30bb43", "sha256": "09e07aed91f8016493919f6f707d90d991f96350ad9c0f0b86d16f186309d3d1"}, "relation_current_product_source_commit": "21f9ebb2758e807a925170317cea5ad3c9c6bf25", "source_pair": "current-21f9ebb"}, "product_input_relation": {"complete_source_tuple": {"src/mcp/mod.rs": {"bytes": 3957, "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e", "mode": 420, "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"}, "src/mcp/runtime/jobs.rs": {"bytes": 262681, "git_blob": "2cd807df3c1c705d3106eeb1d1a6b1c4cc1bc557", "mode": 420, "sha256": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c"}, "src/mcp/server.rs": {"bytes": 198005, "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc", "mode": 420, "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"}}, "current_files": {"src/mcp/mod.rs": {"bytes": 3957, "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e", "mode": 420, "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"}, "src/mcp/runtime/jobs.rs": {"bytes": 262681, "git_blob": "2cd807df3c1c705d3106eeb1d1a6b1c4cc1bc557", "mode": 420, "sha256": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c"}, "src/mcp/server.rs": {"bytes": 198005, "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc", "mode": 420, "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"}}, "current_product_qualified": false, "current_product_source_commit": "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c", "historical_admission_only": true, "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62", "historical_input_files": {"src/mcp/mod.rs": {"bytes": 3905, "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f", "mode": 420, "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"}, "src/mcp/runtime/jobs.rs": {"bytes": 262505, "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa", "mode": 420, "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"}, "src/mcp/server.rs": {"bytes": 196380, "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d", "mode": 420, "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"}}, "historical_pass_relabelled": false, "production_activated": false, "relation": {"bytes": 7546, "git_blob": "a0b04e5036de3061498d6b2a7504e903173b983b", "sha256": "6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17"}, "relation_current_product_source_commit": "9d6f0f2ffbe70753aa35a5961c0c0b37350f105c", "source_pair": "frozen-current-9d6f0f2"}, "schema": "hepta.runtime.native-preparation-source-map.v5", "source": "/home/runner/work/hepta-runtime/hepta-runtime", "source_files": 25405, "source_inventory": {"bytes": 14234160, "git_blob": "1c14cd2b5285d19d8c5311c2332310bf090b6e95", "sha256": "8e8fb060c0b117cfaed30117df47bdeafd989237173d98aa02365639459308b3"}, "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED"}, "current_production_sources_unchanged": true, "historical_pass_relabelled": false, "inode_source_boundary": {"complete_current_and_retained_bytes_and_modes_checked": true, "complete_original_entry_inverses_exact": true, "current_binding": {"bytes": 324359, "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95", "sha256": "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b"}, "excluded_paths": ["asm/public_inode_ssh.S", "authoring/public_binary_inode/.hepta-lock-06113c619ceee6348d69f6d4", "authoring/public_binary_inode/.hepta-lock-259be092fb709bd17d2b5d38", "authoring/public_binary_inode/.hepta-lock-2c0e46e1ccb3573393108361", "authoring/public_binary_inode/.hepta-lock-6517e28f4b0a219479bfac54", "authoring/public_binary_inode/.hepta-lock-822ec45e3ff276e68f8dcd9a", "authoring/public_binary_inode/.hepta-lock-9ab1275e2117c718531a49d6", "authoring/public_binary_inode/.hepta-lock-cc4135740288df3ea324fa63", "authoring/public_binary_inode/.hepta-lock-d50fa2de264dd8c5c6b8e057", "authoring/public_binary_inode/.hepta-lock-eb00989d16841d406b8fd580", "authoring/public_binary_inode/.hepta-lock-f8872feb4515f89fe8e0c99e", "authoring/public_binary_inode/BUILDER_EDITS.json", "authoring/public_binary_inode/FROZEN_INPUTS.json", "authoring/public_binary_inode/PUBLIC_BASE.json", "authoring/public_binary_inode/assembler/ASSEMBLY.json", "authoring/public_binary_inode/assembler/as", "authoring/public_binary_inode/assembler/portable_asm.py", "authoring/public_binary_inode/assembler/upload-original.o", "authoring/public_binary_inode/assembler/writer-original.o", "authoring/public_binary_inode/author_audit.py", "authoring/public_binary_inode/author_builder.py", "authoring/public_binary_inode/author_engine.py", "authoring/public_binary_inode/author_frontend.py", "authoring/public_binary_inode/author_gateway_v2.py", "authoring/public_binary_inode/author_selector.py", "authoring/public_binary_inode/author_wire.py", "authoring/public_binary_inode/public_base/native/runtime_mcp_sources.json", "authoring/public_binary_inode/public_base/scripts/hia_native_runtime_mcp_build.py", "authoring/public_binary_inode/public_base/scripts/public_nine_build.py", "authoring/public_binary_inode/public_base/scripts/runtime_mcp_extra_engine.S", "authoring/public_binary_inode/public_base/scripts/runtime_mcp_filesystem_fixture.S", "authoring/public_binary_inode/public_base/scripts/runtime_mcp_transport.S", "authoring/public_binary_inode/rebuild.py", "authoring/public_binary_inode/retained/frontend/public_upload_frontend.hepta", "authoring/public_binary_inode/retained/frontend/public_upload_frontend.pseudo", "authoring/public_binary_inode/retained/wire/public_upload_wire.hepta", "authoring/public_binary_inode/retained/wire/public_upload_wire.pseudo", "authoring/public_binary_inode/wire_inode.pseudo", "native/binary_patch_inode_params.hepta", "native/binary_patch_inode_params_composition.json", "native/jobs_audit_inode_append.hepta", "native/jobs_audit_inode_append_composition.json", "native/jobs_audit_inode_event.hepta", "native/jobs_audit_inode_event_composition.json", "native/public_inode_frontend.hepta", "native/public_inode_frontend_composition.json", "native/public_inode_gateway.hepta", "native/public_inode_gateway_composition.json", "native/public_inode_integration_composition.json", "native/public_inode_selector.hepta", "native/public_inode_selector_composition.json", "native/public_inode_wire.hepta", "native/public_inode_wire_composition.json", "runtime_support/binary_inode/.hepta-lock-4a53dbf00ca4dfa82a50da0a", "runtime_support/binary_inode/COMPONENT.json", "runtime_support/binary_inode/assembly/capture.S", "runtime_support/binary_inode/assembly/inode_hash_callable.S", "runtime_support/binary_inode/assembly/inode_parent_transfer_callable.S", "runtime_support/binary_inode/assembly/inode_write_callable.S", "runtime_support/binary_inode/assembly/journal.S", "runtime_support/binary_inode/assembly/rights.S", "runtime_support/binary_inode/author/author_stdio.py", "runtime_support/binary_inode/author/build_capture.py", "runtime_support/binary_inode/author/build_main_callable.py", "runtime_support/binary_inode/author/build_stdio.py", "runtime_support/binary_inode/author/main_callable.S", "runtime_support/binary_inode/author/main_effects.S", "runtime_support/binary_inode/build_helper.py", "runtime_support/binary_inode/native/binary-parent-codec.hepta", "runtime_support/binary_inode/native/binary-parent-entropy.hepta", "runtime_support/binary_inode/native/binary-parent-error.hepta", "runtime_support/binary_inode/native/binary-parent-linker.hepta", "runtime_support/binary_inode/native/binary-parent-metadata.hepta", "runtime_support/binary_inode/native/binary-parent-packer.hepta", "runtime_support/binary_inode/native/binary-parent-stat.hepta", "runtime_support/binary_inode/native/inode-hash-codec-v1.hepta", "runtime_support/binary_inode/native/inode-hash-overlay-v1.hepta", "runtime_support/binary_inode/native/inode-hash-owner-memory-v1.hepta", "runtime_support/binary_inode/native/inode-journal.hepta", "runtime_support/binary_inode/native/inode-json-input-actor-v1.hepta", "runtime_support/binary_inode/native/inode-json-input-bytes-v1.hepta", "runtime_support/binary_inode/native/inode-json-input-value-v1.hepta", "runtime_support/binary_inode/native/inode-main-acquire-v4.hepta", "runtime_support/binary_inode/native/inode-main-apply-v4.hepta", "runtime_support/binary_inode/native/inode-main-base64-value-v1.hepta", "runtime_support/binary_inode/native/inode-main-final-json-v1.hepta", "runtime_support/binary_inode/native/inode-main-finally-v1.hepta", "runtime_support/binary_inode/native/inode-main-outer-v1.hepta", "runtime_support/binary_inode/native/inode-main-pread-offset-v1.hepta", "runtime_support/binary_inode/native/inode-main-prepared-value-v1.hepta", "runtime_support/binary_inode/native/inode-main-receipt-policy-v1.hepta", "runtime_support/binary_inode/native/inode-main-recover-v1.hepta", "runtime_support/binary_inode/native/inode-main-replay-v3.hepta", "runtime_support/binary_inode/native/inode-main-request-digest-v2.hepta", "runtime_support/binary_inode/native/inode-main-request-json-v1.hepta", "runtime_support/binary_inode/native/inode-main-result-ir-v1.hepta", "runtime_support/binary_inode/native/inode-main-status-v1.hepta", "runtime_support/binary_inode/native/inode-main-transaction-v1.hepta", "runtime_support/binary_inode/native/inode-main-value-ir-v1.hepta", "runtime_support/binary_inode/native/inode-metadata-decode.hepta", "runtime_support/binary_inode/native/inode-metadata-encode.hepta", "runtime_support/binary_inode/native/inode-parent-transfer-v2.hepta", "runtime_support/binary_inode/native/inode-rights.hepta", "runtime_support/binary_inode/native/inode-write-offset-v1.hepta", "runtime_support/binary_inode/native/inode-write-owner-v1.hepta", "runtime_support/binary_inode/native/upload-314-receipt-value-v1.hepta", "runtime_support/binary_inode/native/upload-receipt-actor-v6.hepta", "runtime_support/binary_inode/portable_asm.py", "runtime_support/binary_inode/qualified/capture-BUILD.json", "runtime_support/binary_inode/qualified/capture-original.o", "runtime_support/binary_inode/qualified/journal-BUILD.json", "runtime_support/binary_inode/qualified/journal-original.o", "runtime_support/binary_inode/qualified/main-BUILD.json", "runtime_support/binary_inode/qualified/rights-BUILD.json", "runtime_support/binary_inode/qualified/rights-original.o", "runtime_support/binary_inode/qualified/stdio-BUILD.json", "runtime_support/binary_inode/stdio/AUTHOR.json", "runtime_support/binary_inode/stdio/inode_main_stdio.S", "scripts/public_inode_build.py"], "historical_pass_relabelled": false, "inventory": {"bytes": 12023557, "git_blob": "a984913816dcf911584a8f309c6a1efc669f2ade", "path": "/home/runner/work/_temp/hia-retained-writer.inode207.inode-source-files.json", "sha256": "119450162237b98c9a8f61a7a6caf8fbf1231844bbcd0183a1512777dddafb4c"}, "native_or_rust_executed": false, "old_stack_removal_qualified": false, "original_reader_and_assertions_unchanged": true, "output": "/home/runner/work/_temp/hia-retained-writer.inode207", "restored_paths": ["native/runtime_mcp_sources.json", "scripts/hia_native_runtime_mcp_build.py", "scripts/public_nine_build.py", "scripts/runtime_mcp_extra_engine.S", "scripts/runtime_mcp_filesystem_fixture.S", "scripts/runtime_mcp_transport.S", "tests/hia_native/historical_public58/materialize.py", "tests/hia_native/historical_public58/workflow_source_projection.py", "tests/hia_native/test_public_routes_projection.py"], "retained_binding": {"bytes": 300122, "git_blob": "75a681bf1ed0110e3a0c274c9b4a63ae37a837c9", "sha256": "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c"}, "retained_files": 25286, "schema": "hepta.historical-public58.inode-source-custody.v1", "source": "/home/runner/work/_temp/hia-retained-writer.preparation-input", "source_files": 25405, "status": "INODE_SOURCE_PROJECTED", "whole_runtime_replaced": false}, "native_or_rust_executed": false, "original_reader_and_test_bodies_unchanged": true, "public_routes_projection": "PUBLIC_ROUTES_SOURCE_PROJECTED", "retained_public190_source": "/home/runner/work/_temp/hia-retained-writer.public190", "retained_writer175_source": "/home/runner/work/_temp/hia-retained-writer", "schema": "hepta.historical-public58.workflow-source-projection.v3", "source_boundary": {"complete_input_and_output_bytes_and_modes_checked": true, "complete_original_workflow_and_entry_inverses_exact": true, "current_production_sources_unchanged": true, "current_source": "/home/runner/work/_temp/hia-retained-writer.inode207", "historical_pass_relabelled": false, "native_or_rust_executed": false, "original_reader_and_test_bodies_unchanged": true, "qualified_public207_source": "/home/runner/work/_temp/hia-retained-writer.workflow207", "restored_paths": [".github/workflows/hia-historical-source-custody.yml", ".github/workflows/hia-public-current.yml", "tests/hia_native/historical_public58/materialize.py", "tests/hia_native/test_public_routes_projection.py"], "schema": "hepta.historical-public58.current-source-boundary.v1", "source_files": 25286, "source_inventory": {"bytes": 11997807, "path": "/home/runner/work/_temp/hia-retained-writer.workflow207.source-files.json", "sha256": "87c26eee4d5fad5f9949e230047b4c9057fdafc2bb4658001292576b056002a8"}, "status": "CURRENT_SOURCE_NORMALIZED", "whole_runtime_replaced": false}, "status": "PASS", "upload_projection": "UPLOAD_SOURCE_PROJECTED", "whole_runtime_replaced": false}
+2026-12-03T11:45:06.3686151Z ##[group]Run python3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/test_historical_writer_projection.py" -v
+2026-12-03T11:45:06.3687053Z [36;1mpython3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/test_historical_writer_projection.py" -v[0m
+2026-12-03T11:45:06.3722163Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:45:06.3722420Z ##[endgroup]
+2026-12-03T11:45:14.3528271Z test_all_output_bytes_modes_and_receipts_are_bound_and_current_stays_intact (__main__.WriterHistoricalProjectionTests.test_all_output_bytes_modes_and_receipts_are_bound_and_current_stays_intact) ... ok
+2026-12-03T11:45:15.7825733Z test_all_retained_source_preimages_and_authorities_are_fixed (__main__.WriterHistoricalProjectionTests.test_all_retained_source_preimages_and_authorities_are_fixed) ... ok
+2026-12-03T11:45:18.9252178Z test_every_restored_or_excluded_current_preimage_is_required (__main__.WriterHistoricalProjectionTests.test_every_restored_or_excluded_current_preimage_is_required) ... ok
+2026-12-03T11:45:18.9287670Z test_original_reader_and_original_profile_are_not_redefined (__main__.WriterHistoricalProjectionTests.test_original_reader_and_original_profile_are_not_redefined) ... ok
+2026-12-03T11:45:19.3379631Z test_source_drift_at_terminal_readback_is_refused (__main__.WriterHistoricalProjectionTests.test_source_drift_at_terminal_readback_is_refused) ... ok
+2026-12-03T11:45:20.4916978Z test_symbolic_sources_and_in_tree_or_existing_destinations_are_refused (__main__.WriterHistoricalProjectionTests.test_symbolic_sources_and_in_tree_or_existing_destinations_are_refused) ... ok
+2026-12-03T11:45:20.8884530Z test_unrestored_source_changes_and_new_native_inputs_are_refused (__main__.WriterHistoricalProjectionTests.test_unrestored_source_changes_and_new_native_inputs_are_refused) ... ok
+2026-12-03T11:45:20.9544224Z 
+2026-12-03T11:45:20.9545040Z ----------------------------------------------------------------------
+2026-12-03T11:45:20.9545675Z Ran 7 tests in 14.460s
+2026-12-03T11:45:20.9545869Z 
+2026-12-03T11:45:20.9546014Z OK
+2026-12-03T11:45:20.9793090Z ##[group]Run python3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/historical_public58/writer_projection.py" \
+2026-12-03T11:45:20.9793953Z [36;1mpython3 -I -B "$RUNNER_TEMP/hia-retained-writer/tests/hia_native/historical_public58/writer_projection.py" \[0m
+2026-12-03T11:45:20.9794558Z [36;1m  --source "$RUNNER_TEMP/hia-retained-writer" \[0m
+2026-12-03T11:45:20.9794936Z [36;1m  --output "$RUNNER_TEMP/hia-retained-read" \[0m
+2026-12-03T11:45:20.9795258Z [36;1m  --project-read[0m
+2026-12-03T11:45:20.9828147Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:45:20.9828402Z ##[endgroup]
+2026-12-03T11:45:58.8016200Z {"current_runtime_hia_images": 175, "excluded_native_paths": 10, "historical_pass_relabelled": false, "native_or_rust_executed": false, "restored_paths": 15, "retained_runtime_hia_images": 162, "source_root": "/home/runner/work/_temp/hia-retained-read", "status": "WRITER_SOURCE_PROJECTION_VERIFIED"}
+2026-12-03T11:45:58.8209788Z ##[group]Run python3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/test_historical_current_projection.py" -v
+2026-12-03T11:45:58.8210659Z [36;1mpython3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/test_historical_current_projection.py" -v[0m
+2026-12-03T11:45:58.8244021Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:45:58.8244275Z ##[endgroup]
+2026-12-03T11:45:59.5555624Z test_complete_current_binding_and_native_inventory_reject_uncovered_changes (__main__.CurrentHistoricalProjectionTests.test_complete_current_binding_and_native_inventory_reject_uncovered_changes) ... ok
+2026-12-03T11:46:03.7919727Z test_current_authority_and_restore_fixtures_cannot_redefine_the_old_inputs (__main__.CurrentHistoricalProjectionTests.test_current_authority_and_restore_fixtures_cannot_redefine_the_old_inputs) ... ok
+2026-12-03T11:46:04.0974815Z test_current_sources_are_reread_after_admission (__main__.CurrentHistoricalProjectionTests.test_current_sources_are_reread_after_admission) ... ok
+2026-12-03T11:46:04.1172805Z test_every_original_materializer_function_and_fixed_profile_remains_exact (__main__.CurrentHistoricalProjectionTests.test_every_original_materializer_function_and_fixed_profile_remains_exact) ... ok
+2026-12-03T11:46:07.6289979Z test_every_restore_and_exclusion_refuses_a_different_current_preimage (__main__.CurrentHistoricalProjectionTests.test_every_restore_and_exclusion_refuses_a_different_current_preimage) ... ok
+2026-12-03T11:46:07.6303829Z test_original_196_to_195_inventory_change_is_exactly_the_bootstrap_entry (__main__.CurrentHistoricalProjectionTests.test_original_196_to_195_inventory_change_is_exactly_the_bootstrap_entry) ... ok
+2026-12-03T11:46:11.8207304Z test_projected_files_receipt_and_current_sources_are_independently_verified (__main__.CurrentHistoricalProjectionTests.test_projected_files_receipt_and_current_sources_are_independently_verified) ... ok
+2026-12-03T11:46:12.5343366Z test_symbolic_links_and_in_tree_or_existing_outputs_are_refused (__main__.CurrentHistoricalProjectionTests.test_symbolic_links_and_in_tree_or_existing_outputs_are_refused) ... ok
+2026-12-03T11:46:12.5354855Z test_workflow_changes_add_only_complete_sparse_checkout_inputs (__main__.CurrentHistoricalProjectionTests.test_workflow_changes_add_only_complete_sparse_checkout_inputs) ... ok
+2026-12-03T11:46:12.5868029Z 
+2026-12-03T11:46:12.5868619Z ----------------------------------------------------------------------
+2026-12-03T11:46:12.5869166Z Ran 9 tests in 13.684s
+2026-12-03T11:46:12.5869549Z 
+2026-12-03T11:46:12.5869634Z OK
+2026-12-03T11:46:12.6103516Z ##[group]Run python3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/historical_public58/current_projection.py" \
+2026-12-03T11:46:12.6104390Z [36;1mpython3 -I -B "$RUNNER_TEMP/hia-retained-read/tests/hia_native/historical_public58/current_projection.py" \[0m
+2026-12-03T11:46:12.6104968Z [36;1m  --source "$RUNNER_TEMP/hia-retained-read" \[0m
+2026-12-03T11:46:12.6105326Z [36;1m  --output "$RUNNER_TEMP/hia-current-profile" \[0m
+2026-12-03T11:46:12.6105636Z [36;1m  --project-only[0m
+2026-12-03T11:46:12.6138344Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:46:12.6138593Z ##[endgroup]
+2026-12-03T11:46:34.2325086Z {"current_native_sources": 251, "excluded_current_native_paths": 21, "historical_pass_relabelled": false, "native_or_rust_executed": false, "projected_native_sources": 230, "restored_paths": 21, "source_root": "/home/runner/work/_temp/hia-current-profile", "status": "CURRENT_SOURCE_PROJECTION_VERIFIED"}
+2026-12-03T11:46:34.2517733Z ##[group]Run python3 -I -B "$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py" -v
+2026-12-03T11:46:34.2518833Z [36;1mpython3 -I -B "$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py" -v[0m
+2026-12-03T11:46:34.2551576Z shell: /usr/bin/bash -e {0}
+2026-12-03T11:46:34.2551832Z ##[endgroup]
+2026-12-03T11:46:37.3196681Z test_all_131_materialized_original_sources_remain_exact (__main__.HistoricalSourceCustodyTests.test_all_131_materialized_original_sources_remain_exact) ... ok
+2026-12-03T11:46:37.3952492Z test_all_current_preimages_and_the_extra_current_source_are_exact (__main__.HistoricalSourceCustodyTests.test_all_current_preimages_and_the_extra_current_source_are_exact) ... ok
+2026-12-03T11:46:37.4754617Z test_an_independent_source_root_captures_every_reference_without_ambient_reads (__main__.HistoricalSourceCustodyTests.test_an_independent_source_root_captures_every_reference_without_ambient_reads) ... ok
+2026-12-03T11:46:37.7299965Z test_every_authority_is_reread_after_capture (__main__.HistoricalSourceCustodyTests.test_every_authority_is_reread_after_capture) ... ok
+2026-12-03T11:46:41.5110376Z test_every_current_reference_is_reread_after_capture (__main__.HistoricalSourceCustodyTests.test_every_current_reference_is_reread_after_capture) ... ok
+2026-12-03T11:46:41.7972838Z test_every_fixed_authority_and_original_fixture_rejects_missing_or_changed_bytes (__main__.HistoricalSourceCustodyTests.test_every_fixed_authority_and_original_fixture_rejects_missing_or_changed_bytes) ... ok
+2026-12-03T11:46:45.3622545Z test_every_materialized_original_source_is_reread_at_the_terminal_boundary (__main__.HistoricalSourceCustodyTests.test_every_materialized_original_source_is_reread_at_the_terminal_boundary) ... ok
+2026-12-03T11:46:45.4360693Z test_historical_native_roster_rejects_missing_extra_and_terminal_additions (__main__.HistoricalSourceCustodyTests.test_historical_native_roster_rejects_missing_extra_and_terminal_additions) ... ok
+2026-12-03T11:46:46.1507242Z test_optimized_parent_cannot_disable_historical_checks (__main__.HistoricalSourceCustodyTests.test_optimized_parent_cannot_disable_historical_checks) ... ok
+2026-12-03T11:46:46.1867241Z test_reference_fixture_roster_rejects_an_extra_file_at_terminal_readback (__main__.HistoricalSourceCustodyTests.test_reference_fixture_roster_rejects_an_extra_file_at_terminal_readback) ... ok
+2026-12-03T11:46:56.0532434Z test_rewriting_output_receipt_cannot_admit_modified_original_bytes (__main__.HistoricalSourceCustodyTests.test_rewriting_output_receipt_cannot_admit_modified_original_bytes) ... ok
+2026-12-03T11:46:56.0758031Z test_symlinked_authority_parent_cannot_supply_an_ambient_source (__main__.HistoricalSourceCustodyTests.test_symlinked_authority_parent_cannot_supply_an_ambient_source) ... ok
+2026-12-03T11:46:56.0758905Z 
+2026-12-03T11:46:56.0759088Z ----------------------------------------------------------------------
+2026-12-03T11:46:56.0759763Z Ran 12 tests in 21.732s
+2026-12-03T11:46:56.0759930Z 
+2026-12-03T11:46:56.0760019Z OK
+2026-12-03T11:46:56.1123800Z Post job cleanup.
+2026-12-03T11:46:56.2057806Z [command]/usr/bin/git version
+2026-12-03T11:46:56.2109147Z git version 2.56.1
+2026-12-03T11:46:56.2149059Z Temporarily overriding HOME='/home/runner/work/_temp/dfb8beb9-67f7-4b3a-b156-cb831d4f0128' before making global git config changes
+2026-12-03T11:46:56.2150629Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T11:46:56.2156542Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime
+2026-12-03T11:46:56.2199061Z Removing SSH command configuration
+2026-12-03T11:46:56.2207347Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T11:46:56.2252825Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T11:46:56.2689985Z Removing HTTP extra header
+2026-12-03T11:46:56.2698578Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T11:46:56.2748562Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T11:46:56.3129781Z Removing includeIf entries pointing to credentials config files
+2026-12-03T11:46:56.3136204Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T11:46:56.3177262Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T11:46:56.3695009Z Cleaning up orphan processes
