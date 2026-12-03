@@ -5,19 +5,19 @@
   "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
   "upstream_file_count": 5389,
   "original_lib_blob": "1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be",
-  "profile": "experimental-authenticated-http-components-no-cli-admission",
+  "profile": "experimental-durable-http-budget-components-no-cli-admission",
   "model": "gpt-6.1-sol",
   "reasoning_effort": "high",
   "tokens_per_cell": 125000,
   "cells": 16,
   "full_tokens_ceiling": 2000000,
   "request_bound": "complete input_tokens + 2 * max_output_tokens",
-  "new_module_controls": 36,
+  "new_module_controls": 52,
   "files": [
     {
       "path": "codex-rs/codex-api/src/lib.rs",
-      "sha256": "73b1c4a426606cd681226256dcc3577d64ec6f71d207354dad58f7313461d23d",
-      "bytes": 4660
+      "sha256": "68e51614b10fc196bc1897dbba807f9d66fd9ea95244bd7d8a3a59e73b76d2b4",
+      "bytes": 4741
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
@@ -31,13 +31,23 @@
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_http_tests.rs",
-      "sha256": "099a2aa88312f63dc13b583cce4ef648cefe67147db49a6796930d55d1158a30",
-      "bytes": 23957
+      "sha256": "f612f5c31b76628cdfa324fdc3ccd727195a4c7a0423dd5ea525e00c51c3d3e4",
+      "bytes": 28167
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_http.rs",
-      "sha256": "b6531dcf69d6fb0643ead95bf213814d3c9e97c31a1e34ecc8f4c1edc85f7400",
-      "bytes": 16462
+      "sha256": "939a8f79a96d0dba69fa1a3b364835aa61f2c474c60b0cf887dd53c1e5ef31f7",
+      "bytes": 17800
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_journal_tests.rs",
+      "sha256": "53efcbb35ed3819500f16f6a466100f2fb3806e7f815e40e99740a3341d8d0a0",
+      "bytes": 12760
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_journal.rs",
+      "sha256": "3be65e6b6e77debf0c6879b49d98111f7fb78868b901c383473c700f92c83bac",
+      "bytes": 15080
     }
   ],
   "actual_provider_admitted": false,
@@ -48,14 +58,16 @@
     "cargo_nextest": "0.9.137",
     "uv": "0.9.26"
   },
-  "revision": 2,
+  "revision": 3,
   "accounting_controls": 16,
-  "http_stream_controls": 20,
-  "actual_project_controls": 172,
+  "http_stream_controls": 23,
+  "actual_project_controls": 188,
   "provider_admission_blockers": [
     "official AuthMode and full CLI call-site wiring",
-    "durable cell launch/reservation journal",
+    "preregistered single campaign directory and all sixteen source-bound cell identities",
     "concrete no-redirect/no-retry transport and all alternate inference paths",
+    "raw-wire and complete cost-ledger integration in the real model driver",
     "an existing provider that serves the frozen model and exact count/cap/usage contract"
-  ]
+  ],
+  "durable_journal_controls": 13
 }

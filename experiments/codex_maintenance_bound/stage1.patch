@@ -1,7 +1,7 @@
 diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 --- a/codex-rs/codex-api/src/lib.rs
 +++ b/codex-rs/codex-api/src/lib.rs
-@@ -1,115 +1,117 @@
+@@ -1,115 +1,120 @@
 -pub(crate) mod api_bridge;
 -pub(crate) mod auth;
 -pub(crate) mod common;
@@ -125,7 +125,10 @@ diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 +pub(crate) mod files;
 +pub(crate) mod images;
 +mod maintenance_bound;
++#[cfg(target_os = "linux")]
 +mod maintenance_http;
++#[cfg(target_os = "linux")]
++mod maintenance_journal;
 +pub(crate) mod provider;
 +pub(crate) mod rate_limits;
 +pub(crate) mod requests;
@@ -985,10 +988,11 @@ diff --git a/codex-rs/codex-api/src/maintenance_http_tests.rs b/codex-rs/codex-a
 new file mode 100644
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http_tests.rs
-@@ -0,0 +1,703 @@
+@@ -0,0 +1,835 @@
 +use super::*;
 +use crate::auth::AuthProvider;
 +use crate::auth::AuthProviderFuture;
++use crate::maintenance_journal::tests::journal;
 +use crate::provider::RetryConfig;
 +use bytes::Bytes;
 +use codex_client::Response;
@@ -1083,6 +1087,8 @@ new file mode 100644
 +    stall_stream: bool,
 +    stream_error: bool,
 +    content_type: &'static str,
++    inspect_durable_before_generation: Option<std::path::PathBuf>,
++    truncate_after_count: Option<std::path::PathBuf>,
 +}
 +
 +#[derive(Clone)]
@@ -1101,6 +1107,8 @@ new file mode 100644
 +            stall_stream: false,
 +            stream_error: false,
 +            content_type: "text/event-stream",
++            inspect_durable_before_generation: None,
++            truncate_after_count: None,
 +        })))
 +    }
 +
@@ -1111,16 +1119,28 @@ new file mode 100644
 +
 +impl HttpTransport for FakeTransport {
 +    async fn execute(&self, request: Request) -> Result<Response, TransportError> {
-+        let (count, fail, stall) = {
++        let (count, fail, stall, truncate) = {
 +            let mut state = self.0.lock().unwrap();
 +            state.requests.push(request);
-+            (state.count.clone(), state.fail_count, state.stall_count)
++            (
++                state.count.clone(),
++                state.fail_count,
++                state.stall_count,
++                state.truncate_after_count.clone(),
++            )
 +        };
 +        if stall {
 +            std::future::pending::<()>().await;
 +        }
 +        if fail {
 +            return Err(TransportError::Network("offline count failure".to_string()));
++        }
++        if let Some(path) = truncate {
++            std::fs::OpenOptions::new()
++                .write(true)
++                .truncate(true)
++                .open(path)
++                .unwrap();
 +        }
 +        Ok(Response {
 +            status: StatusCode::OK,
@@ -1130,6 +1150,20 @@ new file mode 100644
 +    }
 +
 +    async fn stream(&self, request: Request) -> Result<StreamResponse, TransportError> {
++        if let Some(root) = self
++            .0
++            .lock()
++            .unwrap()
++            .inspect_durable_before_generation
++            .clone()
++        {
++            let recovered =
++                CellJournal::recover(&root, &crate::maintenance_journal::tests::identity())
++                    .unwrap();
++            assert_eq!(recovered.held_or_charged, 5000);
++            assert!(recovered.unresolved_request);
++            assert!(!recovered.generation_admitted);
++        }
 +        let (raw, fail, stall, stall_stream, stream_error, content_type) = {
 +            let mut state = self.0.lock().unwrap();
 +            state.requests.push(request);
@@ -1236,6 +1270,7 @@ new file mode 100644
 +        provider(),
 +        FakeAuth::new(mutation),
 +        AuthKind::StandardApiKey,
++        journal(),
 +        Instant::now() + Duration::from_secs(30),
 +    )
 +    .unwrap()
@@ -1251,7 +1286,7 @@ new file mode 100644
 +    let transport = FakeTransport::new(raw.clone());
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    let completion = client
-+        .begin(request(), 2000)
++        .begin(1, request(), 2000)
 +        .await
 +        .unwrap()
 +        .finish()
@@ -1293,6 +1328,7 @@ new file mode 100644
 +                provider(),
 +                auth.clone(),
 +                kind,
++                journal(),
 +                Instant::now() + Duration::from_secs(1)
 +            ),
 +            Err(HttpBoundError::UnsupportedProvider)
@@ -1326,6 +1362,7 @@ new file mode 100644
 +                p,
 +                FakeAuth::new(Mutation::None),
 +                AuthKind::StandardApiKey,
++                journal(),
 +                Instant::now() + Duration::from_secs(1)
 +            ),
 +            Err(HttpBoundError::UnsupportedProvider)
@@ -1348,13 +1385,13 @@ new file mode 100644
 +        let transport = FakeTransport::new(events(terminal()));
 +        let mut client = controller(transport.clone(), mutation);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await,
++            client.begin(1, request(), 2000).await,
 +            Err(HttpBoundError::ChangedRequest)
 +        ));
 +        assert!(transport.requests().is_empty());
 +        assert_eq!(client.held_or_charged(), 0);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await,
++            client.begin(1, request(), 2000).await,
 +            Err(HttpBoundError::Budget(BoundError::Halted))
 +        ));
 +    }
@@ -1369,11 +1406,11 @@ new file mode 100644
 +    ] {
 +        let transport = FakeTransport::new(events(terminal()));
 +        let mut client = controller(transport.clone(), mutation);
-+        assert!(client.begin(request(), 2000).await.is_err());
++        assert!(client.begin(1, request(), 2000).await.is_err());
 +        assert_eq!(transport.requests().len(), 1);
 +        assert_eq!(client.held_or_charged(), 5000);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await,
++            client.begin(1, request(), 2000).await,
 +            Err(HttpBoundError::Budget(BoundError::Halted))
 +        ));
 +        assert_eq!(transport.requests().len(), 1);
@@ -1393,7 +1430,7 @@ new file mode 100644
 +        transport.0.lock().unwrap().count = count;
 +        let mut client = controller(transport.clone(), Mutation::None);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await,
++            client.begin(1, request(), 2000).await,
 +            Err(HttpBoundError::Budget(BoundError::MissingCount))
 +        ));
 +        assert_eq!(transport.requests().len(), 1);
@@ -1407,7 +1444,7 @@ new file mode 100644
 +    transport.0.lock().unwrap().count["input_tokens"] = json!(125000);
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Budget(BoundError::BudgetExhausted))
 +    ));
 +    assert_eq!(transport.requests().len(), 1);
@@ -1419,11 +1456,11 @@ new file mode 100644
 +    transport.0.lock().unwrap().fail_count = true;
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Transport)
 +    ));
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Budget(BoundError::Halted))
 +    ));
 +    assert_eq!(transport.requests().len(), 1);
@@ -1435,12 +1472,12 @@ new file mode 100644
 +    transport.0.lock().unwrap().fail_generation = true;
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Transport)
 +    ));
 +    assert_eq!(client.held_or_charged(), 5000);
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Budget(BoundError::Halted))
 +    ));
 +    assert_eq!(transport.requests().len(), 2);
@@ -1450,11 +1487,11 @@ new file mode 100644
 +async fn dropping_a_pending_stream_does_not_refund_it() {
 +    let transport = FakeTransport::new(events(terminal()));
 +    let mut client = controller(transport, Mutation::None);
-+    drop(client.begin(request(), 2000).await.unwrap());
++    drop(client.begin(1, request(), 2000).await.unwrap());
 +    assert_eq!(client.held_or_charged(), 5000);
 +    assert_eq!(client.evidence().failure, Some(HttpBoundError::Cancelled));
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Budget(BoundError::Halted))
 +    ));
 +}
@@ -1465,14 +1502,14 @@ new file mode 100644
 +    transport.0.lock().unwrap().stall_count = true;
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    assert!(
-+        tokio::time::timeout(Duration::from_millis(10), client.begin(request(), 2000))
++        tokio::time::timeout(Duration::from_millis(200), client.begin(1, request(), 2000))
 +            .await
 +            .is_err()
 +    );
 +    assert_eq!(client.held_or_charged(), 0);
 +    assert_eq!(client.evidence().failure, Some(HttpBoundError::Cancelled));
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::Budget(BoundError::Halted))
 +    ));
 +    assert_eq!(transport.requests().len(), 1);
@@ -1484,7 +1521,7 @@ new file mode 100644
 +    transport.0.lock().unwrap().stall_generation = true;
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    assert!(
-+        tokio::time::timeout(Duration::from_millis(10), client.begin(request(), 2000))
++        tokio::time::timeout(Duration::from_millis(200), client.begin(1, request(), 2000))
 +            .await
 +            .is_err()
 +    );
@@ -1516,7 +1553,12 @@ new file mode 100644
 +        let transport = FakeTransport::new(events(response));
 +        let mut client = controller(transport, Mutation::None);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await.unwrap().finish().await,
++            client
++                .begin(1, request(), 2000)
++                .await
++                .unwrap()
++                .finish()
++                .await,
 +            Err(HttpBoundError::Budget(_))
 +        ));
 +        assert_eq!(client.held_or_charged(), 5000);
@@ -1536,7 +1578,12 @@ new file mode 100644
 +        *response.pointer_mut(pointer).unwrap() = value;
 +        let mut client = controller(FakeTransport::new(events(response)), Mutation::None);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await.unwrap().finish().await,
++            client
++                .begin(1, request(), 2000)
++                .await
++                .unwrap()
++                .finish()
++                .await,
 +            Err(HttpBoundError::StreamEvidence)
 +        ));
 +        assert_eq!(client.held_or_charged(), 5000);
@@ -1557,7 +1604,12 @@ new file mode 100644
 +    for raw in [repeated_created, repeated_terminal, trailing_error] {
 +        let mut client = controller(FakeTransport::new(raw), Mutation::None);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await.unwrap().finish().await,
++            client
++                .begin(1, request(), 2000)
++                .await
++                .unwrap()
++                .finish()
++                .await,
 +            Err(HttpBoundError::StreamEvidence)
 +        ));
 +        assert_eq!(client.held_or_charged(), 5000);
@@ -1572,7 +1624,12 @@ new file mode 100644
 +        transport.0.lock().unwrap().stream_error = fail;
 +        let mut client = controller(transport, Mutation::None);
 +        assert!(matches!(
-+            client.begin(request(), 2000).await.unwrap().finish().await,
++            client
++                .begin(1, request(), 2000)
++                .await
++                .unwrap()
++                .finish()
++                .await,
 +            Err(HttpBoundError::StreamEvidence)
 +        ));
 +        assert_eq!(client.evidence().generation_response, raw);
@@ -1591,7 +1648,7 @@ new file mode 100644
 +    let mut client = controller(FakeTransport::new(events(response)), Mutation::None);
 +    assert_eq!(
 +        client
-+            .begin(request(), 2000)
++            .begin(1, request(), 2000)
 +            .await
 +            .unwrap()
 +            .finish()
@@ -1609,14 +1666,14 @@ new file mode 100644
 +    let transport = FakeTransport::new(events(terminal()));
 +    let mut client = controller(transport.clone(), Mutation::None);
 +    client
-+        .begin(request(), 2000)
++        .begin(1, request(), 2000)
 +        .await
 +        .unwrap()
 +        .finish()
 +        .await
 +        .unwrap();
 +    client
-+        .begin(request(), 2000)
++        .begin(1, request(), 2000)
 +        .await
 +        .unwrap()
 +        .finish()
@@ -1635,11 +1692,17 @@ new file mode 100644
 +        provider(),
 +        FakeAuth::new(Mutation::None),
 +        AuthKind::StandardApiKey,
-+        Instant::now() + Duration::from_millis(50),
++        journal(),
++        Instant::now() + Duration::from_millis(500),
 +    )
 +    .unwrap();
 +    assert!(matches!(
-+        client.begin(request(), 2000).await.unwrap().finish().await,
++        client
++            .begin(1, request(), 2000)
++            .await
++            .unwrap()
++            .finish()
++            .await,
 +        Err(HttpBoundError::Deadline)
 +    ));
 +    assert_eq!(client.held_or_charged(), 5000);
@@ -1651,7 +1714,7 @@ new file mode 100644
 +    transport.0.lock().unwrap().content_type = "application/json";
 +    let mut client = controller(transport, Mutation::None);
 +    assert!(matches!(
-+        client.begin(request(), 2000).await,
++        client.begin(1, request(), 2000).await,
 +        Err(HttpBoundError::StreamEvidence)
 +    ));
 +    assert_eq!(client.held_or_charged(), 5000);
@@ -1664,7 +1727,7 @@ new file mode 100644
 +    let mut client = controller(FakeTransport::new(raw), Mutation::None);
 +    assert_eq!(
 +        client
-+            .begin(request(), 2000)
++            .begin(1, request(), 2000)
 +            .await
 +            .unwrap()
 +            .finish()
@@ -1680,7 +1743,7 @@ new file mode 100644
 +    );
 +    assert!(
 +        client
-+            .begin(request(), 2000)
++            .begin(1, request(), 2000)
 +            .await
 +            .unwrap()
 +            .finish()
@@ -1689,16 +1752,88 @@ new file mode 100644
 +    );
 +    assert_eq!(client.held_or_charged(), 5000);
 +}
++
++#[tokio::test]
++async fn generation_observes_fsynced_reservation_and_final_raw_usage_recovers() {
++    let root = crate::maintenance_journal::tests::directory();
++    let identity = crate::maintenance_journal::tests::identity();
++    let durable = CellJournal::claim(&root, identity.clone()).unwrap();
++    let transport = FakeTransport::new(events(terminal()));
++    transport
++        .0
++        .lock()
++        .unwrap()
++        .inspect_durable_before_generation = Some(root.clone());
++    let mut client = BoundedResponses::new(
++        transport,
++        provider(),
++        FakeAuth::new(Mutation::None),
++        AuthKind::StandardApiKey,
++        durable,
++        Instant::now() + Duration::from_secs(10),
++    )
++    .unwrap();
++    client
++        .begin(1, request(), 2000)
++        .await
++        .unwrap()
++        .finish()
++        .await
++        .unwrap();
++    let recovered = CellJournal::recover(&root, &identity).unwrap();
++    assert_eq!(recovered.held_or_charged, 2400);
++    assert_eq!(recovered.completed_requests, 1);
++    assert!(!recovered.generation_admitted);
++}
++
++#[tokio::test]
++async fn broken_journal_after_count_prevents_generation_and_retains_memory_reserve() {
++    let root = crate::maintenance_journal::tests::directory();
++    let durable = CellJournal::claim(&root, crate::maintenance_journal::tests::identity()).unwrap();
++    let transport = FakeTransport::new(events(terminal()));
++    transport.0.lock().unwrap().truncate_after_count = Some(root.join("task-00-ordinary.jsonl"));
++    let mut client = BoundedResponses::new(
++        transport.clone(),
++        provider(),
++        FakeAuth::new(Mutation::None),
++        AuthKind::StandardApiKey,
++        durable,
++        Instant::now() + Duration::from_secs(10),
++    )
++    .unwrap();
++    assert!(matches!(
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::Journal(_))
++    ));
++    assert_eq!(transport.requests().len(), 1);
++    assert_eq!(client.held_or_charged(), 5000);
++    assert!(matches!(
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::Budget(BoundError::Halted))
++    ));
++}
++
++#[tokio::test]
++async fn unregistered_round_is_rejected_before_auth_count_or_generation() {
++    let transport = FakeTransport::new(events(terminal()));
++    let mut client = controller(transport.clone(), Mutation::None);
++    assert!(matches!(
++        client.begin(5, request(), 2000).await,
++        Err(HttpBoundError::Journal(JournalError::State))
++    ));
++    assert!(transport.requests().is_empty());
++    assert_eq!(client.held_or_charged(), 0);
++}
 diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
 new file mode 100644
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http.rs
-@@ -0,0 +1,454 @@
+@@ -0,0 +1,485 @@
 +//! Experimental authenticated HTTP admission for the frozen maintenance cells.
 +//!
 +//! This is intentionally private and not connected to the CLI. Only the public
 +//! Responses contract is admitted here. Production admission additionally needs
-+//! the official AuthMode wiring, a durable cell journal and coverage of every
++//! the official AuthMode wiring, preregistered campaign custody and coverage of every
 +//! alternate inference path; component tests do not establish those properties.
 +
 +use crate::auth::SharedAuthProvider;
@@ -1707,6 +1842,8 @@ new file mode 100644
 +use crate::maintenance_bound::CountRequest;
 +use crate::maintenance_bound::ObservedUsage;
 +use crate::maintenance_bound::Reservation;
++use crate::maintenance_journal::CellJournal;
++use crate::maintenance_journal::JournalError;
 +use crate::provider::Provider;
 +use codex_client::HttpTransport;
 +use codex_client::Request;
@@ -1758,10 +1895,12 @@ new file mode 100644
 +    Cancelled,
 +    #[error(transparent)]
 +    Budget(#[from] BoundError),
++    #[error(transparent)]
++    Journal(#[from] JournalError),
 +}
 +
 +/// Request/response evidence deliberately excludes every authentication header.
-+/// A caller must persist this evidence in the separately required cell journal.
++/// The budget journal is durable; the final driver must also persist all raw evidence.
 +#[derive(Debug, Default, Clone)]
 +pub(crate) struct WireEvidence {
 +    pub(crate) count_request: Option<Value>,
@@ -1779,6 +1918,7 @@ new file mode 100644
 +    provider: Provider,
 +    auth: SharedAuthProvider,
 +    budget: CellBudget,
++    journal: CellJournal,
 +    deadline: Instant,
 +    evidence: Evidence,
 +}
@@ -1789,6 +1929,7 @@ new file mode 100644
 +        provider: Provider,
 +        auth: SharedAuthProvider,
 +        auth_kind: AuthKind,
++        journal: CellJournal,
 +        deadline: Instant,
 +    ) -> Result<Self, HttpBoundError> {
 +        if auth_kind != AuthKind::StandardApiKey
@@ -1815,6 +1956,7 @@ new file mode 100644
 +            provider,
 +            auth,
 +            budget: CellBudget::default(),
++            journal,
 +            deadline,
 +            evidence: Arc::new(Mutex::new(WireEvidence::default())),
 +        })
@@ -1833,18 +1975,25 @@ new file mode 100644
 +
 +    pub(crate) async fn begin(
 +        &mut self,
++        round: u8,
 +        original: Value,
 +        output_limit: u64,
 +    ) -> Result<PendingResponse<'_>, HttpBoundError> {
 +        self.budget.ensure_idle()?;
++        if self.journal.held_or_charged() != self.budget.held_or_charged() {
++            self.budget.abandon();
++            return Err(JournalError::State.into());
++        }
 +        *self.evidence.lock().expect("evidence lock poisoned") = WireEvidence::default();
 +        let mut guard = FlightGuard {
 +            budget: &mut self.budget,
++            journal: &mut self.journal,
 +            evidence: self.evidence.clone(),
 +            done: false,
 +        };
 +        let result = async {
-+            let counted = CountRequest::new(original)?;
++            let counted = CountRequest::new(original.clone())?;
++            guard.journal.begin(round, &original)?;
 +            guard
 +                .evidence
 +                .lock()
@@ -1872,6 +2021,8 @@ new file mode 100644
 +            let raw_count: Value = serde_json::from_slice(&count_response.body)
 +                .map_err(|_| HttpBoundError::StreamEvidence)?;
 +            let reservation = guard.budget.reserve(counted, &raw_count, output_limit)?;
++            // The fsynced reservation precedes every generation/auth attempt.
++            guard.journal.reserve(&reservation, &raw_count)?;
 +            guard
 +                .evidence
 +                .lock()
@@ -1922,6 +2073,9 @@ new file mode 100644
 +}
 +
 +async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
++    if Instant::now() >= deadline {
++        return Err(HttpBoundError::Deadline);
++    }
 +    tokio::time::timeout_at(deadline, future)
 +        .await
 +        .map_err(|_| HttpBoundError::Deadline)
@@ -1985,6 +2139,7 @@ new file mode 100644
 +
 +struct FlightGuard<'a> {
 +    budget: &'a mut CellBudget,
++    journal: &'a mut CellJournal,
 +    evidence: Evidence,
 +    done: bool,
 +}
@@ -1992,6 +2147,7 @@ new file mode 100644
 +impl FlightGuard<'_> {
 +    fn fail(&mut self, error: HttpBoundError) {
 +        self.budget.abandon();
++        let _ = self.journal.halt();
 +        self.evidence
 +            .lock()
 +            .expect("evidence lock poisoned")
@@ -2004,6 +2160,7 @@ new file mode 100644
 +    fn drop(&mut self) {
 +        if !self.done {
 +            self.budget.abandon();
++            let _ = self.journal.halt();
 +            if let Ok(mut evidence) = self.evidence.lock() {
 +                evidence.failure = Some(HttpBoundError::Cancelled);
 +            }
@@ -2035,6 +2192,15 @@ new file mode 100644
 +                    .complete(&self.reservation, &terminal_response["usage"]);
 +                match result {
 +                    Ok(usage) => {
++                        if let Err(error) = self.guard.journal.complete(
++                            &response_id,
++                            &terminal_response["usage"],
++                            usage.conservative_charge,
++                        ) {
++                            let error = HttpBoundError::Journal(error);
++                            self.guard.fail(error.clone());
++                            return Err(error);
++                        }
 +                        self.guard
 +                            .evidence
 +                            .lock()
@@ -2148,3 +2314,862 @@ new file mode 100644
 +#[cfg(test)]
 +#[path = "maintenance_http_tests.rs"]
 +mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_journal_tests.rs b/codex-rs/codex-api/src/maintenance_journal_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_journal_tests.rs
+@@ -0,0 +1,387 @@
++use super::*;
++use crate::maintenance_bound::CellBudget;
++use pretty_assertions::assert_eq;
++use serde_json::json;
++use std::os::unix::fs::PermissionsExt;
++use std::process::Command;
++use std::sync::Arc;
++use std::sync::Barrier;
++use std::sync::atomic::AtomicU64;
++use std::sync::atomic::Ordering;
++
++static DIRECTORY: AtomicU64 = AtomicU64::new(1);
++
++pub(crate) fn directory() -> PathBuf {
++    let path = std::env::temp_dir().join(format!(
++        "codex-maintenance-journal-{}-{}",
++        std::process::id(),
++        DIRECTORY.fetch_add(1, Ordering::SeqCst)
++    ));
++    fs::create_dir(&path).unwrap();
++    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
++    path
++}
++
++pub(crate) fn identity() -> CellIdentity {
++    CellIdentity {
++        campaign_sha256: "a".repeat(64),
++        cohort_sha256: "b".repeat(64),
++        task_index: 0,
++        task_id: "historical-fixture".to_string(),
++        parent_commit: "c".repeat(40),
++        public_requirement_sha256: "d".repeat(64),
++        private_oracle_authority_sha256: "e".repeat(64),
++        runtime_commit: "f".repeat(40),
++        derived_cli_sha256: "1".repeat(64),
++        native_evaluator_sha256: "2".repeat(64),
++        arm: Arm::Ordinary,
++        model: "gpt-6.1-sol".to_string(),
++        reasoning_effort: "high".to_string(),
++        token_limit: 125_000,
++        feedback_rounds: 4,
++        work_seconds: 1800,
++        cleanup_seconds: 3,
++    }
++}
++
++pub(crate) fn journal() -> CellJournal {
++    CellJournal::claim(&directory(), identity()).unwrap()
++}
++
++fn request() -> Value {
++    json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
++        "input":[{"role":"user","content":"Frozen journal control."}]})
++}
++
++fn count() -> Value {
++    json!({"object":"response.input_tokens","input_tokens":1000})
++}
++fn usage() -> Value {
++    json!({"input_tokens":1000,"input_tokens_details":{"cached_tokens":999},
++        "output_tokens":800,"output_tokens_details":{"reasoning_tokens":600},"total_tokens":1800})
++}
++
++fn reserve(journal: &mut CellJournal, round: u8) -> (CellBudget, Reservation) {
++    let mut budget = CellBudget::default();
++    journal.begin(round, &request()).unwrap();
++    let reservation = budget
++        .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
++        .unwrap();
++    journal.reserve(&reservation, &count()).unwrap();
++    (budget, reservation)
++}
++
++#[test]
++fn reservation_is_durable_and_existing_cell_cannot_be_claimed_again() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    reserve(&mut journal, 1);
++    assert_eq!(journal.held_or_charged(), 5000);
++    drop(journal);
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++    assert_eq!(
++        CellJournal::recover(&root, &identity()).unwrap(),
++        Recovery {
++            held_or_charged: 5000,
++            completed_requests: 0,
++            unresolved_request: true,
++            generation_admitted: false,
++        }
++    );
++}
++
++#[test]
++fn completed_usage_is_replayed_without_permitting_generation_resume() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    let (mut budget, reservation) = reserve(&mut journal, 1);
++    let charge = budget
++        .complete(&reservation, &usage())
++        .unwrap()
++        .conservative_charge;
++    journal.complete("resp_fixture", &usage(), charge).unwrap();
++    drop(journal);
++    assert_eq!(
++        CellJournal::recover(&root, &identity()).unwrap(),
++        Recovery {
++            held_or_charged: 2400,
++            completed_requests: 1,
++            unresolved_request: false,
++            generation_admitted: false,
++        }
++    );
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
++
++#[test]
++fn interrupted_count_is_unknown_and_never_reopened_for_generation() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    journal.begin(1, &request()).unwrap();
++    journal.halt().unwrap();
++    drop(journal);
++    let result = CellJournal::recover(&root, &identity()).unwrap();
++    assert!(result.unresolved_request);
++    assert!(!result.generation_admitted);
++    assert_eq!(result.held_or_charged, 0);
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
++
++#[test]
++fn complete_identity_binds_task_arm_oracle_source_and_executable() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    reserve(&mut journal, 1);
++    drop(journal);
++    for index in 0..7 {
++        let mut other = identity();
++        match index {
++            0 => other.campaign_sha256 = "3".repeat(64),
++            1 => other.cohort_sha256 = "4".repeat(64),
++            2 => other.task_id = "another".to_string(),
++            3 => other.parent_commit = "5".repeat(40),
++            4 => other.private_oracle_authority_sha256 = "6".repeat(64),
++            5 => other.runtime_commit = "7".repeat(40),
++            _ => other.derived_cli_sha256 = "8".repeat(64),
++        }
++        assert!(matches!(
++            CellJournal::recover(&root, &other),
++            Err(JournalError::State)
++        ));
++    }
++}
++
++#[test]
++fn weakened_budget_profile_or_unregistered_task_index_is_refused_before_claim() {
++    for index in 0..7 {
++        let root = directory();
++        let mut other = identity();
++        match index {
++            0 => other.token_limit = 125001,
++            1 => other.feedback_rounds = 5,
++            2 => other.work_seconds = 1801,
++            3 => other.cleanup_seconds = 4,
++            4 => other.task_index = 8,
++            5 => other.model = "other".to_string(),
++            _ => other.reasoning_effort = "low".to_string(),
++        }
++        assert!(matches!(
++            CellJournal::claim(&root, other),
++            Err(JournalError::Identity)
++        ));
++        assert_eq!(fs::read_dir(root).unwrap().count(), 0);
++    }
++}
++
++#[test]
++fn symlink_directory_and_world_readable_directory_are_not_journal_roots() {
++    let root = directory();
++    let link = root.join("link");
++    std::os::unix::fs::symlink(&root, &link).unwrap();
++    assert!(matches!(
++        CellJournal::claim(&link, identity()),
++        Err(JournalError::Identity)
++    ));
++    fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::Identity)
++    ));
++}
++
++#[test]
++fn replaced_hardlinked_or_truncated_live_file_stops_append() {
++    for kind in 0..3 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        let path = root.join(identity().filename());
++        match kind {
++            0 => {
++                fs::remove_file(&path).unwrap();
++                fs::write(&path, b"replacement").unwrap();
++            }
++            1 => fs::hard_link(&path, root.join("alias")).unwrap(),
++            _ => {
++                OpenOptions::new()
++                    .write(true)
++                    .truncate(true)
++                    .open(&path)
++                    .unwrap();
++            }
++        }
++        assert!(journal.begin(1, &request()).is_err());
++    }
++}
++
++#[test]
++fn partial_or_unknown_record_never_recovers_as_free_budget() {
++    for kind in 0..2 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        reserve(&mut journal, 1);
++        drop(journal);
++        let path = root.join(identity().filename());
++        let mut raw = fs::read(&path).unwrap();
++        if kind == 0 {
++            raw.extend_from_slice(b"{partial");
++        } else {
++            raw.extend_from_slice(
++                b"{\"sequence\":3,\"elapsed_ns\":0,\"event\":{\"kind\":\"refund\"}}\n",
++            );
++        }
++        fs::write(&path, raw).unwrap();
++        assert!(matches!(
++            CellJournal::recover(&root, &identity()),
++            Err(JournalError::State)
++        ));
++        assert!(matches!(
++            CellJournal::claim(&root, identity()),
++            Err(JournalError::AlreadyClaimed)
++        ));
++    }
++}
++
++#[test]
++fn tampered_charge_or_counter_sequence_fails_independent_replay() {
++    for kind in 0..2 {
++        let root = directory();
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        let (mut budget, reservation) = reserve(&mut journal, 1);
++        let charge = budget
++            .complete(&reservation, &usage())
++            .unwrap()
++            .conservative_charge;
++        journal.complete("resp_fixture", &usage(), charge).unwrap();
++        drop(journal);
++        let path = root.join(identity().filename());
++        let text = fs::read_to_string(&path).unwrap();
++        let mut records = text
++            .lines()
++            .map(|line| serde_json::from_str::<Value>(line).unwrap())
++            .collect::<Vec<_>>();
++        if kind == 0 {
++            records[3]["event"]["conservative_charge"] = json!(0);
++        } else {
++            records[2]["sequence"] = json!(1);
++        }
++        let raw = records
++            .into_iter()
++            .map(|record| format!("{record}\n"))
++            .collect::<String>();
++        fs::write(path, raw).unwrap();
++        assert!(matches!(
++            CellJournal::recover(&root, &identity()),
++            Err(JournalError::State)
++        ));
++    }
++}
++
++#[test]
++fn racing_process_owners_only_obtain_one_durable_cell_claim() {
++    let root = Arc::new(directory());
++    let barrier = Arc::new(Barrier::new(8));
++    let threads = (0..8)
++        .map(|_| {
++            let root = root.clone();
++            let barrier = barrier.clone();
++            std::thread::spawn(move || {
++                barrier.wait();
++                CellJournal::claim(&root, identity()).is_ok()
++            })
++        })
++        .collect::<Vec<_>>();
++    let accepted = threads
++        .into_iter()
++        .map(|thread| usize::from(thread.join().unwrap()))
++        .sum::<usize>();
++    assert_eq!(accepted, 1);
++    assert!(
++        !CellJournal::recover(&root, &identity())
++            .unwrap()
++            .generation_admitted
++    );
++}
++
++#[test]
++fn only_eight_tasks_by_two_arms_can_be_named_with_the_frozen_limits() {
++    let root = directory();
++    for task in 0..8 {
++        for arm in [Arm::Ordinary, Arm::Ndu] {
++            let mut id = identity();
++            id.task_index = task;
++            id.arm = arm;
++            CellJournal::claim(&root, id).unwrap();
++        }
++    }
++    assert_eq!(fs::read_dir(&root).unwrap().count(), 16);
++    let mut extra = identity();
++    extra.task_index = 8;
++    assert!(matches!(
++        CellJournal::claim(&root, extra),
++        Err(JournalError::Identity)
++    ));
++}
++
++#[test]
++fn skipped_reversed_and_fifth_feedback_round_are_refused() {
++    let root = directory();
++    let mut journal = CellJournal::claim(&root, identity()).unwrap();
++    assert!(journal.begin(0, &request()).is_err());
++    assert!(journal.begin(2, &request()).is_err());
++    for round in 1..=4 {
++        let (_, reservation) = reserve(&mut journal, round);
++        let mut budget = CellBudget::default();
++        let local = budget
++            .reserve(CountRequest::new(request()).unwrap(), &count(), 2000)
++            .unwrap();
++        assert_eq!(local.maximum_charge(), reservation.maximum_charge());
++        let charge = budget
++            .complete(&local, &usage())
++            .unwrap()
++            .conservative_charge;
++        journal.complete("resp_fixture", &usage(), charge).unwrap();
++    }
++    assert!(journal.begin(3, &request()).is_err());
++    assert!(journal.begin(5, &request()).is_err());
++    assert_eq!(
++        CellJournal::recover(&root, &identity())
++            .unwrap()
++            .held_or_charged,
++        9600
++    );
++}
++
++#[test]
++fn crashed_native_process_cannot_reset_the_durable_reservation() {
++    const KEY: &str = "HIA_MAINTENANCE_JOURNAL_CRASH_FIXTURE";
++    if let Some(root) = std::env::var_os(KEY) {
++        let root = PathBuf::from(root);
++        let mut journal = CellJournal::claim(&root, identity()).unwrap();
++        reserve(&mut journal, 1);
++        std::process::exit(73);
++    }
++    let root = directory();
++    let output=Command::new(std::env::current_exe().unwrap())
++        .arg("--exact").arg("maintenance_journal::tests::crashed_native_process_cannot_reset_the_durable_reservation")
++        .arg("--nocapture").env(KEY,&root).output().unwrap();
++    assert_eq!(output.status.code(), Some(73));
++    assert_eq!(
++        CellJournal::recover(&root, &identity())
++            .unwrap()
++            .held_or_charged,
++        5000
++    );
++    assert!(matches!(
++        CellJournal::claim(&root, identity()),
++        Err(JournalError::AlreadyClaimed)
++    ));
++}
+diff --git a/codex-rs/codex-api/src/maintenance_journal.rs b/codex-rs/codex-api/src/maintenance_journal.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_journal.rs
+@@ -0,0 +1,462 @@
++//! Durable, single-claim budget custody for one preregistered cell.
++//!
++//! An existing cell file is never reopened for generation. Recovery is read-only:
++//! a crash, malformed record or partial append is HOLD, not a fresh allowance.
++//! The parent driver must freeze the campaign directory and all sixteen cell
++//! identities before provider admission; this module does not create campaigns.
++
++use crate::maintenance_bound::CellBudget;
++use crate::maintenance_bound::CountRequest;
++use crate::maintenance_bound::Reservation;
++use serde::Deserialize;
++use serde::Serialize;
++use serde_json::Value;
++use std::fs;
++use std::fs::File;
++use std::fs::OpenOptions;
++use std::io::Read;
++use std::io::Write;
++use std::os::unix::fs::MetadataExt;
++use std::os::unix::fs::OpenOptionsExt;
++use std::path::Path;
++use std::path::PathBuf;
++use std::time::Instant;
++
++const MAX_JOURNAL_BYTES: u64 = 32 * 1024 * 1024;
++const MAX_RECORD_BYTES: usize = 8 * 1024 * 1024;
++
++#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct CellIdentity {
++    pub(crate) campaign_sha256: String,
++    pub(crate) cohort_sha256: String,
++    pub(crate) task_index: u8,
++    pub(crate) task_id: String,
++    pub(crate) parent_commit: String,
++    pub(crate) public_requirement_sha256: String,
++    pub(crate) private_oracle_authority_sha256: String,
++    pub(crate) runtime_commit: String,
++    pub(crate) derived_cli_sha256: String,
++    pub(crate) native_evaluator_sha256: String,
++    pub(crate) arm: Arm,
++    pub(crate) model: String,
++    pub(crate) reasoning_effort: String,
++    pub(crate) token_limit: u64,
++    pub(crate) feedback_rounds: u8,
++    pub(crate) work_seconds: u64,
++    pub(crate) cleanup_seconds: u64,
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum Arm {
++    Ordinary,
++    Ndu,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
++pub(crate) enum JournalError {
++    #[error("invalid frozen cell identity or private journal directory")]
++    Identity,
++    #[error("this cell is already claimed; generation cannot be resumed or reset")]
++    AlreadyClaimed,
++    #[error("journal I/O failed; the cell must hold")]
++    Io,
++    #[error("journal state or durable record is invalid")]
++    State,
++}
++
++impl CellIdentity {
++    fn validate(&self) -> Result<(), JournalError> {
++        fn hex(value: &str, length: usize) -> bool {
++            value.len() == length
++                && value
++                    .bytes()
++                    .all(|v| v.is_ascii_digit() || (b'a'..=b'f').contains(&v))
++        }
++        if self.model != "gpt-6.1-sol"
++            || self.reasoning_effort != "high"
++            || self.task_index >= 8
++            || self.task_id.is_empty()
++            || self.task_id.len() > 120
++            || self.token_limit != 125_000
++            || self.feedback_rounds != 4
++            || self.work_seconds != 1800
++            || self.cleanup_seconds != 3
++            || !hex(&self.parent_commit, 40)
++            || !hex(&self.runtime_commit, 40)
++            || [
++                &self.campaign_sha256,
++                &self.cohort_sha256,
++                &self.public_requirement_sha256,
++                &self.private_oracle_authority_sha256,
++                &self.derived_cli_sha256,
++                &self.native_evaluator_sha256,
++            ]
++            .into_iter()
++            .any(|v| !hex(v, 64))
++        {
++            return Err(JournalError::Identity);
++        }
++        Ok(())
++    }
++
++    fn filename(&self) -> String {
++        let arm = match self.arm {
++            Arm::Ordinary => "ordinary",
++            Arm::Ndu => "ndu",
++        };
++        format!("task-{:02}-{arm}.jsonl", self.task_index)
++    }
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Record {
++    sequence: u64,
++    elapsed_ns: u128,
++    event: Event,
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
++enum Event {
++    Claim {
++        identity: CellIdentity,
++    },
++    Request {
++        round: u8,
++        original: Value,
++    },
++    Reserved {
++        count: Value,
++        wire_body: Value,
++        maximum_charge: u64,
++    },
++    Completed {
++        response_id: String,
++        usage: Value,
++        conservative_charge: u64,
++    },
++    Halted,
++}
++
++pub(crate) struct CellJournal {
++    file: File,
++    path: PathBuf,
++    inode: (u64, u64),
++    sequence: u64,
++    bytes: u64,
++    round: u8,
++    state: Phase,
++    charged: u64,
++    held: u64,
++    started: Instant,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Phase {
++    Idle,
++    Counting,
++    Reserved,
++    Halted,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub(crate) struct Recovery {
++    pub(crate) held_or_charged: u64,
++    pub(crate) completed_requests: u64,
++    pub(crate) unresolved_request: bool,
++    pub(crate) generation_admitted: bool,
++}
++
++fn private_directory(root: &Path) -> Result<(), JournalError> {
++    let meta = fs::symlink_metadata(root).map_err(|_| JournalError::Io)?;
++    let owner = fs::metadata("/proc/self")
++        .map_err(|_| JournalError::Io)?
++        .uid();
++    if !root.is_absolute()
++        || root.canonicalize().map_err(|_| JournalError::Io)? != root
++        || !meta.is_dir()
++        || meta.uid() != owner
++        || meta.mode() & 0o077 != 0
++    {
++        return Err(JournalError::Identity);
++    }
++    Ok(())
++}
++
++impl CellJournal {
++    pub(crate) fn claim(root: &Path, identity: CellIdentity) -> Result<Self, JournalError> {
++        private_directory(root)?;
++        identity.validate()?;
++        let path = root.join(identity.filename());
++        let file = OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .mode(0o600)
++            .open(&path)
++            .map_err(|error| {
++                if error.kind() == std::io::ErrorKind::AlreadyExists {
++                    JournalError::AlreadyClaimed
++                } else {
++                    JournalError::Io
++                }
++            })?;
++        let meta = file.metadata().map_err(|_| JournalError::Io)?;
++        let mut journal = Self {
++            file,
++            path,
++            inode: (meta.dev(), meta.ino()),
++            sequence: 0,
++            bytes: 0,
++            round: 0,
++            state: Phase::Idle,
++            charged: 0,
++            held: 0,
++            started: Instant::now(),
++        };
++        journal.append(Event::Claim { identity })?;
++        // The durable claim must exist before any count or generation request.
++        File::open(root)
++            .and_then(|parent| parent.sync_all())
++            .map_err(|_| JournalError::Io)?;
++        Ok(journal)
++    }
++
++    fn append(&mut self, event: Event) -> Result<(), JournalError> {
++        let meta = fs::symlink_metadata(&self.path).map_err(|_| JournalError::Io)?;
++        if !meta.is_file()
++            || (meta.dev(), meta.ino()) != self.inode
++            || meta.nlink() != 1
++            || meta.mode() & 0o077 != 0
++            || meta.len() != self.bytes
++        {
++            self.state = Phase::Halted;
++            return Err(JournalError::State);
++        }
++        let record = Record {
++            sequence: self.sequence,
++            elapsed_ns: self.started.elapsed().as_nanos(),
++            event,
++        };
++        let mut raw = serde_json::to_vec(&record).map_err(|_| JournalError::State)?;
++        raw.push(b'\n');
++        if raw.len() > MAX_RECORD_BYTES || self.bytes + raw.len() as u64 > MAX_JOURNAL_BYTES {
++            self.state = Phase::Halted;
++            return Err(JournalError::State);
++        }
++        if self
++            .file
++            .write_all(&raw)
++            .and_then(|_| self.file.sync_all())
++            .is_err()
++        {
++            self.state = Phase::Halted;
++            return Err(JournalError::Io);
++        }
++        self.sequence += 1;
++        self.bytes += raw.len() as u64;
++        Ok(())
++    }
++
++    pub(crate) fn begin(&mut self, round: u8, original: &Value) -> Result<(), JournalError> {
++        if self.state != Phase::Idle
++            || round == 0
++            || round > 4
++            || round < self.round
++            || round > self.round + 1
++        {
++            return Err(JournalError::State);
++        }
++        CountRequest::new(original.clone()).map_err(|_| JournalError::State)?;
++        self.append(Event::Request {
++            round,
++            original: original.clone(),
++        })?;
++        self.round = round;
++        self.state = Phase::Counting;
++        Ok(())
++    }
++
++    pub(crate) fn reserve(
++        &mut self,
++        reservation: &Reservation,
++        count: &Value,
++    ) -> Result<(), JournalError> {
++        if self.state != Phase::Counting || self.charged + reservation.maximum_charge() > 125_000 {
++            return Err(JournalError::State);
++        }
++        self.append(Event::Reserved {
++            count: count.clone(),
++            wire_body: reservation.wire_body().clone(),
++            maximum_charge: reservation.maximum_charge(),
++        })?;
++        self.held = reservation.maximum_charge();
++        self.state = Phase::Reserved;
++        Ok(())
++    }
++
++    pub(crate) fn complete(
++        &mut self,
++        response_id: &str,
++        usage: &Value,
++        charge: u64,
++    ) -> Result<(), JournalError> {
++        if self.state != Phase::Reserved || response_id.is_empty() || charge > self.held {
++            return Err(JournalError::State);
++        }
++        self.append(Event::Completed {
++            response_id: response_id.to_string(),
++            usage: usage.clone(),
++            conservative_charge: charge,
++        })?;
++        self.charged += charge;
++        self.held = 0;
++        self.state = Phase::Idle;
++        Ok(())
++    }
++
++    pub(crate) fn halt(&mut self) -> Result<(), JournalError> {
++        if self.state == Phase::Halted {
++            return Ok(());
++        }
++        let result = self.append(Event::Halted);
++        self.state = Phase::Halted;
++        result
++    }
++
++    pub(crate) fn held_or_charged(&self) -> u64 {
++        self.charged + self.held
++    }
++
++    pub(crate) fn recover(root: &Path, expected: &CellIdentity) -> Result<Recovery, JournalError> {
++        private_directory(root)?;
++        expected.validate()?;
++        let path = root.join(expected.filename());
++        let before = fs::symlink_metadata(&path).map_err(|_| JournalError::Io)?;
++        if !before.is_file()
++            || before.nlink() != 1
++            || before.mode() & 0o077 != 0
++            || before.len() > MAX_JOURNAL_BYTES
++        {
++            return Err(JournalError::State);
++        }
++        let mut file = File::open(&path).map_err(|_| JournalError::Io)?;
++        let opened = file.metadata().map_err(|_| JournalError::Io)?;
++        if (before.dev(), before.ino()) != (opened.dev(), opened.ino()) {
++            return Err(JournalError::State);
++        }
++        let mut raw = Vec::new();
++        file.read_to_end(&mut raw).map_err(|_| JournalError::Io)?;
++        let after = fs::symlink_metadata(&path).map_err(|_| JournalError::Io)?;
++        if (
++            before.dev(),
++            before.ino(),
++            before.len(),
++            before.mtime(),
++            before.mtime_nsec(),
++        ) != (
++            after.dev(),
++            after.ino(),
++            after.len(),
++            after.mtime(),
++            after.mtime_nsec(),
++        ) || raw.is_empty()
++            || raw.last() != Some(&b'\n')
++            || raw.len() > MAX_JOURNAL_BYTES as usize
++        {
++            return Err(JournalError::State);
++        }
++        let mut budget = CellBudget::default();
++        let mut current = None;
++        let mut pending = None;
++        let mut phase = Phase::Idle;
++        let mut round = 0;
++        let mut completed = 0;
++        let mut claimed = false;
++        for (index, line) in raw[..raw.len() - 1]
++            .split(|byte| *byte == b'\n')
++            .enumerate()
++        {
++            if line.len() > MAX_RECORD_BYTES {
++                return Err(JournalError::State);
++            }
++            let record: Record = serde_json::from_slice(line).map_err(|_| JournalError::State)?;
++            if record.sequence != index as u64 {
++                return Err(JournalError::State);
++            }
++            match record.event {
++                Event::Claim { identity } if index == 0 && identity == *expected => claimed = true,
++                Event::Request {
++                    round: next,
++                    original,
++                } if claimed
++                    && phase == Phase::Idle
++                    && next > 0
++                    && next <= 4
++                    && next >= round
++                    && next <= round + 1 =>
++                {
++                    current = Some(CountRequest::new(original).map_err(|_| JournalError::State)?);
++                    round = next;
++                    phase = Phase::Counting;
++                }
++                Event::Reserved {
++                    count,
++                    wire_body,
++                    maximum_charge,
++                } if phase == Phase::Counting => {
++                    let cap = wire_body["max_output_tokens"]
++                        .as_u64()
++                        .ok_or(JournalError::State)?;
++                    let reservation = budget
++                        .reserve(current.take().ok_or(JournalError::State)?, &count, cap)
++                        .map_err(|_| JournalError::State)?;
++                    if reservation.wire_body() != &wire_body
++                        || reservation.maximum_charge() != maximum_charge
++                    {
++                        return Err(JournalError::State);
++                    }
++                    pending = Some(reservation);
++                    phase = Phase::Reserved;
++                }
++                Event::Completed {
++                    response_id,
++                    usage,
++                    conservative_charge,
++                } if phase == Phase::Reserved => {
++                    if response_id.is_empty() {
++                        return Err(JournalError::State);
++                    }
++                    let usage = budget
++                        .complete(&pending.take().ok_or(JournalError::State)?, &usage)
++                        .map_err(|_| JournalError::State)?;
++                    if usage.conservative_charge != conservative_charge {
++                        return Err(JournalError::State);
++                    }
++                    completed += 1;
++                    phase = Phase::Idle;
++                }
++                Event::Halted if claimed && phase != Phase::Halted => {
++                    phase = Phase::Halted;
++                    budget.abandon();
++                }
++                _ => return Err(JournalError::State),
++            }
++        }
++        if !claimed {
++            return Err(JournalError::State);
++        }
++        Ok(Recovery {
++            held_or_charged: budget.held_or_charged(),
++            completed_requests: completed,
++            unresolved_request: phase != Phase::Idle,
++            generation_admitted: false,
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "maintenance_journal_tests.rs"]
++pub(crate) mod tests;

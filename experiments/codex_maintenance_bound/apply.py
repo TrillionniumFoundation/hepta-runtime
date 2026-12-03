@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = {"codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_http.rs"}
+EXPECTED = {"codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_http.rs","codex-rs/codex-api/src/maintenance_journal_tests.rs","codex-rs/codex-api/src/maintenance_journal.rs"}
 
 def require(value, reason):
     if not value:

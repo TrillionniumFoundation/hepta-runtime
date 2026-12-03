@@ -7,9 +7,9 @@ It has **no provider admission and no qualified derived CLI**. The existing
 maintenance MCP continues to refuse provider-origin trials. No model request
 was made while developing or testing these components.
 
-The retained filename `stage1.patch` now contains both accounting and HTTP
+The retained filename `stage1.patch` now contains accounting, HTTP and durable journal
 components. `apply.py` verifies every one of the 5,389 upstream files, modes
-and Git blobs, rejects missing/extra files, checks the exact five-path patch,
+and Git blobs, rejects missing/extra files, checks the exact seven-path patch,
 and verifies every resulting byte against `manifest.json`.
 
 ## Frozen experiment
@@ -54,6 +54,33 @@ same deadline through authentication, counting, sending and streaming.
 An incomplete response at the output cap is chargeable only with complete
 terminal usage.
 
+## Durable cell custody
+
+The Linux HTTP path now requires a private durable `CellJournal`. Its identity
+binds the campaign/cohort, task/parent, public requirement, private oracle
+authority, runtime source, derived executable, native evaluator and arm.
+The constructor enforces the frozen model/effort, 125,000 tokens, four feedback
+rounds and 1,800+3 seconds. Only eight task indices by two arms are nameable.
+
+Claim files use exclusive creation and private permissions. Claim and parent
+directory are synced before network access; every request, reservation,
+completion and halt is appended and synced. Generation can begin only after
+the full reservation is durable. A second owner cannot claim the same cell.
+Symlinks, hard links, replacement, truncation, malformed records, changed
+identity and illegal round transitions fail closed.
+
+Recovery independently replays the original accounting rules and never grants
+generation permission. An existing claim is not a new allowance, even after a
+successful completion. This deliberately prevents a crash or restart from
+quietly rerunning a paid trial. The native crash control launches the actual
+Rust test binary, syncs a reservation and exits with code 73 before normal
+cleanup; the parent confirms the 5,000-token reservation and refused reclaim.
+
+The original driver must still freeze **one campaign directory and the complete
+sixteen-cell authority**. Merely presenting an arbitrary new directory is not
+an experiment identity. This module is a component of that future admission
+path, and its local fixtures are explicitly offline.
+
 ## Actual controls and retained failures
 
 | Gate | Actual result |
@@ -61,11 +88,13 @@ terminal usage.
 | First Desktop accounting controls | 16 passed, 136 filtered out; 1,069.963 seconds including initial dependency compilation |
 | First hosted full codex-api project, run 47037744024 / job 144018092077 | 152 passed, zero skipped |
 | Desktop accounting + HTTP full codex-api project, job 1a23a4f6c3d-e37d-287a | 172 passed, zero skipped; 18.867 seconds including incremental compilation |
-| New HTTP controls within that full project | 20 passed: auth mutation, identity changes, count refusal, single attempts, cancellation, drop, raw usage, response binding, stream failures and deadline |
+| Initial HTTP controls within that full project | 20 passed: auth mutation, identity changes, count refusal, single attempts, cancellation, drop, raw usage, response binding, stream failures and deadline |
+| Desktop durable journal + HTTP full project, job 1a23a5f7336-e37d-298b | 188 passed, zero skipped; 16.860 seconds including compilation; 16 accounting + 23 HTTP/integration + 13 journal controls |
 | First hosted complete formatter | Failed because the Bazel/Starlark group lacked DotSlash |
+| Next hosted original formatter and full project, run 47041531191 / job 144030797397 | Entire job passed; actual DotSlash + uv installation, all formatter groups and 172 project tests passed |
 | Desktop complete formatter | Failed because the Python groups lacked uv; Rust/just/Bazel groups completed |
 
-The workflow now installs the **same pinned DotSlash action used by the
+The workflow installs the **same pinned DotSlash action used by the
 frozen upstream setup-ci action**, alongside real uv 0.9.26. No formatter
 group is bypassed. The workflow always preserves evidence and still runs
 the original full project tests after an independent formatter failure.
@@ -89,8 +118,9 @@ These private modules are not an end-to-end budget claim. Before a real cell:
 
 1. Bind the profile to the official resolved auth identity and all CLI call
    sites; a caller-supplied enum is not an authentication proof.
-2. Add a durable per-cell launch/reservation journal that prevents reset,
-   concurrent reuse and crash/restart replay of a paid request.
+2. Bind the implemented durable journal to one preregistered campaign directory
+   and all sixteen complete cell identities. Recovery remains read-only and
+   must never create a substitute trial directory.
 3. Construct and verify the concrete HTTP client with no redirects or hidden
    retries, and cover or prohibit WebSocket, auth-recovery, compaction, memory
    and every alternate inference path.
