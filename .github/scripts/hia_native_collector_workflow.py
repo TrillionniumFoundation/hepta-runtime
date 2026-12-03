@@ -100,6 +100,38 @@ for _kind, _changes in REAL_OS_CHANGES.items():
     CHANGES[_kind] += _changes
 
 
+# The regular pipeline selects the already reviewed materializer explicitly.
+# Only these two complete workflow byte strings are admitted. The current
+# wrapper continues to prove its unchanged original baseline after the inverse.
+REGULAR_WORKFLOW_BASE_SHA256 = "b4091144aa2af4400bf43140f94317d57f1d1aa76770b3f663dac5b626b9ba91"
+REGULAR_WORKFLOW_SELECTED_SHA256 = "6202701435ded09274efea6a1be33e09a77d3b0be82d21a7923c279c19761095"
+
+
+def regular_materializer_original(raw):
+    if type(raw) is not bytes:
+        raise ValueError("regular materializer workflow must be complete bytes")
+    actual = hashlib.sha256(raw).hexdigest()
+    if actual == REGULAR_WORKFLOW_BASE_SHA256:
+        profile, restored = "original", raw
+    elif actual == REGULAR_WORKFLOW_SELECTED_SHA256:
+        before, after, count = MATERIALIZER_CHANGES["runtime"][0]
+        if count != 1 or raw.count(after.encode()) != 1:
+            raise ValueError("regular materializer exact command count differs")
+        restored = raw.replace(after.encode(), before.encode())
+        if (hashlib.sha256(restored).hexdigest() != REGULAR_WORKFLOW_BASE_SHA256
+                or restored.count(before.encode()) != 1
+                or restored.replace(before.encode(), after.encode()) != raw):
+            raise ValueError("complete regular materializer inverse differs")
+        profile = "single-working-v1"
+    else:
+        raise ValueError("regular workflow differs from both complete reviewed versions")
+    return restored, {
+        "profile": profile, "actual_sha256": actual,
+        "frozen_original_sha256": REGULAR_WORKFLOW_BASE_SHA256,
+        "full_byte_inverse_verified": True, "whole_pipeline_qualified": False,
+    }
+
+
 def transform(kind, raw, *, inverse=False):
     if type(raw) is not bytes or kind not in BASE_SHA256:
         raise ValueError("invalid exact workflow transport source")
