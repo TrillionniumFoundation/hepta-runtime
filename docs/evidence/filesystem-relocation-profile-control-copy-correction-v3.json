@@ -1,0 +1,38 @@
+{
+  "schema": "hepta.runtime.relocation-profile-original-control-copy-correction.v1",
+  "original_observer_git": "c6d97439617741831b0fd9bee48a634bd1c2e95e",
+  "candidate": {
+    "bytes": 61391,
+    "sha256": "60e9c470d3ddf78a8147a6bbea234f88613222dc7fc9029a670c929712163eb8",
+    "tests": 24
+  },
+  "changes": [
+    {
+      "before": "def verify_mapping(sink):\n",
+      "after": "def verify_control_copy(sink, metadata):\n    \"\"\"Bind the one retained scratch copy created by the unchanged refusal suite.\"\"\"\n    name = \"owned-copy-of-stdout.gz\"\n    originals = set(metadata[\"copy_pins\"])\n    require(set(sink.bundle.files) == originals | {\"mapping.json\", name}\n            and name not in originals and \"mapping.json\" not in originals,\n            \"original input and retained refusal-copy file set differs\")\n    root = sink.bundle.root\n    corpus = strict_json(read_raw(root / \"native/INPUTS.json\"))\n    scenes = [scene for group in corpus[\"groups\"] for scene in group[\"scenarios\"]]\n    require(bool(scenes) and type(scenes[0][\"scenario_id\"]) is int\n            and scenes[0][\"scenario_id\"] >= 0, \"original first refusal scene differs\")\n    source = \"native/observed/scenario-%03d/process/stdout.bin.gz\" % scenes[0][\"scenario_id\"]\n    require(source in originals, \"original refusal-copy source is not mapped\")\n    before, copied = sink.bundle.files[source], sink.bundle.files[name]\n    require(before == copied, \"retained refusal copy differs from its original source\")\n    identity = {key: before[key] for key in (\"bytes\", \"sha256\")}\n    equality = compare_bytes(root / name, root / source, identity, sink.deadline)\n    return {\"relative_path\": name, \"copied_from\": source, \"mode\": before[\"mode\"],\n            **equality, \"original_refusal_suite_copy\": True}\n\n\ndef verify_mapping(sink):\n"
+    },
+    {
+      "before": "    files = set(sink.bundle.files) - {\"mapping.json\"}\n    require(set(metadata[\"copy_pins\"]) == files, \"original complete copy pin set differs\")\n",
+      "after": "    control_copy = verify_control_copy(sink, metadata)\n    files = set(sink.bundle.files) - {\"mapping.json\", \"owned-copy-of-stdout.gz\"}\n    require(set(metadata[\"copy_pins\"]) == files, \"original complete copy pin set differs\")\n"
+    },
+    {
+      "before": "            \"eight_original_admission_sources_full_bytes_equal\": True}\n",
+      "after": "            \"eight_original_admission_sources_full_bytes_equal\": True,\n            \"retained_original_refusal_copy\": control_copy}\n"
+    },
+    {
+      "before": "\n\nif __name__ == \"__main__\":\n",
+      "after": "\n    def control_copy_fixture(self, *, copy_body=b\"original stdout\", extra=True):\n        tree = PrivateTree(self.temporary() / \"tree\")\n        self.addCleanup(tree.close)\n        corpus = canonical({\"groups\": [{\"scenarios\": [{\"scenario_id\": 0}]}]})\n        original = \"native/observed/scenario-000/process/stdout.bin.gz\"\n        for name, body in ((\"mapping.json\", b\"{}\"),\n                           (\"native/INPUTS.json\", corpus), (original, b\"original stdout\")):\n            writer = tree.open_writer(name, 0o600, len(body))\n            writer.write(body)\n            writer.close()\n        metadata = {\"copy_pins\": {name: pin for name, pin in tree.files.items()\n                                  if name != \"mapping.json\"}}\n        if extra:\n            writer = tree.open_writer(\"owned-copy-of-stdout.gz\", 0o600, len(copy_body))\n            writer.write(copy_body)\n            writer.close()\n        return types.SimpleNamespace(bundle=tree, deadline=time.monotonic() + 5), metadata\n\n    def test_original_refusal_copy_is_bound_to_complete_first_scene_stdout(self):\n        sink, metadata = self.control_copy_fixture()\n        result = verify_control_copy(sink, metadata)\n        self.assertTrue(result[\"whole_bytes_equal\"])\n        self.assertTrue(result[\"original_refusal_suite_copy\"])\n        self.assertEqual(result[\"copied_from\"],\n                         \"native/observed/scenario-000/process/stdout.bin.gz\")\n        self.assertEqual(result[\"sha256\"], hashlib.sha256(b\"original stdout\").hexdigest())\n\n    def test_original_refusal_copy_domain_refuses_missing_or_unexpected_files(self):\n        sink, metadata = self.control_copy_fixture(extra=False)\n        with self.assertRaisesRegex(ValueError, \"file set differs\"):\n            verify_control_copy(sink, metadata)\n        sink, metadata = self.control_copy_fixture()\n        writer = sink.bundle.open_writer(\"unreviewed-extra\", 0o600, 1)\n        writer.write(b\"x\")\n        writer.close()\n        with self.assertRaisesRegex(ValueError, \"file set differs\"):\n            verify_control_copy(sink, metadata)\n\n    def test_original_refusal_copy_content_change_is_refused(self):\n        sink, metadata = self.control_copy_fixture(copy_body=b\"modified stdout\")\n        with self.assertRaisesRegex(ValueError, \"differs from its original source\"):\n            verify_control_copy(sink, metadata)\n\n\n\nif __name__ == \"__main__\":\n"
+    }
+  ],
+  "complete_inverse_equal": true,
+  "original_1811_files_and_raw_inventory_unchanged": true,
+  "original_script_unmodified": true,
+  "original_gate_budgets_unchanged": true,
+  "original_profile_v2_failure": {
+    "head": "875948b62c518dc8042d566c257d0748cc0e2308",
+    "run": 47050774580,
+    "job": 144061848699,
+    "reason": "mapping inputs omitted retained original refusal-copy file",
+    "child_started": false
+  }
+}
