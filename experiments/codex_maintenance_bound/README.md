@@ -1,81 +1,125 @@
-# Experimental Codex request accounting: no provider admission
+# Experimental full-token controller components
 
-This is a minimal, separately identified patch to the complete public
-`openai/codex@44918ea10c0f99151c6710411b4322c2f5c96bea` tree
-`6c4d9c247f20ef879c8572eec76798edf9e96425`. It does not modify the installed
-official Codex 0.144.1 binary, shared product R5, or any provider credential.
-The maintenance MCP still rejects every `origin=provider` cell.
+This is a reviewable patch against the complete official Codex source at
+`openai/codex@44918ea10c0f99151c6710411b4322c2f5c96bea`
+(tree `6c4d9c247f20ef879c8572eec76798edf9e96425`).
+It has **no provider admission and no qualified derived CLI**. The existing
+maintenance MCP continues to refuse provider-origin trials. No model request
+was made while developing or testing these components.
 
-## Implemented boundary
+The retained filename `stage1.patch` now contains both accounting and HTTP
+components. `apply.py` verifies every one of the 5,389 upstream files, modes
+and Git blobs, rejects missing/extra files, checks the exact five-path patch,
+and verifies every resulting byte against `manifest.json`.
 
-The new private Rust module preserves the frozen `gpt-6.1-sol` / `high`
-request identity and the original 125,000-token cell limit. It produces an
-explicit complete input-count body, rejects external mutable context and hosted
-tools, and adds an exact output cap to the same generation input. A cell holds
-`I + 2M` tokens before generation, where `I` is the complete input count and
-`M` is the maximum generated output. Under the documented standard Responses
-contract, generated reasoning is included in output, so the experiment's
-conservative `input + output + reasoning` count is bounded by that reservation.
+## Frozen experiment
 
-The sixteen controls cover exact serialization, cached input, additional
-reasoning, exhausted/overflowed budgets, unknown input counts, hidden context,
-model/effort substitution, unknown hosted tools, missing/default-zero usage,
-provider bound violations, stale and foreign completions, dropped requests
-and concurrent reservations. A reservation belongs to one in-process cell;
-identical requests in two cells cannot refund each other's spend.
+Both arms retain `gpt-6.1-sol` / `high`, four adaptive decision rounds,
+125,000 conservative tokens per cell, 16 cells and a total ceiling of
+2,000,000 tokens. Work remains 1,800 seconds with three seconds for owned
+cleanup. This patch does not change the cohort, finite private oracles,
+native NDU evaluator, original 11 HIA tools or versioned maintenance API.
 
-Unknown or invalid usage keeps the entire reservation held and halts further
-requests. Observed raw data is not interpreted as zero. This accounting module
-does **not** authenticate a route, call the count endpoint, launch generation,
-parse a live provider stream, or persist a crash-safe launch journal.
+The conservative charge includes complete input tokens (including cached
+input), output tokens and reasoning output again. A documented public
+Responses input-token count I and a generation cap M therefore reserve
+I + 2M before any generation. This differs from the unmodified CLI's
+post-usage rollout budget. Missing usage is unknown, never zero.
 
-## Provider contract and remaining integration
+## Implemented boundaries
 
-[The public input-token endpoint](https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count)
-counts the request inputs without inference.
-[The standard Responses output cap](https://developers.openai.com/api/reference/resources/responses/methods/create)
-covers visible output and reasoning. These facts establish a conditional
-construction for the standard API route; they do not establish support on the
-current Codex ChatGPT route.
+The accounting component permits only the frozen model/effort, explicit input,
+disabled truncation and function/custom tools. It refuses mutable external
+context and hosted inference tools, checked arithmetic overflow, foreign
+completions and overlapping reservations. All four original usage counters
+are required; cancellation, missing usage and a cap violation halt the cell
+while retaining the reservation.
 
-[Sign in with ChatGPT preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
-list `max_output_tokens` as unsupported. The original CLI uses a distinct
-`chatgpt.com/backend-api/codex` route. That route has not been tested here for
-this capability and is not admitted by analogy.
+The HTTP component uses the official `AuthProvider.apply_auth` and
+`HttpTransport` interfaces. It authenticates the exact count request, obtains
+the complete input count, reserves tokens, authenticates the capped generation
+request and then sends it once. Checks **after authentication** reject
+substituted methods, URLs, bytes, compression, timeouts or unregistered headers.
+The count and generation requests must have identical authentication scope.
+Auth values remain only in the normal auth path and an in-memory equality
+guard; they are absent from evidence and error messages.
 
-Before a derived client can admit a provider request it must bind the actual
-resolved auth mode and final authenticated request bytes, obtain a count for
-those same inputs, reserve before every possible generation attempt, retain
-complete raw usage, and stop every unreserved retry. WebSockets, remote
-compaction, memory summarization and other model paths must be covered or
-explicitly refused. A durable per-cell journal must prevent resetting the
-allowance after interruption. The same derived binary and profile must be used
-by both arms. None of these integration obligations is represented as complete
-by a pure accounting test.
+The component bypasses the endpoint retry loop and refuses retry-enabled
+provider configurations. Its default drop behavior halts the cell. It reads
+the original raw SSE stream, binds the created and terminal response IDs,
+model, effort and echoed output cap, and validates complete raw terminal usage
+before releasing the reservation. It waits for EOF, rejects duplicate or
+trailing events, preserves bounded raw count/stream evidence, and keeps the
+same deadline through authentication, counting, sending and streaming.
+An incomplete response at the output cap is chargeable only with complete
+terminal usage.
 
-## Reproduction and retained authoring attempts
+## Actual controls and retained failures
 
-`apply.py` checks every actual file, executable mode and symlink in all 5,389
-upstream members before applying the three-path patch. The applied bytes must
-match `manifest.json`. Run it only on a clean independent checkout:
+| Gate | Actual result |
+| --- | --- |
+| First Desktop accounting controls | 16 passed, 136 filtered out; 1,069.963 seconds including initial dependency compilation |
+| First hosted full codex-api project, run 47037744024 / job 144018092077 | 152 passed, zero skipped |
+| Desktop accounting + HTTP full codex-api project, job 1a23a4f6c3d-e37d-287a | 172 passed, zero skipped; 18.867 seconds including incremental compilation |
+| New HTTP controls within that full project | 20 passed: auth mutation, identity changes, count refusal, single attempts, cancellation, drop, raw usage, response binding, stream failures and deadline |
+| First hosted complete formatter | Failed because the Bazel/Starlark group lacked DotSlash |
+| Desktop complete formatter | Failed because the Python groups lacked uv; Rust/just/Bazel groups completed |
 
-```sh
-python experiments/codex_maintenance_bound/apply.py --source /path/to/codex --output /path/to/application-evidence
+The workflow now installs the **same pinned DotSlash action used by the
+frozen upstream setup-ci action**, alongside real uv 0.9.26. No formatter
+group is bypassed. The workflow always preserves evidence and still runs
+the original full project tests after an independent formatter failure.
+Evidence-only updates do not trigger a redundant recompilation.
+
+Original logs and reports are under `evidence/`. The first Desktop report
+had a Git-blob metadata producer defect: it used a literal escaped NUL
+prefix. Its SHA256 values and test results were valid; its `git_blob` fields
+were not. The original report is preserved verbatim, and the separate
+metadata correction records both actual `git hash-object` and an independent
+NUL-prefixed SHA1 calculation. The new HTTP report uses both checks correctly.
+
+The failed public dependency downloads remain failures: an earlier Desktop
+uv installation timed out, two Mac PyPI attempts did not produce a qualified
+artifact, and a Mac official GitHub release download timed out after 150
+seconds. They are not counted as formatter success or model work.
+
+## Remaining admission work
+
+These private modules are not an end-to-end budget claim. Before a real cell:
+
+1. Bind the profile to the official resolved auth identity and all CLI call
+   sites; a caller-supplied enum is not an authentication proof.
+2. Add a durable per-cell launch/reservation journal that prevents reset,
+   concurrent reuse and crash/restart replay of a paid request.
+3. Construct and verify the concrete HTTP client with no redirects or hidden
+   retries, and cover or prohibit WebSocket, auth-recovery, compaction, memory
+   and every alternate inference path.
+4. Connect complete raw evidence and actual costs to the maintenance ledger,
+   freeze a distinct executable hash/profile for both arms and test the
+   original rejection controls.
+5. Establish a configured provider that serves the frozen model and the
+   complete count/cap/usage contract. Desktop ChatGPT login alone does not
+   establish a standard Responses API identity. The separately inspected
+   existing local Responses route fixes a different local model, has no
+   input-token count route and permits internal regenerations. It cannot
+   supply the frozen experiment as configured. No network/model probe was
+   used to reach this source-level conclusion.
+
+The public API capability is conditional on its documented contract. Nothing
+here establishes support or rejection for the distinct historical
+`backend-api/codex` route.
+
+## Reproduce the no-model component gate
+
+From a clean checkout of the frozen upstream source:
+
+```text
+python experiments/codex_maintenance_bound/apply.py --source /path/to/codex --output /path/to/evidence
 cd /path/to/codex/codex-rs
 just fmt
 just test -p codex-api
 ```
 
-The original upstream AGENTS instructions apply. The independent workflow
-executes the original formatter and project test entry points; it has no model
-invocation or access to the user's provider credentials.
-
-The Desktop exact source was fully checked before patch authoring. Original
-source-fetch timeout, omitted Git-ignored tracked files, missing `uv`,
-oversized public release metadata and public package-download timeouts remain
-recorded under `codex-bound-public-44918-v1/stage1-controls-v1` through
-`stage1-controls-v5` and their durable jobs. Rust/just/Bazel formatting ran;
-the Python formatting groups remain incomplete until the actual pinned
-dependency is available. The original project test was started as job
-`1a23a2c3d86-e37d-272c`; its terminal evidence must be checked rather than
-inferred from this source checkpoint. Model requests remain zero.
+Use the exact tool versions in the manifest. This is the original project's
+formatter and test runner. Fake auth/transport fixtures contain only explicit
+offline placeholders, make no provider request and do not read credentials.

@@ -5,19 +5,19 @@
   "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
   "upstream_file_count": 5389,
   "original_lib_blob": "1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be",
-  "profile": "experimental-private-accounting-module-no-provider-admission",
+  "profile": "experimental-authenticated-http-components-no-cli-admission",
   "model": "gpt-6.1-sol",
   "reasoning_effort": "high",
   "tokens_per_cell": 125000,
   "cells": 16,
   "full_tokens_ceiling": 2000000,
   "request_bound": "complete input_tokens + 2 * max_output_tokens",
-  "new_module_controls": 16,
+  "new_module_controls": 36,
   "files": [
     {
-      "path": "codex-rs/codex-api/src/maintenance_bound.rs",
-      "sha256": "1ff4dde796d981e73c90247f7939a6d09d87542b0b18358f43409de048152bd0",
-      "bytes": 11387
+      "path": "codex-rs/codex-api/src/lib.rs",
+      "sha256": "73b1c4a426606cd681226256dcc3577d64ec6f71d207354dad58f7313461d23d",
+      "bytes": 4660
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
@@ -25,9 +25,19 @@
       "bytes": 11152
     },
     {
-      "path": "codex-rs/codex-api/src/lib.rs",
-      "sha256": "2edfdc423f9595d56c6d44f4430ca10589bcd56651167838ac26cc552c7add00",
-      "bytes": 4638
+      "path": "codex-rs/codex-api/src/maintenance_bound.rs",
+      "sha256": "e250adc97b7f84fd113f761621ba6504ccf9f2af17edda2855f1aebe37ac69bc",
+      "bytes": 11659
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_http_tests.rs",
+      "sha256": "099a2aa88312f63dc13b583cce4ef648cefe67147db49a6796930d55d1158a30",
+      "bytes": 23957
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_http.rs",
+      "sha256": "b6531dcf69d6fb0643ead95bf213814d3c9e97c31a1e34ecc8f4c1edc85f7400",
+      "bytes": 16462
     }
   ],
   "actual_provider_admitted": false,
@@ -37,5 +47,15 @@
     "just": "1.51.0",
     "cargo_nextest": "0.9.137",
     "uv": "0.9.26"
-  }
+  },
+  "revision": 2,
+  "accounting_controls": 16,
+  "http_stream_controls": 20,
+  "actual_project_controls": 172,
+  "provider_admission_blockers": [
+    "official AuthMode and full CLI call-site wiring",
+    "durable cell launch/reservation journal",
+    "concrete no-redirect/no-retry transport and all alternate inference paths",
+    "an existing provider that serves the frozen model and exact count/cap/usage contract"
+  ]
 }

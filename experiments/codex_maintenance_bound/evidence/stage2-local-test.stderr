@@ -1,0 +1,414 @@
+RUST_MIN_STACK=8388608 NEXTEST_PROFILE=local cargo nextest run --no-fail-fast "$@"
+   Compiling codex-api v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/source/codex-rs/codex-api)
+warning: constant `CELL_TOKENS` is never used
+  --> codex-api/src/maintenance_bound.rs:16:7
+   |
+16 | const CELL_TOKENS: u64 = 125_000;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MODEL` is never used
+  --> codex-api/src/maintenance_bound.rs:17:7
+   |
+17 | const MODEL: &str = "gpt-6.1-sol";
+   |       ^^^^^
+
+warning: static `NEXT_OWNER` is never used
+  --> codex-api/src/maintenance_bound.rs:18:8
+   |
+18 | static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+   |        ^^^^^^^^^^
+
+warning: enum `BoundError` is never used
+  --> codex-api/src/maintenance_bound.rs:21:17
+   |
+21 | pub(crate) enum BoundError {
+   |                 ^^^^^^^^^^
+
+warning: struct `CountRequest` is never constructed
+  --> codex-api/src/maintenance_bound.rs:41:19
+   |
+41 | pub(crate) struct CountRequest {
+   |                   ^^^^^^^^^^^^
+
+warning: associated items `new` and `count_body` are never used
+  --> codex-api/src/maintenance_bound.rs:47:19
+   |
+46 | impl CountRequest {
+   | ----------------- associated items in this implementation
+47 |     pub(crate) fn new(original: Value) -> Result<Self, BoundError> {
+   |                   ^^^
+...
+99 |     pub(crate) fn count_body(&self) -> &Value {
+   |                   ^^^^^^^^^^
+
+warning: function `bounded_tools` is never used
+   --> codex-api/src/maintenance_bound.rs:104:4
+    |
+104 | fn bounded_tools(value: Option<&Value>) -> bool {
+    |    ^^^^^^^^^^^^^
+
+warning: function `contains_external_input` is never used
+   --> codex-api/src/maintenance_bound.rs:119:4
+    |
+119 | fn contains_external_input(value: &Value) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `Reservation` is never constructed
+   --> codex-api/src/maintenance_bound.rs:161:19
+    |
+161 | pub(crate) struct Reservation {
+    |                   ^^^^^^^^^^^
+
+warning: methods `wire_body` and `maximum_charge` are never used
+   --> codex-api/src/maintenance_bound.rs:171:19
+    |
+170 | impl Reservation {
+    | ---------------- methods in this implementation
+171 |     pub(crate) fn wire_body(&self) -> &Value {
+    |                   ^^^^^^^^^
+...
+175 |     pub(crate) fn maximum_charge(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^
+
+warning: struct `ObservedUsage` is never constructed
+   --> codex-api/src/maintenance_bound.rs:181:19
+    |
+181 | pub(crate) struct ObservedUsage {
+    |                   ^^^^^^^^^^^^^
+
+warning: struct `CellBudget` is never constructed
+   --> codex-api/src/maintenance_bound.rs:190:19
+    |
+190 | pub(crate) struct CellBudget {
+    |                   ^^^^^^^^^^
+
+warning: methods `ensure_idle`, `reserve`, `complete`, `checked_usage`, `abandon`, and `held_or_charged` are never used
+   --> codex-api/src/maintenance_bound.rs:218:19
+    |
+217 | impl CellBudget {
+    | --------------- methods in this implementation
+218 |     pub(crate) fn ensure_idle(&self) -> Result<(), BoundError> {
+    |                   ^^^^^^^^^^^
+...
+228 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+279 |     pub(crate) fn complete(
+    |                   ^^^^^^^^
+...
+307 |     fn checked_usage(
+    |        ^^^^^^^^^^^^^
+...
+358 |     pub(crate) fn abandon(&mut self) {
+    |                   ^^^^^^^
+...
+362 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: constant `MODEL` is never used
+  --> codex-api/src/maintenance_http.rs:33:7
+   |
+33 | const MODEL: &str = "gpt-6.1-sol";
+   |       ^^^^^
+
+warning: constant `COUNT_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:34:7
+   |
+34 | const COUNT_PATH: &str = "responses/input_tokens";
+   |       ^^^^^^^^^^
+
+warning: constant `GENERATE_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:35:7
+   |
+35 | const GENERATE_PATH: &str = "responses";
+   |       ^^^^^^^^^^^^^
+
+warning: constant `MAX_STREAM_BYTES` is never used
+  --> codex-api/src/maintenance_http.rs:36:7
+   |
+36 | const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: enum `AuthKind` is never used
+  --> codex-api/src/maintenance_http.rs:39:17
+   |
+39 | pub(crate) enum AuthKind {
+   |                 ^^^^^^^^
+
+warning: enum `HttpBoundError` is never used
+  --> codex-api/src/maintenance_http.rs:46:17
+   |
+46 | pub(crate) enum HttpBoundError {
+   |                 ^^^^^^^^^^^^^^
+
+warning: struct `WireEvidence` is never constructed
+  --> codex-api/src/maintenance_http.rs:70:19
+   |
+70 | pub(crate) struct WireEvidence {
+   |                   ^^^^^^^^^^^^
+
+warning: type alias `Evidence` is never used
+  --> codex-api/src/maintenance_http.rs:79:6
+   |
+79 | type Evidence = Arc<Mutex<WireEvidence>>;
+   |      ^^^^^^^^
+
+warning: struct `BoundedResponses` is never constructed
+  --> codex-api/src/maintenance_http.rs:81:19
+   |
+81 | pub(crate) struct BoundedResponses<T: HttpTransport> {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: associated items `new`, `evidence`, `held_or_charged`, and `begin` are never used
+   --> codex-api/src/maintenance_http.rs:91:19
+    |
+ 90 | impl<T: HttpTransport> BoundedResponses<T> {
+    | ------------------------------------------ associated items in this implementation
+ 91 |     pub(crate) fn new(
+    |                   ^^^
+...
+127 |     pub(crate) fn evidence(&self) -> WireEvidence {
+    |                   ^^^^^^^^
+...
+134 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+...
+138 |     pub(crate) async fn begin(
+    |                         ^^^^^
+
+warning: function `within` is never used
+   --> codex-api/src/maintenance_http.rs:228:10
+    |
+228 | async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
+    |          ^^^^^^
+
+warning: struct `AuthIdentity` is never constructed
+   --> codex-api/src/maintenance_http.rs:237:8
+    |
+237 | struct AuthIdentity(HeaderMap);
+    |        ^^^^^^^^^^^^
+
+warning: function `authenticate` is never used
+   --> codex-api/src/maintenance_http.rs:239:10
+    |
+239 | async fn authenticate(
+    |          ^^^^^^^^^^^^
+
+warning: struct `FlightGuard` is never constructed
+   --> codex-api/src/maintenance_http.rs:290:8
+    |
+290 | struct FlightGuard<'a> {
+    |        ^^^^^^^^^^^
+
+warning: method `fail` is never used
+   --> codex-api/src/maintenance_http.rs:297:8
+    |
+296 | impl FlightGuard<'_> {
+    | -------------------- method in this implementation
+297 |     fn fail(&mut self, error: HttpBoundError) {
+    |        ^^^^
+
+warning: struct `PendingResponse` is never constructed
+   --> codex-api/src/maintenance_http.rs:318:19
+    |
+318 | pub(crate) struct PendingResponse<'a> {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: struct `Completion` is never constructed
+   --> codex-api/src/maintenance_http.rs:325:19
+    |
+325 | pub(crate) struct Completion {
+    |                   ^^^^^^^^^^
+
+warning: methods `finish` and `read_bound_terminal` are never used
+   --> codex-api/src/maintenance_http.rs:332:25
+    |
+331 | impl PendingResponse<'_> {
+    | ------------------------ methods in this implementation
+332 |     pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
+    |                         ^^^^^^
+...
+368 |     async fn read_bound_terminal(&mut self) -> Result<(String, Value), HttpBoundError> {
+    |              ^^^^^^^^^^^^^^^^^^^
+
+warning: `codex-api` (lib) generated 31 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.69s
+────────────
+ Nextest run ID e01c983b-e26f-4861-82e9-ccd360f8101a with nextest profile: local
+    Starting 172 tests across 5 binaries
+        PASS [   0.011s] (  1/172) codex-api api_bridge::tests::map_api_error_maps_server_overloaded_from_503_body
+        PASS [   0.011s] (  2/172) codex-api api_bridge::tests::map_api_error_maps_wrapped_websocket_cyber_policy_from_400_body
+        PASS [   0.011s] (  3/172) codex-api api_bridge::tests::map_api_error_maps_usage_limit_limit_name_header
+        PASS [   0.011s] (  4/172) codex-api api_bridge::tests::map_api_error_keeps_unknown_400_errors_generic
+        PASS [   0.011s] (  5/172) codex-api api_bridge::tests::map_api_error_extracts_identity_auth_details_from_headers
+        PASS [   0.011s] (  6/172) codex-api api_bridge::tests::map_api_error_does_not_fallback_limit_name_to_limit_id
+        PASS [   0.011s] (  7/172) codex-api api_bridge::tests::map_api_error_ignores_unparseable_rate_limit_reached_type_headers
+        PASS [   0.011s] (  8/172) codex-api api_bridge::tests::map_api_error_maps_cyber_policy_from_400_body
+        PASS [   0.012s] (  9/172) codex-api endpoint::realtime_call::tests::rejects_v2_session_call_before_sending_request
+        PASS [   0.012s] ( 10/172) codex-api api_bridge::tests::map_api_error_maps_cloudflare_blocked_response_to_user_message
+        PASS [   0.013s] ( 11/172) codex-api api_bridge::tests::map_api_error_maps_server_overloaded
+        PASS [   0.010s] ( 12/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_speech_started_event
+        PASS [   0.010s] ( 13/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_response_done_event
+        PASS [   0.010s] ( 14/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_item_done_output_text_event
+        PASS [   0.010s] ( 15/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_input_audio_transcription_completed_event
+        PASS [   0.037s] ( 16/172) codex-api endpoint::memories::tests::path_is_memories_trace_summarize_for_wire_compatibility
+        PASS [   0.036s] ( 17/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_output_text_done_event
+        PASS [   0.014s] ( 18/172) codex-api endpoint::realtime_websocket::methods::tests::parse_audio_delta_event
+        PASS [   0.036s] ( 19/172) codex-api endpoint::realtime_websocket::methods::tests::parse_conversation_item_added_event
+        PASS [   0.039s] ( 20/172) codex-api endpoint::models::tests::appends_client_version_query
+        PASS [   0.038s] ( 21/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_noop_tool_call_event
+        PASS [   0.028s] ( 22/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_input_transcript_turn_marked_event
+        PASS [   0.040s] ( 23/172) codex-api endpoint::images::tests::generate_posts_typed_request_and_parses_image_response
+        PASS [   0.029s] ( 24/172) codex-api endpoint::realtime_websocket::methods::tests::parse_session_updated_event
+        PASS [   0.039s] ( 25/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_response_cancelled_event
+        PASS [   0.040s] ( 26/172) codex-api endpoint::images::tests::edit_posts_typed_request_and_parses_image_response
+        PASS [   0.039s] ( 27/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_handoff_tool_call_event
+        PASS [   0.043s] ( 28/172) codex-api endpoint::realtime_call::tests::sends_sdp_offer_as_raw_body
+        PASS [   0.044s] ( 29/172) codex-api endpoint::models::tests::list_models_includes_etag
+        PASS [   0.043s] ( 30/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_item_done_output_text_event
+        PASS [   0.044s] ( 31/172) codex-api endpoint::models::tests::parses_models_response
+        PASS [   0.043s] ( 32/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_output_audio_transcript_done_event
+        PASS [   0.033s] ( 33/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_input_audio_transcription_delta_event
+        PASS [   0.023s] ( 34/172) codex-api endpoint::realtime_call::tests::sends_session_call_with_avas_query_params
+        PASS [   0.023s] ( 35/172) codex-api endpoint::realtime_websocket::methods::tests::parse_conversation_item_done_event
+        PASS [   0.022s] ( 36/172) codex-api endpoint::realtime_call::tests::extracts_call_id_from_forwarded_backend_location
+        PASS [   0.052s] ( 37/172) codex-api api_bridge::tests::map_api_error_uses_cyber_policy_fallback_for_missing_message
+        PASS [   0.051s] ( 38/172) codex-api endpoint::realtime_call::tests::sends_backend_session_call_as_json_body
+        PASS [   0.051s] ( 39/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_output_audio_delta_defaults_audio_shape
+        PASS [   0.052s] ( 40/172) codex-api endpoint::memories::tests::summarize_input_posts_expected_payload_and_parses_output
+        PASS [   0.051s] ( 41/172) codex-api endpoint::realtime_websocket::methods::tests::parse_handoff_requested_event
+        PASS [   0.029s] ( 42/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_response_created_event
+        PASS [   0.029s] ( 43/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_output_audio_transcript_delta_event
+        PASS [   0.029s] ( 44/172) codex-api endpoint::realtime_call::tests::errors_when_location_is_missing
+        PASS [   0.052s] ( 45/172) codex-api endpoint::realtime_call::tests::accepts_uuid_call_id_from_location
+        PASS [   0.029s] ( 46/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_for_call_id_joins_existing_realtime_session
+        PASS [   0.022s] ( 47/172) codex-api endpoint::realtime_call::tests::rejects_location_without_call_id
+        PASS [   0.020s] ( 48/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_conversation_item_created_event
+        PASS [   0.015s] ( 49/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_from_ws_base_defaults_to_ws_path
+        PASS [   0.053s] ( 50/172) codex-api endpoint::compact::tests::path_is_responses_compact
+        PASS [   0.016s] ( 51/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_omits_intent_for_realtime_v2_transcription_mode
+        PASS [   0.015s] ( 52/172) codex-api endpoint::responses_websocket::tests::parse_wrapped_websocket_error_event_ignores_non_error_payloads
+        PASS [   0.055s] ( 53/172) codex-api endpoint::realtime_websocket::methods::tests::parse_output_transcript_delta_event
+        PASS [   0.056s] ( 54/172) codex-api endpoint::images::tests::image_response_requires_image_data
+        PASS [   0.018s] ( 55/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_from_nested_v1_base_appends_realtime_path
+        PASS [   0.033s] ( 56/172) codex-api endpoint::realtime_websocket::methods::tests::parse_input_transcript_delta_event
+        PASS [   0.033s] ( 57/172) codex-api endpoint::realtime_websocket::methods::tests::takes_only_transcript_after_last_handoff_once
+        PASS [   0.025s] ( 58/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_response_audio_delta_with_item_id
+        PASS [   0.014s] ( 59/172) codex-api endpoint::responses_websocket::tests::websocket_safety_buffering_event_controls_visibility_when_header_disables_it
+        PASS [   0.020s] ( 60/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_preserves_existing_realtime_path_and_extra_query_params
+        PASS [   0.022s] ( 61/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_from_v1_base_appends_realtime_path
+        PASS [   0.021s] ( 62/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_from_http_base_defaults_to_ws_path
+        PASS [   0.015s] ( 63/172) codex-api endpoint::responses_websocket::tests::parse_wrapped_websocket_error_event_with_connection_limit_maps_retryable
+        PASS [   0.020s] ( 64/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_v1_ignores_transcription_mode
+        PASS [   0.015s] ( 65/172) codex-api endpoint::responses_websocket::tests::parse_wrapped_websocket_error_event_without_status_is_not_mapped
+        PASS [   0.015s] ( 66/172) codex-api endpoint::responses_websocket::tests::websocket_safety_buffering_uses_event_before_header_fallback
+        PASS [   0.030s] ( 67/172) codex-api endpoint::realtime_call::tests::sends_api_session_call_as_multipart_body
+        PASS [   0.038s] ( 68/172) codex-api endpoint::realtime_websocket::methods::tests::parse_v1_output_audio_transcript_done_event
+        PASS [   0.062s] ( 69/172) codex-api endpoint::realtime_websocket::methods::tests::parse_realtime_v2_input_audio_transcription_delta_event
+        PASS [   0.022s] ( 70/172) codex-api endpoint::responses_websocket::tests::parse_wrapped_websocket_error_event_maps_to_transport_http
+        PASS [   0.017s] ( 71/172) codex-api endpoint::search::tests::search_posts_typed_request_and_parses_output
+        PASS [   0.023s] ( 72/172) codex-api endpoint::responses_websocket::tests::direct_serialization_preserves_websocket_request_payload
+        PASS [   0.018s] ( 73/172) codex-api maintenance_bound::tests::an_abandoned_request_cannot_be_retried_with_the_same_reserve
+        PASS [   0.019s] ( 74/172) codex-api endpoint::responses_websocket::tests::parse_wrapped_websocket_error_event_with_status_maps_invalid_request
+        PASS [   0.013s] ( 75/172) codex-api maintenance_bound::tests::output_bound_overflow_is_refused
+        PASS [   0.016s] ( 76/172) codex-api maintenance_bound::tests::count_and_generation_keep_all_input_and_exact_output_cap
+        PASS [   0.045s] ( 77/172) codex-api endpoint::realtime_websocket::methods::tests::merge_request_headers_matches_http_precedence
+        PASS [   0.014s] ( 78/172) codex-api maintenance_bound::tests::default_zero_usage_does_not_refund_any_cost
+        PASS [   0.015s] ( 79/172) codex-api maintenance_bound::tests::completion_from_another_cell_cannot_refund_identical_request
+        PASS [   0.021s] ( 80/172) codex-api maintenance_bound::tests::refusal_happens_before_oversized_reservation
+        PASS [   0.018s] ( 81/172) codex-api maintenance_http::tests::count_transport_failure_has_no_retry_and_halts_the_cell
+        PASS [   0.019s] ( 82/172) codex-api maintenance_bound::tests::every_hosted_or_unknown_tool_is_refused_before_counting
+        PASS [   0.035s] ( 83/172) codex-api endpoint::realtime_websocket::methods::tests::websocket_url_omits_intent_for_realtime_v2_conversational_mode
+        PASS [   0.015s] ( 84/172) codex-api maintenance_http::tests::dropping_a_pending_stream_does_not_refund_it
+        PASS [   0.032s] ( 85/172) codex-api endpoint::responses_websocket::tests::merge_request_headers_matches_http_precedence
+        PASS [   0.019s] ( 86/172) codex-api maintenance_bound::tests::provider_bound_violation_is_retained_and_halts
+        PASS [   0.021s] ( 87/172) codex-api maintenance_bound::tests::count_must_be_an_actual_nonzero_unsigned_count_shape
+        PASS [   0.024s] ( 88/172) codex-api endpoint::responses_websocket::tests::websocket_config_enables_permessage_deflate
+        PASS [   0.020s] ( 89/172) codex-api maintenance_bound::tests::concurrent_request_reservations_do_not_share_the_same_tokens
+        PASS [   0.018s] ( 90/172) codex-api maintenance_bound::tests::hidden_context_and_mutable_external_inputs_are_refused
+        PASS [   0.020s] ( 91/172) codex-api maintenance_bound::tests::cached_input_is_charged_and_reasoning_is_additional
+        PASS [   0.018s] ( 92/172) codex-api maintenance_bound::tests::stale_or_foreign_completion_cannot_release_a_new_request
+        PASS [   0.018s] ( 93/172) codex-api maintenance_http::tests::authentication_cannot_rewrite_the_counted_body_route_headers_or_timeout
+        PASS [   0.016s] ( 94/172) codex-api maintenance_http::tests::generation_rewrite_or_identity_rotation_holds_reservation_without_sending
+        PASS [   0.013s] ( 95/172) codex-api maintenance_http::tests::wrong_content_type_is_not_interpreted_as_a_successful_response
+        PASS [   0.020s] ( 96/172) codex-api maintenance_bound::tests::model_or_effort_cannot_be_substituted
+        PASS [   0.020s] ( 97/172) codex-api maintenance_bound::tests::exact_limit_does_not_allow_another_request
+        PASS [   0.018s] ( 98/172) codex-api maintenance_http::tests::authenticates_counts_reserves_sends_and_checks_raw_sse_usage
+        PASS [   0.018s] ( 99/172) codex-api maintenance_http::tests::incomplete_at_output_cap_is_charged_only_with_complete_terminal_usage
+        PASS [   0.019s] (100/172) codex-api maintenance_http::tests::duplicate_created_terminal_or_trailing_event_prevents_release
+        PASS [   0.021s] (101/172) codex-api maintenance_http::tests::absent_zero_malformed_or_wrong_object_count_never_starts_generation
+        PASS [   0.020s] (102/172) codex-api maintenance_http::tests::one_controller_charges_successive_rounds_without_resetting_the_cell
+        PASS [   0.019s] (103/172) codex-api maintenance_http::tests::oversized_count_is_refused_before_any_generation
+        PASS [   0.014s] (104/172) codex-api safety_buffering::tests::reads_treatment_from_http_headers
+        PASS [   0.015s] (105/172) codex-api safety_buffering::tests::buffering_enabled_header_does_not_gate_the_faster_model_fallback
+        PASS [   0.024s] (106/172) codex-api maintenance_http::tests::generation_transport_failure_has_no_retry_and_keeps_full_reservation
+        PASS [   0.021s] (107/172) codex-api maintenance_http::tests::optional_done_marker_does_not_relax_terminal_or_eof_requirements
+        PASS [   0.021s] (108/172) codex-api maintenance_http::tests::unsupported_route_auth_and_retry_profiles_make_no_auth_or_transport_calls
+        PASS [   0.027s] (109/172) codex-api maintenance_http::tests::cancellation_while_generation_is_in_flight_keeps_the_reservation
+        PASS [   0.020s] (110/172) codex-api provider::tests::detects_azure_responses_base_urls
+        PASS [   0.026s] (111/172) codex-api maintenance_http::tests::early_eof_and_stream_failure_preserve_raw_prefix_and_hold
+        PASS [   0.024s] (112/172) codex-api maintenance_http::tests::terminal_id_model_effort_and_cap_must_match_the_created_and_sent_request
+        PASS [   0.020s] (113/172) codex-api rate_limits::tests::parse_all_rate_limits_includes_default_codex_snapshot
+        PASS [   0.023s] (114/172) codex-api rate_limits::tests::parse_all_rate_limits_reads_all_limit_families
+        PASS [   0.019s] (115/172) codex-api rate_limits::tests::parse_rate_limit_for_limit_prefers_limit_name_header
+        PASS [   0.020s] (116/172) codex-api rate_limits::tests::parse_rate_limit_for_limit_defaults_to_codex_headers
+        PASS [   0.033s] (117/172) codex-api maintenance_bound::tests::missing_reasoning_does_not_release_the_reservation
+        PASS [   0.022s] (118/172) codex-api rate_limits::tests::parse_rate_limit_for_limit_reads_secondary_headers
+        PASS [   0.013s] (119/172) codex-api sse::responses::tests::content_policy_errors_without_type_are_invalid_requests
+        PASS [   0.013s] (120/172) codex-api sse::responses::tests::emits_completed_without_stream_end
+        PASS [   0.030s] (121/172) codex-api maintenance_http::tests::missing_zero_or_over_cap_raw_usage_is_never_converted_into_free_usage
+        PASS [   0.014s] (122/172) codex-api sse::responses::tests::error_when_missing_completed
+        PASS [   0.014s] (123/172) codex-api sse::responses::tests::parses_reasoning_summary_done
+        PASS [   0.036s] (124/172) codex-api maintenance_http::tests::cancellation_during_count_halts_before_a_second_attempt
+        PASS [   0.015s] (125/172) codex-api sse::responses::tests::context_window_error_is_fatal
+        PASS [   0.014s] (126/172) codex-api sse::responses::tests::cyber_policy_error_uses_fallback_for_empty_message
+        PASS [   0.016s] (127/172) codex-api sse::responses::tests::cyber_policy_error_is_fatal
+        PASS [   0.016s] (128/172) codex-api sse::responses::tests::error_when_error_event
+        PASS [   0.016s] (129/172) codex-api sse::responses::tests::process_sse_emits_turn_moderation_metadata_field
+        PASS [   0.013s] (130/172) codex-api sse::responses::tests::responses_stream_event_response_model_reads_top_level_headers
+        PASS [   0.017s] (131/172) codex-api sse::responses::tests::parses_items_and_completed
+        PASS [   0.017s] (132/172) codex-api sse::responses::tests::context_window_error_with_newline_is_fatal
+        PASS [   0.014s] (133/172) codex-api sse::responses::tests::safety_buffering_prefers_wire_retry_model_and_only_falls_back_when_omitted
+        PASS [   0.012s] (134/172) codex-api sse::responses::tests::test_try_parse_retry_after_azure
+        PASS [   0.012s] (135/172) codex-api sse::responses::tests::test_try_parse_retry_after
+        PASS [   0.020s] (136/172) codex-api sse::responses::tests::parses_tool_call_input_deltas
+        PASS [   0.015s] (137/172) codex-api sse::responses::tests::spawn_response_stream_ignores_model_verification_header
+        PASS [   0.016s] (138/172) codex-api sse::responses::tests::test_try_parse_retry_after_no_delay
+        PASS [   0.024s] (139/172) codex-api sse::responses::tests::quota_exceeded_error_is_fatal
+        PASS [   0.024s] (140/172) codex-api sse::responses::tests::process_sse_ignores_response_model_field_in_payload
+        PASS [   0.023s] (141/172) codex-api sse::responses::tests::responses_stream_event_response_model_prefers_response_headers
+        PASS [   0.023s] (142/172) codex-api sse::responses::tests::responses_stream_event_model_verification_ignores_unknown_field
+        PASS [   0.023s] (143/172) codex-api sse::responses::tests::responses_stream_event_model_verification_reads_metadata_field
+        PASS [   0.024s] (144/172) codex-api sse::responses::tests::responses_stream_event_model_verification_ignores_non_array_field
+        PASS [   0.027s] (145/172) codex-api sse::responses::tests::process_sse_emits_model_verification_field
+        PASS [   0.022s] (146/172) codex-api sse::responses::tests::spawn_response_stream_emits_header_events
+        PASS [   0.026s] (147/172) codex-api sse::responses::tests::process_sse_emits_all_safety_buffering_notifications_without_dropping_response_events
+        PASS [   0.022s] (148/172) codex-api sse::responses::tests::table_driven_event_kinds
+        PASS [   0.011s] (149/172) codex-api::clients responses_client_uses_responses_path
+        PASS [   0.012s] (150/172) codex-api::clients responses_client_stream_request_preserves_item_ids
+        PASS [   0.028s] (151/172) codex-api sse::responses::tests::process_sse_emits_server_model_from_response_headers_payload
+        PASS [   0.011s] (152/172) codex-api::clients streaming_client_adds_auth_headers
+        PASS [   0.029s] (153/172) codex-api sse::responses::tests::parses_tool_search_call_items
+        PASS [   0.013s] (154/172) codex-api::clients azure_store_sends_ids_and_headers
+        PASS [   0.012s] (155/172) codex-api::clients streaming_client_does_not_retry_auth_build_error
+        PASS [   0.012s] (156/172) codex-api::sse_end_to_end responses_stream_parses_items_and_completed_end_to_end
+        PASS [   0.013s] (157/172) codex-api::clients streaming_client_retries_on_transport_error
+        PASS [   0.015s] (158/172) codex-api::clients streaming_client_retries_on_transient_auth_error
+        PASS [   0.102s] (159/172) codex-api endpoint::realtime_websocket::methods::tests::realtime_v2_session_update_includes_background_agent_tool_and_handoff_output_item
+        PASS [   0.069s] (160/172) codex-api maintenance_http::tests::deadline_during_raw_stream_never_refunds_reserved_tokens
+        PASS [   0.105s] (161/172) codex-api endpoint::realtime_websocket::methods::tests::v1_transcription_mode_is_treated_as_conversational
+        PASS [   0.119s] (162/172) codex-api endpoint::realtime_websocket::methods::tests::transcription_mode_session_update_omits_output_audio_and_instructions
+        PASS [   0.152s] (163/172) codex-api endpoint::realtime_websocket::methods::tests::e2e_connect_and_exchange_events_against_mock_ws_server
+        PASS [   0.073s] (164/172) codex-api::realtime_websocket_e2e realtime_ws_e2e_session_create_and_event_flow
+        PASS [   0.075s] (165/172) codex-api::realtime_websocket_e2e realtime_ws_e2e_ignores_unknown_text_events
+        PASS [   0.147s] (166/172) codex-api endpoint::realtime_websocket::methods::tests::send_does_not_block_while_next_event_waits_for_inbound_data
+        PASS [   0.077s] (167/172) codex-api::realtime_websocket_e2e realtime_ws_e2e_disconnected_emitted_once
+        PASS [   0.092s] (168/172) codex-api::models_integration models_client_hits_models_endpoint
+        PASS [   0.101s] (169/172) codex-api::realtime_websocket_e2e realtime_ws_e2e_realtime_v2_parser_emits_handoff_requested
+        PASS [   0.108s] (170/172) codex-api::realtime_websocket_e2e realtime_ws_e2e_send_while_next_event_waits
+        PASS [   0.275s] (171/172) codex-api::realtime_websocket_e2e realtime_ws_connect_webrtc_sideband_retries_join_until_server_is_available
+        PASS [   0.661s] (172/172) codex-api files::tests::upload_openai_file_returns_canonical_uri
+────────────
+     Summary [   0.709s] 172 tests run: 172 passed, 0 skipped

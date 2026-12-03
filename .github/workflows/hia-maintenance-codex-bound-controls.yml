@@ -5,7 +5,9 @@ on:
   push:
     branches: [codex/hia-real-maintenance-ndu-20261203-2c4ada]
     paths:
-      - experiments/codex_maintenance_bound/**
+      - experiments/codex_maintenance_bound/stage1.patch
+      - experiments/codex_maintenance_bound/manifest.json
+      - experiments/codex_maintenance_bound/apply.py
       - .github/workflows/hia-maintenance-codex-bound-controls.yml
 
 permissions:
@@ -41,6 +43,9 @@ jobs:
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy --component rust-src
           cargo +1.95.0 install just --locked --version 1.51.0
           cargo +1.95.0 install cargo-nextest --locked --version 0.9.137
+      - name: Install the upstream pinned DotSlash formatter launcher
+        id: dotslash_tools
+        uses: facebook/install-dotslash@1e4e7b3e07eaca387acb98f1d4720e0bee8dbb6a
       - name: Install the actual pinned Python formatter runner
         id: formatter_tools
         run: python -m pip --isolated install --disable-pip-version-check --index-url https://pypi.org/simple uv==0.9.26
@@ -51,8 +56,10 @@ jobs:
           cargo --version --verbose
           cargo nextest --version --verbose
           just --version
+          dotslash --version
+          uv --version
       - name: Original complete formatter
-        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' && steps.formatter_tools.conclusion == 'success' }}
+        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' && steps.formatter_tools.conclusion == 'success' && steps.dotslash_tools.conclusion == 'success' }}
         working-directory: codex/codex-rs
         run: just fmt
       - name: Original codex-api project tests, including all new accounting controls
