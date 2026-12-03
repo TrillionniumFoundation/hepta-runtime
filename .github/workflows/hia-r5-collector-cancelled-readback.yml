@@ -1,0 +1,52 @@
+name: R5 cancelled collector complete readonly custody
+on:
+  push:
+    branches: ['evidence/hia-r5-collector-cancelled-readback-20261203-a0c846c577cc-v1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - name: Install unchanged pinned streaming parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-r5-collector-readback-python"
+          "$RUNNER_TEMP/hia-r5-collector-readback-python/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+          test -f /usr/bin/zstd
+          /usr/bin/zstd --version
+      - name: Execute original complete readers and exact collector-profile controls
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-r5-collector-readback-controls"
+          p="$RUNNER_TEMP/hia-r5-collector-readback-python/bin/python"
+          "$p" -I -B .github/scripts/test_read_hia_native_artifact.py 2>&1 | tee "$RUNNER_TEMP/hia-r5-collector-readback-controls/original24.log"
+          "$p" -I -B .github/scripts/test_read_hia_filesystem_failure_artifact.py 2>&1 | tee "$RUNNER_TEMP/hia-r5-collector-readback-controls/original26.log"
+          "$p" -I -B .github/scripts/test_read_hia_r5_collector_failure.py 2>&1 | tee "$RUNNER_TEMP/hia-r5-collector-readback-controls/current.log"
+      - name: Read the fixed cancelled collector complete ZIP and Unix archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-r5-collector-readback-python/bin/python" -I -B .github/scripts/read_hia_r5_collector_failure.py --output "$RUNNER_TEMP/hia-r5-collector-readback"
+      - name: Retain complete inventories, exact original reports and observer outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-collector-cancelled-readback-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-r5-collector-readback/reports/
+            ${{ runner.temp }}/hia-r5-collector-readback-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1
