@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -24,6 +25,12 @@ import traceback
 
 CONTRACT = ".github/hia-current-native-source.json"
 CATALOG = "src/mcp/hia_tool_catalog.json"
+# Existing Agent/loaded observers use these names; they select this same
+# current-source contract rather than a second independently mutable tuple.
+PIN_PATH = CONTRACT
+HIA_TOOLS = frozenset(("hia_describe", "hia_artifact", "hia_read", "hia_context",
+    "hia_inspect", "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate",
+    "hia_adopt", "hia_rollback"))
 LIFECYCLE_CHECKS = (
     "same_source_parent_package_compiler_cold_and_installation_read_back",
     "rpc_cancellation_preserves_published_job_then_exact_artifact_completion",
@@ -55,7 +62,12 @@ def strict_json(raw):
         return result
     def constant(value):
         raise ValueError("nonfinite JSON value: " + value)
-    return json.loads(raw, object_pairs_hook=members, parse_constant=constant)
+    def finite_float(value):
+        number = float(value)
+        require(math.isfinite(number), "nonfinite JSON value: " + value)
+        return number
+    return json.loads(raw, object_pairs_hook=members, parse_constant=constant,
+                      parse_float=finite_float)
 
 
 def exact_hex(value, length):
@@ -171,6 +183,54 @@ def validate_listing(listing, catalog_raw):
             "actual MCP listing changed a frozen schema, annotation, description, title or order")
     return {"source_catalog": pin(catalog_raw), "canonical_published_hia_rows": pin(raw_actual),
             "tool_count": 11, "all_published_names_unique": True}
+
+
+def candidate(document):
+    """Admit the sole current-source contract for the original Agent readers."""
+    raw = json.dumps(document, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return contract(raw)["hepta_source"]
+
+
+def catalogs(selected, native_raw, runtime_raw, deploy_raw):
+    """Retain the R4 complete native/Runtime/deployment catalog comparison."""
+    require(native_raw == runtime_raw and pin(native_raw)["sha256"] == selected["catalog_sha256"],
+            "current Runtime and Hepta catalog bytes must match the frozen digest")
+    catalog, deploy = strict_json(native_raw), strict_json(deploy_raw)
+    tools = catalog.get("tools")
+    require(catalog.get("schema") == "hepta.hia.agent-native-tool-catalog.v1"
+            and type(tools) is list and len(tools) == 11
+            and {row.get("name") for row in tools if type(row) is dict} == HIA_TOOLS,
+            "current catalog must contain exactly the eleven HIA tools")
+    deployed = deploy.get("tools")
+    require(type(deployed) is list and len(deployed) == 11
+            and all(type(row) is dict and row.get("name") in HIA_TOOLS
+                    and row.get("title") == row["name"].replace("_", " ").upper() for row in deployed)
+            and len({row["name"] for row in deployed}) == 11,
+            "deployment catalog must contain each named tool and its fixed title once")
+    native_by_name = {row["name"]: row for row in tools}
+    deployed_by_name = {row["name"]: {key: value for key, value in row.items() if key != "title"}
+                        for row in deployed}
+    require(deploy.get("schema") == "hepta-native-tool-contract-v1"
+            and type(deploy.get("tool_count")) is int and deploy["tool_count"] == 11
+            and deploy.get("catalog_sha256") == selected["catalog_sha256"]
+            and json.dumps(deployed_by_name, sort_keys=True, allow_nan=False)
+                == json.dumps(native_by_name, sort_keys=True, allow_nan=False),
+            "deployment contract differs from the complete catalog")
+    return {"native": pin(native_raw), "runtime": pin(runtime_raw), "deployment": pin(deploy_raw),
+            "tools": sorted(HIA_TOOLS)}
+
+
+def acceptance_parent(parent, sources, catalog_sha256):
+    require(parent.get("schema") == "hepta.runtime.current-native-installed-consumer.v1"
+            and parent.get("status") == "PASS" and parent.get("cleanup_errors") == []
+            and "error" not in parent,
+            "installed acceptance did not pass with confirmed cleanup")
+    require(parent.get("sources") == sources
+            and parent.get("legacy_runtime_catalog_identical") is True
+            and parent.get("native_catalog_sha256") == catalog_sha256
+            and parent.get("legacy_runtime_catalog_sha256") == catalog_sha256,
+            "installed acceptance changed the common source or catalog")
 
 
 def run_profiles(runtime, source, output, expected_runtime, expected_hepta, environment,

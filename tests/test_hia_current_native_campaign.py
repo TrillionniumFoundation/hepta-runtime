@@ -94,6 +94,15 @@ class SourceAdmissionControls(unittest.TestCase):
         self.assertEqual(row["catalog"], campaign.pin(self.catalog))
         self.assertFalse(row["qualification_executed"])
 
+    def test_agent_reader_selects_the_same_single_source_contract(self):
+        self.assertEqual(campaign.PIN_PATH, campaign.CONTRACT)
+        self.assertEqual(campaign.candidate(self.contract), self.contract["hepta_source"])
+        legacy = {"schema": "hepta.runtime.current-native-candidate.v1",
+                  "profile": "committed_seven_roots_and_derived_native_frontend",
+                  "target": "linux-x86_64", "hepta": self.contract["hepta_source"]}
+        with self.assertRaises(ValueError):
+            campaign.candidate(legacy)
+
     def test_other_head_changed_catalog_and_linked_contract_are_refused(self):
         with self.assertRaises(ValueError):
             campaign.select_source(self.root, RUNTIME)
@@ -119,6 +128,9 @@ class SourceAdmissionControls(unittest.TestCase):
                 campaign.contract(json.dumps(value).encode())
         with self.assertRaises(ValueError):
             campaign.contract(b'{"schema":"x","schema":"y"}')
+        for raw in (b'{"x":1e999}', b'{"x":[-1e999]}', b'{"x":NaN}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                campaign.strict_json(raw)
 
     def test_timestamp_valid_foreign_bytecode_cannot_replace_compared_observer(self):
         source = self.root / "tests/selected_observer.py"
@@ -177,6 +189,50 @@ class ListingControls(unittest.TestCase):
                     rows.append({"name": "hia_unreviewed"})
                 with self.assertRaises(ValueError):
                     campaign.validate_listing(rows, CATALOG)
+
+
+class AgentCatalogControls(unittest.TestCase):
+    def test_three_complete_catalogs_are_required(self):
+        selected = {"catalog_sha256": campaign.digest(CATALOG)}
+        deployment = {"schema": "hepta-native-tool-contract-v1", "tool_count": 11,
+                      "catalog_sha256": selected["catalog_sha256"],
+                      "tools": published_tools()[:11]}
+        raw = json.dumps(deployment).encode()
+        observed = campaign.catalogs(selected, CATALOG, CATALOG, raw)
+        self.assertEqual(len(observed["tools"]), 11)
+        with self.assertRaises(ValueError):
+            campaign.catalogs(selected, CATALOG, CATALOG + b"\n", raw)
+        for mutation in ("schema", "count", "title", "tool_schema", "schema_bool_as_integer",
+                         "annotation_bool_as_integer", "missing", "duplicate"):
+            changed = copy.deepcopy(deployment)
+            if mutation == "schema":
+                changed["schema"] = "foreign"
+            elif mutation == "count":
+                changed["tool_count"] = True
+            elif mutation == "title":
+                changed["tools"][0]["title"] = "foreign"
+            elif mutation == "tool_schema":
+                changed["tools"][0]["inputSchema"] = {"type": "null"}
+            elif mutation == "schema_bool_as_integer":
+                changed["tools"][0]["inputSchema"]["additionalProperties"] = 0
+            elif mutation == "annotation_bool_as_integer":
+                changed["tools"][0]["annotations"]["readOnlyHint"] = 1
+            elif mutation == "missing":
+                changed["tools"].pop()
+            else:
+                changed["tools"][-1] = copy.deepcopy(changed["tools"][0])
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                campaign.catalogs(selected, CATALOG, CATALOG, json.dumps(changed).encode())
+
+    def test_agent_parent_retains_source_catalog_and_cleanup_binding(self):
+        value = parent()
+        campaign.acceptance_parent(value, value["sources"], campaign.digest(CATALOG))
+        for field, changed in (("status", "HOLD"), ("cleanup_errors", ["unreaped"]),
+                               ("sources", {}), ("native_catalog_sha256", "0" * 64),
+                               ("legacy_runtime_catalog_identical", False), ("error", {})):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                campaign.acceptance_parent({**value, field: changed}, value["sources"],
+                                           campaign.digest(CATALOG))
 
 
 class SequencingControls(unittest.TestCase):

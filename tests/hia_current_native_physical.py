@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 import traceback
+from types import SimpleNamespace
 
 
 def require(value, message):
@@ -66,13 +67,110 @@ def preexisting_user_scope():
             "linger_enable_required": False, "user_service_start_required": False}
 
 
+def agent_selection(args):
+    selected = (args.fresh_agent_codex is not None or args.fresh_agent_model is not None
+                or args.work_seconds is not None)
+    if not selected:
+        return False
+    require(args.fresh_agent_codex is not None and type(args.fresh_agent_model) is str
+            and args.fresh_agent_model.strip() and type(args.work_seconds) is int
+            and args.work_seconds > 0,
+            "fresh Agent stages require explicit Codex, model and original outer work seconds")
+    return True
+
+
+def remaining_work(deadline):
+    remaining = deadline - time.monotonic()
+    require(remaining > 0, "physical owner original shared work deadline expired")
+    return remaining
+
+
+def run_agent_stages(args, *, runtime, source, output, sources, source_admission,
+                     parent_result, consumer, environment, record, deadline):
+    """Use the original installed endpoint while its physical owner is alive."""
+    def pin(raw):
+        return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+    parents = {}
+    for name in ("acceptance", "lifecycle"):
+        selected = parent_result[name]
+        path = Path(selected["path"])
+        raw = path.read_bytes()
+        require(pin(raw) == {key: selected[key] for key in ("bytes", "sha256")},
+                "original installed parent changed before fresh Agent admission")
+        parents[path] = raw
+
+    expected_hepta = source_admission["hepta_source"]["commit"]
+    shared = ["--runtime-source", runtime, "--hepta", source,
+              "--expected-runtime-source", args.expected_runtime_source,
+              "--expected-hepta-source", expected_hepta]
+    completed = {}
+
+    def run(label, command, folder):
+        try:
+            consumer.capture_owned(command, output, label, cwd=runtime, env=environment,
+                                   timeout=remaining_work(deadline))
+        finally:
+            record()
+        remaining_work(deadline)
+        require(all(path.read_bytes() == raw for path, raw in parents.items()),
+                "original installed parent changed during fresh Agent stages")
+        path = folder / "report.json"
+        raw = path.read_bytes()
+        # The original observers write canonical finite JSON. Parsing through
+        # their own reader also rejects duplicate/nonfinite embedded fields.
+        owner = exact_module(runtime, args.expected_runtime_source, "hia_current_native_agent.py")
+        value = owner.strict_json(raw)
+        require(type(value) is dict and value.get("status") == "PASS"
+                and value.get("cleanup_errors") == [] and "error" not in value,
+                label + " did not pass with confirmed original cleanup")
+        completed[label] = {"path": str(path), **pin(raw)}
+        return value, raw
+
+    acceptance = parent_result["acceptance"]
+    agent_output = output / "fresh-agent"
+    command = [sys.executable, "-I", "-B", runtime / "tests/hia_current_native_agent.py", *shared,
+               "--parent-report", acceptance["path"], "--parent-report-sha256", acceptance["sha256"],
+               "--output", agent_output, "--codex", args.fresh_agent_codex,
+               "--model", args.fresh_agent_model]
+    agent, raw_agent = run("fresh-agent", command, agent_output)
+    require(agent.get("schema") == "hepta.runtime.current-native-fresh-agent.v1"
+            and agent.get("sources") == sources and agent.get("parent") == acceptance
+            and agent.get("source_admission") == source_admission,
+            "fresh Agent changed its original installation or source admission")
+    parents[agent_output / "report.json"] = raw_agent
+
+    loaded_output = output / "agent-loaded"
+    command = [sys.executable, "-I", "-B", runtime / "tests/hia_current_native_agent_loaded.py", *shared,
+               "--expected-observer-source", args.expected_runtime_source,
+               "--agent-report", agent_output / "report.json",
+               "--agent-report-sha256", pin(raw_agent)["sha256"], "--output", loaded_output]
+    loaded, _ = run("agent-loaded", command, loaded_output)
+    require(loaded.get("schema") == "hepta.runtime.current-native-agent-loaded.v1"
+            and loaded.get("product_runtime") == args.expected_runtime_source
+            and loaded.get("product_hepta") == expected_hepta
+            and loaded.get("observer_source") == args.expected_runtime_source
+            and loaded.get("parent") == completed["fresh-agent"]
+            and loaded.get("claims", {}).get("agent_candidate_live_loaded_memory_bytes_proved") is True
+            and loaded.get("second_model_turn") is False,
+            "loaded observer changed the Agent candidate, source or no-second-model scope")
+    return completed
+
+
 def main(argv=None):
+    entered = time.monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("expected-runtime-source", "host-label", "observer-commit", "observer-blob"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--fresh-agent-codex", type=Path)
+    parser.add_argument("--fresh-agent-model")
+    parser.add_argument("--work-seconds", type=int,
+                        help="original outer work envelope; mandatory only for selected Agent stages")
     args = parser.parse_args(argv)
+    run_agent = agent_selection(args)
+    deadline = entered + args.work_seconds if run_agent else None
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
             "physical observer requires Python -I -B with assertions enabled")
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
@@ -104,12 +202,12 @@ def main(argv=None):
         "outer_resource_request": {"cpu_quota_percent": 400, "memory_max_bytes": 8589934592, "nice": 5},
     }
     started = time.monotonic_ns()
-    ssh = progress = None
+    ssh = progress = envelope = None
     progress_streams = []
 
     def save():
         report["elapsed_ns"] = time.monotonic_ns() - started
-        for name in ("acceptance", "lifecycle"):
+        for name in ("acceptance", "lifecycle", "fresh-agent", "agent-loaded"):
             path = output / (name + ".command.json")
             if path.exists():
                 report["commands"][name] = json.loads(path.read_bytes())
@@ -121,6 +219,13 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
     try:
+        if run_agent:
+            remaining_work(deadline)
+            owner = exact_module(runtime, args.expected_runtime_source, "hia_fresh_agent_owner.py")
+            report["work_envelope"] = {"seconds": args.work_seconds,
+                "source": "explicit_original_outer_work_budget", "events": []}
+            envelope = owner.Envelope(SimpleNamespace(events=report["work_envelope"]["events"],
+                on_signal=interrupted), deadline, "physical work")
         save()
         require(git(runtime, "rev-parse", "HEAD").decode().strip() == args.expected_runtime_source,
                 "selected Runtime source differs")
@@ -174,6 +279,11 @@ def main(argv=None):
         save()
         report["result"] = campaign.run_profiles(runtime, source, output, args.expected_runtime_source,
             expected_hepta, ssh.env, ssh.target, consumer, lifecycle, save, catalog)
+        if run_agent:
+            report["additional_stages"] = run_agent_stages(args, runtime=runtime, source=source,
+                output=output, sources=report["sources"], source_admission=admission,
+                parent_result=report["result"], consumer=consumer, environment=ssh.env,
+                record=save, deadline=deadline)
         require(common.source_identity(runtime, args.expected_runtime_source) == admission["runtime_source"]
                 and common.source_identity(source, expected_hepta) == observed
                 and campaign.select_source(runtime, args.expected_runtime_source) == admission,
@@ -182,6 +292,8 @@ def main(argv=None):
     except BaseException as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
     finally:
+        if envelope is not None:
+            envelope.close()
         if progress is not None:
             (diagnostics / "native-progress.stop").touch()
             try:

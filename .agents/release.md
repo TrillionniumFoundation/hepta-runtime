@@ -90,6 +90,33 @@ private keys. Neither workflow activation nor reader controls count as passing
 installed execution, historical F/D qualification, whole-Worker replacement or
 production deployment.
 
+## Fresh Agent on the same installed physical endpoint
+
+The physical observer can explicitly select the existing fresh CLI Agent and
+then the independent loaded-byte observer before its owned SSH endpoint closes.
+This selection requires the Codex executable, model name and the original outer
+work budget. There is no additional default budget. One absolute deadline starts
+at physical entry and bounds the original acceptance, lifecycle and both optional
+phases. Each original consumer keeps its own limits, including the Agent's
+1800-second model window, 192 tool calls, 180-second restart observation and the
+loaded observer's original 180-second RPC and 3-second cleanup windows. Exhausted
+outer time prevents a successor phase and retains `HOLD`.
+
+All phases select the same `.github/hia-current-native-source.json` admission.
+The Agent re-reads the successful installed acceptance, complete package, cold
+compiler inputs and installed roles, and compares all three complete tool
+catalogs. Each successor receives the exact prior report digest. The physical
+owner retains and rechecks acceptance, lifecycle and Agent report bytes, and
+keeps the original four-field installation result separate from additional
+stage reports. The loaded observer proves the original Agent candidate's actual
+executable bytes without a second model turn.
+
+The separate fresh-owner consumer remains a distinct installation/state test and
+requires its complete successful physical parent, including confirmed cleanup.
+Protocol controls, synthetic sequencing receipts and any earlier source-specific
+success do not qualify the current installation, a real model task, whole-Worker
+replacement or the held-out maintenance comparison.
+
 ## Owned native prerequisite scheduling
 
 The original native preparation job keeps its fixed compiler
