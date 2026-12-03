@@ -1,0 +1,345 @@
+{
+  "argv": [
+    "/usr/bin/strace",
+    "-f",
+    "-ttt",
+    "-T",
+    "-yy",
+    "-s",
+    "160",
+    "-e",
+    "trace=process,open,openat,openat2,close,fsync,fdatasync,futex,clock_nanosleep,connect,poll,ppoll,epoll_wait,epoll_pwait,epoll_ctl",
+    "-o",
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-syscall-diagnosis-v1/trace",
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9",
+    "suite::resume::exec_resume_last_respects_cwd_filter_and_all_flag",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "call": {
+    "argv": [
+      "/usr/bin/strace",
+      "-f",
+      "-ttt",
+      "-T",
+      "-yy",
+      "-s",
+      "160",
+      "-e",
+      "trace=process,open,openat,openat2,close,fsync,fdatasync,futex,clock_nanosleep,connect,poll,ppoll,epoll_wait,epoll_pwait,epoll_ctl",
+      "-o",
+      "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-syscall-diagnosis-v1/trace",
+      "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9",
+      "suite::resume::exec_resume_last_respects_cwd_filter_and_all_flag",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "child_system_ns": 15929623000,
+    "child_user_ns": 11419610000,
+    "cleanup_s": 3,
+    "cleanup_wall_ns": 5356315,
+    "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source/codex-rs",
+    "end_monotonic_ns": 1653696235324016,
+    "error": {
+      "message": "owned child exceeded its original deadline",
+      "type": "ValueError"
+    },
+    "files": {
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-syscall-diagnosis-v1/original-test/stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 191,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-syscall-diagnosis-v1/original-test/stdout",
+        "sha256": "b3a501ca38b3d90ec36a0c695c99ccb257085be23d777aa9a173b59efde0b91c"
+      }
+    },
+    "money": null,
+    "owned_descendants": {
+      "complete": true,
+      "errors": [],
+      "killed": [
+        {
+          "pid": 2219144,
+          "ppid": 2218297,
+          "start_ticks": 165363623
+        },
+        {
+          "pid": 2219365,
+          "ppid": 2218297,
+          "start_ticks": 165364238
+        },
+        {
+          "pid": 2220028,
+          "ppid": 2218297,
+          "start_ticks": 165365335
+        },
+        {
+          "pid": 2220806,
+          "ppid": 2218297,
+          "start_ticks": 165366434
+        },
+        {
+          "pid": 2221714,
+          "ppid": 2218297,
+          "start_ticks": 165368446
+        },
+        {
+          "pid": 2221792,
+          "ppid": 2218297,
+          "start_ticks": 165368522
+        },
+        {
+          "pid": 2219144,
+          "ppid": 2218297,
+          "start_ticks": 165363623
+        },
+        {
+          "pid": 2221807,
+          "ppid": 2218297,
+          "start_ticks": 165368526
+        },
+        {
+          "pid": 2221798,
+          "ppid": 2218297,
+          "start_ticks": 165368524
+        },
+        {
+          "pid": 2221718,
+          "ppid": 2218297,
+          "start_ticks": 165368450
+        },
+        {
+          "pid": 2221717,
+          "ppid": 2218297,
+          "start_ticks": 165368449
+        }
+      ],
+      "reaped": [
+        {
+          "pid": 2219365,
+          "wait_status": 13
+        },
+        {
+          "pid": 2220028,
+          "wait_status": 13
+        },
+        {
+          "pid": 2220806,
+          "wait_status": 13
+        },
+        {
+          "pid": 2221714,
+          "wait_status": 9
+        },
+        {
+          "pid": 2221792,
+          "wait_status": 9
+        },
+        {
+          "pid": 2219144,
+          "wait_status": 9
+        },
+        {
+          "pid": 2221807,
+          "wait_status": 9
+        },
+        {
+          "pid": 2221798,
+          "wait_status": 9
+        },
+        {
+          "pid": 2221718,
+          "wait_status": 9
+        },
+        {
+          "pid": 2221717,
+          "wait_status": 9
+        }
+      ],
+      "remaining_pids": []
+    },
+    "pid": 2219144,
+    "returncode": -9,
+    "schema": "hepta.runtime.maintenance-owned-call.v1",
+    "start_monotonic_ns": 1653636229271416,
+    "status": "HOLD",
+    "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "termination_confirmed": true,
+    "timeout_s": 60,
+    "wall_ns": 60006052600,
+    "work_end_monotonic_ns": 1653696229967701
+  },
+  "cleanup_seconds": 3,
+  "cli_binary": {
+    "bytes": 1104867504,
+    "ctime_ns": 1796297271532437046,
+    "dev": 2050,
+    "inode": 10154675,
+    "mode": 448,
+    "mtime_ns": 1796297267400503897,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/codex-exec",
+    "sha256": "dbbba1dc8498d1af07d4491ba9bc5ca85f2d26d96345b8c3a6a86c1eb5160da7"
+  },
+  "elapsed_ns": 92875409064,
+  "local_mock_test": true,
+  "no_qualification_upgrade": true,
+  "original_gate_status": "HOLD",
+  "original_inputs_unchanged": true,
+  "original_report": {
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/report.json"
+  },
+  "original_test_budget_seconds": 60,
+  "paid_provider_probe": false,
+  "product_input_count_requests": 0,
+  "product_model_requests": 0,
+  "schema": "hepta.runtime.original-resume-bounded-diagnosis.v1",
+  "source": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source",
+  "source_inputs": {
+    "candidate-manifest.json": {
+      "bytes": 9230,
+      "ctime_ns": 1796295807310307618,
+      "dev": 2050,
+      "inode": 10151565,
+      "mode": 384,
+      "mtime_ns": 1796295807310307618,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/candidate-manifest.json",
+      "sha256": "5519d83025d52d792c5801427216dfb38d0349999aad694e6df875967b4b9966"
+    },
+    "codex-rs/.config/nextest.toml": {
+      "bytes": 3558,
+      "ctime_ns": 1796295780168400057,
+      "dev": 2050,
+      "inode": 10532149,
+      "mode": 384,
+      "mtime_ns": 1796295780168400057,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source/codex-rs/.config/nextest.toml",
+      "sha256": "e9aa471a55fea0dc59df110a7bba7d20560097b8d22c5d48f54f9fc2b9e03614"
+    },
+    "codex-rs/core/tests/common/test_codex_exec.rs": {
+      "bytes": 1400,
+      "ctime_ns": 1796295780515938606,
+      "dev": 2050,
+      "inode": 10534885,
+      "mode": 384,
+      "mtime_ns": 1796295780515938606,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source/codex-rs/core/tests/common/test_codex_exec.rs",
+      "sha256": "eedf3eb43f5568e3a5d14c4cb55d679d380564e3a6841ec0ba0925985e5c0f21"
+    },
+    "codex-rs/exec/tests/suite/resume.rs": {
+      "bytes": 21163,
+      "ctime_ns": 1796295780567936566,
+      "dev": 2050,
+      "inode": 10535204,
+      "mode": 384,
+      "mtime_ns": 1796295780567936566,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source/codex-rs/exec/tests/suite/resume.rs",
+      "sha256": "1f584864e1fb577d3b5bb433ef895b62092b74759eb06cd16f6798ed5f2c3316"
+    },
+    "observer-tools/hia_maintenance_adapter.py": {
+      "bytes": 34536,
+      "ctime_ns": 1796295777829403344,
+      "dev": 2050,
+      "inode": 10143531,
+      "mode": 256,
+      "mtime_ns": 1796295777829403344,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/observer-tools/hia_maintenance_adapter.py",
+      "sha256": "6ad95dc192748a0fa5909e1e1e004aa0f04bc9647fa9ac422558cc255a9749ad"
+    },
+    "observer-tools/hia_maintenance_isolation.py": {
+      "bytes": 8588,
+      "ctime_ns": 1796295777829555692,
+      "dev": 2050,
+      "inode": 10143581,
+      "mode": 256,
+      "mtime_ns": 1796295777829555692,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/observer-tools/hia_maintenance_isolation.py",
+      "sha256": "e9bf771316a3eb2a21dd4e468007717d5cef207e37dd41b908267f0b50a9f442"
+    },
+    "original-project-tests/receipt.json": {
+      "bytes": 24754,
+      "ctime_ns": 1796297466154491369,
+      "dev": 2050,
+      "inode": 10541788,
+      "mode": 256,
+      "mtime_ns": 1796297466154491369,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/original-project-tests/receipt.json",
+      "sha256": "0e039cb97ccffa5e52e2c419ce9b43d3b628af768aadd2f28b1006f4f7b52966"
+    },
+    "original-project-tests/stderr": {
+      "bytes": 114124,
+      "ctime_ns": 1796297465628317952,
+      "dev": 2050,
+      "inode": 10541787,
+      "mode": 256,
+      "mtime_ns": 1796297465628317952,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/original-project-tests/stderr",
+      "sha256": "233d13fe86e0a2fe712370666f236383c07790848f3ddb518c81e03cd80dd4e2"
+    },
+    "report.json": {
+      "bytes": 34725,
+      "ctime_ns": 1796297466475874928,
+      "dev": 2050,
+      "inode": 10151566,
+      "mode": 384,
+      "mtime_ns": 1796297466420491110,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/report.json",
+      "sha256": "4b961b95b4e5f3bfc6aabdc71e03e2e09eb2a9ec82d24bc1499af3628b5e793a"
+    },
+    "source-before.json": {
+      "bytes": 1257222,
+      "ctime_ns": 1796295807302987647,
+      "dev": 2050,
+      "inode": 10151563,
+      "mode": 384,
+      "mtime_ns": 1796295807302987647,
+      "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/source-before.json",
+      "sha256": "9ef366a5d9f51d5e5d6a0ac3aeaf328768bec46d02d74051b731d713d8097bd2"
+    }
+  },
+  "status": "DIAGNOSTIC_COMPLETE_ORIGINAL_GATE_HOLD",
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 191,
+    "sha256": "b3a501ca38b3d90ec36a0c695c99ccb257085be23d777aa9a173b59efde0b91c"
+  },
+  "test_binary": {
+    "bytes": 808912584,
+    "ctime_ns": 1796297189981677252,
+    "dev": 2050,
+    "inode": 10154726,
+    "mode": 448,
+    "mtime_ns": 1796297189915678183,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9",
+    "sha256": "dc538e1b9f30c6b4c3250d18d9ce4d64fac7dbd1a196edfae0b533072021ff1f"
+  },
+  "trace": {
+    "bytes": 16181286,
+    "ctime_ns": 1796303593224012517,
+    "dev": 2050,
+    "inode": 10230582,
+    "mode": 384,
+    "mtime_ns": 1796303593224012517,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-syscall-diagnosis-v1/trace",
+    "sha256": "0d68951a29d8c82e9092b18e70b6fe1ca86473cda44265ee8e633dfc2878772c"
+  },
+  "trace_reads_writes_payload": false,
+  "tracer": {
+    "bytes": 2087432,
+    "ctime_ns": 1775979279708622469,
+    "dev": 2050,
+    "inode": 36439416,
+    "mode": 493,
+    "mtime_ns": 1713432762000000000,
+    "path": "/usr/bin/strace",
+    "sha256": "28f957c227012de0b18d1bd7fff2d396cb693ea60ed8013be68de071e84b5001"
+  },
+  "whole_gate_repeated": false
+}
