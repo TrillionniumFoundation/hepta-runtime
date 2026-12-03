@@ -86,12 +86,10 @@ fn fence_receipt(record: &JobRecord, value: &Value) -> Option<Value> {
 		return None;
 	}
 	let directory = receipt["directory"].as_object()?;
+	let inode = directory.get("inode")?.as_u64()?;
 	if directory.len() != 4
 		|| directory.get("device")?.as_u64().is_none()
-		|| !directory
-			.get("inode")?
-			.as_u64()
-			.is_some_and(|value| value > 0)
+		|| inode == 0
 		|| directory.get("uid")?.as_u64().is_none()
 		|| directory.get("mode")? != &json!(0o700)
 	{
