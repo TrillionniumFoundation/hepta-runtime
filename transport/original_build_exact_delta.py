@@ -21,22 +21,22 @@ import time
 import traceback
 
 ROOT=Path(__file__).resolve().parent
-NATIVE_REPO=Path('/workspace/scratch/a0c846c577cc/runtime-observability')
-BASE_SOURCE=Path('/workspace/scratch/a0c846c577cc/runtime-next-r-20261203-v4/source')
-BASE_MANIFEST=BASE_SOURCE.parent/'relation-generation-report.json'
-CURRENT_SOURCE=Path('/tmp/hia-next-runtime-product-final-a0c846c577cc-v2/source')
-CURRENT_MANIFEST=CURRENT_SOURCE.parent/'relation-generation-report.json'
-HELPER=Path('/workspace/scratch/a0c846c577cc/runtime-fusion-source-export/scripts/export_hia_exact_source.py')
-NATIVE='491884d89956953e6d1cc279d14c2794f6056669'
-NATIVE_TREE='8b90da0e6331d50e43175bccceff96da5ce7f915'
-BASE='cc02b29459bcb8320c241c65015279d37b3f2836'
-BASE_TREE='6d014aea62521f2440b739de452e316742eb54a9'
-HEAD='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'
-TREE='f9dd16dec608f49071277f7404106b27c8fa2250'
+NATIVE_REPO=ROOT.parent.parent/'receiver-base'
+BASE_SOURCE=ROOT/'source'
+BASE_MANIFEST=ROOT/'base-manifest.json'
+CURRENT_SOURCE=ROOT/'source'
+CURRENT_MANIFEST=ROOT/'current-manifest.json'
+HELPER=ROOT/'export_hia_exact_source.py'
+NATIVE='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'
+NATIVE_TREE='f9dd16dec608f49071277f7404106b27c8fa2250'
+BASE='0f72a0a8c777c1c0545f83ee7d23b51299517ed7'
+BASE_TREE='f9dd16dec608f49071277f7404106b27c8fa2250'
+HEAD='3c3ec9c2b7e84bbf8fcc331704395ef9fb691186'
+TREE='ded40a3fbe5edc83a0b9ae56b5b1927fe65b2b53'
 REPOSITORY=ROOT/'objects.git'
-EXPECTED_FILES=29891
-EXPECTED_BYTES=1185556756
-EXPECTED_INVENTORY='573890d7b8ca97cd2a130a8ccb8846423c8f91a1bde72632dd8658c3e48ea9cb'
+EXPECTED_FILES=29893
+EXPECTED_BYTES=1185697089
+EXPECTED_INVENTORY='582b00dac309f3dd0cf5fc6692c385dd300d6b070e26b5f80c9f171e3cafa41f'
 
 
 def need(ok,message):
@@ -172,11 +172,11 @@ def main():
         head_compare=json.loads(read_input(ROOT/'head_compare.json'))
         ci=json.loads(read_input(ROOT/'actual-ci-source.json'))
         need(base_commit['tree']['sha']==BASE_TREE and head_commit['tree']['sha']==TREE,'Git API tree identity differs')
-        need([p['sha'] for p in head_commit['parents']]==['48324186091367f444ad9a88691bbe179b6ddee3','906389439a5d62132a715b42817b92b6f9a573af'],'ordered final parents differ')
+        need([p['sha'] for p in head_commit['parents']]==['0f72a0a8c777c1c0545f83ee7d23b51299517ed7','4cb9f5beb73fe82394f38f5568a225419fc8ad80'],'ordered final parents differ')
         need(ci['runtime']=={'bytes':EXPECTED_BYTES,'commit':HEAD,'files':EXPECTED_FILES,
               'full_gitblob_sha256_mode_readback':True,'inventory_sha256':EXPECTED_INVENTORY,'tree':TREE},'actual complete CI binding differs')
         need(base_compare['merge_base']==head_compare['merge_base']==NATIVE
-             and len(base_compare['files'])==101 and len(head_compare['files'])==125,'actual complete Git compare scopes differ')
+             and len(base_compare['files'])==0 and len(head_compare['files'])==15,'actual complete Git compare scopes differ')
         baseline_manifest=json.loads(read_input(BASE_MANIFEST))['control_source_inventory']
         current_manifest=json.loads(read_input(CURRENT_MANIFEST))['control_source_inventory']
         native={}
@@ -187,7 +187,7 @@ def main():
             safe_name(name);need(kind=='blob' and mode in ('100644','100755'),'native tree has unsupported kind or mode')
             need(name not in native,'duplicate native path')
             native[name]={'mode':int(mode,8)&0o777,'git_blob':name_oid}
-        need(len(native)==29837,'actual native tree file count differs')
+        need(len(native)==29891,'actual native tree file count differs')
         native_root,_=tree_graph(native)
         need(native_root==NATIVE_TREE and git(NATIVE_REPO,'rev-parse',NATIVE+'^{tree}').decode().strip()==NATIVE_TREE,'complete native Git tree differs')
         raw_objects={}
@@ -207,7 +207,7 @@ def main():
         base_root,base_trees=tree_graph(base_paths)
         current_root,current_trees=tree_graph(current_paths)
         need(base_root==BASE_TREE and current_root==TREE,'reconstructed complete Git tree differs from actual public tree')
-        need(len(base_paths)==29873 and len(current_paths)==EXPECTED_FILES,'complete source tree count differs')
+        need(len(base_paths)==29891 and len(current_paths)==EXPECTED_FILES,'complete source tree count differs')
         current_commit_raw=commit_bytes(head_commit,HEAD)
         baseline_commit_raw=commit_bytes(base_commit,BASE)
         raw_objects[HEAD]=('commit',current_commit_raw);raw_objects[BASE]=('commit',baseline_commit_raw)
@@ -255,7 +255,9 @@ def main():
         durable(ROOT/'actual-git-commit.bin',current_commit_raw)
         report.update(status='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE',
             exact_current_Git_tree_reconstructed=True,exact_receiver_base_Git_tree_reconstructed=True,
-            native_tree_files=len(native),expected_full_source_files=EXPECTED_FILES,
+            native_tree_files=len(native),git_graph_baseline_head=NATIVE,git_graph_baseline_tree=NATIVE_TREE,
+            git_graph_baseline_role='actual R0 receiver base; not original native491 qualification',
+            expected_full_source_files=EXPECTED_FILES,
             expected_full_source_bytes=EXPECTED_BYTES,source_inventory_sha256=EXPECTED_INVENTORY,
             actual_ci=ci,full_current_objects=len(current_objects),baseline_objects=len(base_objects),
             shared_objects=len(shared),delta_objects=len(delta),ordered_parents=[p['sha'] for p in head_commit['parents']],
@@ -279,6 +281,11 @@ def main():
             report['status']='HOLD';report['error']={'type':'TimeoutError','message':'final durable publication exceeded original 180-second deadline'}
             report['late_report_preserved']=pin(first);save()
         print(json.dumps(report,sort_keys=True),flush=True)
+    if report['status']=='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE' and time.monotonic()>=deadline:
+        durable(ROOT/'report-before-late-output.json',first)
+        report['status']='HOLD';report['error']={'type':'TimeoutError','message':'flushed output exceeded original 180-second deadline'}
+        report['late_report_preserved']=pin(first);save()
+        return 1
     return 0 if report['status']=='EXACT_GIT_DELTA_OBJECTS_BOUND_TO_ACTUAL_CI_SOURCE' else 1
 
 

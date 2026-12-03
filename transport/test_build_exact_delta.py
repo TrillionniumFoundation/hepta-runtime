@@ -10,10 +10,10 @@ NEW = (ROOT / "build_exact_delta.py").read_text()
 EDITS = json.loads((ROOT / "author-edits.json").read_text())
 
 class RetargetControls(unittest.TestCase):
-    def test_exact_twenty_one_edits_and_whole_inverse(self):
+    def test_exact_fourteen_identity_edits_and_whole_inverse(self):
         self.assertEqual(hashlib.sha256(OLD.encode()).hexdigest(),
-                         "e16e42329e848109c1c8c7ed3ee400f6a7be4db0406945cda7f3a17d932b4574")
-        self.assertEqual(len(EDITS), 21)
+                         "2953b38320246f1d714d5930dda67b265932d04ebdec2c7acd21f6bc7bd1d4b6")
+        self.assertEqual(len(EDITS), 14)
         value = OLD
         for edit in EDITS:
             self.assertEqual(value.count(edit["before"]), 1)

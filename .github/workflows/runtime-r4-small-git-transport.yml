@@ -1,8 +1,8 @@
-name: Exact R3 small Git object transport
+name: Exact R4 small Git object transport
 on:
   push:
     branches:
-      - evidence/hia-runtime-r3-small-git-transport-20261203-a0c846c577cc-v1
+      - evidence/hia-runtime-r4-small-git-transport-20261203-a0c846c577cc-v1
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0f72a0a8c777c1c0545f83ee7d23b51299517ed7
+          ref: 3c3ec9c2b7e84bbf8fcc331704395ef9fb691186
           path: receiver-base
           fetch-depth: 1
           persist-credentials: false
@@ -38,7 +38,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: exact-runtime-R3-small-objects-${{ github.sha }}
+          name: exact-runtime-R4-small-objects-${{ github.sha }}
           path: |
             observer/transport/report*.json
             observer/transport/failure.traceback
