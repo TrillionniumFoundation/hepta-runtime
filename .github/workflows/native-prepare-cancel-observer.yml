@@ -1,0 +1,71 @@
+name: Native prepare cancellation observer
+on:
+  push:
+    branches:
+      - research/hia-native-prepare-cancel-20261203-b1359c98
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read retained original preparation evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '15727143606'
+          run-id: '47116398629'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: retained
+          merge-multiple: true
+      - name: Hash every retained byte and print bounded original child observations
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,pathlib,stat
+          root=pathlib.Path("retained")
+          records=[]
+          total=0
+          for path in sorted(root.rglob("*")):
+              info=path.lstat()
+              if stat.S_ISDIR(info.st_mode):
+                  continue
+              if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                  raise SystemExit("unexpected retained artifact entry")
+              raw=path.read_bytes()
+              total+=len(raw)
+              if total > 32*1024*1024:
+                  raise SystemExit("retained evidence exceeds observer bound")
+              item={"path":path.relative_to(root).as_posix(),"bytes":len(raw),
+                    "sha256":hashlib.sha256(raw).hexdigest()}
+              records.append(item)
+              print("FILE "+json.dumps(item,sort_keys=True))
+              if path.name in ("preparation-result.json","historical-reader-result.json","source-map.json"):
+                  if len(raw)>262144:
+                      raise SystemExit("named preparation report exceeds reader bound")
+                  print("REPORT "+raw.decode())
+              elif path.suffix in (".log",".txt",".out",".err"):
+                  text=raw.decode("utf-8",errors="replace")
+                  print("ORIGINAL_TAIL_BEGIN "+item["path"])
+                  print(text[-24000:])
+                  print("ORIGINAL_TAIL_END "+item["path"])
+          report={"schema":"hepta.runtime.native-prepare-cancel-observation.v1",
+                  "source_commit":"a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd",
+                  "original_run":47116398629,"original_job":144288446554,
+                  "original_outcome":"cancelled","original_budget_minutes":15,
+                  "artifact_id":15727143606,
+                  "artifact_zip_sha256":"24f3a4136fa19482d85fdd382b30bfc89fd331afdcb2040053087b0961adc48d",
+                  "files":records,"retained_bytes":total,
+                  "replayed_original_job":False,"qualification_pass":False,
+                  "budget_changed":False,"missing_or_cancelled_steps_reclassified":False}
+          pathlib.Path("observation.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print("OBSERVATION "+json.dumps(report,sort_keys=True))
+          PY
+      - name: Retain original-input observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-prepare-cancel-observation
+          path: observation.json
+          retention-days: 14
+          if-no-files-found: error
