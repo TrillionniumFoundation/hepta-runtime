@@ -188,9 +188,9 @@ def historical_workflows(source):
 
 FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
 FUSION_PRODUCT_MAP_PIN = {
-    "bytes": 858791,
-    "sha256": "f3c7e9fab17fed2fc5515e15a6e91e72355ca9515963f3fd0968aae7b7ddd23b",
-    "git_blob": "730fac9d9cb8a0c8caf52a586456d25da260e7f5"
+    "bytes": 860823,
+    "sha256": "9fa29d19c8117a395a0aadc4f5d9b4cbb9c048e86d5bc43757859aaff44e87db",
+    "git_blob": "71177ec23274acb8e6e076822492afd941ac30fe"
 }
 FUSION_DOCS = (
     "docs/PERSISTENT_TERMINALS.md",
@@ -293,8 +293,8 @@ def fusion_replay(raw, edits, *, reverse):
 def fusion_projection(source):
     """Admit the full frozen product layer before the original native inverse.
 
-    Full checkouts prove all 97 changed paths. The original reader's sparse
-    domain proves all 90 selected paths and the explicit absence of its seven
+    Full checkouts prove all 98 changed paths. The original reader's sparse
+    domain proves all 91 selected paths and the explicit absence of its seven
     excluded documentation paths. Neither profile is a runtime qualification.
     """
     observed = fusion_regular(source, FUSION_PRODUCT_MAP)
@@ -305,8 +305,8 @@ def fusion_projection(source):
             "complete frozen fusion relation changed")
     relation = json.loads(raw)
     require(relation["schema"] == "hepta.runtime.fusion-historical-input-relation.v1"
-            and relation["current_product_source_commit"] == "ec13caf6cdca23ee82640446f38e7528259bf1dc"
-            and relation["current_product_source_tree"] == "cdbfa24207d4e99202ea6e543cd7998945fc38f4"
+            and relation["current_product_source_commit"] == "68ca977273375468b1f69db1caf7bab73a183992"
+            and relation["current_product_source_tree"] == "87efe4786e8dd92c4370da73f6c94a89bd5f1364"
             and relation["native_input_commit"] == "491884d89956953e6d1cc279d14c2794f6056669"
             and relation["native_input_tree"] == "8b90da0e6331d50e43175bccceff96da5ce7f915"
             and relation["historical_admission_only"] is True
@@ -316,7 +316,7 @@ def fusion_projection(source):
     files = relation["files"]
     selected = {name: row for name, row in files.items() if row["selected_by_original_historical_domain"]}
     excluded = sorted(set(files) - set(selected))
-    require(len(files) == 97 and len(selected) == 90 and excluded == sorted(FUSION_DOCS)
+    require(len(files) == 98 and len(selected) == 91 and excluded == sorted(FUSION_DOCS)
             and all((name in ROOT_FILES or name.split("/", 1)[0] in DIRECTORIES)
                     == row["selected_by_original_historical_domain"] for name, row in files.items()),
             "fusion relation changes the original reader domain")
@@ -342,7 +342,7 @@ def fusion_projection(source):
                     "complete fusion forward replay differs: " + name)
             if name in selected:
                 inverse[name] = previous if row["native"] is not None else None
-        profile = "complete-fusion-97" if all(documentation_present) else "original-domain-fusion-90"
+        profile = "complete-fusion-98" if all(documentation_present) else "original-domain-fusion-91"
     else:
         # A private normalized root retains this relation but has already had
         # every non-core selected member restored to 491884. The unchanged
@@ -378,7 +378,7 @@ def historical_products(source):
         return products, native
     return products, {
         "relation": fusion["relation"],
-        "source_pair": "fusion-ec13caf-via-native-491884" if inverse else "projected-native-members-via-original-core",
+        "source_pair": "fusion-68ca977-via-native-491884" if inverse else "projected-native-members-via-original-core",
         "current_product_source_commit": fusion["current_product_source_commit"],
         "native_input_commit": fusion["native_input_commit"],
         "historical_input_commit": native["historical_input_commit"],

@@ -1,7 +1,7 @@
 {
   "schema": "hepta.runtime.fusion-historical-input-relation.v1",
-  "current_product_source_commit": "ec13caf6cdca23ee82640446f38e7528259bf1dc",
-  "current_product_source_tree": "cdbfa24207d4e99202ea6e543cd7998945fc38f4",
+  "current_product_source_commit": "68ca977273375468b1f69db1caf7bab73a183992",
+  "current_product_source_tree": "87efe4786e8dd92c4370da73f6c94a89bd5f1364",
   "native_input_commit": "491884d89956953e6d1cc279d14c2794f6056669",
   "native_input_tree": "8b90da0e6331d50e43175bccceff96da5ce7f915",
   "historical_admission_only": true,
@@ -566,8 +566,8 @@
     "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json": {
       "current": {
         "bytes": 792077,
-        "sha256": "7cf0ba907e4bc529034d21d7730d635eeb71de00472d109bbfe20847f83e1aa4",
-        "git_blob": "4348bb30501a390ba9cb31fde83faf5325b46314",
+        "sha256": "77e960b31e5556c29cebd48fd1a47a2af2bcac4ddcac18b60837a5e144dc075a",
+        "git_blob": "76c58a01cf0698b87a0616cee1f2d5cca7c3ed14",
         "mode": 420
       },
       "native": {
@@ -628,6 +628,18 @@
         },
         {
           "native_lines": [
+            1612,
+            1614
+          ],
+          "current_lines": [
+            1612,
+            1614
+          ],
+          "native_text": "        \"sha256\": \"f1003ad4de7448d601d0536d3a7c4f0d72790e732e8301d6c36349035ca3c439\",\n        \"bytes\": 48434\n",
+          "current_text": "        \"sha256\": \"c8be3a2f437bbfaed617768fdf56a490d0037b0dc861031b66a7ef65a3ccb78e\",\n        \"bytes\": 48932\n"
+        },
+        {
+          "native_lines": [
             1617,
             1619
           ],
@@ -648,7 +660,7 @@
             2077
           ],
           "native_text": "    \"source_manifest_sha256\": \"8ee453e87c369fe2b92b147af33f6a39f0087a0398eb57037e1f37eec52ae382\"\n",
-          "current_text": "    \"source_manifest_sha256\": \"7aa8f003e0d6dc5ee8b665b0d7f4b3fb74d52d4a10ff86d2ead74589bcf2163c\"\n"
+          "current_text": "    \"source_manifest_sha256\": \"1ae9b87ae5c54126da95965806f67670d02f0ba09694aa160e249e4e8e7eeee1\"\n"
         }
       ]
     },
@@ -4759,6 +4771,47 @@
           ],
           "native_text": "",
           "current_text": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Audit diagnostic privacy and bounded writer isolation controls.\nuse super::*;\nuse std::sync::{Arc, Condvar, Mutex};\n\n// Match main.rs::MessageVisitor, including its deliberate rejection of all\n// structured fields except message. Capture the emitted line instead of\n// writing stderr so this exercises the real tracing event representation.\nstruct MessageVisitor<'a>(&'a mut String);\n\nimpl tracing::field::Visit for MessageVisitor<'_> {\n\tfn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {\n\t\tif field.name() == \"message\" {\n\t\t\tlet _ = std::fmt::write(self.0, format_args!(\"{:?}\", value));\n\t\t}\n\t}\n\n\tfn record_str(&mut self, field: &tracing::field::Field, value: &str) {\n\t\tif field.name() == \"message\" {\n\t\t\tself.0.push_str(value);\n\t\t}\n\t}\n}\n\nstruct MessageOnlySubscriber {\n\tlines: Arc<Mutex<Vec<String>>>,\n}\n\nimpl tracing::Subscriber for MessageOnlySubscriber {\n\tfn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {\n\t\tmetadata.level() <= &tracing::Level::WARN\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tlet mut line = format!(\"[{}] \", event.metadata().level());\n\t\tevent.record(&mut MessageVisitor(&mut line));\n\t\tself.lines.lock().unwrap().push(line);\n\t}\n\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n}\n\n#[test]\nfn actual_message_only_subscriber_receives_all_diagnostics_without_sensitive_context() {\n\tlet lines = Arc::new(Mutex::new(Vec::new()));\n\tlet subscriber = MessageOnlySubscriber {\n\t\tlines: Arc::clone(&lines),\n\t};\n\tlet error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))\n\t\t.context(\"sensitive-owner-token-path-and-payload-fixture\");\n\ttracing::subscriber::with_default(subscriber, || {\n\t\t// This control must lose its structured value, exactly like main.rs.\n\t\ttracing::warn!(target: \"hepta_request_audit_trace\",\n\t\t\tstage = \"invisible-structured-control\", \"control message\");\n\t\temit(Event {\n\t\t\tstage: \"file_sync_worker\",\n\t\t\tunix_ms: 1792580060123,\n\t\t\telapsed_us: 2245123,\n\t\t\tcohort: 8,\n\t\t\tslot: Some(3),\n\t\t\tfailed: true,\n\t\t\tcause: cause(&error),\n\t\t\tdropped: 0,\n\t\t});\n\t\temit(Event {\n\t\t\tstage: \"store_lock_wait\",\n\t\t\tunix_ms: 1792580060223,\n\t\t\telapsed_us: 123456,\n\t\t\tcohort: 0,\n\t\t\tslot: None,\n\t\t\tfailed: false,\n\t\t\tcause: Cause {\n\t\t\t\tcode: \"none\",\n\t\t\t\terrno: None,\n\t\t\t},\n\t\t\tdropped: 0,\n\t\t});\n\t\temit(Event {\n\t\t\tstage: \"trace_events_dropped\",\n\t\t\tunix_ms: 1792580060323,\n\t\t\telapsed_us: 0,\n\t\t\tcohort: 0,\n\t\t\tslot: None,\n\t\t\tfailed: false,\n\t\t\tcause: Cause {\n\t\t\t\tcode: \"none\",\n\t\t\t\terrno: None,\n\t\t\t},\n\t\t\tdropped: 7,\n\t\t});\n\t});\n\tlet lines = lines.lock().unwrap();\n\tassert_eq!(lines.len(), 4);\n\tassert_eq!(lines[0], \"[WARN] control message\");\n\tfor expected in [\n\t\t\"stage=file_sync_worker\",\n\t\t\"unix_ms=1792580060123\",\n\t\t\"elapsed_us=2245123\",\n\t\t\"cohort=8\",\n\t\t\"slot=Some(3)\",\n\t\t\"failed=true\",\n\t\t\"cause=io_\",\n\t\t\"errno=Some(5)\",\n\t\t\"dropped_events=0\",\n\t] {\n\t\tassert!(\n\t\t\tlines[1].contains(expected),\n\t\t\t\"missing {expected}: {}\",\n\t\t\tlines[1]\n\t\t);\n\t}\n\tfor expected in [\n\t\t\"stage=store_lock_wait\",\n\t\t\"unix_ms=1792580060223\",\n\t\t\"elapsed_us=123456\",\n\t\t\"cohort=0\",\n\t\t\"slot=None\",\n\t\t\"failed=false\",\n\t\t\"cause=none\",\n\t\t\"errno=None\",\n\t] {\n\t\tassert!(\n\t\t\tlines[2].contains(expected),\n\t\t\t\"missing {expected}: {}\",\n\t\t\tlines[2]\n\t\t);\n\t}\n\tassert!(lines[3].contains(\"stage=trace_events_dropped\"));\n\tassert!(lines[3].contains(\"dropped_events=7\"));\n\tassert!(lines\n\t\t.iter()\n\t\t.all(|line| !line.contains(\"sensitive\") && !line.contains(\"invisible-structured-control\")));\n}\n\n#[test]\nfn diagnostic_cause_retains_io_errno_through_context_without_emitting_context() {\n\tlet error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))\n\t\t.context(\"sensitive-owner-token-path-and-payload-fixture\");\n\tlet detail = cause(&error);\n\tassert_eq!(detail.errno, Some(5));\n\tassert!(detail.code.starts_with(\"io_\"));\n\tassert!(!format!(\"{detail:?}\").contains(\"sensitive\"));\n}\n\n#[test]\nfn unrecognized_internal_text_is_never_in_the_diagnostic_vocabulary() {\n\tlet error = anyhow::anyhow!(\"sensitive-owner-token-path-and-payload-fixture\");\n\tassert_eq!(\n\t\tcause(&error),\n\t\tCause {\n\t\t\tcode: \"internal_other\",\n\t\t\terrno: None\n\t\t}\n\t);\n}\n\ntype WriterGate = Arc<(Mutex<bool>, Condvar)>;\n\nstruct ReleaseWriter(WriterGate);\n\nimpl Drop for ReleaseWriter {\n\tfn drop(&mut self) {\n\t\t*self.0 .0.lock().unwrap() = true;\n\t\tself.0 .1.notify_all();\n\t}\n}\n\nstruct BlockedSubscriber {\n\tgate: WriterGate,\n\tentered: mpsc::SyncSender<std::thread::ThreadId>,\n\tfirst: std::sync::atomic::AtomicBool,\n\ttimed_out: Arc<std::sync::atomic::AtomicBool>,\n\tlines: Arc<Mutex<Vec<String>>>,\n\tobserved: mpsc::Sender<String>,\n}\n\nimpl tracing::Subscriber for BlockedSubscriber {\n\tfn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {\n\t\ttrue\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tif !self.first.swap(true, Ordering::SeqCst) {\n\t\t\tself.entered.send(std::thread::current().id()).unwrap();\n\t\t}\n\t\t// Model the real subscriber's blocked stderr writer, including every\n\t\t// concurrent emitter. The fallback prevents a failed control hanging CI.\n\t\tlet (released, timed) = self\n\t\t\t.gate\n\t\t\t.1\n\t\t\t.wait_timeout_while(\n\t\t\t\tself.gate.0.lock().unwrap(),\n\t\t\t\tDuration::from_secs(10),\n\t\t\t\t|released| !*released,\n\t\t\t)\n\t\t\t.unwrap();\n\t\tif timed.timed_out() && !*released {\n\t\t\tself.timed_out.store(true, Ordering::SeqCst);\n\t\t}\n\t\tdrop(released);\n\t\tlet mut line = String::new();\n\t\tevent.record(&mut MessageVisitor(&mut line));\n\t\tself.lines.lock().unwrap().push(line.clone());\n\t\tlet _ = self.observed.send(line);\n\t}\n}\n\nstruct Fixture {\n\tentered: mpsc::Receiver<std::thread::ThreadId>,\n\tobserved: mpsc::Receiver<String>,\n\ttimed_out: Arc<std::sync::atomic::AtomicBool>,\n\tlines: Arc<Mutex<Vec<String>>>,\n\trelease: ReleaseWriter,\n}\n\nfn blocked_subscriber() -> Fixture {\n\tlet gate = Arc::new((Mutex::new(false), Condvar::new()));\n\tlet (entered, entering) = mpsc::sync_channel(1);\n\tlet (observed, observations) = mpsc::channel();\n\tlet timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));\n\tlet lines = Arc::new(Mutex::new(Vec::new()));\n\ttracing::subscriber::set_global_default(BlockedSubscriber {\n\t\tgate: gate.clone(),\n\t\tentered,\n\t\tfirst: std::sync::atomic::AtomicBool::new(false),\n\t\ttimed_out: timed_out.clone(),\n\t\tlines: lines.clone(),\n\t\tobserved,\n\t})\n\t.unwrap();\n\tFixture {\n\t\tentered: entering,\n\t\tobserved: observations,\n\t\ttimed_out,\n\t\tlines,\n\t\trelease: ReleaseWriter(gate),\n\t}\n}\n\nfn writer_event(stage: &'static str) -> Event {\n\tEvent {\n\t\tstage,\n\t\tunix_ms: 123,\n\t\telapsed_us: 0,\n\t\tcohort: 1,\n\t\tslot: None,\n\t\tfailed: false,\n\t\tcause: Cause {\n\t\t\tcode: \"none\",\n\t\t\terrno: None,\n\t\t},\n\t\tdropped: 0,\n\t}\n}\n\n#[test]\nfn blocked_subscriber_keeps_queue_bounded_and_current_thread_executor_live() {\n\tlet fixture = blocked_subscriber();\n\tlet mut buffer = Buffer::new();\n\tassert!(buffer._worker.is_some());\n\tbuffer.enqueue(writer_event(\"blocked_writer\"));\n\tbuffer.request_flush();\n\tlet writer = fixture\n\t\t.entered\n\t\t.recv_timeout(Duration::from_secs(5))\n\t\t.unwrap();\n\tassert_ne!(writer, std::thread::current().id());\n\tlet started = Instant::now();\n\ttokio::runtime::Builder::new_current_thread()\n\t\t.enable_all()\n\t\t.build()\n\t\t.unwrap()\n\t\t.block_on(async {\n\t\t\tfor _ in 0..MAX_EVENTS + 17 {\n\t\t\t\tbuffer.enqueue(writer_event(\"queued_while_blocked\"));\n\t\t\t\tbuffer.request_flush();\n\t\t\t}\n\t\t\ttokio::time::timeout(Duration::from_secs(2), async {\n\t\t\t\ttokio::task::yield_now().await;\n\t\t\t\ttokio::time::sleep(Duration::from_millis(1)).await;\n\t\t\t})\n\t\t\t.await\n\t\t\t.unwrap();\n\t\t});\n\tassert!(started.elapsed() < Duration::from_secs(2));\n\tassert_eq!(buffer.dropped.load(Ordering::Relaxed), 17);\n\tassert!(fixture.lines.lock().unwrap().is_empty());\n\tdrop(fixture.release);\n\tlet worker = buffer._worker.take().unwrap();\n\tdrop(buffer);\n\tworker.join().unwrap();\n\tlet lines = fixture.lines.lock().unwrap();\n\tassert_eq!(lines.len(), MAX_EVENTS + 2);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=blocked_writer \"))\n\t\t\t.count(),\n\t\t1\n\t);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=queued_while_blocked \"))\n\t\t\t.count(),\n\t\tMAX_EVENTS\n\t);\n\tassert_eq!(\n\t\tlines\n\t\t\t.iter()\n\t\t\t.filter(|line| line.contains(\"stage=trace_events_dropped \")\n\t\t\t\t&& line.contains(\"dropped_events=17\"))\n\t\t\t.count(),\n\t\t1\n\t);\n\tassert!(!fixture.timed_out.load(Ordering::SeqCst));\n}\n\n#[cfg(unix)]\n#[test]\nfn actual_audit_refusal_returns_while_diagnostic_subscriber_is_blocked() {\n\tuse std::os::unix::fs::PermissionsExt;\n\tstd::env::set_var(\"HEPTA_REQUEST_AUDIT_TRACE\", \"1\");\n\tlet fixture = blocked_subscriber();\n\tlet root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();\n\tstd::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();\n\tlet config = serde_json::from_value(serde_json::json!({\n\t\t\"state_dir\":root.path(),\n\t\t\"hosts\":{\"fixture\":{\"ssh_target\":\"never-connect.invalid\",\n\t\t\t\"remote_state_dir\":\"/private/audit-trace-fixture\", \"platform\":\"linux\",\n\t\t\t\"execution_mode\":\"operator\"}}\n\t}))\n\t.unwrap();\n\tcrate::mcp::runtime::config::init_runtime(config).unwrap();\n\tlet refused = root.path().join(\"request-audit\");\n\tstd::fs::write(&refused, b\"owned audit directory refusal\").unwrap();\n\tbuffer().enqueue(writer_event(\"blocked_writer\"));\n\tbuffer().request_flush();\n\tlet writer = fixture\n\t\t.entered\n\t\t.recv_timeout(Duration::from_secs(5))\n\t\t.unwrap();\n\tassert_ne!(writer, std::thread::current().id());\n\tlet started = Instant::now();\n\ttokio::runtime::Builder::new_current_thread()\n\t\t.enable_all()\n\t\t.build()\n\t\t.unwrap()\n\t\t.block_on(async {\n\t\t\tlet result = tokio::time::timeout(\n\t\t\t\tDuration::from_secs(2),\n\t\t\t\tsuper::super::begin_with_read(&\"a\".repeat(64), \"effective_config\", None),\n\t\t\t)\n\t\t\t.await\n\t\t\t.unwrap();\n\t\t\tlet error = result.err().unwrap().to_string();\n\t\t\tassert!(error.contains(\"request was not dispatched\"));\n\t\t\tassert!(!error.contains(&root.path().display().to_string()));\n\t\t\ttokio::time::timeout(Duration::from_secs(2), tokio::task::yield_now())\n\t\t\t\t.await\n\t\t\t\t.unwrap();\n\t\t});\n\tassert!(started.elapsed() < Duration::from_secs(2));\n\tassert_eq!(\n\t\tstd::fs::read(&refused).unwrap(),\n\t\tb\"owned audit directory refusal\"\n\t);\n\tassert!(!root.path().join(\"request-archive-v11\").exists());\n\tassert!(fixture.lines.lock().unwrap().is_empty());\n\tdrop(fixture.release);\n\tlet deadline = Instant::now() + Duration::from_secs(5);\n\tloop {\n\t\tlet remaining = deadline.checked_duration_since(Instant::now()).unwrap();\n\t\tlet line = fixture.observed.recv_timeout(remaining).unwrap();\n\t\tassert!(!line.contains(&root.path().display().to_string()));\n\t\tif line.contains(\"stage=begin_with_read_inner_failure \") {\n\t\t\tbreak;\n\t\t}\n\t}\n\tassert!(!fixture.timed_out.load(Ordering::SeqCst));\n}\n"
+        }
+      ]
+    },
+    "src/mcp/runtime/request_results.rs": {
+      "current": {
+        "bytes": 48932,
+        "sha256": "c8be3a2f437bbfaed617768fdf56a490d0037b0dc861031b66a7ef65a3ccb78e",
+        "git_blob": "b0326ed57ba8df935b977a70d6f0523ac8be2a5c",
+        "mode": 420
+      },
+      "native": {
+        "bytes": 48434,
+        "sha256": "f1003ad4de7448d601d0536d3a7c4f0d72790e732e8301d6c36349035ca3c439",
+        "git_blob": "10bd49baff3482643322e77966ed9449fa7d9f4e",
+        "mode": 420
+      },
+      "selected_by_original_historical_domain": true,
+      "native_to_current_edits": [
+        {
+          "native_lines": [
+            938,
+            938
+          ],
+          "current_lines": [
+            938,
+            943
+          ],
+          "native_text": "",
+          "current_text": "\t// Every original parent/archive identity check above still runs while its\n\t// original descriptor is held. Neither parent is used by marker validation\n\t// or the returned archive; release both before that independent file read.\n\tdrop(store);\n\tdrop(base);\n"
+        },
+        {
+          "native_lines": [
+            1336,
+            1336
+          ],
+          "current_lines": [
+            1341,
+            1345
+          ],
+          "native_text": "",
+          "current_text": "\t// The selected descriptor is already checked against the complete anchor.\n\t// Retain that exact target and legacy store through publication and later\n\t// completion; its parent archive has no further use in this admission.\n\tdrop(archive);\n"
         }
       ]
     },
