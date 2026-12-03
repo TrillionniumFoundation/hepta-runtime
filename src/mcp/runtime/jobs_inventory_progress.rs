@@ -15,6 +15,8 @@ pub(in super::super) struct Progress<T> {
 	content_started_unix_ms: u64,
 	content_observation: Option<ContentObservation>,
 	read_next: usize,
+	#[cfg(any(target_os = "macos", test))]
+	parallel: Option<parallel::Validation>,
 	complete: bool,
 	validating: bool,
 	retained_bytes: usize,
@@ -98,6 +100,8 @@ impl<T> Progress<T> {
 			content_started_unix_ms: now_ms().try_into()?,
 			content_observation: None,
 			read_next: 0,
+			#[cfg(any(target_os = "macos", test))]
+			parallel: None,
 			complete: false,
 			validating,
 			retained_bytes,
@@ -322,6 +326,10 @@ impl Progress<()> {
 		limits: InventoryLimits,
 		proof: &SourceProof,
 	) -> Result<bool> {
+		#[cfg(target_os = "macos")]
+		if self.capture.is_some() && self.names.len() >= parallel::MIN_RECORDS {
+			return self.validate_parallel_step(root, limits, proof);
+		}
 		// Byte-for-byte equality with the fully decoded original proves the
 		// complete schema too; private and unselected-host fields remain covered.
 		self.step(
@@ -332,5 +340,47 @@ impl Progress<()> {
 			|_| 0,
 			|_| Ok(()),
 		)
+	}
+
+	#[cfg(any(target_os = "macos", test))]
+	pub(super) fn validate_parallel_step(
+		&mut self,
+		root: &Path,
+		limits: InventoryLimits,
+		proof: &SourceProof,
+	) -> Result<bool> {
+		if self.read_next == self.names.len() {
+			// Every raw member is complete. Preserve the entire original final
+			// named fence as one fresh, bounded step of the same 30-second worker.
+			return self.step(
+				root,
+				limits,
+				Some(proof),
+				|_, _| Ok(None),
+				|_| 0,
+				|_| Ok(()),
+			);
+		}
+		let budget = Budget {
+			started: Instant::now(),
+			limits,
+		};
+		budget.check()?;
+		if self.complete || !self.validating || self.names.len() > limits.records {
+			bail!("durable inventory parallel validation state unavailable");
+		}
+		self.directories.finish(root)?;
+		if let Some(capture) = &self.capture {
+			capture.check(root, &budget)?;
+		}
+		let scan = self
+			.parallel
+			.get_or_insert_with(|| parallel::Validation::new(self.names.len()));
+		if scan.step(&self.directories.jobs, &self.names, &proof.records, &budget)? {
+			self.read_next = self.names.len();
+		}
+		// Completion of raw reads never publishes a page or extends a lease.
+		// All helper threads have joined before run_work checks its old deadline.
+		Ok(false)
 	}
 }

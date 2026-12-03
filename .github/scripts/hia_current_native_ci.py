@@ -29,6 +29,9 @@ ORIGINAL_JOBS_PIN = "06f955134e7253fc89eb4b20f5b5b1c73bc572b9cb9e76173f961f7bbae
 ORIGINAL_SHARD = ".github/workflows/hia-runtime-original-shard.yml"
 ORIGINAL_SHARD_BLOB = "eced676fc198d6e1c2c15868b5c920b9f270cc2d"
 CURRENT_WRAPPER = ".github/workflows/hia-current-native-original-runtime.yml"
+CURRENT_SHARD = ".github/workflows/hia-current-native-original-shard.yml"
+TRANSPORT_DERIVATION = ".github/scripts/hia_native_collector_workflow.py"
+TRANSPORT_DERIVATION_SHA256 = "8b6f00952113adee09d3e9e35073f09155558f443d311e098851374a65fa3655"
 ORIGINAL_HEAD = "${{ github.event.pull_request.head.sha || github.sha }}"
 SELECTED_HEAD = "${{ inputs.runtime-source }}"
 ORIGINAL_COMPILER = "d3e2c90173cf733e42b299d0c4274df4b593a12f"
@@ -254,18 +257,28 @@ def validate_original_wrapper(control, runtime):
     original_pin, original = read_file(Path(runtime) / ORIGINAL_WORKFLOW, 1 << 20)
     require(original_pin["sha256"] == ORIGINAL_WORKFLOW_PIN, "Runtime original workflow differs from the reviewed baseline")
     wrapper_pin, wrapper = read_file(Path(control) / CURRENT_WRAPPER, 1 << 20)
-    body = wrapper[wrapper.index(b"jobs:\n"):]
+    derivation_pin, derivation = read_file(Path(control) / TRANSPORT_DERIVATION, 1 << 20)
+    require(derivation_pin["sha256"] == TRANSPORT_DERIVATION_SHA256, "reviewed complete transport derivation differs")
+    namespace = {"__name__": "_reviewed_complete_native_transport"}
+    exec(compile(derivation, TRANSPORT_DERIVATION, "exec"), namespace)
+    original_wrapper = namespace["transform"]("runtime", wrapper, inverse=True)
+    body = original_wrapper[original_wrapper.index(b"jobs:\n"):]
     require(body.count(SELECTED_HEAD.encode()) == original[original.index(b"jobs:\n"):].count(ORIGINAL_HEAD.encode()),
             "original source-parameter substitutions are incomplete")
     restored = body.replace(SELECTED_HEAD.encode(), ORIGINAL_HEAD.encode())
     require(digest(restored) == ORIGINAL_JOBS_PIN and restored == original[original.index(b"jobs:\n"):],
             "original Runtime jobs, budgets, assertions or retention changed")
     for root in (control, runtime):
-        actual, _ = read_file(Path(root) / ORIGINAL_SHARD, 1 << 20)
+        actual, original_shard = read_file(Path(root) / ORIGINAL_SHARD, 1 << 20)
         require(actual["git_blob"] == ORIGINAL_SHARD_BLOB, "nested original shard workflow changed")
+        _, current_shard = read_file(Path(root) / CURRENT_SHARD, 1 << 20)
+        require(namespace["transform"]("shard", current_shard, inverse=True) == original_shard,
+                "complete transport changed nested original jobs, budgets or assertions")
     return {"original": original_pin, "wrapper": wrapper_pin, "original_jobs_sha256": ORIGINAL_JOBS_PIN,
             "original_compiler_scope": ORIGINAL_COMPILER, "prepare_seconds": 900, "collect_seconds": 900,
-            "original_native_partitions": 11, "original_rust_groups": 8, "commands_and_assertions_preserved": True}
+            "original_native_partitions": 11, "original_rust_groups": 8, "commands_and_assertions_preserved": True,
+            "transport_profile": "complete-native-transport-v1", "transport_derivation": derivation_pin,
+            "complete_upstream_artifacts_still_required": 12}
 
 
 def validate_distribution_delta(root, source, distribution):

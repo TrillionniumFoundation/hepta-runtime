@@ -27,8 +27,9 @@ concurrency:
   group: hia-current-native-original-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 
-# The complete original jobs below are byte-identical after replacing the one
-# Runtime source expression. The admission reader checks that full-byte claim.
+# The admission reader reverses the explicitly reviewed complete-transport
+# substitutions and the Runtime source expression, then compares every byte of
+# the complete original jobs. Original commands, budgets and readers remain.
 # The original d3e2 compiler scope remains distinct from the current F/D profile.
 jobs:
   archive_controls:
@@ -356,6 +357,7 @@ jobs:
     outputs:
       invocation: ${{ needs.prepare.outputs.invocation }}
       native_sha256: ${{ steps.original_inputs.outputs.native_sha256 }}
+      transport_sha256: ${{ steps.transport.outputs.transport_sha256 }}
       prepared_sha256: ${{ needs.prepare.outputs.prepared_sha256 }}
       prepared_source_sha256: ${{ needs.prepare.outputs.prepared_source_sha256 }}
       toolchain_sha256: ${{ needs.prepare.outputs.toolchain_sha256 }}
@@ -484,6 +486,19 @@ jobs:
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Package every admitted byte using its retained original artifact backing
+        id: transport
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py pack \
+            --runtime-source "${{ inputs.runtime-source }}" \
+            --invocation "${{ needs.prepare.outputs.invocation }}" \
+            --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+            --native-sha256 "${{ steps.original_inputs.outputs.native_sha256 }}" \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-complete-transport" \
+            --report "$RUNNER_TEMP/hia-native-complete-transport-observation.json" \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Retain current owner admission separately from historical evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -497,12 +512,23 @@ jobs:
           retention-days: 14
           compression-level: 1
 
-      - name: Retain admitted complete native evidence
+      - name: Retain complete native reconstruction map and collector delta
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-native-complete-${{ inputs.runtime-source }}-${{ needs.prepare.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          name: hia-native-complete-transport-v1-${{ inputs.runtime-source }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Retain complete native transport observation
+        if: ${{ always() && steps.transport.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-complete-transport-observation-${{ inputs.runtime-source }}-${{ needs.prepare.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-complete-transport-observation.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -529,12 +555,13 @@ jobs:
   original_bytes:
     name: Complete original bytes recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: bytes
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -542,12 +569,13 @@ jobs:
   original_state:
     name: Complete original state recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: state
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -555,12 +583,13 @@ jobs:
   original_services:
     name: Complete original services recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: services
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -568,12 +597,13 @@ jobs:
   original_json:
     name: Complete original json recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: json
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -581,12 +611,13 @@ jobs:
   original_config:
     name: Complete original config recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: config
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -594,12 +625,13 @@ jobs:
   original_system:
     name: Complete original system recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: system
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -607,12 +639,13 @@ jobs:
   original_batch:
     name: Complete original batch recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: batch
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -620,12 +653,13 @@ jobs:
   original_storage:
     name: Complete original storage recipes
     needs: native_collect
-    uses: ./.github/workflows/hia-runtime-original-shard.yml
+    uses: ./.github/workflows/hia-current-native-original-shard.yml
     with:
       group: storage
       runtime-sha: ${{ inputs.runtime-source }}
       invocation: ${{ needs.native_collect.outputs.invocation }}
       native-sha256: ${{ needs.native_collect.outputs.native_sha256 }}
+      native-transport-sha256: ${{ needs.native_collect.outputs.transport_sha256 }}
       prepared-sha256: ${{ needs.native_collect.outputs.prepared_sha256 }}
       prepared-source-sha256: ${{ needs.native_collect.outputs.prepared_source_sha256 }}
       toolchain-sha256: ${{ needs.native_collect.outputs.toolchain_sha256 }}
@@ -710,11 +744,37 @@ jobs:
             --invocation "${{ needs.native_collect.outputs.invocation }}" \
             --expected-sha256 "${{ needs.native_collect.outputs.toolchain_sha256 }}"
 
-      - name: Download this invocation's admitted complete native evidence
+      - name: Download the complete native transport map and actual collector delta
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: hia-native-complete-${{ inputs.runtime-source }}-${{ needs.native_collect.outputs.invocation }}
-          path: ${{ runner.temp }}/hia-runtime-native/
+          name: hia-native-complete-transport-v1-${{ inputs.runtime-source }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Download the original complete cold and native build backing
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-build-${{ inputs.runtime-source }}-${{ needs.native_collect.outputs.invocation }}
+          path: ${{ runner.temp }}/hia-native-transport-backings/build/
+
+      - name: Download all eleven complete original native shard backings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-shard-${{ inputs.runtime-source }}-${{ needs.native_collect.outputs.invocation }}-*
+          path: ${{ runner.temp }}/hia-native-transport-backings/shards/
+          merge-multiple: false
+
+      - name: Restore every original evidence byte and mode before unchanged admission
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py restore \
+            --runtime-source "${{ inputs.runtime-source }}" \
+            --invocation "${{ needs.native_collect.outputs.invocation }}" \
+            --prepared-sha256 "${{ needs.native_collect.outputs.prepared_sha256 }}" \
+            --native-sha256 "${{ needs.native_collect.outputs.native_sha256 }}" \
+            --expected-sha256 "${{ needs.native_collect.outputs.transport_sha256 }}" \
+            --source "$RUNNER_TEMP/hia-native-complete-transport" \
+            --backings "$RUNNER_TEMP/hia-native-transport-backings" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-native-complete-transport-restored.json"
 
       - name: Download every successful original group separately
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
