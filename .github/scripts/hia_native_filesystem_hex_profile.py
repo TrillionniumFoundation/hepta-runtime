@@ -493,20 +493,49 @@ class Selection:
         build = types.ModuleType("_explicit_filesystem_even_hex_build_v1")
         build.__file__ = str(self.private / BUILD_PIPELINE)
         exec(compile(build_raw, build.__file__, "exec"), build.__dict__)
-        def scoped_build(*args, **kwargs):
-            # The unchanged build reader inserts its scripts directory before
-            # dynamically importing its dependencies. Remove only this call's
-            # additional entries before any later non-filesystem reader runs.
-            scripts = str(self.private / "scripts")
-            previous_count = sys.path.count(scripts)
-            try:
-                return build.dual_build_evidence(*args, **kwargs)
-            finally:
-                for _ in range(max(0, sys.path.count(scripts) - previous_count)):
-                    sys.path.remove(scripts)
+        def scoped_build_for(function):
+            def call(*args, **kwargs):
+                # Each unchanged build reader adds a private scripts path. End
+                # that effect at this call, before its caller imports anything.
+                scripts = str(self.private / "scripts")
+                previous_count = sys.path.count(scripts)
+                try:
+                    return function(*args, **kwargs)
+                finally:
+                    for _ in range(max(0, sys.path.count(scripts) - previous_count)):
+                        sys.path.remove(scripts)
+            call.__wrapped__ = function
+            return call
 
-        scoped_build.__wrapped__ = build.dual_build_evidence
-        selected.dual_build_evidence = scoped_build
+        selected.dual_build_evidence = scoped_build_for(build.dual_build_evidence)
+        original_load = selected.load
+
+        def selected_load(root, name, namespace):
+            loaded = original_load(root, name, namespace)
+            if name != "tests/hia_native/filesystem_public/strict_native.py":
+                return loaded
+            require(Path(root).absolute() == self.private
+                    and namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete")
+                    and Path(loaded.__file__) == self.private / name,
+                    "selected filesystem SDK loader identity differs")
+            original_sdk_load = loaded.load
+
+            def selected_sdk_load(path, name, expected=None):
+                graph = original_sdk_load(path, name, expected)
+                if Path(path).absolute() == self.private / BUILD_PIPELINE:
+                    require(name == "_fs_final_dual_build"
+                            and expected == self.expected[BUILD_PIPELINE]["sha256"]
+                            and Path(graph.__file__) == self.private / BUILD_PIPELINE,
+                            "selected nested build reader identity differs")
+                    graph.dual_build_evidence = scoped_build_for(graph.dual_build_evidence)
+                return graph
+
+            selected_sdk_load.__wrapped__ = original_sdk_load
+            loaded.load = selected_sdk_load
+            return loaded
+
+        selected_load.__wrapped__ = original_load
+        selected.load = selected_load
         adapter = types.ModuleType(MODULE)
         adapter.__dict__.update(selected.__dict__)
         adapter.__name__ = MODULE

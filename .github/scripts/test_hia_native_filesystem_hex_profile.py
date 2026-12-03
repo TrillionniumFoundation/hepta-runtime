@@ -91,6 +91,17 @@ def execute_original(root,output,report,rustc,record_check,completed):
 '''
 
 
+# Retain the original loader body in the tiny selected-pipeline fixture. The
+# adapter now isolates the SDK's independently loaded build function as well.
+_LOADER = next(node for node in ast.parse(ACTUAL_PIPELINE).body
+               if isinstance(node, ast.FunctionDef) and node.name == "load")
+PIPELINE += (
+    "\nimport importlib.util\nimport types\n"
+    "reference_source = types.SimpleNamespace(regular=lambda root, name: Path(root) / name)\n"
+    + ast.get_source_segment(ACTUAL_PIPELINE.decode(), _LOADER) + "\n"
+).encode()
+
+
 class Controls(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-fs-profile-control-")
@@ -572,6 +583,230 @@ class Controls(unittest.TestCase):
                     raise RuntimeError("controlled exception")
             self.assertIs(q.record_check, original)
             self.assertIs(sys.modules[profile.MODULE], previous)
+        selected.verify()
+
+
+    def nested_reader_fixture(self):
+        """Use the exact original SDK and its separately loaded build reader."""
+        names = {
+            "bound": "tests/hia_native/filesystem_public/strict_native.py",
+            "primitive": "scripts/hia_native_runtime_mcp_evidence.py",
+            "shell": "scripts/hia_native_shell_process_evidence.py",
+            "cases": "tests/hia_native/shell_process_cases.py",
+        }
+        wanted = {
+            "bound": (9282, "402d1f76c81d52471b972e9862db8ae807720c69d9bc3377fe65ee36628d6884"),
+            "primitive": (70582, "637211611515e0813ef38371c1c0a1b836014a7ff9b9f6bf395995bb4b34c881"),
+            "shell": (84048, "87f5156ce29968944db90c891f8b5cdfcad25cf9cb69ef2714a41e0f995de3e5"),
+            "cases": (13503, "629a9aeb54520af0f4272ee19cc578185e3903776e077c02c6af617d907db1fc"),
+        }
+        sources = {}
+        for key, name in names.items():
+            raw = (SOURCE / name).read_bytes()
+            self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()), wanted[key])
+            self.write(self.source / name, raw)
+            sources[key] = raw
+        entry_names = ("producer_sources", "prepare_native", "native_evidence",
+                       "native_fixture_evidence", "original_command", "full_original",
+                       "retained_original", "execute_original")
+        nodes = ast.parse(PIPELINE)
+        for node in nodes.body:
+            if isinstance(node, ast.FunctionDef) and node.name in entry_names:
+                node.body = ast.parse("return REPLAY_CALL()").body
+        (self.source / profile.PIPELINE).write_bytes(
+            (ast.unparse(ast.fix_missing_locations(nodes)) + "\n").encode())
+        self.inventory = preparation.snapshot(self.source)
+        selection, qualification = self.select(), self.qualification()
+        scripts = str(self.private / "scripts")
+        other = str(self.base / "other-owner-scripts")
+        source_manifest = profile.encoded({
+            "schema": "hepta.runtime.public-source-closure.v2", "sources": {}})
+        controlled_primitive = (
+            "import sys\n"
+            "assert sys.path[0] == " + repr(scripts) + "\n"
+            "sys.path.insert(0, " + repr(other) + ")\n"
+            "raise RuntimeError('nested unchanged build reached original insertion')\n"
+        ).encode()
+
+        def artifact(path):
+            if path == self.private / profile.BUILD_PIPELINE:
+                return BUILD_BYTES
+            if path == self.private / "native/runtime_mcp_sources.json":
+                return source_manifest
+            if path == self.private / names["primitive"]:
+                return controlled_primitive
+            self.fail("unexpected original nested build read: " + str(path))
+
+        class Captured:
+            def json(self, name):
+                if name == "SOURCE.json":
+                    return {"builds": {"public": {"path": str(self.output / "public.json")},
+                                       "fixture": {"path": str(self.output / "private.json")}}}
+                if name == "INPUTS.json":
+                    return {}
+                raise AssertionError("unexpected captured member " + name)
+        captured = Captured()
+        captured.output = self.output
+        original = types.SimpleNamespace(
+            Binder=lambda path: captured,
+            sha=lambda raw: hashlib.sha256(raw).hexdigest(),
+            same=lambda left, right, message: profile.require(left == right, message))
+
+        def replay_from(sdk):
+            actual_graph_loader = sdk.load
+            self.assertEqual(Path(sdk.__file__), self.private / names["bound"])
+            self.assertEqual(inspect.unwrap(actual_graph_loader).__code__.co_filename,
+                             str(self.private / names["bound"]))
+            # Only unrelated capture bootstrap data is replaced by tiny fixtures.
+            # Graph loading, its complete frozen SHA, _bound, and dual_build
+            # all execute the unchanged original code and real source files.
+            def fixture_load(path, name, expected=None):
+                if Path(path).name == "strict_observations.py":
+                    return types.SimpleNamespace()
+                if Path(path).name == "strict_original.py":
+                    return types.SimpleNamespace(bootstrap=lambda path: original)
+                return actual_graph_loader(path, name, expected)
+            sdk.load = fixture_load
+
+            def replay():
+                return sdk._bound(
+                    native_capture=self.output,
+                    original_reader=self.private / "tests/hia_native/filesystem_sdk_oracle/strict_reference.py",
+                    native_source=self.private, build_reader=self.private / profile.BUILD_PIPELINE,
+                    build_primitive=self.private / names["primitive"], artifact_reader=artifact)
+            return replay
+
+        bare = types.ModuleType("_actual_original_sdk_without_adapter")
+        bare.__file__ = str(self.private / names["bound"])
+        exec(compile(sources["bound"], bare.__file__, "exec"), bare.__dict__)
+        return selection, qualification, replay_from, bare, scripts, other, names
+
+    @staticmethod
+    def selected_entry_replay(pipeline, name, replay):
+        values = inspect.getclosurevars(getattr(pipeline, name)).nonlocals
+        if "original" in values:
+            values["original"].__globals__["REPLAY_CALL"] = replay
+        else:
+            values["selected"].__dict__["REPLAY_CALL"] = replay
+
+    def test_nested_original_build_restores_before_actual_shell_reader_import(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        source_scripts = str(self.source / "scripts")
+        module_name = "hia_native_shell_process_evidence"
+        expected = {"path": str(self.source / names["cases"]), "size": 13503,
+                    "sha256": "629a9aeb54520af0f4272ee19cc578185e3903776e077c02c6af617d907db1fc"}
+        baseline = [source_scripts, *sys.path]
+        # Reproduce the exact original loader chain's namespace failure first.
+        with mock.patch.object(sys, "path", list(baseline)), mock.patch.dict(sys.modules):
+            sys.modules.pop(module_name, None)
+            with self.assertRaisesRegex(RuntimeError, "nested unchanged build reached"):
+                replay_from(bare)()
+            self.assertEqual(sys.path, [other, scripts, *baseline])
+            reader = importlib.import_module(module_name)
+            self.assertEqual(reader.CASES, self.private / names["cases"])
+            with self.assertRaisesRegex(reader.EvidenceError, "file identity differs"):
+                reader.check_pin(reader.CASES, expected)
+        for existing in (0, 2):
+            for namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete"):
+                with self.subTest(preexisting_private_entries=existing, sdk_namespace=namespace):
+                    baseline = [source_scripts, *([scripts] * existing), *sys.path]
+                    with mock.patch.object(sys, "path", list(baseline)), mock.patch.dict(sys.modules):
+                        sys.modules.pop(module_name, None)
+                        with self.bindings(selected, q) as pipeline:
+                            sdk = pipeline.load(self.private, names["bound"], namespace)
+                            replay = replay_from(sdk)
+                            def inside_selected_entry():
+                                with self.assertRaisesRegex(RuntimeError, "nested unchanged build reached"):
+                                    replay()
+                                # This import occurs before the outer selected
+                                # entry returns, so outer-finally-only fails.
+                                self.assertEqual(sys.path, [other, *baseline])
+                                reader = importlib.import_module(module_name)
+                                self.assertEqual(reader.CASES, self.source / names["cases"])
+                                self.assertEqual(reader.file_pin(reader.CASES), expected)
+                                return reader.check_pin(reader.CASES, expected)
+                            self.selected_entry_replay(pipeline, "native_evidence", inside_selected_entry)
+                            self.assertEqual(pipeline.native_evidence(
+                                self.source, self.output, self.report(), None),
+                                (SOURCE / names["cases"]).read_bytes())
+                        self.assertEqual(sys.path, [other, *baseline])
+        selected.verify()
+
+    def test_nested_graph_success_and_two_calls_clean_up_before_caller_continues(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        for namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete"):
+            with self.subTest(namespace=namespace):
+                baseline = [str(self.source / "scripts"), scripts, scripts, *sys.path]
+                with mock.patch.object(sys, "path", list(baseline)):
+                    with self.bindings(selected, q) as pipeline:
+                        sdk = pipeline.load(self.private, names["bound"], namespace)
+                        graph = sdk.load(self.private / profile.BUILD_PIPELINE,
+                                         "_fs_final_dual_build", hashlib.sha256(BUILD_BYTES).hexdigest())
+                        actual = inspect.unwrap(graph.dual_build_evidence)
+                        self.assertEqual(actual.__code__.co_code, self.original_build.dual_build_evidence.__code__.co_code)
+                        # The preceding control executes the original graph.
+                        # Here exercise this same scoped wrapper's success path.
+                        seen = []
+                        def complete(*args, **kwargs):
+                            scripts_path = str(self.private / "scripts")
+                            sys.path.insert(0, scripts_path)
+                            sys.path.insert(0, other)
+                            seen.append(tuple(sys.path))
+                            return "completed-nested-control"
+                        # Reuse the exact product wrapper code with only its
+                        # closed-over build callable replaced in this control.
+                        cell = (lambda value: lambda: value)(complete).__closure__[0]
+                        closure = tuple(cell if name == "function" else value
+                                        for name, value in zip(graph.dual_build_evidence.__code__.co_freevars,
+                                                               graph.dual_build_evidence.__closure__))
+                        success = types.FunctionType(graph.dual_build_evidence.__code__,
+                            graph.dual_build_evidence.__globals__, closure=closure)
+                        for count in (1, 2):
+                            self.assertEqual(success(), "completed-nested-control")
+                            self.assertEqual(sys.path, [other] * count + baseline)
+                        self.assertEqual(len(seen), 2)
+                    self.assertEqual(sys.path, [other, other, *baseline])
+        selected.verify()
+
+    def test_nested_graph_cancellation_preserves_other_owner_and_existing_paths(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        class ControlledCancellation(BaseException):
+            pass
+        baseline = [str(self.source / "scripts"), scripts, scripts, *sys.path]
+        with mock.patch.object(sys, "path", list(baseline)):
+            with self.bindings(selected, q) as pipeline:
+                sdk = pipeline.load(self.private, names["bound"], "_hia_filesystem_public_complete")
+                graph = sdk.load(self.private / profile.BUILD_PIPELINE,
+                                 "_fs_final_dual_build", hashlib.sha256(BUILD_BYTES).hexdigest())
+                def cancelled(*args, **kwargs):
+                    sys.path.insert(0, scripts)
+                    sys.path.insert(0, other)
+                    raise ControlledCancellation()
+                cell = (lambda value: lambda: value)(cancelled).__closure__[0]
+                closure = tuple(cell if name == "function" else value
+                                for name, value in zip(graph.dual_build_evidence.__code__.co_freevars,
+                                                       graph.dual_build_evidence.__closure__))
+                call = types.FunctionType(graph.dual_build_evidence.__code__,
+                    graph.dual_build_evidence.__globals__, closure=closure)
+                with self.assertRaises(ControlledCancellation):
+                    call()
+                self.assertEqual(sys.path, [other, *baseline])
+            self.assertEqual(sys.path, [other, *baseline])
+        selected.verify()
+
+    def test_nested_sdk_and_graph_identity_mismatch_are_rejected(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        with self.bindings(selected, q) as pipeline:
+            with self.assertRaisesRegex(ValueError, "SDK loader identity"):
+                pipeline.load(self.source, names["bound"], "_hia_filesystem_public_native")
+            with self.assertRaisesRegex(ValueError, "SDK loader identity"):
+                pipeline.load(self.private, names["bound"], "_unregistered_namespace")
+            sdk = pipeline.load(self.private, names["bound"], "_hia_filesystem_public_complete")
+            with self.assertRaisesRegex(ValueError, "nested build reader identity"):
+                sdk.load(self.private / profile.BUILD_PIPELINE, "_unregistered_graph",
+                         hashlib.sha256(BUILD_BYTES).hexdigest())
+            with self.assertRaisesRegex(ValueError, "frozen reader changed"):
+                sdk.load(self.private / profile.BUILD_PIPELINE, "_fs_final_dual_build", "0" * 64)
         selected.verify()
 
 

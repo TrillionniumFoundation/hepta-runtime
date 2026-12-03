@@ -28,6 +28,8 @@ from test_hia_shell_process_observer_pipeline import original_transport_primitiv
 ROOT = Path(__file__).resolve().parents[2]
 PIPELINE = b"""from pathlib import Path
 import sys
+def load(root, name, namespace):
+ raise AssertionError("tiny combined fixture never loads SDK modules")
 def producer_sources(root): return str(root)
 def prepare_native(root,*args,**kwargs): return str(root),args,kwargs
 def test_commands(root,output,report,**kwargs):
