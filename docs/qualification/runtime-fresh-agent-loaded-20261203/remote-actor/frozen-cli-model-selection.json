@@ -1,0 +1,140 @@
+{
+  "schema": "runtime.p0.frozen-cli-model-selection.v1",
+  "scope": "Actual catalog discovery only; no generation qualification",
+  "cli": {
+    "path": "/opt/hepta-paper/codex-cli-0.144.1/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+    "bytes": 298520624,
+    "mode": 365,
+    "sha256": "a96f944d1a596dbfb7fdd84f482be5c50e34b04bb371126840d873e4ebf26902",
+    "version": "codex-cli 0.144.1",
+    "unchanged": true
+  },
+  "host": "desktop",
+  "source_receipt": {
+    "path": "/home/qian-qi/HeptaRuntimeTasks/runtime-p0-cli-discovery-20261203-v1/report.json",
+    "bytes": 12863,
+    "sha256": "b97b7e6fe6463209449eac04d88fc62a72212d3f51226bba9d0ec90bafc388b7"
+  },
+  "job": {
+    "id": "1a23c72f967-e37d-55c6",
+    "state": "succeeded",
+    "exit_code": 0,
+    "output_durable": true,
+    "terminal_publication_confirmed": true
+  },
+  "query": {
+    "argv_suffix": [
+      "debug",
+      "models"
+    ],
+    "returncode": 0,
+    "seconds": 3.7961988078895956,
+    "stdout": {
+      "bytes": 149808,
+      "sha256": "97424805babf0b0f5811592cf43854817d322412cbe56a9e352347f03792b0c8"
+    },
+    "stderr_bytes": 0
+  },
+  "selected_model": {
+    "default_reasoning_level": "medium",
+    "display_name": "GPT-5.6-Luna",
+    "priority": 3,
+    "slug": "gpt-5.6-luna",
+    "supported_in_api": true,
+    "supported_reasoning_levels": [
+      {
+        "description": "Fast responses with lighter reasoning",
+        "effort": "low"
+      },
+      {
+        "description": "Balances speed and reasoning depth for everyday tasks",
+        "effort": "medium"
+      },
+      {
+        "description": "Greater reasoning depth for complex problems",
+        "effort": "high"
+      },
+      {
+        "description": "Extra high reasoning depth for complex problems",
+        "effort": "xhigh"
+      },
+      {
+        "description": "Maximum reasoning depth for the hardest problems",
+        "effort": "max"
+      }
+    ],
+    "visibility": "list"
+  },
+  "selected_reasoning_effort": "medium",
+  "all_observed_catalog_models": [
+    {
+      "slug": "gpt-reserve",
+      "visibility": "hide",
+      "supported_in_api": true
+    },
+    {
+      "slug": "gpt-5.6-terra",
+      "visibility": "hide",
+      "supported_in_api": true
+    },
+    {
+      "slug": "gpt-5.6-luna",
+      "visibility": "list",
+      "supported_in_api": true
+    },
+    {
+      "slug": "codex-auto-review",
+      "visibility": "hide",
+      "supported_in_api": true
+    }
+  ],
+  "model_requests": 0,
+  "credentials_read_by_observer": false,
+  "generation_qualified": false,
+  "separate_P1_frozen_model_unchanged": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "high"
+  },
+  "startup_observation": {
+    "original_job": "1a23c6950f8-e37d-54b7",
+    "status": "HOLD",
+    "initialize_response_observed": false,
+    "model_list_request_sent": false,
+    "model_requests": 0,
+    "original_report_sha256": "2d06229c056a2f042eda485702cd3ca9399fda0698bcb82556d5dafd6d40e2bb",
+    "own_database_backfill": {
+      "backfill_columns": [
+        "id",
+        "status",
+        "last_watermark",
+        "last_success_at",
+        "updated_at"
+      ],
+      "backfill_metadata": [
+        {
+          "id": 1,
+          "last_success_at": null,
+          "status": "running",
+          "updated_at": 1796309890
+        }
+      ],
+      "backfill_state_count": 1,
+      "database_name": "state_5.sqlite",
+      "tables": [
+        "_sqlx_migrations",
+        "threads",
+        "sqlite_sequence",
+        "thread_dynamic_tools",
+        "backfill_state",
+        "agent_jobs",
+        "agent_job_items",
+        "thread_spawn_edges",
+        "remote_control_enrollments",
+        "external_agent_config_imports"
+      ],
+      "threads_count": 40
+    },
+    "removed_sqlite_flag": "sqlite                               removed            true",
+    "policy": "Keep actual private state setup inside the original 1800 second actor window; do not falsify backfill completion or disable a removed flag"
+  }
+}

@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - 'tests/hia_current_native_agent.py'
+      - 'tests/hia_current_native_actor.py'
+      - 'tests/test_hia_current_native_actor.py'
+      - 'tests/hia_current_native_campaign.py'
+      - 'tests/test_hia_current_native_campaign.py'
       - 'tests/test_hia_current_native_agent.py'
       - 'tests/hia_current_native_loaded.py'
       - 'tests/test_hia_current_native_loaded.py'
@@ -11,6 +15,10 @@ on:
   pull_request:
     paths:
       - 'tests/hia_current_native_agent.py'
+      - 'tests/hia_current_native_actor.py'
+      - 'tests/test_hia_current_native_actor.py'
+      - 'tests/hia_current_native_campaign.py'
+      - 'tests/test_hia_current_native_campaign.py'
       - 'tests/test_hia_current_native_agent.py'
       - 'tests/hia_current_native_loaded.py'
       - 'tests/test_hia_current_native_loaded.py'
@@ -30,6 +38,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout only the frozen owned-process fixture
+        uses: actions/checkout@v4
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 31621f044d56ca17b27ca0a6789c0e8f18bce523
+          path: actor-owner-source
+          persist-credentials: false
+          sparse-checkout: tools/hia_agent_codex_transport.py
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.14'
@@ -39,3 +56,5 @@ jobs:
         run: |
           python -I -B tests/test_hia_current_native_agent.py -v
           python -I -B tests/test_hia_current_native_loaded.py -v
+          python -I -B tests/test_hia_current_native_campaign.py -v
+          python -I -B tests/test_hia_current_native_actor.py -v

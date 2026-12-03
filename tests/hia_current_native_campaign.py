@@ -258,6 +258,8 @@ def main(argv=None):
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--codex", type=Path)
     parser.add_argument("--model")
+    parser.add_argument("--actor-config", type=Path)
+    parser.add_argument("--actor-config-sha256")
     parser.add_argument("--checker-release", type=Path)
     parser.add_argument("--checker-release-sha256")
     parser.add_argument("--acceptance-report", type=Path)
@@ -305,6 +307,8 @@ def main(argv=None):
         require(args.codex is not None and args.model and args.checker_release is not None
                 and args.checker_release_sha256,
                 "first milestone requires the actual configured CLI/model and pinned common-release checker")
+        require((args.actor_config is None) == (args.actor_config_sha256 is None),
+                "remote actor selection requires its exact file pin")
         require((args.acceptance_report is None) == (args.acceptance_report_sha256 is None)
                 and (args.acceptance_report is None or not args.allow_disposable_sshd),
                 "reused acceptance requires its exact SHA and the original persistent SSH endpoint")
@@ -403,6 +407,8 @@ def main(argv=None):
             "--parent-report-sha256", report["parent_acceptance"]["sha256"], "--output", agent_output,
             "--codex", args.codex, "--model", args.model, "--checker-release", args.checker_release,
             "--checker-release-sha256", args.checker_release_sha256]
+        if args.actor_config is not None:
+            agent_arguments += ["--actor-config", args.actor_config, "--actor-config-sha256", args.actor_config_sha256]
         try:
             consumer.capture_owned([sys.executable, "-I", "-B", runtime / "tests/hia_current_native_agent.py",
                                     *agent_arguments], output, "fresh-agent", cwd=runtime,

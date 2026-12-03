@@ -181,6 +181,67 @@ The separate Agent control workflow installs the same pinned JSON schema
 verifier. Passing parser, transport or cold-observer controls does not imply
 an actual fresh Agent, installation, cold execution or loaded-byte result.
 
+## Explicit remote CLI actor
+
+A configured CLI may reside on a different named Linux x86-64 host from the
+installed service and checker. Pass `--actor-config` and
+`--actor-config-sha256` to the campaign or fresh-Agent observer. The private
+0600 JSON document must use exactly these fields:
+
+```json
+{
+  "schema": "hepta.runtime.remote-cli-actor.v1",
+  "actor_host": "desktop",
+  "service_host": "ai395",
+  "checker_host": "ai395",
+  "actor_target": "desktop-ts",
+  "service_target": "ai395-lan",
+  "actor_python": "/usr/bin/python3.12",
+  "actor_base": "/home/actor/HeptaRuntimeTasks/fresh-cli-actors",
+  "codex": {
+    "path": "/absolute/path/to/the/native/codex",
+    "bytes": 1,
+    "sha256": "<complete actual ELF SHA256>",
+    "mode": 365
+  }
+}
+```
+
+Those paths and image fields are placeholders; the document must contain the
+actual ordinary paths, byte count, full digest and permission mode from the
+selected actor. The `--codex` argument must be the same remote image path.
+Both SSH aliases must already resolve through existing authorized account
+configuration. The observer pins the two SSH executables, checks the actual
+service host identity on the return path, and captures the exact Runtime
+Agent/helper and original Hepta process-owner source buffers. It neither reads
+credential values nor copies authentication to another host. The default
+local-actor path remains available when no actor document is selected.
+
+`tests/hia_current_native_actor.py` uses one original 1800-second window for
+preparation, connection setup, model work and both owned cleanup phases. A
+remote monotonic probe and the remaining local monotonic time produce a
+conservative deadline without comparing wall clocks. Each process owner
+reserves eight seconds inside that window for its unchanged bounded cleanup;
+no phase receives a new model budget. The original 192-call, token, stream,
+JSONL, proof and native-tool limits remain in force.
+
+The remote side durably creates a run intent before dispatching the model.
+Repeating the same actor identity cannot launch another process. Original CLI
+JSONL bytes are framed in exact order and rebound to the raw remote capture;
+heartbeat/output failure stops the original owned group. The report keeps
+actor/service/checker placement, both process outcomes, setup time, remaining
+model window, deadlines and observed cleanup completion. Missing or unknown
+remote termination is HOLD. Reconciliation only reads the original identity
+within the remaining common window; it never resubmits the model or adoption.
+A deferred inspection also remains HOLD.
+
+The remote owner controls use a frozen real Hepta process-owner module and
+synthetic child output, including an actual descendant, pipe disconnect and
+deadline. They do not invoke a model or qualify a native package. The control
+workflow checks that module's full Git blob identity. Actual qualification
+still requires the selected model, common installed checker, original MCP
+traffic and both ordered current-slot proof/execution barriers.
+
 ## Manual private release artifact
 
 `.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
