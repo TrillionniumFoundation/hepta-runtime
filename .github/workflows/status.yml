@@ -1,8 +1,8 @@
-name: Generate exact current status V18
+name: Generate exact current status V19
 on:
   push:
     branches:
-      - 'codex/evidence-status-v18-20261203-a0c846c577cc-v1'
+      - 'codex/evidence-status-v19-20261203-a0c846c577cc-v1'
 permissions:
   contents: read
   actions: read
@@ -22,13 +22,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -I -B scripts/hia_current_status.py observation-input.json --markdown "$RUNNER_TEMP/hia-status-v18/status.md" --json "$RUNNER_TEMP/hia-status-v18/status.json" --refresh-github --observed-ledger "$RUNNER_TEMP/hia-status-v18/observed-input.json"
+          python -I -B scripts/hia_current_status.py observation-input.json --markdown "$RUNNER_TEMP/hia-status-v19/status.md" --json "$RUNNER_TEMP/hia-status-v19/status.json" --refresh-github --observed-ledger "$RUNNER_TEMP/hia-status-v19/observed-input.json"
           python -I -B scripts/emit_status_outputs.py
       - name: Preserve the full exact status and source ledger
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: hia-current-status-v18
-          path: ${{ runner.temp }}/hia-status-v18/
+          name: hia-current-status-v19
+          path: ${{ runner.temp }}/hia-status-v19/
           if-no-files-found: error
           compression-level: 9
