@@ -717,6 +717,8 @@ class NativeJobs:
     def __init__(self, config, installation, binding, consumer, public, output, environment, deadline):
         self.config, self.installation, self.binding = config, installation, binding
         self.consumer, self.public, self.output, self.environment = consumer, public, output, environment
+        require(callable(getattr(consumer, "verify_native_terminal_observation", None)),
+                "selected Runtime lacks the strict original native terminal reader")
         self.target = config["hosts"][consumer.HOST]["ssh_target"]
         self.deadline, self.sequence = deadline, 0
         self.before = self.inventory()
@@ -756,6 +758,9 @@ class NativeJobs:
             wall_seconds=remaining, input_bytes=frame)
         self.commands.append(row)
         value = strict_json(ordinary(folder / "stdout.raw", 4 << 20))
+        value, verification = self.consumer.verify_native_terminal_observation(value, query, self.public)
+        if verification is not None:
+            row["independent_terminal_verification"] = verification
         require(value.get("job_id") == query["job_id"], "installed control observed another native job")
         return value
 
