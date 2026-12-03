@@ -86,6 +86,51 @@ pub(super) struct Evidence {
 	margin: f64,
 }
 
+/// Same-call arithmetic only. No Deserialize implementation, public constructor,
+/// caller cache, persistent activation or cross-request reuse is provided.
+pub(super) struct PreparedParent {
+	evidence: Evidence,
+	pub(super) hidden: Vec<[f64; 49]>,
+	pub(super) readout: forward::NativeReadout,
+	baseline_values: Option<Vec<hepta_exact_core::ExactValue>>,
+	parent_sha: String,
+	anchor_sha: String,
+	gate_request_sha: String,
+	strict_family: Option<PreparedStrictFamily>,
+}
+
+struct PreparedStrictFamily {
+	safe_masks: Vec<u8>,
+	required_actions: Vec<Option<u8>>,
+	root_lower_bound: hepta_exact_core::ExactValue,
+}
+
+impl PreparedParent {
+	pub(super) fn graph(&self) -> &hepta_exact_core::Graph {
+		&self.evidence.graph
+	}
+
+	pub(super) fn compile_safe_improvement(&mut self) -> Result<hepta_exact_core::SafeImprovement> {
+		ensure!(
+			self.baseline_values.is_none(),
+			"parent policy DP already prepared"
+		);
+		let compiled = self
+			.evidence
+			.graph
+			.compile_safe_improvement(&self.readout.actions, &self.readout.terminal_actions)?;
+		self.baseline_values = Some(compiled.baseline_values.clone());
+		if let Some(bound) = &compiled.strict_root_gain_lower_bound {
+			self.strict_family = Some(PreparedStrictFamily {
+				safe_masks: compiled.safe_masks.clone(),
+				required_actions: compiled.required_actions.clone(),
+				root_lower_bound: bound.clone(),
+			});
+		}
+		Ok(compiled)
+	}
+}
+
 /// Admission only: no hidden/readout evaluation, policy DP or parameter write.
 pub(super) fn admit_evidence(
 	parent: &FullImage,
@@ -173,6 +218,31 @@ pub(super) fn admit_evidence(
 	})
 }
 
+pub(super) fn prepare(
+	parent: &FullImage,
+	anchor: &FullImage,
+	params: &FullGate,
+) -> Result<PreparedParent> {
+	let evidence = admit_evidence(parent, anchor, params)?;
+	let words = views::views(&parent.value)?;
+	let hidden = hidden::evaluate_hidden(&words.w1, &words.b1, &evidence.features)?;
+	let readout = forward::head_readout(&parent.parameters[1], &hidden, &evidence.graph)?;
+	ensure!(
+		readout.actions == evidence.parent_policy,
+		"graph parent policy differs from the complete native parent model"
+	);
+	Ok(PreparedParent {
+		evidence,
+		hidden,
+		readout,
+		baseline_values: None,
+		parent_sha: parent.model.sha().to_owned(),
+		anchor_sha: anchor.model.sha().to_owned(),
+		gate_request_sha: encoding::sha(&serde_json::to_vec(params)?),
+		strict_family: None,
+	})
+}
+
 pub(super) fn verify(
 	parent: &FullImage,
 	anchor: &FullImage,
@@ -180,14 +250,40 @@ pub(super) fn verify(
 	params: &FullGate,
 ) -> Result<Value> {
 	parent.same_family(candidate)?;
+	let prepared = prepare(parent, anchor, params)?;
+	verify_prepared(parent, anchor, candidate, params, prepared)
+}
+
+pub(super) fn verify_prepared(
+	parent: &FullImage,
+	anchor: &FullImage,
+	candidate: &FullImage,
+	params: &FullGate,
+	prepared: PreparedParent,
+) -> Result<Value> {
+	parent.same_family(candidate)?;
+	ensure!(
+		prepared.parent_sha == parent.model.sha()
+			&& prepared.anchor_sha == anchor.model.sha()
+			&& prepared.gate_request_sha == encoding::sha(&serde_json::to_vec(params)?),
+		"same-call parent arithmetic identity differs"
+	);
+	let PreparedParent {
+		evidence,
+		hidden: parent_hidden,
+		readout: parent_readout,
+		baseline_values,
+		strict_family,
+		..
+	} = prepared;
 	let Evidence {
 		graph,
-		parent_policy,
 		features,
 		state_sha,
 		binding,
 		margin,
-	} = admit_evidence(parent, anchor, params)?;
+		..
+	} = evidence;
 	let n = graph.node_count();
 	let parent_words = views::views(&parent.value)?;
 	let candidate_words = views::views(&candidate.value)?;
@@ -207,13 +303,8 @@ pub(super) fn verify(
 			.flatten()
 			.chain(&candidate_words.b1)
 			.map(|value| value.to_bits()));
-	let parent_hidden = hidden::evaluate_hidden(&parent_words.w1, &parent_words.b1, &features)?;
-	let (parent_actions, parent_trace) =
-		forward::head_actions(&parent.parameters[1], &parent_hidden, &graph)?;
-	ensure!(
-		parent_actions == parent_policy,
-		"graph parent policy differs from the complete native parent model"
-	);
+	let parent_actions = parent_readout.actions;
+	let parent_trace = parent_readout.trace_sha256;
 	let candidate_hidden_owned = if same_hidden_words {
 		None
 	} else {
@@ -227,9 +318,28 @@ pub(super) fn verify(
 	let hidden_forward_rows = if same_hidden_words { n } else { 2 * n };
 	let (candidate_actions, candidate_trace) =
 		forward::head_actions(&candidate.parameters[1], candidate_hidden, &graph)?;
-	let before = graph.evaluate(&parent_actions)?;
+	if let Some(family) = &strict_family {
+		for (index, &action) in candidate_actions.iter().enumerate() {
+			ensure!(
+				family.safe_masks[index] & (1 << action) != 0
+					&& family.required_actions[index].is_none_or(|required| required == action),
+				"native candidate action is outside its internally compiled strict family"
+			);
+		}
+	}
+	let before = match baseline_values {
+		Some(values) => values,
+		None => graph.evaluate(&parent_actions)?,
+	};
 	let after = graph.evaluate(&candidate_actions)?;
 	let initial = graph.initial();
+	if let Some(family) = &strict_family {
+		let actual_gain = after[initial].checked_difference(&before[initial])?;
+		ensure!(
+			actual_gain.compare_gain(&family.root_lower_bound, 0)? != Ordering::Less,
+			"actual root gain is below the internally compiled exact path bound"
+		);
+	}
 	let strict =
 		after[initial].compare_gain(&before[initial], margin.to_bits())? == Ordering::Greater;
 	let mut negative = Vec::new();
@@ -351,6 +461,13 @@ pub(super) fn verify(
 		"new_worlds_generated":0,
 		"model_gradients":0
 	});
+	if let Some(family) = &strict_family {
+		let (coefficient, exponent) = family.root_lower_bound.canonical_parts()?;
+		report["internally_compiled_strict_family_membership_verified"] = json!(true);
+		report["internally_compiled_strict_root_bound_verified"] = json!(true);
+		report["internally_compiled_strict_root_lower_bound"] =
+			json!({"coefficient_hex":coefficient,"exponent":exponent});
+	}
 	report
 		.as_object_mut()
 		.context("full gate report object required")?

@@ -226,3 +226,45 @@ fn bounded_summary_rejects_wrong_dimension_and_trailing_bytes() {
 		.to_string()
 		.contains("dimensions"));
 }
+
+#[test]
+fn semantic_and_numerical_problems_have_distinct_exact_stored_acceptance() {
+	let mut raw = b"HNPLAN01".to_vec();
+	raw.extend(147u32.to_le_bytes());
+	raw.extend(1u32.to_le_bytes());
+	raw.extend(0f64.to_le_bytes());
+	for i in 0..147 {
+		raw.extend((if i == 0 { 1f64 } else { 0. }).to_le_bytes());
+	}
+	let semantic = wire::decode(&raw).unwrap();
+	let strengthened = super::super::clearance::prepare(
+		&raw,
+		&encoding::sha(b"anchor"),
+		&encoding::sha(b"goal"),
+		&encoding::sha(b"rows"),
+	)
+	.unwrap();
+	let token = strengthened.problem.unwrap();
+	let numerical = token.for_semantic(&encoding::sha(&raw)).unwrap();
+	let anchor = vec![0; 196];
+	let mut stored = anchor.clone();
+	stored[0] = 2f64.powi(-31).to_bits();
+	let p = exact_slacks(&semantic, &anchor, &stored).unwrap();
+	let plus = exact_slacks(numerical, &anchor, &stored).unwrap();
+	assert_eq!(
+		p["exact_stored_candidate_satisfies_supplied_halfspaces"],
+		true
+	);
+	assert_eq!(
+		plus["exact_stored_candidate_satisfies_supplied_halfspaces"],
+		false
+	);
+	assert_eq!(
+		p["minimum_slack"],
+		json!({"coefficient_hex":"1","exponent":-31})
+	);
+	assert_eq!(
+		plus["minimum_slack"],
+		json!({"coefficient_hex":"-1","exponent":-31})
+	);
+}

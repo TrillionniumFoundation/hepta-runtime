@@ -1,0 +1,54 @@
+--- qualify_build_v2.py
++++ qualify_build_v3.py
+@@ -95,6 +95,24 @@
+             assert len(data) == record['bytes'] and sha(data) == record['sha256']
+         if index < 2:
+             assert command['exit_code'] == 0
++    environment_failure = plan['preceding_environment_failure']
++    failed_raw = Path(environment_failure['result_path']).read_bytes()
++    assert sha(failed_raw) == environment_failure['result_sha256']
++    failed = json.loads(failed_raw)
++    assert failed['status'] == 'FAILED_PRESERVED_NO_RETRY'
++    assert not failed['cost_partial'] and not failed['cleanup_incomplete']
++    assert failed['combined_cpu_seconds'] == environment_failure['combined_cpu_seconds']
++    assert failed['source_manifest_sha256'] == plan['source_manifest_sha256']
++    assert len(failed['commands']) == 1
++    command = failed['commands'][0]
++    assert command['argv'] == plan['commands'][0]['argv'] and command['exit_code'] == 101
++    assert command['child_reaped'] and not command['timed_out']
++    assert not command['adopted_children_reaped'] and not command['live_children_after_cleanup']
++    assert command['stdout']['bytes'] == 0
++    data = Path(environment_failure['stderr_path']).read_bytes()
++    assert len(data) == 471 and sha(data) == '967cca3b50719425c36782d28ee3963dd56e0eb424380925597eccdd63397d81'
++    assert b'rustc -vV` (never executed)' in data
++    result['preceding_environment_failure'] = environment_failure
+     result['reused_same_source_fmt_commands'] = old['commands'][:2]
+     result['prior_failed_build_result_sha256'] = prior['result_sha256']
+     dependency = plan['verified_dependency_recovery']
+@@ -147,13 +165,13 @@
+ def main():
+     wall_start = time.monotonic()
+     root = Path(sys.argv[1]).resolve(strict=True)
+-    raw_plan = (root / 'BUILD_PLAN_v2.json').read_bytes()
++    raw_plan = (root / 'BUILD_PLAN_v3.json').read_bytes()
+     plan = json.loads(raw_plan)
+-    assert plan['schema'] == 'hepta.wsp.clearance-offline-build-plan.v2'
++    assert plan['schema'] == 'hepta.wsp.clearance-offline-build-plan.v3'
+     assert sha(Path(__file__).read_bytes()) == plan['runner_sha256']
+     output = root / plan['output_directory']
+     output.mkdir(exist_ok=False)
+-    result = dict(schema='hepta.wsp.clearance-offline-build-result.v2', status='RUNNING',
++    result = dict(schema='hepta.wsp.clearance-offline-build-result.v3', status='RUNNING',
+                   plan_sha256=sha(raw_plan), commands=[], actual_checkpoint_calls=0,
+                   actual_graph_qualification_calls=0, full_runtime_build_claimed=False,
+                   synthetic_unit_arithmetic_is_nonzero=True, cost_partial=False,
+@@ -248,6 +266,9 @@
+         admit_prior_gates_and_copy_registry(plan, result, source)
+         environment = os.environ.copy()
+         environment.update(plan['environment'])
++        assert environment['RUSTC'] == plan['rustc_executable']['path']
++        assert environment['PATH'] == '/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin'
++        result['toolchain_environment'] = dict(RUSTC=environment['RUSTC'], PATH=environment['PATH'])
+         for index, item in enumerate(plan['commands']):
+             children_used = cpu(resource.RUSAGE_CHILDREN) - child_origin
+             remaining_cpu = min(plan['aggregate_child_cpu_limit']-children_used,

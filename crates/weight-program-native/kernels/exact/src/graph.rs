@@ -27,6 +27,10 @@ pub use bump_floor::{validate_bump_words, BumpFloorCompilation, BumpFloorWork};
 mod gpi;
 pub use gpi::{GpiCompilation, GpiPolicySource, GpiWork};
 
+#[path = "graph_safe_improvement.rs"]
+mod safe_improvement;
+pub use safe_improvement::{SafeImprovement, SafeImprovementWork, SafePathStep, SafeTarget};
+
 pub const MAX_STATES: usize = 20_000;
 pub const MAX_POLICIES: usize = 8;
 const MASS_DENOMINATOR: u64 = 50_000_000_000;
@@ -245,6 +249,11 @@ impl Graph {
 	}
 	pub fn initial(&self) -> usize {
 		self.initial
+	}
+	/// Immutable admitted records for transport/owner identity checks. This does
+	/// not evaluate any action, policy, feature producer or neural model.
+	pub fn admitted_nodes(&self) -> &[Node] {
+		&self.nodes
 	}
 	/// Expose only the already-admitted legal-action mask, without mutable graph access.
 	pub fn action_mask(&self, index: usize) -> Result<u8> {

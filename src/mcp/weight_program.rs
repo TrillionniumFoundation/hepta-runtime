@@ -33,6 +33,8 @@ use tokio_util::sync::CancellationToken;
 
 #[path = "weight_program_composed.rs"]
 mod composed;
+#[path = "weight_program_strict.rs"]
+mod strict;
 
 #[path = "weight_program_bump_floor.rs"]
 mod bump_floor;
@@ -850,6 +852,14 @@ fn checked_reply_for_request(
 		composed::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
 		summary["captured_request_binding_verified"] = json!(true);
 	}
+	if reply["ok"] == true && reply["operation_report"]["schema"] == strict::SCHEMA {
+		ensure!(
+			request.len() == intent.request.bytes,
+			"captured strict request extent differs"
+		);
+		strict::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
+		summary["captured_request_binding_verified"] = json!(true);
+	}
 	Ok((status, summary, final_bytes))
 }
 
@@ -955,6 +965,9 @@ fn checked_operation(
 	if schema == composed::SCHEMA {
 		return composed::checked(r, limits, intent);
 	}
+	if schema == strict::SCHEMA {
+		return strict::checked(r, limits, intent);
+	}
 	if schema == "hepta.weight.native-plan.v1" {
 		use hepta_weight_program_native::full_network::planner::{
 			ORIGINAL_TRUNK_PROFILE, ZERO_CHARGE_PROFILE,
@@ -971,6 +984,10 @@ fn checked_operation(
 		ensure!(
 			!intent.planner_only || profile == ZERO_CHARGE_PROFILE,
 			"legacy planner-only route requires its original zero-charge profile"
+		);
+		ensure!(
+			!intent.planner_only || r["numerical_planning"].is_null(),
+			"legacy planner-only route cannot claim the private strict P+ profile"
 		);
 		ensure!(
 			r["family"] == "hepta_neuron_f64_charge_column_and_head"
@@ -1645,3 +1662,7 @@ mod bump_floor_tests;
 #[cfg(test)]
 #[path = "weight_program_composed_owner_tests.rs"]
 mod composed_owner_tests;
+
+#[cfg(test)]
+#[path = "weight_program_strict_owner_tests.rs"]
+mod strict_owner_tests;

@@ -1,0 +1,135 @@
+--- BUILD_PLAN_v2.json
++++ BUILD_PLAN_v3.json
+@@ -12,16 +12,16 @@
+     }
+   ],
+   "aggregate_child_cpu_limit": 118.0,
+-  "aggregate_wall_limit": 272.48756012367085,
++  "aggregate_wall_limit": 271.13364743767306,
+   "automatic_retry": false,
+   "binaries": [
+     [
+       "hepta-weight-program-native",
+-      "clearance_native_v2"
++      "clearance_native_v3"
+     ],
+     [
+       "hepta-owner-strict-qualification",
+-      "clearance_owner_checker_v2"
++      "clearance_owner_checker_v3"
+     ]
+   ],
+   "budget_basis": {
+@@ -30,6 +30,7 @@
+     "known_previous_strict_native_full_tests_cpu_upper_bound": 47.630477,
+     "new_budget_not_relabeling_old_failures": true,
+     "no_round_budget_reset": true,
++    "preceding_v2_environment_failure_cpu": 0.13466599999999998,
+     "previous_dependency_and_readonly_preparation_cpu": 0.233048,
+     "previous_failed_clearance_build_cpu": 0.256342,
+     "previous_owner_tests_round_cpu_upper_bound": 13.337907,
+@@ -41,7 +42,7 @@
+   },
+   "child_address_space_limit": 4294967296,
+   "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+-  "combined_cpu_limit": 119.51061,
++  "combined_cpu_limit": 119.375944,
+   "commands": [
+     {
+       "argv": [
+@@ -131,15 +132,17 @@
+   },
+   "environment": {
+     "CARGO_BUILD_JOBS": "1",
+-    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2/cargo_home_v2",
++    "CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v3/cargo_home_v3",
+     "CARGO_TARGET_DIR": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HIP_VISIBLE_DEVICES": "",
+     "MKL_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "1",
+     "OPENBLAS_NUM_THREADS": "1",
++    "PATH": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin",
+     "PYTHONDONTWRITEBYTECODE": "1",
+     "ROCR_VISIBLE_DEVICES": "",
++    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+     "RUSTFLAGS": "-C target-cpu=x86-64 -C target-feature=-fma",
+     "RUST_TEST_THREADS": "1"
+   },
+@@ -170,11 +173,26 @@
+       "main_wall_seconds": 0.00025246478617191315,
+       "scope": "create dependency preparation directory",
+       "whole_process_CPU_seconds": 0.010741
+-    }
+-  ],
+-  "output_directory": "build_v2",
++    },
++    {
++      "job": "1a23b1d5492-e37d-3880",
++      "main_wall_seconds": 1.3539126859977841,
++      "scope": "failed v2 before compiler discovery, source/cache copy costs retained",
++      "whole_process_CPU_seconds": 0.13466599999999998
++    }
++  ],
++  "output_directory": "build_v3",
+   "owner_cpu_limit": 10,
+-  "previous_round_cpu_seconds": 0.48939,
++  "preceding_environment_failure": {
++    "combined_cpu_seconds": 0.13466599999999998,
++    "job_id": "1a23b1d5492-e37d-3880",
++    "main_wall_seconds": 1.3539126859977841,
++    "result_path": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2/build_v2/RESULT.json",
++    "result_sha256": "bd126bfd8a8f5e50d1261f17740f1469de53014109cec23b3fda039671feaad1",
++    "scope": "Cargo exit101 before rustc -vV was executed; no compilation/tests/science. This original FAILED receipt remains immutable.",
++    "stderr_path": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2/build_v2/00.stderr"
++  },
++  "previous_round_cpu_seconds": 0.624056,
+   "prior_build": {
+     "all_manufactured_tests_executed": 0,
+     "combined_cpu_seconds": 0.256342,
+@@ -184,7 +202,7 @@
+     "result_sha256": "388a98d4c233534002589484d976da60f6506929ddc4d113e227e50bfeea0250",
+     "root": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v1"
+   },
+-  "prior_measured_main_wall_seconds": 27.512439876329154,
++  "prior_measured_main_wall_seconds": 28.866352562326938,
+   "python_identity": {
+     "executable": "/usr/bin/python3",
+     "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+@@ -194,8 +212,8 @@
+   "receipt_reserve_bytes": 1048576,
+   "receipt_reserve_contents": "Fixed SHAKE256 stream from hepta.strict-build.receipt-reserve.v1; full write/fsync/readback plus st_blocks >=1MiB. No scientific RNG.",
+   "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+-  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v2",
+-  "reuse_scope": "New create-only source/output and CARGO_HOME; copy all 45 verified registry snapshot files into private registry. Cargo normal extraction occurs privately. Existing warm target is exclusively owned by this agent. No shared registry writes or new download here.",
++  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-clearance-build-v3",
++  "reuse_scope": "New create-only source/output and CARGO_HOME; copy all 45 verified registry snapshot files into private registry. Cargo normal extraction occurs privately. Existing warm target is exclusively owned by this agent. No shared registry writes or new download here. New v3 adds exact pinned RUSTC and existing toolchain bin PATH prefix so private CARGO_HOME cannot hide rustc/cargo-clippy/rustdoc. No package/lock/source/command/flag change.",
+   "reused_same_source_fmt_commands": [
+     {
+       "argv": [
+@@ -224,13 +242,13 @@
+     }
+   ],
+   "round_combined_cpu_limit": 120.0,
+-  "runner_sha256": "036e4546c2c7686b3f0eed311117ebb7082d4abf6a3d936aeee593fc22c70359",
++  "runner_sha256": "aed224abe3c6556ca90a4fa3bce5eeeab584e5acb6865e56011abf0925ebb747",
+   "rustc_executable": {
+     "bytes": 644784,
+     "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+     "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+   },
+-  "schema": "hepta.wsp.clearance-offline-build-plan.v2",
++  "schema": "hepta.wsp.clearance-offline-build-plan.v3",
+   "scientific_qualification_authorized_here": false,
+   "scope": "Identical d66f/f28c sources and all original locks. Reuse only first two same-source successful fmt receipts. Execute remaining six original gates once: 160 native and 27 pure-owner tests, two Clippy and two releases. No actual checkpoints/graphs, deployment, parameter edits or quality claims.",
+   "source_base_commit": "171c983f568e2851dadeb199aefc95fefe57fa32",
+@@ -242,7 +260,8 @@
+     "two_generated_prefixes_only_final_blank_line_removed": true
+   },
+   "source_review_v1_zip_sha256": "8a8e4318e3bd1f9dd75d7bac9b15762e859ee8965329afbd91e9340dfb54e594",
+-  "status": "FROZEN_AFTER_INDEPENDENT_REVIEW",
++  "status": "PREPARED_FOR_ROOT_REVIEW",
++  "toolchain_PATH_prefix": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin",
+   "verified_dependency_recovery": {
+     "bulk_manifest_sha256": "da53c2dbc6ec7b29e6736a24a5b4252db50e653010fb1ac37a1781ea271919fd",
+     "combined_cpu_seconds": 0.162874,

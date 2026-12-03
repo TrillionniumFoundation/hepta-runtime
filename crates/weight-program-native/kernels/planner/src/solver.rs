@@ -21,7 +21,7 @@ pub const MAX_DIMENSIONS: usize = 147;
 pub const MAX_SCANS: usize = 512;
 pub const MAX_PIVOTS: usize = 2048;
 pub const MAX_FACTORIZATIONS: usize = 2048;
-const FEASIBILITY_TOL: f64 = 1e-10;
+pub const FEASIBILITY_TOL: f64 = 1e-10;
 const GAP_TOL: f64 = 1e-9;
 const RANK_RATIO: f64 = 1e-10;
 
