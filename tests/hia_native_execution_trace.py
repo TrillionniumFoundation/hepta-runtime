@@ -91,6 +91,7 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
     """Parse the complete original stream, including paired split syscall lines."""
     pending, terminated, attempted, executed = {}, {}, set(), set()
     roots, calls, successful_calls = [], 0, 0
+    successful_descriptors = {}
     value, extent = sha256(), 0
     entry_literal = json.dumps(str(entry), ensure_ascii=True)
     with ordinary_stream(path) as stream:
@@ -132,6 +133,8 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
                             "native descendants must execute through empty-path descriptors")
                     calls += 1
                     successful_calls += int(succeeded)
+                    if succeeded:
+                        successful_descriptors[pid] = successful_descriptors.get(pid, 0) + 1
             elif body.startswith("+++"):
                 terminal = re.fullmatch(r"\+\+\+ (exited with ([0-9]+)|killed by [A-Z0-9]+(?: \(core dumped\))?) \+\+\+", body)
                 require(terminal is not None and pid not in pending and pid not in terminated,
@@ -149,6 +152,8 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
             "native execution trace does not contain the retained native owner")
     return {"bytes": extent, "sha256": value.hexdigest(), "entry_pid": roots[0],
             "execve": 1, "execveat": calls, "successful_execveat": successful_calls,
+            "successful_descendant_execveat": sum(count for pid, count in successful_descriptors.items()
+                                                  if pid != roots[0]),
             "executed_processes": len(executed),
             "terminal_processes": len(terminated)}
 
@@ -206,7 +211,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                            expected_pid=receipt["pid"], required_pids=required_pids)
     require(receipt.get("trace") == parsed
             and receipt.get("trace_raw") == {key: parsed[key] for key in ("bytes", "sha256")}
-            and parsed["successful_execveat"] > 0,
+            and parsed["successful_descendant_execveat"] > 0,
             "native execution trace changed or contains no native descendants")
     if expected_result is not None:
         expected_result = Path(expected_result).absolute()
@@ -267,7 +272,7 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
         row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
-        require(row["trace"]["successful_execveat"] > 0,
+        require(row["trace"]["successful_descendant_execveat"] > 0,
                 "native execution contains no successful descriptor descendants")
         if result is not None:
             row["result"] = pin(result)
