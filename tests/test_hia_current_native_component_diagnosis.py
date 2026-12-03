@@ -41,7 +41,108 @@ def seal():
     }
 
 
+def candidate_proof():
+    raw = bytes.fromhex("7f454c46020101") + b"candidate" * 10
+    old = {"bytes": len(raw) + 1, "sha256": "a" * 64}
+    proof = {
+        "schema": "hia-operator-initial-cwd-native-service-packer.v1",
+        "status": "NATIVE_SERVICE_PACKER_COMPONENT_PASS_PARENT_HOLD",
+        "original_parent_status": "HOLD", "whole_installation_qualified": False,
+        "original_E_files_modified": False, "model_requests": 0,
+        "original_source": HEPTA, "candidate_source": "5" * 40,
+        "original": {"service": old, "independent_complete_prefix_and_suffix_equal": True},
+        "changed": {"service": module.pin(raw), "independent_complete_prefix_and_suffix_equal": True},
+        "original_pack_reproduces_actual_installed_service": True,
+        "only_config_role_changed": True, "packer_sealed_rx_memory_before_after_equal": True,
+        "native_compile": {"exit_code": 0, "timed_out": False, "work_budget_seconds": 120,
+                           "cleanup_budget_seconds": 3, "stderr": module.pin(b"")},
+        "captured_original_roles": {name: {"bytes": 2, "sha256": "b" * 64}
+                                    for name in module.SERVICE_ROLES},
+        "changed_config_image": {"bytes": 1, "sha256": "c" * 64},
+        "changed_source": {"bytes": 1, "sha256": "d" * 64},
+        "packer": {"bytes": 1, "sha256": "e" * 64},
+        "refusals": [{"case": name, "native_return": 4294967295}
+                     for name in ("truncated", "trailing", "wrong-magic")],
+    }
+    return proof, old, raw
+
+
 class Controls(unittest.TestCase):
+    def candidate(self, proof, old, raw):
+        return module.validate_candidate_packer(proof, old, raw, HEPTA, "5" * 40)
+
+    def test_pinned_candidate_is_only_a_failed_parent_component(self):
+        proof, old, raw = candidate_proof()
+        original = copy.deepcopy(proof)
+        self.assertIs(self.candidate(proof, old, raw), proof)
+        self.assertEqual(proof, original)
+        for field, change in (("original_parent_status", "PASS"), ("whole_installation_qualified", True),
+                              ("original_E_files_modified", True), ("model_requests", 1),
+                              ("model_requests", False)):
+            modified = copy.deepcopy(proof)
+            modified[field] = change
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+
+    def test_candidate_binds_both_sources_and_both_executables(self):
+        proof, old, raw = candidate_proof()
+        for field in ("candidate_source", "original_source"):
+            modified = copy.deepcopy(proof)
+            modified[field] = "6" * 40
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+        with self.assertRaises(ValueError):
+            self.candidate(proof, old, raw + b"changed")
+        with self.assertRaises(ValueError):
+            self.candidate(proof, {**old, "sha256": "f" * 64}, raw)
+
+    def test_candidate_requires_all_composition_and_rx_checks(self):
+        proof, old, raw = candidate_proof()
+        for field in ("original_pack_reproduces_actual_installed_service", "only_config_role_changed",
+                      "packer_sealed_rx_memory_before_after_equal"):
+            modified = copy.deepcopy(proof)
+            modified[field] = False
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+        for name in ("original", "changed"):
+            modified = copy.deepcopy(proof)
+            modified[name]["independent_complete_prefix_and_suffix_equal"] = False
+            with self.subTest(product=name), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+
+    def test_candidate_refuses_budget_changes_and_incomplete_compile(self):
+        proof, old, raw = candidate_proof()
+        for key, value in (("exit_code", 1), ("exit_code", False), ("timed_out", True),
+                           ("work_budget_seconds", 121), ("work_budget_seconds", 120.0),
+                           ("cleanup_budget_seconds", 4), ("stderr", module.pin(b"failure"))):
+            modified = copy.deepcopy(proof)
+            modified["native_compile"][key] = value
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+
+    def test_candidate_refuses_missing_roles_or_undeclared_bytes(self):
+        proof, old, raw = candidate_proof()
+        modified = copy.deepcopy(proof)
+        modified["captured_original_roles"].pop("admission")
+        with self.assertRaises(ValueError):
+            self.candidate(modified, old, raw)
+        for field, key, value in (("changed_source", "sha256", "missing"),
+                                  ("changed_config_image", "bytes", 2),
+                                  ("packer", "bytes", True)):
+            modified = copy.deepcopy(proof)
+            modified[field][key] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+
+    def test_candidate_requires_three_real_packer_refusals(self):
+        proof, old, raw = candidate_proof()
+        for rows in (proof["refusals"][:-1], proof["refusals"] + [proof["refusals"][0]],
+                     [dict(row, native_return=0) for row in proof["refusals"]]):
+            modified = copy.deepcopy(proof)
+            modified["refusals"] = rows
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.candidate(modified, old, raw)
+
     def test_parent_admission_preserves_original_object(self):
         original = parent()
         preimage = copy.deepcopy(original)

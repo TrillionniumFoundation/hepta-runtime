@@ -4,6 +4,8 @@
 This observer cannot qualify the parent installation. It retains the strict
 original receipt refusal and executes the unchanged product's component
 observers with a new request namespace. It never reinstalls or repairs a file.
+A separately pinned, normally packed service may be selected explicitly for
+candidate diagnosis; its authority never becomes the failed installed parent.
 """
 from __future__ import annotations
 
@@ -27,6 +29,13 @@ COMPONENT_SUCCESS = "COMPONENT_PASS_PARENT_HOLD"
 RECEIPT_ERROR = "ordinary native installation did not publish a bound success receipt"
 AUDIT_TOOLS = {"request_history", "request_archive", "usage_stats"}
 HOST = "public_native"
+CANDIDATE_SCHEMA = "hepta.runtime.current-native-failed-parent-candidate-component.v1"
+SERVICE_ROLES = {
+    "bootstrap", "setup", "stream", "dispatch", "transport", "response",
+    "scheduler", "files", "state", "audit_transport", "session", "reply",
+    "canonical", "config", "admission", "catalog", "input_schema",
+    "controller_json", "output_schema", "sdk_request", "json", "sha", "bridge", "audit",
+}
 
 
 def require(condition, message):
@@ -173,6 +182,62 @@ def load_runtime(root, name, expected_head):
     return module
 
 
+def validate_candidate_packer(proof, original_service, candidate_raw, original_head, candidate_head):
+    """Consume an externally SHA-pinned native-pack report, never an install receipt.
+
+    This reader does not repeat the native packer run. Its report and executable
+    are independently frozen CLI inputs; the original installation stays HOLD.
+    """
+    require(type(proof) is dict
+            and proof.get("schema") == "hia-operator-initial-cwd-native-service-packer.v1"
+            and proof.get("status") == "NATIVE_SERVICE_PACKER_COMPONENT_PASS_PARENT_HOLD"
+            and proof.get("original_parent_status") == "HOLD"
+            and proof.get("whole_installation_qualified") is False
+            and proof.get("original_E_files_modified") is False
+            and type(proof.get("model_requests")) is int and proof["model_requests"] == 0,
+            "candidate packer evidence has the wrong authority or qualification scope")
+    require(re.fullmatch(r"[0-9a-f]{40}", candidate_head) is not None
+            and candidate_head != original_head
+            and proof.get("candidate_source") == candidate_head
+            and proof.get("original_source") == original_head,
+            "candidate source identity is not independently bound")
+    require(proof.get("original", {}).get("service") == original_service
+            and proof.get("changed", {}).get("service") == pin(candidate_raw)
+            and candidate_raw[:7] == bytes.fromhex("7f454c46020101"),
+            "candidate or original service bytes differ from the native packer evidence")
+    for field in ("original_pack_reproduces_actual_installed_service", "only_config_role_changed",
+                  "packer_sealed_rx_memory_before_after_equal"):
+        require(proof.get(field) is True, "candidate packer lacks complete source composition: " + field)
+    for name in ("original", "changed"):
+        require(proof[name].get("independent_complete_prefix_and_suffix_equal") is True,
+                "native packer complete prefix/suffix check is missing")
+    compiled = proof.get("native_compile", {})
+    require(type(compiled.get("exit_code")) is int and compiled["exit_code"] == 0
+            and compiled.get("timed_out") is False
+            and type(compiled.get("work_budget_seconds")) is int and compiled["work_budget_seconds"] == 120
+            and type(compiled.get("cleanup_budget_seconds")) is int and compiled["cleanup_budget_seconds"] == 3
+            and compiled.get("stderr") == pin(b""),
+            "candidate compiler failed or changed the original native budget")
+    roles = proof.get("captured_original_roles", {})
+    require(type(roles) is dict and set(roles) == SERVICE_ROLES,
+            "candidate source composition omitted an original service role")
+    for row in [*roles.values(), proof.get("changed_config_image"), proof.get("changed_source"),
+                proof.get("packer")]:
+        require(type(row) is dict and type(row.get("bytes")) is int and 0 < row["bytes"] <= 16 << 20
+                and type(row.get("sha256")) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+                "candidate source/image identity is incomplete")
+    require(len(candidate_raw) == original_service["bytes"] - roles["config"]["bytes"]
+            + proof["changed_config_image"]["bytes"],
+            "candidate service extent includes an undeclared composition change")
+    refusals = proof.get("refusals")
+    require(type(refusals) is list and len(refusals) == 3
+            and {row.get("case") for row in refusals if type(row) is dict}
+            == {"truncated", "trailing", "wrong-magic"}
+            and all(type(row.get("native_return")) is int and row["native_return"] == 4294967295
+                    for row in refusals), "native packer malformed-input controls are incomplete")
+    return proof
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "parent-report", "parent-seal", "output"):
@@ -181,7 +246,19 @@ def main(argv=None):
                  "expected-parent-sha256", "expected-seal-sha256",
                  "observer-source-commit", "expected-observer-sha256", "component-id"):
         parser.add_argument("--" + name, required=True)
+    for name in ("candidate-service", "candidate-packer-report"):
+        parser.add_argument("--" + name, type=Path)
+    for name in ("expected-candidate-packer-sha256", "expected-candidate-service-sha256",
+                 "expected-candidate-source"):
+        parser.add_argument("--" + name)
     args = parser.parse_args(argv)
+    require(not any((args.candidate_service, args.candidate_packer_report,
+                    args.expected_candidate_packer_sha256, args.expected_candidate_service_sha256,
+                    args.expected_candidate_source)) or
+            all((args.candidate_service, args.candidate_packer_report,
+                 args.expected_candidate_packer_sha256, args.expected_candidate_service_sha256,
+                 args.expected_candidate_source)),
+            "candidate service requires all independent source/report/image pins")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
             "component diagnosis requires Python -I -B with assertions enabled")
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
@@ -207,7 +284,8 @@ def main(argv=None):
     (output / "parent-report.original.json").write_bytes(parent_raw)
     (output / "parent-seal.original.json").write_bytes(seal_raw)
     report = {
-        "schema": SCHEMA, "status": "HOLD", "parent_status": "HOLD",
+        "schema": CANDIDATE_SCHEMA if args.candidate_service else SCHEMA,
+        "status": "HOLD", "parent_status": "HOLD",
         "parent_report": {"path": str(parent_path), **pin(parent_raw)},
         "parent_seal": {"path": str(seal_path), **pin(seal_raw)},
         "observer": {"source_commit": args.observer_source_commit, **pin(observer_raw)},
@@ -219,6 +297,7 @@ def main(argv=None):
             "loaded_machine_bytes_proven": False, "production_activated": False,
             "same_original_config_mutable_state_used_after_seal": True,
             "archive_readback_repeated_by_this_observer": False,
+            "candidate_service_instead_of_installed_service": args.candidate_service is not None,
         },
     }
     started = time.monotonic_ns()
@@ -448,6 +527,31 @@ def main(argv=None):
         immutable[config_path] = ordinary(config_path)
         immutable[manifest_path] = ordinary(manifest_path)
         report["service"] = {"path": str(service), **pin(raw)}
+        if args.candidate_service:
+            candidate_path = args.candidate_service.resolve()
+            proof_path = args.candidate_packer_report.resolve()
+            require(not any(candidate_path.is_relative_to(path) for path in
+                            (runtime, source, parent_path.parent)),
+                    "candidate service must remain outside original source and evidence")
+            candidate_raw = pinned(candidate_path, args.expected_candidate_service_sha256)
+            proof_raw = pinned(proof_path, args.expected_candidate_packer_sha256)
+            proof = validate_candidate_packer(
+                read_json(proof_raw), selected["members"]["hia-mcp-service"],
+                candidate_raw, args.expected_hepta_source, args.expected_candidate_source)
+            immutable[candidate_path] = candidate_raw
+            immutable[proof_path] = proof_raw
+            report["original_installed_service"] = report["service"]
+            report["candidate_service_authority"] = {
+                "source_commit": args.expected_candidate_source,
+                "native_packer_report": {"path": str(proof_path), **pin(proof_raw)},
+                "changed_config_source": proof["changed_source"],
+                "changed_config_image": proof["changed_config_image"],
+                "externally_pinned_report_consumed": True,
+                "native_packer_reexecuted_by_this_consumer": False,
+                "installed_parent_qualification_inherited": False,
+            }
+            service = candidate_path
+            report["service"] = {"path": str(service), **pin(candidate_raw)}
         command = [str(service), str(config_path), binding["runtime_config_sha256"],
                    str(manifest_path), binding["controller_manifest_sha256"]]
         report["service_argv"] = command
@@ -557,7 +661,7 @@ def main(argv=None):
         owner_report = read_json((owner / "qualification.json").read_bytes())
         require(owner_report.get("passed") is True
                 and owner_report.get("service_sha256")
-                == selected["members"]["hia-mcp-service"]["sha256"]
+                == report["service"]["sha256"]
                 and {"pending-ping-and-cancellation",
                      "concurrent-64-rejections-and-fd-release"}
                 <= {row["name"] for row in owner_report.get("cases", [])},

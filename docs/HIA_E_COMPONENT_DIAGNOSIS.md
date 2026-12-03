@@ -78,10 +78,28 @@ R6 and D6 explicitly refuse nonempty operator cwd configuration; the launcher
 already enforces the supplied roots. The repair is being developed separately
 while retaining the original nonempty configuration and the failed parent.
 
-## Retained actual execution records
+## Explicit candidate service diagnosis
 
-The 17 observer controls also passed on ROG before component execution.
-The source-bound native configuration diagnosis is retained as its exact 1,511-byte
-original file, SHA256 `43b9bbfef53a1e913a5de3d071ea9bec34b4971517ff44832991087c4e128772`, rather than a reconstructed receipt.
-No original report or configuration was repaired. The corrective initial-cwd
-policy change is separate in Runtime #319 and its paired Hepta source patch.
+A separate administrator-selected mode requires all five source/report/executable
+pins. It retains the original E receipt refusal, original installed-role binding,
+source pair and original service identity, and records the candidate authority
+under a distinct report schema. Its native-packer report is an externally pinned
+prior observation, not a new install receipt. The consumer does not pretend to
+repeat that packer run. Original native budgets, the eleven-tool scenario,
+metadata readers, replay and owner suite remain unchanged.
+
+The actual ROG repair evidence in tests/data/hia_operator_initial_cwd/v1 records:
+90 configuration controls; five traced original/native launcher pairs; exact
+old-policy reproduction; unchanged admission regeneration; normal native
+packing that reproduces the old full service and changes only the config role;
+three native packer refusals; and successful initialize/ping from the complete
+candidate service using the exact original E configuration and 296-byte input.
+The new service is 9,415,990 bytes, SHA256
+cb006022123ef49ad6baeee8eb83f8815a7cb0caee4011541872b4d97607d802.
+Hepta source is 3b95dce819d28addda3c232c971df5985c2f2c13 (PR #1075),
+and Runtime config admission is 21f9ebb2758e807a925170317cea5ad3c9c6bf25
+(PR #319). Full candidate business execution is still pending at this checkpoint.
+
+Twenty-three observer controls passed locally and on ROG, including exact source,
+executable, composition, budget, malformed-packer-control and failed-parent scope
+refusals. All previous E failures remain retained. No model request was made.
