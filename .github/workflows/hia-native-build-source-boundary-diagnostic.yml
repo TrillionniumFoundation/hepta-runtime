@@ -1,0 +1,176 @@
+name: Native fixed-build source boundary diagnostic
+
+on:
+  push:
+    branches: ['research/hia-native-build-source-boundary-20261203-b1359c98']
+    paths: ['.github/workflows/hia-native-build-source-boundary-diagnostic.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    name: Original 70 pipeline cases, custody and partition source controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - name: Checkout the exact reviewed compatibility source candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 85861b3afcd7fd718c3709916ac9eb795aa65ae7
+          path: candidate
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Verify the complete old tests, physical qualifiers and original source authorities
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, pathlib, subprocess
+          parent = "a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd"
+          names = ("scripts/qualify_hia_runtime_native.py", "scripts/compare_hia_runtime_rust.py",
+                   "tests/hia_native/test_original_pipeline.py", "tests/hia_native/test_native_pipeline.py",
+                   ".github/workflows/hia-runtime-native.yml",
+                   ".github/scripts/hia_native_partition_pipeline_source.json",
+                   ".github/scripts/hia_native_partition_pipeline_compat_source.json",
+                   ".github/scripts/hia_native_prepare.py",
+                   "tests/hia_native/historical_public58/materialize.py",
+                   "tests/hia_native/historical_public58/batch_routing_projection.py",
+                   "tests/hia_native/historical_public58/BATCH_ROUTING_PROFILE.json")
+          for name in names:
+              old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+              assert pathlib.Path(name).read_bytes() == old, name
+          name = ".github/scripts/test_hia_native_partition.py"
+          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          current = pathlib.Path(name).read_bytes()
+          before = b'self.pipeline.write_bytes((ROOT / "scripts/hia_native_pipeline.py").read_bytes())'
+          after = b'self.pipeline.write_bytes(m.retained_pipeline_for_controls(ROOT))'
+          assert old.count(before) == 1 and current.replace(after, before) == old
+          name = ".github/scripts/hia_native_partition.py"
+          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          current = pathlib.Path(name).read_bytes()
+          def historical_pins(raw):
+              begin = raw.index(b"HISTORICAL_PINS = ")
+              return raw[begin:raw.index(b"EARLY = ", begin)]
+          assert historical_pins(old) == historical_pins(current)
+          print("ORIGINAL_70_AND_24_CASES_COMPLETE_32_METHODS_PHYSICAL_QUALIFIERS_AND_HISTORICAL_AUTHORITIES_UNCHANGED")
+          PY
+      - name: Install the original pinned Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-link-controls-python"
+          "$RUNNER_TEMP/hia-link-controls-python/bin/python" -m pip install --only-binary=:all: \
+            -r tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-link-controls-python/bin" >> "$GITHUB_PATH"
+      - name: Checkout the original retained producer at its original source path
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 79a07e678453a5168da44636e6ec4b9fa91e9d8c
+          path: runtime
+          persist-credentials: false
+      - name: Download the exact source transport from the preserved original run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15721509314
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          merge-multiple: true
+          run-id: 47109617197
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Admit complete retained source with the unchanged original reader
+        run: |
+          python3 -I -B "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_native_prepare_transport.py" restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47109617197-1" \
+            --expected-sha256 "1193a2fbc0239131d4a692b6e944224c2333d731905c3d75c293907c5b3a98ea" \
+            --prepared-sha256 "6779e094f0d541c78457a7cf093296a2eac8d822983156ddcf1da17ab082370f"
+      - name: Derive a separate control-only source with the exact candidate changes
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, shutil
+          candidate = pathlib.Path.cwd()
+          retained = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-historical-public58"
+          output = retained.with_name("hia-historical-public58-link-controls")
+          transport_path = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "runtime/.github/scripts/hia_native_prepare_transport.py"
+          spec = importlib.util.spec_from_file_location("retained_source_transport_observer", transport_path)
+          transport = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(transport)
+          before = transport.tree_inventory(retained)
+          assert before["files"]["scripts/hia_native_pipeline.py"]["sha256"] == "597057d05bdaea581bc17737189c173de2e8a8debf66fc1fc165e386300e01f1"
+          assert before["files"]["scripts/qualify_hia_runtime_native.py"]["sha256"] == "12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f"
+          shutil.copytree(retained, output, copy_function=shutil.copy2)
+          assert transport.tree_inventory(output) == before
+          replacements = ("scripts/hia_native_pipeline.py", "tests/hia_native/test_native_pipeline.py")
+          expected = json.loads(json.dumps(before))
+          for name in replacements:
+              raw = (candidate / name).read_bytes()
+              mode = before["files"][name]["mode"]
+              target = output / name
+              target.chmod(mode | 0o200)
+              target.write_bytes(raw)
+              target.chmod(mode)
+              expected["files"][name] = transport.identity(target)
+          assert expected["files"]["scripts/hia_native_pipeline.py"]["sha256"] == "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
+          assert transport.tree_inventory(output) == expected
+          assert transport.tree_inventory(retained) == before
+          for name in ("scripts/qualify_hia_runtime_native.py", "scripts/compare_hia_runtime_rust.py",
+                       "tests/hia_native/test_original_pipeline.py"):
+              assert (output / name).read_bytes() == (retained / name).read_bytes()
+          assert (output / "tests/hia_native/test_original_pipeline.py").read_bytes() == (candidate / "tests/hia_native/test_original_pipeline.py").read_bytes()
+          record = {"retained": before, "derived": expected}
+          (output.with_suffix(".inventory.json")).write_text(json.dumps(record, sort_keys=True) + "\n")
+          with open(os.environ["GITHUB_ENV"], "a") as stream:
+              stream.write("HIA_DIAGNOSTIC_SOURCE=" + str(output) + "\n")
+          print(json.dumps({"schema": "hepta.runtime.control-source-derivation.v1",
+              "original_run": 47109617197, "original_source_artifact": 15721509314,
+              "source_seal_sha256": "1193a2fbc0239131d4a692b6e944224c2333d731905c3d75c293907c5b3a98ea",
+              "candidate_head": "85861b3afcd7fd718c3709916ac9eb795aa65ae7",
+              "changed_paths": list(replacements), "all_other_bytes_modes_unchanged": True,
+              "diagnostic_only": True, "full_native_gate_pass": False,
+              "original_failure_reclassified_as_pass": False}, sort_keys=True))
+          PY
+      - name: Execute all original 70 pipeline controls under their unchanged bound
+        run: timeout --signal=KILL 180 python3 -I -B "$HIA_DIAGNOSTIC_SOURCE/tests/hia_native/test_original_pipeline.py"
+      - name: Execute all 21 custody controls and actual link classification cases
+        run: |
+          timeout --signal=KILL 180 python3 -I -B "$HIA_DIAGNOSTIC_SOURCE/tests/hia_native/test_native_pipeline.py" \
+            NativeFileCustodyTests InventorySymlinkClassificationTests \
+            NativePipelineTests.test_transport_mode_restore_requires_all_exact_owned_bytes \
+            NativePipelineTests.test_artifact_path_symlink_and_special_mode_refusals -v
+      - name: Execute actual current workers, complete derived source and partition bindings
+        run: |
+          python3 -I -B tests/hia_native/test_native_build_lanes.py
+          python3 -I -B tests/hia_native/test_native_build_source.py
+          python3 -I -B .github/scripts/test_hia_native_build_partition.py
+      - name: Run the complete original archive and ownership controls with all additions
+        env:
+          HIA_ARCHIVE_REQUIRE_SOCKET: '1'
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B .github/scripts/test_hia_native_archive.py
+          python3 -I -B .github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B .github/scripts/test_hia_native_complete_transport.py
+          python3 -I -B .github/scripts/test_hia_native_partition.py
+          python3 -I -B .github/scripts/test_hia_native_toolchain.py
+      - name: Run the unchanged source preparation and complete transport controls
+        run: |
+          python3 -I -B .github/scripts/test_hia_native_prepare.py -v
+          python3 -I -B .github/scripts/test_hia_native_prepare_transport.py -v
+      - name: Reread every retained and diagnostic source byte and mode after controls
+        run: |
+          python3 -I -B - <<'PY'
+          import importlib.util, json, os, pathlib
+          output = pathlib.Path(os.environ["HIA_DIAGNOSTIC_SOURCE"])
+          retained = output.with_name("hia-historical-public58")
+          transport_path = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "runtime/.github/scripts/hia_native_prepare_transport.py"
+          spec = importlib.util.spec_from_file_location("retained_source_transport_observer", transport_path)
+          transport = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(transport)
+          record = json.loads(output.with_suffix(".inventory.json").read_bytes())
+          assert transport.tree_inventory(retained) == record["retained"]
+          assert transport.tree_inventory(output) == record["derived"]
+          print("ALL_RETAINED_AND_DERIVED_SOURCE_BYTES_MODES_AND_NAMES_UNCHANGED_AFTER_CONTROLS")
+          PY
