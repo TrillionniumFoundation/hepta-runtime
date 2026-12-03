@@ -1,0 +1,66 @@
+name: Native compiler input readonly profile
+on:
+  push:
+    branches:
+      - research/native-input-read-profile-20261203-b1359c98
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Profile complete unmodified compiler dependency reads
+        run: |
+          python3 -I -B - <<'PY'
+          import cProfile,hashlib,importlib.util,json,pathlib,pstats,subprocess,time
+          source=pathlib.Path("runtime/scripts/hia_native_build.py").absolute()
+          raw=source.read_bytes()
+          expected="104126933484122272d72ce916c2a00c6c1ab085"
+          blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+          if blob != expected:
+              raise SystemExit("original builder source differs")
+          spec=importlib.util.spec_from_file_location("original_native_build",source)
+          module=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          root=pathlib.Path("compiler").resolve(strict=True)
+          runs=[]
+          profiles=cProfile.Profile()
+          identity=None
+          for index in range(5):
+              started=time.monotonic()
+              profiles.enable()
+              current=module.check_dependency(root)
+              profiles.disable()
+              elapsed=time.monotonic()-started
+              if identity is not None and current != identity:
+                  raise SystemExit("original full source inventory changed")
+              identity=current
+              runs.append(elapsed)
+          print("CHECK_DEPENDENCY_PROFILE "+json.dumps({
+              "source_commit":"a83c60a87a04c06c9bf14ec42c90ad136ddf2bbd",
+              "builder_git_blob":blob,"compiler_commit":identity["commit"],
+              "compiler_tree":identity["tree"],"full_files":len(identity["files"]),
+              "five_fresh_full_reads_seconds":runs,
+              "native_executed":False,"original_cancelled_job_replayed":False,
+              "qualification_pass":False},sort_keys=True))
+          pstats.Stats(profiles).sort_stats("cumtime").print_stats(35)
+          pstats.Stats(profiles).sort_stats("tottime").print_stats(20)
+          if source.read_bytes()!=raw:
+              raise SystemExit("original builder changed")
+          subprocess.run(["git","-C","runtime","diff","--exit-code"],check=True)
+          subprocess.run(["git","-C","compiler","diff","--exit-code"],check=True)
+          PY
