@@ -1,0 +1,96 @@
+{
+  "schema": "hepta.runtime.retained-elf-fixture-exact-module-closure.v1",
+  "local_fixture_status": "CLOSED_ORIGINAL_MODULE_PASS",
+  "whole_native_acceptance_status": "OPEN",
+  "scope": "Existing original workflow execution and exact source/log readback only. The private 96-byte parser fixture is not claimed to be a runnable installed Worker.",
+  "run": {
+    "id": 47102259790,
+    "job_id": 144238776497,
+    "head": "3c3ec9c2b7e84bbf8fcc331704395ef9fb691186",
+    "attempt": 1,
+    "whole_run_conclusion": "failure",
+    "source_controls_step_conclusion": "success",
+    "workflow": ".github/workflows/hia-common-native-integration.yml",
+    "command": "python -I -B tests/test_hia_current_native_acceptance.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/current-install-receipt-controls.log\""
+  },
+  "module": {
+    "path": "tests/test_hia_current_native_acceptance.py",
+    "git_blob": "5e470db22fb6271ee5a59b434a1c0c58979dbc17",
+    "bytes": 19297,
+    "sha256": "c798798557ea7f993276f2f0229c6b2f8a03485b082e8f9a6ff5ebab4ee18b2d",
+    "same_full_bytes_at_R0f72_and_R3": true,
+    "ancestor_introduction": "84ab46c2f064c776ef9b940ec2351f4246c4229b",
+    "test_count": 19,
+    "passed_test_count": 19,
+    "elapsed_seconds": 0.424,
+    "test_ids": [
+      "AdmissionControls.test_all_native_stages_keep_original_budgets",
+      "AdmissionControls.test_complete_default_false_pair_is_admitted",
+      "AdmissionControls.test_complete_metadata_pages_have_independent_usage_readback",
+      "AdmissionControls.test_false_case_cannot_reuse_an_unqualified_or_different_cold",
+      "AdmissionControls.test_incomplete_pages_duplicates_parameters_and_wrong_counts_are_refused",
+      "AdmissionControls.test_json_duplicates_nonfinite_and_boolean_extent_are_refused",
+      "AdmissionControls.test_old_source_partial_build_or_reference_builder_is_refused",
+      "AdmissionControls.test_partial_install_and_cli_subset_are_not_success",
+      "AdmissionControls.test_skipped_rebuild_and_false_full_scope_are_refused",
+      "CurrentInstallResultControls.test_all_twenty_one_actual_fields_and_ten_complete_files_are_bound",
+      "CurrentInstallResultControls.test_complete_bytes_with_changed_actual_publication_mode_are_refused",
+      "CurrentInstallResultControls.test_missing_extra_or_historical_wrapper_fields_do_not_change_profiles",
+      "CurrentInstallResultControls.test_same_receipt_cannot_accept_a_different_worker_or_profile_body",
+      "CurrentInstallResultControls.test_second_complete_file_read_refuses_mutation_after_first_read",
+      "CurrentInstallResultControls.test_wrong_image_package_controller_and_each_profile_pin_are_refused",
+      "OwnedControlTests.test_capture_keeps_original_input_output_and_exit",
+      "OwnedControlTests.test_deadline_is_failure_and_original_child_is_reaped",
+      "OwnedControlTests.test_isolated_child_imports_exact_selected_module_and_writes_no_cache",
+      "OwnedControlTests.test_only_exact_private_native_job_can_be_observed_or_cancelled"
+    ]
+  },
+  "fixture": {
+    "class": "CurrentInstallResultControls",
+    "bytes": 96,
+    "magic_hex": "7f454c46020101",
+    "offset_16_through_19_hex": "02003e00",
+    "e_type": "ET_EXEC (2)",
+    "e_machine": "EM_X86_64 (62)",
+    "publication_mode": "0500",
+    "positive": "CurrentInstallResultControls.test_all_twenty_one_actual_fields_and_ten_complete_files_are_bound",
+    "negative_controls": [
+      "CurrentInstallResultControls.test_complete_bytes_with_changed_actual_publication_mode_are_refused",
+      "CurrentInstallResultControls.test_missing_extra_or_historical_wrapper_fields_do_not_change_profiles",
+      "CurrentInstallResultControls.test_same_receipt_cannot_accept_a_different_worker_or_profile_body",
+      "CurrentInstallResultControls.test_second_complete_file_read_refuses_mutation_after_first_read",
+      "CurrentInstallResultControls.test_wrong_image_package_controller_and_each_profile_pin_are_refused"
+    ]
+  },
+  "consumer": {
+    "path": "tests/hia_current_native_acceptance.py",
+    "bytes": 50365,
+    "sha256": "f31dcca37e4285b07c13e9cf7c240d5f98e34264ec37d7ceb6f6604076270c32",
+    "function": "native_mode8_install_receipt",
+    "original_magic_and_type_machine_checks_present": true,
+    "complete_21_fields_and_10_files_bound": true,
+    "second_complete_read_preserved": true
+  },
+  "evidence": {
+    "official_full_zip_inventory_git": "8e3eeb116bff3e3215ee04a17609963c0f368dd4",
+    "official_artifact_id": 15717273048,
+    "exact_member": "hia-common-stage/current-install-receipt-controls.log",
+    "module_log_git": "885e3e1ba9b089a81424735007eb9c76f1d7e66c",
+    "module_log_pin": {
+      "bytes": 3173,
+      "sha256": "01f15d46213908627e3e3972bfab9d82e11babdad72395228e03a52ac046b383"
+    },
+    "restored_by": "Only remove each official GitHub Actions timestamp prefix from the exact contiguous 19-test output; result SHA and size exactly equal the independently full-CRC/SHA-read original ZIP member.",
+    "full_job_log_git": "16a9883926b78754058f89edd06348a56419c200",
+    "full_job_log_pin": {
+      "bytes": 206136,
+      "sha256": "752dd7dda45c523b57292dd749cd6b1f742307f76ef3c7da519ac8c2d4048f69"
+    },
+    "source_269_controls_not_used_to_claim_this_module": true
+  },
+  "native_executed_by_this_review": false,
+  "tests_reexecuted_by_this_review": false,
+  "whole_install_qualified": false,
+  "whole_cold_qualified": false,
+  "prior_failures_reclassified": false
+}
