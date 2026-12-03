@@ -1,0 +1,170 @@
+{
+  "schema": "hepta.runtime.R5-D93-original-parent-cold-budget-facts.v1",
+  "source_pair": {
+    "runtime": "24ddfd69abe1e7376a5790c1946f90f78ff4e549",
+    "hepta": "93dc38752bc4300664d57aee58086a7c6d92fda8"
+  },
+  "original_sources": [
+    {
+      "path": "tests/hia_current_native_acceptance.py",
+      "git_blob": "6fece010820fc154475daaa3a760520269675646",
+      "bytes": 50365,
+      "sha256": "f31dcca37e4285b07c13e9cf7c240d5f98e34264ec37d7ceb6f6604076270c32"
+    },
+    {
+      "path": "tools/build_hia_native_distribution.py",
+      "git_blob": "0951785a6e540c24e4f763438be8f2af2f3936b0",
+      "bytes": 42626,
+      "sha256": "3dd26364d3ffddf3e1675754d3d352827707329679d9e6e234ad4da2cd8f6844"
+    },
+    {
+      "path": "tools/generate_hia_native_distribution_entry.py",
+      "git_blob": "f80c598ca124cd3d6a8aa0499cee1d2bdac92b2b",
+      "bytes": 82194,
+      "sha256": "c38355a798077ece8b916697106eb99e904db8106bf69bc396a5025c4ee802be"
+    },
+    {
+      "path": "tools/generate_hia_subprocess.py",
+      "git_blob": "0a62c83f75cd09333f9bb6ff453811253786df85",
+      "bytes": 24405,
+      "sha256": "759771fe3446a36a51cac901aa1c3240031864c38b4d49e38d6527236db3002e"
+    }
+  ],
+  "original_stage_seconds": [
+    [
+      "bootstrap",
+      360,
+      180,
+      3
+    ],
+    [
+      "cold",
+      360,
+      180,
+      3
+    ],
+    [
+      "post-bootstrap",
+      360,
+      180,
+      3
+    ],
+    [
+      "ordinary-release",
+      1830,
+      1800,
+      3
+    ],
+    [
+      "install",
+      360,
+      null,
+      3
+    ],
+    [
+      "verify",
+      360,
+      null,
+      3
+    ],
+    [
+      "installed-rebuild",
+      1830,
+      1800,
+      3
+    ],
+    [
+      "wheel",
+      3600,
+      3600,
+      3
+    ]
+  ],
+  "original_stage_seconds_columns": [
+    "name",
+    "stage_owner_limit",
+    "nested_limit_if_defined",
+    "cleanup_limit"
+  ],
+  "original_adapter_formula": "sum(seconds + 3 for name, seconds in stages if name != 'cold' or not reuse_cold) + 30; stages is NATIVE_STAGES[:2] if cold_only else NATIVE_STAGES",
+  "actual_outer_cold_limit": 756,
+  "actual_outer_reused_cold_distribution_limit": 8751,
+  "original_parent_formula": "cold_only_observer + 2 * provided_cold_observer + 2 * (60 + 60 + 14 * 60)",
+  "original_parent_public_default_false_observation_seconds": 20178,
+  "observed_scopes": {
+    "original_nested_cold": {
+      "qualification_seconds": "174.081928300",
+      "qualification_limit_seconds": 180,
+      "cleanup_seconds": "0.031434482",
+      "cleanup_limit_seconds": 3,
+      "report_git": "a1982293c37bfcb8fc128ba1a0f98033e0510f31"
+    },
+    "cold_report_wall": {
+      "seconds": "204.884535532",
+      "same_report_git": "a1982293c37bfcb8fc128ba1a0f98033e0510f31"
+    },
+    "original_cold_stage_owner": {
+      "key": "R5ColdOriginalOwnerRaw",
+      "all_u64": [
+        "3544423351558687048",
+        "0",
+        "0",
+        "0",
+        "1045317",
+        "261558",
+        "261558",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "204946996492",
+        "1"
+      ],
+      "signed_status": "0",
+      "elapsed_ns": "204946996492",
+      "elapsed_seconds": 204.946996492,
+      "original_stage_gate_360_plus_3": true,
+      "source_gate_git": "f80c598ca124cd3d6a8aa0499cee1d2bdac92b2b",
+      "wire_encoder_git": "0a62c83f75cd09333f9bb6ff453811253786df85"
+    },
+    "outer_cold_only_observer": {
+      "seconds": "299.022056049",
+      "limit_seconds": 756,
+      "report_git": "2a06e4d2430cc91b7e4a84c0f86281e06956920d"
+    },
+    "actual_post_bootstrap_stage_owner": {
+      "key": "R5ReleaseStageRaw:0:02-post-bootstrap.receipt",
+      "all_u64": [
+        "3544423351558687048",
+        "0",
+        "0",
+        "0",
+        "1102364",
+        "128",
+        "128",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "45190105349",
+        "1"
+      ],
+      "signed_status": "0",
+      "elapsed_ns": "45190105349",
+      "elapsed_seconds": 45.190105349,
+      "original_stage_gate_360_plus_3": true,
+      "source_gate_git": "f80c598ca124cd3d6a8aa0499cee1d2bdac92b2b",
+      "wire_encoder_git": "0a62c83f75cd09333f9bb6ff453811253786df85"
+    }
+  },
+  "source_code_predicate": "run_receipt requires magic/code/reason/wait-status/pid/complete streams/no errors/fsync/reaped and elapsed_ns <= (stage_budget + 3) * 1e9. All 16 wire words are retained as decimal strings, without a float conversion for validation.",
+  "native_reexecution": false,
+  "ordinary_release_install_rebuild_public14_and16_still_pending": true,
+  "common_ci_trace_failure_reclassified": false
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "hepta.runtime.external-trace-environment-restore-condition-review.v1",
+  "reviewer": "runtime_native_gates",
+  "scope": "Final workflow restore condition and preserved original outcome/budget gates only",
+  "conclusion": "SOURCE_GO",
+  "workflow": {
+    "git_blob": "877e48c23dd8d4bb06b9861ebc5779b9d94b7ad2",
+    "bytes": 27259,
+    "sha256": "bc164d63de9dfcb59a0d81063468dfa13354cff99ac010c66dc8dfd42138a233"
+  },
+  "helper": {
+    "git_blob": "14488871a09e36e7e526d4510e97ba0181bd7ef2",
+    "bytes": 9103,
+    "sha256": "13d49a11dcb1d8a58ede4cd5b1b78d24fe738d5673119581847dc5b7565c8344"
+  },
+  "closed_issue": {
+    "previous_workflow": "019233f93c9bb651d330f4f7cc69335692b49212",
+    "old_condition": "test -f intent.json",
+    "new_condition": "test \"$TRACE_ENVIRONMENT_PREPARE_OUTCOME\" = success || test -f \"$evidence/intent.json\"",
+    "reason": "A successful prepare now always invokes restore, including when the intent later disappears. Restore must then reject missing intent. A failed prepare with a retained intent still attempts cleanup.",
+    "always_step": true,
+    "shell_errexit_and_pipefail": true
+  },
+  "original_outcome_names": [
+    "RUNTIME_IDENTITY",
+    "PINS",
+    "DISTRIBUTION_PROFILE",
+    "SOURCES",
+    "DISTRIBUTION",
+    "DEPENDENCIES",
+    "BUILD",
+    "PREBUILD",
+    "COLD",
+    "POST",
+    "RELEASE",
+    "LANGUAGE",
+    "INTEGRATION",
+    "SOURCE_CONTROLS",
+    "EXECUTION_CONTROLS"
+  ],
+  "new_outcome_names": [
+    "RUNTIME_IDENTITY",
+    "PINS",
+    "DISTRIBUTION_PROFILE",
+    "SOURCES",
+    "DISTRIBUTION",
+    "DEPENDENCIES",
+    "BUILD",
+    "PREBUILD",
+    "COLD",
+    "POST",
+    "RELEASE",
+    "LANGUAGE",
+    "INTEGRATION",
+    "SOURCE_CONTROLS",
+    "EXECUTION_CONTROLS",
+    "TRACE_ENVIRONMENT",
+    "TRACE_ENVIRONMENT_RESTORE"
+  ],
+  "original_fifteen_preserved": true,
+  "required_new_outcomes": [
+    "TRACE_ENVIRONMENT",
+    "TRACE_ENVIRONMENT_RESTORE"
+  ],
+  "budget_lines_unchanged": true,
+  "gate_scope": {
+    "whole_candidate_requires_all_seventeen_success": true,
+    "installed_native_qualified": false,
+    "source_only_review": true,
+    "reviewer_executed_controls": false,
+    "reviewer_changed_rog_permissions": false
+  },
+  "actual_combined_controls": {
+    "verification_owner": "root",
+    "reported_run": 47173137214,
+    "reported_job": 144491671878,
+    "reported_result": "SUCCESS",
+    "reported_seconds": 5.016493187,
+    "not_independently_downloaded_again_in_this_review": true
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "schema": "hepta.runtime.filesystem-private-nested-build-boundary-review.v1",
+  "reviewer": "runtime_native_gates",
+  "read_only": true,
+  "source_changes": [],
+  "tests_run": [],
+  "original_head": "24ddfd69abe1e7376a5790c1946f90f78ff4e549",
+  "sources": [
+    {
+      "path": ".github/scripts/hia_native_filesystem_hex_profile.py",
+      "git": "40bdafbbddcdb0523cf6502b8b36cf9a11ac5d23",
+      "bytes": 30053,
+      "sha256": "75ae08cf62346317603503cc50a4fc15841b27b807e6d3044275292eab71f6cf"
+    },
+    {
+      "path": "scripts/hia_native_filesystem_public_pipeline.py",
+      "git": "476f9ef4841f862b78369e69370894b4451a578b",
+      "bytes": 43102,
+      "sha256": "8cc59319f38ce0323faf58278f712b2253c31c102e474a0763af0d31614f376a"
+    },
+    {
+      "path": "scripts/hia_native_filesystem_public_build.py",
+      "git": "0dde6fc6601f63ea727b296f7a9cafb5ec6b07f2",
+      "bytes": 15402,
+      "sha256": "44850ccdd0e63c50b3f04cb45ba80d2266ca64710ae24f2aa46e96cc031d2afa"
+    },
+    {
+      "path": "tests/hia_native/filesystem_public/strict_native.py",
+      "git": "ee522549da23c4d80d4b419b59da7143ec5ef2c1",
+      "bytes": 9282,
+      "sha256": "402d1f76c81d52471b972e9862db8ae807720c69d9bc3377fe65ee36628d6884"
+    },
+    {
+      "path": "scripts/hia_native_filesystem_public_fixtures.py",
+      "git": "fa27145ccfbaf5d85de08dbe8fffb4aaf008503f",
+      "bytes": 13704,
+      "sha256": "db566da54c311bd06d78b92e8f2baca875bce98923a0cb8f78956d8b7cb75ece"
+    }
+  ],
+  "actual_diagnostic": {
+    "profile_git": "1ff00d0f7972867cbe0dbc96f3ce537688a421da",
+    "bytes": 128385,
+    "sha256": "ffb18ced936b3139b62ae37f93f6b993fafb37fcf98f9f2d77c4c4146ad23f52",
+    "status": "HOLD",
+    "entry_seconds": 301.7058403980001,
+    "error": "file identity differs: /home/runner/work/_temp/hia-runtime-native.filesystem-hex-v1/tests/hia_native/shell_process_cases.py",
+    "is_timeout": false,
+    "original_collector_qualified": false
+  },
+  "findings": [
+    {
+      "kind": "confirmed_source_boundary",
+      "description": "V4 only wraps the private pipeline's top-level dual_build_evidence alias. The original strict_native._bound independently loads the complete build module and invokes graph.dual_build_evidence, bypassing that alias. The function inserts private/scripts and does not restore it."
+    },
+    {
+      "kind": "confirmed_dynamic_graph",
+      "description": "The original private build and primitive code in actual registry entries 324-326 match the complete pinned source bytes. Later registered view/runtime/shell readers have private filesystem paths. The diagnostic remains a failed stage; this audit did not rerun or repair it."
+    },
+    {
+      "kind": "coverage",
+      "description": "full_original calls strict_native.evidence, which calls native_evidence and then _bound again. Both _bound calls must be scoped. native_fixture_evidence, retained_original and execute_original transitively invoke these functions through the selected module's original globals, not through adapter aliases."
+    },
+    {
+      "kind": "failure_boundary",
+      "description": "Cleanup must run immediately on return or exception from every affected dynamically loaded graph.dual_build_evidence call. Outer bind teardown alone permits later non-FS imports within the same bind; wrapping only exported native_evidence leaves internal calls and full_original uncovered."
+    }
+  ],
+  "public_entry_graph": [
+    {
+      "entry": "producer_sources",
+      "calls": [],
+      "dynamic_builds_on_success_path": 0
+    },
+    {
+      "entry": "test_commands",
+      "calls": [],
+      "dynamic_builds_on_success_path": 0
+    },
+    {
+      "entry": "original_command",
+      "calls": [],
+      "dynamic_builds_on_success_path": 0
+    },
+    {
+      "entry": "prepare_native",
+      "calls": [
+        "private pipeline dual_build_evidence"
+      ],
+      "dynamic_builds_on_success_path": 1,
+      "covered_by_existing_v4": true
+    },
+    {
+      "entry": "native_evidence",
+      "calls": [
+        "private pipeline dual_build_evidence",
+        "strict_native.native_evidence -> _bound -> dynamically loaded build"
+      ],
+      "dynamic_builds_on_success_path": 2,
+      "uncovered_by_existing_v4": 1
+    },
+    {
+      "entry": "native_fixture_evidence",
+      "calls": [
+        "native_evidence only when native is None",
+        "fixtures.retirement"
+      ],
+      "dynamic_builds_on_success_path": "2 if native=None, otherwise 0"
+    },
+    {
+      "entry": "full_original",
+      "calls": [
+        "strict_native.evidence -> native_evidence -> _bound",
+        "strict_native.evidence -> _bound"
+      ],
+      "dynamic_builds_on_success_path": 2,
+      "uncovered_by_existing_v4": 2
+    },
+    {
+      "entry": "retained_original",
+      "calls": [
+        "native_evidence",
+        "native_fixture_evidence(native supplied)",
+        "full_original",
+        "fixtures.retained_original"
+      ],
+      "dynamic_builds_on_success_path": 4,
+      "uncovered_by_existing_v4": 3
+    },
+    {
+      "entry": "execute_original",
+      "calls": [
+        "native_evidence",
+        "native_fixture_evidence(native supplied)",
+        "full_original",
+        "retained_original"
+      ],
+      "dynamic_builds_on_success_path": 8,
+      "uncovered_by_existing_v4": 6
+    }
+  ],
+  "minimal_fix_boundary": {
+    "candidate_not_reviewed_or_executed": true,
+    "recommendation": "Within the explicit selected profile, scope the dynamically loaded strict_native instance and its exact _fs_final_dual_build loader result (or an equivalent per-build-call boundary). Retain all original code bytes, loaders, arguments, return values, checks and exceptions; do not alter shared sys.modules build instances.",
+    "cleanup": "Count entry occurrences of only the selected private/scripts string; remove only additions by the actual call on return or exception, preserving entry occurrences and other source paths.",
+    "required_actual_controls": [
+      "Nested original strict_native construction reaches original private build self-read and original mapper",
+      "full_original-style double _bound cannot leave private/scripts between calls",
+      "success and raised error both restore only added private path entries, including 0 and preexisting duplicate counts",
+      "subsequent actual dynamic shell/evidence import inside the same bind resolves the original admitted root"
+    ],
+    "fixtures": "The complete original FS fixture module has no ROOT or sys.path mutation. Its archive reads remain bound to supplied roots. No broad shared-module clearing is supported by this audit."
+  },
+  "limitations": [
+    "Source-only audit of existing functions and actual diagnostic registry; no new native or product execution.",
+    "No claim that cleanup alone makes the original collector pass.",
+    "No claim of historical identity for separately fetched current runtime_mcp_build.py, which was not present as a registered function source in the diagnostic."
+  ]
+}

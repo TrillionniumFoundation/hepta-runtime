@@ -1,0 +1,68 @@
+{
+  "schema": "hepta.runtime.filesystem-nested-build-profile-source-review.v1",
+  "reviewer": "runtime_native_gates",
+  "conclusion": "SOURCE_GO_FOR_ISOLATED_ORIGINAL_CONTROLS",
+  "tests_executed_by_this_reviewer": false,
+  "native_qualification": false,
+  "original_collector_pass": false,
+  "source": {
+    "git_blob": "6e0ebeb4c59f9c2fccf3bdcfb8661d588b600dc8",
+    "bytes": 31515,
+    "sha256": "18c00409f03018345571761f8bef56dbde1a7fba759996dae39c73f13ce9209b"
+  },
+  "prior_source": {
+    "git_blob": "40bdafbbddcdb0523cf6502b8b36cf9a11ac5d23",
+    "bytes": 30053,
+    "sha256": "75ae08cf62346317603503cc50a4fc15841b27b807e6d3044275292eab71f6cf"
+  },
+  "tests": {
+    "git_blob": "4686d554ce402caddbbb40640ee4a19b0439006c",
+    "bytes": 46297,
+    "sha256": "9fd1f57cc0f359894bb10bcb203d46e707bcb4ef689567eaa5a65dcf812bb3fc",
+    "old_methods": 40,
+    "new_methods": 4,
+    "old_methods_all_byte_identical": true,
+    "whole_two_addition_inverse_restores_old_tests": true
+  },
+  "combined_fixture": {
+    "git_blob": "b87a4f65dd57119ad6e6d8ec3d918285f5ffa4a9",
+    "bytes": 27418,
+    "sha256": "4b33c4f558f0ffb2b552c782a01a1bb40a1b70dc4d02cb1e83f1b0f67dd6257b",
+    "old_blob": "b43c55b44d2bfc2148604f75ac9d0ef1229201ce",
+    "only_added_bytes": 104,
+    "only_added_loader": "def load(root, name, namespace): raise AssertionError(...)",
+    "purpose": "The tiny combined fixture never executes SDK loading; fail closed if an unexpected call is added."
+  },
+  "causal_source_graph_review_git": "bb3514a57f260b407823f57eae5fdbdb135f893a",
+  "whole_source_inverse": {
+    "before_bytes": 727,
+    "after_bytes": 2189,
+    "single_replacement_restores_all_30053_original_bytes": true,
+    "all_outside_this_block_unchanged": true
+  },
+  "reviewed_boundaries": [
+    "The direct build wrapper retains the same per-call occurrence-count cleanup and exact call semantics.",
+    "selected.load invokes the complete original loader, and wraps only the exact private strict_native source with the two existing native/complete namespaces.",
+    "Each private SDK instance retains its own original load closure. Only its private BUILD_PIPELINE loader result, correct frozen SHA and _fs_final_dual_build namespace receive the wrapper.",
+    "The original _bound/native_evidence/evidence bodies and their globals still execute, but load resolves the private instance's scoped loader. Both full_original _bound calls are covered as are internal retained/execute paths.",
+    "All original argument lists, return values and exceptions propagate; finally includes BaseException. __wrapped__ preserves the underlying original callable for inspection.",
+    "Only new occurrences of the selected private/scripts string are removed at each build return or exception. Preexisting occurrences and other owner paths remain.",
+    "No shared build instance, q.ROOT, original frozen reader body or sys.modules cache is replaced or cleared by this delta."
+  ],
+  "new_control_scope": [
+    "Actual original SDK load/_bound and exact frozen graph execute up to original sys.path insertion; a deliberately controlled primitive raises there.",
+    "The same selected entry then imports the complete actual shell reader before returning, reproducing the old wrong-root check_pin failure and expecting the fixed original-root result.",
+    "Tests cover both private SDK namespaces and preexisting private-path counts zero and two.",
+    "Success/double-call and BaseException controls use the exact production wrapper code with a controlled closed-over callable; they do not claim complete native/FS admission.",
+    "Wrong SDK root/namespace and graph namespace/SHA remain explicit refusals."
+  ],
+  "caught_prelaunch_error": {
+    "withdrawn_test_blob": "82bb77bac18b5ede6dd73e0d9d4ab45a4c16978a",
+    "issue": "bytes PIPELINE += str loader block would fail module import",
+    "fixed_by": "encode the complete appended source string",
+    "fixed_blob": "4686d554ce402caddbbb40640ee4a19b0439006c",
+    "old_version_not_run_reported_by_author": true
+  },
+  "execution_pending": "Author runs the actual 44 FS + 29 combined + 35 view controls in an isolated CI. This audit did not re-execute them, run ROG, or promote the failed original collector.",
+  "source_checks_do_not_replace": "Actual same-domain restored full seal-stage and original whole collector acceptance remain required."
+}

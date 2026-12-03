@@ -1,0 +1,1669 @@
+{
+  "actual_controls": {
+    "HIA_executed": false,
+    "elapsed_seconds": 6.517684060999997,
+    "errors": 0,
+    "failures": 0,
+    "ids": [
+      "retained_trace_controls.ActualCancellationControls.test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts",
+      "retained_trace_controls.ActualCancellationControls.test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers",
+      "retained_trace_controls.ActualCancellationControls.test_ignored_sigchld_is_refused_before_launch_with_a_durable_hold",
+      "retained_trace_controls.ActualCancellationControls.test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds",
+      "retained_trace_controls.ActualCancellationControls.test_non_main_thread_is_refused_before_launch_with_a_durable_hold",
+      "retained_trace_controls.ActualCancellationControls.test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps",
+      "retained_trace_controls.ActualCancellationControls.test_normal_completion_restores_all_custom_caller_handlers",
+      "retained_trace_controls.ActualCancellationControls.test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window",
+      "retained_trace_controls.ActualCancellationControls.test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded",
+      "retained_trace_controls.ActualExternalObserverControls.test_real_detached_trace_is_admitted_then_source_result_and_log_tampering_refused",
+      "retained_trace_controls.ActualExternalObserverControls.test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts",
+      "retained_trace_controls.ActualExternalObserverControls.test_real_valid_elf_substitution_is_refused_by_independent_entry_identity",
+      "retained_trace_controls.TraceReadbackTests.test_foreign_path_execution_and_descriptor_flag_spoof_are_refused",
+      "retained_trace_controls.TraceReadbackTests.test_owner_pid_budget_flags_and_exact_extent_are_bound",
+      "retained_trace_controls.TraceReadbackTests.test_real_audit_rejection_cannot_leak_an_open_evidence_descriptor",
+      "retained_trace_controls.TraceReadbackTests.test_self_reported_entry_and_full_argv_cannot_replace_trusted_inputs",
+      "retained_trace_controls.TraceReadbackTests.test_split_descriptor_call_and_actual_terminal_pids_are_bound",
+      "retained_trace_controls.TraceReadbackTests.test_trace_symlink_and_duplicate_receipt_keys_are_refused",
+      "retained_trace_controls.TraceReadbackTests.test_unmatched_resumes_truncation_and_missing_terminals_are_refused"
+    ],
+    "new_tests": 9,
+    "original_tests": 10,
+    "passed": true,
+    "schema": "hepta.native-execution-cancellation.actual-controls.v1",
+    "skipped": 0,
+    "tests_run": 19,
+    "whole_native_qualified": false
+  },
+  "actual_report": {
+    "bytes": 2676,
+    "sha256": "fbf71e4995cdf2e356094dd4da8082cb077a1bac4e92b92d34ba861374f4a72c"
+  },
+  "actual_test_owner": {
+    "argv": [
+      "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+      "-I",
+      "-B",
+      "/home/runner/work/hepta-runtime/hepta-runtime/scripts/run_trace_controls.py",
+      "/home/runner/work/hepta-runtime/hepta-runtime",
+      "/home/runner/work/_temp/r5-trace-owned-cancellation-v1"
+    ],
+    "cleanup_error": null,
+    "cleanup_seconds": 0.0012815329999966707,
+    "deadline_monotonic_ns": "332335453393",
+    "ended_monotonic_ns": "39098418188",
+    "error": null,
+    "group_absent": true,
+    "leader_reaped": true,
+    "pid": 2765,
+    "returncode": 0,
+    "started_monotonic_ns": "32417118735",
+    "stderr": {
+      "bytes": 3801,
+      "sha256": "50c843622a257273c43de9bca3f7ad7fd2aa1964da9898e1bcd2cafc532b2d2c"
+    },
+    "stdout": {
+      "bytes": 2599,
+      "sha256": "66dff589d7fc17f5fd26c5719f61ca742eb6ad9b350bc039d7cdd7935ee04df8"
+    },
+    "timed_out": false
+  },
+  "budget_seconds": 300,
+  "candidate_source": {
+    "bytes": 23312,
+    "sha256": "6d532267eac71250f39aca6b6fb81ced8a7f4d2684d0afd253389f42d57f1382"
+  },
+  "candidate_tests": {
+    "bytes": 31607,
+    "sha256": "8b44beb920811d177fe04bef0f93f4f1c203469a948a1b61c9aa62d518b96585"
+  },
+  "cleanup_seconds": 3,
+  "elapsed_seconds": 6.782200859999996,
+  "expected_test_ids": [
+    "retained_trace_controls.ActualCancellationControls.test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts",
+    "retained_trace_controls.ActualCancellationControls.test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers",
+    "retained_trace_controls.ActualCancellationControls.test_ignored_sigchld_is_refused_before_launch_with_a_durable_hold",
+    "retained_trace_controls.ActualCancellationControls.test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds",
+    "retained_trace_controls.ActualCancellationControls.test_non_main_thread_is_refused_before_launch_with_a_durable_hold",
+    "retained_trace_controls.ActualCancellationControls.test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps",
+    "retained_trace_controls.ActualCancellationControls.test_normal_completion_restores_all_custom_caller_handlers",
+    "retained_trace_controls.ActualCancellationControls.test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window",
+    "retained_trace_controls.ActualCancellationControls.test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded",
+    "retained_trace_controls.ActualExternalObserverControls.test_real_detached_trace_is_admitted_then_source_result_and_log_tampering_refused",
+    "retained_trace_controls.ActualExternalObserverControls.test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts",
+    "retained_trace_controls.ActualExternalObserverControls.test_real_valid_elf_substitution_is_refused_by_independent_entry_identity",
+    "retained_trace_controls.TraceReadbackTests.test_foreign_path_execution_and_descriptor_flag_spoof_are_refused",
+    "retained_trace_controls.TraceReadbackTests.test_owner_pid_budget_flags_and_exact_extent_are_bound",
+    "retained_trace_controls.TraceReadbackTests.test_real_audit_rejection_cannot_leak_an_open_evidence_descriptor",
+    "retained_trace_controls.TraceReadbackTests.test_self_reported_entry_and_full_argv_cannot_replace_trusted_inputs",
+    "retained_trace_controls.TraceReadbackTests.test_split_descriptor_call_and_actual_terminal_pids_are_bound",
+    "retained_trace_controls.TraceReadbackTests.test_trace_symlink_and_duplicate_receipt_keys_are_refused",
+    "retained_trace_controls.TraceReadbackTests.test_unmatched_resumes_truncation_and_missing_terminals_are_refused"
+  ],
+  "original_HIA_executed": false,
+  "original_failures_retained": true,
+  "original_other_functions_equal": true,
+  "original_source": {
+    "bytes": 16024,
+    "sha256": "f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"
+  },
+  "original_test_classes_equal": true,
+  "original_tests": {
+    "bytes": 14724,
+    "sha256": "884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"
+  },
+  "passed": true,
+  "product_refs_modified": false,
+  "raw_members": {
+    "actual-controls.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2676,
+        "sha256": "fbf71e4995cdf2e356094dd4da8082cb077a1bac4e92b92d34ba861374f4a72c"
+      },
+      "version": [
+        2049,
+        4726744,
+        33152,
+        1001,
+        1,
+        2676,
+        1796320534419779908,
+        1796320534419779908
+      ]
+    },
+    "cancellation-nine/cancellation-control": {
+      "mode": 33216,
+      "pin": {
+        "bytes": 17048,
+        "sha256": "df04014d970ee00a4d709f77c97854aa550cfe86955071dba7779920bf463968"
+      },
+      "version": [
+        2049,
+        4726466,
+        33216,
+        1001,
+        1,
+        17048,
+        1796320531607579762,
+        1796320531607598627
+      ]
+    },
+    "cancellation-nine/cancellation-control.c": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2184,
+        "sha256": "fd05445575463b08ea53d7bf1c7bdf0e788db0cc97cc95d2a00053dd503ee753"
+      },
+      "version": [
+        2049,
+        4726454,
+        33152,
+        1001,
+        1,
+        2184,
+        1796320528813698381,
+        1796320528813698381
+      ]
+    },
+    "cancellation-nine/compile.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726468,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531609160215,
+        1796320531609160215
+      ]
+    },
+    "cancellation-nine/compile.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726467,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531609160215,
+        1796320531609160215
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/controller.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 1058,
+        "sha256": "881577d664e04d24f10810b1f03756e71de36cf450ff2ed2b19fc8f923db5eb1"
+      },
+      "version": [
+        2049,
+        4726488,
+        33152,
+        1001,
+        1,
+        1058,
+        1796320531926279459,
+        1796320531926279459
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/controller.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726487,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531925159144,
+        1796320531925159144
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 388,
+        "sha256": "7655904ce0f16d02a991e9f22a0d0caa857316d8fac1f6fedf91535de3b9e047"
+      },
+      "version": [
+        2049,
+        4726484,
+        33152,
+        1001,
+        1,
+        388,
+        1796320531901159225,
+        1796320531901159225
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3072,
+        "sha256": "dfec1fb955eb9185e8ddea6cc0a7180fa923b8e98e476eb835cece079e50ac8d"
+      },
+      "version": [
+        2049,
+        4726481,
+        33152,
+        1001,
+        1,
+        3072,
+        1796320531912159188,
+        1796320531912159188
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726483,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531895159245,
+        1796320531895159245
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726482,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531895159245,
+        1796320531895159245
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "bdc4eeed31c6994498a09e3e7f2877d3b0fc92a1101eb737c809651aac7fcb70"
+      },
+      "version": [
+        2049,
+        4726486,
+        33152,
+        1001,
+        1,
+        7,
+        1796320531895159245,
+        1796320531895159245
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGHUP/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726485,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531895159245,
+        1796320531895159245
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/controller.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 1059,
+        "sha256": "c3a03b458d8f757396c3fe39bab3d15c059f5fe177b8a2ebc5f432ede3369e58"
+      },
+      "version": [
+        2049,
+        4726478,
+        33152,
+        1001,
+        1,
+        1059,
+        1796320531828462581,
+        1796320531828462581
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/controller.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726477,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531827159476,
+        1796320531827159476
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 388,
+        "sha256": "79a169de64d09e1c76d45b7ac9c6c7a284c4bef0f541d3cfdf9b13ad756e5a7c"
+      },
+      "version": [
+        2049,
+        4726474,
+        33152,
+        1001,
+        1,
+        388,
+        1796320531803159557,
+        1796320531803159557
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3080,
+        "sha256": "6c03185ac00c3657fd4417bb38ebed7e04ea77d2176ecbe30e65b9cfa3142c23"
+      },
+      "version": [
+        2049,
+        4726471,
+        33152,
+        1001,
+        1,
+        3080,
+        1796320531814800964,
+        1796320531814800964
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726473,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531802159560,
+        1796320531802159560
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726472,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531802159560,
+        1796320531802159560
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "90eb297b47e03574a1f330114f8d8d42f4cc33cb940e1301732af20ce1d579fd"
+      },
+      "version": [
+        2049,
+        4726476,
+        33152,
+        1001,
+        1,
+        7,
+        1796320531802159560,
+        1796320531802159560
+      ]
+    },
+    "cancellation-nine/test_cli_sigterm_and_sighup_preserve_real_cancellation_receipts-SIGTERM/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726475,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531802159560,
+        1796320531802159560
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 720,
+        "sha256": "2b3ede4ec329e2c09a0f420f8644e267db7af6f0318dae9d84c3d73cc22d559e"
+      },
+      "version": [
+        2049,
+        4726495,
+        33152,
+        1001,
+        1,
+        720,
+        1796320531952159052,
+        1796320531952159052
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3108,
+        "sha256": "d03cd32a8ef9fe7802b30b27f73970caf88ce2d27f23924c00bdb0e92c92793a"
+      },
+      "version": [
+        2049,
+        4726492,
+        33152,
+        1001,
+        1,
+        3108,
+        1796320531963811615,
+        1796320531963811615
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726494,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531932162370,
+        1796320531932162370
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726493,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531932162370,
+        1796320531932162370
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 10,
+        "sha256": "c95c6e06f3089a03c9d4d7cf258cf9ff411109aaa7b961ebc7e77cbd3bc3192c"
+      },
+      "version": [
+        2049,
+        4726497,
+        33152,
+        1001,
+        1,
+        10,
+        1796320531933159116,
+        1796320531933159116
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/sender.py": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 782,
+        "sha256": "1b415339082eac61384edc7b0d568ab3fe6518d24e07659ad858bde5f2303f5e"
+      },
+      "version": [
+        2049,
+        4726490,
+        33152,
+        1001,
+        1,
+        782,
+        1796320531927292694,
+        1796320531927292694
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/sender.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726667,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531964102165,
+        1796320531964102165
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/sender.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 65,
+        "sha256": "b9dbfa72e252fc56abd73211fc5d470b7f93d15293078781ab3de2702a691599"
+      },
+      "version": [
+        2049,
+        4726666,
+        33152,
+        1001,
+        1,
+        65,
+        1796320531964102165,
+        1796320531964102165
+      ]
+    },
+    "cancellation-nine/test_external_alarm_reaps_actual_entry_and_descendant_group_and_restores_handlers/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 1,
+        "sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+      },
+      "version": [
+        2049,
+        4726496,
+        33152,
+        1001,
+        1,
+        1,
+        1796320531952159052,
+        1796320531952159052
+      ]
+    },
+    "cancellation-nine/test_ignored_sigchld_is_refused_before_launch_with_a_durable_hold/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2080,
+        "sha256": "31650e9e7499d137431082591c8fab8becf6f95ff7f9d5ef10f0df8fef088ca0"
+      },
+      "version": [
+        2049,
+        4726670,
+        33152,
+        1001,
+        1,
+        2080,
+        1796320531965728030,
+        1796320531965728030
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 363,
+        "sha256": "b0a33c8daf40a6a704eae16a4c5952634adc82dd79eeb86a3bf76ef00a60b5f0"
+      },
+      "version": [
+        2049,
+        4726677,
+        33152,
+        1001,
+        1,
+        363,
+        1796320531990158923,
+        1796320531990158923
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3053,
+        "sha256": "cb1e5010db72c6cdc89a6ab11b76c37adc5b2f21f7e61a4c7bae895344620a53"
+      },
+      "version": [
+        2049,
+        4726674,
+        33152,
+        1001,
+        1,
+        3053,
+        1796320532993487159,
+        1796320532993487159
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726676,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531970158991,
+        1796320531970158991
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726675,
+        33152,
+        1001,
+        1,
+        15,
+        1796320531970158991,
+        1796320531970158991
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "a2e27ac4455768f02bdfbd22dca07becef2749208d73e74d85d90b9020459f3c"
+      },
+      "version": [
+        2049,
+        4726679,
+        33152,
+        1001,
+        1,
+        7,
+        1796320531970158991,
+        1796320531970158991
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/sender.py": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 782,
+        "sha256": "1b415339082eac61384edc7b0d568ab3fe6518d24e07659ad858bde5f2303f5e"
+      },
+      "version": [
+        2049,
+        4726672,
+        33152,
+        1001,
+        1,
+        782,
+        1796320531966039659,
+        1796320531966039659
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/sender.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726681,
+        33152,
+        1001,
+        1,
+        0,
+        1796320532993782774,
+        1796320532993782774
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/sender.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 65,
+        "sha256": "7189f4ddd3f2769d43d9a8c9aa826f826032ba9f6af9a8bfd31b182f7abd2168"
+      },
+      "version": [
+        2049,
+        4726680,
+        33152,
+        1001,
+        1,
+        65,
+        1796320532993782774,
+        1796320532993782774
+      ]
+    },
+    "cancellation-nine/test_ignored_sigterm_is_killed_and_reaped_in_the_same_three_seconds/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726678,
+        33152,
+        1001,
+        1,
+        0,
+        1796320531970158991,
+        1796320531970158991
+      ]
+    },
+    "cancellation-nine/test_non_main_thread_is_refused_before_launch_with_a_durable_hold/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2080,
+        "sha256": "448308e58def30bca95a8993db935ea688ed4532af9b46b6700621463f1ea16f"
+      },
+      "version": [
+        2049,
+        4726684,
+        33152,
+        1001,
+        1,
+        2080,
+        1796320532995687595,
+        1796320532995687595
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 388,
+        "sha256": "7994a4ce1ffeae182adc8b3535f4df94984be991a235f6fc0865c408d45b8089"
+      },
+      "version": [
+        2049,
+        4726690,
+        33152,
+        1001,
+        1,
+        388,
+        1796320533001468123,
+        1796320533001468123
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3034,
+        "sha256": "2b733b91b99c5c478e8f8ee62712c72097872b10eb91c48f059d135316abf9dd"
+      },
+      "version": [
+        2049,
+        4726687,
+        33152,
+        1001,
+        1,
+        3034,
+        1796320533012473134,
+        1796320533012473134
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726689,
+        33152,
+        1001,
+        1,
+        15,
+        1796320533000098490,
+        1796320533000098490
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726688,
+        33152,
+        1001,
+        1,
+        15,
+        1796320533000098490,
+        1796320533000098490
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "04803a5b3e6cd41a18b14ab56d8be227e011503c7d714e751efd2e7391153a4c"
+      },
+      "version": [
+        2049,
+        4726692,
+        33152,
+        1001,
+        1,
+        7,
+        1796320533000098490,
+        1796320533000098490
+      ]
+    },
+    "cancellation-nine/test_non_timeout_exception_after_launch_preserves_raw_streams_and_reaps/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726691,
+        33152,
+        1001,
+        1,
+        0,
+        1796320533000098490,
+        1796320533000098490
+      ]
+    },
+    "cancellation-nine/test_normal_completion_restores_all_custom_caller_handlers/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 303,
+        "sha256": "6ac44bd45d3c131310bfc1dea4dbf73a57a12a9ff08c6d3ecbad739fc370127f"
+      },
+      "version": [
+        2049,
+        4726698,
+        33152,
+        1001,
+        1,
+        303,
+        1796320533017475411,
+        1796320533017475411
+      ]
+    },
+    "cancellation-nine/test_normal_completion_restores_all_custom_caller_handlers/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2556,
+        "sha256": "d668f4079d04d0ad8304557178b0e5952d699a0b5113a24ca59e648bc321e81f"
+      },
+      "version": [
+        2049,
+        4726695,
+        33152,
+        1001,
+        1,
+        2556,
+        1796320533024659534,
+        1796320533024659534
+      ]
+    },
+    "cancellation-nine/test_normal_completion_restores_all_custom_caller_handlers/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726697,
+        33152,
+        1001,
+        1,
+        0,
+        1796320533014902903,
+        1796320533014902903
+      ]
+    },
+    "cancellation-nine/test_normal_completion_restores_all_custom_caller_handlers/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726696,
+        33152,
+        1001,
+        1,
+        0,
+        1796320533014902903,
+        1796320533014902903
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 364,
+        "sha256": "0c1fa88d2b7a2d14908841dccdf06eb13747a7d2f630e79092479832161a8f4f"
+      },
+      "version": [
+        2049,
+        4726705,
+        33152,
+        1001,
+        1,
+        364,
+        1796320533049489986,
+        1796320533049489986
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3129,
+        "sha256": "c69a249e36126e80be9e7d36933eaa97397a80692cd10d9df96e5d41601f19e1"
+      },
+      "version": [
+        2049,
+        4726702,
+        33152,
+        1001,
+        1,
+        3129,
+        1796320534054772842,
+        1796320534054772842
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726704,
+        33152,
+        1001,
+        1,
+        15,
+        1796320533028480421,
+        1796320533028480421
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726703,
+        33152,
+        1001,
+        1,
+        15,
+        1796320533028480421,
+        1796320533028480421
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "7032a90175eb482f1b21cf5bbd2e56f1f82684ad91da33ab0eb7e917673ef2c4"
+      },
+      "version": [
+        2049,
+        4726707,
+        33152,
+        1001,
+        1,
+        7,
+        1796320533029480876,
+        1796320533029480876
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/sender.py": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 782,
+        "sha256": "1b415339082eac61384edc7b0d568ab3fe6518d24e07659ad858bde5f2303f5e"
+      },
+      "version": [
+        2049,
+        4726700,
+        33152,
+        1001,
+        1,
+        782,
+        1796320533025028309,
+        1796320533025028309
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/sender.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726709,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534055091244,
+        1796320534055091244
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/sender.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 226,
+        "sha256": "02f93898a3db7eff02a3a0a03c54ac8ea04f9a89c5dcd5b781fc73b6ab02eb35"
+      },
+      "version": [
+        2049,
+        4726708,
+        33152,
+        1001,
+        1,
+        226,
+        1796320534055091244,
+        1796320534055091244
+      ]
+    },
+    "cancellation-nine/test_repeated_cancel_during_cleanup_never_reopens_the_three_second_window/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 1,
+        "sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+      },
+      "version": [
+        2049,
+        4726706,
+        33152,
+        1001,
+        1,
+        1,
+        1796320533049489986,
+        1796320533049489986
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/observation/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 388,
+        "sha256": "fc31445db022cfa35ba7c58b9cee5ce40ed3dc8903becdc8300fb76ed8cf014d"
+      },
+      "version": [
+        2049,
+        4726715,
+        33152,
+        1001,
+        1,
+        388,
+        1796320534061610806,
+        1796320534061610806
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/observation/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3113,
+        "sha256": "3ad33f0e71874a0c132cfc8b7cbbac8a641df32aab7bebc1f30684f393c0fa1e"
+      },
+      "version": [
+        2049,
+        4726712,
+        33152,
+        1001,
+        1,
+        3113,
+        1796320534073598220,
+        1796320534073598220
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/observation/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "494a58545fb03fbc93c77fbd1aee06d0a52a4e4aa38be32ced1d1c3d265a8b92"
+      },
+      "version": [
+        2049,
+        4726714,
+        33152,
+        1001,
+        1,
+        15,
+        1796320534060610810,
+        1796320534060610810
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/observation/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 15,
+        "sha256": "bfbef8df32f0d4a9c3b6a1682eb79ad71d1d6baa8d4982cc143de7257325293b"
+      },
+      "version": [
+        2049,
+        4726713,
+        33152,
+        1001,
+        1,
+        15,
+        1796320534060610810,
+        1796320534060610810
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/ready": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 7,
+        "sha256": "01b65ad2b6d7ec257e6940e2b555f3ac0894813e3a493853e940f19c48e58ad9"
+      },
+      "version": [
+        2049,
+        4726717,
+        33152,
+        1001,
+        1,
+        7,
+        1796320534060610810,
+        1796320534060610810
+      ]
+    },
+    "cancellation-nine/test_signal_during_real_popen_return_is_deferred_until_owned_child_is_recorded/term": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726716,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534060610810,
+        1796320534060610810
+      ]
+    },
+    "original-ten-plus-cancellation-nine.outer.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 847,
+        "sha256": "9c7b057ed089862a9895f33c33dedf416043a0aea0d8ea5b892ada981c2fec86"
+      },
+      "version": [
+        2049,
+        4726745,
+        33152,
+        1001,
+        1,
+        847,
+        1796320534486178782,
+        1796320534486178782
+      ]
+    },
+    "original-ten-plus-cancellation-nine.stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 3801,
+        "sha256": "50c843622a257273c43de9bca3f7ad7fd2aa1964da9898e1bcd2cafc532b2d2c"
+      },
+      "version": [
+        2049,
+        4726324,
+        33152,
+        1001,
+        1,
+        3801,
+        1796320534419366149,
+        1796320534419366149
+      ]
+    },
+    "original-ten-plus-cancellation-nine.stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2599,
+        "sha256": "66dff589d7fc17f5fd26c5719f61ca742eb6ad9b350bc039d7cdd7935ee04df8"
+      },
+      "version": [
+        2049,
+        4726323,
+        33152,
+        1001,
+        1,
+        2599,
+        1796320534419779908,
+        1796320534419779908
+      ]
+    },
+    "original-ten/external-observer-control": {
+      "mode": 33216,
+      "pin": {
+        "bytes": 16464,
+        "sha256": "f79e4e6f61f0c144b4b76b9c2a0929d81bb99da1bc3b32d1694305bc00c62cc7"
+      },
+      "version": [
+        2049,
+        4726720,
+        33216,
+        1001,
+        1,
+        16464,
+        1796320534155173672,
+        1796320534155191956
+      ]
+    },
+    "original-ten/external-observer-control.c": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 1243,
+        "sha256": "2e76ff23064b7c80f8866b3c6089c27d364d113b728428b6b9c1ef587d16c981"
+      },
+      "version": [
+        2049,
+        4726719,
+        33152,
+        1001,
+        1,
+        1243,
+        1796320534074586648,
+        1796320534074586648
+      ]
+    },
+    "original-ten/failure/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 225,
+        "sha256": "38ef50ee6275478c0af586523c684a11921114856019155084abb2dff1218bea"
+      },
+      "version": [
+        2049,
+        4726731,
+        33152,
+        1001,
+        1,
+        225,
+        1796320534175610404,
+        1796320534175610404
+      ]
+    },
+    "original-ten/failure/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2316,
+        "sha256": "439f68eb34c4578367e789a6e20bb24213f659da3aa30560445dfbb099a8edac"
+      },
+      "version": [
+        2049,
+        4726728,
+        33152,
+        1001,
+        1,
+        2316,
+        1796320534181207494,
+        1796320534181207494
+      ]
+    },
+    "original-ten/failure/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726730,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534172522867,
+        1796320534172522867
+      ]
+    },
+    "original-ten/failure/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726729,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534172522867,
+        1796320534172522867
+      ]
+    },
+    "original-ten/result": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 22,
+        "sha256": "a683283b1cc4883c816c5192ce1d474b01d2aaeb5455e67a7b4c3d3df92feed4"
+      },
+      "version": [
+        2049,
+        4726726,
+        33152,
+        1001,
+        1,
+        22,
+        1796320534170866135,
+        1796320534170866135
+      ]
+    },
+    "original-ten/substituted-entry": {
+      "mode": 33216,
+      "pin": {
+        "bytes": 16500,
+        "sha256": "da3fb13079208d94d05ff567b9bdb3c4c1dce2f58a41319da53b993f3e6e6e48"
+      },
+      "version": [
+        2049,
+        4726737,
+        33216,
+        1001,
+        1,
+        16500,
+        1796320534294573456,
+        1796320534294573456
+      ]
+    },
+    "original-ten/substituted-execution/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 501,
+        "sha256": "2b7f9d4c8cbf109794403fd2a432559df708d508320184b039c889f8301371a2"
+      },
+      "version": [
+        2049,
+        4726742,
+        33152,
+        1001,
+        1,
+        501,
+        1796320534299609966,
+        1796320534299609966
+      ]
+    },
+    "original-ten/substituted-execution/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2291,
+        "sha256": "ae31556e8b7ad6ec779048e67ae35501c38b66f38cdb57cba57b5a7db7427690"
+      },
+      "version": [
+        2049,
+        4726739,
+        33152,
+        1001,
+        1,
+        2291,
+        1796320534307616453,
+        1796320534307616453
+      ]
+    },
+    "original-ten/substituted-execution/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726741,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534295170687,
+        1796320534295170687
+      ]
+    },
+    "original-ten/substituted-execution/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 22,
+        "sha256": "a683283b1cc4883c816c5192ce1d474b01d2aaeb5455e67a7b4c3d3df92feed4"
+      },
+      "version": [
+        2049,
+        4726740,
+        33152,
+        1001,
+        1,
+        22,
+        1796320534299609966,
+        1796320534299609966
+      ]
+    },
+    "original-ten/substituted-result": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 22,
+        "sha256": "a683283b1cc4883c816c5192ce1d474b01d2aaeb5455e67a7b4c3d3df92feed4"
+      },
+      "version": [
+        2049,
+        4726743,
+        33152,
+        1001,
+        1,
+        22,
+        1796320534299609966,
+        1796320534299609966
+      ]
+    },
+    "original-ten/success/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 544,
+        "sha256": "86e2034db335031228042dac268c1d6eacb44001ad2c0cf38107b3c7f5bad6b8"
+      },
+      "version": [
+        2049,
+        4726725,
+        33152,
+        1001,
+        1,
+        544,
+        1796320534170968395,
+        1796320534170968395
+      ]
+    },
+    "original-ten/success/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2253,
+        "sha256": "9d3eb2e372f1973e94de545dc64c6ad55ba313e6ab6c3c4a4d453a32d99b8d41"
+      },
+      "version": [
+        2049,
+        4726722,
+        33152,
+        1001,
+        1,
+        2253,
+        1796320534167944360,
+        1796320534167944360
+      ]
+    },
+    "original-ten/success/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726724,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534157772020,
+        1796320534157772020
+      ]
+    },
+    "original-ten/success/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 22,
+        "sha256": "a683283b1cc4883c816c5192ce1d474b01d2aaeb5455e67a7b4c3d3df92feed4"
+      },
+      "version": [
+        2049,
+        4726723,
+        33152,
+        1001,
+        1,
+        22,
+        1796320534161610453,
+        1796320534161610453
+      ]
+    },
+    "original-ten/timeout/execution.trace": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 311,
+        "sha256": "22cdb78ba1dfdcc8369928c065021823fb9c1ce75a29d6770c0db281e4a45e45"
+      },
+      "version": [
+        2049,
+        4726736,
+        33152,
+        1001,
+        1,
+        311,
+        1796320534282610026,
+        1796320534282610026
+      ]
+    },
+    "original-ten/timeout/observation.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 2624,
+        "sha256": "80dcbd1dbfcdfea6c87157d0385d1ce33ea87254d24e0dd1bd34eb357be87ed2"
+      },
+      "version": [
+        2049,
+        4726733,
+        33152,
+        1001,
+        1,
+        2624,
+        1796320534294017702,
+        1796320534294017702
+      ]
+    },
+    "original-ten/timeout/stderr": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726735,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534182033450,
+        1796320534182033450
+      ]
+    },
+    "original-ten/timeout/stdout": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": [
+        2049,
+        4726734,
+        33152,
+        1001,
+        1,
+        0,
+        1796320534182033450,
+        1796320534182033450
+      ]
+    },
+    "source-before.json": {
+      "mode": 33152,
+      "pin": {
+        "bytes": 4346,
+        "sha256": "105b876ac59e7f8b48869af8cc73a6addbc7495810d12b7449c0a21f01a0b19b"
+      },
+      "version": [
+        2049,
+        4726317,
+        33152,
+        1001,
+        1,
+        4346,
+        1796320527802615738,
+        1796320527802615738
+      ]
+    }
+  },
+  "schema": "hepta.native-execution-cancellation.source-controls-observation.v1",
+  "source_before_after_equal": true,
+  "status": "ACTUAL19_TRACE_CONTROLS_PASS_NOT_NATIVE_QUALIFICATION",
+  "whole_forward_inverse": true,
+  "whole_native_qualified": false
+}

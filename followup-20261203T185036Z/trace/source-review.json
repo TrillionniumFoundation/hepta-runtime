@@ -1,0 +1,59 @@
+{
+  "schema": "hepta.runtime.trace-cancellation-root-source-review.v1",
+  "status": "GO_ISOLATED_19_CONTROL_EXECUTION",
+  "reviewed_at": "2026-12-03T17:53:07Z",
+  "base_commit": "24ddfd69abe1e7376a5790c1946f90f78ff4e549",
+  "handoff": {
+    "git_blob": "454c6669781fcd1fcacba83541ccc1a714d70bf2",
+    "bytes": 94385,
+    "sha256": "2f24dcda207aa67c97c9cdd086a4f523840b434b035d538a8fe90c1b35f17506"
+  },
+  "whole_file_inverse_checks": [
+    {
+      "path": "tests/hia_native_execution_trace.py",
+      "old": {
+        "git_blob": "2e2f1de79b34ed702da6f20fa3866c8bf308bd44",
+        "bytes": 16024,
+        "sha256": "f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"
+      },
+      "new": {
+        "git_blob": "245c098c14373a08ee371106702a4e9d420cb02e",
+        "bytes": 23312,
+        "sha256": "6d532267eac71250f39aca6b6fb81ced8a7f4d2684d0afd253389f42d57f1382"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": 2
+    },
+    {
+      "path": "tests/test_hia_native_execution_trace.py",
+      "old": {
+        "git_blob": "5a031c3c79e6337197c29519bca8f26eb09bf54e",
+        "bytes": 14724,
+        "sha256": "884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"
+      },
+      "new": {
+        "git_blob": "69df74c955c14a9d9dcdb2fd5ac686f4f55be5a1",
+        "bytes": 31607,
+        "sha256": "8b44beb920811d177fe04bef0f93f4f1c203469a948a1b61c9aa62d518b96585"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": 1
+    }
+  ],
+  "reviewed_semantics": [
+    "Exact original trace_summary, admit_execution and command predicates remain unchanged, including empty path, all argv/PID/source identities and full trace extent.",
+    "Only the sole main-thread/default-SIGCHLD domain may launch; refusal is retained before any child exists.",
+    "Popen assignment defers cancellation until the waitable owned child and PID are recorded. Custom SIGALRM/SIGINT handlers retain their work behavior, and saved caller handlers are restored.",
+    "waitid(WNOWAIT) retains a terminal child's PID through admission or the last failure group signal; cleanup never sends signals after already reaping that child.",
+    "One3000000000ns deadline covers TERM, at most1000000000ns grace, KILL, actual wait/reap, group absence. Repeated cleanup and cancellation cannot reset the deadline.",
+    "Any postlaunch BaseException including foreign SIGALRM is recorded as HOLD and enters owned cleanup; raw stdout/stderr/trace are pinned afterward.",
+    "Original10 tests must still pass; nine additional methods require real synchronized signal delivery, actual descendants, ignored TERM, repeated cancellation, Popen-return boundary, non-timeout write failure, prelaunch refusal and caller-handler restoration."
+  ],
+  "must_remain_separate": [
+    "This source review does not claim any actual control has run yet.",
+    "The external tracer capability environment fix is separately reviewed and not included in these two files.",
+    "No original cold180/cleanup3, release1800, source/Slot/bootstrap budget or admission predicate is relaxed.",
+    "No new production source tuple or installed image is qualified by the isolated controls."
+  ],
+  "next_action": "Run exactly original10 plus new9 with raw complete traces and independent source/file identities; preserve any actual failure before repair."
+}
