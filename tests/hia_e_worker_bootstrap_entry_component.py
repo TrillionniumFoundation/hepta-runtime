@@ -194,8 +194,8 @@ def run_owned(executable, arguments, input_bytes, directory, *, wall=CHILD_SECON
                 require(written > 0, "short executable write")
                 at += written
             os.fchmod(fd, 0o500)
-            fcntl.fcntl(fd, fcntl.F_ADD_SEALS, 15)
-            require(fcntl.fcntl(fd, fcntl.F_GET_SEALS) == 15, "executable seals differ")
+            fcntl.fcntl(fd, getattr(fcntl, "F_ADD_SEALS", 1033), 15)
+            require(fcntl.fcntl(fd, getattr(fcntl, "F_GET_SEALS", 1034)) == 15, "executable seals differ")
             record["sealed_executable"] = True
             command, inherited = ["/proc/self/fd/" + str(fd), *arguments], (fd,)
         else:
