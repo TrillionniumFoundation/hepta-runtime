@@ -84,9 +84,9 @@
   ],
   "independent_source_bindings_git": "54594ee6fc12671dcf0e24d5155e374fbc48e76f",
   "original_profile_source": {
-    "bytes": 67109,
-    "sha256": "312629edaef2fa9745931d312b55ff8c805237c991047db3afacaf31265ace86",
-    "tests": 28
+    "bytes": 70494,
+    "sha256": "ab696d00b2ab607ab92251bc9762103f630d60bb640a469883da3f8a05b71461",
+    "tests": 32
   },
   "original_byte_equal_baselines": [
     {
@@ -148,6 +148,11 @@
       "bytes": 61391,
       "sha256": "60e9c470d3ddf78a8147a6bbea234f88613222dc7fc9029a670c929712163eb8",
       "tests": 24
+    },
+    {
+      "bytes": 67109,
+      "sha256": "312629edaef2fa9745931d312b55ff8c805237c991047db3afacaf31265ace86",
+      "tests": 28
     }
   ],
   "retained_original_refusal_copy": {
@@ -182,6 +187,17 @@
       "reason": "restoration allowed only the stdout refusal copy and omitted actual-observer.bin created by the unchanged original suite",
       "child_started": false,
       "original_inputs_changed": false
+    },
+    {
+      "head": "42a61623519e252e5a79bb24c17c923fd7f7f9a8",
+      "run": 47053129262,
+      "job": 144069769905,
+      "reason": "profiler incorrectly required every blocked_original_paths entry to be absolute; unchanged original also retains normalized build artifact keys",
+      "child_started": false,
+      "original_two_scratch_bindings_passed": true,
+      "controls_passed": 28,
+      "whole_observer_seconds": 103.148486924,
+      "full_log_git": "53b84735317092fbeaf33d2c372aeab85f007a20"
     }
   ],
   "retained_original_observer_copy": {
@@ -198,5 +214,11 @@
     "owned-copy-of-stdout.gz",
     "actual-observer.bin"
   ],
-  "file_domain_failure_reports_exact_missing_and_unexpected_names": true
+  "file_domain_failure_reports_exact_missing_and_unexpected_names": true,
+  "original_blocked_origins_contract": {
+    "absolute_entries": "unchanged original child forbids opens under these origins",
+    "logical_entries": "must equal all normalized nonabsolute keys of the full byte-pinned original EVIDENCE build/artifacts",
+    "all_build_artifact_origins_retained": true,
+    "whole_mapping_bytes_unchanged": true
+  }
 }

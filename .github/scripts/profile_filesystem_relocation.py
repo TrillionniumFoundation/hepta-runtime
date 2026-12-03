@@ -619,6 +619,27 @@ def verify_observer_copy(sink, originals, scenes, state_name):
     raise ValueError("original first initialized observer source missing")
 
 
+def verify_blocked_origins(metadata, baseline):
+    """Preserve original absolute forbidden paths and normalized build keys."""
+    paths = metadata["blocked_original_paths"]
+    require(type(paths) is list and all(type(value) is str for value in paths)
+            and paths == sorted(set(paths)), "original blocked origin inventory differs")
+    artifacts = baseline["build"]["artifacts"]
+    require(type(artifacts) is dict and bool(artifacts)
+            and set(artifacts).issubset(paths), "original blocked build artifacts omitted")
+    logical = {value for value in paths if not Path(value).is_absolute()}
+    expected = {value for value in artifacts if not Path(value).is_absolute()}
+    require(logical == expected, "original normalized build-origin keys differ")
+    for name in logical:
+        safe_relative(name)
+    absolute = [value for value in paths if Path(value).is_absolute()]
+    require(bool(absolute), "original absolute forbidden origins missing")
+    return {"absolute_forbidden_paths": len(absolute),
+            "normalized_build_keys": sorted(logical),
+            "complete_original_blocked_inventory_preserved": True,
+            "original_child_filters_absolute_paths_unchanged": True}
+
+
 def verify_mapping(sink):
     root = sink.bundle.root
     metadata = strict_json(read_raw(root / "mapping.json", MAPPING))
@@ -639,10 +660,9 @@ def verify_mapping(sink):
             all(type(key) is str and Path(key).is_absolute()
                 and type(value) is str and value in files
                 for key, value in metadata["files"].items()), "original origin mapping differs")
-    require(type(metadata["blocked_original_paths"]) is list
-            and all(type(value) is str and Path(value).is_absolute()
-                    for value in metadata["blocked_original_paths"]),
-            "original blocked origins differ")
+    baseline = strict_json(read_raw(sink.baseline.root / "EVIDENCE.json",
+                                    BASELINES["EVIDENCE.json"]))
+    blocked = verify_blocked_origins(metadata, baseline)
     for name, relative in metadata["arguments"].items():
         require(type(name) is str, "original argument key type differs")
         safe_relative(relative)
@@ -653,7 +673,8 @@ def verify_mapping(sink):
     return {"mapping": MAPPING, "copy_pin_files": len(files),
             "origin_mappings": len(metadata["files"]), "arguments": metadata["arguments"],
             "eight_original_admission_sources_full_bytes_equal": True,
-            "retained_original_refusal_copy": control_copy}
+            "retained_original_refusal_copy": control_copy,
+            "original_blocked_origins": blocked}
 
 
 def child_profile(script, bundle, output, stats, audit_output):
@@ -1302,6 +1323,43 @@ class SourceControls(unittest.TestCase):
         sink, metadata = self.control_copy_fixture(initialized=False)
         with self.assertRaisesRegex(ValueError, "first initialized observer source missing"):
             verify_control_copy(sink, metadata)
+
+
+    def blocked_origins_fixture(self):
+        artifacts = {"/original/build/member.elf": {"bytes": 1},
+                     "build-reader/dual_build_evidence.py": {"bytes": 2},
+                     "build-reader/qualification-reader-v1.py": {"bytes": 3}}
+        paths = sorted(["/original/native", *artifacts])
+        return {"blocked_original_paths": paths}, {"build": {"artifacts": artifacts}}
+
+    def test_original_blocked_origins_preserve_normalized_build_keys(self):
+        metadata, baseline = self.blocked_origins_fixture()
+        result = verify_blocked_origins(metadata, baseline)
+        self.assertEqual(result["absolute_forbidden_paths"], 2)
+        self.assertEqual(result["normalized_build_keys"],
+                         ["build-reader/dual_build_evidence.py",
+                          "build-reader/qualification-reader-v1.py"])
+        self.assertTrue(result["original_child_filters_absolute_paths_unchanged"])
+
+    def test_original_blocked_origins_refuse_unbound_relative_name(self):
+        metadata, baseline = self.blocked_origins_fixture()
+        metadata["blocked_original_paths"] = sorted(metadata["blocked_original_paths"] + ["other"])
+        with self.assertRaisesRegex(ValueError, "normalized build-origin keys differ"):
+            verify_blocked_origins(metadata, baseline)
+
+    def test_original_blocked_origins_refuse_omitted_build_path(self):
+        metadata, baseline = self.blocked_origins_fixture()
+        metadata["blocked_original_paths"].remove("/original/build/member.elf")
+        with self.assertRaisesRegex(ValueError, "blocked build artifacts omitted"):
+            verify_blocked_origins(metadata, baseline)
+
+    def test_original_blocked_origins_refuse_duplicate_or_wrong_types(self):
+        metadata, baseline = self.blocked_origins_fixture()
+        original = metadata["blocked_original_paths"]
+        for changed in (original + original[:1], list(reversed(original)), [None], {}):
+            metadata["blocked_original_paths"] = changed
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "inventory differs"):
+                verify_blocked_origins(metadata, baseline)
 
 
 if __name__ == "__main__":

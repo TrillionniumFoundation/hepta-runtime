@@ -1,0 +1,38 @@
+{
+  "schema": "hia.root.original-filesystem-profile-v5-exact-delta.v1",
+  "predecessor": {
+    "head": "42a61623519e252e5a79bb24c17c923fd7f7f9a8",
+    "source_git": "b77580b5d03c94eda964af569a218a0f14b4ea26",
+    "bytes": 67109,
+    "sha256": "312629edaef2fa9745931d312b55ff8c805237c991047db3afacaf31265ace86"
+  },
+  "source": {
+    "bytes": 70494,
+    "sha256": "ab696d00b2ab607ab92251bc9762103f630d60bb640a469883da3f8a05b71461",
+    "tests": 32
+  },
+  "edits": [
+    {
+      "before": "\n\ndef verify_mapping(sink):\n",
+      "after": "\n\ndef verify_blocked_origins(metadata, baseline):\n    \"\"\"Preserve original absolute forbidden paths and normalized build keys.\"\"\"\n    paths = metadata[\"blocked_original_paths\"]\n    require(type(paths) is list and all(type(value) is str for value in paths)\n            and paths == sorted(set(paths)), \"original blocked origin inventory differs\")\n    artifacts = baseline[\"build\"][\"artifacts\"]\n    require(type(artifacts) is dict and bool(artifacts)\n            and set(artifacts).issubset(paths), \"original blocked build artifacts omitted\")\n    logical = {value for value in paths if not Path(value).is_absolute()}\n    expected = {value for value in artifacts if not Path(value).is_absolute()}\n    require(logical == expected, \"original normalized build-origin keys differ\")\n    for name in logical:\n        safe_relative(name)\n    absolute = [value for value in paths if Path(value).is_absolute()]\n    require(bool(absolute), \"original absolute forbidden origins missing\")\n    return {\"absolute_forbidden_paths\": len(absolute),\n            \"normalized_build_keys\": sorted(logical),\n            \"complete_original_blocked_inventory_preserved\": True,\n            \"original_child_filters_absolute_paths_unchanged\": True}\n\n\ndef verify_mapping(sink):\n"
+    },
+    {
+      "before": "    require(type(metadata[\"blocked_original_paths\"]) is list\n            and all(type(value) is str and Path(value).is_absolute()\n                    for value in metadata[\"blocked_original_paths\"]),\n            \"original blocked origins differ\")\n",
+      "after": "    baseline = strict_json(read_raw(sink.baseline.root / \"EVIDENCE.json\",\n                                    BASELINES[\"EVIDENCE.json\"]))\n    blocked = verify_blocked_origins(metadata, baseline)\n"
+    },
+    {
+      "before": "            \"retained_original_refusal_copy\": control_copy}\n",
+      "after": "            \"retained_original_refusal_copy\": control_copy,\n            \"original_blocked_origins\": blocked}\n"
+    },
+    {
+      "before": "\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "after": "\n\n    def blocked_origins_fixture(self):\n        artifacts = {\"/original/build/member.elf\": {\"bytes\": 1},\n                     \"build-reader/dual_build_evidence.py\": {\"bytes\": 2},\n                     \"build-reader/qualification-reader-v1.py\": {\"bytes\": 3}}\n        paths = sorted([\"/original/native\", *artifacts])\n        return {\"blocked_original_paths\": paths}, {\"build\": {\"artifacts\": artifacts}}\n\n    def test_original_blocked_origins_preserve_normalized_build_keys(self):\n        metadata, baseline = self.blocked_origins_fixture()\n        result = verify_blocked_origins(metadata, baseline)\n        self.assertEqual(result[\"absolute_forbidden_paths\"], 2)\n        self.assertEqual(result[\"normalized_build_keys\"],\n                         [\"build-reader/dual_build_evidence.py\",\n                          \"build-reader/qualification-reader-v1.py\"])\n        self.assertTrue(result[\"original_child_filters_absolute_paths_unchanged\"])\n\n    def test_original_blocked_origins_refuse_unbound_relative_name(self):\n        metadata, baseline = self.blocked_origins_fixture()\n        metadata[\"blocked_original_paths\"] = sorted(metadata[\"blocked_original_paths\"] + [\"other\"])\n        with self.assertRaisesRegex(ValueError, \"normalized build-origin keys differ\"):\n            verify_blocked_origins(metadata, baseline)\n\n    def test_original_blocked_origins_refuse_omitted_build_path(self):\n        metadata, baseline = self.blocked_origins_fixture()\n        metadata[\"blocked_original_paths\"].remove(\"/original/build/member.elf\")\n        with self.assertRaisesRegex(ValueError, \"blocked build artifacts omitted\"):\n            verify_blocked_origins(metadata, baseline)\n\n    def test_original_blocked_origins_refuse_duplicate_or_wrong_types(self):\n        metadata, baseline = self.blocked_origins_fixture()\n        original = metadata[\"blocked_original_paths\"]\n        for changed in (original + original[:1], list(reversed(original)), [None], {}):\n            metadata[\"blocked_original_paths\"] = changed\n            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, \"inventory differs\"):\n                verify_blocked_origins(metadata, baseline)\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    }
+  ],
+  "full_reverse_equal": true,
+  "reason": "Follow original prepare_bundle/child contract: blocked inventory contains absolute forbidden origins plus normalized build-reader keys; derive exact logical domain from whole pinned original baseline, preserving every original mapping byte.",
+  "original_admission_sources_changed": false,
+  "original_budgets_changed": false,
+  "original_failures_relabelled": false,
+  "profile_diagnostic_only": true
+}
