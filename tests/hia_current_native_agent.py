@@ -848,6 +848,15 @@ def load_runtime(root, name, expected):
     return module
 
 
+def close_recovery_transport(current, shutdown, records, persist):
+    """Keep the actual final wire bytes and exact owned-child cleanup result."""
+    row = shutdown.close_mcp(current)
+    records.append(row)
+    persist()
+    require(row.get("status") == "PASS", "native restart has unresolved protocol output or cleanup")
+    return row
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "parent-report", "output", "codex"):
@@ -884,7 +893,7 @@ def main(argv=None):
                           "original_worker_and_distribution_budgets_unchanged": True},
               "commands": [], "transport_sessions": []}
     captured = {}
-    common = consumer = public = campaign = lifecycle = None
+    common = consumer = public = campaign = lifecycle = shutdown = None
     config = binding = installation = target = transport = None
     control_sequence = 0
     started = time.monotonic_ns()
@@ -982,20 +991,7 @@ def main(argv=None):
         if transport is None:
             return
         current, transport = transport, None
-        descriptor = os.dup(current.stderr_file.fileno())
-        row = {"initialize": current.initialized, "protocol": current.protocol_records}
-        try:
-            current.close()
-            extent = os.fstat(descriptor).st_size
-            require(extent <= 1 << 20, "native restart stderr too large")
-            raw = os.pread(descriptor, extent + 1, 0)
-            require(len(raw) == extent, "native restart stderr incomplete")
-            row.update(returncode=current.process.returncode, stderr=pin(raw))
-            require(row["returncode"] == 0 and not raw, "native restart failed clean termination")
-        finally:
-            os.close(descriptor)
-            report["transport_sessions"].append(row)
-            persist()
+        close_recovery_transport(current, shutdown, report["transport_sessions"], persist)
     def interrupted(_number, _frame):
         raise InterruptedError("fresh Agent observer interrupted")
     for number in (signal.SIGTERM, signal.SIGINT):
@@ -1011,6 +1007,7 @@ def main(argv=None):
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
         campaign = load_runtime(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
         lifecycle = load_runtime(runtime, "hia_current_native_lifecycle.py", args.expected_runtime_source)
+        shutdown = load_runtime(runtime, "hia_current_native_agent_loaded.py", args.expected_runtime_source)
         report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         report["source_imports"] = common.prepare_source_imports([source, runtime], private / "import-cache")

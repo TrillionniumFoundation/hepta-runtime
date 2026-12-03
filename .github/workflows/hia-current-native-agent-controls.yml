@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/test_hia_fresh_agent_shutdown.py'
       - 'tests/hia_current_native_agent_loaded.py'
       - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/test_hia_fresh_agent_shutdown.py'
       - 'tests/hia_current_native_agent_loaded.py'
       - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
@@ -45,6 +47,7 @@ jobs:
       - name: Exercise original-byte bidirectional pipes, task binding and refusals
         run: |
           python -I -B tests/test_hia_current_native_agent.py -v
+          python -I -B tests/test_hia_fresh_agent_shutdown.py -v
           python -I -B tests/test_hia_current_native_physical.py -v
       - name: Exercise loaded-observer protocol and shared cleanup controls
         run: |
