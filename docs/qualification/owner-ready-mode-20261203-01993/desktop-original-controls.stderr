@@ -1,0 +1,61 @@
+test_checkpoint_exit_zero_with_unread_stdout_is_unknown (__main__.OwnerControls.test_checkpoint_exit_zero_with_unread_stdout_is_unknown) ... ok
+test_checkpoint_preserves_large_complete_actual_stream (__main__.OwnerControls.test_checkpoint_preserves_large_complete_actual_stream) ... ERROR
+test_duplicate_json_control_fields_are_rejected (__main__.OwnerControls.test_duplicate_json_control_fields_are_rejected) ... ok
+test_envelope_interrupts_original_blocking_capture_and_reaps (__main__.OwnerControls.test_envelope_interrupts_original_blocking_capture_and_reaps) ... /usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 617685 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/json/encoder.py:260: ResourceWarning: unclosed file <_io.FileIO name=7 mode='rb' closefd=True>
+  def _make_iterencode(markers, _default, _encoder, _indent, _floatstr,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/json/encoder.py:260: ResourceWarning: unclosed file <_io.FileIO name=9 mode='rb' closefd=True>
+  def _make_iterencode(markers, _default, _encoder, _indent, _floatstr,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_exact_product_dependencies_load_without_running_installers (__main__.OwnerControls.test_exact_product_dependencies_load_without_running_installers) ... ok
+test_fixture_rejects_foreign_commit_before_starting_an_owner (__main__.OwnerControls.test_fixture_rejects_foreign_commit_before_starting_an_owner) ... ok
+test_fresh_config_has_no_parent_state_or_activation (__main__.OwnerControls.test_fresh_config_has_no_parent_state_or_activation) ... ok
+test_manager_finally_drains_actual_stdout_before_unknown (__main__.OwnerControls.test_manager_finally_drains_actual_stdout_before_unknown) ... ok
+test_owner_pidfd_crash_preserves_unknown_and_all_observed_bytes (__main__.OwnerControls.test_owner_pidfd_crash_preserves_unknown_and_all_observed_bytes) ... ok
+test_physical_cleanup_requires_the_exact_original_qualified_parent (__main__.OwnerControls.test_physical_cleanup_requires_the_exact_original_qualified_parent) ... ok
+test_physical_parent_error_or_incomplete_cleanup_cannot_start_another_owner (__main__.OwnerControls.test_physical_parent_error_or_incomplete_cleanup_cannot_start_another_owner) ... ok
+test_private_socket_path_cannot_escape_even_to_same_uid (__main__.OwnerControls.test_private_socket_path_cannot_escape_even_to_same_uid) ... ok
+test_ready_pin_and_boot_are_bound_to_actual_owner (__main__.OwnerControls.test_ready_pin_and_boot_are_bound_to_actual_owner) ... FAIL
+test_reconnect_uses_new_service_same_owned_endpoint (__main__.OwnerControls.test_reconnect_uses_new_service_same_owned_endpoint) ... ok
+test_second_job_keeps_the_whole_cleanup_deadline (__main__.OwnerControls.test_second_job_keeps_the_whole_cleanup_deadline) ... ok
+test_sigterm_interrupts_original_blocking_capture_and_reaps (__main__.OwnerControls.test_sigterm_interrupts_original_blocking_capture_and_reaps) ... ok
+test_uncheckpointed_actual_eof_is_unknown (__main__.OwnerControls.test_uncheckpointed_actual_eof_is_unknown) ... ok
+test_whole_cleanup_deadline_forbids_another_control_window (__main__.OwnerControls.test_whole_cleanup_deadline_forbids_another_control_window) ... ok
+test_wrong_session_cannot_checkpoint_and_owner_survives (__main__.OwnerControls.test_wrong_session_cannot_checkpoint_and_owner_survives) ... ok
+
+======================================================================
+ERROR: test_checkpoint_preserves_large_complete_actual_stream (__main__.OwnerControls.test_checkpoint_preserves_large_complete_actual_stream)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-runtime-fusion-01993-desktop/owner-mode-controls-623b050-v1/source/tests/test_hia_fresh_agent_owner.py", line 335, in test_checkpoint_preserves_large_complete_actual_stream
+    stdout, stderr = child.communicate(payload, timeout=15)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/usr/bin/python3', '-I', '-B', PosixPath('/home/qian-qi/HeptaRuntimeTasks/hia-runtime-fusion-01993-desktop/owner-mode-controls-623b050-v1/source/tests/hia_fresh_agent_owner.py'), 'attach', '--ready', PosixPath('/tmp/hia-fo-jbx994r1/ready.json'), '--ready-sha256', '0cb653c7e7e7d7362c853090a3d53881cfd03719542852401b8445442e1acabe']' timed out after 15 seconds
+
+======================================================================
+FAIL: test_ready_pin_and_boot_are_bound_to_actual_owner (__main__.OwnerControls.test_ready_pin_and_boot_are_bound_to_actual_owner)
+----------------------------------------------------------------------
+ValueError: custody mode differs
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-runtime-fusion-01993-desktop/owner-mode-controls-623b050-v1/source/tests/test_hia_fresh_agent_owner.py", line 474, in test_ready_pin_and_boot_are_bound_to_actual_owner
+    with self.assertRaisesRegex(ValueError, "original live process"):
+AssertionError: "original live process" does not match "custody mode differs"
+
+----------------------------------------------------------------------
+Ran 19 tests in 44.909s
+
+FAILED (failures=1, errors=1)

@@ -471,6 +471,12 @@ class OwnerControls(unittest.TestCase):
             value.pop("_ready_sha256")
             value["boot_sha256"] = "0" * 64
             altered = SUBJECT.save(output / "wrong-ready.json", value)
+            # Exercise file custody and owner identity independently of the
+            # test runner's umask; the fixture child uses its own private mask.
+            (output / "wrong-ready.json").chmod(0o644)
+            with self.assertRaisesRegex(ValueError, "custody mode differs"):
+                SUBJECT.read_ready(output / "wrong-ready.json", altered["sha256"])
+            (output / "wrong-ready.json").chmod(0o600)
             with self.assertRaisesRegex(ValueError, "original live process"):
                 SUBJECT.read_ready(output / "wrong-ready.json", altered["sha256"])
             value = dict(ready)
