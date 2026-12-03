@@ -39,6 +39,8 @@ pub mod bump_floor;
 #[path = "full_network_gpi.rs"]
 pub mod gpi;
 
+#[path = "full_network_composed.rs"]
+pub mod composed;
 #[path = "full_network_gate.rs"]
 mod gate;
 #[path = "full_network_hidden.rs"]

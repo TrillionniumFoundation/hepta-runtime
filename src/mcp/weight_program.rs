@@ -31,6 +31,9 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
+#[path = "weight_program_composed.rs"]
+mod composed;
+
 #[path = "weight_program_bump_floor.rs"]
 mod bump_floor;
 #[path = "weight_program_gpi.rs"]
@@ -333,6 +336,7 @@ async fn terminal(
 				| "COMPLETED_CERTIFICATE"
 				| "PLANNED_NUMERICAL_PROPOSAL"
 				| "PLANNING_ABSTAINED"
+				| "PLANNING_ABSTAINED_PARENT_RETAINED"
 				| "PLANNING_INPUT_REJECTED"
 				| "KERNEL_REJECTED"
 				| "WORKER_UNAVAILABLE"
@@ -345,7 +349,9 @@ async fn terminal(
 		validate_pin(p, MAX_REPORT / 2)?;
 	}
 	ensure!(
-		(t.status == "ACCEPTED_ON_SUPPLIED_EVIDENCE" || t.status == "REJECTED_AND_RESTORED")
+		(t.status == "ACCEPTED_ON_SUPPLIED_EVIDENCE"
+			|| t.status == "REJECTED_AND_RESTORED"
+			|| t.status == "PLANNING_ABSTAINED_PARENT_RETAINED")
 			== t.final_checkpoint.is_some(),
 		"native program final artifact does not match terminal classification"
 	);
@@ -836,6 +842,14 @@ fn checked_reply_for_request(
 		bump_floor::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
 		summary["captured_request_binding_verified"] = json!(true);
 	}
+	if reply["ok"] == true && reply["operation_report"]["schema"] == composed::SCHEMA {
+		ensure!(
+			request.len() == intent.request.bytes,
+			"captured composed request extent differs"
+		);
+		composed::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
+		summary["captured_request_binding_verified"] = json!(true);
+	}
 	Ok((status, summary, final_bytes))
 }
 
@@ -917,7 +931,16 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 		limits["core_file_bytes"] == 0,
 		"worker core-file limit is not zero"
 	);
-	let r = &reply["operation_report"];
+	checked_operation(&reply["operation_report"], limits, intent)
+}
+
+// Called only after the real worker frame is checked. Nested reports reuse
+// these semantic checks without manufacturing a second authority/guard frame.
+fn checked_operation(
+	r: &Value,
+	limits: &Value,
+	intent: &Intent,
+) -> Result<(String, Value, Option<Vec<u8>>)> {
 	let schema = r["schema"]
 		.as_str()
 		.context("worker operation schema missing")?;
@@ -929,7 +952,26 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 		!intent.planner_only || schema == "hepta.weight.native-plan.v1",
 		"planner-only invocation returned a non-planning operation"
 	);
+	if schema == composed::SCHEMA {
+		return composed::checked(r, limits, intent);
+	}
 	if schema == "hepta.weight.native-plan.v1" {
+		use hepta_weight_program_native::full_network::planner::{
+			ORIGINAL_TRUNK_PROFILE, ZERO_CHARGE_PROFILE,
+		};
+		let profile = r["representation_profile"]
+			.as_str()
+			.context("planning representation profile missing")?;
+		ensure!(
+			matches!(profile, ORIGINAL_TRUNK_PROFILE | ZERO_CHARGE_PROFILE)
+				&& r["condition"] == profile,
+			"planning representation profile differs"
+		);
+		let preserve_trunk = profile == ORIGINAL_TRUNK_PROFILE;
+		ensure!(
+			!intent.planner_only || profile == ZERO_CHARGE_PROFILE,
+			"legacy planner-only route requires its original zero-charge profile"
+		);
 		ensure!(
 			r["family"] == "hepta_neuron_f64_charge_column_and_head"
 				&& r["program_accepted"] == false
@@ -967,7 +1009,9 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 					&& r["candidate_budget"]["head_budget_pass"] == true
 					&& r["candidate_budget"]["structure_budget_pass"] == true
 					&& r["solver"]["numerical_kkt_met"] == true
-					&& r["program"].as_array().is_some_and(|v| v.len() == 5),
+					&& r["program"]
+						.as_array()
+						.is_some_and(|v| v.len() == if preserve_trunk { 1 } else { 5 }),
 				"ready planning report lacks bounded materialization or exact budgets"
 			);
 			digest(
@@ -980,6 +1024,21 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 					== Some(core_json::sha(&serde_json::to_vec(&r["program"])?).as_str()),
 				"complete planned program digest mismatch"
 			);
+			if preserve_trunk {
+				let instruction = &r["program"][0];
+				ensure!(
+					r["original_trunk_and_b49_required_unchanged"] == true
+						&& r["original_trunk_and_b49_storage_verified"] == true
+						&& instruction["target"] == "readout"
+						&& instruction["rect"] == json!([0, 3, 0, 49])
+						&& instruction["operation"]["opcode"] == "add"
+						&& instruction["operation"]["alpha_word"] == "3ff0000000000000"
+						&& instruction["operation"]["delta_words"]
+							.as_array()
+							.is_some_and(|words| words.len() == 147),
+					"original-trunk proposal writes outside Q147 or lacks storage protection"
+				);
+			}
 		} else {
 			ensure!(
 				r["status"] == "ABSTAINED"
@@ -999,6 +1058,8 @@ fn checked_reply(reply: &Value, intent: &Intent) -> Result<(String, Value, Optio
 			json!({
 				"worker_report_validated":true,"program_accepted":false,
 				"planning_status":r["status"],"proposal_ready":ready,"family":r["family"],
+				"representation_profile":profile,
+				"original_trunk_and_b49_storage_verified":r["original_trunk_and_b49_storage_verified"],
 				"requires_session_parent_sha256":r["requires_session_parent_sha256"],
 				"anchor_checkpoint_sha256":r["anchor_checkpoint_sha256"],
 				"planned_candidate_sha256":r["planned_candidate_sha256"],
@@ -1580,3 +1641,7 @@ mod gpi_tests;
 #[cfg(test)]
 #[path = "weight_program_bump_floor_tests.rs"]
 mod bump_floor_tests;
+
+#[cfg(test)]
+#[path = "weight_program_composed_owner_tests.rs"]
+mod composed_owner_tests;

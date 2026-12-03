@@ -31,6 +31,8 @@ fn planning_report(ready: bool) -> Value {
 	json!({
 		"schema":"hepta.weight.native-plan.v1",
 		"family":"hepta_neuron_f64_charge_column_and_head",
+		"condition":hepta_weight_program_native::full_network::planner::ZERO_CHARGE_PROFILE,
+		"representation_profile":hepta_weight_program_native::full_network::planner::ZERO_CHARGE_PROFILE,
 		"source_modified":false,"production_eligible":false,
 		"status":if ready {"NUMERICAL_PROPOSAL"}else{"ABSTAINED"},
 		"proposal_ready":ready,"program_accepted":false,"candidate_published":false,
@@ -188,4 +190,50 @@ async fn inconsistent_planning_claim_or_foreign_operation_remains_unconfirmed() 
 		assert_eq!(result["status"], "EXECUTION_UNCONFIRMED");
 		assert!(result["artifacts"]["final_checkpoint"].is_null());
 	}
+}
+
+#[tokio::test]
+async fn legacy_planner_route_keeps_original_request_identity_but_refuses_profile_substitution() {
+	let (_temp, scope, params) = planning_fixture().await;
+	let mut report = planning_report(true);
+	report["condition"] =
+		json!(hepta_weight_program_native::full_network::planner::ORIGINAL_TRUNK_PROFILE);
+	report["representation_profile"] = report["condition"].clone();
+	report["original_trunk_and_b49_required_unchanged"] = json!(true);
+	report["original_trunk_and_b49_storage_verified"] = json!(true);
+	report["program"] = json!([{"target":"readout","rect":[0,3,0,49],"operation":{
+		"opcode":"add","alpha_word":"3ff0000000000000","delta_words":vec!["0000000000000000";147]}}]);
+	report["program_sha256"] = json!(core_json::sha(
+		&serde_json::to_vec(&report["program"]).unwrap()
+	));
+	let original_request_sha = params.expected_sha256.clone();
+	let done = execute_at_mode(
+		scope.clone(),
+		params.clone(),
+		(),
+		move |header, _| async move {
+			// The injected frame still binds the actual original captured request.
+			Ok(bound_reply(header, Some(report)))
+		},
+		true,
+	)
+	.await
+	.unwrap();
+	assert_eq!(done["request_sha256"], original_request_sha);
+	assert_eq!(done["status"], "EXECUTION_UNCONFIRMED");
+	assert!(done["artifacts"]["final_checkpoint"].is_null());
+	assert!(done["summary"]["validation_error"]
+		.as_str()
+		.unwrap()
+		.contains("legacy planner-only route"));
+	let again = execute_at_mode(
+		scope,
+		params,
+		(),
+		|_, _| async { panic!("reprofiled unknown result was redispatched") },
+		true,
+	)
+	.await
+	.unwrap();
+	assert_eq!(again["terminal_sha256"], done["terminal_sha256"]);
 }

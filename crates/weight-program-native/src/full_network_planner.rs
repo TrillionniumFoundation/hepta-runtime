@@ -34,7 +34,8 @@ pub const OPERATION: &str = "plan_neuron_charge244_q147";
 pub const MAX_ROWS: usize = 2048;
 pub const DIMENSIONS: usize = 147;
 pub const MAX_SUMMARY_BYTES: usize = 16 + MAX_ROWS * (DIMENSIONS + 1) * 8;
-const CONDITION: &str = "zero-charge-column.fixed-B49.original-anchor-Q147-delta.v1";
+pub const ZERO_CHARGE_PROFILE: &str = "zero-charge-column.fixed-B49.original-anchor-Q147-delta.v1";
+pub const ORIGINAL_TRUNK_PROFILE: &str = "original-trunk.fixed-B49.q147.v1";
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -103,6 +104,7 @@ fn bind_summary(
 	summary: &ConditionalQ147,
 	fixed_b: &[u64],
 	problem: &solver::Problem,
+	profile: &str,
 ) -> Result<(String, String)> {
 	let source_sha = sources_binding(&summary.sources)?;
 	let b_bytes: Vec<u8> = fixed_b.iter().flat_map(|word| word.to_le_bytes()).collect();
@@ -110,7 +112,7 @@ fn bind_summary(
 	let binding = encoding::framed_sha(
 		"hepta.weight.conditional-q147-summary.v1",
 		&[
-			CONDITION.as_bytes(),
+			profile.as_bytes(),
 			anchor.model.sha().as_bytes(),
 			anchor.fixed_identity.as_bytes(),
 			summary.problem_sha256.as_bytes(),
@@ -131,7 +133,12 @@ fn word(value: f64) -> String {
 	format!("{:016x}", value.to_bits())
 }
 
-fn program(point: &[f64], fixed_b: &[u64]) -> Value {
+fn program(point: &[f64], fixed_b: &[u64], profile: &str) -> Value {
+	if profile == ORIGINAL_TRUNK_PROFILE {
+		return json!([
+			{"target":"readout","rect":[0,3,0,49],"operation":{"opcode":"add","alpha_word":word(1.),"delta_words":point.iter().map(|&x|word(x)).collect::<Vec<_>>()}}
+		]);
+	}
 	json!([
 		{"target":"charge_column","rect":[0,48,0,1],"operation":{"opcode":"scale","factor_word":word(0.)}},
 		{"target":"charge_column","rect":[0,48,0,1],"operation":{"opcode":"add","alpha_word":word(1.),"delta_words":vec![word(0.);48]}},
@@ -224,6 +231,20 @@ fn solver_report(outcome: &solver::Outcome, wall_seconds: f64) -> Value {
 }
 
 pub fn plan(anchor: FullCheckpoint, summary: ConditionalQ147) -> Result<Value> {
+	plan_with_profile(anchor, summary, ZERO_CHARGE_PROFILE)
+}
+
+/// The existing entry point retains its original zero-charge interpretation.
+/// The composed operation must explicitly select a bound representation profile.
+pub fn plan_with_profile(
+	anchor: FullCheckpoint,
+	summary: ConditionalQ147,
+	profile: &str,
+) -> Result<Value> {
+	ensure!(
+		matches!(profile, ZERO_CHARGE_PROFILE | ORIGINAL_TRUNK_PROFILE),
+		"unsupported conditional Q147 representation profile"
+	);
 	let anchor = FullImage::admit(&anchor)?;
 	let before = rounding::check_numeric_profile()?;
 	let raw = encoding::unhex(&summary.problem_wire_hex, MAX_SUMMARY_BYTES)?;
@@ -246,7 +267,14 @@ pub fn plan(anchor: FullCheckpoint, summary: ConditionalQ147) -> Result<Value> {
 			Ok(value.to_bits())
 		})
 		.collect::<Result<Vec<_>>>()?;
-	let (sources_sha, fixed_b_sha) = bind_summary(&anchor, &summary, &fixed_b, &problem)?;
+	let preserve_trunk = profile == ORIGINAL_TRUNK_PROFILE;
+	if preserve_trunk {
+		ensure!(
+			&anchor.parameters[1].words()[147..] == fixed_b.as_slice(),
+			"original-trunk profile requires every original B49 storage word unchanged"
+		);
+	}
+	let (sources_sha, fixed_b_sha) = bind_summary(&anchor, &summary, &fixed_b, &problem, profile)?;
 	let started = Instant::now();
 	let outcome =
 		solver::solve_with_limit(&problem, Duration::from_secs(15)).map_err(anyhow::Error::msg)?;
@@ -257,7 +285,7 @@ pub fn plan(anchor: FullCheckpoint, summary: ConditionalQ147) -> Result<Value> {
 		"anchor_checkpoint_sha256":anchor.model.sha(),
 		"requires_session_parent_sha256":anchor.model.sha(),
 		"fixed_noneditable_model_semantics_sha256":anchor.fixed_identity,
-		"condition":CONDITION,"fixed_b49_words_sha256":fixed_b_sha,
+		"condition":profile,"representation_profile":profile,"fixed_b49_words_sha256":fixed_b_sha,
 		"problem_sha256":summary.problem_sha256,"summary_binding_sha256":summary.summary_binding_sha256,
 		"named_sources_sha256":sources_sha,"rows":problem.rows,"dimensions":problem.dimensions,
 		"program":Value::Null,"program_sha256":Value::Null,"planned_candidate_sha256":Value::Null,
@@ -272,10 +300,16 @@ pub fn plan(anchor: FullCheckpoint, summary: ConditionalQ147) -> Result<Value> {
 	report["physical_source_or_summary_derivation_verified"] = json!(false);
 	report["exact_nonconvex_global_optimality_verified"] = json!(false);
 	report["requires_full_network_transaction"] = json!(true);
-	report["scope"] = json!("conditional numerical Q147 proposal with fixed B and zero-charge structure; exact stored-word costs and supplied linear slacks only; no model-quality acceptance, automatic publication or physical-law proof");
+	report["original_trunk_and_b49_required_unchanged"] = json!(preserve_trunk);
+	report["original_trunk_and_b49_storage_verified"] = json!(false);
+	report["scope"] = json!(if preserve_trunk {
+		"conditional numerical Q147-only proposal preserving the original complete trunk and B49 words; exact stored-word costs and supplied linear slacks only; no model-quality acceptance, automatic publication or physical-law proof"
+	} else {
+		"conditional numerical Q147 proposal with fixed B and zero-charge structure; exact stored-word costs and supplied linear slacks only; no model-quality acceptance, automatic publication or physical-law proof"
+	});
 	report["abstention"] = json!(outcome.abstention);
 	if outcome.numerical_kkt_met {
-		let program = program(&outcome.point, &fixed_b);
+		let program = program(&outcome.point, &fixed_b, profile);
 		let instructions: Vec<Instruction> = serde_json::from_value(program.clone())?;
 		let mut runtime = Runtime::new(anchor.parameters.clone())?;
 		let compiled = Program::compile(
@@ -297,14 +331,25 @@ pub fn plan(anchor: FullCheckpoint, summary: ConditionalQ147) -> Result<Value> {
 				report["private_instructions_materialized"] = json!(executed.steps.len());
 				let checked = (|| -> Result<()> {
 					let candidate = anchor.candidate(runtime.parameters())?;
-					ensure!(
-						candidate.parameters[0].words().iter().all(|&w| w == 0),
-						"planned charge condition must be canonical positive zero"
-					);
+					if preserve_trunk {
+						// FullImage::candidate also checks the complete protected typed
+						// tree. Together with this exact charge-column equality, all
+						// 48x85 W1 and 48 b1 words are unchanged, including zero signs.
+						ensure!(
+							candidate.parameters[0] == anchor.parameters[0],
+							"original-trunk profile modified hidden storage words"
+						);
+					} else {
+						ensure!(
+							candidate.parameters[0].words().iter().all(|&w| w == 0),
+							"planned charge condition must be canonical positive zero"
+						);
+					}
 					ensure!(
 						&candidate.parameters[1].words()[147..] == fixed_b.as_slice(),
 						"fixed B storage condition changed during typed materialization"
 					);
+					report["original_trunk_and_b49_storage_verified"] = json!(preserve_trunk);
 					let (costs, passes) = budget(&candidate.parameters, &anchor.parameters)?;
 					report["candidate_budget"] = costs;
 					ensure!(
