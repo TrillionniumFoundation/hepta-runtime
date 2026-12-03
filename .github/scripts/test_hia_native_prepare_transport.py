@@ -182,8 +182,8 @@ class InvocationTransportControls(unittest.TestCase):
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]
         fusion_map = getattr(self.reader, "FUSION_PRODUCT_MAP", None)
         if fusion_map is not None and (ROOT / fusion_map).is_file():
-            fusion = json.loads((ROOT / fusion_map).read_bytes())
-            names.append(fusion_map)
+            fusion = json.loads(self.reader.fusion_relation_payload(ROOT)[0])
+            names.extend(self.reader.fusion_relation_members())
             names.extend(name for name, row in fusion["files"].items()
                          if row["selected_by_original_historical_domain"])
         for name in sorted(set(names)):
