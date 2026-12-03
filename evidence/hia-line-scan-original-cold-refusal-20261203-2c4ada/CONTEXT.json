@@ -1,0 +1,56 @@
+{
+  "candidate": "1b090433bd9c57302d017dc2541c02320afecd8d",
+  "claims": {
+    "common_candidate_qualified": false,
+    "compiler_qualified": false,
+    "native_rerun": false,
+    "performance_improvement": false,
+    "source_expected_values_from_execution_receipt": false
+  },
+  "diagnosis": {
+    "reference_core": {
+      "completed_statistics": [
+        "HIAQST01",
+        "128",
+        "1503",
+        "1153",
+        "1"
+      ],
+      "driver_pid": 334746,
+      "first_uncompleted_ordinal": 497,
+      "last_statistics_child_pid": 335154,
+      "nodes_complete": 497,
+      "nodes_expected": 504,
+      "static_old_blocks": 1502,
+      "static_old_functions": 127
+    },
+    "reference_tail": {
+      "driver_pid": 334742,
+      "independent_tail_failure_claim": false,
+      "last_completed_child_pid": 335150,
+      "nodes_complete": 2704,
+      "nodes_expected": 2807,
+      "terminal": "SIGTERM from master 322654 after core driver 334746 exit1"
+    },
+    "trace_bridge": {
+      "journal_receipts": "Original core ordinal489 and tail ordinal2697 HIASBR01 child PID",
+      "original_trace_lines": [
+        26079,
+        26080,
+        26085,
+        26086,
+        26087,
+        26088,
+        26090
+      ]
+    }
+  },
+  "note": "Observed statistics explain the original refusal. Corrected expectations must be independently derived by the normal exact-source author, and require a new frozen native qualification. AI Runtime source preparation is separate from product qualification. The generic local wrapper for loopback SSH setup printed a read-only label; actual setup report explicitly records new task-local credentials and changes to own SSH config/authorized_keys; no private key is in this archive.",
+  "original_child_returncode": 1,
+  "original_cold_cleanup_ns": "18652767",
+  "original_cold_work_ns": "25692108421",
+  "schema": "hia.line-scan-original-refusal-context.v1",
+  "slot": 2,
+  "source_before_after_unchanged": true,
+  "timed_out": false
+}
