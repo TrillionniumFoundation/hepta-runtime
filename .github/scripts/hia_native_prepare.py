@@ -29,6 +29,13 @@ HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
 OPERATOR_CWD_MAP = ".github/scripts/hia_runtime_operator_cwd_source_relation.json"
 OPERATOR_CWD_MAP_PIN = {'bytes': 17182, 'sha256': '09e07aed91f8016493919f6f707d90d991f96350ad9c0f0b86d16f186309d3d1', 'git_blob': 'd83844ec5acd3364ddc6d18624644183bd30bb43'}
+MAIN_PRODUCT_MAP = ".github/scripts/hia_runtime_main_source_relation.json"
+MAIN_PRODUCT_MAP_PIN = {"bytes": 19534,
+    "sha256": "5b677ccc6da581ad3973d25558c85f4cc753ed81d84cc8c9aae8e26b7c1d9289",
+    "git_blob": "faaafe09c5eac4db0728062b61cee1c0f94e36a7", "mode": 0o644}
+MAIN_PRODUCT_FILES = ("src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
+    "src/mcp/hia_scoped_proof_fixture.json", "tests/hia_native_helper_mcp_integration.py",
+    "tests/test_hia_native_helper_mcp_integration.py")
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -347,6 +354,117 @@ def historical_operator_cwd(source):
     }
 
 
+def _main_source_content(root, name):
+    """Read the entire selected file and every physical parent from its path."""
+    root = Path(root).absolute()
+    relative = Path(name)
+    require(relative.parts and not relative.is_absolute()
+            and ".." not in relative.parts, "ordinary main-composition source path required")
+    require(root.resolve(strict=True) == root, "main-composition source root redirected")
+    def stamp(info):
+        return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+    opened = []
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+    def keep(descriptor, path):
+        try:
+            record = (descriptor, path, stamp(os.fstat(descriptor)), sorted(os.listdir(descriptor)))
+        except BaseException:
+            os.close(descriptor)
+            raise
+        opened.append(record)
+        return descriptor
+    try:
+        descriptor = keep(os.open(root, flags | os.O_DIRECTORY), root)
+        path = root
+        for part in relative.parts[:-1]:
+            path /= part
+            descriptor = keep(os.open(part, flags | os.O_DIRECTORY, dir_fd=descriptor), path)
+        descriptor = os.open(relative.parts[-1], flags | os.O_NONBLOCK, dir_fd=descriptor)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode), "ordinary main-composition source file required")
+            raw = stream.read()
+            require(len(raw) == before.st_size and stamp(os.fstat(stream.fileno())) == stamp(before)
+                    and stamp((root / name).lstat()) == stamp(before),
+                    "main-composition source changed during complete read")
+        require((root / name).resolve(strict=True) == root / name,
+                "main-composition source pathname redirected")
+        for fd, directory, original, names in opened:
+            require(stamp(os.fstat(fd)) == original and stamp(directory.lstat()) == original
+                    and sorted(os.listdir(fd)) == names,
+                    "main-composition source directory changed during complete read")
+        physical = {"file": stamp(before), "parents": [
+            {"path": path.relative_to(root).as_posix(), "physical": original, "names": names}
+            for _, path, original, names in opened]}
+        return raw, {**pin(raw), "mode": stat.S_IMODE(before.st_mode)}, physical
+    except OSError as error:
+        raise ValueError("main-composition source missing or redirected: " + name) from error
+    finally:
+        for descriptor, _, _, _ in reversed(opened):
+            os.close(descriptor)
+
+
+def historical_main_composition(source):
+    """Map one complete reviewed main tuple solely for the unchanged old reader.
+
+    Actual current Rust and MCP consumers retain main's native-selection check
+    and its replay refusals. Neither this inverse nor the retained tuple claims
+    product qualification. Whole bytes, modes and physical custody are reread.
+    """
+    names = (MAIN_PRODUCT_MAP, *MAIN_PRODUCT_FILES)
+    captured = {name: _main_source_content(source, name) for name in names}
+    require(captured[MAIN_PRODUCT_MAP][1] == MAIN_PRODUCT_MAP_PIN,
+            "complete frozen main-composition input relation changed")
+    relation = json.loads(captured[MAIN_PRODUCT_MAP][0])
+    require(relation["schema"] == "hepta.runtime.main-proof-selection-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "b304384adc70cfd61b542732d1d5f886f573deef"
+            and relation["historical_input_commit"] == "bb0737776df39df6348e33ae2ed18a8bd6f16c16"
+            and relation["main_source_commit"] == "0d6496483b0119bc8a55ee08779ac4e4d4ec0366"
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(MAIN_PRODUCT_FILES),
+            "main-composition input relation scope changed")
+    actual = {name: captured[name][1] for name in MAIN_PRODUCT_FILES}
+    current = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(current != retained, "main-composition source tuple differs from complete frozen relation")
+    restored = {}
+    for name, row in relation["files"].items():
+        raw, identity, _ = captured[name]
+        previous = raw
+        if current:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(after) == edit["count"], "main-composition complete inverse differs")
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": identity["mode"]} == row["historical_input"],
+                "complete historical main-composition source differs")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"], "main-composition complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": identity["mode"]} == row["current"]
+                and (not current or replay == raw), "complete current main-composition forward source differs")
+        restored[name] = previous
+    require({name: _main_source_content(source, name) for name in names} == captured,
+            "main-composition source or relation changed at terminal readback")
+    return restored, {"relation": captured[MAIN_PRODUCT_MAP][1],
+        "source_pair": "current-b304384" if current else "retained-bb07377",
+        "current_product_source_commit": relation["current_product_source_commit"] if current
+            else relation["historical_input_commit"],
+        "relation_current_product_source_commit": relation["current_product_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"], "current_files": actual,
+        "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "physical_input_custody": {name: captured[name][2] for name in names},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False}
+
+
 def historical_catalog(source):
     """Supply the exact catalog and its controls to the historical source copy.
 
@@ -406,7 +524,8 @@ def normalize_source(source, output, evidence):
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files}
+    main_files, main_relation = historical_main_composition(source)
+    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -430,9 +549,11 @@ def normalize_source(source, output, evidence):
             "catalog input relation changed at terminal readback")
     require(historical_operator_cwd(source) == (cwd_files, cwd_relation),
             "operator cwd input relation changed at terminal readback")
+    require(historical_main_composition(source) == (main_files, main_relation),
+            "main-composition input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v5",
+        "schema": "hepta.runtime.native-preparation-source-map.v6",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -441,6 +562,7 @@ def normalize_source(source, output, evidence):
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
         "operator_cwd_input_relation": cwd_relation,
+        "main_composition_input_relation": main_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -453,7 +575,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v6"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -467,7 +589,8 @@ def verify_source_map(source, historical_input, evidence):
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files}
+    main_files, main_relation = historical_main_composition(source)
+    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -478,7 +601,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
             and receipt["product_input_relation"] == product_relation
             and receipt["catalog_input_relation"] == catalog_relation
-            and receipt["operator_cwd_input_relation"] == cwd_relation,
+            and receipt["operator_cwd_input_relation"] == cwd_relation
+            and receipt["main_composition_input_relation"] == main_relation,
             "source-map current identity changed")
     return receipt
 

@@ -333,6 +333,7 @@ def restore(args):
     reader.historical_workflows(source)
     reader.historical_products(source)
     reader.historical_operator_cwd(source)
+    reader.historical_main_composition(source)
     unpack_tree(artifact / OBJECTS, packed["qualification"], output)
     raw = (output / READER).read_bytes()
     require(reader.pin(raw) == {key: packed["qualification"]["files"][READER][key]

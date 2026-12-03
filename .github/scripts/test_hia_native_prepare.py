@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,7 +109,8 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
-        for name in [prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+        main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
+        for name in [prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -829,6 +831,191 @@ class CompleteSnapshotControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ordinary source file"):
             prepare.snapshot(self.root)
         self.assertLess(time.monotonic() - started, 1)
+
+
+class MainCompositionInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.names = prepare.MAIN_PRODUCT_FILES
+        self.current = {name: (self.source / name).read_bytes() for name in self.names}
+        self.previous, self.relation = prepare.historical_main_composition(self.source)
+
+    def restore_current(self):
+        for name, raw in self.current.items():
+            (self.source / name).write_bytes(raw)
+            (self.source / name).chmod(0o644)
+
+    def test_current_tuple_preserves_actual_main_and_only_maps_historical_input(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "main-input", self.base / "main-evidence"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(receipt["schema"], "hepta.runtime.native-preparation-source-map.v6")
+        self.assertEqual(receipt["main_composition_input_relation"], self.relation)
+        self.assertEqual(self.relation["source_pair"], "current-b304384")
+        for name in self.names:
+            self.assertEqual((self.source / name).read_bytes(), self.current[name])
+            self.assertEqual((output / name).read_bytes(), self.previous[name])
+            self.assertNotEqual(self.current[name], self.previous[name])
+        self.assertTrue(self.relation["historical_admission_only"])
+        for key in ("current_product_qualified", "current_workflow_qualified",
+                    "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(self.relation[key])
+
+    def test_whole_retained_tuple_is_an_explicit_separate_profile(self):
+        for name, raw in self.previous.items():
+            (self.source / name).write_bytes(raw)
+        previous, relation = prepare.historical_main_composition(self.source)
+        self.assertEqual(previous, self.previous)
+        self.assertEqual(relation["source_pair"], "retained-bb07377")
+        self.assertEqual(relation["current_product_source_commit"],
+                         "bb0737776df39df6348e33ae2ed18a8bd6f16c16")
+        self.assertEqual(relation["relation_current_product_source_commit"],
+                         "b304384adc70cfd61b542732d1d5f886f573deef")
+        self.assertFalse(relation["current_product_qualified"])
+
+    def test_all_thirty_partial_current_retained_tuples_are_refused(self):
+        for selected in range(1, (1 << len(self.names)) - 1):
+            self.restore_current()
+            for index, name in enumerate(self.names):
+                if selected & (1 << index):
+                    (self.source / name).write_bytes(self.previous[name])
+            with self.subTest(selected=selected):
+                with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+                    prepare.historical_main_composition(self.source)
+
+    def test_each_unknown_source_byte_mode_and_alias_is_refused(self):
+        for name in self.names:
+            path = self.source / name
+            with self.subTest(name=name, kind="bytes"):
+                path.write_bytes(self.current[name] + b"\n")
+                with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+                    prepare.historical_main_composition(self.source)
+                path.write_bytes(self.current[name])
+            with self.subTest(name=name, kind="mode"):
+                path.chmod(0o600)
+                with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+                    prepare.historical_main_composition(self.source)
+                path.chmod(0o644)
+            with self.subTest(name=name, kind="symlink"):
+                target = self.base / "aliased-main-source"
+                target.write_bytes(self.current[name])
+                path.unlink()
+                path.symlink_to(target)
+                with self.assertRaises(ValueError):
+                    prepare.historical_main_composition(self.source)
+                path.unlink()
+                path.write_bytes(self.current[name])
+
+    def test_unknown_source_and_self_described_relation_cannot_change_together(self):
+        name = self.names[0]
+        target = self.source / name
+        target.write_bytes(self.current[name] + b"\n// unreviewed source\n")
+        path = self.source / prepare.MAIN_PRODUCT_MAP
+        value = json.loads(path.read_bytes())
+        value["files"][name]["current"] = {**prepare.pin(target.read_bytes()), "mode": 0o644}
+        value["files"][name]["edits"].append({"historical": self.current[name].decode(),
+            "current": target.read_text(), "count": 1})
+        path.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError, "complete frozen main-composition input relation changed"):
+            prepare.historical_main_composition(self.source)
+
+    def test_relation_mode_and_parent_alias_are_refused(self):
+        path = self.source / prepare.MAIN_PRODUCT_MAP
+        path.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "complete frozen main-composition input relation changed"):
+            prepare.historical_main_composition(self.source)
+        path.chmod(0o644)
+        parent = self.source / "src/mcp"
+        held = self.base / "mcp-held"
+        parent.rename(held)
+        parent.symlink_to(held, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            prepare.historical_main_composition(self.source)
+
+    def test_every_source_and_relation_byte_or_mode_drift_after_capture_is_refused(self):
+        reader = prepare._main_source_content
+        for target_name in (prepare.MAIN_PRODUCT_MAP, *self.names):
+            target = self.source / target_name
+            original, original_mode = target.read_bytes(), target.stat().st_mode & 0o777
+            for kind in ("bytes", "mode"):
+                changed = False
+                def capture(root, name):
+                    nonlocal changed
+                    value = reader(root, name)
+                    if not changed and name == self.names[-1]:
+                        changed = True
+                        if kind == "bytes":
+                            target.write_bytes(original + b"\n")
+                        else:
+                            target.chmod(0o600)
+                    return value
+                with self.subTest(name=target_name, kind=kind):
+                    with mock.patch.object(prepare, "_main_source_content", capture):
+                        with self.assertRaisesRegex(ValueError, "terminal readback"):
+                            prepare.historical_main_composition(self.source)
+                    self.assertTrue(changed)
+                    target.write_bytes(original)
+                    target.chmod(original_mode)
+
+    def test_ancestor_rename_and_return_cannot_hide_behind_original_file_bytes(self):
+        reader = prepare._main_source_content
+        changed = False
+        def capture(root, name):
+            nonlocal changed
+            value = reader(root, name)
+            if not changed and name == self.names[-1]:
+                changed = True
+                parent = self.source / "src/mcp"
+                held = self.source / "src/mcp-held"
+                parent.rename(held)
+                held.rename(parent)
+            return value
+        with mock.patch.object(prepare, "_main_source_content", capture):
+            with self.assertRaisesRegex(ValueError, "terminal readback"):
+                prepare.historical_main_composition(self.source)
+        self.assertTrue(changed)
+        self.assertEqual({name: (self.source / name).read_bytes() for name in self.names}, self.current)
+
+    def test_added_directory_member_after_capture_is_refused(self):
+        reader = prepare._main_source_content
+        changed = False
+        def capture(root, name):
+            nonlocal changed
+            value = reader(root, name)
+            if not changed and name == self.names[-1]:
+                changed = True
+                (self.source / "src/mcp/unbound-new-source").write_bytes(b"unbound")
+            return value
+        with mock.patch.object(prepare, "_main_source_content", capture):
+            with self.assertRaisesRegex(ValueError, "terminal readback"):
+                prepare.historical_main_composition(self.source)
+        self.assertTrue(changed)
+
+    def test_invalid_tuple_is_refused_before_any_historical_copy_is_created(self):
+        (self.source / self.names[0]).write_bytes(self.previous[self.names[0]])
+        output, evidence = self.base / "refused-input", self.base / "refused-evidence"
+        with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+            prepare.normalize_source(self.source, output, evidence)
+        self.assertFalse(output.exists())
+        self.assertFalse(evidence.exists())
+
+    def test_relation_receipt_relabelling_and_historical_output_drift_are_refused(self):
+        output, evidence = self.base / "main-input", self.base / "main-evidence"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        value = json.loads(original)
+        value["main_composition_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(original)
+        target = output / self.names[0]
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete inventory changed"):
+            prepare.verify_source_map(self.source, output, evidence)
 
 
 if __name__ == "__main__":

@@ -12,9 +12,14 @@
   "derived_qualifier_profile": "historical_public58",
   "execution_files": {
     ".github/scripts/hia_native_prepare.py": {
-      "bytes": 48946,
-      "git_blob": "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667",
-      "sha256": "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699"
+      "bytes": 56829,
+      "git_blob": "c2ea453422b842c0abc98ed709723fc914184227",
+      "sha256": "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
+    },
+    ".github/scripts/hia_runtime_main_source_relation.json": {
+      "bytes": 19534,
+      "git_blob": "faaafe09c5eac4db0728062b61cee1c0f94e36a7",
+      "sha256": "5b677ccc6da581ad3973d25558c85f4cc753ed81d84cc8c9aae8e26b7c1d9289"
     },
     "scripts/compare_hia_runtime_rust.py": {
       "bytes": 199224,
@@ -28,18 +33,112 @@
     },
     "scripts/hia_native_build_source.py": {
       "bytes": 17948,
-      "git_blob": "afddca7aadaaed8152103ff4e1df3c37fc580bb1",
-      "sha256": "d300577aef4b815a31f926f102d040ecd17199a92e4934396d52d32700ea7fb5"
+      "git_blob": "97b948e7fda391022b9c4c5ff8ea738aa9925bd8",
+      "sha256": "d2cb9fd9ee3ccd6b614a5384b59331fdcfe9aa13c98ae15757db8bd01cc13544"
     },
     "scripts/hia_native_original_current.py": {
       "bytes": 11884,
-      "git_blob": "53169ba58a1bc9c9b48308b5b8095e6913841660",
-      "sha256": "c4537e9a1e6d4748f27662ca7db4eacfd261626bf5eff6157f067d5fe09fb5ad"
+      "git_blob": "2fb44fc434b50afa000ad08f1f5deef0e1910365",
+      "sha256": "103c82ddede033da0b164464e6ddd02793ab9fe2857557918368d000728df18b"
     },
     "scripts/hia_native_rust_pipeline.py": {
       "bytes": 51789,
       "git_blob": "2e719ae0470debd3d147e9dc86d70f8db5b4b046",
       "sha256": "fd8077ee6406caaea16ee5be5b8275c54390500239db388d0b41b3bdb5635dbd"
+    }
+  },
+  "execution_source_relations": {
+    ".github/scripts/hia_native_prepare.py": {
+      "current": {
+        "bytes": 56829,
+        "git_blob": "c2ea453422b842c0abc98ed709723fc914184227",
+        "sha256": "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}\nOPERATOR_CWD_MAP = \".github/scripts/hia_runtime_operator_cwd_source_relation.json\"\nOPERATOR_CWD_MAP_PIN = {'bytes': 17182, 'sha256': '09e07aed91f8016493919f6f707d90d991f96350ad9c0f0b86d16f186309d3d1', 'git_blob': 'd83844ec5acd3364ddc6d18624644183bd30bb43'}\nMAIN_PRODUCT_MAP = \".github/scripts/hia_runtime_main_source_relation.json\"\nMAIN_PRODUCT_MAP_PIN = {\"bytes\": 19534,\n    \"sha256\": \"5b677ccc6da581ad3973d25558c85f4cc753ed81d84cc8c9aae8e26b7c1d9289\",\n    \"git_blob\": \"faaafe09c5eac4db0728062b61cee1c0f94e36a7\", \"mode\": 0o644}\nMAIN_PRODUCT_FILES = (\"src/mcp/hia_provider.rs\", \"src/mcp/hia_provider_tests.rs\",\n    \"src/mcp/hia_scoped_proof_fixture.json\", \"tests/hia_native_helper_mcp_integration.py\",\n    \"tests/test_hia_native_helper_mcp_integration.py\")\nCATALOG = \"src/mcp/hia_tool_catalog.json\"\nCATALOG_REFERENCE = \"tests/fixtures/hia_protocol_reference_catalog_d022649.json\"\nCATALOG_CURRENT_PIN = {\"bytes\": 233965, \"sha256\": \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\",\n",
+          "historical": "HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}\nOPERATOR_CWD_MAP = \".github/scripts/hia_runtime_operator_cwd_source_relation.json\"\nOPERATOR_CWD_MAP_PIN = {'bytes': 17182, 'sha256': '09e07aed91f8016493919f6f707d90d991f96350ad9c0f0b86d16f186309d3d1', 'git_blob': 'd83844ec5acd3364ddc6d18624644183bd30bb43'}\nCATALOG = \"src/mcp/hia_tool_catalog.json\"\nCATALOG_REFERENCE = \"tests/fixtures/hia_protocol_reference_catalog_d022649.json\"\nCATALOG_CURRENT_PIN = {\"bytes\": 233965, \"sha256\": \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\",\n"
+        },
+        {
+          "count": 1,
+          "current": "    }\n\n\ndef _main_source_content(root, name):\n    \"\"\"Read the entire selected file and every physical parent from its path.\"\"\"\n    root = Path(root).absolute()\n    relative = Path(name)\n    require(relative.parts and not relative.is_absolute()\n            and \"..\" not in relative.parts, \"ordinary main-composition source path required\")\n    require(root.resolve(strict=True) == root, \"main-composition source root redirected\")\n    def stamp(info):\n        return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,\n                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]\n    opened = []\n    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW\n    def keep(descriptor, path):\n        try:\n            record = (descriptor, path, stamp(os.fstat(descriptor)), sorted(os.listdir(descriptor)))\n        except BaseException:\n            os.close(descriptor)\n            raise\n        opened.append(record)\n        return descriptor\n    try:\n        descriptor = keep(os.open(root, flags | os.O_DIRECTORY), root)\n        path = root\n        for part in relative.parts[:-1]:\n            path /= part\n            descriptor = keep(os.open(part, flags | os.O_DIRECTORY, dir_fd=descriptor), path)\n        descriptor = os.open(relative.parts[-1], flags | os.O_NONBLOCK, dir_fd=descriptor)\n        with os.fdopen(descriptor, \"rb\") as stream:\n            before = os.fstat(stream.fileno())\n            require(stat.S_ISREG(before.st_mode), \"ordinary main-composition source file required\")\n            raw = stream.read()\n            require(len(raw) == before.st_size and stamp(os.fstat(stream.fileno())) == stamp(before)\n                    and stamp((root / name).lstat()) == stamp(before),\n                    \"main-composition source changed during complete read\")\n        require((root / name).resolve(strict=True) == root / name,\n                \"main-composition source pathname redirected\")\n        for fd, directory, original, names in opened:\n            require(stamp(os.fstat(fd)) == original and stamp(directory.lstat()) == original\n                    and sorted(os.listdir(fd)) == names,\n                    \"main-composition source directory changed during complete read\")\n        physical = {\"file\": stamp(before), \"parents\": [\n            {\"path\": path.relative_to(root).as_posix(), \"physical\": original, \"names\": names}\n            for _, path, original, names in opened]}\n        return raw, {**pin(raw), \"mode\": stat.S_IMODE(before.st_mode)}, physical\n    except OSError as error:\n        raise ValueError(\"main-composition source missing or redirected: \" + name) from error\n    finally:\n        for descriptor, _, _, _ in reversed(opened):\n            os.close(descriptor)\n\n\ndef historical_main_composition(source):\n    \"\"\"Map one complete reviewed main tuple solely for the unchanged old reader.\n\n    Actual current Rust and MCP consumers retain main's native-selection check\n    and its replay refusals. Neither this inverse nor the retained tuple claims\n    product qualification. Whole bytes, modes and physical custody are reread.\n    \"\"\"\n    names = (MAIN_PRODUCT_MAP, *MAIN_PRODUCT_FILES)\n    captured = {name: _main_source_content(source, name) for name in names}\n    require(captured[MAIN_PRODUCT_MAP][1] == MAIN_PRODUCT_MAP_PIN,\n            \"complete frozen main-composition input relation changed\")\n    relation = json.loads(captured[MAIN_PRODUCT_MAP][0])\n    require(relation[\"schema\"] == \"hepta.runtime.main-proof-selection-historical-input-relation.v1\"\n            and relation[\"current_product_source_commit\"] == \"b304384adc70cfd61b542732d1d5f886f573deef\"\n            and relation[\"historical_input_commit\"] == \"bb0737776df39df6348e33ae2ed18a8bd6f16c16\"\n            and relation[\"main_source_commit\"] == \"0d6496483b0119bc8a55ee08779ac4e4d4ec0366\"\n            and relation[\"historical_admission_only\"] is True\n            and all(relation[key] is False for key in (\"current_product_qualified\", \"current_workflow_qualified\",\n                                                       \"historical_pass_relabelled\", \"production_activated\"))\n            and set(relation[\"files\"]) == set(MAIN_PRODUCT_FILES),\n            \"main-composition input relation scope changed\")\n    actual = {name: captured[name][1] for name in MAIN_PRODUCT_FILES}\n    current = all(actual[name] == row[\"current\"] for name, row in relation[\"files\"].items())\n    retained = all(actual[name] == row[\"historical_input\"] for name, row in relation[\"files\"].items())\n    require(current != retained, \"main-composition source tuple differs from complete frozen relation\")\n    restored = {}\n    for name, row in relation[\"files\"].items():\n        raw, identity, _ = captured[name]\n        previous = raw\n        if current:\n            for edit in reversed(row[\"edits\"]):\n                before, after = edit[\"historical\"].encode(), edit[\"current\"].encode()\n                require(after and type(edit[\"count\"]) is int and edit[\"count\"] > 0\n                        and previous.count(after) == edit[\"count\"], \"main-composition complete inverse differs\")\n                previous = previous.replace(after, before)\n        require({**pin(previous), \"mode\": identity[\"mode\"]} == row[\"historical_input\"],\n                \"complete historical main-composition source differs\")\n        replay = previous\n        for edit in row[\"edits\"]:\n            before, after = edit[\"historical\"].encode(), edit[\"current\"].encode()\n            require(before and type(edit[\"count\"]) is int and edit[\"count\"] > 0\n                    and replay.count(before) == edit[\"count\"], \"main-composition complete forward occurrence differs\")\n            replay = replay.replace(before, after)\n        require({**pin(replay), \"mode\": identity[\"mode\"]} == row[\"current\"]\n                and (not current or replay == raw), \"complete current main-composition forward source differs\")\n        restored[name] = previous\n    require({name: _main_source_content(source, name) for name in names} == captured,\n            \"main-composition source or relation changed at terminal readback\")\n    return restored, {\"relation\": captured[MAIN_PRODUCT_MAP][1],\n        \"source_pair\": \"current-b304384\" if current else \"retained-bb07377\",\n        \"current_product_source_commit\": relation[\"current_product_source_commit\"] if current\n            else relation[\"historical_input_commit\"],\n        \"relation_current_product_source_commit\": relation[\"current_product_source_commit\"],\n        \"historical_input_commit\": relation[\"historical_input_commit\"], \"current_files\": actual,\n        \"historical_input_files\": {name: row[\"historical_input\"] for name, row in relation[\"files\"].items()},\n        \"physical_input_custody\": {name: captured[name][2] for name in names},\n        \"historical_admission_only\": True, \"current_product_qualified\": False,\n        \"current_workflow_qualified\": False, \"historical_pass_relabelled\": False, \"production_activated\": False}\n\n\ndef historical_catalog(source):\n    \"\"\"Supply the exact catalog and its controls to the historical source copy.\n\n",
+          "historical": "    }\n\n\ndef historical_catalog(source):\n    \"\"\"Supply the exact catalog and its controls to the historical source copy.\n\n"
+        },
+        {
+          "count": 1,
+          "current": "    products, product_relation = historical_products(source)\n    catalogs, catalog_relation = historical_catalog(source)\n    cwd_files, cwd_relation = historical_operator_cwd(source)\n    main_files, main_relation = historical_main_composition(source)\n    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}\n    before = snapshot(source)\n    expected = dict(before)\n    for name, raw in restore.items():\n",
+          "historical": "    products, product_relation = historical_products(source)\n    catalogs, catalog_relation = historical_catalog(source)\n    cwd_files, cwd_relation = historical_operator_cwd(source)\n    restore = {**workflows, **products, **catalogs, **cwd_files}\n    before = snapshot(source)\n    expected = dict(before)\n    for name, raw in restore.items():\n"
+        },
+        {
+          "count": 1,
+          "current": "            \"catalog input relation changed at terminal readback\")\n    require(historical_operator_cwd(source) == (cwd_files, cwd_relation),\n            \"operator cwd input relation changed at terminal readback\")\n    require(historical_main_composition(source) == (main_files, main_relation),\n            \"main-composition input relation changed at terminal readback\")\n    write_json(evidence / \"source-files.json\", {\"current_files\": before, \"historical_input_files\": expected})\n    receipt = {\n        \"schema\": \"hepta.runtime.native-preparation-source-map.v6\",\n        \"status\": \"HISTORICAL_ADMISSION_INPUTS_MAPPED\",\n        \"source\": str(source), \"historical_input\": str(output),\n        \"current_launcher\": before[SELF], \"current_mapping\": before[MAP],\n",
+          "historical": "            \"catalog input relation changed at terminal readback\")\n    require(historical_operator_cwd(source) == (cwd_files, cwd_relation),\n            \"operator cwd input relation changed at terminal readback\")\n    write_json(evidence / \"source-files.json\", {\"current_files\": before, \"historical_input_files\": expected})\n    receipt = {\n        \"schema\": \"hepta.runtime.native-preparation-source-map.v5\",\n        \"status\": \"HISTORICAL_ADMISSION_INPUTS_MAPPED\",\n        \"source\": str(source), \"historical_input\": str(output),\n        \"current_launcher\": before[SELF], \"current_mapping\": before[MAP],\n"
+        },
+        {
+          "count": 1,
+          "current": "        \"product_input_relation\": product_relation,\n        \"catalog_input_relation\": catalog_relation,\n        \"operator_cwd_input_relation\": cwd_relation,\n        \"main_composition_input_relation\": main_relation,\n        \"source_inventory\": pin((evidence / \"source-files.json\").read_bytes()),\n        \"source_files\": len(before), \"complete_input_and_output_bytes_and_modes_checked\": True,\n        \"historical_admission_only\": True, \"current_workflow_qualified\": False,\n",
+          "historical": "        \"product_input_relation\": product_relation,\n        \"catalog_input_relation\": catalog_relation,\n        \"operator_cwd_input_relation\": cwd_relation,\n        \"source_inventory\": pin((evidence / \"source-files.json\").read_bytes()),\n        \"source_files\": len(before), \"complete_input_and_output_bytes_and_modes_checked\": True,\n        \"historical_admission_only\": True, \"current_workflow_qualified\": False,\n"
+        },
+        {
+          "count": 1,
+          "current": "def verify_source_map(source, historical_input, evidence):\n    receipt = json.loads((evidence / \"source-map.json\").read_bytes())\n    inventory_raw = (evidence / \"source-files.json\").read_bytes()\n    require(receipt[\"schema\"] == \"hepta.runtime.native-preparation-source-map.v6\"\n            and receipt[\"status\"] == \"HISTORICAL_ADMISSION_INPUTS_MAPPED\"\n            and receipt[\"source\"] == str(source) and receipt[\"historical_input\"] == str(historical_input)\n            and receipt[\"historical_admission_only\"] is True\n",
+          "historical": "def verify_source_map(source, historical_input, evidence):\n    receipt = json.loads((evidence / \"source-map.json\").read_bytes())\n    inventory_raw = (evidence / \"source-files.json\").read_bytes()\n    require(receipt[\"schema\"] == \"hepta.runtime.native-preparation-source-map.v5\"\n            and receipt[\"status\"] == \"HISTORICAL_ADMISSION_INPUTS_MAPPED\"\n            and receipt[\"source\"] == str(source) and receipt[\"historical_input\"] == str(historical_input)\n            and receipt[\"historical_admission_only\"] is True\n"
+        },
+        {
+          "count": 1,
+          "current": "    products, product_relation = historical_products(source)\n    catalogs, catalog_relation = historical_catalog(source)\n    cwd_files, cwd_relation = historical_operator_cwd(source)\n    main_files, main_relation = historical_main_composition(source)\n    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}\n    for name, raw in restore.items():\n        expected[name] = {**pin(raw), \"mode\": current[name][\"mode\"]}\n    require(inventory == {\"current_files\": current, \"historical_input_files\": expected}\n",
+          "historical": "    products, product_relation = historical_products(source)\n    catalogs, catalog_relation = historical_catalog(source)\n    cwd_files, cwd_relation = historical_operator_cwd(source)\n    restore = {**workflows, **products, **catalogs, **cwd_files}\n    for name, raw in restore.items():\n        expected[name] = {**pin(raw), \"mode\": current[name][\"mode\"]}\n    require(inventory == {\"current_files\": current, \"historical_input_files\": expected}\n"
+        },
+        {
+          "count": 1,
+          "current": "            and receipt[\"historical_workflows\"] == {name: expected[name] for name in workflows}\n            and receipt[\"product_input_relation\"] == product_relation\n            and receipt[\"catalog_input_relation\"] == catalog_relation\n            and receipt[\"operator_cwd_input_relation\"] == cwd_relation\n            and receipt[\"main_composition_input_relation\"] == main_relation,\n            \"source-map current identity changed\")\n    return receipt\n\n",
+          "historical": "            and receipt[\"historical_workflows\"] == {name: expected[name] for name in workflows}\n            and receipt[\"product_input_relation\"] == product_relation\n            and receipt[\"catalog_input_relation\"] == catalog_relation\n            and receipt[\"operator_cwd_input_relation\"] == cwd_relation,\n            \"source-map current identity changed\")\n    return receipt\n\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 48946,
+        "git_blob": "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667",
+        "sha256": "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699"
+      }
+    },
+    "scripts/hia_native_build_source.py": {
+      "current": {
+        "bytes": 17948,
+        "git_blob": "97b948e7fda391022b9c4c5ff8ea738aa9925bd8",
+        "sha256": "d2cb9fd9ee3ccd6b614a5384b59331fdcfe9aa13c98ae15757db8bd01cc13544"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "                                      'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',\n                                      'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}\nHELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}\nOWNER_PIN = {'bytes': 56829, 'sha256': '69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca', 'git_blob': 'c2ea453422b842c0abc98ed709723fc914184227'}\nEDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\\n',\n  'import hia_native_write_chain_pipeline as write_chain_pipeline\\n'\n  'import hia_native_build_lanes as build_lanes\\n'),\n",
+          "historical": "                                      'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',\n                                      'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}\nHELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}\nOWNER_PIN = {'bytes': 48946, 'sha256': '52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699', 'git_blob': 'd3cb9c3b439ada1e8a7be8db4df9b61ce89c2667'}\nEDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\\n',\n  'import hia_native_write_chain_pipeline as write_chain_pipeline\\n'\n  'import hia_native_build_lanes as build_lanes\\n'),\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 17948,
+        "git_blob": "afddca7aadaaed8152103ff4e1df3c37fc580bb1",
+        "sha256": "d300577aef4b815a31f926f102d040ecd17199a92e4934396d52d32700ea7fb5"
+      }
+    },
+    "scripts/hia_native_original_current.py": {
+      "current": {
+        "bytes": 11884,
+        "git_blob": "2fb44fc434b50afa000ad08f1f5deef0e1910365",
+        "sha256": "103c82ddede033da0b164464e6ddd02793ab9fe2857557918368d000728df18b"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\nROOT = Path(__file__).absolute().parents[1]\nSELF = \"scripts/hia_native_original_current.py\"\nPREPARATION = {\"path\": \".github/scripts/hia_native_prepare.py\", \"bytes\": 56829,\n    \"sha256\": \"69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca\",\n    \"git_blob\": \"c2ea453422b842c0abc98ed709723fc914184227\"}\nREADERS = {\n    \"compare_hia_runtime_rust\": {\n        \"path\": \"scripts/compare_hia_runtime_rust.py\", \"bytes\": 199224,\n",
+          "historical": "\nROOT = Path(__file__).absolute().parents[1]\nSELF = \"scripts/hia_native_original_current.py\"\nPREPARATION = {\"path\": \".github/scripts/hia_native_prepare.py\", \"bytes\": 48946,\n    \"sha256\": \"52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699\",\n    \"git_blob\": \"d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667\"}\nREADERS = {\n    \"compare_hia_runtime_rust\": {\n        \"path\": \"scripts/compare_hia_runtime_rust.py\", \"bytes\": 199224,\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 11884,
+        "git_blob": "53169ba58a1bc9c9b48308b5b8095e6913841660",
+        "sha256": "c4537e9a1e6d4748f27662ca7db4eacfd261626bf5eff6157f067d5fe09fb5ad"
+      }
     }
   },
   "files": {
@@ -113,14 +212,22 @@
   },
   "historical_pass_relabelled": false,
   "historical_pipeline_source_commit": "f737e28f5dafa862b5993f246074e224c87b61d1",
+  "main_composition_input_profile": "main-proof-selection-b304384-historical-inputs-v1",
+  "main_composition_input_relation": {
+    "bytes": 19534,
+    "git_blob": "faaafe09c5eac4db0728062b61cee1c0f94e36a7",
+    "path": ".github/scripts/hia_runtime_main_source_relation.json",
+    "sha256": "5b677ccc6da581ad3973d25558c85f4cc753ed81d84cc8c9aae8e26b7c1d9289"
+  },
   "original_reader_bodies_modified": false,
   "previous_current_pipeline": {
     "bytes": 51470,
     "git_blob": "1de7ce781e31fc19c563d10a2840feca0efa3b9b",
     "sha256": "c759996814155be4f5ed3aa8a28bf16feb677ac4e1cebe453563bfbe8d825ad0"
   },
+  "previous_execution_source_commit": "b304384adc70cfd61b542732d1d5f886f573deef",
   "previous_pipeline_source_commit": "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80",
-  "schema": "hepta.runtime.native-partition-build-source-relation.v1",
+  "schema": "hepta.runtime.native-partition-build-source-relation.v2",
   "source_identity_only": true,
   "whole_runtime_replaced": false
 }

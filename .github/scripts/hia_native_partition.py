@@ -23,11 +23,11 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
 _preparation_raw = _preparation_path.read_bytes()
-if (len(_preparation_raw) != 48946
+if (len(_preparation_raw) != 56829
         or hashlib.sha256(_preparation_raw).hexdigest()
-        != "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699"
-        or hashlib.sha1(b"blob 48946\0" + _preparation_raw).hexdigest()
-        != "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667"):
+        != "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
+        or hashlib.sha1(b"blob 56829\0" + _preparation_raw).hexdigest()
+        != "c2ea453422b842c0abc98ed709723fc914184227"):
     raise ValueError("partition requires the complete fixed preparation source")
 preparation = type(sys)("_partition_actual_preparation")
 preparation.__file__ = str(_preparation_path)
@@ -96,13 +96,14 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
-BUILD_RELATION_PIN = {"bytes": 39766,
-    "sha256": "b58aa4f70413a070fb1c34ce721d893851266e6b57142be26a50503b6ffc18bc",
-    "git_blob": "587982bc5fe737b4ea353e6955d70f9d5e3ede59"}
+BUILD_RELATION_PIN = {"bytes": 60826,
+    "sha256": "1bcd6906dfddbabfc3d9da8f0ad4e915b3adc852daeb2dc5fe9a7dc577d95ff8",
+    "git_blob": "cd22f1fee595b56f81b1ac51458c8683b0cd727a"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
                          ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",
-                         "scripts/hia_native_rust_pipeline.py", "scripts/compare_hia_runtime_rust.py")
+                         "scripts/hia_native_rust_pipeline.py", "scripts/compare_hia_runtime_rust.py",
+                         ".github/scripts/hia_runtime_main_source_relation.json")
 
 
 def _source_stamp(info):
@@ -213,11 +214,20 @@ def _build_relation(raw):
     preparation.require(preparation.pin(raw) == BUILD_RELATION_PIN,
                         "complete current build source relation changed")
     value = json.loads(raw)
-    preparation.require(value["schema"] == "hepta.runtime.native-partition-build-source-relation.v1"
+    preparation.require(value["schema"] == "hepta.runtime.native-partition-build-source-relation.v2"
         and value["historical_pipeline_source_commit"] == "f737e28f5dafa862b5993f246074e224c87b61d1"
         and value["previous_pipeline_source_commit"] == "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80"
         and value["current_pipeline_source_commit"] == "07fd25b654df0534d3a132de80f54bf7a49dd47a"
         and value["source_identity_only"] is True and value["derived_qualifier_profile"] == "historical_public58"
+        and value["main_composition_input_profile"] == "main-proof-selection-b304384-historical-inputs-v1"
+        and value["main_composition_input_relation"] == {"path": preparation.MAIN_PRODUCT_MAP,
+            **{key: preparation.MAIN_PRODUCT_MAP_PIN[key] for key in ("bytes", "sha256", "git_blob")}}
+        and value["previous_execution_source_commit"] == "b304384adc70cfd61b542732d1d5f886f573deef"
+        and set(value["execution_source_relations"]) == {
+            ".github/scripts/hia_native_prepare.py", "scripts/hia_native_build_source.py",
+            "scripts/hia_native_original_current.py"}
+        and all(row["current"] == value["execution_files"][name]
+                for name, row in value["execution_source_relations"].items())
         and value["original_reader_bodies_modified"] is False
         and value["current_original_reader_entry"] == "scripts/hia_native_original_current.py"
         and value["current_original_reader_profile"] == "explicit-derived-qualifier-import-before-original-readers-v1"
@@ -342,6 +352,8 @@ def _build_source_identity(source):
     preparation.require(all(preparation.pin(actual[name][0]) == expected
                             for name, expected in relation["execution_files"].items()),
                         "complete current build execution helper differs")
+    retained_execution = {name: _build_inverse(actual[name][0], row, name)
+                          for name, row in relation["execution_source_relations"].items()}
     loader_name = "scripts/hia_native_build_source.py"
     loader = type(sys)("_current_native_build_source_identity")
     loader.__file__ = str(source / loader_name)
@@ -369,6 +381,8 @@ def _build_source_identity(source):
             "historical": {name: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
                            for name, raw in historical.items()},
             "executed": {name: value[1] for name, value in actual.items()},
+            "retained_execution_sources": {name: preparation.pin(raw)
+                                           for name, raw in retained_execution.items()},
             "derived_qualifier_source": derived, "qualification_source": str(source),
             "execution_import_custody": imports,
             "source_profile": {"name": "current-fixed-build-lanes-07fd25b",
@@ -376,6 +390,7 @@ def _build_source_identity(source):
                 "current_original_reader_entry": relation["current_original_reader_entry"],
                 "current_original_reader_profile": relation["current_original_reader_profile"],
                 "current_import_policy": "no-bytecode-complete-directories-v1",
+                "main_composition_input_profile": relation["main_composition_input_profile"],
                 "original_reader_bodies_modified": False,
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
