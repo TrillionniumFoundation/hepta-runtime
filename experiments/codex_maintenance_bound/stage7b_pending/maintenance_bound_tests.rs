@@ -461,7 +461,10 @@ fn malformed_or_extensible_namespace_envelopes_are_refused() {
         ("tools", json!({})),
         ("tools", json!([])),
         ("tools", json!([null])),
-        ("tools", json!([{"type": "function"}, {"type": "web_search"}])),
+        (
+            "tools",
+            json!([{"type": "function"}, {"type": "web_search"}]),
+        ),
         ("future_external_context", json!("unaccounted")),
     ] {
         let mut invalid = namespace.clone();

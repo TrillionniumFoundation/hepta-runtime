@@ -128,9 +128,7 @@ fn bounded_tools(value: Option<&Value>) -> bool {
             && fields
                 .get("tools")
                 .and_then(Value::as_array)
-                .is_some_and(|members| {
-                    !members.is_empty() && members.iter().all(bounded_leaf_tool)
-                })
+                .is_some_and(|members| !members.is_empty() && members.iter().all(bounded_leaf_tool))
     })
 }
 
