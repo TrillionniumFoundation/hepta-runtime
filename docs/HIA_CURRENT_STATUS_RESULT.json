@@ -1,7 +1,7 @@
 {
   "schema": "hepta.hia.current-status.v1",
-  "observed_at": "2026-12-03T12:16:33Z",
-  "input_sha256": "14c5715fddab4a31be7818c9a0140f1d172acb4637035ee092006e9b43cd72fc",
+  "observed_at": "2026-12-03T13:47:50Z",
+  "input_sha256": "26a5b72f70b261b3ac3a72c22471ba2975f72d4ac95a523e7c77cabb52092d5e",
   "frozen_sha256": "0d93f1a9b2d6f322b714f8172082838bdfd3a490bd32fdf6f1a097790b4f0289",
   "identity_complete": false,
   "all_blockers_closed": false,
@@ -51,14 +51,15 @@
           "original elapsed budget not met"
         ],
         "runtime_prepare": [
-          "in_progress",
+          "cancelled",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
+          "original evidence digest missing",
           "original elapsed budget not met"
         ],
         "runtime_collect": [
-          "not_run",
+          "skipped",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -565,17 +566,18 @@
       "original budget unspecified"
     ],
     "runtime_collect": [
-      "not_run",
+      "skipped",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
       "original elapsed budget not met"
     ],
     "runtime_prepare": [
-      "in_progress",
+      "cancelled",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
+      "original evidence digest missing",
       "original elapsed budget not met"
     ],
     "source_bindings": [
