@@ -1,0 +1,106 @@
+name: Shared cosine rank qualification
+
+on:
+  push:
+    branches: ['qualification/shared-cosine-rank-20261130']
+    paths:
+      - 'qualification/shared_cosine_reachability_20261130/**'
+      - '.github/workflows/shared-cosine-rank.yml'
+  pull_request:
+    paths:
+      - 'qualification/shared_cosine_reachability_20261130/**'
+      - '.github/workflows/shared-cosine-rank.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-cosine-rank-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-actual-rank:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: qualification/shared_cosine_reachability_20261130
+    env:
+      CARGO_INCREMENTAL: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact source and isolated qualification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            qualification/shared_cosine_reachability_20261130
+            .github/workflows/shared-cosine-rank.yml
+          sparse-checkout-cone-mode: false
+      - name: Verify source identity and file manifest
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/SOURCE_HEAD.txt
+          python3 -B - <<'PY'
+          import hashlib,json,pathlib
+          manifest=json.loads(pathlib.Path('SOURCE_MANIFEST.json').read_text())
+          for path,want in manifest['files'].items():
+              if hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()!=want:
+                  raise ValueError('source bytes differ: '+path)
+          print(json.dumps({'source_files_verified':len(manifest['files'])}))
+          PY
+      - name: Install pinned qualification dependencies
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          python3 -m venv .venv
+          .venv/bin/python -m pip install 'numpy==2.3.5'
+          rustc +1.95.0 --version
+          .venv/bin/python --version
+      - name: Format
+        run: cargo +1.95.0 fmt --all -- --check
+      - name: Check and clippy
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 check --locked --all-targets
+          cargo +1.95.0 clippy --locked --all-targets -- -D warnings
+      - name: Arithmetic and refusal controls
+        if: ${{ !cancelled() }}
+        run: cargo +1.95.0 test --locked
+      - name: Build native release executable
+        id: build
+        if: ${{ !cancelled() }}
+        run: cargo +1.95.0 build --locked --release --bin shared-cosine-rank
+      - name: Authenticate fixed original source members
+        id: source
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: .venv/bin/python -B fetch_original_inputs.py --out "${RUNNER_TEMP}/rank-original137"
+      - name: Compare native certificates with frozen Python oracle
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          .venv/bin/python -B qualify_actual.py \
+            --basis "${RUNNER_TEMP}/rank-original137/basis.npz" \
+            --parent "${RUNNER_TEMP}/rank-original137/parent.pt" \
+            --binary target/release/shared-cosine-rank \
+            --out evidence/actual-source137
+          cat evidence/actual-source137/RESULT.json
+      - name: Retain complete qualification metadata
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: shared-cosine-rank-${{ github.run_id }}
+          path: qualification/shared_cosine_reachability_20261130/evidence
+          if-no-files-found: error
+          retention-days: 30
