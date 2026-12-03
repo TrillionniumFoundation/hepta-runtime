@@ -1,6 +1,6 @@
 # Copyright 2026 Muvon Un Limited
 # SPDX-License-Identifier: Apache-2.0
-"""Read all three fixed R5 prepare ZIPs; preserve complete inventories and receipts."""
+"""Read all three fixed R7 prepare ZIPs; preserve complete inventories and receipts."""
 from __future__ import annotations
 import base64
 import gzip
@@ -14,11 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import read_fixed_evidence as old
 import recover_completed_readback as recovery
 
-HEAD = "24ddfd69abe1e7376a5790c1946f90f78ff4e549"
-RUN = 47146611381
-JOB = 144397077383
-ITEMS = [["preparation",15746629086,3146093,"088b9569025eb5e7db026fc1c083daea12b1b2ae287b287d56ac83d63863d162","hia-native-preparation-24ddfd69abe1e7376a5790c1946f90f78ff4e549-47146611381-1"],["build",15746813984,293544391,"09aa084ede3b30de23399ab91c6c6ff76734189dd2f4966e4f4bce85cf31f5a0","hia-native-build-24ddfd69abe1e7376a5790c1946f90f78ff4e549-47146611381-1"],["source",15748237379,136869394,"30e116ff6f4d31d826bf46110ed476fe0672b9c5f1dc5717b9249848b99627ef","hia-native-prepared-source-24ddfd69abe1e7376a5790c1946f90f78ff4e549-47146611381-1"]]
-DATA_REF = "evidence/hia-r5-original-prepare-custody-20261203-a0c846c577cc-v1"
+HEAD = "564ed860ddb3cd8561ce3255b3bc26050bbf7a12"
+RUN = 47196976562
+JOB = 144578313002
+ITEMS = [["preparation",15770064740,3146657,"656bc22936ad630642ab06118597822302bf74890b05aaf97d54a53d63e4b5e3","hia-native-preparation-564ed860ddb3cd8561ce3255b3bc26050bbf7a12-47196976562-1"],["build",15771916894,293551899,"767ad1dae9f1aa2b23def3cc178144939b7bb6a73afd361d4f46338d17dbaf34","hia-native-build-564ed860ddb3cd8561ce3255b3bc26050bbf7a12-47196976562-1"],["source",15769894955,136891285,"ef336b04f50330507550308c5237d770e644ba382af96efa2e840ac34865c116","hia-native-prepared-source-564ed860ddb3cd8561ce3255b3bc26050bbf7a12-47196976562-1"]]
+DATA_REF = "evidence/hia-r7-original-prepare-custody-20261203-a0c846c577cc-v1"
 FIXED = {"compiler-cold.json", "prepared-report.json",
          "compiler-cold.cold/process-owner.json",
          "compiler-cold.cold/process-owner.json.request.json"}
@@ -80,7 +80,7 @@ def publish(github, raw, summary):
     tree = github.api("/git/trees", "POST", {"tree": entries})
     commit = github.api("/git/commits", "POST", {"tree": tree["sha"],
         "parents": [os.environ["GITHUB_SHA"]],
-        "message": "evidence: full original R5 prepare ZIP inventories and exact owner receipts"})
+        "message": "evidence: full original R7 prepare ZIP inventories and exact owner receipts"})
     github.api("/git/refs", "POST", {"ref": "refs/heads/" + DATA_REF, "sha": commit["sha"]})
     old.need(github.api("/git/ref/heads/" + DATA_REF)["object"]["sha"] == commit["sha"],
              "new data custody ref differs")
@@ -91,9 +91,9 @@ def main():
     os.umask(0o077)
     clock = old.Clock(900)
     github = recovery.GitHub(clock)
-    output = Path("R5-prepare-readback").absolute()
+    output = Path("R7-prepare-readback").absolute()
     output.mkdir(mode=0o700)
-    report = {"schema": "hepta.runtime.r5-original-prepare-full-readback.v1",
+    report = {"schema": "hepta.runtime.r7-original-prepare-full-readback.v1",
         "status": "HOLD", "head": HEAD, "run": RUN, "job": JOB,
         "observer_work_seconds": 900, "original_job_limit_seconds": 900,
         "original_product_or_gate_reexecuted": False,
@@ -176,7 +176,7 @@ def main():
         old.durable(output / "terminal.json", old.encoded(terminal_report))
     try:
         clock.remaining()
-        print("HIA_R5_PREPARE_READBACK " + json.dumps(terminal_report, sort_keys=True), flush=True)
+        print("HIA_R7_PREPARE_READBACK " + json.dumps(terminal_report, sort_keys=True), flush=True)
         clock.remaining()
     except BaseException as error:
         old.durable(output / "late-terminal.json", old.encoded({
