@@ -1,0 +1,512 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Construct a complete reviewed product relation and execute original controls.
+
+This is a source-only author/observer, not a native qualification. The original
+test bodies and their internal budgets remain unchanged. The enclosing observer
+has an explicitly new 300-second budget and 60 seconds per original module.
+"""
+from __future__ import annotations
+from pathlib import Path
+import argparse
+import ast
+import base64
+import copy
+import difflib
+import gzip
+import hashlib
+import importlib.util
+import json
+import os
+import platform
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import traceback
+
+INPUT = json.loads(r'''{"schema":"hepta.runtime.single-working-final-relation-author-input.v1","base_commit":"3c3ec9c2b7e84bbf8fcc331704395ef9fb691186","base_tree":"ded40a3fbe5edc83a0b9ae56b5b1927fe65b2b53","old_product_commit":"4cb9f5beb73fe82394f38f5568a225419fc8ad80","old_product_tree":"c8f3dfb6be606f91366a167d972ee4f99faaf1f9","native_commit":"491884d89956953e6d1cc279d14c2794f6056669","native_tree":"8b90da0e6331d50e43175bccceff96da5ce7f915","product_commit":"81abe56416016c8c61f55d96ca67a5edce59bbd5","product_tree":"6226b4cf574b4abdaa81006d2b2460f8cf805e1e","product_parent":"4cb9f5beb73fe82394f38f5568a225419fc8ad80","base_names":[".agents/release.md",".github/hia-common-source-tuple.json",".github/hia-current-native-source-tuple.json",".github/scripts/hia_common_candidate.py",".github/scripts/hia_current_native_ci.py",".github/scripts/hia_current_native_run.py",".github/scripts/hia_current_native_summary.py",".github/scripts/hia_fusion_relation_pages.py",".github/scripts/hia_native_collector_transport.py",".github/scripts/hia_native_collector_workflow.py",".github/scripts/hia_native_filesystem_hex_profile.py",".github/scripts/hia_native_observer_pipeline.py",".github/scripts/hia_native_prepare.py",".github/scripts/hia_native_prepare_projection.json",".github/scripts/hia_native_prepare_transport.py",".github/scripts/hia_native_view_fixture_profile.py",".github/scripts/hia_runtime_fusion_source_relation.json",".github/scripts/hia_runtime_fusion_source_relation.pages/0000.json",".github/scripts/hia_runtime_fusion_source_relation.pages/0001.json",".github/scripts/hia_runtime_helper_source_relation.json",".github/scripts/hia_runtime_product_source_relation.json",".github/scripts/hia_shell_process_observer_pipeline.py",".github/scripts/hia_shell_process_observer_profile.py",".github/scripts/test_hia_current_native_ci.py",".github/scripts/test_hia_fusion_relation_integration.py",".github/scripts/test_hia_fusion_relation_pages.py",".github/scripts/test_hia_native_collector_transport.py",".github/scripts/test_hia_native_collector_workflow.py",".github/scripts/test_hia_native_filesystem_hex_profile.py",".github/scripts/test_hia_native_observer_pipeline.py",".github/scripts/test_hia_native_prepare.py",".github/scripts/test_hia_native_prepare_transport.py",".github/scripts/test_hia_native_view_fixture_profile.py",".github/scripts/test_hia_shell_process_observer_pipeline.py",".github/scripts/test_hia_shell_process_observer_profile.py",".github/workflows/ci.yml",".github/workflows/hia-common-native-integration.yml",".github/workflows/hia-current-native-integration.yml",".github/workflows/hia-current-native-original-runtime.yml",".github/workflows/hia-current-native-original-shard.yml",".github/workflows/hia-historical-source-custody.yml",".github/workflows/hia-history99-inspect.yml",".github/workflows/hia-history99-pending-controls.yml",".github/workflows/hia-local-text-body-native.yml",".github/workflows/hia-public-current.yml",".github/workflows/hia-runtime-native.yml",".github/workflows/hia-runtime-original-shard.yml",".github/workflows/hia-runtime-shell-process.yml",".github/workflows/hia-runtime-shell.yml","README.md","docs/PERSISTENT_TERMINALS.md","docs/PTY_AUDIT_EXECUTOR.md","docs/REQUEST_AUDIT_DIAGNOSTIC_WRITER.md","docs/hia-current-native-ci.md","docs/hia-current-native-installed-acceptance.md","docs/hia-current-native-installed-jobs-v1.md","docs/rea-native/compatibility/REA_6_8_0_LEDGER.json","native/migration.json","native/migration_target.json","scripts/hia_native_bellman_qualification.py","src/bin/hepta-effect-ownerctl.rs","src/jobctl_tests.rs","src/main.rs","src/mcp/hia_provider.rs","src/mcp/hia_provider_tests.rs","src/mcp/hia_scoped_proof_fixture.json","src/mcp/hia_tool_catalog.json","src/mcp/mod.rs","src/mcp/rea_evidence_checkpoint_order_tests.rs","src/mcp/runtime/config.rs","src/mcp/runtime/config_identity_tests.rs","src/mcp/runtime/config_inventory_owner_tests.rs","src/mcp/runtime/effect_owner_fence.rs","src/mcp/runtime/effect_owner_fence_acquisition_tests.rs","src/mcp/runtime/effect_owner_fence_tests.rs","src/mcp/runtime/jobs.rs","src/mcp/runtime/jobs_inventory_cache.rs","src/mcp/runtime/jobs_inventory_cache_tests.rs","src/mcp/runtime/jobs_inventory_capture.rs","src/mcp/runtime/jobs_inventory_capture_tests.rs","src/mcp/runtime/jobs_inventory_fence_retry_tests.rs","src/mcp/runtime/jobs_inventory_full_walk_tests.rs","src/mcp/runtime/jobs_inventory_lease_tests.rs","src/mcp/runtime/jobs_inventory_parallel.rs","src/mcp/runtime/jobs_inventory_parallel_tests.rs","src/mcp/runtime/jobs_inventory_pending.rs","src/mcp/runtime/jobs_inventory_pending_tests.rs","src/mcp/runtime/jobs_inventory_progress.rs","src/mcp/runtime/jobs_inventory_progress_tests.rs","src/mcp/runtime/jobs_inventory_source.rs","src/mcp/runtime/jobs_inventory_source_tests.rs","src/mcp/runtime/jobs_pagination_tests.rs","src/mcp/runtime/jobs_pty_audit_tests.rs","src/mcp/runtime/jobs_security_tests.rs","src/mcp/runtime/operation_async_tests.rs","src/mcp/runtime/pty.rs","src/mcp/runtime/pty_inventory.rs","src/mcp/runtime/pty_pagination_tests.rs","src/mcp/runtime/request_archive_content.rs","src/mcp/runtime/request_archive_content_parallel_tests.rs","src/mcp/runtime/request_archive_content_tests.rs","src/mcp/runtime/request_archive_darwin_pins.rs","src/mcp/runtime/request_archive_darwin_pins_tests.rs","src/mcp/runtime/request_archive_directory.rs","src/mcp/runtime/request_archive_index.rs","src/mcp/runtime/request_archive_store.rs","src/mcp/runtime/request_archive_store_tests.rs","src/mcp/runtime/request_async_tests.rs","src/mcp/runtime/request_audit.rs","src/mcp/runtime/request_audit_batch.rs","src/mcp/runtime/request_audit_batch_tests.rs","src/mcp/runtime/request_audit_lookup_tests.rs","src/mcp/runtime/request_audit_trace.rs","src/mcp/runtime/request_audit_trace_tests.rs","src/mcp/runtime/request_results.rs","src/mcp/runtime/request_results_growth_tests.rs","src/mcp/runtime/request_results_read_workers_tests.rs","src/mcp/runtime/request_results_tests.rs","src/mcp/runtime/ssh_tests.rs","src/mcp/runtime/terminal.rs","src/mcp/runtime/terminal_host.py","src/mcp/runtime/terminal_tests.rs","src/mcp/server.rs","src/mcp_logging.rs","src/mcp_logging_tests.rs","tests/check_hia_operator_acceptance_config.py","tests/check_mcp_diagnostic_backpressure.py","tests/hia_current_native_acceptance.py","tests/hia_current_native_jobs_v1.py","tests/hia_installed_public_jobs_integration.py","tests/hia_native_bootstrap_distribution.py","tests/hia_native_current_distribution.py","tests/hia_native_current_release.py","tests/hia_native_execution_chain.py","tests/hia_native_helper_mcp_integration.py","tests/hia_native_language_coverage.py","tests/terminal_host_tests.py","tests/test_hia_current_native_acceptance.py","tests/test_hia_current_native_jobs_v1.py","tests/test_hia_native_current_distribution.py","tests/test_hia_native_current_release.py","tests/test_hia_native_helper_mcp_integration.py"],"overlay":[{"path":".github/scripts/hia_current_native_ci.py","git_blob":"8367ce01d072a82a2d83947006a28ea068f57a57","status":"modified"},{"path":".github/scripts/hia_native_collector_workflow.py","git_blob":"09dbf03794e020433cd698a57c51ae3be82f60e7","status":"modified"},{"path":".github/scripts/hia_native_single_working_source.py","git_blob":"82e9ac835beeb436735350c389ca34faae0d115a","status":"added"},{"path":".github/scripts/test_hia_native_single_working_source.py","git_blob":"5ed86f5ea3aa96e3944f19244ee1513e5d5cc8b2","status":"added"},{"path":".github/workflows/hia-current-native-integration.yml","git_blob":"9540ee7a313db8b53f34a6a95d0814615eb4e234","status":"modified"},{"path":".github/workflows/hia-current-native-original-runtime.yml","git_blob":"d9ad52d1b1a8e27e47a6f43e1f6fee71562302f7","status":"modified"}],"native_comparison":[{"path":".agents/release.md","git_blob":"83051d2765f0b4ddc76eb4c21e3f8028cf70b9e3","status":"modified"},{"path":".github/hia-common-source-tuple.json","git_blob":"523b959362ffb256bd582aa7e6fa190a4e6b7ba1","status":"modified"},{"path":".github/hia-current-native-source-tuple.json","git_blob":"3f83aff42fe0fd73ee9514b1d832e3542d4a6d8d","status":"added"},{"path":".github/scripts/hia_current_native_ci.py","git_blob":"8367ce01d072a82a2d83947006a28ea068f57a57","status":"added"},{"path":".github/scripts/hia_current_native_run.py","git_blob":"e2dbbcd15717815c36e65306a7886346924187b3","status":"added"},{"path":".github/scripts/hia_current_native_summary.py","git_blob":"81678bc46c1f13c8e40134ab2c1abb41291b5e68","status":"added"},{"path":".github/scripts/hia_fusion_relation_pages.py","git_blob":"7049421517ece18d7f1cecf9b779d5ec20ba6600","status":"added"},{"path":".github/scripts/hia_native_collector_transport.py","git_blob":"9a0caab9cc718e65ad45c0a2ec6b11f0b02d3060","status":"added"},{"path":".github/scripts/hia_native_collector_workflow.py","git_blob":"09dbf03794e020433cd698a57c51ae3be82f60e7","status":"added"},{"path":".github/scripts/hia_native_filesystem_hex_profile.py","git_blob":"40bdafbbddcdb0523cf6502b8b36cf9a11ac5d23","status":"added"},{"path":".github/scripts/hia_native_observer_pipeline.py","git_blob":"f22fc14a4002531b7b1eea5a8359cbb216e0d33d","status":"added"},{"path":".github/scripts/hia_native_single_working_source.py","git_blob":"82e9ac835beeb436735350c389ca34faae0d115a","status":"added"},{"path":".github/scripts/hia_native_view_fixture_profile.py","git_blob":"f0c14eb1f92dfa561ab63853679bb40a7954023f","status":"added"},{"path":".github/scripts/hia_shell_process_observer_pipeline.py","git_blob":"715b94d6428e14274fa2ad38f0969114833b8b6e","status":"added"},{"path":".github/scripts/hia_shell_process_observer_profile.py","git_blob":"418f35f35783e2a9b3881d0dd4f233ffceb0c329","status":"added"},{"path":".github/scripts/test_hia_current_native_ci.py","git_blob":"dd838aa6e27b785a5636b18f1cb4306d6e88b6c9","status":"added"},{"path":".github/scripts/test_hia_fusion_relation_integration.py","git_blob":"b8fa9813cfa830b8e84e12c61667dad94d8ea6cd","status":"added"},{"path":".github/scripts/test_hia_fusion_relation_pages.py","git_blob":"1b4e3eec973268db9ecdef3ae33618742b050b9c","status":"added"},{"path":".github/scripts/test_hia_native_collector_transport.py","git_blob":"1da57b8a982985ce24996b681ca4a3118cb46e35","status":"added"},{"path":".github/scripts/test_hia_native_collector_workflow.py","git_blob":"cd167c2559bcdb6d726de1b474131df871be3ca0","status":"added"},{"path":".github/scripts/test_hia_native_filesystem_hex_profile.py","git_blob":"cdfc24c0738049720668d6718546353d1d8f488c","status":"added"},{"path":".github/scripts/test_hia_native_observer_pipeline.py","git_blob":"564ca28ba70c8dbeb313c7f77edecd1b541d6427","status":"added"},{"path":".github/scripts/test_hia_native_single_working_source.py","git_blob":"5ed86f5ea3aa96e3944f19244ee1513e5d5cc8b2","status":"added"},{"path":".github/scripts/test_hia_native_view_fixture_profile.py","git_blob":"0a45d071308e189a8e0cd9223786a04e6c5f2a79","status":"added"},{"path":".github/scripts/test_hia_shell_process_observer_pipeline.py","git_blob":"1f0b6a39d03b8fe4e9ff39649f4f4a74ad84475b","status":"added"},{"path":".github/scripts/test_hia_shell_process_observer_profile.py","git_blob":"65a068c69acd9e7b6e6b0cfc074e5b48fc5290e5","status":"added"},{"path":".github/workflows/ci.yml","git_blob":"1f6e824c442b818510f96676ec9050b3fd629298","status":"modified"},{"path":".github/workflows/hia-common-native-integration.yml","git_blob":"05c65c138ff779acb01959e89626b332c0a7741a","status":"modified"},{"path":".github/workflows/hia-current-native-integration.yml","git_blob":"9540ee7a313db8b53f34a6a95d0814615eb4e234","status":"added"},{"path":".github/workflows/hia-current-native-original-runtime.yml","git_blob":"d9ad52d1b1a8e27e47a6f43e1f6fee71562302f7","status":"added"},{"path":".github/workflows/hia-current-native-original-shard.yml","git_blob":"587cbb5bc88ad17b91845ac81d85c23b51e76b5f","status":"added"},{"path":"README.md","git_blob":"12141e3a2d6e7b789e4bb25885089713bd09930b","status":"modified"},{"path":"docs/PERSISTENT_TERMINALS.md","git_blob":"e633715499eb57cfd861d4ca1c29d7d3808cf3ee","status":"modified"},{"path":"docs/PTY_AUDIT_EXECUTOR.md","git_blob":"fc6985b138f2fb99ac25920350a147bdfa8cb926","status":"added"},{"path":"docs/REQUEST_AUDIT_DIAGNOSTIC_WRITER.md","git_blob":"e1e8cd98d2ab3b35653a789ea4acc5c64c3285de","status":"added"},{"path":"docs/hia-current-native-ci.md","git_blob":"afb154fc3df32563167a8b4807b7a4a87a46b9d3","status":"added"},{"path":"docs/hia-current-native-installed-acceptance.md","git_blob":"7262791a14c7d1c8b166dc6b6fb2fbdd0b629a5b","status":"modified"},{"path":"docs/hia-current-native-installed-jobs-v1.md","git_blob":"8982498446e45a544b4946e9a6c8d41284551913","status":"added"},{"path":"docs/rea-native/compatibility/REA_6_8_0_LEDGER.json","git_blob":"76c58a01cf0698b87a0616cee1f2d5cca7c3ed14","status":"modified"},{"path":"native/migration.json","git_blob":"73df98485e92da75088e9a6265a9d408b14926ff","status":"modified"},{"path":"native/migration_target.json","git_blob":"73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7","status":"modified"},{"path":"scripts/hia_native_bellman_qualification.py","git_blob":"e7baa97879264f825f2e0e2485cfe6c6ba456617","status":"modified"},{"path":"src/bin/hepta-effect-ownerctl.rs","git_blob":"8cf23c96ab0c6c2e16937ca8adc0ec133c55dbb5","status":"modified"},{"path":"src/jobctl_tests.rs","git_blob":"6f84ddd64969a0e73c8477369cbdad0cefce633f","status":"modified"},{"path":"src/main.rs","git_blob":"3220b97e733bec0431e63805bd1cf0356aec3be7","status":"modified"},{"path":"src/mcp/hia_provider.rs","git_blob":"fc6b0052733e59e4096df518a6a8673f2511ea40","status":"modified"},{"path":"src/mcp/hia_provider_tests.rs","git_blob":"1cac4f06259140f1e21066fed162f7b4fc58e0b2","status":"modified"},{"path":"src/mcp/hia_scoped_proof_fixture.json","git_blob":"31c1c352b0880a51203d04706daf3b6cadbb0c2d","status":"modified"},{"path":"src/mcp/hia_tool_catalog.json","git_blob":"9e9df0c266e0d7d5e2c16ad30938b4eb55cbffe5","status":"modified"},{"path":"src/mcp/rea_evidence_checkpoint_order_tests.rs","git_blob":"512adac96ad6ce2b7e44c3dad6f5aa6003feee4a","status":"modified"},{"path":"src/mcp/runtime/config.rs","git_blob":"162aa759358b732a2c786e49882ee2cb7a440444","status":"modified"},{"path":"src/mcp/runtime/config_identity_tests.rs","git_blob":"a12bfd0a0f50aa18929f44f23bcac000856cc6cb","status":"modified"},{"path":"src/mcp/runtime/config_inventory_owner_tests.rs","git_blob":"565e8deaf35c09465fb61fc9dce626105160f10b","status":"added"},{"path":"src/mcp/runtime/effect_owner_fence.rs","git_blob":"cf6164d7b90b0ab9a097a9b21dd0699078121829","status":"modified"},{"path":"src/mcp/runtime/effect_owner_fence_acquisition_tests.rs","git_blob":"b06be1401a8529b714164f540421e8cbf712192a","status":"modified"},{"path":"src/mcp/runtime/effect_owner_fence_tests.rs","git_blob":"b39bc99b6b9d78cd0740dee4ea0488cafeb8fd86","status":"modified"},{"path":"src/mcp/runtime/jobs.rs","git_blob":"9ebe744822560c29012b87cd0cc3ee9cf6e64a6a","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_cache.rs","git_blob":"6fa95c6e46d831f64068b1fe6f3781a7d7f30d8f","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_cache_tests.rs","git_blob":"49642a05606d0ba9c92d692bdad2d579ef45c8c5","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_capture.rs","git_blob":"d8186761f9175cc3192a3337496369acf7e0ef92","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_capture_tests.rs","git_blob":"615f5544b2a3b3a4e777a452c15906015284b8b1","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_fence_retry_tests.rs","git_blob":"3dfcebbe1aa08124644eb9fd8513ebe2f4e3e20a","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_full_walk_tests.rs","git_blob":"ab381eceeeffeaaec7345b873851050c833150c2","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_lease_tests.rs","git_blob":"b4f73d6adb24242df7c06079637a441f66b3d987","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_parallel.rs","git_blob":"60ecef2a48eda6694660d90c531822a7931de642","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_parallel_tests.rs","git_blob":"9c8708e47a69be867721787c72c0793b2e8884dc","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_pending.rs","git_blob":"5c7132a17f215ca45bf8006340adb882036ef493","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_pending_tests.rs","git_blob":"b2cbd1f96fc68968b35ee8119004684144eb1189","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_progress.rs","git_blob":"7ae8ec2bc6fc072c7ca414c26cb9b6c8b98f6fb3","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_progress_tests.rs","git_blob":"dc7ff21c349b57732f4ebeba4fbfba9b237721ec","status":"added"},{"path":"src/mcp/runtime/jobs_inventory_source.rs","git_blob":"5a59b6b9cdde82a2d2bd765733bec27baf33c44d","status":"modified"},{"path":"src/mcp/runtime/jobs_inventory_source_tests.rs","git_blob":"cad33663f35016a07335e88c6a3401f5d3fa5180","status":"modified"},{"path":"src/mcp/runtime/jobs_pagination_tests.rs","git_blob":"2aa74f5a1a99ee904dd472c447e498c77ba8899b","status":"modified"},{"path":"src/mcp/runtime/jobs_pty_audit_tests.rs","git_blob":"187c05fc0eb9bf3b765be4e674f8478ec5ddc1b1","status":"added"},{"path":"src/mcp/runtime/jobs_security_tests.rs","git_blob":"43d6caa764d51ffd6110afbbb096180bf033c549","status":"modified"},{"path":"src/mcp/runtime/operation_async_tests.rs","git_blob":"36875ecfffc987023e1dd47b3ec28afbb33bc469","status":"modified"},{"path":"src/mcp/runtime/pty.rs","git_blob":"1926aba037ef656d5fdd080cdfe15454074af255","status":"modified"},{"path":"src/mcp/runtime/pty_inventory.rs","git_blob":"a2a67cb76d3a1ea4112ac50bb72272d7726ba92e","status":"modified"},{"path":"src/mcp/runtime/pty_pagination_tests.rs","git_blob":"41695973891e6b64a3750a47c5b4a66281c0e8d0","status":"added"},{"path":"src/mcp/runtime/request_archive_content.rs","git_blob":"943b6839119a124ad8d5275411d75b26984db856","status":"modified"},{"path":"src/mcp/runtime/request_archive_content_parallel_tests.rs","git_blob":"1681ef30abf4abaccc5ec6bb0342d6007c6a0320","status":"modified"},{"path":"src/mcp/runtime/request_archive_content_tests.rs","git_blob":"a335c83ceb3bf52cae8b0212ad81b9dcd878c16f","status":"modified"},{"path":"src/mcp/runtime/request_archive_darwin_pins.rs","git_blob":"04c041bdf6b2946dd62e19f09769a225dea120f7","status":"added"},{"path":"src/mcp/runtime/request_archive_darwin_pins_tests.rs","git_blob":"79abe9963f1ba86d302ed4dfe4a782da9c382779","status":"added"},{"path":"src/mcp/runtime/request_archive_directory.rs","git_blob":"31d76413a0d9aada29f060a8e68ad9c9431ceccb","status":"modified"},{"path":"src/mcp/runtime/request_archive_index.rs","git_blob":"4f4d3f925821ca3755cf114c09e8db4ae238c9da","status":"modified"},{"path":"src/mcp/runtime/request_archive_store.rs","git_blob":"3dde8439971dd36ca981687cf5ff781e965094ae","status":"modified"},{"path":"src/mcp/runtime/request_archive_store_tests.rs","git_blob":"4c53cad4a8eb78e0aad626b09ae2cae160c7221c","status":"modified"},{"path":"src/mcp/runtime/request_async_tests.rs","git_blob":"7b78e5e426a9a2ff189a5f1be7a8caf80865c622","status":"modified"},{"path":"src/mcp/runtime/request_audit.rs","git_blob":"d18e6f4690debf2933e39fba2683f8202d0d988f","status":"modified"},{"path":"src/mcp/runtime/request_audit_batch.rs","git_blob":"9b55c6ab1f68fad297f878629ec89e5e6e6170c9","status":"modified"},{"path":"src/mcp/runtime/request_audit_batch_tests.rs","git_blob":"a6e08e11cb0fdf4d5fe371463c05c5c123a5851e","status":"modified"},{"path":"src/mcp/runtime/request_audit_lookup_tests.rs","git_blob":"9a24f163e9cf8ca9aea218d1fd27f1620d598599","status":"modified"},{"path":"src/mcp/runtime/request_audit_trace.rs","git_blob":"929f23d6d27007a150a4ad8ecc78b178045563cf","status":"modified"},{"path":"src/mcp/runtime/request_audit_trace_tests.rs","git_blob":"3b1a0460229b2224602b200390aaaf4dcf2d0c9a","status":"added"},{"path":"src/mcp/runtime/request_results.rs","git_blob":"b0326ed57ba8df935b977a70d6f0523ac8be2a5c","status":"modified"},{"path":"src/mcp/runtime/request_results_growth_tests.rs","git_blob":"62784d53abf7cbe6d74ce62c515dd0b05a1c554e","status":"modified"},{"path":"src/mcp/runtime/request_results_read_workers_tests.rs","git_blob":"ae19bae4fca4a8b7b8f6da6f3c0ceb5d042eddd7","status":"modified"},{"path":"src/mcp/runtime/request_results_tests.rs","git_blob":"ee4d1b49353e2302ae95053c42bde642da62a8bb","status":"modified"},{"path":"src/mcp/runtime/ssh_tests.rs","git_blob":"d6bfd22d3f8512c838b334bec3b83c2dccd12ddb","status":"modified"},{"path":"src/mcp/runtime/terminal.rs","git_blob":"38a0d31fa2dc79ab3a52b192196b0e6d5cddec8f","status":"modified"},{"path":"src/mcp/runtime/terminal_host.py","git_blob":"9ee1790f9c7f8c88b70ae5e2483245ed3e683dbd","status":"modified"},{"path":"src/mcp/runtime/terminal_tests.rs","git_blob":"7ae6fb1984e59e0b623255314ddcd7bec0f26140","status":"modified"},{"path":"src/mcp/server.rs","git_blob":"a4afe7bcd436698721a219a6e5330191a716791a","status":"modified"},{"path":"src/mcp_logging.rs","git_blob":"bcd4922525b84f19a2bb9f1870142d429dc71bef","status":"added"},{"path":"src/mcp_logging_tests.rs","git_blob":"792a4a5bb641335d988ddd92ce8dc13708af6dc7","status":"added"},{"path":"tests/check_hia_operator_acceptance_config.py","git_blob":"a2e7eecc03984e6d43330c7b9fc67d9d71145f59","status":"added"},{"path":"tests/check_mcp_diagnostic_backpressure.py","git_blob":"5735fdbddd901abd3d1264ce0db48b4a3840c1ff","status":"added"},{"path":"tests/hia_current_native_acceptance.py","git_blob":"6fece010820fc154475daaa3a760520269675646","status":"modified"},{"path":"tests/hia_current_native_jobs_v1.py","git_blob":"707d8c0695be48f5fa206225361fe19a6912be39","status":"added"},{"path":"tests/hia_installed_public_jobs_integration.py","git_blob":"6eb286ef2374c9ddd8a7fef159eefd87b5d8cc88","status":"modified"},{"path":"tests/hia_native_bootstrap_distribution.py","git_blob":"0f5a4543aea5f262ad194645587f45c0cf778766","status":"modified"},{"path":"tests/hia_native_current_distribution.py","git_blob":"fe2f2d2278a67bf7639458a96fa693b19713e894","status":"added"},{"path":"tests/hia_native_current_release.py","git_blob":"12b7d028510b7eedfaae9bbc43b06dc6e5a2e95d","status":"added"},{"path":"tests/hia_native_execution_chain.py","git_blob":"4be9d6df84be93efd4c1d00d1810a6e3edb1450b","status":"modified"},{"path":"tests/hia_native_helper_mcp_integration.py","git_blob":"8bb5a47923867ee395ce3b8410bb2ed4ad263c6e","status":"modified"},{"path":"tests/hia_native_language_coverage.py","git_blob":"f436f9f72941a245ff2d65b40da3d99ec686cb34","status":"modified"},{"path":"tests/terminal_host_tests.py","git_blob":"ece266f9c6a88aa94ee62a094b141a8e3886f701","status":"modified"},{"path":"tests/test_hia_current_native_acceptance.py","git_blob":"5e470db22fb6271ee5a59b434a1c0c58979dbc17","status":"modified"},{"path":"tests/test_hia_current_native_jobs_v1.py","git_blob":"4a2000ae4f48382488ecbacf8e255038870d048d","status":"added"},{"path":"tests/test_hia_native_current_distribution.py","git_blob":"8bc6ff2dc7767459dadecd60f084c3e1ab5bc04c","status":"added"},{"path":"tests/test_hia_native_current_release.py","git_blob":"017e8f454b299e589e291105e6a2c22a53dc7680","status":"added"},{"path":"tests/test_hia_native_helper_mcp_integration.py","git_blob":"77f13097fc60e4c4cdf186e53e0fb51671583224","status":"modified"}],"old_map_index_pin":{"bytes":1301,"sha256":"e20b2c7f14ba75d9cb27f5a88246383e551e302b050328d7d2a29cae0900bfea","git_blob":"fca7679d4e9c1a5fe05d8a062aa148430b0eb689"},"old_logical_pin":{"bytes":1266636,"files":121,"sha256":"29da44a35321317c616cc8c899c29e8fba9ac284257cf41265d5fdd4ae9e772f"},"old_page_paths":[".github/scripts/hia_runtime_fusion_source_relation.pages/0000.json",".github/scripts/hia_runtime_fusion_source_relation.pages/0001.json"],"page_reader_pin":{"bytes":12174,"git_blob":"7049421517ece18d7f1cecf9b779d5ec20ba6600","mode":420,"sha256":"c89a362248a9539ca9ec7f3cda9be1d526107e5a7a85c307ce0dc635ffc55dba"},"expected":{"old_paths":121,"paths":123,"selected":115,"excluded":8,"deleted":51,"unchanged":117,"source_files":144,"derived":6},"source_review_git":"1610df352072cf451a9ef14bcb8e520d70a357ee","tuple_suggestion_hepta_git":"f1ab432de6300ce80778926626732be32949217b","functional_consumer_successor":{"path":".github/scripts/hia_native_prepare.py","before":{"bytes":67008,"sha256":"8c5296352b5f31fe40c4a41c5161468e44b12a630db8277504ac466d6fc7e2bd","git_blob":"b250679c86bdb55fa978543cf29530319fd3fee9"},"after":{"bytes":67738,"sha256":"57f083851643c1fa1709db942de14d890a40751c90084d771335e72dfcd3497c","git_blob":"3f03eb5f327ab21e015e62acc5d127b333ec9680"},"exact_edits":[["    command = [sys.executable, \"-I\", \"-B\", str(historical_input / PREFIX / script),\n               \"--source\", str(historical_input), \"--output\", str(output)]","    command = [sys.executable, \"-I\", \"-B\", str(historical_input / PREFIX / script),\n               \"--source\", str(historical_input), \"--output\", str(output)]\n    profile = getattr(args, \"historical_materializer_profile\", \"original\")\n    require(profile in (\"original\", \"single-working-v1\"), \"unknown historical materializer profile\")\n    if profile == \"single-working-v1\":\n        require(args.action == \"materialize\", \"single-working profile only materializes the complete historical source\")\n        command = [sys.executable, \"-I\", \"-B\",\n                   str(source / \".github/scripts/hia_native_single_working_source.py\"),\n                   \"--profile\", profile, \"--source\", str(historical_input), \"--output\", str(output)]"],["        command.add_argument(\"--output\", type=Path, required=True)\n    command = commands.add_parser(\"prepare\")","        command.add_argument(\"--output\", type=Path, required=True)\n        command.add_argument(\"--historical-materializer-profile\",\n                             choices=(\"original\", \"single-working-v1\"), default=\"original\")\n    command = commands.add_parser(\"prepare\")"]]},"new_control_counts":[21,12,26]}''')
+MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
+READER = ".github/scripts/hia_native_prepare.py"
+TEST = ".github/scripts/test_hia_native_prepare.py"
+TRANSPORT = ".github/scripts/test_hia_native_prepare_transport.py"
+PAGE_READER = ".github/scripts/hia_fusion_relation_pages.py"
+INTEGRATION = ".github/scripts/test_hia_fusion_relation_integration.py"
+
+
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode()
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def stamp(s):
+    return (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_gid, s.st_nlink,
+            s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+
+
+def read(path):
+    path = Path(path).absolute()
+    require(path.resolve(strict=True) == path, "ordinary canonical input required")
+    descriptors = []
+    directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    descriptors.append(directory)
+    try:
+        for part in path.parts[1:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            descriptors.append(child)
+            require(stat.S_ISDIR(os.fstat(child).st_mode), "ordinary ancestor directory required")
+            directory = child
+        named = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(fd, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                    and stamp(before) == stamp(named), "ordinary single-link source required")
+            raw = stream.read()
+            require(len(raw) == before.st_size and stamp(os.fstat(stream.fileno())) == stamp(before)
+                    and stamp(os.stat(path.name, dir_fd=directory, follow_symlinks=False)) == stamp(before),
+                    "complete held source read changed")
+        for index, child in enumerate(descriptors[1:], 1):
+            parent = descriptors[index - 1]
+            name = path.parts[index]
+            current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            held = os.fstat(child)
+            require(stat.S_ISDIR(current.st_mode)
+                    and (held.st_dev, held.st_ino) == (current.st_dev, current.st_ino),
+                    "ancestor binding changed")
+        return raw, stat.S_IMODE(before.st_mode)
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
+def put(path, raw, *, replace=False):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | (os.O_TRUNC if replace else os.O_EXCL)
+    descriptor = os.open(path, flags, 0o644)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.chmod(path, 0o644, follow_symlinks=False)
+    require(read(path) == (raw, 0o644), "authored full bytes or mode differ")
+
+
+def snapshot(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        require(not path.is_symlink(), "source snapshot refuses symlink")
+        if path.is_file():
+            raw, mode = read(path)
+            result[path.relative_to(root).as_posix()] = dict(pin(raw), mode=mode)
+        else:
+            require(path.is_dir(), "source snapshot refuses special entry")
+    return result
+
+
+def git(root, *argv):
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", str(root), *argv],
+        env=dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1"), timeout=30)
+
+
+def tree(root, expected_commit, expected_tree):
+    require(git(root, "rev-parse", "HEAD").decode().strip() == expected_commit
+            and git(root, "rev-parse", "HEAD^{tree}").decode().strip() == expected_tree,
+            "checkout Git identity differs")
+    values = {}
+    for row in git(root, "ls-tree", "-r", "-z", "HEAD").split(b"\0"):
+        if not row:
+            continue
+        left, name = row.split(b"\t", 1)
+        mode, kind, blob = left.decode().split()
+        require(kind == "blob", "complete tree ordinary blob required")
+        values[name.decode()] = {"git_blob": blob, "mode": int(mode, 8) & 0o777}
+    return values
+
+
+def load_module(path, name):
+    raw, _ = read(path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_file_location(name, path))
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module
+
+
+def replace_assignment(text, name, value):
+    matches = [n for n in ast.parse(text).body if isinstance(n, ast.Assign)
+               and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+    require(len(matches) == 1, "unique exact assignment required: " + name)
+    lines = text.splitlines(keepends=True)
+    node = matches[0]
+    lines[node.lineno - 1:node.end_lineno] = [name + " = " + repr(value) + "\n"]
+    return "".join(lines)
+
+
+def assignment_value(text, name):
+    return next(ast.literal_eval(n.value) for n in ast.parse(text).body
+                if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == name for t in n.targets))
+
+
+def replace_exact(text, changes):
+    records = []
+    for before, after in changes:
+        count = text.count(before)
+        require(count > 0 and before != after, "missing exact substitution")
+        text = text.replace(before, after)
+        records.append({"before": before, "after": after, "occurrences": count})
+    return text, records
+
+
+def ast_equal(left, right):
+    return ast.dump(ast.parse(left), include_attributes=False) == ast.dump(ast.parse(right), include_attributes=False)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", type=Path, required=True)
+    parser.add_argument("--product", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
+            "isolated unoptimized observer required")
+    require(platform.system() == "Linux", "original pidfd controls require Linux")
+    base, product, output = args.base.absolute(), args.product.absolute(), args.output.absolute()
+    require(base.resolve(strict=True) == base and product.resolve(strict=True) == product
+            and not output.exists(), "fresh owned output required")
+    os.umask(0o022)
+    output.mkdir(mode=0o700)
+    start = time.monotonic()
+    deadline = start + 300
+    result = {"schema": "hepta.runtime.single-working-final-source-relation-controls.v1",
+              "status": "HOLD", "input": INPUT,
+              "observer_outer_seconds": 300, "observer_module_seconds": 60,
+              "original_temporary_observer_byte_identity_claimed": False,
+              "original_test_internal_budgets_or_assertions_changed": False,
+              "rust_or_native_executed": False, "production_activated": False,
+              "whole_reader_qualified": False, "python": sys.version,
+              "platform": platform.platform(), "groups": []}
+    derived = {}
+
+    def remaining():
+        left = deadline - time.monotonic()
+        require(left > 0, "new source observer original absolute 300-second limit exceeded")
+        return left
+
+    def save():
+        put(output / "report.json", encoded(result), replace=(output / "report.json").exists())
+
+    def run_module(root, name, expected, label, extra=()):
+        remaining()
+        argv = [sys.executable, "-I", "-B", str(root / name), "-v", *extra]
+        before = time.monotonic()
+        proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                start_new_session=True)
+        timed_out = False
+        try:
+            out, err = proc.communicate(timeout=min(60, remaining()))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            if proc.poll() is None and os.getpgid(proc.pid) == proc.pid:
+                os.killpg(proc.pid, signal.SIGKILL)
+            out, err = proc.communicate(timeout=min(3, max(0.001, deadline - time.monotonic())))
+        finally:
+            if proc.stdout:
+                proc.stdout.close()
+            if proc.stderr:
+                proc.stderr.close()
+        seconds = time.monotonic() - before
+        put(output / (label + ".stdout"), out)
+        put(output / (label + ".stderr"), err)
+        text = err.decode("utf-8", "strict")
+        cases = re.findall(r"^(test_[A-Za-z0-9_]+ \([^\r\n]+\)) \.\.\. ok$", text, re.M)
+        summaries = re.findall(r"^Ran (\d+) tests? in [0-9.]+s$", text, re.M)
+        ok = (proc.returncode == 0 and not timed_out and summaries == [str(expected)]
+              and text.rstrip().endswith("OK") and len(cases) == len(set(cases)) == expected)
+        group = {"label": label, "argv": argv, "expected_tests": expected,
+                 "exit_code": proc.returncode, "timed_out": timed_out,
+                 "seconds": seconds, "actual_unique_ok": len(set(cases)), "cases": cases,
+                 "stdout": pin(out), "stderr": pin(err), "pass": ok}
+        result["groups"].append(group)
+        save()
+        require(ok, "complete original module refused: " + label)
+        remaining()
+
+    try:
+        original_tree = tree(base, INPUT["base_commit"], INPUT["base_tree"])
+        product_tree = tree(product, INPUT["product_commit"], INPUT["product_tree"])
+        source = output / "source"
+        source.mkdir()
+        original_inputs = {}
+        for name in INPUT["base_names"]:
+            raw, mode = read(base / name)
+            require(original_tree[name] == {"git_blob": pin(raw)["git_blob"], "mode": mode}
+                    and mode == 0o644, "base full Git bytes/mode differ: " + name)
+            original_inputs[name] = dict(pin(raw), mode=mode)
+            put(source / name, raw)
+        old_reader_raw = read(source / READER)[0]
+        old_test_raw = read(source / TEST)[0]
+        old_transport = read(source / TRANSPORT)[0]
+        successor = INPUT["functional_consumer_successor"]
+        require(pin(old_reader_raw) == successor["before"],
+                "exact pre-successor whole consumer differs")
+        functional_reader, functional_substitutions = replace_exact(
+            old_reader_raw.decode(), successor["exact_edits"])
+        require(pin(functional_reader.encode()) == successor["after"],
+                "exact reviewed functional successor whole file differs")
+        recovered_functional = functional_reader
+        for previous, current in reversed(successor["exact_edits"]):
+            require(recovered_functional.count(current) == 1,
+                    "functional successor inverse count differs")
+            recovered_functional = recovered_functional.replace(current, previous)
+        require(recovered_functional.encode() == old_reader_raw,
+                "complete functional successor inverse differs")
+        result["functional_consumer_successor"] = dict(
+            successor, exact_forward_and_inverse_equal=True,
+            identity_constants_derived_separately=True,
+            metadata_only_change=False)
+        reader = load_module(source / READER, "before_exact_r3_prepare")
+        logical_raw, old_receipt = reader.fusion_relation_payload(source)
+        old = json.loads(logical_raw)
+        require(reader.pin(read(source / MAP)[0]) == INPUT["old_map_index_pin"]
+                and old_receipt["logical_relation"] == INPUT["old_logical_pin"]
+                and old["current_product_source_commit"] == INPUT["old_product_commit"]
+                and old["current_product_source_tree"] == INPUT["old_product_tree"]
+                and old["native_input_commit"] == INPUT["native_commit"]
+                and len(old["files"]) == 121,
+                "exact prior full relation binding differs")
+        old_bytes = {name: read(source / name)[0] for name in old["files"]}
+        for name, row in old["files"].items():
+            require(dict(pin(old_bytes[name]), mode=0o644) == row["current"],
+                    "complete base source/map preimage differs: " + name)
+        overlay_names = set()
+        for row in INPUT["overlay"]:
+            name = row["path"]
+            raw, mode = read(product / name)
+            require(mode == 0o644 and pin(raw)["git_blob"] == row["git_blob"]
+                    and product_tree[name] == {"git_blob": row["git_blob"], "mode": mode},
+                    "product full Git bytes/mode differ: " + name)
+            put(source / name, raw, replace=(source / name).exists())
+            overlay_names.add(name)
+        require(len(overlay_names) == 6, "exact six product mutations required")
+        rows, unchanged = {}, []
+        for compared in INPUT["native_comparison"]:
+            name = compared["path"]
+            current, mode = read(source / name)
+            current_pin = dict(pin(current), mode=mode)
+            require(current_pin["git_blob"] == compared["git_blob"] and mode == 0o644,
+                    "fresh Git native comparison/current bytes differ: " + name)
+            prior = old["files"].get(name)
+            if prior is not None:
+                restored = reader.fusion_replay(old_bytes[name], prior["native_to_current_edits"], reverse=True)
+                native = restored if prior["native"] is not None else None
+                native_pin = dict(pin(native), mode=0o644) if native is not None else None
+                require(native_pin == prior["native"] and restored == (native or b""),
+                        "complete original native byte inverse differs: " + name)
+            else:
+                require(compared["status"] == "added" and name not in original_tree,
+                        "new native absence must be explicit")
+                native = native_pin = None
+            if prior is not None and current_pin == prior["current"]:
+                row = copy.deepcopy(prior)
+                unchanged.append(name)
+            else:
+                left = (native or b"").decode().splitlines(keepends=True)
+                right = current.decode().splitlines(keepends=True)
+                edits = [{"native_lines": [a, b], "current_lines": [c, d],
+                          "native_text": "".join(left[a:b]), "current_text": "".join(right[c:d])}
+                         for kind, a, b, c, d in difflib.SequenceMatcher(a=left, b=right, autojunk=False).get_opcodes()
+                         if kind != "equal"]
+                row = {"current": current_pin, "native": native_pin,
+                       "selected_by_original_historical_domain":
+                           name in reader.ROOT_FILES or name.split("/", 1)[0] in reader.DIRECTORIES,
+                       "native_to_current_edits": edits}
+            require(reader.fusion_replay(current, row["native_to_current_edits"], reverse=True) == (native or b"")
+                    and reader.fusion_replay(native or b"", row["native_to_current_edits"], reverse=False) == current,
+                    "full native/current bidirectional replay differs: " + name)
+            rows[name] = row
+        selected = sorted(name for name, row in rows.items() if row["selected_by_original_historical_domain"])
+        excluded = sorted(set(rows) - set(selected))
+        deleted = sorted(name for name in selected if rows[name]["native"] is None)
+        require(len(rows) == 123 and len(selected) == 115 and len(deleted) == 51
+                and len(unchanged) == 117 and len(excluded) == 8
+                and excluded == sorted(reader.FUSION_DOCS)
+                and set(rows) - set(unchanged) == overlay_names,
+                "complete new source relation cardinality/domain differs")
+        mapping = dict(old, current_product_source_commit=INPUT["product_commit"],
+                       current_product_source_tree=INPUT["product_tree"], files=rows)
+        pages = load_module(source / PAGE_READER, "exact_original_pages_author")
+        require(dict(pin(read(source / PAGE_READER)[0]), mode=0o644) == INPUT["page_reader_pin"],
+                "original complete page helper changed")
+        index_raw, physical, logical_pin = pages.paginate(mapping)
+        require(len(physical) == 2 and len(index_raw) <= 1 << 20
+                and all(len(raw) <= 1 << 20 for raw in physical.values()),
+                "original physical one-MiB bounds exceeded")
+        put(source / MAP, index_raw, replace=True)
+        for name, raw in physical.items():
+            put(source / name, raw, replace=(source / name).exists())
+        new_reader = functional_reader
+        assignments = {"FUSION_PRODUCT_MAP_PIN": pin(index_raw),
+                       "FUSION_RELATION_LOGICAL_PIN": logical_pin,
+                       "FUSION_RELATION_PAGE_PATHS": tuple(physical)}
+        for name, value in assignments.items():
+            new_reader = replace_assignment(new_reader, name, value)
+        reader_changes = [
+            (INPUT["old_product_commit"], INPUT["product_commit"]),
+            (INPUT["old_product_tree"], INPUT["product_tree"]),
+            ("fusion-4cb9f5b-via-native-491884", "fusion-" + INPUT["product_commit"][:7] + "-via-native-491884"),
+            ("all 121 changed paths", "all 123 changed paths"),
+            ("all 113 selected paths", "all 115 selected paths"),
+            ("len(files) == 121 and len(selected) == 113", "len(files) == 123 and len(selected) == 115"),
+            ("complete-fusion-121", "complete-fusion-123"),
+            ("original-domain-fusion-113", "original-domain-fusion-115"),
+        ]
+        new_reader, reader_substitutions = replace_exact(new_reader, reader_changes)
+        normalized = new_reader
+        for before, after in reversed(reader_changes):
+            normalized = normalized.replace(after, before)
+        for name in assignments:
+            normalized = replace_assignment(normalized, name, assignment_value(functional_reader, name))
+        require(ast_equal(normalized, functional_reader),
+                "identity derivation changed the reviewed functional consumer AST")
+        for previous, current in reversed(successor["exact_edits"]):
+            require(normalized.count(current) == 1, "terminal functional inverse count differs")
+            normalized = normalized.replace(current, previous)
+        require(normalized.encode() == old_reader_raw
+                and ast_equal(normalized, old_reader_raw.decode()),
+                "entire original reader differs after the two explicit inverse layers")
+        put(source / READER, new_reader.encode(), replace=True)
+        test_changes = [
+            ("self.assertEqual(sum(value is None for value in inverse.values()), 49)",
+             "self.assertEqual(sum(value is None for value in inverse.values()), 51)"),
+            ("self.assertEqual(len(prepare.snapshot(output)), len(before) - 49)",
+             "self.assertEqual(len(prepare.snapshot(output)), len(before) - 51)"),
+            ("fusion-4cb9f5b-via-native-491884", "fusion-" + INPUT["product_commit"][:7] + "-via-native-491884"),
+            ("test_complete_121_inverse", "test_complete_123_inverse"),
+            ("test_original_113_domain", "test_original_115_domain"),
+            ("self.assertEqual(len(inverse), 113)", "self.assertEqual(len(inverse), 115)"),
+            ("complete-fusion-121", "complete-fusion-123"),
+            ("original-domain-fusion-113", "original-domain-fusion-115"),
+            ('self.assertEqual(receipt["observed_member_count"], 121)',
+             'self.assertEqual(receipt["observed_member_count"], 123)'),
+            ('self.assertEqual(receipt["observed_member_count"], 113)',
+             'self.assertEqual(receipt["observed_member_count"], 115)'),
+        ]
+        new_test, test_substitutions = replace_exact(old_test_raw.decode(), test_changes)
+        normalized = new_test
+        for before, after in reversed(test_changes):
+            normalized = normalized.replace(after, before)
+        require(ast_equal(normalized, old_test_raw.decode()), "entire original test AST changed")
+        require(assignment_value(new_test, "FUSION_DOC_FIXTURES") == assignment_value(old_test_raw.decode(), "FUSION_DOC_FIXTURES"),
+                "original eight complete compressed documentation fixtures changed")
+        for name, encoded_doc in assignment_value(new_test, "FUSION_DOC_FIXTURES").items():
+            require(gzip.decompress(base64.b64decode(encoded_doc, validate=True)) == read(source / name)[0],
+                    "complete original documentation fixture mismatch")
+        put(source / TEST, new_test.encode(), replace=True)
+        require(read(source / TRANSPORT)[0] == old_transport, "original transport tests changed")
+        derived_names = [MAP, READER, TEST, TRANSPORT, *physical]
+        for name in derived_names:
+            raw, mode = read(source / name)
+            derived[name] = dict(pin(raw), mode=mode, text=raw.decode())
+        consumer_patch = "".join("".join(difflib.unified_diff(
+            read(base / name)[0].decode().splitlines(keepends=True),
+            read(source / name)[0].decode().splitlines(keepends=True),
+            fromfile="a/" + name, tofile="b/" + name)) for name in (READER, TEST, TRANSPORT))
+        put(output / "derived-consumer.patch", consumer_patch.encode())
+        full_before = snapshot(source)
+        require(len(full_before) == 144, "complete source control member set differs")
+        sparse = output / "sparse-source"
+        sparse.mkdir()
+        for name, entry in full_before.items():
+            if name in excluded:
+                continue
+            put(sparse / name, read(source / name)[0])
+        sparse_before = snapshot(sparse)
+        require(set(sparse_before) == set(full_before) - set(excluded), "sparse original domain changed")
+        result.update(product_commit=INPUT["product_commit"], product_tree=INPUT["product_tree"],
+                      original_inputs=original_inputs, full_paths=123, original_domain_paths=115,
+                      excluded_documentation=excluded, private_projection_deleted_paths=deleted,
+                      unchanged_old_rows=unchanged, complete_forward_and_inverse_checked=True,
+                      native_source_bytes_recovered_from_original_frozen_relation=True,
+                      original_reader_whole_AST_preserved=False,
+                      original_reader_whole_AST_preserved_after_explicit_successor_inverse=True,
+                      original_tests_whole_AST_preserved=True,
+                      reader_substitutions=reader_substitutions, test_substitutions=test_substitutions,
+                      map_index=pin(index_raw), logical_relation=logical_pin,
+                      page_pins={name: pin(raw) for name, raw in physical.items()},
+                      full_source_before=full_before, sparse_source_before=sparse_before,
+                      derived_pins={name: {k: v for k, v in entry.items() if k != "text"} for name, entry in derived.items()},
+                      consumer_patch=pin(consumer_patch.encode()))
+        save()
+        for root, label in [(source, "full"), (sparse, "sparse")]:
+            run_module(root, TEST, 42, label + "-reader")
+            run_module(root, TRANSPORT, 16, label + "-transport")
+        run_module(source, INTEGRATION, 12, "paged-integration")
+        run_module(source, ".github/scripts/test_hia_current_native_ci.py", 21, "current-ci")
+        run_module(source, ".github/scripts/test_hia_native_collector_workflow.py", 12, "workflow-inverse")
+        run_module(source, ".github/scripts/test_hia_native_single_working_source.py", 26,
+                   "single-working", ("--original-prepare", str(source / READER)))
+        full_after, sparse_after = snapshot(source), snapshot(sparse)
+        require(full_after == full_before and sparse_after == sparse_before,
+                "complete control source changed during original tests")
+        for name, expected in original_inputs.items():
+            raw, mode = read(base / name)
+            require(dict(pin(raw), mode=mode) == expected, "original frozen base input changed")
+        for row in INPUT["overlay"]:
+            raw, mode = read(product / row["path"])
+            require(pin(raw)["git_blob"] == row["git_blob"] and mode == 0o644,
+                    "original frozen product input changed")
+        result.update(full_source_after=full_after, sparse_source_after=sparse_after,
+                      all_128_controls_passed=True, original_116_passed=True,
+                      paged_12_passed=True, additional_59_controls_passed=True, tests_passed=187, status="PASS")
+    except BaseException as error:
+        result["error"] = {"type": type(error).__name__, "message": str(error),
+                           "traceback": traceback.format_exc()}
+    result["seconds"] = time.monotonic() - start
+    save()
+    if time.monotonic() >= deadline:
+        put(output / "report-before-late-save.json", read(output / "report.json")[0])
+        result.update(status="HOLD", deadline_exceeded=True)
+        save()
+    members = {}
+    for path in sorted(output.iterdir()):
+        if path.is_file():
+            raw, mode = read(path)
+            members[path.name] = dict(pin(raw), mode=mode, text=raw.decode())
+    packet = encoded({"schema": "hepta.runtime.single-working-final-relation-complete-packet.v1",
+                      "report": result, "derived": derived, "files": members})
+    put(output / "complete-packet.json", packet)
+    chunks = [packet[index:index + 32768] for index in range(0, len(packet), 32768)]
+    print("HIA_RELATION_PACKET_PIN " + json.dumps(pin(packet), sort_keys=True), flush=True)
+    for index, chunk in enumerate(chunks):
+        print("HIA_RELATION_PACKET_PART " + str(index) + " " + str(len(chunks)) + " "
+              + base64.b64encode(chunk).decode(), flush=True)
+    if time.monotonic() >= deadline:
+        result.update(status="HOLD", deadline_exceeded_after_packet=True)
+        save()
+    print("HIA_RELATION_TERMINAL " + json.dumps({"status": result["status"],
+          "seconds": time.monotonic() - start, "tests_passed": result.get("tests_passed", 0),
+          "packet": pin(packet)}, sort_keys=True), flush=True)
+    if time.monotonic() >= deadline:
+        result.update(status="HOLD", deadline_exceeded_after_terminal_flush=True)
+        save()
+        return 1
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

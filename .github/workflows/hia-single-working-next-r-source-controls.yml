@@ -1,0 +1,211 @@
+name: Complete single-working Runtime source relation controls
+on:
+  push:
+    branches:
+      - 'evidence/hia-single-working-next-r-source-controls-20261203-a0c846c577cc-v1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: single-working-next-r-relation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  complete-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/generate_single_working_relation_v1.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '3c3ec9c2b7e84bbf8fcc331704395ef9fb691186'
+          path: base
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.agents/release.md
+            /.github/hia-common-source-tuple.json
+            /.github/hia-current-native-source-tuple.json
+            /.github/scripts/hia_common_candidate.py
+            /.github/scripts/hia_current_native_ci.py
+            /.github/scripts/hia_current_native_run.py
+            /.github/scripts/hia_current_native_summary.py
+            /.github/scripts/hia_fusion_relation_pages.py
+            /.github/scripts/hia_native_collector_transport.py
+            /.github/scripts/hia_native_collector_workflow.py
+            /.github/scripts/hia_native_filesystem_hex_profile.py
+            /.github/scripts/hia_native_observer_pipeline.py
+            /.github/scripts/hia_native_prepare.py
+            /.github/scripts/hia_native_prepare_projection.json
+            /.github/scripts/hia_native_prepare_transport.py
+            /.github/scripts/hia_native_view_fixture_profile.py
+            /.github/scripts/hia_runtime_fusion_source_relation.json
+            /.github/scripts/hia_runtime_fusion_source_relation.pages/0000.json
+            /.github/scripts/hia_runtime_fusion_source_relation.pages/0001.json
+            /.github/scripts/hia_runtime_helper_source_relation.json
+            /.github/scripts/hia_runtime_product_source_relation.json
+            /.github/scripts/hia_shell_process_observer_pipeline.py
+            /.github/scripts/hia_shell_process_observer_profile.py
+            /.github/scripts/test_hia_current_native_ci.py
+            /.github/scripts/test_hia_fusion_relation_integration.py
+            /.github/scripts/test_hia_fusion_relation_pages.py
+            /.github/scripts/test_hia_native_collector_transport.py
+            /.github/scripts/test_hia_native_collector_workflow.py
+            /.github/scripts/test_hia_native_filesystem_hex_profile.py
+            /.github/scripts/test_hia_native_observer_pipeline.py
+            /.github/scripts/test_hia_native_prepare.py
+            /.github/scripts/test_hia_native_prepare_transport.py
+            /.github/scripts/test_hia_native_view_fixture_profile.py
+            /.github/scripts/test_hia_shell_process_observer_pipeline.py
+            /.github/scripts/test_hia_shell_process_observer_profile.py
+            /.github/workflows/ci.yml
+            /.github/workflows/hia-common-native-integration.yml
+            /.github/workflows/hia-current-native-integration.yml
+            /.github/workflows/hia-current-native-original-runtime.yml
+            /.github/workflows/hia-current-native-original-shard.yml
+            /.github/workflows/hia-historical-source-custody.yml
+            /.github/workflows/hia-history99-inspect.yml
+            /.github/workflows/hia-history99-pending-controls.yml
+            /.github/workflows/hia-local-text-body-native.yml
+            /.github/workflows/hia-public-current.yml
+            /.github/workflows/hia-runtime-native.yml
+            /.github/workflows/hia-runtime-original-shard.yml
+            /.github/workflows/hia-runtime-shell-process.yml
+            /.github/workflows/hia-runtime-shell.yml
+            /README.md
+            /docs/PERSISTENT_TERMINALS.md
+            /docs/PTY_AUDIT_EXECUTOR.md
+            /docs/REQUEST_AUDIT_DIAGNOSTIC_WRITER.md
+            /docs/hia-current-native-ci.md
+            /docs/hia-current-native-installed-acceptance.md
+            /docs/hia-current-native-installed-jobs-v1.md
+            /docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
+            /native/migration.json
+            /native/migration_target.json
+            /scripts/hia_native_bellman_qualification.py
+            /src/bin/hepta-effect-ownerctl.rs
+            /src/jobctl_tests.rs
+            /src/main.rs
+            /src/mcp/hia_provider.rs
+            /src/mcp/hia_provider_tests.rs
+            /src/mcp/hia_scoped_proof_fixture.json
+            /src/mcp/hia_tool_catalog.json
+            /src/mcp/mod.rs
+            /src/mcp/rea_evidence_checkpoint_order_tests.rs
+            /src/mcp/runtime/config.rs
+            /src/mcp/runtime/config_identity_tests.rs
+            /src/mcp/runtime/config_inventory_owner_tests.rs
+            /src/mcp/runtime/effect_owner_fence.rs
+            /src/mcp/runtime/effect_owner_fence_acquisition_tests.rs
+            /src/mcp/runtime/effect_owner_fence_tests.rs
+            /src/mcp/runtime/jobs.rs
+            /src/mcp/runtime/jobs_inventory_cache.rs
+            /src/mcp/runtime/jobs_inventory_cache_tests.rs
+            /src/mcp/runtime/jobs_inventory_capture.rs
+            /src/mcp/runtime/jobs_inventory_capture_tests.rs
+            /src/mcp/runtime/jobs_inventory_fence_retry_tests.rs
+            /src/mcp/runtime/jobs_inventory_full_walk_tests.rs
+            /src/mcp/runtime/jobs_inventory_lease_tests.rs
+            /src/mcp/runtime/jobs_inventory_parallel.rs
+            /src/mcp/runtime/jobs_inventory_parallel_tests.rs
+            /src/mcp/runtime/jobs_inventory_pending.rs
+            /src/mcp/runtime/jobs_inventory_pending_tests.rs
+            /src/mcp/runtime/jobs_inventory_progress.rs
+            /src/mcp/runtime/jobs_inventory_progress_tests.rs
+            /src/mcp/runtime/jobs_inventory_source.rs
+            /src/mcp/runtime/jobs_inventory_source_tests.rs
+            /src/mcp/runtime/jobs_pagination_tests.rs
+            /src/mcp/runtime/jobs_pty_audit_tests.rs
+            /src/mcp/runtime/jobs_security_tests.rs
+            /src/mcp/runtime/operation_async_tests.rs
+            /src/mcp/runtime/pty.rs
+            /src/mcp/runtime/pty_inventory.rs
+            /src/mcp/runtime/pty_pagination_tests.rs
+            /src/mcp/runtime/request_archive_content.rs
+            /src/mcp/runtime/request_archive_content_parallel_tests.rs
+            /src/mcp/runtime/request_archive_content_tests.rs
+            /src/mcp/runtime/request_archive_darwin_pins.rs
+            /src/mcp/runtime/request_archive_darwin_pins_tests.rs
+            /src/mcp/runtime/request_archive_directory.rs
+            /src/mcp/runtime/request_archive_index.rs
+            /src/mcp/runtime/request_archive_store.rs
+            /src/mcp/runtime/request_archive_store_tests.rs
+            /src/mcp/runtime/request_async_tests.rs
+            /src/mcp/runtime/request_audit.rs
+            /src/mcp/runtime/request_audit_batch.rs
+            /src/mcp/runtime/request_audit_batch_tests.rs
+            /src/mcp/runtime/request_audit_lookup_tests.rs
+            /src/mcp/runtime/request_audit_trace.rs
+            /src/mcp/runtime/request_audit_trace_tests.rs
+            /src/mcp/runtime/request_results.rs
+            /src/mcp/runtime/request_results_growth_tests.rs
+            /src/mcp/runtime/request_results_read_workers_tests.rs
+            /src/mcp/runtime/request_results_tests.rs
+            /src/mcp/runtime/ssh_tests.rs
+            /src/mcp/runtime/terminal.rs
+            /src/mcp/runtime/terminal_host.py
+            /src/mcp/runtime/terminal_tests.rs
+            /src/mcp/server.rs
+            /src/mcp_logging.rs
+            /src/mcp_logging_tests.rs
+            /tests/check_hia_operator_acceptance_config.py
+            /tests/check_mcp_diagnostic_backpressure.py
+            /tests/hia_current_native_acceptance.py
+            /tests/hia_current_native_jobs_v1.py
+            /tests/hia_installed_public_jobs_integration.py
+            /tests/hia_native_bootstrap_distribution.py
+            /tests/hia_native_current_distribution.py
+            /tests/hia_native_current_release.py
+            /tests/hia_native_execution_chain.py
+            /tests/hia_native_helper_mcp_integration.py
+            /tests/hia_native_language_coverage.py
+            /tests/terminal_host_tests.py
+            /tests/test_hia_current_native_acceptance.py
+            /tests/test_hia_current_native_jobs_v1.py
+            /tests/test_hia_native_current_distribution.py
+            /tests/test_hia_native_current_release.py
+            /tests/test_hia_native_helper_mcp_integration.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '81abe56416016c8c61f55d96ca67a5edce59bbd5'
+          path: product
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/hia_current_native_ci.py
+            /.github/scripts/hia_native_collector_workflow.py
+            /.github/scripts/hia_native_single_working_source.py
+            /.github/scripts/test_hia_native_single_working_source.py
+            /.github/workflows/hia-current-native-integration.yml
+            /.github/workflows/hia-current-native-original-runtime.yml
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+      - name: Generate exact relation and run original 128 plus 59 source controls
+        run: |
+          set -euo pipefail
+          umask 022
+          python3 -I -B observer/.github/scripts/generate_single_working_relation_v1.py \
+            --base "$GITHUB_WORKSPACE/base" \
+            --product "$GITHUB_WORKSPACE/product" \
+            --output "$RUNNER_TEMP/single-working-final-r-relation"
+      - name: Retain complete relation, source bytes, original streams and receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: single-working-final-source-relation-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/single-working-final-r-relation/report*.json
+            ${{ runner.temp }}/single-working-final-r-relation/complete-packet.json
+            ${{ runner.temp }}/single-working-final-r-relation/*.stdout
+            ${{ runner.temp }}/single-working-final-r-relation/*.stderr
+            ${{ runner.temp }}/single-working-final-r-relation/derived-consumer.patch
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
