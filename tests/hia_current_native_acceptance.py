@@ -402,7 +402,10 @@ def load_runtime(root, name):
     require(path.read_bytes() == expected, "consumer dependency differs from exact Runtime source: " + name)
     spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # This bootstrap runs before the source inventory and private cache exist.
+    # Execute the admitted buffer: -B still allows timestamp-valid cache reads,
+    # and reopening the pathname could observe a replacement after comparison.
+    exec(compile(expected, str(path), "exec"), module.__dict__)
     return module
 
 
