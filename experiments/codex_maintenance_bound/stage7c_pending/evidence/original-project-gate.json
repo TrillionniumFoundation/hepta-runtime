@@ -1,0 +1,889 @@
+{
+  "cell_budget_tokens": 125000,
+  "cells": 16,
+  "cleanup_seconds": 3,
+  "expected_project_tests": 402,
+  "fixture_path": "codex-rs/exec/tests/suite/resume.rs",
+  "fixture_scope": "only five existing subprocesses in original cwd-filter resume test add features.plugins=false",
+  "fixture_sha256": "fcc447365fee8d7315048768f96177be48a73a0fd1c2a98cb1986582eae455e0",
+  "frozen_active_cli_after_sha256": "40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30",
+  "frozen_active_cli_sha256": "40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30",
+  "frozen_active_cli_unchanged": true,
+  "input_count_requests": 0,
+  "local_reconstructed_commit": "65ff1dc04ebdfba864f46cd9c520d48fc9359753",
+  "maintenance_model": "gpt-6.1-sol",
+  "maintenance_reasoning": "high",
+  "maintenance_trials": 0,
+  "model_requests": 0,
+  "namespace_files": {
+    "codex-rs/codex-api/src/maintenance_bound.rs": "3ee58dd1f3a193f66abfa960843422ea6e3b64333bffd9afbb67fb95e00ea857",
+    "codex-rs/codex-api/src/maintenance_bound_tests.rs": "132a0eef2af4d3834258022ca8d81cdd5fd06dda734bf53ec0f6e27ef536b53c"
+  },
+  "nextest_after_sha256": "e9aa471a55fea0dc59df110a7bba7d20560097b8d22c5d48f54f9fc2b9e03614",
+  "nextest_before_sha256": "e9aa471a55fea0dc59df110a7bba7d20560097b8d22c5d48f54f9fc2b9e03614",
+  "observed_project_passed": 402,
+  "observed_project_skipped": 0,
+  "observed_project_tests": 402,
+  "original_formatter_reused": {
+    "call": {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/just",
+        "fmt"
+      ],
+      "child_system_ns": 802838000,
+      "child_user_ns": 20879255000,
+      "cleanup_s": 3,
+      "cleanup_wall_ns": 967887,
+      "cwd": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v2/source/codex-rs",
+      "end_monotonic_ns": 1653858910139885,
+      "files": {
+        "stderr": {
+          "bytes": 0,
+          "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v2/original-complete-formatter/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v2/original-complete-formatter/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "money": null,
+      "owned_descendants": {
+        "complete": true,
+        "errors": [],
+        "killed": [
+          {
+            "pid": 2233161,
+            "ppid": 2229478,
+            "start_ticks": 165383297
+          }
+        ],
+        "reaped": [
+          {
+            "pid": 2233161,
+            "wait_status": 0
+          }
+        ],
+        "remaining_pids": []
+      },
+      "pid": 2233161,
+      "returncode": 0,
+      "schema": "hepta.runtime.maintenance-owned-call.v1",
+      "start_monotonic_ns": 1653832969202723,
+      "status": "RETURNED",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "termination_confirmed": true,
+      "timeout_s": 1800,
+      "wall_ns": 25940937162,
+      "work_end_monotonic_ns": 1653858909171998
+    },
+    "parent_report_sha256": "f9a01e70aba3a7407e436b6383d7a5fa25b9708306ab0c29e54c84fb220cb7a8",
+    "same_complete_source_inventory_required": true
+  },
+  "original_nextest_work_seconds": 60,
+  "original_project_summary": "     Summary [ 117.698s] 402 tests run: 402 passed (1 slow), 0 skipped",
+  "original_test_retry_unchanged": true,
+  "plugin_isolation_diagnostic": "1a23bf0c784-e37d-4dc4",
+  "project_work_seconds": 1800,
+  "provider_admitted": false,
+  "restored_original_build_limits": {
+    "maximum_output_and_file_bytes": 4294967296,
+    "memory_bytes": 17179869184,
+    "product_cell_budgets_changed": false,
+    "request_sha256": "a789cd1ce12c64ed7c69c6fb80606727da6f18156231db2afec233e5fe2cf1c2"
+  },
+  "retained_failed_full_gate": "1a23b925a6d-e37d-444c",
+  "retained_original_trace": "1a23bd9a091-e37d-4c17",
+  "retained_preflight_failures": [
+    {
+      "job": "1a23c039b51-e37d-4f35",
+      "reason": "locked formatter dependency unavailable before tests"
+    },
+    {
+      "job": "1a23c0b1e85-e37d-4feb",
+      "reason": "incorrect development wrapper file-size limit blocked compilation before tests",
+      "report_sha256": "f9a01e70aba3a7407e436b6383d7a5fa25b9708306ab0c29e54c84fb220cb7a8"
+    }
+  ],
+  "schema": "hepta.runtime.resume-fixture-original-project-gate.v1",
+  "shared_fixture_git_blob": "4020a4d9acf8c3379f3d6c2bbe178e2035dc9d89",
+  "source": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v2/source",
+  "source_after_tests": {
+    "files": 5403,
+    "sha256": "cb18de0c8b607d422dd49c6f72de06780ed6e4104aa4f0a2f4a32f5c1bac313b"
+  },
+  "source_before_after_equal": true,
+  "source_before_tests": {
+    "files": 5403,
+    "sha256": "cb18de0c8b607d422dd49c6f72de06780ed6e4104aa4f0a2f4a32f5c1bac313b"
+  },
+  "source_reused_from_terminal_job": "1a23c0b1e85-e37d-4feb",
+  "stage7a_included": false,
+  "status": "PASS",
+  "steps": [
+    {
+      "call": {
+        "argv": [
+          "/home/qian-qi/.cargo/bin/just",
+          "test",
+          "-p",
+          "codex-api",
+          "-p",
+          "codex-model-provider",
+          "-p",
+          "codex-exec",
+          "--features",
+          "codex-exec/maintenance-inspection",
+          "--locked",
+          "--test-threads=8"
+        ],
+        "child_system_ns": 329231381000,
+        "child_user_ns": 2283272341000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 28390312,
+        "cwd": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v2/source/codex-rs",
+        "end_monotonic_ns": 1655297246936382,
+        "files": {
+          "stderr": {
+            "bytes": 104128,
+            "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v3/original-project-tests/stderr",
+            "sha256": "0e54aefbc3fc4793d7aaa38f61563d4bdbd419e9025938685dfbef5745a98636"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-v3/original-project-tests/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 2282719,
+              "ppid": 2281723,
+              "start_ticks": 165449517
+            },
+            {
+              "pid": 2342234,
+              "ppid": 2281723,
+              "start_ticks": 165519713
+            },
+            {
+              "pid": 2342241,
+              "ppid": 2281723,
+              "start_ticks": 165519713
+            },
+            {
+              "pid": 2343885,
+              "ppid": 2281723,
+              "start_ticks": 165520343
+            },
+            {
+              "pid": 2342226,
+              "ppid": 2281723,
+              "start_ticks": 165519713
+            },
+            {
+              "pid": 2343666,
+              "ppid": 2281723,
+              "start_ticks": 165520173
+            },
+            {
+              "pid": 2343874,
+              "ppid": 2281723,
+              "start_ticks": 165520327
+            },
+            {
+              "pid": 2343260,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2343886,
+              "ppid": 2281723,
+              "start_ticks": 165520344
+            },
+            {
+              "pid": 2343882,
+              "ppid": 2281723,
+              "start_ticks": 165520330
+            },
+            {
+              "pid": 2346293,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345243,
+              "ppid": 2281723,
+              "start_ticks": 165521190
+            },
+            {
+              "pid": 2346521,
+              "ppid": 2281723,
+              "start_ticks": 165521618
+            },
+            {
+              "pid": 2346663,
+              "ppid": 2281723,
+              "start_ticks": 165521689
+            },
+            {
+              "pid": 2345648,
+              "ppid": 2281723,
+              "start_ticks": 165521313
+            },
+            {
+              "pid": 2345738,
+              "ppid": 2281723,
+              "start_ticks": 165521339
+            },
+            {
+              "pid": 2345414,
+              "ppid": 2281723,
+              "start_ticks": 165521228
+            },
+            {
+              "pid": 2343667,
+              "ppid": 2281723,
+              "start_ticks": 165520173
+            },
+            {
+              "pid": 2347268,
+              "ppid": 2281723,
+              "start_ticks": 165522119
+            },
+            {
+              "pid": 2346285,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2346536,
+              "ppid": 2281723,
+              "start_ticks": 165521621
+            },
+            {
+              "pid": 2347930,
+              "ppid": 2281723,
+              "start_ticks": 165522857
+            },
+            {
+              "pid": 2347931,
+              "ppid": 2281723,
+              "start_ticks": 165522857
+            },
+            {
+              "pid": 2347948,
+              "ppid": 2281723,
+              "start_ticks": 165522873
+            },
+            {
+              "pid": 2348075,
+              "ppid": 2281723,
+              "start_ticks": 165522916
+            },
+            {
+              "pid": 2348203,
+              "ppid": 2281723,
+              "start_ticks": 165522947
+            },
+            {
+              "pid": 2348487,
+              "ppid": 2281723,
+              "start_ticks": 165522990
+            },
+            {
+              "pid": 2348616,
+              "ppid": 2281723,
+              "start_ticks": 165523013
+            },
+            {
+              "pid": 2350577,
+              "ppid": 2281723,
+              "start_ticks": 165524153
+            },
+            {
+              "pid": 2349897,
+              "ppid": 2281723,
+              "start_ticks": 165523746
+            },
+            {
+              "pid": 2350318,
+              "ppid": 2281723,
+              "start_ticks": 165523946
+            },
+            {
+              "pid": 2350722,
+              "ppid": 2281723,
+              "start_ticks": 165524290
+            },
+            {
+              "pid": 2350898,
+              "ppid": 2281723,
+              "start_ticks": 165524381
+            },
+            {
+              "pid": 2351075,
+              "ppid": 2281723,
+              "start_ticks": 165524406
+            },
+            {
+              "pid": 2351421,
+              "ppid": 2281723,
+              "start_ticks": 165524480
+            },
+            {
+              "pid": 2351804,
+              "ppid": 2281723,
+              "start_ticks": 165524646
+            },
+            {
+              "pid": 2352131,
+              "ppid": 2281723,
+              "start_ticks": 165524687
+            },
+            {
+              "pid": 2352284,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            },
+            {
+              "pid": 2352890,
+              "ppid": 2281723,
+              "start_ticks": 165525080
+            },
+            {
+              "pid": 2353170,
+              "ppid": 2281723,
+              "start_ticks": 165525154
+            },
+            {
+              "pid": 2353639,
+              "ppid": 2281723,
+              "start_ticks": 165525295
+            },
+            {
+              "pid": 2354283,
+              "ppid": 2281723,
+              "start_ticks": 165525622
+            },
+            {
+              "pid": 2346664,
+              "ppid": 2281723,
+              "start_ticks": 165521690
+            },
+            {
+              "pid": 2356753,
+              "ppid": 2281723,
+              "start_ticks": 165528509
+            },
+            {
+              "pid": 2356755,
+              "ppid": 2281723,
+              "start_ticks": 165528510
+            },
+            {
+              "pid": 2343260,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2346293,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345648,
+              "ppid": 2281723,
+              "start_ticks": 165521313
+            },
+            {
+              "pid": 2345738,
+              "ppid": 2281723,
+              "start_ticks": 165521339
+            },
+            {
+              "pid": 2346285,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2348487,
+              "ppid": 2281723,
+              "start_ticks": 165522990
+            },
+            {
+              "pid": 2348616,
+              "ppid": 2281723,
+              "start_ticks": 165523013
+            },
+            {
+              "pid": 2350577,
+              "ppid": 2281723,
+              "start_ticks": 165524153
+            },
+            {
+              "pid": 2352284,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            },
+            {
+              "pid": 2343267,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2346301,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345653,
+              "ppid": 2281723,
+              "start_ticks": 165521314
+            },
+            {
+              "pid": 2345745,
+              "ppid": 2281723,
+              "start_ticks": 165521340
+            },
+            {
+              "pid": 2346298,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2348491,
+              "ppid": 2281723,
+              "start_ticks": 165522991
+            },
+            {
+              "pid": 2348622,
+              "ppid": 2281723,
+              "start_ticks": 165523014
+            },
+            {
+              "pid": 2350578,
+              "ppid": 2281723,
+              "start_ticks": 165524153
+            },
+            {
+              "pid": 2352289,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            },
+            {
+              "pid": 2343267,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2346301,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345653,
+              "ppid": 2281723,
+              "start_ticks": 165521314
+            },
+            {
+              "pid": 2345745,
+              "ppid": 2281723,
+              "start_ticks": 165521340
+            },
+            {
+              "pid": 2346298,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2348491,
+              "ppid": 2281723,
+              "start_ticks": 165522991
+            },
+            {
+              "pid": 2348622,
+              "ppid": 2281723,
+              "start_ticks": 165523014
+            },
+            {
+              "pid": 2350578,
+              "ppid": 2281723,
+              "start_ticks": 165524153
+            },
+            {
+              "pid": 2352289,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            },
+            {
+              "pid": 2343268,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2346318,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345657,
+              "ppid": 2281723,
+              "start_ticks": 165521314
+            },
+            {
+              "pid": 2345755,
+              "ppid": 2281723,
+              "start_ticks": 165521340
+            },
+            {
+              "pid": 2346315,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2348499,
+              "ppid": 2281723,
+              "start_ticks": 165522991
+            },
+            {
+              "pid": 2348629,
+              "ppid": 2281723,
+              "start_ticks": 165523014
+            },
+            {
+              "pid": 2350579,
+              "ppid": 2281723,
+              "start_ticks": 165524154
+            },
+            {
+              "pid": 2352298,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            },
+            {
+              "pid": 2343268,
+              "ppid": 2281723,
+              "start_ticks": 165519876
+            },
+            {
+              "pid": 2346318,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2345657,
+              "ppid": 2281723,
+              "start_ticks": 165521314
+            },
+            {
+              "pid": 2345755,
+              "ppid": 2281723,
+              "start_ticks": 165521340
+            },
+            {
+              "pid": 2346315,
+              "ppid": 2281723,
+              "start_ticks": 165521564
+            },
+            {
+              "pid": 2348499,
+              "ppid": 2281723,
+              "start_ticks": 165522991
+            },
+            {
+              "pid": 2348629,
+              "ppid": 2281723,
+              "start_ticks": 165523014
+            },
+            {
+              "pid": 2350579,
+              "ppid": 2281723,
+              "start_ticks": 165524154
+            },
+            {
+              "pid": 2352298,
+              "ppid": 2281723,
+              "start_ticks": 165524716
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 2282719,
+              "wait_status": 0
+            },
+            {
+              "pid": 2342234,
+              "wait_status": 13
+            },
+            {
+              "pid": 2342241,
+              "wait_status": 13
+            },
+            {
+              "pid": 2343885,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2342226,
+              "wait_status": 13
+            },
+            {
+              "pid": 2343666,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2343874,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2343886,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2343882,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2345243,
+              "wait_status": 13
+            },
+            {
+              "pid": 2346521,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2346663,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2345414,
+              "wait_status": 13
+            },
+            {
+              "pid": 2343667,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2347268,
+              "wait_status": 13
+            },
+            {
+              "pid": 2346536,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2347930,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2347931,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2347948,
+              "wait_status": 13
+            },
+            {
+              "pid": 2348075,
+              "wait_status": 13
+            },
+            {
+              "pid": 2348203,
+              "wait_status": 13
+            },
+            {
+              "pid": 2349897,
+              "wait_status": 13
+            },
+            {
+              "pid": 2350318,
+              "wait_status": 13
+            },
+            {
+              "pid": 2350722,
+              "wait_status": 13
+            },
+            {
+              "pid": 2350898,
+              "wait_status": 13
+            },
+            {
+              "pid": 2351075,
+              "wait_status": 13
+            },
+            {
+              "pid": 2351421,
+              "wait_status": 13
+            },
+            {
+              "pid": 2351804,
+              "wait_status": 13
+            },
+            {
+              "pid": 2352131,
+              "wait_status": 13
+            },
+            {
+              "pid": 2352890,
+              "wait_status": 13
+            },
+            {
+              "pid": 2353170,
+              "wait_status": 13
+            },
+            {
+              "pid": 2353639,
+              "wait_status": 13
+            },
+            {
+              "pid": 2354283,
+              "wait_status": 13
+            },
+            {
+              "pid": 2346664,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2356753,
+              "wait_status": 32768
+            },
+            {
+              "pid": 2356755,
+              "wait_status": 36096
+            },
+            {
+              "pid": 2343260,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346293,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345648,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345738,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346285,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348487,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348616,
+              "wait_status": 9
+            },
+            {
+              "pid": 2350577,
+              "wait_status": 9
+            },
+            {
+              "pid": 2352284,
+              "wait_status": 9
+            },
+            {
+              "pid": 2343267,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346301,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345653,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345745,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346298,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348491,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348622,
+              "wait_status": 9
+            },
+            {
+              "pid": 2350578,
+              "wait_status": 9
+            },
+            {
+              "pid": 2352289,
+              "wait_status": 9
+            },
+            {
+              "pid": 2343268,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346318,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345657,
+              "wait_status": 9
+            },
+            {
+              "pid": 2345755,
+              "wait_status": 9
+            },
+            {
+              "pid": 2346315,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348499,
+              "wait_status": 9
+            },
+            {
+              "pid": 2348629,
+              "wait_status": 9
+            },
+            {
+              "pid": 2350579,
+              "wait_status": 9
+            },
+            {
+              "pid": 2352298,
+              "wait_status": 9
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 2282719,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1654495169223383,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 1800,
+        "wall_ns": 802077712999,
+        "work_end_monotonic_ns": 1655297218546070
+      },
+      "phase": "original-project-tests"
+    }
+  ],
+  "test_threads": 8,
+  "total_token_budget": 2000000,
+  "upstream_commit": "44918ea10c0f99151c6710411b4322c2f5c96bea",
+  "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425"
+}
