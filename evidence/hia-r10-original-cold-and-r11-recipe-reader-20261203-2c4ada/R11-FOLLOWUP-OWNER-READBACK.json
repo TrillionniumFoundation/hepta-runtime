@@ -1,0 +1,181 @@
+{
+  "global_qualified": false,
+  "native_executions": 0,
+  "rows": [
+    {
+      "full_source_artifact_hash_verified": false,
+      "observer": {
+        "error": {
+          "message": "native entry returned failure",
+          "type": "RuntimeError"
+        },
+        "observer_termination_requests": [],
+        "observer_timeout": false,
+        "returncode": 1,
+        "status": "HOLD",
+        "tracer_cleanup": {
+          "all_children_reaped": true,
+          "cleanup_seconds": 3,
+          "deadline_ns": 646445597856,
+          "finished_ns": 643445635392,
+          "reaped": [
+            {
+              "pid": 20723,
+              "returncode": 0
+            }
+          ],
+          "remaining_children": [],
+          "started_ns": 643445597856,
+          "termination_requests": [],
+          "within_budget": true
+        }
+      },
+      "original_artifact": {
+        "advertised_sha256": "22feee45bc01ca64c6dd86b3767f09582fa37f04430395ea15b9b41d02c603cb",
+        "id": 15757600824,
+        "job": 144468197320,
+        "run": 47166575337,
+        "runtime_source": "aa5f85ab73fe7600fec96846876a9ef5a5878b1f",
+        "size": 312545494
+      },
+      "original_report": {
+        "bytes": 82592,
+        "sha256": "b1ef10206b77d6b09c0b84884107f8865d2f2425914f2fe0e4220fdb53fa1a65"
+      },
+      "owners": [
+        {
+          "bytes": 1144,
+          "cleanup_limit_ns": 3000000000,
+          "cleanup_ns": 32796103,
+          "deadline_hit": 1,
+          "exit_word": "124",
+          "member": "hia-common-cold/process-owner.receipt",
+          "remaining": 0,
+          "sha256": "44a20ce0da413c403b43b62558a1d6dc6926699d6edfbab6f56a111f5dd3fc5a",
+          "status": 2,
+          "wall_limit_seconds": 180,
+          "work_ns": 180006521241
+        }
+      ],
+      "tag": "common-push"
+    },
+    {
+      "full_source_artifact_hash_verified": false,
+      "observer": {
+        "error": {
+          "message": "native entry returned failure",
+          "type": "RuntimeError"
+        },
+        "observer_termination_requests": [],
+        "observer_timeout": false,
+        "returncode": 1,
+        "status": "HOLD",
+        "tracer_cleanup": {
+          "all_children_reaped": true,
+          "cleanup_seconds": 3,
+          "deadline_ns": 871902381721,
+          "finished_ns": 868902423144,
+          "reaped": [
+            {
+              "pid": 20942,
+              "returncode": 0
+            }
+          ],
+          "remaining_children": [],
+          "started_ns": 868902381721,
+          "termination_requests": [],
+          "within_budget": true
+        }
+      },
+      "original_artifact": {
+        "advertised_sha256": "bba30becb79046cf956986b75791e18385ec5302d0324dc5f212d40718906b9a",
+        "id": 15755339915,
+        "job": 144468710558,
+        "run": 47166719352,
+        "runtime_source": "aa5f85ab73fe7600fec96846876a9ef5a5878b1f",
+        "size": 344827174
+      },
+      "original_report": {
+        "bytes": 82617,
+        "sha256": "1006f474a6c12b829eedd572dcadca121ea3bab14ae6f492495415396795333a"
+      },
+      "owners": [
+        {
+          "bytes": 848,
+          "cleanup_limit_ns": 3000000000,
+          "cleanup_ns": 23200574,
+          "deadline_hit": 1,
+          "exit_word": "124",
+          "member": "hia-common-cold/process-owner.receipt",
+          "remaining": 0,
+          "sha256": "aaa3ae0d8f8dbf8a19f54e2e0463b6cd9e20abeedfa4ad534da3dfc4308d4e73",
+          "status": 2,
+          "wall_limit_seconds": 180,
+          "work_ns": 180004844237
+        }
+      ],
+      "tag": "common-pr"
+    },
+    {
+      "full_source_artifact_hash_verified": false,
+      "hia-current-campaign/acceptance/report.json": {
+        "error": {
+          "message": "public-default-and-false failed; original captures are retained",
+          "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 617, in main\n    run(\"public-default-and-false\", isolated_module_command(source,\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 467, in run\n    return capture_owned(command, output, label, cwd=source,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 275, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 38, in require\n    raise ValueError(message)\nValueError: public-default-and-false failed; original captures are retained\n",
+          "type": "ValueError"
+        },
+        "status": "HOLD"
+      },
+      "hia-current-campaign/report.json": {
+        "error": {
+          "message": "acceptance failed; original captures are retained",
+          "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_campaign.py\", line 250, in main\n    consumer.capture_owned([sys.executable, \"-I\", \"-B\", runtime / \"tests\" / script, *arguments],\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 275, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 38, in require\n    raise ValueError(message)\nValueError: acceptance failed; original captures are retained\n",
+          "type": "ValueError"
+        },
+        "status": "HOLD"
+      },
+      "original_artifact": {
+        "advertised_sha256": "b2155e722bcc500d30b503e8ef21a372c471f58c64a6b410b3af5dc0a039a1bc",
+        "id": 15757755257,
+        "job": 144468712189,
+        "run": 47166719096,
+        "runtime_source": "aa5f85ab73fe7600fec96846876a9ef5a5878b1f",
+        "size": 218804300
+      },
+      "original_report": {
+        "bytes": 28235,
+        "sha256": "657cbc14ca433bfee082b38a51f63fccc578459476e307c8a400e1a8c314d306"
+      },
+      "owners": [
+        {
+          "bytes": 848,
+          "cleanup_limit_ns": 3000000000,
+          "cleanup_ns": 30188526,
+          "deadline_hit": 1,
+          "exit_word": "124",
+          "member": "hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/process-owner.receipt",
+          "remaining": 0,
+          "sha256": "e278cf62008b45834e89a84bfe9893958ee0fff73c13e8dd386d105443b86a6a",
+          "status": 2,
+          "wall_limit_seconds": 180,
+          "work_ns": 180009806075
+        },
+        {
+          "bytes": 464,
+          "cleanup_limit_ns": 3000000000,
+          "cleanup_ns": 10336900,
+          "deadline_hit": 0,
+          "exit_word": "0",
+          "member": "hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/toolchain/process-owner.receipt",
+          "remaining": 0,
+          "sha256": "cc8b18285dda49eb3efc12e07ed9d14be7bd00a4e923fcf3e1fbadafe90b8727",
+          "status": 0,
+          "wall_limit_seconds": 180,
+          "work_ns": 108354711968
+        }
+      ],
+      "tag": "installed-pr"
+    }
+  ],
+  "schema": "hia.r11.original-cold-owner-readback.v1"
+}
