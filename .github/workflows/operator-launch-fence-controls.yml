@@ -1,0 +1,45 @@
+name: Operator launch fence controls
+on:
+  push:
+    branches:
+      - research/operator-launch-fence-controls-20261203-b1359c98
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Execute both original launchers and all forward-only fence controls
+        run: python3 -I -B tests/test_operator_launch_fence.py
+      - name: Verify protocol controls preserved the original source checkout
+        run: git diff --exit-code
+  format-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the repository pinned formatter
+        run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+      - name: Produce exact formatter output for independent source readback
+        run: |
+          cargo +1.95.0 fmt --all
+          python3 -I -B - <<'PY'
+          import hashlib,pathlib,subprocess
+          changed=subprocess.check_output(["git","diff","--name-only"],text=True).splitlines()
+          permitted={"src/mcp/runtime/jobs_launch_fence.rs","src/mcp/runtime/jobs_launch_fence_tests.rs"}
+          if not set(changed)<=permitted:
+              raise SystemExit("formatter changed an unexpected source: "+repr(changed))
+          for name in sorted(permitted):
+              raw=pathlib.Path(name).read_bytes()
+              print("FORMATTED_SOURCE_BEGIN "+name)
+              print(raw.decode(),end="")
+              print("FORMATTED_SOURCE_END "+name)
+              print("FORMATTED_SOURCE_SHA256 "+name+" "+hashlib.sha256(raw).hexdigest())
+          print("FORMAT_SCOPE source output only; this does not qualify a deployment or original cancelled run")
+          PY
