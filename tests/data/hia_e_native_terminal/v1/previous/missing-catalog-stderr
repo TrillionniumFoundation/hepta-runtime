@@ -1,0 +1,73 @@
+test_accepted_repeats_exact_request_under_one_deadline_and_original_schema (__main__.ColdObserverExecutionControls.test_accepted_repeats_exact_request_under_one_deadline_and_original_schema) ... ERROR
+test_artifact_pages_preserve_original_bytes_and_reject_foreign_digest_or_cursor (__main__.ColdObserverExecutionControls.test_artifact_pages_preserve_original_bytes_and_reject_foreign_digest_or_cursor) ... ok
+test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch (__main__.ColdObserverExecutionControls.test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch) ... 
+  test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch (__main__.ColdObserverExecutionControls.test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch) (responses=[{'contract_version': 'hepta.hia.agent-native.v1', 'request_id': 'accepted-request', 'status': 'accepted', 'operation': {'host': 'fixture', 'job_id': 'cold-job', 'request_sha256': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'report_artifact': None}}, {'contract_version': 'hepta.hia.agent-native.v1', 'request_id': 'accepted-request', 'status': 'accepted', 'operation': {'host': 'fixture', 'job_id': 'foreign-job', 'request_sha256': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'report_artifact': None}}]) ... ERROR
+test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch (__main__.ColdObserverExecutionControls.test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch) ... FAIL
+test_changed_task_machine_result_workload_or_terminal_cannot_qualify (__main__.ColdObserverExecutionControls.test_changed_task_machine_result_workload_or_terminal_cannot_qualify) ... ok
+test_complete_original_and_recovered_native_results_allow_real_timing_differences (__main__.ColdObserverExecutionControls.test_complete_original_and_recovered_native_results_allow_real_timing_differences) ... ok
+test_new_native_job_must_bind_key_success_witness_and_preserve_original_jobs (__main__.ColdObserverExecutionControls.test_new_native_job_must_bind_key_success_witness_and_preserve_original_jobs) ... ok
+test_only_a_new_private_key_changes_the_original_evaluation_request (__main__.ColdObserverExecutionControls.test_only_a_new_private_key_changes_the_original_evaluation_request) ... ok
+test_complete_original_cli_mcp_items_and_observed_usage_are_preserved (__main__.FreshAgentEventControls.test_complete_original_cli_mcp_items_and_observed_usage_are_preserved) ... ok
+test_foreign_tools_resumed_threads_and_changed_requests_fail_at_the_original_event (__main__.FreshAgentEventControls.test_foreign_tools_resumed_threads_and_changed_requests_fail_at_the_original_event) ... ok
+test_missing_tool_changed_usage_shape_bool_and_over_budget_cannot_pass (__main__.FreshAgentEventControls.test_missing_tool_changed_usage_shape_bool_and_over_budget_cannot_pass) ... ok
+test_actual_pipe_forwarding_and_clean_eof_without_native_or_agent_claim (__main__.FreshAgentProxyControls.test_actual_pipe_forwarding_and_clean_eof_without_native_or_agent_claim) ... ok
+test_eof_with_original_request_outstanding_is_bounded_hold (__main__.FreshAgentProxyControls.test_eof_with_original_request_outstanding_is_bounded_hold) ... ok
+test_fresh_namespaces_differ_while_original_descriptor_replay_is_stable (__main__.FreshAgentProxyControls.test_fresh_namespaces_differ_while_original_descriptor_replay_is_stable) ... ok
+test_real_bidirectional_large_pipes_drain_before_client_closes (__main__.FreshAgentProxyControls.test_real_bidirectional_large_pipes_drain_before_client_closes) ... ok
+test_failed_proof_incomplete_workload_foreign_code_and_wrong_rollback_refuse (__main__.FreshAgentTaskControls.test_failed_proof_incomplete_workload_foreign_code_and_wrong_rollback_refuse) ... ok
+test_replacing_registered_task_budget_context_or_baseline_artifact_refuses (__main__.FreshAgentTaskControls.test_replacing_registered_task_budget_context_or_baseline_artifact_refuses) ... ok
+test_scenario_and_registered_task_are_bound_to_original_uploads_and_receipts (__main__.FreshAgentTaskControls.test_scenario_and_registered_task_are_bound_to_original_uploads_and_receipts) ... ok
+test_duplicate_json_and_conflicting_typed_envelopes_refuse (__main__.FreshAgentWireControls.test_duplicate_json_and_conflicting_typed_envelopes_refuse) ... ok
+test_exact_replay_is_retained_but_changed_same_key_and_foreign_slot_refuse (__main__.FreshAgentWireControls.test_exact_replay_is_retained_but_changed_same_key_and_foreign_slot_refuse) ... ok
+test_foreign_tool_catalog_prefix_and_boolean_rpc_ids_refuse (__main__.FreshAgentWireControls.test_foreign_tool_catalog_prefix_and_boolean_rpc_ids_refuse) ... ok
+test_private_read_rejects_symlink_hardlink_and_mode_drift (__main__.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) ... ok
+test_raw_wire_correlates_exact_id_types_and_requires_every_original_response (__main__.FreshAgentWireControls.test_raw_wire_correlates_exact_id_types_and_requires_every_original_response) ... ok
+
+======================================================================
+ERROR: test_accepted_repeats_exact_request_under_one_deadline_and_original_schema (__main__.ColdObserverExecutionControls.test_accepted_repeats_exact_request_under_one_deadline_and_original_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/tests/test_hia_current_native_agent.py", line 611, in test_accepted_repeats_exact_request_under_one_deadline_and_original_schema
+    actual = agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
+                                                                       ^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/tests/test_hia_current_native_agent.py", line 585, in schema
+    catalog = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/interpreters/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/interpreters/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/src/mcp/hia_tool_catalog.json'
+
+======================================================================
+ERROR: test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch (__main__.ColdObserverExecutionControls.test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch) (responses=[{'contract_version': 'hepta.hia.agent-native.v1', 'request_id': 'accepted-request', 'status': 'accepted', 'operation': {'host': 'fixture', 'job_id': 'cold-job', 'request_sha256': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'report_artifact': None}}, {'contract_version': 'hepta.hia.agent-native.v1', 'request_id': 'accepted-request', 'status': 'accepted', 'operation': {'host': 'fixture', 'job_id': 'foreign-job', 'request_sha256': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'report_artifact': None}}])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/tests/test_hia_current_native_agent.py", line 634, in test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch
+    agent.observer_call(transport, "hia_evaluate", arguments, self.schema(), record,
+                                                              ^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/tests/test_hia_current_native_agent.py", line 585, in schema
+    catalog = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/interpreters/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-common-p0-20261202-2c4ada-desktop/interpreters/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/src/mcp/hia_tool_catalog.json'
+
+======================================================================
+FAIL: test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch (__main__.ColdObserverExecutionControls.test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-terminal-reader-20261203-2c4ada-v1/tests/test_hia_current_native_agent.py", line 636, in test_changed_accepted_job_unknown_schema_failure_and_expired_deadline_do_not_relaunch
+    self.assertEqual(len(transport.calls), len(responses))
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 22 tests in 1.633s
+
+FAILED (failures=1, errors=2)

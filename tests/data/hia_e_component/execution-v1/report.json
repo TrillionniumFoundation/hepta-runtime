@@ -1,0 +1,261 @@
+{
+  "campaign": {
+    "id": "component-E-v1-d39eac6f945dca1c",
+    "request_prefix": "hia-qualification/component-E-v1-d39eac6f945dca1c/requests",
+    "target_slot": "hia-qualification/component-E-v1-d39eac6f945dca1c/slot"
+  },
+  "checks": {
+    "original_strict_nineteen_role_binding": true
+  },
+  "claims": {
+    "archive_readback_repeated_by_this_observer": false,
+    "fresh_agent_executed": false,
+    "loaded_machine_bytes_proven": false,
+    "model_requests": 0,
+    "native_installer_reinvoked": false,
+    "parent_installation_qualified": false,
+    "production_activated": false,
+    "receipt_repaired": false,
+    "same_original_config_mutable_state_used_after_seal": true,
+    "true_maintenance_qualified": false
+  },
+  "cleanup_errors": [],
+  "commands": [
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=8",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ForwardAgent=no",
+        "localhost",
+        "/usr/bin/stat -c '%d:%i:%u:%a' -- /home/qian-qi/HeptaRuntimeTasks/hia-E-component-execution-20261203-2c4ada-v1/private/same-host-sentinel"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 167543744,
+      "exit_code": 0,
+      "pid": 3544073,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 24,
+        "sha256": "a0b90ae5a50878798afdc4b65bab327c9cc91dbcde451015fb6aceeb7354c1d5"
+      },
+      "timed_out": false,
+      "timeout_seconds": 15
+    },
+    {
+      "argv": [
+        "ssh",
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=8",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ForwardAgent=no",
+        "localhost",
+        "/usr/bin/cat -- /proc/sys/kernel/random/boot_id /home/qian-qi/HeptaRuntimeTasks/hia-E-component-execution-20261203-2c4ada-v1/private/same-host-sentinel"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 164833277,
+      "exit_code": 0,
+      "pid": 3544308,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 69,
+        "sha256": "ab2a33229050bae70e07088b30cb42de26f5bbc7fd05791da72850ad7031df60"
+      },
+      "timed_out": false,
+      "timeout_seconds": 15
+    }
+  ],
+  "elapsed_ns": 7615608826,
+  "error": {
+    "message": "MCP stream closed: ",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-E-component-observer-20261203-2c4ada-v1/tests/hia_current_native_component_diagnosis.py\", line 494, in main\n    transport = open_transport()\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-E-component-observer-20261203-2c4ada-v1/tests/hia_current_native_component_diagnosis.py\", line 487, in open_transport\n    return MCPStdio(command, cwd=source, env=environment, timeout=180)\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/hepta/tools/hia_agent_native_transport.py\", line 62, in __init__\n    self.initialized = self.rpc(\"initialize\", {\n                       ~~~~~~~~^^^^^^^^^^^^^^^^\n        \"protocolVersion\": \"2025-03-26\", \"capabilities\": {},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        \"clientInfo\": {\"name\": \"hia-agent-native-qualification\", \"version\": \"1\"}})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/hepta/tools/hia_agent_native_transport.py\", line 103, in rpc\n    response = self._read_message(deadline)\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/hepta/tools/hia_agent_native_transport.py\", line 91, in _read_message\n    raise QualificationFailure(\"MCP stream closed: \" + self.stderr())\ntools.hia_agent_native_transport.QualificationFailure: MCP stream closed: \n",
+    "type": "QualificationFailure"
+  },
+  "initial_native_jobs": {},
+  "installed_binding": {
+    "controller_directory": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/native-installation/controller/53ee019dc9ea2c78cde2ca5371e67384729cbd35a4dacfeecbbef708f70ab3d3",
+    "controller_manifest_sha256": "6d5d04b5281f7c9bb51126dd22665a65b93fc8fab6ee9ab01482086ba74d4150",
+    "roles": {
+      "HIA_AGENT_NATIVE_TOOL_CATALOG.json": {
+        "bytes": 233965,
+        "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+      },
+      "hia-agent-job-terminal-receipt": {
+        "bytes": 155825,
+        "sha256": "7d3bae4e8aa99116805101e34fd99f18a6a5f4dd87a0452bf218bdd8c9d16b0a"
+      },
+      "hia-agent-mcp-catalog": {
+        "bytes": 190706,
+        "sha256": "586e56b9a1cb0d1d2178435479eb8893e0d71aa41797b6292f1061298310ead6"
+      },
+      "hia-agent-mcp-input-schema": {
+        "bytes": 510625,
+        "sha256": "7293d4e491eacd6c350fc3a106d50bf378e0e8807b08056834bd7d0d2551bb1e"
+      },
+      "hia-agent-mcp-negotiation": {
+        "bytes": 251172,
+        "sha256": "4f76b0449bf7e596b9ea4ceec185b415bc301fac3080248cfb0f9e62b0df7aa8"
+      },
+      "hia-agent-mcp-proof-schema": {
+        "bytes": 435175,
+        "sha256": "a1aacbd9453935a9aae6dcd17eeb175b6dec13ee68c2d99a5e152eb7b1caba55"
+      },
+      "hia-agent-mcp-reply": {
+        "bytes": 163296,
+        "sha256": "bec01c33e97e87b04c23aa2a3d2271fcd2174294f30fd324d4e2280abee18098"
+      },
+      "hia-agent-mcp-request": {
+        "bytes": 217715,
+        "sha256": "05eb9fdd44e04d5553bde55808fc13f6dcdb2fbcd2ec21ea60a928197c8887be"
+      },
+      "hia-agent-mcp-response-schema": {
+        "bytes": 456774,
+        "sha256": "ab6b50c294e56860f558c8cd39f823305475c6a52b822037687d430930a7f161"
+      },
+      "hia-agent-mcp-terminal": {
+        "bytes": 289402,
+        "sha256": "08a231eef60988809a02355482fcc5dbe3bf8a00bb695ea717c507afb5960803"
+      },
+      "hia-agent-mcp-uri": {
+        "bytes": 12354,
+        "sha256": "d53b99a47bc5af7efb44f5858f5d8a164200af6fd74717cc2ad23a88fe09e317"
+      },
+      "hia-job-cancel": {
+        "bytes": 603763,
+        "sha256": "338c9ffa1f0bf68bba11c3312f9cfe60a355e117dda7e5166afdfaed22686f4f"
+      },
+      "hia-job-entry": {
+        "bytes": 166035,
+        "sha256": "a8acb7e0c4c86ba85c19b73e85ad80711a59f011d6da705d19af26492f74c3a7"
+      },
+      "hia-job-launch": {
+        "bytes": 600557,
+        "sha256": "b17454f57893e5dcfada68309251dc95c9c69b1e3d58195231a0652d1aafd86b"
+      },
+      "hia-job-observation": {
+        "bytes": 700349,
+        "sha256": "8b9ac5cad1252078f30101a3cab422779814d3a6e407bacdff609d6307212cef"
+      },
+      "hia-job-receipt": {
+        "bytes": 187327,
+        "sha256": "8e1a74c42f54ebe24dbddc4476e33eb4a11b7e178899142ff1c86754ea4c24d2"
+      },
+      "hia-job-submit": {
+        "bytes": 858294,
+        "sha256": "ef58dcbcc54e9830e30f1244cf829f7f5e1cc543e50cbdfb054540c1507927ec"
+      },
+      "hia-job-supervisor": {
+        "bytes": 443564,
+        "sha256": "2a5a14a31ada0092ea57030c7605b11541d43ac9facbf88fcb295edc44ae1126"
+      },
+      "hia-worker-prepare": {
+        "bytes": 321288,
+        "sha256": "9f225ac172ca158621efc5bd26ef4e9358bc2920a53925f52cdc447c68404e3d"
+      }
+    },
+    "runtime_config_sha256": "919d2d38b266484fabf8341825c5abdfcc509fcbf31fbe8e99b28997d2787025",
+    "worker_entry_sha256": "e1483e8c500ae263ab0450e63e63a3cb5b1423e686eee7dde428ae5a0982f01d",
+    "worker_profile_sha256": "402fb0be7c1019df9e360f2206a2efd5733bc3261a74afdef3b1e4988b93aaaa"
+  },
+  "journal": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "mutable_state_roots": {
+    "controller": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/controller-state",
+    "owner": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/owner-state",
+    "worker": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/worker-state"
+  },
+  "native_catalog": {
+    "bytes": 233965,
+    "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+  },
+  "observer": {
+    "bytes": 30579,
+    "sha256": "1c586bbebed0d796a19f3e35258b925848b1a8c2e6917e1da97d3f28fe87a735",
+    "source_commit": "7b1b4eec0ae0a17ee563324e89e054fdb5b98d9b"
+  },
+  "original_limits": {
+    "mcp_request_timeout_seconds": 180,
+    "native_owner_suite_timeout_seconds": 3600,
+    "native_worker_config": {
+      "memory_max_bytes": 1073741824,
+      "timeout_seconds": 120
+    },
+    "transport_and_child_cleanup": "unchanged selected R6/D6 observer functions"
+  },
+  "parent_report": {
+    "bytes": 139149,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/report.json",
+    "sha256": "4e4aa180f72db7c683e9b05db1785e8ffa9575f8cd5d95261a4c656b4eb02e16"
+  },
+  "parent_report_and_receipt_unchanged": true,
+  "parent_seal": {
+    "bytes": 111284,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-E-originals-20261203-2c4ada-v1/READBACK-v2.json",
+    "sha256": "c093963fdc68b78327800c90a11bee90cc5d47985811858ede7fb6a93ef6976b"
+  },
+  "parent_status": "HOLD",
+  "product_sources": {
+    "hepta": {
+      "commit": "c981ee2e9a51406803735c230177321c5cdf59b4",
+      "tree": "77e7e208f67ed5cfd6369548164e316feaf8cc17"
+    },
+    "runtime": {
+      "commit": "79cd6acdc6a412152a8fc80cc12097d1122a57f0",
+      "tree": "f59202a5a2f31fa12745205007d9569fff92829d"
+    }
+  },
+  "retained_receipt_refusal": {
+    "message": "ordinary native installation did not publish a bound success receipt",
+    "package_sha256": "bb15a06f34401464522278c360ec0bc15008e6b271d1a7671fbffb1ca9ed56ab",
+    "status": "HOLD",
+    "stdout": {
+      "bytes": 2936,
+      "sha256": "83e5c678f24a4eacd7f05dab59f25a19739e968f3d5a20eb0f3823f3405d6fc8"
+    },
+    "type": "RuntimeError"
+  },
+  "schema": "hepta.runtime.current-native-failed-parent-component.v1",
+  "service": {
+    "bytes": 9416705,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/default-distribution/omitted/ordinary-depot/bb15a06f34401464522278c360ec0bc15008e6b271d1a7671fbffb1ca9ed56ab/hia-mcp-service",
+    "sha256": "55e5be7df24e1e46a30548caac01f1fec85593fd8dcd844051e33b737e6f3365"
+  },
+  "service_argv": [
+    "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/default-distribution/omitted/ordinary-depot/bb15a06f34401464522278c360ec0bc15008e6b271d1a7671fbffb1ca9ed56ab/hia-mcp-service",
+    "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/native-installation/runtime-config.json",
+    "919d2d38b266484fabf8341825c5abdfcc509fcbf31fbe8e99b28997d2787025",
+    "/home/qian-qi/HeptaRuntimeTasks/hia-common-D6-R6-installed-20261203-2c4ada/campaign-E-v1/acceptance/private/native-installation/controller/53ee019dc9ea2c78cde2ca5371e67384729cbd35a4dacfeecbbef708f70ab3d3/hia-controller.json",
+    "6d5d04b5281f7c9bb51126dd22665a65b93fc8fab6ee9ab01482086ba74d4150"
+  ],
+  "source_imports": [
+    {
+      "files": 3866,
+      "source_sha256": "006b8f1f8ae51c8a74e28decab3914d648a56c638a050da25a5b6bb8e77b3b51"
+    },
+    {
+      "files": 3953,
+      "source_sha256": "990244774125f662c525c73fe04c8bff09a2aad8d609d42b0919dd8373f66983"
+    }
+  ],
+  "status": "HOLD",
+  "transport_sessions": []
+}
