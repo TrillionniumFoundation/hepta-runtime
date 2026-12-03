@@ -132,7 +132,7 @@ def main():
                     and len(identifiers) == expected
                     and len(set(tuple(value) for value in identifiers)) == expected
                     and re.search(r"\nRan " + str(expected) + r" tests? in [0-9.]+s\n\nOK\s*\Z", stderr)
-                    and "skipped" not in stderr.lower(),
+                    and re.search(r"(?m)^test_.*\.\.\.\s+skipped(?:\s|$)", stderr) is None,
                     "complete original control group did not pass: " + label)
         after = snapshot(names)
         report["source_after"] = after
