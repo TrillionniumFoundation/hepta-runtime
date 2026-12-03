@@ -87,7 +87,12 @@ jobs:
   installed:
     name: Original installed gates then same-package workspace (HOLD without call proof)
     needs: controls
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    # Heads outside the push branch filter still require installed execution.
+    if: >-
+      ${{ github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name != github.repository
+          || (github.event.pull_request.head.ref != 'main'
+              && !startsWith(github.event.pull_request.head.ref, 'codex/hia-')) }}
     runs-on: ubuntu-24.04
     # The original stages retain their own unchanged deadlines and counts.
     # This aggregate adds one separately bounded workspace consumer.

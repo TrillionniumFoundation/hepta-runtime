@@ -9,6 +9,8 @@ on:
       - '.github/scripts/hia_current_native_progress.py'
       - 'tests/hia_current_native_*.py'
       - 'tests/test_hia_current_native_*.py'
+      - 'tests/hia_fresh_agent_owner.py'
+      - 'tests/test_hia_fresh_agent_owner.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/hia_installed_public_jobs_integration.py'
       - 'src/mcp/hia_tool_catalog.json'
@@ -19,6 +21,8 @@ on:
       - '.github/scripts/hia_current_native_progress.py'
       - 'tests/hia_current_native_*.py'
       - 'tests/test_hia_current_native_*.py'
+      - 'tests/hia_fresh_agent_owner.py'
+      - 'tests/test_hia_fresh_agent_owner.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/hia_installed_public_jobs_integration.py'
       - 'src/mcp/hia_tool_catalog.json'
@@ -33,9 +37,13 @@ env:
 jobs:
   installed:
     name: Same-source public builds, native installation, eleven tools and recovery
-    # A repository branch push already runs this exact head. Fork pull
-    # requests need their own campaign; a second local PR copy adds no scope.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    # Only main and codex/hia-* heads receive a matching push campaign.
+    # Other same-repository PR heads need their own installed execution.
+    if: >-
+      ${{ github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name != github.repository
+          || (github.event.pull_request.head.ref != 'main'
+              && !startsWith(github.event.pull_request.head.ref, 'codex/hia-')) }}
     runs-on: ubuntu-24.04
     # This new aggregate includes two full public builds and all existing
     # installed launch/cancel controls. Each original stage keeps its own
@@ -62,6 +70,7 @@ jobs:
           python -I -B tests/test_hia_current_native_lifecycle.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/lifecycle-controls.log"
           python -I -B tests/test_hia_current_native_protocol.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/protocol-controls.log"
           python -I -B tests/test_hia_current_native_campaign.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/campaign-controls.log"
+          python -I -B tests/test_hia_fresh_agent_owner.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/fresh-owner-controls.log"
 
       - name: Select the reviewed current source and complete shared catalog
         id: selection
