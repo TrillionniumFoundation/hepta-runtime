@@ -17,16 +17,28 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = [
+    ".github/hia-current-native-source-tuple.json",
+    ".github/scripts/hia_current_native_ci.py",
+    ".github/scripts/hia_current_native_run.py",
+    ".github/scripts/hia_current_native_summary.py",
+    ".github/scripts/hia_native_collector_workflow.py",
     ".github/scripts/hia_native_filesystem_hex_profile.py",
     ".github/scripts/hia_native_observer_pipeline.py",
     ".github/scripts/hia_native_prepare.py",
     ".github/scripts/hia_native_view_fixture_profile.py",
     ".github/scripts/hia_shell_process_observer_pipeline.py",
     ".github/scripts/hia_shell_process_observer_profile.py",
+    ".github/scripts/test_hia_current_native_ci.py",
+    ".github/scripts/test_hia_native_collector_workflow.py",
     ".github/scripts/test_hia_native_filesystem_hex_profile.py",
     ".github/scripts/test_hia_native_observer_pipeline.py",
     ".github/scripts/test_hia_native_view_fixture_profile.py",
     ".github/scripts/test_hia_shell_process_observer_pipeline.py",
+    ".github/workflows/hia-current-native-integration.yml",
+    ".github/workflows/hia-current-native-original-runtime.yml",
+    ".github/workflows/hia-current-native-original-shard.yml",
+    ".github/workflows/hia-runtime-native.yml",
+    ".github/workflows/hia-runtime-original-shard.yml",
     "scripts/hia_native_filesystem_public_build.py",
     "scripts/hia_native_filesystem_public_pipeline.py",
     "scripts/hia_native_filesystem_public_reference_source.py",
@@ -35,6 +47,9 @@ INPUTS = [
     "scripts/hia_native_view_regex_search_qualification.py",
     "scripts/hia_native_view_search_qualification.py",
     "scripts/qualify_hia_runtime_native.py",
+    "tests/check_hia_operator_acceptance_config.py",
+    "tests/hia_current_native_acceptance.py",
+    "tests/hia_installed_public_jobs_integration.py",
     "tests/hia_native/evidence_snapshot.py",
     "tests/hia_native/filesystem_public/native_capture.py",
     "tests/hia_native/filesystem_public/replay_original.py",
@@ -68,12 +83,34 @@ FIXED = {
     ".github/scripts/test_hia_native_observer_pipeline.py": {
         "bytes": 26420,
         "sha256": "2ee096d03056fb0d28877a4559d1a1505b26bdee01ea2c4f93f61706c3c7f0bf"
+    },
+    ".github/workflows/hia-current-native-original-runtime.yml": {
+        "bytes": 43315,
+        "sha256": "63de3c71e7cf835867693c78f07b4251731a5f78c555c8023465d0c7a56ffacf"
+    },
+    ".github/workflows/hia-current-native-original-shard.yml": {
+        "bytes": 8681,
+        "sha256": "86b0d278124b41a20a86145a2c20ad6f000bd19e38e43a8d6ce45a6968d76b94"
+    },
+    ".github/scripts/hia_native_collector_workflow.py": {
+        "bytes": 18301,
+        "sha256": "95ac556329cbeb05592efbf5255840a29f08eb351f611cfa9d1fd1290d274600"
+    },
+    ".github/scripts/hia_current_native_ci.py": {
+        "bytes": 23814,
+        "sha256": "14a158380873908faaacc93c54776d9735cb8cf8af1f561a5e509f1a6c8b9891"
+    },
+    ".github/workflows/hia-current-native-integration.yml": {
+        "bytes": 20413,
+        "sha256": "100eb78b7df85b7c5aa6120485eb1fed4d0d4615efd5aad426a21c9ebcaa15b8"
     }
 }
 CASES = (
     (".github/scripts/test_hia_native_view_fixture_profile.py", 35),
     (".github/scripts/test_hia_native_observer_pipeline.py", 28),
     (".github/scripts/test_hia_native_filesystem_hex_profile.py", 40),
+    (".github/scripts/test_hia_current_native_ci.py", 21),
+    (".github/scripts/test_hia_native_collector_workflow.py", 12),
 )
 
 
