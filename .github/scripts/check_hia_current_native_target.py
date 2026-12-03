@@ -11,6 +11,7 @@ from collections import Counter
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
@@ -122,8 +123,10 @@ def inspect_current(root, target_root, frozen_target_root, historical_root):
     supplied = (root, target_root, frozen_target_root, historical_root)
     require(all(path is not None for path in supplied),
             "current, frozen target and historical checkouts are all required")
-    roots = tuple(Path(path).absolute() for path in supplied)
-    require(all(path.resolve(strict=True) == path and path.is_dir() for path in roots),
+    supplied_roots = tuple(Path(path).absolute() for path in supplied)
+    roots = tuple(Path(os.path.abspath(path)) for path in supplied_roots)
+    require(all(supplied_path.resolve(strict=True) == root and root.is_dir()
+                for supplied_path, root in zip(supplied_roots, roots)),
             "ordinary independent checkout directories are required")
     require(all(a != b and not a.is_relative_to(b) and not b.is_relative_to(a)
                 for i, a in enumerate(roots) for b in roots[i + 1:]),

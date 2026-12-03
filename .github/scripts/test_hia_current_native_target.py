@@ -138,6 +138,30 @@ class CurrentTargetControls(unittest.TestCase):
             for key in current.FLAGS:
                 self.assertIs(row[key], False)
 
+    def test_workflow_relative_checkout_arguments_preserve_full_real_gate(self):
+        output = io.StringIO()
+        previous = Path.cwd()
+        try:
+            os.chdir(self.root)
+            with redirect_stdout(output):
+                code = current.main([
+                    "--root", ".", "--target-root", "../current",
+                    "--frozen-target-root", "../frozen",
+                    "--historical-root", "../historical"])
+        finally:
+            os.chdir(previous)
+        self.assertEqual(code, 0, output.getvalue())
+        value = json.loads(output.getvalue())
+        self.assertTrue(value["target_git_identity_verified"])
+        self.assertTrue(value["complete_terminal_readback"])
+        self.assertTrue(value["frozen_target_coverage"]["target_checkout_verified"])
+
+    def test_lexical_parent_normalization_does_not_admit_a_redirected_root(self):
+        alias = self.target.with_name("current-alias")
+        alias.symlink_to(self.target, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "ordinary independent checkout"):
+            current.inspect_current(self.root, alias, self.frozen, self.history)
+
     def test_production_profile_retains_original_authorities_and_exact_current_drift(self):
         with mock.patch.object(current, "PROFILE_PIN", PRODUCTION_PROFILE_PIN):
             value, files, inventory = current.read_profile(ROOT)
