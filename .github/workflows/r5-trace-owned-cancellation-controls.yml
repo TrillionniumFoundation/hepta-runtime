@@ -1,8 +1,8 @@
-name: Native execution trace cancellation controls
+name: Combined native trace cancellation and protected-reader environment
 on:
   push:
     branches:
-      - 'codex/evidence-r5-trace-owned-cancellation-20261203-a0c846c577cc-v1'
+      - 'codex/evidence-r5-combined-trace-environment-20261203-a0c846c577cc-v1'
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo -n apt-get update -qq
-          sudo -n apt-get install --no-install-recommends -y strace
+          sudo -n apt-get install --no-install-recommends -y strace libcap2-bin
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.10'
@@ -28,6 +28,12 @@ jobs:
         run: |
           set -euo pipefail
           echo "CUSTODY=$RUNNER_TEMP/r5-trace-owned-cancellation-v1" >> "$GITHUB_ENV"
+      - name: Prepare the actual fixed external reader while keeping the runner unprivileged
+        id: prepare_environment
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/hia_native_trace_environment.py prepare \
+            --output "$RUNNER_TEMP/r5-combined-trace-environment" --source-commit "$GITHUB_SHA"
       - name: Retain all ten original controls and run nine real cancellation controls
         shell: bash
         run: |
@@ -36,18 +42,31 @@ jobs:
           set +e
           python -I -B scripts/observe_trace_cleanup.py --root "$GITHUB_WORKSPACE" --output "$CUSTODY" \
             --self-sha256 f67ca608ecb4434afe25bfff5c49499c345a76c4a252fe33e1b2d6de72050452 \
-            --manifest-sha256 ad733ce14ca6bfdee435e0ce81c2ad2f82b615f6c66927fdab7ebd99099013c7
+            --manifest-sha256 0d91cae36925de68b7e693e9f85a926bd710ee6caaa9615df00889ad69b91efb
           code=$?
           set -e
           if [ -f "$CUSTODY/original-ten-plus-cancellation-nine.stdout" ]; then cat "$CUSTODY/original-ten-plus-cancellation-nine.stdout"; fi
           if [ -f "$CUSTODY/original-ten-plus-cancellation-nine.stderr" ]; then cat "$CUSTODY/original-ten-plus-cancellation-nine.stderr"; fi
           exit "$code"
+      - name: Restore the external reader even after cancellation or refusal
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare_environment.outcome }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r5-combined-trace-environment"
+          if test "$PREPARE_OUTCOME" = success || test -f "$evidence/intent.json"; then
+            python -I -B .github/scripts/hia_native_trace_environment.py restore \
+              --output "$evidence" --source-commit "$GITHUB_SHA"
+          fi
       - name: Retain all exact source and raw process controls even on failure
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: r5-trace-owned-cancellation-complete-v1
-          path: ${{ env.CUSTODY }}
+          name: r5-combined-trace-environment-complete-v1
+          path: |
+            ${{ env.CUSTODY }}
+            ${{ runner.temp }}/r5-combined-trace-environment/
           if-no-files-found: warn
           compression-level: 3
           retention-days: 30
