@@ -1,0 +1,108 @@
+--- frozen-v1/src/mcp/weight_program.rs
++++ current-v3/src/mcp/weight_program.rs
+@@ -968,6 +968,10 @@
+ 			"planning representation profile differs"
+ 		);
+ 		let preserve_trunk = profile == ORIGINAL_TRUNK_PROFILE;
++		ensure!(
++			!intent.planner_only || profile == ZERO_CHARGE_PROFILE,
++			"legacy planner-only route requires its original zero-charge profile"
++		);
+ 		ensure!(
+ 			r["family"] == "hepta_neuron_f64_charge_column_and_head"
+ 				&& r["program_accepted"] == false
+--- frozen-v1/src/mcp/weight_program_composed_tests.rs
++++ current-v3/src/mcp/weight_program_composed_tests.rs
+@@ -321,6 +321,9 @@
+ 	)
+ 	.unwrap();
+ 	source["network"]["w2"][0][0] = json!(0.0);
++	// Hidden coordinate 1 is identically zero. This original Q coefficient
++	// provides a valid Q-only budget; B49 never contributes to that radius.
++	source["network"]["w2"][0][1] = json!(2.0);
+ 	source["network"]["w2"][3][0] = json!(2.0);
+ 	source["network"]["w2"][3][1] = json!(-0.0);
+ 	source["network"]["b2"][0] = json!(-0.25);
+@@ -464,3 +467,30 @@
+ 	let changed = serde_json::to_vec(&changed).unwrap();
+ 	assert!(check_request(&report, &changed, &encoding::sha(&changed)).is_err());
+ }
++
++#[test]
++fn legacy_planner_only_intent_rejects_a_reprofiled_report_with_the_same_request_identity() {
++	let (report, bytes, mut intent, limits) = evidence(false, 0.5);
++	let input: Value = encoding::parse(&bytes).unwrap();
++	let captured = serde_json::to_vec(&json!({
++		"operation":"plan_neuron_charge244_q147","anchor":input["anchor"],"summary":input["summary"]
++	}))
++	.unwrap();
++	intent.request = super::super::pin(&captured);
++	intent.planner_only = true;
++	let request_sha = intent.request.sha256.clone();
++	let mut plan = report["planning"].clone();
++	checked_operation(&plan, &limits, &intent).unwrap();
++	plan["condition"] = json!(planner::ORIGINAL_TRUNK_PROFILE);
++	plan["representation_profile"] = json!(planner::ORIGINAL_TRUNK_PROFILE);
++	plan["program"] = json!([plan["program"][2].clone()]);
++	plan["program_sha256"] = json!(encoding::sha(
++		&serde_json::to_vec(&plan["program"]).unwrap()
++	));
++	plan["original_trunk_and_b49_required_unchanged"] = json!(true);
++	plan["original_trunk_and_b49_storage_verified"] = json!(true);
++	let error = checked_operation(&plan, &limits, &intent).unwrap_err();
++	assert!(error.to_string().contains("legacy planner-only route"));
++	assert_eq!(intent.request.sha256, request_sha);
++	assert_eq!(encoding::sha(&captured), request_sha);
++}
+--- frozen-v1/src/mcp/weight_program_planner_tests.rs
++++ current-v3/src/mcp/weight_program_planner_tests.rs
+@@ -191,3 +191,49 @@
+ 		assert!(result["artifacts"]["final_checkpoint"].is_null());
+ 	}
+ }
++
++#[tokio::test]
++async fn legacy_planner_route_keeps_original_request_identity_but_refuses_profile_substitution() {
++	let (_temp, scope, params) = planning_fixture().await;
++	let mut report = planning_report(true);
++	report["condition"] =
++		json!(hepta_weight_program_native::full_network::planner::ORIGINAL_TRUNK_PROFILE);
++	report["representation_profile"] = report["condition"].clone();
++	report["original_trunk_and_b49_required_unchanged"] = json!(true);
++	report["original_trunk_and_b49_storage_verified"] = json!(true);
++	report["program"] = json!([{"target":"readout","rect":[0,3,0,49],"operation":{
++		"opcode":"add","alpha_word":"3ff0000000000000","delta_words":vec!["0000000000000000";147]}}]);
++	report["program_sha256"] = json!(core_json::sha(
++		&serde_json::to_vec(&report["program"]).unwrap()
++	));
++	let original_request_sha = params.expected_sha256.clone();
++	let done = execute_at_mode(
++		scope.clone(),
++		params.clone(),
++		(),
++		move |header, _| async move {
++			// The injected frame still binds the actual original captured request.
++			Ok(bound_reply(header, Some(report)))
++		},
++		true,
++	)
++	.await
++	.unwrap();
++	assert_eq!(done["request_sha256"], original_request_sha);
++	assert_eq!(done["status"], "EXECUTION_UNCONFIRMED");
++	assert!(done["artifacts"]["final_checkpoint"].is_null());
++	assert!(done["summary"]["validation_error"]
++		.as_str()
++		.unwrap()
++		.contains("legacy planner-only route"));
++	let again = execute_at_mode(
++		scope,
++		params,
++		(),
++		|_, _| async { panic!("reprofiled unknown result was redispatched") },
++		true,
++	)
++	.await
++	.unwrap();
++	assert_eq!(again["terminal_sha256"], done["terminal_sha256"]);
++}

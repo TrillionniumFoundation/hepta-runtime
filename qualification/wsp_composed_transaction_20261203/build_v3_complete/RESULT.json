@@ -1,0 +1,297 @@
+{
+  "actual_checkpoint_calls": 0,
+  "actual_graph_qualification_calls": 0,
+  "aggregate_child_cpu_seconds": 76.45610099999999,
+  "aggregate_wall_seconds": 80.57263014186174,
+  "automatic_retry": false,
+  "binaries": [
+    {
+      "bytes": 1802152,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-composed-transaction-build-v2/composed_native_v3",
+      "sha256": "302bf16305f5185b591a38ec8e5aad4728a086d50af30e719876f9f753443975"
+    },
+    {
+      "bytes": 1583920,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-composed-transaction-build-v2/composed_owner_checker_v3",
+      "sha256": "9b7f1fd7aa3546ded82a0d9a198439371769bac301993e320c4be59b95ee3229"
+    }
+  ],
+  "cleanup_incomplete": false,
+  "combined_cpu_seconds": 76.54995399999999,
+  "commands": [
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "child_cpu_seconds": 0.111319,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 0,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "00.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "00.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.3662907718680799
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs"
+      ],
+      "child_cpu_seconds": 0.049616999999999994,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "src/mcp",
+      "exit_code": 0,
+      "index": 1,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "01.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "01.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.06574540492147207
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ],
+      "child_cpu_seconds": 23.638206,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exact_test_count_verified": 139,
+      "exit_code": 0,
+      "index": 2,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 2385,
+        "path": "02.stderr",
+        "sha256": "685e61d6bc3c80de1d5c93a0227422c8b74e4ee2dc81b3ca5c9e265528d2a5e5"
+      },
+      "stdout": {
+        "bytes": 14306,
+        "path": "02.stdout",
+        "sha256": "30fe6c25e7e8ab40814cde0e92eb2e29036cd97e66202cbf5323f42d8239d96f"
+      },
+      "timed_out": false,
+      "wall_seconds": 23.948522394988686
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets"
+      ],
+      "child_cpu_seconds": 10.880670000000006,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_composed",
+      "exact_test_count_verified": 19,
+      "exit_code": 0,
+      "index": 3,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1608,
+        "path": "03.stderr",
+        "sha256": "6c9997e28c09d17aa259bcb992c0cc25f87571e5baccc75d73b54670b40e7123"
+      },
+      "stdout": {
+        "bytes": 2047,
+        "path": "03.stdout",
+        "sha256": "ea2ee43f70ded3e395a54f79bf42f424c1dc09e1d301af9d192e7953e96c6621"
+      },
+      "timed_out": false,
+      "wall_seconds": 10.732794218230993
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 7.080901999999995,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 4,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1940,
+        "path": "04.stderr",
+        "sha256": "465cd37776c4ba2e9c2584eeaa8aa80090ae005795475320053856f81ac9f3f6"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "04.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 9.584353448357433
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 2.7329440000000034,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_composed",
+      "exit_code": 0,
+      "index": 5,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1253,
+        "path": "05.stderr",
+        "sha256": "aa080fb9f0c9939e5d34a92c588a803de92a3f9a8d336fc6cefeea059f7229c5"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "05.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 3.1223683059215546
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "child_cpu_seconds": 19.36876,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 6,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 2087,
+        "path": "06.stderr",
+        "sha256": "186f18f8b16996ccf6e5cf2c8ac08fba6dd44af4c4801739ae74f0794021a5a5"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "06.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 20.097018249798566
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "child_cpu_seconds": 12.593682999999984,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_composed",
+      "exit_code": 0,
+      "index": 7,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1244,
+        "path": "07.stderr",
+        "sha256": "109b6d149bfc22b0f8d2cf6f8c201d579849c984e5735d9c441bef07d57d304c"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "07.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 12.633341600187123
+    }
+  ],
+  "cost_partial": false,
+  "final_adopted_children": [],
+  "final_aggregate_budget_gate_passed": true,
+  "full_owner_cpu_seconds": 0.09385299999999999,
+  "full_runtime_build_claimed": false,
+  "live_children_after_final_cleanup": [],
+  "measurement_scope": "Full waited children and owner process CPU including imports; wall begins at main entry. Source verification, commands, logs and binary copy included. Final receipt serialization/output excluded. Per-process CPU rlimit is not a process-tree CPU meter; complete aggregate acceptance is separate.",
+  "native_named_manifest_sha256": "9f982bf53888659921042a7e5aad513f9136564829339a7a87f2f44523fca74e",
+  "plan_sha256": "ce567c9bfcaf0fad2020df2b50dae0b2361331a08afcb2d4cb6fd052a9d90fe5",
+  "schema": "hepta.wsp.composed-offline-build-result.v3",
+  "source_manifest_sha256": "2217e503888ae1c72060564d495cd4106d67d1ecbfc0fd2d0e0db7f535e63ef9",
+  "status": "PASS_OFFLINE_BUILD_AND_MANUFACTURED_UNIT_GATES",
+  "synthetic_unit_arithmetic_is_nonzero": true
+}

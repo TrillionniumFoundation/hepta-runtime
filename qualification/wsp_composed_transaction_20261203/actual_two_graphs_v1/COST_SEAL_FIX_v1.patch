@@ -1,0 +1,56 @@
+--- reviewed/qualify_once_v1.py
++++ fixed/qualify_once_v1.py
+@@ -315,7 +315,7 @@
+             report_path = output/('control_owner_'+name+'.report.private.json')
+             save(request_path, encode(request)); save(report_path, encode(report))
+             check_out, check_err, check_call = invoke('control_owner_'+name, [args.checker,str(request_path),str(report_path)], None, 3, 10, 'owner_semantic_refusal')
+-            need(check_call['exit_code'] != 0 and check_err.stat().st_size > 0, 'registered shipping semantic refusal: '+name)
++            need(check_call['exit_code'] == 1 and check_err.stat().st_size > 0, 'normal typed shipping semantic refusal, never panic/signal: '+name)
+             check_call['registered_mutation_refused'] = True
+             check_call['error_text'] = check_err.read_text()
+         need(len(result['native_dispatches']) == 8 and len(result['owner_semantic_replays']) == 14, 'exact bounded call counts')
+@@ -345,10 +345,17 @@
+             result['cleanup_incomplete'] = True
+         if adopted or survivors or result['cost_partial'] or result['cleanup_incomplete']:
+             result['status'] = 'FAILED_OR_EXECUTION_UNCONFIRMED'
++        # Hash/read back every bulk artifact before taking the final complete
++        # cost snapshot. The many large private control requests/replies are
++        # substantive evidence work, not final receipt serialization.
++        event('BULK_EVIDENCE_SEAL_STARTED')
++        bulk_manifest = {str(p.relative_to(output)):pin(p) for p in sorted(output.rglob('*'))
++                         if p.is_file() and p.name != 'JOURNAL.jsonl'}
++        bulk_manifest_pin = save(output/'BULK_MANIFEST.json', encode(bulk_manifest))
+         cost = totals()
+         cost.update(schema='hepta.wsp.composed-actual-complete-cost.v1', cost_partial=result['cost_partial'],
+                     cleanup_incomplete=result['cleanup_incomplete'],
+-                    measurement_scope='Whole owner process CPU including imports plus all waited descendant CPU; wall starts at main entry, excludes process startup before main. Source/input verification, request-control construction, references, logs and cleanup included. Final receipt serialization/output excluded.',
++                    measurement_scope='Whole owner process CPU including imports plus all waited descendant CPU; wall starts at main entry, excludes process startup before main. Source/input verification, request-control construction, references, logs, cleanup and complete bulk-output manifest hashing/readback included. Only bounded final COST/RESULT/JOURNAL/manifest metadata serialization/output excluded; no bulk artifact is reread after the snapshot.',
+                     hard_aggregate_tree_limit_claimed=False,
+                     registered_native_dispatches=len(result['native_dispatches']), registered_owner_replays=len(result['owner_semantic_replays']))
+         if protocol is not None:
+@@ -362,12 +369,19 @@
+         result['cost'] = cost
+         result['unexecuted_registered_scientific_calls'] = max(0, 2-sum(c['kind']=='native_composed_scientific' for c in result['native_dispatches']))
+         result['scientific_work_for_unconfirmed_calls_is_unknown'] = any(not c.get('child_reaped') or c.get('timed_out') or c.get('launch_error') or c.get('exit_code') != 0 or not c.get('verified_native_report_and_independent_reference') for c in result['native_dispatches'] if c['kind']=='native_composed_scientific')
+-        save(output/'COMPLETE_COST.json', encode(cost))
+-        save(output/'RESULT.json', encode(result))
+-        event('EVIDENCE_TERMINAL', status=result['status'], result=pin(output/'RESULT.json'), cost=pin(output/'COMPLETE_COST.json'))
+-        manifest = {str(p.relative_to(output)):pin(p) for p in sorted(output.rglob('*')) if p.is_file()}
+-        save(output/'OUTPUT_MANIFEST.json', encode(manifest))
+-        print(json.dumps({'status': result['status'], 'cost':cost, 'worlds':result['worlds'], 'result':pin(output/'RESULT.json')}, sort_keys=True), flush=True)
++        cost_raw, result_raw = encode(cost), encode(result)
++        need(max(len(cost_raw), len(result_raw)) <= 256*1024, 'bounded final small receipt metadata')
++        cost_pin = save(output/'COMPLETE_COST.json', cost_raw)
++        result_pin = save(output/'RESULT.json', result_raw)
++        event('EVIDENCE_TERMINAL', status=result['status'], result=result_pin, cost=cost_pin)
++        need((output/'JOURNAL.jsonl').stat().st_size <= 256*1024, 'bounded final journal metadata')
++        manifest = {**bulk_manifest, 'BULK_MANIFEST.json':bulk_manifest_pin,
++                    'COMPLETE_COST.json':cost_pin, 'RESULT.json':result_pin,
++                    'JOURNAL.jsonl':pin(output/'JOURNAL.jsonl')}
++        manifest_raw = encode(manifest)
++        need(len(manifest_raw) <= 256*1024, 'bounded final manifest metadata')
++        save(output/'OUTPUT_MANIFEST.json', manifest_raw)
++        print(json.dumps({'status': result['status'], 'cost':cost, 'worlds':result['worlds'], 'result':result_pin}, sort_keys=True), flush=True)
+     return 0 if result['status']=='PASS_REGISTERED_MECHANICAL_QUALIFICATION' else 1
+ 
+ 

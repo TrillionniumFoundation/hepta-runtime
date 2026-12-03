@@ -1,0 +1,122 @@
+{
+  "actual_checkpoint_calls": 0,
+  "actual_graph_qualification_calls": 0,
+  "aggregate_child_cpu_seconds": 35.980902,
+  "aggregate_wall_seconds": 36.05224487092346,
+  "automatic_retry": false,
+  "cleanup_incomplete": false,
+  "combined_cpu_seconds": 36.038386,
+  "commands": [
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "child_cpu_seconds": 0.11449,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 0,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "00.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "00.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.3660302241332829
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs"
+      ],
+      "child_cpu_seconds": 0.045859,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "src/mcp",
+      "exit_code": 0,
+      "index": 1,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "01.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "01.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.06544152135029435
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ],
+      "child_cpu_seconds": 35.820553000000004,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 101,
+      "index": 2,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 3324,
+        "path": "02.stderr",
+        "sha256": "cead049a1edd08c317cde584898b1a114a29b86c20c461255c7b0e9d4c9e5e10"
+      },
+      "stdout": {
+        "bytes": 13315,
+        "path": "02.stdout",
+        "sha256": "c149010e8df096dd546a7dcf661c154c0cf4bc6f65bdfdb352b7495cef1ad5c8"
+      },
+      "timed_out": false,
+      "wall_seconds": 35.61836165981367
+    }
+  ],
+  "cost_partial": false,
+  "error": "AssertionError: failed gate; preserve output",
+  "final_adopted_children": [],
+  "final_aggregate_budget_gate_passed": true,
+  "full_owner_cpu_seconds": 0.05748399999999999,
+  "full_runtime_build_claimed": false,
+  "live_children_after_final_cleanup": [],
+  "measurement_scope": "Full waited children and owner process CPU including imports; wall begins at main entry. Source verification, commands, logs and binary copy included. Final receipt serialization/output excluded. Per-process CPU rlimit is not a process-tree CPU meter; complete aggregate acceptance is separate.",
+  "native_named_manifest_sha256": "ba5554913a4eed05b1c8b819ee9644f588b688298f95950e82597f0bb46b4395",
+  "plan_sha256": "ef6184603b41df40337609623bb12ac4972e0d33f2ca16c796bdc9ef1091d117",
+  "schema": "hepta.wsp.composed-offline-build-result.v2",
+  "source_manifest_sha256": "d88078b05eea56a641ae956fb55923e47bbeaee2f5dd56605eab37eff5b4581a",
+  "status": "FAILED_PRESERVED_NO_RETRY",
+  "synthetic_unit_arithmetic_is_nonzero": true
+}

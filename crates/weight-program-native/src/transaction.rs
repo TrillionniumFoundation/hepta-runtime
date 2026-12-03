@@ -145,6 +145,19 @@ pub fn run(request: Request) -> Result<Value> {
 		Request::PlanNeuronCharge244Q147 { anchor, summary } => {
 			crate::full_network::planner::plan(anchor, *summary)
 		}
+		Request::PlanTransactNeuronCharge244Q147 {
+			anchor,
+			objective_profile,
+			planning_profile,
+			summary,
+			gate,
+		} => crate::full_network::composed::plan_transact(
+			anchor,
+			objective_profile,
+			planning_profile,
+			*summary,
+			*gate,
+		),
 		Request::InspectNeuronCharge244 { checkpoint } => crate::full_network::inspect(checkpoint),
 		Request::TransactNeuronCharge244 {
 			parent,

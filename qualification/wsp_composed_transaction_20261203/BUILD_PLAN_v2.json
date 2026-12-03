@@ -1,0 +1,162 @@
+{
+  "aggregate_child_cpu_limit": 120,
+  "aggregate_wall_limit": 300,
+  "binaries": [
+    [
+      "hepta-weight-program-native",
+      "composed_native_v2"
+    ],
+    [
+      "hepta-owner-composed-qualification",
+      "composed_owner_checker_v2"
+    ]
+  ],
+  "child_address_space_limit": 4294967296,
+  "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+  "combined_cpu_limit": 125,
+  "commands": [
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs"
+      ],
+      "cwd": "src/mcp"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "crates/weight-program-native",
+      "expected_tests": 139
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets"
+      ],
+      "cwd": "qualification/owner_composed",
+      "expected_tests": 19
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "qualification/owner_composed"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "crates/weight-program-native"
+    },
+    {
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "qualification/owner_composed"
+    }
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_TARGET_DIR": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "ROCR_VISIBLE_DEVICES": "",
+    "RUSTFLAGS": "-C target-cpu=x86-64 -C target-feature=-fma",
+    "RUST_TEST_THREADS": "1"
+  },
+  "h_outer_timeout_seconds": 330,
+  "measurement_scope": "Full waited child plus whole owner CPU; main-entry wall. Final receipt serialization excluded. Complete final aggregate acceptance separate from per-process rlimit.",
+  "native_named_manifest_sha256": "ba5554913a4eed05b1c8b819ee9644f588b688298f95950e82597f0bb46b4395",
+  "output_directory": "build_v2",
+  "prior_build_v1_executed": false,
+  "prior_format_attempts": [
+    {
+      "combined_cpu_seconds": 0.161261,
+      "status": "FAILED_MISSING_OLD_STORE_TEST_MODULE",
+      "version": 1
+    },
+    {
+      "combined_cpu_seconds": 0.053579,
+      "status": "FAILED_MISSING_OLD_PLANNER_TEST_MODULE",
+      "version": 2
+    },
+    {
+      "combined_cpu_seconds": 0.096592,
+      "status": "PASS_FORMAT_ONLY",
+      "version": 3
+    }
+  ],
+  "proof_or_scope_changed_to_make_format_pass": false,
+  "review_fix": "Legacy planner-only owner route remains zero-charge; composed original-trunk has independent explicit profile. Added one pure and one async profile-substitution test.",
+  "runner_sha256": "f86aee2a0464ab361c17b02f439f164a13b13057bb07605d1caf272ac978842c",
+  "schema": "hepta.wsp.composed-offline-build-plan.v2",
+  "scope": "Native workspace and byte-identical extracted owner semantic checker only. Four new async durable-owner tests remain for full Runtime CI. No actual checkpoint or graph request. Synthetic unit work is nonzero and is not new quality evidence. No source editing, install, production operation or network dependency fetch. Failed attempts remain; no automatic retry.",
+  "source_base_commit": "e2fd68d325ceb783010cfc66ba0e7e74c3c185d7",
+  "source_manifest_sha256": "d88078b05eea56a641ae956fb55923e47bbeaee2f5dd56605eab37eff5b4581a",
+  "status": "FROZEN_BOUNDED_IMPLEMENTATION_BUILD"
+}

@@ -73,7 +73,7 @@ fn rebind(anchor: &FullImage, summary: &mut ConditionalQ147) {
 	summary.summary_binding_sha256 = encoding::framed_sha(
 		"hepta.weight.conditional-q147-summary.v1",
 		&[
-			CONDITION.as_bytes(),
+			ZERO_CHARGE_PROFILE.as_bytes(),
 			anchor.model.sha().as_bytes(),
 			anchor.fixed_identity.as_bytes(),
 			summary.problem_sha256.as_bytes(),

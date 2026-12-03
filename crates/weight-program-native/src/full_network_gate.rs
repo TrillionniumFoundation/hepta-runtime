@@ -77,14 +77,22 @@ fn hidden_sha(rows: &[[f64; 49]]) -> String {
 	encoding::sha(&raw)
 }
 
-pub(super) fn verify(
+pub(super) struct Evidence {
+	pub(super) graph: hepta_exact_core::Graph,
+	parent_policy: Vec<u8>,
+	features: Vec<[f64; 85]>,
+	state_sha: String,
+	binding: String,
+	margin: f64,
+}
+
+/// Admission only: no hidden/readout evaluation, policy DP or parameter write.
+pub(super) fn admit_evidence(
 	parent: &FullImage,
 	anchor: &FullImage,
-	candidate: &FullImage,
 	params: &FullGate,
-) -> Result<Value> {
+) -> Result<Evidence> {
 	parent.same_family(anchor)?;
-	parent.same_family(candidate)?;
 	let wire = encoding::unhex(
 		&params.graph_wire_hex,
 		hepta_exact_core::wire::MAX_INPUT_BYTES,
@@ -152,6 +160,35 @@ pub(super) fn verify(
 		);
 		features.push(row);
 	}
+	Ok(Evidence {
+		graph,
+		parent_policy: policies
+			.into_iter()
+			.next()
+			.context("one parent policy required")?,
+		features,
+		state_sha,
+		binding,
+		margin,
+	})
+}
+
+pub(super) fn verify(
+	parent: &FullImage,
+	anchor: &FullImage,
+	candidate: &FullImage,
+	params: &FullGate,
+) -> Result<Value> {
+	parent.same_family(candidate)?;
+	let Evidence {
+		graph,
+		parent_policy,
+		features,
+		state_sha,
+		binding,
+		margin,
+	} = admit_evidence(parent, anchor, params)?;
+	let n = graph.node_count();
 	let parent_words = views::views(&parent.value)?;
 	let candidate_words = views::views(&candidate.value)?;
 	// Reuse only activations computed during this call from identical complete
@@ -174,7 +211,7 @@ pub(super) fn verify(
 	let (parent_actions, parent_trace) =
 		forward::head_actions(&parent.parameters[1], &parent_hidden, &graph)?;
 	ensure!(
-		parent_actions == policies[0],
+		parent_actions == parent_policy,
 		"graph parent policy differs from the complete native parent model"
 	);
 	let candidate_hidden_owned = if same_hidden_words {

@@ -1,0 +1,24 @@
+--- failed-v2/crates/weight-program-native/src/full_network_composed_tests.rs
++++ current-v3/crates/weight-program-native/src/full_network_composed_tests.rs
+@@ -292,6 +292,9 @@
+ 	)
+ 	.unwrap();
+ 	source["network"]["w2"][0][0] = json!(0.0);
++	// Hidden coordinate 1 is identically zero. This original Q coefficient
++	// provides a valid Q-only budget; B49 never contributes to that radius.
++	source["network"]["w2"][0][1] = json!(2.0);
+ 	source["network"]["w2"][3][0] = json!(2.0);
+ 	source["network"]["w2"][3][1] = json!(-0.0);
+ 	source["network"]["b2"][0] = json!(-0.25);
+--- failed-v2/src/mcp/weight_program_composed_tests.rs
++++ current-v3/src/mcp/weight_program_composed_tests.rs
+@@ -321,6 +321,9 @@
+ 	)
+ 	.unwrap();
+ 	source["network"]["w2"][0][0] = json!(0.0);
++	// Hidden coordinate 1 is identically zero. This original Q coefficient
++	// provides a valid Q-only budget; B49 never contributes to that radius.
++	source["network"]["w2"][0][1] = json!(2.0);
+ 	source["network"]["w2"][3][0] = json!(2.0);
+ 	source["network"]["w2"][3][1] = json!(-0.0);
+ 	source["network"]["b2"][0] = json!(-0.25);
