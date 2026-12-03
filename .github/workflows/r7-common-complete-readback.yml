@@ -1,0 +1,34 @@
+name: Read fixed original R7 common complete artifact
+on:
+  push:
+    branches:
+      - codex/evidence-r7-common-readback-20261203-a0c846c577cc-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout explicit observer only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Read all bytes of fixed original artifact without executing product code
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=3s 900s python3 -I -B read_r7_common_complete.py
+      - name: Preserve complete readback and original diagnostic members
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r7-common-original-complete-readback
+          path: ${{ runner.temp }}/r7-common-original-complete-readback-v1
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 30
