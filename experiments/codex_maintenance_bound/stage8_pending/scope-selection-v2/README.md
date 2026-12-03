@@ -1,0 +1,7 @@
+# Retained Stage 8 scope selection failure and explicit successor
+
+The original scope job 1a23d3b7cb9-e37d-6459 failed with exit 1 at the observer and original nextest exit 4. Rust compilation completed, but the observer selected test source filenames such as maintenance_scope_tests instead of their actual Rust module paths. Nextest therefore ran zero tests and skipped 2415. The original zero-test JUnit, complete stderr, owned receipt and report are retained unchanged. This attempt cost 277.708608282 seconds with 0.001105686 seconds cleanup; it provides no test qualification.
+
+The independent v2 driver freezes all 17 complete (package, test name) pairs derived from the actual #[path] module declarations and #[test] functions. It uses an anchored exact-name regex, and its result reader requires precisely those 17 JUnit identities for the scope phase. Six pre-existing maintenance_cli test names were independently cross-checked against the retained earlier 402-test JUnit. No product source changes are made. The internal owned test budget remains 1800+3 and the complete original nextest configuration, including its 30-second × 2 default termination and one retry, remains byte-identical.
+
+The complete project and workspace phases remain separate pending gates. They do not inherit the zero-test result or the older source's 402-test result. No provider input-count or model-generation request was made. The v2 driver is published before its actual execution; its pass status is not claimed here.
