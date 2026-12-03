@@ -3,7 +3,7 @@ name: Read original failure evidence without replay
 on:
   push:
     branches:
-      - research/hia-original-failure-readback-20261203-b1359c98
+      - research/hia-original-failure-priority-readback-20261203-b1359c98
 
 permissions:
   contents: read
@@ -26,8 +26,6 @@ jobs:
           roots.mkdir(mode=0o700)
           originals = [
             ('7fb-common', 15772827114, 2993355554, '65c4d7dba331a9eba0640945e00dd51c3d18fe4ae4e0243cff036972a8e8c786'),
-            ('da519-bytes', 15770049611, 1191604104, '11c30aa18a9383e351809ffd82230f504e9125965a8b2a7a23dafb5da2223357'),
-            ('a32-native-build', 15770919966, 279490435, '1dedf93488c687dfd1e5aa2e235c2284f0f16ec6d557937b1c7b249c662292d1'),
           ]
           ndu_products = {'hia-ndu-evaluator.elf', 'hia-ndu-evaluator-native-build.json',
               'hia-ndu-rank-engine.bin', 'hia-ndu-rank-context.bin', 'hia-ndu-normalizer.elf',
@@ -71,7 +69,14 @@ jobs:
               inventory, exported, omitted, total, export_bytes, names, products = [], [], [], 0, 0, set(), []
               with zipfile.ZipFile(archive_path) as archive:
                   assert len(archive.infolist()) <= 250000
-                  for info in archive.infolist():
+                  def priority(info):
+                      path = pathlib.PurePosixPath(info.filename)
+                      first = (path.name in ndu_products or
+                               (len(path.parts) <= 5 and path.name in {'report.json', 'result.json'}) or
+                               (len(path.parts) <= 6 and path.name.endswith('.stderr')))
+                      return (0 if first else 1 if path.name in {'build.json', 'distribution.json'} else 2,
+                              len(path.parts), info.filename)
+                  for info in sorted(archive.infolist(), key=priority):
                       name = info.filename
                       path = pathlib.PurePosixPath(name)
                       assert name and name not in names and not path.is_absolute()
