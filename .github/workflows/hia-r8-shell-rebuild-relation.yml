@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /.github/scripts/generate_r8_shell_rebuild_relation_v1.py
+            /.github/scripts/generate_r8_shell_rebuild_relation_v2.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: '564ed860ddb3cd8561ce3255b3bc26050bbf7a12'
@@ -178,7 +178,7 @@ jobs:
             /tests/test_hia_native_helper_mcp_integration.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: '3fa0b915ec596ab95d98cb7c0dbc2c5fcf4ad49a'
+          ref: '670cac151f37a626b59e28f5a8932accf4eccf83'
           path: product
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -188,35 +188,38 @@ jobs:
             /.github/scripts/hia_native_observer_pipeline.py
             /.github/scripts/hia_native_shell_real_os_pipeline.py
             /.github/scripts/hia_native_shell_real_os_profile.py
+            /.github/scripts/test_hia_native_collector_workflow.py
+            /.github/scripts/test_hia_native_regular_materializer.py
             /.github/scripts/test_hia_native_shell_real_os_pipeline.py
             /.github/scripts/test_hia_native_shell_real_os_profile.py
             /.github/workflows/hia-current-native-integration.yml
             /.github/workflows/hia-current-native-original-runtime.yml
             /.github/workflows/hia-current-native-original-shard.yml
+            /.github/workflows/hia-runtime-native.yml
             /tests/hia_native_current_release.py
             /tests/test_hia_native_current_release.py
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12.16'
-      - name: Generate exact relation and run original 128 plus 59 source controls
+      - name: Generate exact relation and run original 187 plus eight regular materializer controls
         run: |
           set -euo pipefail
           umask 022
-          python3 -I -B observer/.github/scripts/generate_r8_shell_rebuild_relation_v1.py \
+          python3 -I -B observer/.github/scripts/generate_r8_shell_rebuild_relation_v2.py \
             --base "$GITHUB_WORKSPACE/base" \
             --product "$GITHUB_WORKSPACE/product" \
-            --output "$RUNNER_TEMP/r8-shell-rebuild-final-r-relation"
+            --output "$RUNNER_TEMP/r8-shell-rebuild-v2-final-r-relation"
       - name: Retain complete relation, source bytes, original streams and receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r8-shell-rebuild-final-source-relation-${{ github.sha }}
+          name: r8-shell-rebuild-v2-final-source-relation-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/r8-shell-rebuild-final-r-relation/report*.json
-            ${{ runner.temp }}/r8-shell-rebuild-final-r-relation/complete-packet.json
-            ${{ runner.temp }}/r8-shell-rebuild-final-r-relation/*.stdout
-            ${{ runner.temp }}/r8-shell-rebuild-final-r-relation/*.stderr
-            ${{ runner.temp }}/r8-shell-rebuild-final-r-relation/derived-consumer.patch
+            ${{ runner.temp }}/r8-shell-rebuild-v2-final-r-relation/report*.json
+            ${{ runner.temp }}/r8-shell-rebuild-v2-final-r-relation/complete-packet.json
+            ${{ runner.temp }}/r8-shell-rebuild-v2-final-r-relation/*.stdout
+            ${{ runner.temp }}/r8-shell-rebuild-v2-final-r-relation/*.stderr
+            ${{ runner.temp }}/r8-shell-rebuild-v2-final-r-relation/derived-consumer.patch
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
