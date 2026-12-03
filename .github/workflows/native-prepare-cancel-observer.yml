@@ -19,6 +19,14 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: retained
           merge-multiple: true
+      - name: Read partial build from the same cancelled original job
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '15726773558'
+          run-id: '47116398629'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: partial-build
+          merge-multiple: true
       - name: Hash every retained byte and print bounded original child observations
         run: |
           python3 -I -B - <<'PY'
@@ -44,7 +52,7 @@ jobs:
                   if len(raw)>262144:
                       raise SystemExit("named preparation report exceeds reader bound")
                   print("REPORT "+raw.decode())
-              elif path.suffix in (".log",".txt",".out",".err"):
+              elif path.suffix in (".log",".txt",".out",".err",".stdout",".stderr"):
                   text=raw.decode("utf-8",errors="replace")
                   print("ORIGINAL_TAIL_BEGIN "+item["path"])
                   print(text[-24000:])
@@ -60,12 +68,34 @@ jobs:
                   "budget_changed":False,"missing_or_cancelled_steps_reclassified":False}
           pathlib.Path("observation.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
           print("OBSERVATION "+json.dumps(report,sort_keys=True))
+          partial=pathlib.Path("partial-build")
+          inventory=[]
+          report_bytes=0
+          for path in sorted(partial.rglob("*")):
+              info=path.lstat()
+              if stat.S_ISDIR(info.st_mode):
+                  continue
+              if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                  raise SystemExit("unexpected original build artifact entry")
+              rel=path.relative_to(partial).as_posix()
+              inventory.append({"path":rel,"bytes":info.st_size})
+              if path.suffix in (".json",".log",".stdout",".stderr") and info.st_size <= 2*1024*1024:
+                  raw=path.read_bytes()
+                  report_bytes+=len(raw)
+                  if report_bytes > 32*1024*1024:
+                      raise SystemExit("original progress reports exceed observer bound")
+                  print("BUILD_REPORT "+json.dumps({"path":rel,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},sort_keys=True))
+                  print(raw.decode("utf-8",errors="replace")[-16000:])
+          print("BUILD_INVENTORY "+json.dumps(inventory,sort_keys=True))
+          pathlib.Path("partial-build-inventory.json").write_text(json.dumps(inventory,sort_keys=True,indent=2)+"\n")
           PY
       - name: Retain original-input observation
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: native-prepare-cancel-observation
-          path: observation.json
+          path: |
+            observation.json
+            partial-build-inventory.json
           retention-days: 14
           if-no-files-found: error
