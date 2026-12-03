@@ -136,10 +136,10 @@ pub(super) fn observe(
 		// One pinned physical directory belongs to each bounded name window.
 		// Keep the 40-byte per-name representation and avoid repeating canonical
 		// probes of both namespaces for every one of the legacy originals.
-		let (sender, receiver) = std::sync::mpsc::sync_channel::<(&File, Vec<NameHint>)>(1);
+		let (sender, receiver) = std::sync::mpsc::sync_channel::<(Arc<File>, Vec<NameHint>)>(1);
 		let producer = scope.spawn(move || -> Result<()> {
 			let mut names = Vec::with_capacity(NAME_BATCH);
-			let mut physical: Option<&File> = None;
+			let mut physical: Option<Arc<File>> = None;
 			// Preserve both physical copies of a duplicate. The complete sorted
 			// stream rejects equal IDs before this observation can certify a cache.
 			slot.archive
@@ -149,16 +149,24 @@ pub(super) fn observe(
 						return Ok(());
 					}
 					if !names.is_empty()
-						&& physical.is_some_and(|prior| !std::ptr::eq(prior, directory))
+						&& physical
+							.as_ref()
+							.is_some_and(|prior| !Arc::ptr_eq(prior, directory))
 					{
 						let previous = physical
+							.take()
 							.ok_or_else(|| anyhow!("archive directory window scope unavailable"))?;
 						let full = std::mem::replace(&mut names, Vec::with_capacity(NAME_BATCH));
 						sender
 							.send((previous, full))
 							.map_err(|_| anyhow!("archive directory observer receiver closed"))?;
 					}
-					physical = Some(directory);
+					if physical
+						.as_ref()
+						.is_none_or(|prior| !Arc::ptr_eq(prior, directory))
+					{
+						physical = Some(directory.clone());
+					}
 					let identity = filename
 						.strip_suffix(".json")
 						.filter(|raw| valid_id(raw))
@@ -170,7 +178,7 @@ pub(super) fn observe(
 					if names.len() == NAME_BATCH {
 						let full = std::mem::replace(&mut names, Vec::with_capacity(NAME_BATCH));
 						sender
-							.send((directory, full))
+							.send((directory.clone(), full))
 							.map_err(|_| anyhow!("archive directory observer receiver closed"))?;
 					}
 					Ok(())
@@ -187,7 +195,7 @@ pub(super) fn observe(
 		let consumed = (|| -> Result<()> {
 			while let Ok((directory, mut names)) = receiver.recv() {
 				flush_names(
-					directory,
+					&directory,
 					&mut names,
 					&mut sorters,
 					pool,

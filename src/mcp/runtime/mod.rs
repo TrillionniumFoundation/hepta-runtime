@@ -18,6 +18,7 @@ pub mod jobs;
 pub mod multi_read;
 #[cfg(unix)]
 mod namespace_version;
+mod native_jobs;
 pub mod operator;
 mod privileged_ledger;
 pub mod pty;
@@ -59,6 +60,8 @@ pub async fn prepare_durable_stores() -> anyhow::Result<()> {
 /// draining their original owners. Shell children and interactive PTYs belong
 /// to this controller; durable host jobs remain queryable after it restarts.
 pub async fn shutdown_request_scoped() {
+	#[cfg(target_os = "linux")]
+	super::hia_helper_process::freeze();
 	request_async::freeze_admission();
 	ssh::freeze_direct_transport();
 	ssh::freeze_observation_pool();
@@ -66,4 +69,8 @@ pub async fn shutdown_request_scoped() {
 	tokio::join!(request_async::shutdown(), operation_async::shutdown());
 	crate::mcp::fs::shell::kill_all_shell_children();
 	pty::close_all_ptys().await;
+	#[cfg(target_os = "linux")]
+	if let Err(error) = super::hia_helper_process::shutdown().await {
+		tracing::error!(%error, "Native HIA helper cleanup remains unconfirmed");
+	}
 }

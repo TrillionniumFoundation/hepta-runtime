@@ -68,6 +68,10 @@ fn observation_command_copies(marker: &str) -> Vec<(String, Vec<u8>)> {
 		unit: "original-unit",
 		request_digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		wait_seconds: 0,
+		snapshot_only: false,
+		terminal_facts: false,
+		witness_facts: false,
+		lifecycle_facts: false,
 	})
 	.unwrap();
 	let (read, read_input, _, _) = prepare_observation(JobObservation::PythonRead {
@@ -146,7 +150,7 @@ fn builds_argv_without_model_side_quoting() {
 #[cfg(unix)]
 #[test]
 fn remote_cwd_guard_rejects_symlink_escape_before_exec() {
-	let fixture = tempfile::tempdir().unwrap();
+	let fixture = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	let allowed = fixture.path().join("allowed with quote'");
 	let outside = fixture.path().join("outside");
 	std::fs::create_dir(&allowed).unwrap();

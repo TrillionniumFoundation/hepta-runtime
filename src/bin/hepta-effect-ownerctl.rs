@@ -389,7 +389,7 @@ mod tests {
 		}
 
 		fn create(lease: Option<std::sync::RwLockReadGuard<'static, ()>>) -> Self {
-			let t = tempfile::tempdir().unwrap();
+			let t = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 			let root = t.path().join("authority");
 			let state = t.path().join("v4");
 			for d in [&root, &state] {

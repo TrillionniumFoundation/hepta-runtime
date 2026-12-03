@@ -1,0 +1,443 @@
+"""Current two-lane scheduling for two complete, frozen native partitions.
+
+The historical producer/reader bytes, test commands, 180 second process limits,
+source-ordered report and final artifact admission remain unchanged. This
+launcher has separate source, scheduling and OS ownership receipts. A successful
+historical shard alone does not qualify this current orchestration.
+"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import copy
+from datetime import datetime, timezone
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hia_native_prepare as preparation
+
+GROUPS = ("view", "system")
+HISTORICAL_PINS = {
+    "scripts/hia_native_pipeline.py": "2b1ad75b1c7e3f60d4cca8a0c80e77e2cf3e8e21806800af2e1abbbdb9dc7665",
+    "scripts/qualify_hia_runtime_native.py": "12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f",
+}
+EARLY = {
+    "view": ("test_runtime_mcp.py", "test_filesystem_public.py"),
+    "system": ("test_local_create_segments.py", "test_local_create_async_held.py"),
+}
+VIEW_TESTS = (
+    "test_view_call_read.py", "test_view_call_params.py", "test_text_editor_params.py",
+    "test_text_editor_params_evidence.py", "test_view_call_sync.py", "test_view_call_wide.py",
+    "test_view_call_resources.py", "test_view_call_evidence.py", "test_view_search.py",
+    "test_view_search_native_evidence.py", "test_view_regex_search.py",
+    "test_view_regex_search_native_evidence.py", "test_runtime_mcp.py", "test_runtime_mcp_evidence.py",
+    "test_view_search_public.py", "test_view_regex_search_public.py",
+    "test_view_regex_search_public_evidence.py", "test_runtime_mcp_raw_value.py",
+    "test_runtime_mcp_raw_value_evidence.py", "test_filesystem_public.py",
+)
+SYSTEM_TESTS = (
+    "test_filesystem_parity_state.py", "test_filesystem_parity_build.py", "test_filesystem_parity_kernel.py",
+    "test_binary_codec.py", "test_operation_kdf.py", "test_operation_aead.py", "test_operation_nonce.py",
+    "test_operation_record.py", "test_entropy_backend.py", "test_entropy_packer.py", "test_entropy_kernel_backend.py",
+    "test_entropy_transport.py", "test_operation_scope.py", "test_scope_os.py", "test_scope_os_packer.py",
+    "test_scope_os_evidence.py", "test_caller_authority.py", "test_authority_loader_kernel.py",
+    "test_authority_transport.py", "test_authority_packer.py", "test_authority_evidence.py", "test_policy.py",
+    "test_stat_version.py", "test_native_io.py", "test_native_full_io.py", "test_multi_read_controller.py",
+    "test_file_info_controller.py", "test_local_service.py", "test_multi_service.py", "test_info_service.py",
+    "test_file_info_io_state.py", "test_file_info_deadline_state.py", "test_file_info_io_faults.py",
+    "test_file_info_guard.py", "test_native_deadline_probe.py", "test_finite_binary64.py", "test_bellman_core.py",
+    "test_bellman_signed_zero.py", "test_bellman_commitment.py", "test_local_create.py", "test_local_create_build.py",
+    "test_local_create_evidence.py", "test_local_create_segments.py", "test_local_create_segments_evidence.py",
+    "test_local_create_async_held.py", "test_local_create_async_held_evidence.py", "test_local_create_spec_build.py",
+    "test_local_create_spec_state.py", "test_local_create_spec_semantics.py", "test_local_create_spec_held.py",
+    "test_local_create_spec_evidence.py", "test_directory_service.py", "directory_service_faults.py",
+    "test_directory_service_transport.py", "test_directory_service_build.py", "test_directory_service_regex.py",
+)
+
+
+def pin(path):
+    raw = Path(path).read_bytes()
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def identity(source):
+    source = Path(source).absolute()
+    preparation.require(source.resolve(strict=True) == source, "ordinary historical source required")
+    fixed = {name: pin(source / name) for name in HISTORICAL_PINS}
+    preparation.require(all(fixed[name]["sha256"] == value for name, value in HISTORICAL_PINS.items()),
+                        "historical pipeline or qualification source differs")
+    return {"current": {name: pin(Path(__file__).parent / name) for name in
+                        ("hia_native_partition.py", "hia_native_prepare.py")},
+            "historical": fixed, "qualification_source": str(source)}
+
+
+def plan(group, tests):
+    expected = VIEW_TESTS if group == "view" else SYSTEM_TESTS if group == "system" else None
+    preparation.require(expected is not None and tuple(tests) == expected,
+                        "complete partition declaration or source order changed")
+    return {"group": group, "tests": list(expected), "early": list(EARLY[group]),
+            "process_timeout_seconds": 180, "maximum_additional_lanes": 1,
+            "old_system_parallel_prefix_preserved": group == "system",
+            "source_ordered_collection": True}
+
+
+def progress(event, name, **values):
+    print("HIA_NATIVE_SCHEDULE " + json.dumps({"event": event, "name": name, **values},
+          sort_keys=True, allow_nan=False), file=sys.stderr, flush=True)
+
+
+class Checks:
+    """Single private writer per early process; coordinator alone writes result."""
+
+    def __init__(self, output, report, group, commands, env, record, save):
+        self.output, self.report = Path(output), report
+        self.commands, self.env, self.record, self.save = commands, dict(env), record, save
+        self.folder = self.output / ("current-native-schedule-" + group)
+        self.folder.mkdir(mode=0o700)
+        self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hia-native-owned-lane")
+        self.pending, self.collected, self.registered, self.pins = {}, set(), set(), {}
+
+    def execute(self, name, report, path):
+        progress("started", name, timeout_seconds=180)
+        try:
+            return self.record(self.output, report, name=name, command=self.commands[name],
+                timeout=180, env=self.env, report_path=path,
+                record_identity=name in ("test_text_editor_params.py", "test_bellman_commitment.py"))
+        finally:
+            rows = [row for row in report["checks"] if row["name"] == name]
+            progress("finished", name, **({key: rows[0][key] for key in
+                ("exit_code", "timed_out", "elapsed_seconds")} if len(rows) == 1 else {"receipt_complete": False}))
+
+    def register(self, name):
+        preparation.require(name in self.commands and name not in self.registered,
+                            "unknown or duplicate current native check: " + name)
+        self.registered.add(name)
+
+    def run(self, name):
+        self.register(name)
+        return self.execute(name, self.report, self.output / "result.json")
+
+    def submit(self, name):
+        self.register(name)
+        private = {"phase": "native_components", "checks": []}
+        path = self.folder / (name + ".execution.json")
+        self.pending[name] = (self.pool.submit(self.execute, name, private, path), private, path)
+
+    def collect(self, name):
+        preparation.require(name in self.pending and name not in self.collected, "missing or duplicate collection")
+        future, private, path = self.pending[name]
+        error = None
+        try:
+            future.result()
+        except BaseException as caught:
+            error = caught
+        raw = path.read_bytes()
+        preparation.require(len(private["checks"]) == 1 and json.loads(raw) == private
+            and not any(row["name"] == name for row in self.report["checks"]),
+            "early native process receipt is incomplete or duplicated: " + name)
+        row = private["checks"][0]
+        preparation.require(row["name"] == name and row["phase"] == "native_components"
+            and row["command"] == self.commands[name] and type(row["timeout_seconds"]) is int
+            and row["timeout_seconds"] == 180, "early process command or budget changed")
+        self.report["checks"].append(row)
+        self.collected.add(name)
+        self.pins[name] = pin(path)
+        self.save(self.output / "result.json", self.report)
+        if error is not None:
+            raise error
+
+    def close(self):
+        errors = []
+        try:
+            for name in self.pending:
+                if name not in self.collected:
+                    try:
+                        self.collect(name)
+                    except BaseException as error:
+                        errors.append(type(error).__name__ + ": " + str(error))
+        finally:
+            self.pool.shutdown(wait=True)
+        preparation.require(not errors, "early native process failed during drain: " + "; ".join(errors))
+
+
+def scheduled_checks(pipeline, output, report, group, tests, env):
+    q = pipeline.q
+    selection = plan(group, tests)
+    overrides = q.native_commands(output, report, tests)
+    commands = {name: overrides.get(name, [sys.executable, "-I", "-B", str(q.ROOT / "tests/hia_native" / name)])
+                for name in tests}
+    remaining = tests
+    if group == "system":
+        boundary = tests.index("test_file_info_guard.py") + 1
+        prefix, remaining = tests[:boundary], tests[boundary:]
+        # Original function owns all three original independent OS workers and
+        # their private receipts. It has fully drained before our lane starts.
+        q.run_native_checks(output, report, prefix, env, timeout=180,
+                            commands={name: overrides[name] for name in prefix if name in overrides})
+    else:
+        report["native_parallel_receipts"] = {}
+    checks = Checks(output, report, group, commands, env, q.record_check, q.save_report)
+    try:
+        if group == "view":
+            checks.submit("test_runtime_mcp.py")
+        else:
+            for name in EARLY[group]:
+                checks.submit(name)
+        for name in remaining:
+            if name in checks.pending:
+                checks.collect(name)
+            else:
+                checks.run(name)
+            if group == "view" and name == "test_runtime_mcp_evidence.py":
+                # The complete public MCP evidence reader finishes before any
+                # public search additions or the separate filesystem corpus.
+                checks.submit("test_filesystem_public.py")
+    finally:
+        checks.close()
+    preparation.require([row["name"] for row in report["checks"][1:]] == list(tests)
+        and checks.collected == set(EARLY[group]), "complete native process order or early domain differs")
+    return {"schema": "hepta.runtime.native-partition-schedule.v1", "status": "COMPLETE",
+            "plan": selection, "receipts": checks.pins, "historical_test_source_modified": False,
+            "historical_pass_relabelled": False, "whole_runtime_replaced": False}
+
+
+def load_pipeline(source):
+    identity(source)
+    sys.path.insert(0, str(source / "scripts"))
+    path = source / "scripts/hia_native_pipeline.py"
+    spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    preparation.require(module.q.ROOT == source, "historical pipeline loaded another source root")
+    return module
+
+
+def worker(args):
+    source, output, hepta = args.source.absolute(), args.output.absolute(), args.hepta.absolute()
+    before = identity(source)
+    p = load_pipeline(source)
+    q = p.q
+    seal, prepared, _ = p.admit_prepared(output, hepta, args.prepared_sha256, args.invocation)
+    tests = p.partition_tests()[args.group]
+    plan(args.group, tests)
+    report, started = copy.deepcopy(prepared), time.monotonic()
+    report.update(status="RUNNING", phase="native_components", native_components_status="RUNNING",
+        qualification_shard={"group": args.group, "invocation": args.invocation,
+                             "prepared_sha256": args.prepared_sha256, "tests": list(tests)})
+    q.save_report(output / "result.json", report)
+    try:
+        schedule = scheduled_checks(p, output, report, args.group, tests, q.native_environment(output, hepta, report))
+        p.admit_prepared(output, hepta, args.prepared_sha256, args.invocation, exact=False)
+        preparation.require(identity(source) == before, "current or historical schedule source changed")
+        preparation.write_json(args.evidence / "schedule.json", schedule)
+        report.update(status="NATIVE_SHARD_PASS", phase="native_shard_complete", native_components_status="PARTIAL",
+                      shard_elapsed_seconds=time.monotonic() - started,
+                      shard_finished_at=datetime.now(timezone.utc).isoformat())
+        q.save_report(output / "result.json", report)
+        p.export_shard(output, args.export.absolute(), seal, report)
+        preparation.require(identity(source) == before, "source changed during original shard export")
+        print(json.dumps({"status": report["status"], "group": args.group, "checks": len(tests),
+                          "shard_sha256": p.digest(args.export / "shard.json")}, sort_keys=True), flush=True)
+    except BaseException as error:
+        p.fail(output, report, error, "native_shard")
+        raise
+
+
+def worker_command(source, hepta, output, destination, evidence, group, invocation, prepared_sha256, python=None):
+    return [python or sys.executable, "-I", "-B", str(Path(__file__).resolve()), "worker",
+            "--source", str(Path(source).absolute()), "--hepta", str(Path(hepta).absolute()),
+            "--output", str(Path(output).absolute()), "--export", str(Path(destination).absolute()),
+            "--evidence", str(Path(evidence).absolute()), "--group", group,
+            "--invocation", invocation, "--prepared-sha256", prepared_sha256]
+
+
+def supervise(command, evidence, binding, identity_reader):
+    """Separate OS owner: it alone uses waitpid, never a worker's Popen thread."""
+    evidence = Path(evidence).absolute()
+    preparation.require(evidence.parent.resolve(strict=True) == evidence.parent
+                        and not evidence.exists() and not evidence.is_symlink(), "fresh ownership evidence required")
+    evidence.mkdir(mode=0o700)
+    initial = identity_reader()
+    result = {"schema": "hepta.runtime.native-partition-owner.v1", "status": "RUNNING",
+              "command": list(command), "binding": binding, "identity": initial,
+              "job_timeout_minutes": 15, "additional_qualification_seconds": 0,
+              "child_returncode": None, "interrupted_signal": None, "error": None,
+              "cleanup": None, "events": [], "whole_runtime_replaced": False, "production_activated": False}
+    preparation.write_json(evidence / "initial.json", result)
+    owner, child, cursor = None, None, 0
+    def progress_output():
+        nonlocal cursor
+        path = evidence / "worker.stderr"
+        if path.is_file():
+            with path.open("rb") as stream:
+                stream.seek(cursor)
+                raw = stream.read(65536)
+            if raw:
+                cursor += len(raw)
+                print(raw.decode("utf-8", "backslashreplace"), end="", flush=True)
+    try:
+        owner = preparation.Owner()
+        child = owner.launch("worker", command, evidence)
+        while child.returncode is None and owner.interrupted is None:
+            owner.tick()
+            progress_output()
+            time.sleep(0.02)
+        owner.tick()
+        result["quiescent_before_cleanup"] = owner.observed_echild
+    except BaseException as error:
+        result["error"] = type(error).__name__ + ": " + str(error)
+    finally:
+        if owner is not None:
+            try:
+                result["cleanup"] = owner.cleanup()
+            except BaseException as error:
+                result["cleanup"] = {"complete": False, "error": type(error).__name__ + ": " + str(error)}
+            finally:
+                result["child_returncode"] = child.returncode if child is not None else None
+                result["interrupted_signal"] = owner.interrupted
+                result["events"] = owner.events
+                owner.close()
+        progress_output()
+    try:
+        result["terminal_identity"] = identity_reader()
+        preparation.require(result["terminal_identity"] == initial, "partition owner source changed")
+    except BaseException as error:
+        result["error"] = type(error).__name__ + ": " + str(error)
+    result["streams"] = {path.name: pin(path) for path in
+                         (evidence / "worker.stdout", evidence / "worker.stderr") if path.is_file()}
+    if (result["error"] is None and result["interrupted_signal"] is None
+            and type(result["child_returncode"]) is int and result["child_returncode"] == 0
+            and result.get("quiescent_before_cleanup") is True
+            and result["cleanup"] is not None and result["cleanup"].get("complete") is True):
+        result["status"] = "OWNED_PARTITION_COMPLETED"
+    else:
+        result["status"] = "FAIL"
+    preparation.write_json(evidence / "process-owner.json", result)
+    print("HIA_NATIVE_PARTITION_OWNER " + json.dumps({k: result[k] for k in
+          ("status", "child_returncode", "interrupted_signal", "cleanup", "error")}, sort_keys=True), flush=True)
+    return result
+
+
+def verify_owners(source, owners, shards, invocation, prepared_sha256):
+    """Admit current ownership and schedule before the unchanged full collector."""
+    expected_identity = identity(source)
+    folders = list(owners.iterdir())
+    preparation.require(len(folders) == 2 and all(p.is_dir() and not p.is_symlink() for p in folders),
+                        "exactly two current partition owner artifacts required")
+    parts = {}
+    for folder in shards.iterdir():
+        receipt = json.loads((folder / "shard.json").read_bytes())
+        group = receipt["binding"]["group"]
+        preparation.require(group not in parts, "duplicate native shard")
+        parts[group] = (folder, receipt)
+    admitted = {}
+    for folder in folders:
+        preparation.require({p.name for p in folder.iterdir()} == {
+            "initial.json", "process-owner.json", "schedule.json", "worker.stdout", "worker.stderr"}
+            and all(not p.is_symlink() and p.is_file() and p.resolve(strict=True) == p.absolute()
+                    for p in folder.iterdir()), "current owner artifact file domain differs")
+        owner = json.loads((folder / "process-owner.json").read_bytes())
+        binding = owner["binding"]
+        group = binding.get("group")
+        preparation.require(group in GROUPS and group not in admitted and binding == {
+            "group": group, "invocation": invocation, "prepared_sha256": prepared_sha256}, "current owner binding differs")
+        preparation.require(owner["schema"] == "hepta.runtime.native-partition-owner.v1"
+            and owner["status"] == "OWNED_PARTITION_COMPLETED" and owner["identity"] == expected_identity
+            and owner["terminal_identity"] == expected_identity and owner["error"] is None
+            and owner["interrupted_signal"] is None and type(owner["child_returncode"]) is int
+            and owner["child_returncode"] == 0 and owner["quiescent_before_cleanup"] is True
+            and owner["cleanup"]["complete"] is True and owner["cleanup"]["observed_echild"] is True
+            and owner["cleanup"]["remaining_children"] == [] and owner["cleanup"]["errors"] == []
+            and type(owner["job_timeout_minutes"]) is int and owner["job_timeout_minutes"] == 15
+            and type(owner["additional_qualification_seconds"]) is int and owner["additional_qualification_seconds"] == 0
+            and owner["whole_runtime_replaced"] is False and owner["production_activated"] is False,
+            "current partition lacks actual quiescent successful ownership")
+        preparation.require(owner["streams"] == {name: pin(folder / name) for name in ("worker.stdout", "worker.stderr")},
+                            "current worker output bytes changed")
+        initial = {key: owner[key] for key in ("schema", "command", "binding", "identity",
+            "job_timeout_minutes", "additional_qualification_seconds", "whole_runtime_replaced", "production_activated")}
+        initial.update(status="RUNNING", child_returncode=None, interrupted_signal=None,
+                       error=None, cleanup=None, events=[])
+        preparation.require(json.dumps(json.loads((folder / "initial.json").read_bytes()), sort_keys=True,
+                            allow_nan=False) == json.dumps(initial, sort_keys=True, allow_nan=False),
+                            "current owner initial receipt differs from its terminal binding")
+        part, seal = parts[group]
+        report = json.loads((part / "shard-report.json").read_bytes())
+        output = Path(report["checks"][0]["command"][-1]).parent
+        command = worker_command(source, report["compiler_checkout"], output,
+            output.parent / "hia-native-shard", output.parent / "hia-native-partition-owner", group,
+            invocation, prepared_sha256, python=report["checks"][0]["command"][0])
+        started = [event for event in owner["events"] if event["kind"] == "started"]
+        preparation.require(owner["command"] == command and len(started) == 1
+            and started[0]["name"] == "worker" and started[0]["command"] == command
+            and type(started[0]["pid"]) is int and started[0]["pid"] > 0
+            and type(started[0]["at_ns"]) is int and started[0]["at_ns"] > 0,
+            "current owner did not launch the exact source-bound worker")
+        reaped = [event for event in owner["events"] if event["kind"] == "reaped"
+                  and event["pid"] == started[0]["pid"]]
+        preparation.require(len(reaped) == 1 and type(reaped[0]["returncode"]) is int
+            and reaped[0]["returncode"] == 0 and type(reaped[0]["at_ns"]) is int
+            and reaped[0]["at_ns"] >= started[0]["at_ns"]
+            and not any(event["kind"] in ("interrupted", "cleanup_signal") for event in owner["events"]),
+            "current worker has no successful actual wait or required cleanup signals")
+        result = json.loads((folder / "worker.stdout").read_bytes())
+        tests = VIEW_TESTS if group == "view" else SYSTEM_TESTS
+        preparation.require(result == {"status": "NATIVE_SHARD_PASS", "group": group, "checks": len(tests),
+            "shard_sha256": pin(part / "shard.json")["sha256"]}, "owner worker output names another shard")
+        schedule = json.loads((folder / "schedule.json").read_bytes())
+        preparation.require(schedule["schema"] == "hepta.runtime.native-partition-schedule.v1"
+            and schedule["status"] == "COMPLETE" and schedule["plan"] == plan(group, tests)
+            and set(schedule["receipts"]) == set(EARLY[group])
+            and all(schedule[k] is False for k in
+                    ("historical_test_source_modified", "historical_pass_relabelled", "whole_runtime_replaced")),
+            "current native schedule is incomplete or changes its scope")
+        rows = {row["name"]: row for row in report["checks"][1:]}
+        for name, expected in schedule["receipts"].items():
+            relative = "current-native-schedule-" + group + "/" + name + ".execution.json"
+            path = part / "data" / relative
+            raw = path.read_bytes()
+            preparation.require(pin(path) == expected and seal["files"][relative]["sha256"] == expected["sha256"]
+                and json.loads(raw) == {"phase": "native_components", "checks": [rows[name]]},
+                "current early receipt differs from complete original shard")
+        admitted[group] = pin(folder / "process-owner.json")
+    preparation.require(set(admitted) == set(GROUPS), "one current partition owner is missing")
+    return {"status": "CURRENT_PARTITION_OWNERS_ADMITTED", "owners": admitted,
+            "historical_full_collector_still_required": True, "whole_runtime_replaced": False}
+
+
+def main():
+    preparation.require(sys.flags.isolated == 1 and sys.flags.optimize == 0 and sys.dont_write_bytecode,
+                        "current native scheduling requires -I -B and assertions")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("run", "worker", "verify"))
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--invocation", required=True)
+    parser.add_argument("--prepared-sha256", required=True)
+    for name in ("hepta", "output", "export", "evidence", "owners", "shards"):
+        parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--group", choices=GROUPS)
+    args = parser.parse_args()
+    if args.action == "verify":
+        preparation.require(args.owners is not None and args.shards is not None, "owner and shard roots required")
+        print(json.dumps(verify_owners(args.source.absolute(), args.owners, args.shards,
+                                      args.invocation, args.prepared_sha256), sort_keys=True))
+        return 0
+    preparation.require(args.group in GROUPS and all(getattr(args, name) is not None for name in
+                        ("hepta", "output", "export", "evidence")), "complete current partition arguments required")
+    if args.action == "worker":
+        worker(args)
+        return 0
+    command = worker_command(args.source, args.hepta, args.output, args.export, args.evidence,
+                             args.group, args.invocation, args.prepared_sha256)
+    binding = {"group": args.group, "invocation": args.invocation, "prepared_sha256": args.prepared_sha256}
+    report = supervise(command, args.evidence, binding, lambda: identity(args.source))
+    return 0 if report["status"] == "OWNED_PARTITION_COMPLETED" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

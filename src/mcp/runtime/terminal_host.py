@@ -47,10 +47,42 @@ def load(path):
     except FileNotFoundError: return None
 
 
+DARWIN_BOOT_PREFIX = 'darwin-boot-session-v1:'
+
+
 def boot():
     if sys.platform == 'linux':
         return pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-    return subprocess.check_output(['/usr/sbin/sysctl', '-n', 'kern.boottime'], text=True, timeout=3).strip()
+    key = 'kern.bootsessionuuid' if sys.platform == 'darwin' else 'kern.boottime'
+    value = subprocess.check_output(['/usr/sbin/sysctl', '-n', key], text=True, timeout=3).strip()
+    if sys.platform == 'darwin':
+        if not re.fullmatch(r'[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}', value):
+            raise ValueError('invalid kernel boot session identity')
+        return DARWIN_BOOT_PREFIX + value.lower()
+    return value
+
+
+def legacy_darwin_boot_seconds(value):
+    if not isinstance(value, str):
+        raise ValueError('invalid legacy Darwin boot identity')
+    matched = re.fullmatch(r'\{ sec = ([0-9]+), usec = ([0-9]+) \}[^\r\n]*', value)
+    if not matched or int(matched[1]) <= 0 or int(matched[2]) >= 1000000:
+        raise ValueError('invalid legacy Darwin boot identity')
+    return int(matched[1])
+
+
+def boot_matches(started):
+    previous = started.get('boot')
+    if sys.platform == 'darwin' and isinstance(previous, str) and not previous.startswith(DARWIN_BOOT_PREFIX):
+        # Old records contain a wall-clock boot timestamp, not the kernel UUID.
+        # Only ignore its observed subsecond/display drift; a different boot
+        # second still refuses, and status additionally authenticates the live
+        # original owner on its retained local socket before returning a state.
+        try: previous_seconds = legacy_darwin_boot_seconds(previous)
+        except ValueError: return False, False
+        current = subprocess.check_output(['/usr/sbin/sysctl', '-n', 'kern.boottime'], text=True, timeout=3).strip()
+        return previous_seconds == legacy_darwin_boot_seconds(current), True
+    return previous == boot(), False
 
 
 def private_dir(path):
@@ -78,12 +110,33 @@ def recv_json(conn):
     return json.loads(data)
 
 
-def request_daemon(job, q):
+def request_daemon(job, q, expected_owner=None):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(8)
         conn.connect(str(socket_path(job)))
+        if expected_owner is not None:
+            # Darwin <sys/un.h>: SOL_LOCAL=0, LOCAL_PEERPID=2. The connected
+            # socket supplies the listener's kernel PID, not a JSON claim.
+            owner = expected_owner.get('owner_pid')
+            if (type(owner) is not int or owner <= 1
+                    or type(expected_owner.get('pid')) is not int or expected_owner['pid'] <= 1
+                    or type(expected_owner.get('created_unix_ms')) is not int or expected_owner['created_unix_ms'] <= 0
+                    or not isinstance(expected_owner.get('boot'), str) or not expected_owner['boot']):
+                raise ValueError('invalid retained terminal owner')
+            peer = struct.unpack('=i', conn.getsockopt(0, 2, struct.calcsize('=i')))[0]
+            if peer != owner:
+                raise ValueError('terminal socket belongs to another owner')
         conn.sendall(json.dumps(q, ensure_ascii=True).encode() + b'\n')
         value = recv_json(conn)
+        if expected_owner is not None:
+            if not isinstance(value, dict) or any(
+                    type(value.get(key)) is not type(expected_owner.get(key))
+                    or value.get(key) != expected_owner.get(key)
+                    for key in ('pid', 'owner_pid', 'boot', 'created_unix_ms')):
+                raise ValueError('terminal owner response differs from the retained launch')
+            # The peer may close after its complete reply. The identity above
+            # was captured on this same connected FD before sending the RPC;
+            # querying it again after EOF can legitimately return ENOTCONN.
     if 'error' in value: raise RuntimeError(value['error'])
     return value
 
@@ -94,9 +147,10 @@ def status(job):
     started = load(job / 'started.json')
     if not started:
         return {'state': 'launch_unknown', 'output_complete': False, 'reason': 'no start acknowledgement; do not launch another identity'}
-    if started['boot'] != boot():
+    matches, legacy = boot_matches(started)
+    if not matches:
         return {'state': 'lost', 'output_complete': False, 'reason': 'target_reboot', 'pid': started['pid']}
-    try: return request_daemon(job, {'op': 'status'})
+    try: return request_daemon(job, {'op': 'status'}, started if sys.platform == 'darwin' else None)
     except (OSError, ValueError, RuntimeError):
         final = load(job / 'exit.json')
         return final or {'state': 'lost', 'output_complete': False, 'reason': 'terminal_owner_unreachable', 'pid': started['pid']}
@@ -188,6 +242,7 @@ def start(job, q, source):
 
 def daemon(job):
     req = load(job / 'request.json')
+    current_boot = boot()  # Fail before creating a child if the identity is unavailable.
     os.umask(0o077)
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     path = socket_path(job)
@@ -211,7 +266,7 @@ def daemon(job):
             os._exit(127)
     fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', req.get('rows', 24), req.get('cols', 120), 0, 0))
     os.set_blocking(master, False)
-    started = {'pid': pid, 'owner_pid': os.getpid(), 'boot': boot(), 'state': 'running',
+    started = {'pid': pid, 'owner_pid': os.getpid(), 'boot': current_boot, 'state': 'running',
                'output_complete': False, 'created_unix_ms': int(time.time()*1000)}
     atomic(job / 'started.json', started)
     error, eof, exited, close_at = None, False, None, None

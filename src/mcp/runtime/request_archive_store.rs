@@ -67,12 +67,51 @@ struct Inner {
 	layout: OnceLock<Layout>,
 }
 
+#[cfg(target_os = "macos")]
+#[path = "request_archive_darwin_pins.rs"]
+mod darwin_pins;
+
+#[cfg(target_os = "macos")]
+type Shards = darwin_pins::Shards;
+#[cfg(not(target_os = "macos"))]
+type Shards = Vec<Arc<File>>;
+
 struct Layout {
 	root: Arc<File>,
-	shards: Vec<Arc<File>>,
+	shards: Shards,
 	anchor: ShardAnchor,
 	anchor_stamp: [u64; 10],
 	watch: Option<super::super::namespace_version::ContentWatchSet>,
+}
+
+impl Layout {
+	fn shard(&self, index: usize) -> Result<Arc<File>> {
+		#[cfg(target_os = "macos")]
+		{
+			self.shards.get(index)
+		}
+		#[cfg(not(target_os = "macos"))]
+		{
+			self.shards
+				.get(index)
+				.cloned()
+				.ok_or_else(|| anyhow!("request archive shard index unavailable"))
+		}
+	}
+
+	fn target_index(&self, directory: &File) -> Result<Option<usize>> {
+		#[cfg(target_os = "macos")]
+		{
+			self.shards.index_of(directory)
+		}
+		#[cfg(not(target_os = "macos"))]
+		{
+			Ok(self
+				.shards
+				.iter()
+				.position(|file| file.as_raw_fd() == directory.as_raw_fd()))
+		}
+	}
 }
 
 #[derive(Deserialize, Serialize)]
@@ -736,22 +775,30 @@ impl Archive {
 		}
 		let mut shards = Vec::with_capacity(SHARDS);
 		for index in 0..SHARDS {
-			let shard = Arc::new(open_at(
+			let shard = open_at(
 				&root,
 				&format!("{index:02x}"),
 				libc::O_RDONLY | libc::O_DIRECTORY,
 				0,
-			)?);
+			)?;
 			if identity(&private_directory_metadata(&shard)?) != anchor.shards[index] {
 				bail!("request archive shard identity changed");
 			}
-			shards.push(shard);
+			#[cfg(target_os = "macos")]
+			shards.push(darwin_pins::DirectoryPin::new(shard)?);
+			#[cfg(not(target_os = "macos"))]
+			shards.push(Arc::new(shard));
 		}
-		let mut watched = Vec::with_capacity(SHARDS + 2);
-		watched.push(self.0.legacy.clone());
-		watched.push(root.clone());
-		watched.extend(shards.iter().cloned());
-		let watch = super::super::namespace_version::ContentWatchSet::new(&watched)?;
+		#[cfg(target_os = "macos")]
+		let (shards, watch) = (darwin_pins::Shards::new(shards), None);
+		#[cfg(not(target_os = "macos"))]
+		let watch = {
+			let mut watched = Vec::with_capacity(SHARDS + 2);
+			watched.push(self.0.legacy.clone());
+			watched.push(root.clone());
+			watched.extend(shards.iter().cloned());
+			super::super::namespace_version::ContentWatchSet::new(&watched)?
+		};
 		let layout = Layout {
 			root,
 			shards,
@@ -964,8 +1011,9 @@ impl Archive {
 					bail!("duplicate request archive shard directory");
 				}
 				seen[index] = true;
-				named_directory(&layout.root, entry, &layout.shards[index])?;
-				if identity(&layout.shards[index].metadata()?) != layout.anchor.shards[index] {
+				let shard = layout.shard(index)?;
+				named_directory(&layout.root, entry, &shard)?;
+				if identity(&shard.metadata()?) != layout.anchor.shards[index] {
 					bail!("request archive shard binding changed");
 				}
 				Ok(())
@@ -1024,17 +1072,17 @@ impl Archive {
 		}
 	}
 
-	fn shard_for(&self, id: &str) -> Result<Option<&File>> {
+	fn shard_for(&self, id: &str) -> Result<Option<Arc<File>>> {
 		let Some(layout) = self.0.layout.get() else {
 			return Ok(None);
 		};
 		let index = shard_index(id);
-		let shard = &layout.shards[index];
-		named_shard_directory(&layout.root, &id[..2], shard)?;
+		let shard = layout.shard(index)?;
+		named_shard_directory(&layout.root, &id[..2], &shard)?;
 		Ok(Some(shard))
 	}
 
-	pub(super) fn existing_directory(&self, filename: &str) -> Result<Option<&File>> {
+	pub(super) fn existing_directory(&self, filename: &str) -> Result<Option<Arc<File>>> {
 		let id = filename_id(filename)?;
 		let component = name(filename)?;
 		self.existing_directory_component(id, &component)
@@ -1046,7 +1094,7 @@ impl Archive {
 		&self,
 		id: &str,
 		component: &std::ffi::CStr,
-	) -> Result<Option<&File>> {
+	) -> Result<Option<Arc<File>>> {
 		Ok(self
 			.existing_member_component(id, component)?
 			.map(|(directory, _)| directory))
@@ -1059,33 +1107,33 @@ impl Archive {
 		&self,
 		id: &str,
 		component: &std::ffi::CStr,
-	) -> Result<Option<(&File, libc::stat)>> {
+	) -> Result<Option<(Arc<File>, libc::stat)>> {
 		let legacy = named_stat_with_component(self.legacy(), component)?;
 		let shard = self.shard_for(id)?;
-		let sharded = match shard {
+		let sharded = match &shard {
 			Some(directory) => named_stat_with_component(directory, component)?,
 			None => None,
 		};
 		match (legacy, sharded) {
 			(Some(_), Some(_)) => bail!("duplicate request archive identity across namespaces"),
-			(Some(metadata), None) => Ok(Some((self.legacy(), metadata))),
+			(Some(metadata), None) => Ok(Some((self.0.legacy.clone(), metadata))),
 			(None, Some(metadata)) => Ok(shard.map(|directory| (directory, metadata))),
 			(None, None) => Ok(None),
 		}
 	}
 
-	pub(super) fn directory_for_existing(&self, filename: &str) -> Result<&File> {
+	pub(super) fn directory_for_existing(&self, filename: &str) -> Result<Arc<File>> {
 		self.existing_directory(filename)?
 			.ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound).into())
 	}
 
-	pub(super) fn directory_for_write(&self, filename: &str, replacing: bool) -> Result<&File> {
+	pub(super) fn directory_for_write(&self, filename: &str, replacing: bool) -> Result<Arc<File>> {
 		let id = filename_id(filename)?;
 		match (self.existing_directory(filename)?, replacing) {
 			(Some(directory), true) => Ok(directory),
 			(Some(_), false) => Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into()),
 			(None, true) => Err(std::io::Error::from(std::io::ErrorKind::NotFound).into()),
-			(None, false) => Ok(self.shard_for(id)?.unwrap_or_else(|| self.legacy())),
+			(None, false) => Ok(self.shard_for(id)?.unwrap_or_else(|| self.0.legacy.clone())),
 		}
 	}
 
@@ -1099,9 +1147,7 @@ impl Archive {
 			.get()
 			.ok_or_else(|| anyhow!("request archive target unavailable"))?;
 		let index = layout
-			.shards
-			.iter()
-			.position(|value| value.as_raw_fd() == directory.as_raw_fd())
+			.target_index(directory)?
 			.ok_or_else(|| anyhow!("foreign request archive target directory"))?;
 		named_directory(&layout.root, &format!("{index:02x}"), directory)
 	}
@@ -1163,7 +1209,7 @@ impl Archive {
 		// selected this held shard. Keep the exact FD and final named-directory
 		// checks without searching the immutable shard vector a second time.
 		let prefix = &id[..2];
-		if layout.shards[shard_index(prefix)].as_raw_fd() != directory.as_raw_fd() {
+		if layout.shard(shard_index(prefix))?.as_raw_fd() != directory.as_raw_fd() {
 			bail!("foreign request archive target directory");
 		}
 		named_shard_directory(&layout.root, prefix, directory)?;
@@ -1173,15 +1219,15 @@ impl Archive {
 	pub(super) fn read_record(&self, filename: &str) -> Result<Record> {
 		self.fence_at(self.root())?;
 		let directory = self.directory_for_existing(filename)?;
-		let record = super::read_record(directory, filename)?;
-		self.fence_record(filename, directory)?;
+		let record = super::read_record(&directory, filename)?;
+		self.fence_record(filename, &directory)?;
 		self.fence_at(self.root())?;
 		Ok(record)
 	}
 
-	pub(super) fn walk<'a>(
-		&'a self,
-		mut visit: impl FnMut(&'a File, &str, u64) -> Result<()>,
+	pub(super) fn walk(
+		&self,
+		mut visit: impl FnMut(&Arc<File>, &str, u64) -> Result<()>,
 	) -> Result<()> {
 		self.walk_members(
 			&mut (),
@@ -1193,10 +1239,10 @@ impl Archive {
 
 	/// A strict reader with bounded child work must finish and join that work
 	/// before the original complete terminal layout fence, including flat stores.
-	pub(super) fn walk_with_finish<'a, S>(
-		&'a self,
+	pub(super) fn walk_with_finish<S>(
+		&self,
 		state: &mut S,
-		visit: impl FnMut(&mut S, &'a File, &str, u64) -> Result<()>,
+		visit: impl FnMut(&mut S, &Arc<File>, &str, u64) -> Result<()>,
 		finish: impl FnOnce(&mut S) -> Result<()>,
 	) -> Result<()> {
 		self.walk_members(state, visit, finish, true)
@@ -1207,9 +1253,9 @@ impl Archive {
 	/// emitted, with its pinned directory, after the same name/shard checks and
 	/// complete before/after layout fences. This is not a logical-namespace proof:
 	/// callers must finish the exact merge and epoch check before publishing.
-	pub(super) fn walk_for_complete_identity_join<'a>(
-		&'a self,
-		mut visit: impl FnMut(&'a File, &str, u64) -> Result<()>,
+	pub(super) fn walk_for_complete_identity_join(
+		&self,
+		mut visit: impl FnMut(&Arc<File>, &str, u64) -> Result<()>,
 	) -> Result<()> {
 		self.walk_members(
 			&mut (),
@@ -1219,10 +1265,10 @@ impl Archive {
 		)
 	}
 
-	fn walk_members<'a, S>(
-		&'a self,
+	fn walk_members<S>(
+		&self,
 		state: &mut S,
-		mut visit: impl FnMut(&mut S, &'a File, &str, u64) -> Result<()>,
+		mut visit: impl FnMut(&mut S, &Arc<File>, &str, u64) -> Result<()>,
 		finish: impl FnOnce(&mut S) -> Result<()>,
 		check_legacy_duplicates: bool,
 	) -> Result<()> {
@@ -1232,12 +1278,13 @@ impl Archive {
 		}
 		walk_directory_with_inode(self.legacy(), |filename, inode| {
 			entry_id(filename)?;
-			visit(state, self.legacy(), filename, inode)
+			visit(state, &self.0.legacy, filename, inode)
 		})?;
 		let layout = self.0.layout.get();
 		if let Some(layout) = layout {
-			for (index, shard) in layout.shards.iter().enumerate() {
-				walk_directory_with_inode(shard, |filename, inode| {
+			for index in 0..SHARDS {
+				let shard = layout.shard(index)?;
+				walk_directory_with_inode(&shard, |filename, inode| {
 					let id = entry_id(filename)?;
 					if shard_index(id) != index {
 						bail!("request archive identity is in the wrong shard");
@@ -1249,7 +1296,7 @@ impl Archive {
 					} {
 						bail!("duplicate request archive identity across namespaces");
 					}
-					visit(state, shard, filename, inode)
+					visit(state, &shard, filename, inode)
 				})?;
 			}
 		}
