@@ -1,0 +1,314 @@
+{
+  "artifact_id": 15710055625,
+  "authorities": {
+    "generate_hia_cold_build_entry.py": {
+      "bytes": 60171,
+      "git_blob": "40b0ac7df8a02c7ada0d288192edb4c2a362e537",
+      "sha256": "03780d92c1670159c1f5931eb8680041a2a3de1c94aee02668c96c29a1317d5b"
+    },
+    "generate_hia_cold_replay_owner.py": {
+      "bytes": 27799,
+      "git_blob": "37283df71cac4ed842bd8545f56c7ee159452094",
+      "sha256": "15cc60850ab6514f7123c0e3fda7fe762ca46415a0da3f026d0b8f1b00152954"
+    },
+    "generate_hia_native_distribution_entry.py": {
+      "bytes": 82194,
+      "git_blob": "4ee612975c900a07555f6684232dd7946cd44681",
+      "sha256": "2cead9b6075645defc544188a9048230a2daeac9b32d268e940a3ea4213415ec"
+    },
+    "generate_hia_subprocess.py": {
+      "bytes": 24405,
+      "git_blob": "0a62c83f75cd09333f9bb6ff453811253786df85",
+      "sha256": "759771fe3446a36a51cac901aa1c3240031864c38b4d49e38d6527236db3002e"
+    }
+  },
+  "build_receipt": {
+    "bytes": 128,
+    "installed_count": 47,
+    "magic": "HIATBOK1",
+    "sha256": "139043abdd55f74bb46873e42584a8f328735f96cabefa4e9d9cecfc002a5d73",
+    "source_count": 1882,
+    "source_manifest_bytes": 188299,
+    "source_manifest_sha256": "ec118e5581d998f31943585dfd6ec42b53a2922bf7b5e06b29ed8fb5e3ff03e2",
+    "stages": 7,
+    "toolchain_manifest_bytes": 3573,
+    "toolchain_manifest_sha256": "c31d6032ab038cb1d8a1bb95c0af59d8ff8659ed80d734f4dfe730f43f2fcd27",
+    "version": 1
+  },
+  "cpu_hotspot_proven": false,
+  "diagnosis": "Original toolchain completed; original qualification owner observed its fixed 180-second deadline, then completed original 3-second cleanup with no remaining descendants. Original CI remains failed.",
+  "elapsed_ns": 49794709,
+  "full_archive_read": false,
+  "full_archive_sha256_verified": false,
+  "hepta_commit": "c981ee2e9a51406803735c230177321c5cdf59b4",
+  "inner_cold": {
+    "budget_seconds": 180,
+    "bytes": 848,
+    "cleanup_budget_ns": 3000000000,
+    "cleanup_ns": 27249301,
+    "cleanup_timed_out": false,
+    "deadline_exceeded": true,
+    "deadline_ns": 459347763252,
+    "echild": true,
+    "events": [
+      {
+        "a": 0,
+        "at_ns": 282297445601,
+        "b": 0,
+        "kind": 1,
+        "pid": 4816
+      },
+      {
+        "a": 28229,
+        "at_ns": 459355139852,
+        "b": 4810,
+        "kind": 2,
+        "pid": 4816
+      },
+      {
+        "a": 28229,
+        "at_ns": 459355139852,
+        "b": 9,
+        "kind": 4,
+        "pid": 4816
+      },
+      {
+        "a": 43569,
+        "at_ns": 459372411004,
+        "b": 4810,
+        "kind": 2,
+        "pid": 24811
+      },
+      {
+        "a": 43574,
+        "at_ns": 459372411004,
+        "b": 4810,
+        "kind": 2,
+        "pid": 24812
+      },
+      {
+        "a": 44792,
+        "at_ns": 459372411004,
+        "b": 4810,
+        "kind": 2,
+        "pid": 26373
+      },
+      {
+        "a": 28229,
+        "at_ns": 459372411004,
+        "b": 124,
+        "kind": 5,
+        "pid": 4816
+      },
+      {
+        "a": 43569,
+        "at_ns": 459372411004,
+        "b": 74,
+        "kind": 5,
+        "pid": 24811
+      },
+      {
+        "a": 43574,
+        "at_ns": 459372411004,
+        "b": 124,
+        "kind": 5,
+        "pid": 24812
+      },
+      {
+        "a": 44792,
+        "at_ns": 459372411004,
+        "b": 124,
+        "kind": 5,
+        "pid": 26373
+      }
+    ],
+    "final_scan_empty": true,
+    "leader_exit_code": 124,
+    "leader_pid": 4816,
+    "leader_reaped": true,
+    "normal_leader_observation": false,
+    "owner_pid": 4815,
+    "processes": [
+      {
+        "flags": 3,
+        "parent": 4815,
+        "pgid": 4810,
+        "pid": 4816,
+        "sid": 4810,
+        "start_ticks": 28229
+      },
+      {
+        "flags": 2,
+        "parent": 4815,
+        "pgid": 4810,
+        "pid": 24811,
+        "sid": 4810,
+        "start_ticks": 43569
+      },
+      {
+        "flags": 2,
+        "parent": 4815,
+        "pgid": 4810,
+        "pid": 24812,
+        "sid": 4810,
+        "start_ticks": 43574
+      },
+      {
+        "flags": 2,
+        "parent": 4815,
+        "pgid": 4810,
+        "pid": 26373,
+        "sid": 4810,
+        "start_ticks": 44792
+      }
+    ],
+    "remaining_processes": 0,
+    "request_parent_pid": 4810,
+    "sha256": "46c815c4553ba917d79b7e098fa48529a6f1489da3da5c67e4c853771967ca73",
+    "start_ns": 279347763252,
+    "status_code": 2,
+    "work_ns": 180007372102
+  },
+  "inner_toolchain": {
+    "budget_seconds": 180,
+    "bytes": 464,
+    "cleanup_budget_ns": 3000000000,
+    "cleanup_ns": 10383337,
+    "cleanup_timed_out": false,
+    "deadline_exceeded": false,
+    "deadline_ns": 313308194722,
+    "echild": true,
+    "events": [
+      {
+        "a": 0,
+        "at_ns": 133314838448,
+        "b": 0,
+        "kind": 1,
+        "pid": 3920
+      },
+      {
+        "a": 1,
+        "at_ns": 241509102094,
+        "b": 0,
+        "kind": 3,
+        "pid": 3920
+      },
+      {
+        "a": 13331,
+        "at_ns": 241509111912,
+        "b": 3912,
+        "kind": 2,
+        "pid": 3920
+      },
+      {
+        "a": 13331,
+        "at_ns": 241509111912,
+        "b": 0,
+        "kind": 5,
+        "pid": 3920
+      }
+    ],
+    "final_scan_empty": true,
+    "leader_exit_code": 0,
+    "leader_pid": 3920,
+    "leader_reaped": true,
+    "normal_leader_observation": true,
+    "owner_pid": 3919,
+    "processes": [
+      {
+        "flags": 2,
+        "parent": 3919,
+        "pgid": 3912,
+        "pid": 3920,
+        "sid": 3912,
+        "start_ticks": 13331
+      }
+    ],
+    "remaining_processes": 0,
+    "request_parent_pid": 3912,
+    "sha256": "04d3e52764788cff78348e822d0044424e0b1f16a4363d2fbc2395ac10044296",
+    "start_ns": 133308194722,
+    "status_code": 0,
+    "work_ns": 108200913272
+  },
+  "original_ci_promoted": false,
+  "outer_bootstrap": {
+    "bytes": 128,
+    "complete": true,
+    "durable": true,
+    "elapsed_ns": 154245133286,
+    "exit_code": 0,
+    "pid": 3912,
+    "raw_wait_status": 0,
+    "reaped": true,
+    "sha256": "d99a08a9cef7cbf90fec63119f06d71754f00ebf9f3557188b2fe581e09cd32e",
+    "stderr_seen": 0,
+    "stderr_stored": 0,
+    "stdout_seen": 128,
+    "stdout_stored": 128,
+    "stop_reason": 0
+  },
+  "outer_cold": {
+    "bytes": 128,
+    "complete": true,
+    "durable": true,
+    "elapsed_ns": 199007342734,
+    "exit_code": 1,
+    "pid": 4810,
+    "raw_wait_status": 256,
+    "reaped": true,
+    "sha256": "95a2e083ce16e76cd46ae9629c76d7785fbd0a7b5a006a236947e14095dbd333",
+    "stderr_seen": 0,
+    "stderr_stored": 0,
+    "stdout_seen": 0,
+    "stdout_stored": 0,
+    "stop_reason": 0
+  },
+  "product_reexecuted": false,
+  "runtime_commit": "2de659c36f5e2fdec6713fe14f32c2ce2037286f",
+  "schema": "hia.original-hosted-cold-receipt-diagnosis.v1",
+  "status": "PASS_ORIGINAL_FAILURE_DIAGNOSIS",
+  "trace": {
+    "24811_exec": [
+      {
+        "line": 42931,
+        "text": "24811 execveat(3, \"\", [\"hia-cold-master\"], 0x7f39bff6ab38 /* 4 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "24812_exec": [
+      {
+        "line": 42933,
+        "text": "24812 execveat(3, \"\", [\"hia-cold-master\"], 0x7f39bff6ab38 /* 4 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "26373_exec": [
+      {
+        "line": 46111,
+        "text": "26373 execveat(4, \"\", [\"hia-cold-master\"], 0x7f39bff6ab38 /* 4 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "4810_exec": [
+      {
+        "line": 1757,
+        "text": "4810  execveat(18, \"\", [\"/home/runner/work/_temp/hia-curr\"..., \"--source\", \"/home/runner/work/hepta-runtime/\"..., \"--output\", \"/home/runner/work/_temp/hia-curr\"..., \"--toolchain\", \"/home/runner/work/_temp/hia-curr\"..., \"--bundle\", \"/home/runner/work/_temp/hia-curr\"...], 0x7f8b25041280 /* 4 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "4815_exec": [
+      {
+        "line": 1760,
+        "text": "4815  execveat(8, \"\", [\"hia-cold-cli\"], 0x7f9f202c0b38 /* 0 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "4816_exec": [
+      {
+        "line": 1761,
+        "text": "4816  execveat(7, \"\", [\"hia-cold-master\"], 0x7efc12d3cb80 /* 6 vars */, AT_EMPTY_PATH) = 0"
+      }
+    ],
+    "bytes": 5184233,
+    "execve_count": 1,
+    "execveat_count": 23924,
+    "line_count": 49298,
+    "sha256": "eb1356def242354dfeb29b7c09db0468581b0927afad8104907102ff969d5c02"
+  }
+}
