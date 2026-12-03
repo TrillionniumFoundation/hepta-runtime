@@ -1,0 +1,102 @@
+{
+  "actual_network_ssh": true,
+  "actual_target_python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "elf": {
+    "bytes": 43765760,
+    "sha256": "b2a04a0bede31e26eec82c0749c02ed7e7acd400e2f40caa8121d546b272af22"
+  },
+  "inputs": {
+    "bytes": 296821,
+    "sha256": "5e8cb15f48a42e665116efa8762014b5ed27930588802b8cb24deb07e46405a5"
+  },
+  "old_path_removed": false,
+  "original_complete_python_helper_processes": true,
+  "original_deadlines_preserved": true,
+  "public_business_cases": 120,
+  "public_lifecycle_cases": 3,
+  "schema": "hepta.runtime.public-upload.actual-target.v1",
+  "seconds": 93.40537417601445,
+  "source_binding": {
+    "bytes": 300122,
+    "sha256": "4de38951a2a0f70766ac8c65f147b26415db2e59744329031ce33ece01e1010c"
+  },
+  "source_count": 1420,
+  "status": "PASS",
+  "steps": [
+    {
+      "cases_count": 120,
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/source/tests/hia_native/public_binary_upload/public_business.py",
+        "--source",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/source",
+        "--manifest",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/product/manifest.json",
+        "--original",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/source/tests/hia_native/public_binary_upload/original",
+        "--reference-python",
+        "/usr/bin/python3",
+        "--modules",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/modules",
+        "--transport",
+        "loopback",
+        "--output",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/target-qualification-v1/business"
+      ],
+      "evidence": {
+        "bytes": 180147,
+        "sha256": "a0e703705ed6bad3c7ecdfd63533ca6011028a7497aefb9d0104f49d8f49c8ba"
+      },
+      "name": "business",
+      "returncode": 0,
+      "seconds": 54.205158555996604,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 6588,
+        "sha256": "e8da07e7bd2935d16aa40cf1abe7fc3ff5522764c9adaf9070fff7c7a3bb01b4"
+      }
+    },
+    {
+      "cases_count": 3,
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/source/tests/hia_native/public_binary_upload/public_lifecycle.py",
+        "--source",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/source",
+        "--manifest",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/product/manifest.json",
+        "--business-evidence",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/target-qualification-v1/business",
+        "--transport",
+        "loopback",
+        "--output",
+        "/home/qian-qi/hia-runtime-upload207-63dc-v1/target-qualification-v1/lifecycle"
+      ],
+      "evidence": {
+        "bytes": 7492,
+        "sha256": "9d0a690bd3b6c7cb6fe46567e0190f2006a6e63c02f812ff563d1ee6ea3f3e67"
+      },
+      "name": "lifecycle",
+      "returncode": 0,
+      "seconds": 38.009956096997485,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 917,
+        "sha256": "c6d36424d1dddf7696d535d37321986bcd94bbdccb8436a4d37f7d9d44b95ceb"
+      }
+    }
+  ],
+  "whole_runtime_replaced": false
+}
