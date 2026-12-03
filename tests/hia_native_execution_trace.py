@@ -305,6 +305,8 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     directory = Path(directory).absolute()
     receipt = read_json(directory / "observation.json")
     argv = receipt.get("argv")
+    require((expected_trace_user is None) == (expected_trace_limits is None),
+            "native trace admission requires an explicit paired account and caller limits")
     profile = trace_user_identity(expected_trace_user)
     require(receipt.get("trace_user") == profile,
             "native trace account differs from the independently selected observer mode")
@@ -393,14 +395,12 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
     directory = Path(directory).absolute()
     require(not any(item.is_symlink() for item in (directory, *directory.parents)),
             "native execution output cannot contain symlinks")
+    require((trace_user is None) == (trace_limits is None),
+            "privileged tracing requires an explicit paired account and caller limits")
     profile = trace_user_identity(trace_user)
     credentials = begin_privileged_observer(profile) if profile is not None else None
     initial_limits = restore_native_limits(trace_limits) if profile is not None else None
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
-    directory_fd = None
-    if profile is not None:
-        directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
-        verify_held_directory(directory, directory_fd)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
     require(argv and Path(argv[0]).is_absolute(), "execution requires an absolute native entry")
     require(result is None or not Path(result).exists(), "native result must be produced by this execution")
@@ -408,11 +408,20 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
         header = stream.read(64)
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
+    entry_identity, observer_identity = pin(argv[0]), pin(__file__)
+    directory_fd = None
+    if profile is not None:
+        directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            verify_held_directory(directory, directory_fd)
+        except BaseException:
+            os.close(directory_fd)
+            raise
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
            "argv": argv, "trace_argv": command(argv, directory, trace_user=trace_user,
                observer_pid=os.getpid(), evidence_directory_fd=directory_fd), "environment": dict(ENVIRONMENT),
-           "entry": pin(argv[0]), "whole_stack_native": False,
-           "observer": pin(__file__),
+           "entry": entry_identity, "whole_stack_native": False,
+           "observer": observer_identity,
            "observer_timeout": False, "observer_termination_requests": [],
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
     if profile is not None:
@@ -447,8 +456,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
         with evidence_write("observation.json", exclusive=False) as stream:
             stream.write(raw)
     child, started, cleanup_started_ns = None, time.monotonic_ns(), None
-    save()
     try:
+        save()
         with evidence_write("stdout", exclusive=True) as stdout, evidence_write("stderr", exclusive=True) as stderr:
             child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
                                      stderr=stderr, env=ENVIRONMENT, start_new_session=True)

@@ -143,7 +143,8 @@ def admit_construction(hepta, output, sources, *, magic, recipe):
 
 def admit_chain(*, hepta, source, distribution, distribution_commit, staging, toolchain,
                 prebuild_execution, cold_report, cold_execution, post, post_execution,
-                release_execution=None, release_package=None, release_receipt=None):
+                release_execution=None, release_package=None, release_receipt=None,
+                cold_trace_user=None, cold_trace_limits=None):
     """Select all four entries/argv from F/D and native predecessor products."""
     custody.require(all(value is not None for value in (hepta, source, distribution, distribution_commit,
                     staging, toolchain, prebuild_execution, cold_report, cold_execution, post, post_execution)),
@@ -173,7 +174,8 @@ def admit_chain(*, hepta, source, distribution, distribution_commit, staging, to
         expected_argv=[str(toolchain / "hia-cold"), "--source", str(source_path), "--output", str(cold),
                        "--toolchain", str(toolchain), "--bundle", str(toolchain / "cold-bundle.hiadat")],
         expected_entry=pre_tools["hia-cold"], expected_result=cold_report,
-        owner_receipt=cold / "process-owner.receipt")
+        owner_receipt=cold / "process-owner.receipt", expected_trace_user=cold_trace_user,
+        expected_trace_limits=cold_trace_limits)
     result["post"] = observer.admit_execution(post_execution, source=source, stage="post",
         expected_argv=[str(toolchain / "hia-source-bootstrap"), "--source", str(source_path), "--cold", str(cold),
                        "--bootstrap", str(roots), "--output", str(post)],

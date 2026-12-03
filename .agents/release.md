@@ -66,6 +66,29 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+
+The cold observer explicitly selects the original ordinary runner account and
+captures all of that caller's resource limits before invoking the external
+observer through sudo. Only that observer and its detached strace process retain
+ptrace privilege. Strace's named-user mode executes the native entry with the
+original UID, GID and supplementary groups; the observer restores the original
+limits and still supplies the same four-variable native environment. This lets
+the original six non-dumpable fault cases remain intact while collecting their
+actual empty-path execveat strings. Opaque pointer arguments remain inadmissible.
+
+The privileged observer holds its new evidence directory open, writes and
+publishes only through that descriptor, and passes strace a path through the
+observer's proc descriptor. No evidence descriptor is inherited by the native
+entry. Replacing the named directory keeps the result at HOLD. One absolute
+three-second external cleanup window covers the native entry and detached
+tracer. A dedicated subreaper retains and reaps the tracer without changing any
+system ptrace policy. The language and MCP readers explicitly select the same
+ordinary account and independently compare its current original resource
+limits; a receipt cannot opt itself into the privileged mode. Actual compiled
+non-HIA controls retain the original unprivileged refusal, credential/limit
+comparison, ignored-SIGTERM cleanup and directory-replacement refusal. These
+controls do not qualify a native product or change its 180-plus-3 deadline.
+
 ## Current installed native candidate
 
 The hia-current-native-campaign.yml workflow consumes the separate explicit
