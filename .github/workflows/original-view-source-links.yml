@@ -47,8 +47,15 @@ jobs:
             --prepared-sha256 09b44fa1c01dff6fa2c5e966ab5273d97f442be5d1cc8b52c7ea0a5d73bae2e7
       - name: Restore retained ordinary output data
         run: python -I -B observer/.github/scripts/extract_failure_output.py
+      - name: Restore the original pinned Python reference environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$RUNNER_TEMP/hia-historical-public58/tests/hia_native/python-reference-requirements.txt"
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
       - name: Re-run the three original evidence suites under their original 180 second budgets
-        run: python3 -I -B observer/.github/scripts/replay_original_source_links.py
+        run: '"$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/replay_original_source_links.py'
       - name: Retain exact source and process effects
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
