@@ -204,6 +204,8 @@ def prepare_service(args):
         common = modules["hia_native_helper_mcp_integration.py"]
         fresh = modules["hia_current_native_agent.py"]
         consumer = modules["hia_current_native_acceptance.py"]
+        require(callable(getattr(consumer, "verify_native_terminal_observation", None)),
+                "selected Runtime lacks the strict original native terminal reader")
         public = modules["hia_installed_public_jobs_integration.py"]
         campaign = modules["hia_current_native_campaign.py"]
         lifecycle = modules["hia_current_native_lifecycle.py"]
@@ -1359,6 +1361,9 @@ def finish_service(args):
         report["commands"].append(row)
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = strict_json(ordinary(output / (label + ".stdout"), 8 << 20))
+        value, verification = consumer.verify_native_terminal_observation(value, query, public)
+        if verification is not None:
+            row["independent_terminal_verification"] = verification
         require(value.get("job_id") == query["job_id"], "native control selected another job")
         return value
     def jobs():

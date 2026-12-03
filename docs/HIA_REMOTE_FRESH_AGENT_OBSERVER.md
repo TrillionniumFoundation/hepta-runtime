@@ -1,6 +1,6 @@
 # Explicit two-host fresh Agent observer
 
-This separate profile runs the actual official Codex provider locally on Desktop and the original installed HIA MCP service on ROG. Runtime R5, Hepta D5, the original local-only fresh-Agent driver, the original loaded-byte observer, and all product installation/cold paths remain unchanged.
+This separate profile runs the actual official Codex provider locally on Desktop and the original installed HIA MCP service on ROG. The product Runtime/Hepta pair is selected by exact source arguments and a successful installed parent. Product installation/cold paths and all execution budgets remain unchanged. The earlier R5/D5 control checkpoint is retained below as historical evidence.
 
 ## Authority and evidence
 
@@ -16,7 +16,7 @@ The independent remote loaded observer keeps the original loaded-byte gates and 
 
 ## Execution order
 
-Use an independent frozen observer checkout on both hosts. Product source arguments always name the clean R5/D5 checkouts; they never name the observer branch. All Python commands use the approved environment with `-I -B`.
+Use an independent frozen observer checkout on both hosts. Product source arguments name the exact clean checkouts of the selected, successfully installed pair; they never name the observer branch. All Python commands use the approved environment with `-I -B`.
 
 | Host | Command | Required inputs / outcome |
 | --- | --- | --- |
@@ -49,6 +49,14 @@ Earlier preparation controls also passed all eleven checks on actual ROG Python 
 
 ## Source provenance
 
-The original driver and loaded gates are read from exact Runtime R5 `2fdb394ddb2f0a2a7014f1ec30e783efab6fc1c2`. The new remote loaded module retains the original loaded logic while changing only its explicit profile/parent domain, own source path, and adding the remote evidence recheck. Product source and installed authority remain exact Hepta D5 `8387e6c709e3094d3677855e6e177f07d7a76fcd`.
+The original checkpoint read its driver and loaded gates from exact Runtime R5 `2fdb394ddb2f0a2a7014f1ec30e783efab6fc1c2`. The new remote loaded module retains the original loaded logic while changing only its explicit profile/parent domain, own source path, and adding the remote evidence recheck. That checkpoint selected exact Hepta D5 `8387e6c709e3094d3677855e6e177f07d7a76fcd`.
 
 Source preparation physically read and checked all 8,569 Hepta and 29,850 Runtime Git-indexed entries in independent Desktop clones without hardlinks or alternates. The donor trees were not modified.
+
+## Strict original native terminal verification
+
+The native job-control wire can return a deferred `_hia_terminal` envelope. It is not yet a publicly confirmed terminal. The remote finalizer and loaded observer now invoke the selected exact Runtime's `verify_native_terminal_observation` before consuming the terminal result. Service preparation and the loaded job observer reject a Runtime that lacks this reader before dispatching their work.
+
+The shared reader verifies the envelope against the same original request, raw terminal, witness and complete output streams. Its independent evidence is added to the original control command record; the captured native stdout remains unchanged. Existing public observation/witness checks still run. Nonzero exit codes remain nonzero, unknown results remain subject to the original handling, and no new request or replacement idempotency key is issued by this verification.
+
+This amendment addresses a concrete integration failure exposed by the first original native business job. It does not promote that failed job or any earlier common parent, change the 15-second control/30-second reconciliation limits, claim a real Agent execution, or alter the original loaded-machine checks. New component validation is recorded separately from the historical R5/D5 results above.
