@@ -28,6 +28,7 @@ from urllib.parse import quote, urlsplit
 
 from hepta_colab import Profile, Ledger, ACTIVE, canonical, cached_credentials, cached_account, read_only_ledger
 from authorize_colab import AuthFailure, authorize, _open_status_parent
+import resource_profiles as resources
 
 REST_BASE = "https://colaboratory.googleapis.com/v1beta/"
 VALID_ACCELERATORS = frozenset({"NONE", "T4", "L4", "A100", "H100", "G4"})
@@ -416,7 +417,8 @@ def public_record(record):
             "created_at", "updated_at", "runtime_submit_attempts", "kernel_submit_attempts",
             "release_submit_attempts", "jobs_state_dir", "refusal_http_status", "refusal_source",
             "cleanup_reason", "never_dispatched", "cleanup_evidence",
-            "jobs_ledger_initialized_before_kernel")
+            "jobs_ledger_initialized_before_kernel", "resource_contract",
+            "bound_resource_contract_sha256")
     return {key: record[key] for key in keys if key in record}
 
 
@@ -430,6 +432,7 @@ class Manager:
             raise BootstrapError("PROVISIONING_REQUEST_NOT_FOUND")
         if record["account_email"].casefold() != self.backend.account["account_email"].casefold():
             raise BootstrapError("AUTH_ACCOUNT_MISMATCH")
+        resources.from_record(record)
         return record
 
 
@@ -447,7 +450,8 @@ class Manager:
                                      if k in record})
             return {"status": "blocked" if blockers else "ready", "authorized": True,
                     "can_create": not blockers, "job_profile_supported": True,
-                    "record_count": len(records), "allocation_blockers": blockers}
+                    "record_count": len(records), "allocation_blockers": blockers,
+                    "resource_profiles": list(resources.NAMES)}
 
     def _assignment(self, record):
         found = [a for a in self.backend.assignments() if a.endpoint == record.get("endpoint")]
@@ -464,13 +468,16 @@ class Manager:
         record["actual_spec"] = actual
         return found[0]
 
-    def create(self, key, kind, accelerator="auto", shape="standard"):
+    def create(self, key, kind, accelerator="auto", shape="standard", resource_profile=resources.LEGACY):
+        resource_contract = resources.contract(resource_profile)
         with self.journal.locked():
             existing = self.journal.load(key)
             intent = {"kind": kind, "accelerator": accelerator, "shape": shape}
+            if resource_profile != resources.LEGACY:
+                intent["resource_profile"] = resource_profile
             if existing:
                 record = self._record(key)
-                if record["intent"] != intent:
+                if resources.normalized_intent(record["intent"]) != intent:
                     raise BootstrapError("REQUEST_KEY_INTENT_CONFLICT")
                 # Repeating create is never another allocation or kernel POST.
                 return self._reconcile(record)
@@ -479,6 +486,7 @@ class Manager:
                     raise BootstrapError("UNRESOLVED_ALLOCATION_BLOCKS_NEW_REQUEST")
             selection = select_resource(self.backend.inventory(), kind, accelerator, shape)
             record = {"schema": 1, "key": key, "intent": intent,
+                "resource_contract": resource_contract,
                 "account_email": self.backend.account["account_email"],
                 "notebook_hash": str(uuid.uuid4()), "client_session_id": str(uuid.uuid4()),
                 "kernel_path": "hepta_" + uuid.uuid4().hex + ".ipynb",
@@ -654,9 +662,12 @@ class Manager:
             profile = Profile(name=name, session_name=record["session_name"],
                 state_file=str(self.journal.state_file), endpoint=record["endpoint"],
                 kernel_id=record["kernel_id"], session_id=record["client_session_id"],
-                expected_account_email=record["account_email"])
+                expected_account_email=record["account_email"],
+                **resources.from_record(record)["limits"])
+            checked_resources = resources.verify_profile(record, profile, bound=False)
             private_write(path, asdict(profile), no_clobber=True)
-            record.update(phase="bound", profile_path=str(path), profile_hash=profile.fingerprint)
+            record.update(phase="bound", profile_path=str(path), profile_hash=profile.fingerprint,
+                          bound_resource_contract_sha256=checked_resources["sha256"])
             self.journal.save(record)
             return public_record(record)
 
@@ -772,6 +783,7 @@ def main(argv=None):
         command = commands.add_parser(verb)
         if verb == "create":
             command.add_argument("--key", required=True)
+            command.add_argument("--resource-profile", choices=resources.NAMES, default=resources.LEGACY)
         command.add_argument("--kind", choices=["cpu", "gpu"], default="cpu")
         command.add_argument("--accelerator", choices=["auto", *sorted(VALID_ACCELERATORS)], default="auto")
         command.add_argument("--shape", choices=["standard", "highmem"], default="standard")
@@ -808,7 +820,7 @@ def main(argv=None):
                 if args.command == "readiness":
                     result = manager.readiness()
                 elif args.command == "create":
-                    result = manager.create(args.key, args.kind, args.accelerator, args.shape)
+                    result = manager.create(args.key, args.kind, args.accelerator, args.shape, args.resource_profile)
                 elif args.command == "reconcile":
                     result = manager.reconcile(args.key)
                 elif args.command == "bind":
@@ -819,7 +831,7 @@ def main(argv=None):
                     result = manager.release(args.key, args.jobs_state_dir)
         except AuthFailure as exc:
             result, rc = {"status": "authorization_required", "error_code": exc.code}, 3
-        except BootstrapError as exc:
+        except (BootstrapError, resources.ResourceProfileError) as exc:
             result, rc = {"status": "blocked", "error_code": exc.code}, 2
         except BaseException:
             result, rc = {"status": "blocked", "error_code": "BOOTSTRAP_OPERATION_FAILED"}, 2

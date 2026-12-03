@@ -40,6 +40,7 @@ def scoped_profile(entry, alias, key, action, extra):
     from manage_colab import Journal, private_read
     from authorize_colab import _open_status_parent
     from hepta_colab import Profile
+    import resource_profiles as resources
 
     if not isinstance(key, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', key):
         raise ScopedProfileError('INVALID_PROVISION_KEY')
@@ -71,6 +72,7 @@ def scoped_profile(entry, alias, key, action, extra):
             raise ScopedProfileError('PROVISIONING_REQUEST_NOT_FOUND')
         if record.get('account_email', '').casefold() != entry['email'].casefold():
             raise ScopedProfileError('AUTH_ACCOUNT_MISMATCH')
+        resources.from_record(record)
         if record.get('profile_path') not in (None, str(path)):
             raise ScopedProfileError('PROFILE_PATH_CONFLICT')
         if action == 'manage':
@@ -92,6 +94,7 @@ def scoped_profile(entry, alias, key, action, extra):
             if command in {'submit', 'run'} and record.get('phase') != 'bound':
                 raise ScopedProfileError('PROVISION_RUNTIME_NOT_BOUND')
             profile = Profile(**private_read(path))
+            resources.verify_profile(record, profile)
             if (profile.fingerprint != record['profile_hash']
                     or not isinstance(profile.expected_account_email, str)
                     or profile.expected_account_email.casefold() != entry['email'].casefold()
