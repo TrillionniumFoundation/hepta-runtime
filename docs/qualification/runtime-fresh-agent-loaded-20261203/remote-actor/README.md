@@ -32,3 +32,38 @@ Both SSH routes were previously exercised without generation or credential
 inspection: AI395 `desktop-ts` and Desktop `ai395-lan`, using strict existing
 host keys, BatchMode, no agent forwarding and no connection multiplexing.
 Those connectivity observations do not replace an actual remote Agent run.
+
+## Actual SSH observations
+
+The original AI395 job `1a23c6f7b70-e37d-555f` exercised the actual Desktop SSH
+connection with the unchanged helper and frozen process owner. The child was
+explicitly synthetic: no Codex generation or native HIA tool call occurred.
+The complete stream passed in 13.874749 seconds with both owners cleaned up.
+The deliberate SSH disconnect retained the original controller HOLD/unknown
+after 21.444355 seconds. Its first same-identity inspection raced terminal
+publication and also remained unknown.
+
+A later read of that original Desktop actor result found the durable HOLD,
+`disconnected=true`, confirmed group cleanup, a reaped leader and complete
+pipes. Both recorded synthetic PIDs were absent; the invocation record contained
+one entry. The original controller report is unchanged and is not relabelled
+PASS. The curated observation binds both original reports and the later terminal
+receipt by complete byte count/SHA256. The exact synthetic-control author script
+is retained alongside it; its create-only roots prevent replay in place.
+
+## Actual CLI catalog
+
+The fixed official 0.144.1 image's supported `debug models` command completed
+in 3.796199 seconds and retained the actual 149808-byte catalog. The selected P0
+model is `gpt-5.6-luna` with its advertised `medium` effort. It is the current
+catalog's only visible listed model. This selection is separate from frozen P1
+`gpt-6.1-sol/high`, which remains unchanged. Metadata discovery is not a
+successful generation.
+
+The earlier bounded app-server preflight remains HOLD before initialize
+responded. The actual emitted request file contains initialize only; no
+model/list or generation request was sent. Its independent new SQLite state
+still reports a running rollout backfill. The supported feature inventory
+marks the sqlite flag removed, so no invented disable switch or forged
+backfill completion is used. Actual private-state initialization remains inside
+the original model/transport deadline.
