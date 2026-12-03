@@ -1,0 +1,33 @@
+name: HIA real maintenance component controls
+on:
+  pull_request:
+    paths:
+      - 'tools/hia_maintenance_*.py'
+      - 'tests/test_hia_maintenance_*.py'
+      - '.github/workflows/hia-real-maintenance-controls.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.14'
+      - name: Owned process and source authority controls
+        run: python -I -B tests/test_hia_maintenance_adapter.py --output "${RUNNER_TEMP}/maintenance-adapter-controls"
+      - name: Maintenance scope and provider non-admission controls
+        if: always()
+        run: python -I -B tests/test_hia_maintenance_mcp.py --output "${RUNNER_TEMP}/maintenance-mcp-controls"
+      - name: Retain all component evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-component-controls
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/maintenance-adapter-controls
+            ${{ runner.temp }}/maintenance-mcp-controls

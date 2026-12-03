@@ -12,6 +12,7 @@ import copy
 import fcntl
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -22,7 +23,13 @@ import signal
 import secrets
 import stat
 import subprocess
+import sys
 import time
+
+_isolation_spec = importlib.util.spec_from_file_location(
+    "maintenance_isolation", Path(__file__).resolve().with_name("hia_maintenance_isolation.py"))
+isolation = importlib.util.module_from_spec(_isolation_spec)
+_isolation_spec.loader.exec_module(isolation)
 
 SCHEMA = "hepta.runtime.repository-maintenance.v1"
 PRODUCT_SCOPE = "repository-maintenance-adapter-v1"
@@ -162,8 +169,9 @@ def copy_source(source, destination, expected):
 
 
 def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
-              pass_fds=(), memory_bytes=512 << 20, maximum_output=MAX_OUTPUT, env=None):
-    """Retain every byte, hold the leader unreaped until one group cleanup."""
+              pass_fds=(), memory_bytes=512 << 20, maximum_output=MAX_OUTPUT, env=None,
+              mediate_signals=False):
+    """Retain bounded bytes and reap the actual owned descendant tree."""
     require(type(stdin) is bytes and 0 < timeout_s <= 1800 and cleanup_s == 3,
             "owned execution budget changed")
     output = Path(output)
@@ -178,6 +186,7 @@ def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
               "stdin_sha256": digest(stdin), "money": None}
     streams, chunks = {}, {"stdout": bytearray(), "stderr": bytearray()}
     process = None
+    ownership, broker = None, None
     selector = selectors.DefaultSelector()
     def limits():
         resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
@@ -186,10 +195,19 @@ def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
         resource.setrlimit(resource.RLIMIT_FSIZE, (maximum_output, maximum_output))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     try:
+        ownership = isolation.Subreaper()
+        if mediate_signals:
+            broker = isolation.SignalBroker()
+            pass_fds = (*pass_fds, broker.child.fileno())
+            env = {**(os.environ if env is None else env),
+                   "HIA_MAINTENANCE_SIGNAL_FD": str(broker.child.fileno())}
         process = subprocess.Popen(list(map(str, argv)), cwd=cwd, env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True, pass_fds=pass_fds, preexec_fn=limits)
         report["pid"] = process.pid
+        if broker is not None:
+            broker.launched(process)
+            selector.register(broker.parent, selectors.EVENT_READ, "broker-handoff")
         os.set_blocking(process.stdin.fileno(), False)
         remaining = memoryview(stdin)
         selector.register(process.stdin, selectors.EVENT_WRITE, "stdin")
@@ -198,12 +216,18 @@ def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
             streams[label] = stream
             os.set_blocking(stream.fileno(), False)
             selector.register(stream, selectors.EVENT_READ, label)
-        while selector.get_map():
+        while True:
             now = time.monotonic_ns()
             require(now < deadline, "owned child exceeded its original deadline")
             for key, _ in selector.select(min(.05, (deadline - now) / 1e9)):
                 label = key.data
-                if label == "stdin":
+                if label == "broker-handoff":
+                    broker.receive_listener()
+                    selector.unregister(broker.parent)
+                    selector.register(broker.fd, selectors.EVENT_READ, "broker-notification")
+                elif label == "broker-notification":
+                    broker.dispatch()
+                elif label == "stdin":
                     if remaining:
                         try:
                             count = os.write(key.fd, remaining[:65536])
@@ -222,9 +246,12 @@ def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
                         chunks[label].extend(part)
                         require(sum(map(len, chunks.values())) <= maximum_output,
                                 "owned child exceeded aggregate output budget")
-        while os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
-            require(time.monotonic_ns() < deadline, "child remained live after stream closure")
-            time.sleep(.005)
+            streams_open = any(key.data in ("stdin", "stdout", "stderr")
+                               for key in selector.get_map().values())
+            exited = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            if exited is not None and not streams_open:
+                break
+        require(broker is None or broker.fd is not None, "worker did not install required signal mediation")
         report["status"] = "RETURNED"
     except BaseException as error:
         report["error"] = {"type": type(error).__name__, "message": str(error)}
@@ -233,23 +260,25 @@ def run_owned(argv, *, cwd, stdin, output, timeout_s, cleanup_s=3,
         report["work_end_monotonic_ns"] = work_end
         selector.close()
         if process is not None:
-            # WNOWAIT above pins the original direct child; do not poll/reap
-            # before this kill of its original process group.
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            except OSError as error:
-                report["cleanup_error"] = str(error)
-            try:
-                process.wait(timeout=cleanup_s)
-                report["termination_confirmed"] = True
-                report["returncode"] = process.returncode
-            except subprocess.TimeoutExpired:
-                report["cleanup_error"] = "original owned process was not reaped"
+            cleanup = ownership.cleanup(process, work_end + cleanup_s * 1_000_000_000)
+            report["owned_descendants"] = cleanup
+            report["termination_confirmed"] = cleanup["complete"]
+            report["returncode"] = process.returncode
+            if not cleanup["complete"]:
+                report["cleanup_error"] = cleanup["errors"]
             for stream in (process.stdin, process.stdout, process.stderr):
                 with contextlib.suppress(OSError):
                     stream.close()
+        if broker is not None:
+            report["mediated_signals"] = broker.events
+            report["signal_listener_installed"] = broker.fd is not None
+            broker.close()
+        if ownership is not None:
+            try:
+                ownership.close()
+            except ValueError as error:
+                report["cleanup_error"] = str(error)
+                report["termination_confirmed"] = False
         end = time.monotonic_ns()
         after = resource.getrusage(resource.RUSAGE_CHILDREN)
         report.update(end_monotonic_ns=end, wall_ns=end - began,
@@ -347,6 +376,8 @@ class NativeNDU:
 
     def evaluate(self, request, output, timeout_s=10):
         began = time.monotonic_ns()
+        require(sys.platform == "linux" and os.uname().machine == "x86_64",
+                "native evaluator requires its actual Linux x86_64 ABI")
         raw, receipt, captured = self.admit()
         request_raw = encoded(request)
         require(len(request_raw) <= 1 << 20, "NDU input exceeds its original native bound")
@@ -355,8 +386,12 @@ class NativeNDU:
             with os.fdopen(os.dup(fd), "wb") as stream:
                 stream.write(raw)
             os.fchmod(fd, 0o500)
-            fcntl.fcntl(fd, fcntl.F_ADD_SEALS,
-                        fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL)
+            # The pinned standalone CPython can omit Linux header constants;
+            # use the registered Linux ABI values and verify actual kernel
+            # seals, without dropping a seal or changing the execution path.
+            fcntl.fcntl(fd, getattr(fcntl, "F_ADD_SEALS", 1033), 0x0F)
+            require(fcntl.fcntl(fd, getattr(fcntl, "F_GET_SEALS", 1034)) == 0x0F,
+                    "native execution image lacks all four actual kernel seals")
             remaining = timeout_s - (time.monotonic_ns() - began) / 1e9
             require(remaining > 0, "NDU source admission exhausted the same native deadline")
             call, stdout, stderr = run_owned(["/proc/self/fd/" + str(fd)], cwd=Path(output).parent,
@@ -565,6 +600,8 @@ class VersionRouter:
                     and proof.get("authority_sha256") == self.authority
                     and proof.get("source_sha256") == source_sha
                     and proof.get("oracle_sha256") == self.requirement["oracle_sha256"]
+                    and proof.get("phase") == "qualification"
+                    and ("task_id" not in self.requirement or proof.get("task_id") == self.requirement["task_id"])
                     and proof.get("complete") is True and proof.get("passed") is True
                     and proof.get("termination_confirmed") is True,
                     "candidate/NDU/self-reported evidence cannot authorize a new requirement version")
@@ -582,7 +619,8 @@ class VersionRouter:
         neither this key, the controller's filesystem root, nor expected outputs.
         """
         require(result.get("oracle_sha256") == self.requirement["oracle_sha256"]
-                and result.get("authority_sha256") == self.authority,
+                and result.get("authority_sha256") == self.authority
+                and result.get("phase") == "qualification",
                 "independent oracle does not match this requirement authority")
         sealed = copy.deepcopy(result)
         require("controller_hmac_sha256" not in sealed, "oracle result already sealed")

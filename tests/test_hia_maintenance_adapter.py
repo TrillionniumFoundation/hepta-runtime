@@ -44,7 +44,7 @@ class Controls(unittest.TestCase):
         return {"schema": "hepta.runtime.maintenance-oracle-result.v1",
                 "authority_sha256": router.authority, "source_sha256": proposed["source_sha256"],
                 "oracle_sha256": self.requirement["oracle_sha256"], "complete": True,
-                "passed": True, "termination_confirmed": True, "fixture_only": True}
+                "passed": True, "termination_confirmed": True, "phase": "qualification", "fixture_only": True}
 
     def test_reject_duplicate_json(self):
         with self.assertRaisesRegex(ValueError, "duplicate"):
@@ -146,6 +146,16 @@ class Controls(unittest.TestCase):
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     router.adopt(0, proposed["version"], "independent_requirement_oracle",
                                  oracle_receipt=raw, oracle_sha256=m.digest(raw))
+        finally:
+            router.close()
+
+    def test_public_cases_cannot_authorize_adoption(self):
+        router = self.router()
+        try:
+            proposed = self.proposal(router)
+            result = dict(self.result(router, proposed), phase="public")
+            with self.assertRaisesRegex(ValueError, "independent oracle"):
+                router._seal_oracle_result(result)
         finally:
             router.close()
 
@@ -307,6 +317,19 @@ class Controls(unittest.TestCase):
         self.assertEqual(call["status"], "HOLD")
         self.assertTrue(call["termination_confirmed"])
         self.assertGreater(len(stdout), 1024)
+
+    def test_owned_detached_descendant_is_killed_and_reaped(self):
+        program = ("import os,time\npid=os.fork()\n"
+                   "if pid==0:\n os.setsid();os.close(0);os.close(1);os.close(2);time.sleep(30);os._exit(0)\n"
+                   "print(pid,flush=True)\n")
+        call, stdout, _stderr = m.run_owned([sys.executable, "-I", "-B", "-c", program],
+            cwd=self.out, stdin=b"", output=self.out / "detached", timeout_s=2)
+        self.assertEqual(call["status"], "RETURNED")
+        self.assertTrue(call["termination_confirmed"])
+        detached = int(stdout)
+        self.assertIn(detached, [row["pid"] for row in call["owned_descendants"]["reaped"]])
+        self.assertEqual(call["owned_descendants"]["remaining_pids"], [])
+        self.assertLess(call["cleanup_wall_ns"], 3_000_000_000)
 
 
 if __name__ == "__main__":
