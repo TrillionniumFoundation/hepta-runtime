@@ -1,0 +1,164 @@
+{
+  "calls": [
+    {
+      "label": "donor-identity-before",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "rev-parse",
+          "HEAD",
+          "HEAD^{tree}"
+        ],
+        "child_system_ns": 6009000,
+        "child_user_ns": 0,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1184997,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7d-exec-http-only-common-v1/source",
+        "end_monotonic_ns": 1674846828794035,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-v1/donor-identity-before/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 82,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-v1/donor-identity-before/stdout",
+            "sha256": "d83c36eca6f45589f36d35a05a9d8084496a406675ec2410bc200f9a91d880e2"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 3775683,
+              "ppid": 3775522,
+              "start_ticks": 167484682
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 3775683,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 3775683,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1674846817752321,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 60,
+        "wall_ns": 11041714,
+        "work_end_monotonic_ns": 1674846827609038
+      }
+    },
+    {
+      "label": "fetch-original-public-objects",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "fetch",
+          "--no-tags",
+          "--no-write-fetch-head",
+          "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7d-exec-http-only-common-v1/source",
+          "HEAD"
+        ],
+        "child_system_ns": 359325000,
+        "child_user_ns": 136637000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1305137,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source",
+        "end_monotonic_ns": 1674848261848411,
+        "files": {
+          "stderr": {
+            "bytes": 328,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-v1/fetch-original-public-objects/stderr",
+            "sha256": "c1c2ba3c3b81ddc9e04ff81f8cfecee0df6636c5bd5b60260eb01b06b6923db7"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-v1/fetch-original-public-objects/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 3775684,
+              "ppid": 3775522,
+              "start_ticks": 167484691
+            },
+            {
+              "pid": 3775685,
+              "ppid": 3775522,
+              "start_ticks": 167484691
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 3775684,
+              "wait_status": 32768
+            },
+            {
+              "pid": 3775685,
+              "wait_status": 32768
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 3775684,
+        "returncode": 128,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1674846908092081,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 120,
+        "wall_ns": 1353756330,
+        "work_end_monotonic_ns": 1674848260543274
+      }
+    }
+  ],
+  "donor_modified": false,
+  "elapsed_ns": 5250385582,
+  "error": {
+    "message": "source binding command failed: fetch-original-public-objects",
+    "traceback": "Traceback (most recent call last):\n  File \"<string>\", line 55, in <module>\n  File \"<string>\", line 47, in call\n  File \"<string>\", line 11, in need\nValueError: source binding command failed: fetch-original-public-objects\n",
+    "type": "ValueError"
+  },
+  "input_count_requests": 0,
+  "model_requests": 0,
+  "private_git_before": {
+    "HEAD": {
+      "bytes": 23,
+      "sha256": "f6f2b945f6c411b02ba3da9c7ace88dcf71b6af65ba2e0d89aa82900042b5a10"
+    },
+    "config": {
+      "bytes": 92,
+      "sha256": "cfe7ba1238c9a78be7535d7c63bcaf5a4d5011d46b07c9b45d3bbf7d6c312dfe"
+    },
+    "index": {
+      "bytes": 662136,
+      "sha256": "6a9efb5c022498c45af91f4a1d14f43ef5929f1f6c9e141948a6af440b3fdcdf"
+    }
+  },
+  "private_git_metadata_rebased_to_original_upstream": false,
+  "schema": "hepta.runtime.stage8-complete-source-binding.v1",
+  "scope_dependency": {
+    "bytes": 44701,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-scope-gate-v2/REPORT.json",
+    "sha256": "702a55af4658bb9a13e2e5b7a5b3d6cd0f4fa05d1ee22761c2e962e14bafcaef"
+  },
+  "source_before_after_equal": true,
+  "source_bytes_modified": false,
+  "status": "HOLD"
+}
