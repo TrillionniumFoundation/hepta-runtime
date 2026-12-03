@@ -27,10 +27,10 @@ concurrency:
   group: hia-current-native-original-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 
-# The admission reader reverses the reviewed complete-transport and explicit
-# observer-profile substitutions and the Runtime source expression before its
-# complete original-job comparison. Selected observer source is a new scope;
-# original pipeline arguments, budgets, checks and artifact retention remain.
+# The admission reader reverses the reviewed transport, observer and explicit
+# materializer selections and the Runtime source expression before its complete
+# original-job comparison. Selected observer and materializer source have new
+# scopes; original budgets, checks and complete artifact retention remain.
 # The original d3e2 compiler scope remains distinct from the current F/D profile.
 jobs:
   archive_controls:
@@ -99,7 +99,7 @@ jobs:
 
       - name: Materialize explicit historical public58 qualification source
         run: |
-          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --historical-materializer-profile single-working-v1 --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler

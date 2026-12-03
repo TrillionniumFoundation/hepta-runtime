@@ -22,6 +22,8 @@ on:
       - '.github/scripts/test_hia_fusion_relation_pages.py'
       - '.github/scripts/test_hia_fusion_relation_integration.py'
       - '.github/scripts/hia_native_prepare.py'
+      - '.github/scripts/hia_native_single_working_source.py'
+      - '.github/scripts/test_hia_native_single_working_source.py'
       - '.github/scripts/hia_runtime_fusion_source_relation.json'
       - '.github/scripts/hia_runtime_fusion_source_relation.pages/**'
       - '.github/workflows/hia-current-native-*.yml'
@@ -138,6 +140,10 @@ jobs:
           python3 -I -B control/.github/scripts/test_hia_fusion_relation_pages.py -v \
             > "$RUNNER_TEMP/hia-current-source/fusion-relation-pages-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/fusion-relation-pages-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_single_working_source.py -v \
+            --original-prepare control/.github/scripts/hia_native_prepare.py \
+            > "$RUNNER_TEMP/hia-current-source/single-working-source-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/single-working-source-controls.stderr"
       - name: Select only this event head and the checked-in current F/D
         id: select
         env:

@@ -1,4 +1,4 @@
-"""Exact reversible transport and explicitly scoped observer selections.
+"""Exact reversible transport, observer and materializer selections.
 
 These fixed replacements recover every original job byte. The selected shell,
 filesystem and view fixture implementations form an explicit new execution scope;
@@ -72,6 +72,21 @@ OBSERVER_CHANGES = {
     ),
 }
 for _kind, _changes in OBSERVER_CHANGES.items():
+    CHANGES[_kind] += _changes
+
+
+# This named materializer is a separate execution profile. Its inverse restores
+# the complete original command; no original prepare or job budget is changed.
+MATERIALIZER_CHANGES = {
+    "runtime": (
+        ("          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source \"$GITHUB_WORKSPACE/runtime\" --output \"$RUNNER_TEMP/hia-historical-public58\" > \"$RUNNER_TEMP/hia-historical-public58-profile.json\"\n",
+         "          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --historical-materializer-profile single-working-v1 --source \"$GITHUB_WORKSPACE/runtime\" --output \"$RUNNER_TEMP/hia-historical-public58\" > \"$RUNNER_TEMP/hia-historical-public58-profile.json\"\n", 1),
+        ("# The admission reader reverses the reviewed complete-transport and explicit\n# observer-profile substitutions and the Runtime source expression before its\n# complete original-job comparison. Selected observer source is a new scope;\n# original pipeline arguments, budgets, checks and artifact retention remain.\n",
+         "# The admission reader reverses the reviewed transport, observer and explicit\n# materializer selections and the Runtime source expression before its complete\n# original-job comparison. Selected observer and materializer source have new\n# scopes; original budgets, checks and complete artifact retention remain.\n", 1),
+    ),
+    "shard": (),
+}
+for _kind, _changes in MATERIALIZER_CHANGES.items():
     CHANGES[_kind] += _changes
 
 
