@@ -131,6 +131,10 @@ def main():
         compressed = select(inventory["path"])
         need(pin(compressed) == inventory["retained"], "complete member inventory transport differs")
         digest, size, count, stage_rows = hashlib.sha256(), 0, 0, []
+        bundle_digest = hashlib.sha256()
+        bundle = {"members": 0, "regular_files": 0, "regular_bytes": 0, "directories": 0,
+                  "special_members": [], "admission_sources": [], "mapping": None}
+        bundle_prefix = "filesystem-public/original-controls/relocated-two/"
         with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode="rb") as stream:
             for line in stream:
                 digest.update(line)
@@ -139,18 +143,35 @@ def main():
                 need(size <= 128 << 20 and len(line) <= 1 << 20, "inventory logical bound exceeded")
                 item = reader.strict_json(line)
                 name = item["member"]
+                if name.startswith(bundle_prefix):
+                    bundle_digest.update(line)
+                    bundle["members"] += 1
+                    bundle["regular_files"] += int(item["regular"])
+                    bundle["regular_bytes"] += item["size"] if item["regular"] else 0
+                    bundle["directories"] += int(item["directory"])
+                    if not item["regular"] and not item["directory"]:
+                        bundle["special_members"].append(item)
+                    relative = name[len(bundle_prefix):]
+                    if relative.startswith("admission/") and relative.endswith(".py"):
+                        bundle["admission_sources"].append(item)
+                    if relative == "mapping.json":
+                        bundle["mapping"] = item
                 if name.startswith("filesystem-public/original-controls/relocation-") or (
                         name.startswith("filesystem-public/original-controls/")
                         and name.rsplit("/", 1)[-1] in ("RESULT.json", "REFUSALS.json")):
                     stage_rows.append(item)
         need({"bytes": size, "sha256": digest.hexdigest()} == inventory["raw"]
              and count == inventory["rows"] == 110289, "full original member inventory differs")
+        bundle["complete_inventory_jsonl_sha256"] = bundle_digest.hexdigest()
+        need(bundle["members"] > 0 and bundle["mapping"] is not None,
+             "complete original relocated-two inventory is missing")
         need(reader.pin_file(Path(__file__).absolute()) == own, "detail source changed")
         module.exact_source(here / "read_hia_filesystem_failure_artifact.py", OBSERVER)
         report.update(status="COMPLETE_DETAIL_READBACK", all_zip_members=rows,
                       zip_logical_bytes=logical, all_zip_crc_sha256_verified=True,
                       original_observer_report=REPORT, decoded_inventory=inventory["raw"],
                       full_tar_inventory_rows=count, original_stage_members=stage_rows,
+                      original_relocated_two_inventory=bundle,
                       exact_original_reports=exported, self_source=own)
     except BaseException as error:
         report["error"] = {"type": type(error).__name__,
