@@ -1,8 +1,8 @@
-name: Real unprivileged protected image trace controls
+name: Actual isolated CI tracer environment with unchanged protected controls
 on:
   push:
     branches:
-      - 'codex/evidence-r5-undumpable-trace-control-20261203-a0c846c577cc-v2'
+      - 'codex/evidence-r5-tracer-environment-helper-20261203-a0c846c577cc-v1'
 permissions:
   contents: read
   actions: read
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.10'
-      - name: Read complete original failure before correcting the exact missing fixture
+      - name: Read the complete successful prior four-case and ten-control artifact
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python -I -B scripts/read_previous_probe.py
@@ -46,9 +46,9 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: r5-real-protected-trace-controls-v2
+          name: r5-actual-tracer-environment-helper-v1
           path: |
             ${{ runner.temp }}/r5-protected-trace-control/
-            ${{ runner.temp }}/r5-protected-trace-v1-readback/
+            ${{ runner.temp }}/r5-protected-trace-v2-readback/
           if-no-files-found: error
           compression-level: 9

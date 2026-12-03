@@ -1,10 +1,10 @@
 """Bounded real observation experiment; no HIA product or acceptance gate executes."""
-import hashlib,importlib.util,io,json,os,pathlib,re,signal,subprocess,time,unittest
+import hashlib,importlib.util,io,json,os,pathlib,re,signal,subprocess,sys,time,unittest
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=pathlib.Path(os.environ["RUNNER_TEMP"])/"r5-protected-trace-control"
 OUT.mkdir(mode=0o700)
 START=time.monotonic();END=START+300
-SOURCE_PINS={"tests/hia_native_execution_trace.py":{"bytes":16024,"sha256":"f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"},"tests/test_hia_native_execution_trace.py":{"bytes":14724,"sha256":"884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"},"fixtures/protected_trace.c":{"bytes":3303,"sha256":"34f0e386507f76691a6a77f7224c13afaf4ac7cc2dad4816d7d53e071b49df97"},"tests/hia_native_helper_mcp_integration.py":{"bytes":74006,"sha256":"beb5f9f21deff25dd3822c1c73954f99ce9c2c82b3199e824e34de7579924ba5"}}
+SOURCE_PINS={"tests/hia_native_execution_trace.py":{"bytes":16024,"sha256":"f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"},"tests/test_hia_native_execution_trace.py":{"bytes":14724,"sha256":"884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"},"fixtures/protected_trace.c":{"bytes":3303,"sha256":"34f0e386507f76691a6a77f7224c13afaf4ac7cc2dad4816d7d53e071b49df97"},"tests/hia_native_helper_mcp_integration.py":{"bytes":74006,"sha256":"beb5f9f21deff25dd3822c1c73954f99ce9c2c82b3199e824e34de7579924ba5"},".github/scripts/hia_native_trace_environment.py":{"bytes":9103,"sha256":"13d49a11dcb1d8a58ede4cd5b1b78d24fe738d5673119581847dc5b7565c8344"}}
 REPORT={"schema":"hia.real-protected-trace-observation-controls.v1","passed":False,"budget_seconds":300,"original_HIA_executed":False,"original_common_failure_retained":True,"production_activated":False,"source_pins":SOURCE_PINS,"cases":[],"commands":[]}
 def need(ok,reason):
     if not ok:raise ValueError(reason)
@@ -71,7 +71,14 @@ try:
     case(observer,"baseline-protected",True,False)
     (OUT/"cap-change-intent").write_text("cap_sys_ptrace=ep\n")
     cap_added=True
-    command(["/usr/bin/sudo","-n","/usr/sbin/setcap","cap_sys_ptrace=ep",str(tracer)],10)
+    helper=ROOT/".github/scripts/hia_native_trace_environment.py"
+    environment=OUT/"ci-environment"
+    helper_arguments=[sys.executable,"-I","-B",str(helper)]
+    identity_arguments=["--output",str(environment),"--source-commit",os.environ["GITHUB_SHA"]]
+    command(helper_arguments+["prepare"]+identity_arguments,10)
+    prepared=json.loads((environment/"prepare.json").read_bytes())
+    need(prepared["status"]=="EXTERNAL_TRACER_PREPARED" and prepared["caller"]["uid"]==os.getuid() and all(int(value,16)==0 for value in prepared["caller"]["capabilities"].values()),"actual CI helper retains ordinary caller")
+    REPORT["actual_ci_environment_prepare"]=pin((environment/"prepare.json").read_bytes())
     caps=command(["/usr/sbin/getcap","-n",str(tracer)],10).decode().strip()
     need(caps=="/usr/bin/strace cap_sys_ptrace=ep" and pin(tracer.read_bytes())==original_tracer,"only the external tracer gained the exact read capability")
     REPORT["capable_tracer"]=caps
@@ -95,7 +102,10 @@ finally:
     if not REPORT["passed"]:signal.setitimer(signal.ITIMER_REAL,0)
     try:
         if cap_added:
-            command(["/usr/bin/sudo","-n","/usr/sbin/setcap","-r","/usr/bin/strace"],3,cleanup=True)
+            command(helper_arguments+["restore"]+identity_arguments,3,cleanup=True)
+            restored=json.loads((environment/"restore.json").read_bytes())
+            need(restored["status"]=="EXTERNAL_TRACER_RESTORED" and restored["tracer_before"]==restored["tracer_after"],"actual CI helper restores exact original external reader")
+            REPORT["actual_ci_environment_restore"]=pin((environment/"restore.json").read_bytes())
         final_caps=command(["/usr/sbin/getcap","-n","/usr/bin/strace"],3,cleanup=True)
         need(final_caps==b"","external tracer capability cleanup incomplete")
         if original_tracer is not None:need(pin(pathlib.Path("/usr/bin/strace").read_bytes())==original_tracer,"original tracer bytes changed")
