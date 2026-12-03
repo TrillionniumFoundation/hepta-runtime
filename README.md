@@ -1,3 +1,3 @@
-# Isolated original source identity replay
+# Actual original view source readback
 
-This private observer restores the immutable failed view output and the exact original prepared historical source. It reruns only the three original evidence suites under their original 180-second per-process budgets and records every source inode stamp before and after. It does not execute HIA or Rust products or qualify the whole failed view gate. The diagnostic job cap is 15 minutes for complete artifact downloads, source restoration, and three independent original tests.
+This private observer reads the fixed original prepared-source archive and the retained failed replay evidence. It executes no product or test code. It exposes full original source bytes tied to their authenticated source-pack entries and preserves complete original replay stderr.

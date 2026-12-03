@@ -1,0 +1,32 @@
+name: Read exact original view sources and replay errors
+on:
+  push:
+    branches:
+      - 'codex/evidence-view-original-source-data-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Read complete original ZIPs and bound actual source bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I -B .github/scripts/read_actual_view_sources.py
+      - name: Preserve complete readback
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-view-source-and-replay-readback
+          path: ${{ runner.temp }}/view-original-source-and-replay-readback/
+          if-no-files-found: error
+          compression-level: 9
