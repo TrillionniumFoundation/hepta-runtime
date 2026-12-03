@@ -91,26 +91,232 @@ def file_identity(path: Path) -> dict:
     return {"sha256": digest(path), "bytes": info.st_size, "mode": stat.S_IMODE(info.st_mode)}
 
 
+
+def _artifact_stamp(info) -> tuple:
+    return (info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode), info.st_uid,
+            info.st_gid, stat.S_IMODE(info.st_mode), info.st_nlink, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+class _ArtifactDirectories:
+    """Retain only directory handles, never file bytes, hashes or verdicts.
+
+    Every file is opened without following links and read in full. A bounded
+    handle cache avoids resolving each shared ancestor for every file. Before
+    returning, a separate walk from the original root reopens every visited
+    directory and checks all of its names and all selected file identities.
+    """
+
+    LIMIT = 64
+
+    def __init__(self, root: Path):
+        self.root = root.absolute()
+        self.handles = {}
+        self.directories = {}
+        self.files = {}
+        self.members = {}
+        self.inodes = {}
+        self.fd = None
+        if root.is_symlink() or root.resolve(strict=True) != self.root:
+            raise ValueError("artifact path crosses a symlink")
+        self.fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(self.fd)
+            if not stat.S_ISDIR(info.st_mode) or _artifact_stamp(self.root.lstat()) != _artifact_stamp(info):
+                raise ValueError("artifact root changed while opening")
+            self._directory((), self.fd)
+        except BaseException:
+            os.close(self.fd)
+            self.fd = None
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *unused):
+        for descriptor in self.handles.values():
+            os.close(descriptor)
+        self.handles.clear()
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+
+    @staticmethod
+    def _names(descriptor: int) -> tuple[str, ...]:
+        scan = os.open(".", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC, dir_fd=descriptor)
+        try:
+            with os.scandir(scan) as entries:
+                return tuple(sorted(entry.name for entry in entries))
+        finally:
+            os.close(scan)
+
+    def _directory(self, parts: tuple[str, ...], descriptor: int):
+        before = _artifact_stamp(os.fstat(descriptor))
+        names = self._names(descriptor)
+        if _artifact_stamp(os.fstat(descriptor)) != before:
+            raise ValueError("artifact directory changed during enumeration")
+        record = (before, names)
+        previous = self.directories.setdefault(parts, record)
+        if previous != record:
+            raise ValueError("artifact directory changed or was replaced")
+        return record
+
+    def directory(self, parts: tuple[str, ...]) -> int:
+        descriptor = self.fd
+        prefix = ()
+        for leaf in parts:
+            prefix += (leaf,)
+            if prefix in self.handles:
+                descriptor = self.handles.pop(prefix)
+                self.handles[prefix] = descriptor
+                continue
+            try:
+                opened = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW,
+                                 dir_fd=descriptor)
+            except OSError as error:
+                raise ValueError("artifact directory is missing or crosses a symlink") from error
+            try:
+                self._directory(prefix, opened)
+                linked = os.stat(leaf, dir_fd=descriptor, follow_symlinks=False)
+                if _artifact_stamp(linked) != _artifact_stamp(os.fstat(opened)):
+                    raise ValueError("artifact directory changed while opening")
+            except BaseException:
+                os.close(opened)
+                raise
+            self.handles[prefix] = opened
+            descriptor = opened
+            while len(self.handles) > self.LIMIT:
+                oldest = next(iter(self.handles))
+                os.close(self.handles.pop(oldest))
+        return descriptor
+
+    def open_file(self, name: str):
+        parts = relative_path(name).parts
+        parent = self.directory(parts[:-1])
+        try:
+            descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | os.O_NOFOLLOW,
+                                 dir_fd=parent)
+        except OSError as error:
+            raise ValueError("artifact file is missing, unreadable or crosses a symlink") from error
+        try:
+            info = os.fstat(descriptor)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                raise ValueError("artifact is not an owned regular file")
+            if _artifact_stamp(os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)) != _artifact_stamp(info):
+                raise ValueError("artifact file changed while opening")
+        except BaseException:
+            os.close(descriptor)
+            raise
+        return descriptor, parent, parts[-1], info
+
+    def remember(self, name: str, info):
+        identity = (info.st_dev, info.st_ino)
+        stamp = _artifact_stamp(info)
+        previous = self.inodes.setdefault(identity, stamp)
+        if previous != stamp:
+            raise ValueError("artifact file changed between complete reads")
+        previous_identity = self.files.setdefault(name, identity)
+        if previous_identity != identity:
+            raise ValueError("artifact file was replaced between complete reads")
+        parts = tuple(name.split("/"))
+        self.members.setdefault(parts[:-1], {})[parts[-1]] = identity
+
+    def terminal(self):
+        """Reopen from the original path; never validate a cached path by itself."""
+        if self.root.is_symlink() or self.root.resolve(strict=True) != self.root:
+            raise ValueError("artifact root is redirected at terminal readback")
+        descriptor = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+
+        try:
+            # Start each path from this newly opened root. No first-pass cached
+            # descriptor can hide a rename, directory replacement or new name.
+            for parts in sorted(self.directories, key=lambda item: (len(item), item)):
+                opened = os.dup(descriptor)
+                prefix = ()
+                try:
+                    if _artifact_stamp(os.fstat(opened)) != self.directories[()][0]:
+                        raise ValueError("artifact root changed at terminal readback")
+                    for leaf in parts:
+                        child = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW,
+                                        dir_fd=opened)
+                        prefix += (leaf,)
+                        try:
+                            expected = self.directories[prefix][0]
+                            if (_artifact_stamp(os.fstat(child)) != expected
+                                    or _artifact_stamp(os.stat(leaf, dir_fd=opened, follow_symlinks=False)) != expected):
+                                raise ValueError("artifact directory was replaced at terminal readback")
+                        except BaseException:
+                            os.close(child)
+                            raise
+                        os.close(opened)
+                        opened = child
+                    expected = self.directories[parts]
+                    if (_artifact_stamp(os.fstat(opened)) != expected[0]
+                            or self._names(opened) != expected[1]):
+                        raise ValueError("artifact directory names or identity changed at terminal readback")
+                    for leaf, identity in self.members.get(parts, {}).items():
+                        info = os.stat(leaf, dir_fd=opened, follow_symlinks=False)
+                        if _artifact_stamp(info) != self.inodes[identity]:
+                            raise ValueError("artifact file changed at terminal readback")
+                    if (_artifact_stamp(os.fstat(opened)) != expected[0]
+                            or self._names(opened) != expected[1]):
+                        raise ValueError("artifact directory changed during terminal readback")
+                finally:
+                    os.close(opened)
+            if (_artifact_stamp(self.root.lstat()) != self.directories[()][0]
+                    or _artifact_stamp(os.fstat(self.fd)) != self.directories[()][0]):
+                raise ValueError("artifact root was replaced at terminal readback")
+        except OSError as error:
+            raise ValueError("artifact path disappeared or was redirected at terminal readback") from error
+        finally:
+            os.close(descriptor)
+
+
+def _artifact_read(custody: _ArtifactDirectories, name: str) -> dict:
+    descriptor, parent, leaf, before = custody.open_file(name)
+    with os.fdopen(descriptor, "rb") as stream:
+        digest_value = hashlib.file_digest(stream, "sha256").hexdigest()
+        after = os.fstat(stream.fileno())
+        if (_artifact_stamp(before) != _artifact_stamp(after)
+                or _artifact_stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)) != _artifact_stamp(before)):
+            raise ValueError("artifact file changed during complete byte read")
+    custody.remember(name, before)
+    return {"sha256": digest_value, "bytes": before.st_size, "mode": stat.S_IMODE(before.st_mode)}
+
 def inventory(root: Path, exclude=()) -> tuple[dict, list[str]]:
     if root.is_symlink() or root.resolve(strict=True) != root.absolute():
         raise ValueError("artifact root must be an owned real directory")
     files, directories = {}, []
-    for base, dirs, names in os.walk(root, followlinks=False):
-        dirs.sort()
-        for name in dirs:
-            path = Path(base) / name
-            info = path.lstat()
-            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
-                raise ValueError("artifact directory is not owned or crosses a symlink")
-            directories.append(path.relative_to(root).as_posix())
-        for name in sorted(names):
-            path = Path(base) / name
-            relative = path.relative_to(root).as_posix()
-            owned(root, relative)
-            if relative not in exclude:
-                files[relative] = file_identity(path)
+    with _ArtifactDirectories(root) as custody:
+        pending = [()]
+        while pending:
+            parts = pending.pop()
+            descriptor = custody.directory(parts)
+            names = custody.directories[parts][1]
+            folders, ordinary = [], []
+            for name in names:
+                info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                child = parts + (name,)
+                if stat.S_ISDIR(info.st_mode):
+                    if info.st_uid != os.getuid():
+                        raise ValueError("artifact directory is not owned or crosses a symlink")
+                    folders.append(child)
+                    directories.append("/".join(child))
+                else:
+                    ordinary.append("/".join(child))
+            for relative in ordinary:
+                if relative in exclude:
+                    opened, _, _, before = custody.open_file(relative)
+                    try:
+                        custody.remember(relative, before)
+                    finally:
+                        os.close(opened)
+                else:
+                    files[relative] = _artifact_read(custody, relative)
+            # Match os.walk's original sorted top-down directory order.
+            pending.extend(reversed(folders))
+        custody.terminal()
     return files, directories
-
 
 def verify_directories(root: Path, names: list[str], *, restore: bool = False) -> None:
     """Keep actual empty evidence directories through ZIP artifact transport."""
@@ -132,24 +338,60 @@ def verify_directories(root: Path, names: list[str], *, restore: bool = False) -
 def verify_files(root: Path, files: dict, *, restore_modes: bool = False) -> None:
     if type(files) is not dict or not files:
         raise ValueError("artifact file inventory is empty")
-    for name, expected in files.items():
-        if (type(expected) is not dict or set(expected) != {"sha256", "bytes", "mode"}
-                or type(expected["sha256"]) is not str or not SHA256.fullmatch(expected["sha256"])
-                or type(expected["bytes"]) is not int or expected["bytes"] < 0
-                or type(expected["mode"]) is not int or not 0 <= expected["mode"] <= 0o777):
-            raise ValueError("artifact identity or ordinary permission bits differ")
-        path = owned(root, name)
-        if path.stat().st_size != expected["bytes"] or digest(path) != expected["sha256"]:
-            raise ValueError("retained artifact bytes differ: " + name)
-    # Artifact ZIP transport drops executable bits. Restore only verified owned
-    # regular files, after every byte identity passed, and never special bits.
-    for name, expected in files.items():
-        path = owned(root, name)
-        if restore_modes:
-            path.chmod(expected["mode"])
-        elif stat.S_IMODE(path.stat().st_mode) != expected["mode"]:
-            raise ValueError("retained artifact permissions differ: " + name)
+    with _ArtifactDirectories(root) as custody:
+        expected_modes = {}
+        for name, expected in files.items():
+            if (type(expected) is not dict or set(expected) != {"sha256", "bytes", "mode"}
+                    or type(expected["sha256"]) is not str or not SHA256.fullmatch(expected["sha256"])
+                    or type(expected["bytes"]) is not int or expected["bytes"] < 0
+                    or type(expected["mode"]) is not int or not 0 <= expected["mode"] <= 0o777):
+                raise ValueError("artifact identity or ordinary permission bits differ")
+            actual = _artifact_read(custody, name)
+            if actual["bytes"] != expected["bytes"] or actual["sha256"] != expected["sha256"]:
+                raise ValueError("retained artifact bytes differ: " + name)
+            identity = custody.files[name]
+            if expected_modes.setdefault(identity, expected["mode"]) != expected["mode"]:
+                raise ValueError("retained hardlink permission identities differ")
 
+        # As before, all bytes must pass before any transport mode is restored.
+        # Fresh path traversal also rejects a moved directory before chmod.
+        custody.terminal()
+        for name, expected in files.items():
+            descriptor, parent, leaf, before = custody.open_file(name)
+            try:
+                identity = custody.files[name]
+                if _artifact_stamp(before) != custody.inodes[identity]:
+                    raise ValueError("artifact file changed before permission admission")
+                changed_mode = restore_modes and stat.S_IMODE(before.st_mode) != expected["mode"]
+                if changed_mode:
+                    os.fchmod(descriptor, expected["mode"])
+                    changed = os.fstat(descriptor)
+                    previous, current = _artifact_stamp(before), _artifact_stamp(changed)
+                    if current[:5] + current[6:9] != previous[:5] + previous[6:9]:
+                        raise ValueError("artifact file changed while restoring its mode")
+                    # Our chmod legitimately changes ctime. Read every byte
+                    # again so that its own timestamp cannot hide another write.
+                    with os.fdopen(os.dup(descriptor), "rb") as stream:
+                        actual_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    after = os.fstat(descriptor)
+                    if (actual_digest != expected["sha256"] or after.st_size != expected["bytes"]
+                            or _artifact_stamp(after) != _artifact_stamp(changed)):
+                        raise ValueError("artifact bytes changed while restoring permissions")
+                else:
+                    if stat.S_IMODE(before.st_mode) != expected["mode"]:
+                        raise ValueError("retained artifact permissions differ: " + name)
+                    after = os.fstat(descriptor)
+                    if _artifact_stamp(after) != _artifact_stamp(before):
+                        raise ValueError("artifact file changed during permission admission")
+                if (stat.S_IMODE(after.st_mode) != expected["mode"]
+                        or _artifact_stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)) != _artifact_stamp(after)):
+                    raise ValueError("artifact file changed during permission admission")
+                if (after.st_dev, after.st_ino) != identity or after.st_uid != os.getuid():
+                    raise ValueError("artifact file was replaced during permission admission")
+                custody.inodes[identity] = _artifact_stamp(after)
+            finally:
+                os.close(descriptor)
+        custody.terminal()
 
 def partition_tests(partitions=None) -> dict[str, tuple[str, ...]]:
     partitions = PARTITIONS if partitions is None else partitions

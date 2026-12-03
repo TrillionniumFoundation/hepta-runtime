@@ -1583,5 +1583,238 @@ class ShellProcessPipelineTests(unittest.TestCase):
 
 
 
+
+
+class NativeFileCustodyTests(unittest.TestCase):
+    """Physical filesystem mutations exercise the fresh-read directory handles."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-file-custody-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name) / "artifact"
+        self.root.mkdir()
+
+    def sample(self):
+        (self.root / "a").mkdir()
+        (self.root / "a/deeper").mkdir()
+        (self.root / "b").mkdir()
+        for name, data, mode in (
+                ("root.bin", b"root\0bytes", 0o640),
+                ("a/one", b"complete-one", 0o600),
+                ("a/deeper/two", b"complete-two\xff", 0o700),
+                ("b/three", b"complete-three\n", 0o644)):
+            path = self.root / name
+            path.write_bytes(data)
+            path.chmod(mode)
+        return p.inventory(self.root)
+
+    def after_first_digest(self, action):
+        original = p.hashlib.file_digest
+        called = False
+
+        def read(stream, algorithm, *args, **kwargs):
+            nonlocal called
+            result = original(stream, algorithm, *args, **kwargs)
+            if not called:
+                called = True
+                action(Path(stream.name) if isinstance(stream.name, (str, bytes, os.PathLike)) else stream)
+            return result
+        return patch.object(p.hashlib, "file_digest", side_effect=read)
+
+    def test_inventory_matches_original_sorted_walk_and_complete_bytes(self):
+        files, directories = self.sample()
+        original_files, original_directories = {}, []
+        for base, folders, names in os.walk(self.root, followlinks=False):
+            folders.sort()
+            original_directories.extend((Path(base) / name).relative_to(self.root).as_posix()
+                                        for name in folders)
+            for name in sorted(names):
+                path = Path(base) / name
+                original_files[path.relative_to(self.root).as_posix()] = p.file_identity(path)
+        self.assertEqual(files, original_files)
+        self.assertEqual(directories, original_directories)
+        self.assertEqual(list(files), list(original_files))
+
+    def test_all_correct_bytes_are_read_even_for_hardlinked_names(self):
+        path = self.root / "one"
+        path.write_bytes(b"one actual inode")
+        os.link(path, self.root / "two")
+        expected, _ = p.inventory(self.root)
+        original = p.hashlib.file_digest
+        seen = []
+        def read(stream, algorithm, *args, **kwargs):
+            seen.append(os.fstat(stream.fileno()).st_ino)
+            return original(stream, algorithm, *args, **kwargs)
+        with patch.object(p.hashlib, "file_digest", side_effect=read):
+            p.verify_files(self.root, expected)
+        self.assertEqual(seen, [path.stat().st_ino, path.stat().st_ino])
+
+    def test_mode_restore_requires_every_full_byte_identity_first(self):
+        files, _ = self.sample()
+        for name in files:
+            (self.root / name).chmod(0o644)
+        (self.root / "b/three").write_bytes(b"wrong final member")
+        with self.assertRaisesRegex(ValueError, "bytes differ"):
+            p.verify_files(self.root, files, restore_modes=True)
+        self.assertTrue(all((self.root / name).stat().st_mode & 0o777 == 0o644 for name in files))
+
+    def test_hardlinked_mode_restore_preserves_aliases(self):
+        path = self.root / "one"
+        path.write_bytes(b"one actual inode")
+        path.chmod(0o700)
+        os.link(path, self.root / "two")
+        files, _ = p.inventory(self.root)
+        path.chmod(0o644)
+        p.verify_files(self.root, files, restore_modes=True)
+        self.assertEqual(path.stat().st_ino, (self.root / "two").stat().st_ino)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o700)
+
+    def test_conflicting_hardlink_modes_never_reach_chmod(self):
+        path = self.root / "one"
+        path.write_bytes(b"one actual inode")
+        path.chmod(0o644)
+        os.link(path, self.root / "two")
+        files, _ = p.inventory(self.root)
+        files["one"]["mode"] = 0o700
+        with self.assertRaisesRegex(ValueError, "hardlink permission"):
+            p.verify_files(self.root, files, restore_modes=True)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+
+    def test_same_byte_file_replacement_is_rejected(self):
+        files, _ = self.sample()
+        target = self.root / "root.bin"
+        def replace(_):
+            other = self.root / "replacement"
+            other.write_bytes(target.read_bytes())
+            other.chmod(target.stat().st_mode & 0o777)
+            os.replace(other, target)
+        with self.after_first_digest(replace), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_same_byte_write_and_restored_mtime_is_rejected(self):
+        files, _ = self.sample()
+        target = self.root / "root.bin"
+        before = target.stat()
+        def change(_):
+            data = target.read_bytes()
+            target.write_bytes(data)
+            os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+        with self.after_first_digest(change), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_mode_drift_after_hash_is_rejected(self):
+        files, _ = self.sample()
+        with self.after_first_digest(lambda _: (self.root / "root.bin").chmod(0o600)), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_new_directory_member_is_rejected(self):
+        files, _ = self.sample()
+        with self.after_first_digest(lambda _: (self.root / "unexpected").write_bytes(b"new")), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_added_then_deleted_directory_member_is_rejected(self):
+        files, _ = self.sample()
+        def change(_):
+            path = self.root / "transient"
+            path.write_bytes(b"new")
+            path.unlink()
+        with self.after_first_digest(change), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_cached_parent_replacement_is_rejected(self):
+        (self.root / "nested").mkdir()
+        target = self.root / "nested/file"
+        target.write_bytes(b"same bytes")
+        files, _ = p.inventory(self.root)
+        def replace(_):
+            (self.root / "nested").rename(self.root / "retained-old")
+            (self.root / "nested").mkdir()
+            (self.root / "nested/file").write_bytes(b"same bytes")
+        with self.after_first_digest(replace), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_cached_parent_rename_and_return_is_rejected(self):
+        (self.root / "nested").mkdir()
+        (self.root / "nested/file").write_bytes(b"same bytes")
+        files, _ = p.inventory(self.root)
+        def change(_):
+            folder = self.root / "nested"
+            parked = self.root / "parked"
+            folder.rename(parked)
+            parked.rename(folder)
+        with self.after_first_digest(change), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_cached_parent_symlink_substitution_is_rejected(self):
+        (self.root / "nested").mkdir()
+        (self.root / "nested/file").write_bytes(b"same bytes")
+        files, _ = p.inventory(self.root)
+        def replace(_):
+            (self.root / "nested").rename(self.root / "parked")
+            (self.root / "nested").symlink_to(self.root / "parked", target_is_directory=True)
+        with self.after_first_digest(replace), self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_chmod_cannot_hide_same_size_rewrite_and_restored_mtime(self):
+        path = self.root / "one"
+        path.write_bytes(b"original")
+        path.chmod(0o700)
+        files, _ = p.inventory(self.root)
+        path.chmod(0o644)
+        original = p.os.fchmod
+        def change(descriptor, mode):
+            before = path.stat()
+            original(descriptor, mode)
+            path.write_bytes(b"tampered")
+            os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        with patch.object(p.os, "fchmod", side_effect=change), self.assertRaises(ValueError):
+            p.verify_files(self.root, files, restore_modes=True)
+
+    def test_symlink_root_and_leaf_are_rejected(self):
+        files, _ = self.sample()
+        alias = self.root.parent / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            p.verify_files(alias, files)
+        (self.root / "root.bin").rename(self.root / "saved")
+        (self.root / "root.bin").symlink_to(self.root / "saved")
+        with self.assertRaises(ValueError):
+            p.verify_files(self.root, files)
+
+    def test_fifo_is_refused_without_blocking(self):
+        os.mkfifo(self.root / "pipe")
+        with self.assertRaises(ValueError):
+            p.inventory(self.root)
+
+    def test_complete_inventory_refuses_new_member_during_read(self):
+        self.sample()
+        with self.after_first_digest(lambda _: (self.root / "late").write_bytes(b"late")), self.assertRaises(ValueError):
+            p.inventory(self.root)
+
+    def test_excluded_member_still_requires_owned_regular_file(self):
+        (self.root / "plain").write_bytes(b"plain")
+        (self.root / "excluded").symlink_to(self.root / "plain")
+        with self.assertRaises(ValueError):
+            p.inventory(self.root, {"excluded"})
+
+    def test_descriptor_limit_eviction_and_failure_close_every_handle(self):
+        for index in range(p._ArtifactDirectories.LIMIT + 7):
+            folder = self.root / ("folder-%03d" % index)
+            folder.mkdir()
+            (folder / "file").write_bytes(("member-%d" % index).encode())
+        files, _ = p.inventory(self.root)
+        descriptors = Path("/proc/self/fd")
+        before = set(os.listdir(descriptors)) if descriptors.is_dir() else None
+        for _ in range(3):
+            p.verify_files(self.root, files)
+        first = self.root / next(iter(files))
+        first.write_bytes(b"bad")
+        for _ in range(3):
+            with self.assertRaises(ValueError):
+                p.verify_files(self.root, files)
+        if before is not None:
+            self.assertEqual(set(os.listdir(descriptors)), before)
+
+
 if __name__ == "__main__":
     unittest.main()
