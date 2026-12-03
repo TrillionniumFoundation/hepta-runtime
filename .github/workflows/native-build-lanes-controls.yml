@@ -1,0 +1,20 @@
+name: Native build lane ownership controls
+on:
+  push:
+    branches:
+      - research/native-build-lanes-controls-20261203-b1359c98
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify actual fixed workers, original cold barrier, failure cleanup and full input custody
+        run: |
+          python3 -I -B tests/hia_native/test_native_build_lanes.py
+          python3 -I -B .github/scripts/test_hia_native_prepare.py -v
+          git diff --exit-code
