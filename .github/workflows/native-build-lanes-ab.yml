@@ -1,0 +1,172 @@
+name: Same-machine fixed native build comparison
+on:
+  push:
+    branches:
+      - research/native-build-lanes-ab-20261203-b1359c98
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout this exact observation driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+      - name: Checkout the reviewed current execution source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          ref: 6f722754dbf1303b4b638ec4b82723e3fd7fc0c6
+          persist-credentials: false
+      - name: Checkout the original source at its exact original location
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 79a07e678453a5168da44636e6ec4b9fa91e9d8c
+          persist-credentials: false
+      - name: Checkout the unchanged compiler source at its original path
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Install the original pinned Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r candidate/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Download the earlier complete source transport
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15721509314
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          merge-multiple: true
+          run-id: 47109617197
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Admit every original source byte and the unchanged historical reader
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47109617197-1" \
+            --expected-sha256 "1193a2fbc0239131d4a692b6e944224c2333d731905c3d75c293907c5b3a98ea" \
+            --prepared-sha256 "6779e094f0d541c78457a7cf093296a2eac8d822983156ddcf1da17ab082370f"
+      - name: Download the original exact assembler packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15723241183
+          path: ${{ runner.temp }}/hia-native-toolchain/
+          merge-multiple: true
+          run-id: 47109617197
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore every original assembler tool byte
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47109617197-1" \
+            --expected-sha256 "4a7674aeffdc102c48f669f33ada0b809d10ab899c19c26e5f6f1ace2ad0f551"
+      - name: Download the original complete cold and native build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15723356239
+          path: ${{ runner.temp }}/hia-runtime-native/
+          merge-multiple: true
+          run-id: 47109617197
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Recompute complete original preparation admission before borrowing diagnostic inputs
+        run: |
+          python3 -I -B - <<'PY'
+          import importlib.util,json,os,pathlib,sys
+          source=pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-historical-public58'
+          sys.path.insert(0,str(source/'scripts'))
+          import hia_native_pipeline as original
+          output=pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-runtime-native'
+          compiler=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'compiler'
+          seal,report,builder=original.admit_prepared(output,compiler,
+              '6779e094f0d541c78457a7cf093296a2eac8d822983156ddcf1da17ab082370f','47109617197-1')
+          print(json.dumps({'status':'ORIGINAL_PREPARATION_READBACK_COMPLETED',
+              'retained_run':47109617197,'files':len(seal['files']),
+              'compiler_image_sha256':report['compiler_image_sha256'],
+              'current_source_qualified':False,'fresh_cold_executed':False},sort_keys=True))
+          PY
+      - name: Make one complete comparison source with explicit current execution overlay
+        run: |
+          python3 -I -B - <<'PY'
+          import importlib.util,json,os,pathlib,shutil
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          retained=pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-historical-public58'
+          output=retained.with_name('hia-native-build-ab-source')
+          path=workspace/'runtime/.github/scripts/hia_native_prepare_transport.py'
+          spec=importlib.util.spec_from_file_location('ab_source_transport',path)
+          reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
+          before=reader.tree_inventory(retained)
+          assert before['files']['scripts/qualify_hia_runtime_native.py']['sha256']=='12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f'
+          shutil.copytree(retained,output,copy_function=shutil.copy2)
+          assert reader.tree_inventory(output)==before
+          expected=json.loads(json.dumps(before))
+          replacements=('scripts/hia_native_pipeline.py','scripts/hia_native_build_lanes.py','scripts/hia_native_build_source.py')
+          for name in replacements:
+              source=workspace/'candidate'/name
+              target=output/name
+              mode=before['files'].get(name,{'mode':0o644})['mode']
+              if target.exists():target.chmod(mode|0o200)
+              target.write_bytes(source.read_bytes());target.chmod(mode)
+              expected['files'][name]=reader.identity(target)
+          assert reader.tree_inventory(output)==expected
+          assert reader.tree_inventory(retained)==before
+          record={'retained':before,'derived':expected,'original_run':47109617197,
+              'candidate_head':'6f722754dbf1303b4b638ec4b82723e3fd7fc0c6',
+              'changed_paths':list(replacements),'physical_qualifier_unchanged':True,
+              'diagnostic_only':True,'current_full_source_qualification':False,'historical_pass_relabelled':False}
+          output.with_suffix('.inventory.json').write_text(json.dumps(record,sort_keys=True)+'\n')
+          print(json.dumps({key:value for key,value in record.items() if key not in ('retained','derived')},sort_keys=True))
+          PY
+      - name: Build the same nine recipes serially and with fixed owned workers on this machine
+        run: |
+          python3 -I -B observer/.github/scripts/observe_native_build_lanes_ab.py \
+            --source "$RUNNER_TEMP/hia-native-build-ab-source" \
+            --compiler "$GITHUB_WORKSPACE/compiler" \
+            --retained-build "$RUNNER_TEMP/hia-runtime-native" \
+            --candidate "$GITHUB_WORKSPACE/candidate" \
+            --output "$RUNNER_TEMP/hia-native-build-ab"
+      - name: Reread the entire retained and comparison source after both actual builds
+        if: always()
+        run: |
+          python3 -I -B - <<'PY'
+          import importlib.util,json,os,pathlib
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          retained=pathlib.Path(os.environ['RUNNER_TEMP'])/'hia-historical-public58'
+          output=retained.with_name('hia-native-build-ab-source')
+          record=json.loads(output.with_suffix('.inventory.json').read_bytes())
+          spec=importlib.util.spec_from_file_location('ab_terminal_source_transport',workspace/'runtime/.github/scripts/hia_native_prepare_transport.py')
+          reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
+          assert reader.tree_inventory(retained)==record['retained']
+          assert reader.tree_inventory(output)==record['derived']
+          print('COMPLETE_ORIGINAL_AND_DIAGNOSTIC_SOURCE_BYTES_MODES_NAMES_UNCHANGED')
+          PY
+      - name: Retain both actual native build observations and generated native image bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-build-lanes-same-machine-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hia-native-build-ab/evidence/
+            ${{ runner.temp }}/hia-native-build-ab/**/ab-arm.json
+            ${{ runner.temp }}/hia-native-build-ab/**/current-native-build-lanes/
+            ${{ runner.temp }}/hia-native-build-ab/**/*.image.bin
+            ${{ runner.temp }}/hia-native-build-ab/**/*.elf
+            ${{ runner.temp }}/hia-native-build-ab-source.inventory.json
+          compression-level: 1
+          retention-days: 14
+          if-no-files-found: warn
