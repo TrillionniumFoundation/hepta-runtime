@@ -1,0 +1,11 @@
+# Main proof selection source relation
+
+Runtime commit `5c360559fff46bf949dab047568b3e9ae34b7c2b` genuinely merges main `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` with the fresh Agent candidate. Its current Rust implementation keeps main's native proof selection digest comparison, the new refusal control, the corrected receipt, and lossless failed-worker output retention.
+
+The original historical source-custody run [47120712144](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47120712144) rejected the changed provider input before historical qualification. The unchanged reader expected the complete pre-merge provider bytes. The failure is retained; it is not relabelled as a pass.
+
+This successor adds one exact three-file relation to the existing current-source preparation path: provider source, provider tests, and scoped proof receipt. Complete Git blob, SHA-256, byte count and mode identities bind both the actual merged commit and retained `c1555aa70837899faa07986733ad562bc02f6599` inputs. All five edit groups replay in both directions. Only the independent historical copy receives retained bytes. The current source and the original historical readers, profiles, counts, assertions and budgets remain unchanged.
+
+The original 42 preparation, source-custody and process-owner controls plus seven new relation controls passed: 49 tests in 29.704 seconds, job `1a23c4640fe-e37d-527b` on Desktop. The authoritative terminal record was succeeded, exit 0, complete durable output, with no truncation. The controls used the three exact merged files and a separate fixture assembled from existing admitted source-map inputs. Their report explicitly records fixture scope. The new controls reject every partial three-file combination, unknown content, altered ordinary and special permission bits, aliases, jointly forged source/map declarations, terminal drift and receipt relabelling.
+
+These results do not claim a completed full-source historical pipeline, Rust gate, final unified package, fresh model call or loaded-byte lifecycle milestone. Those gates must run against the successor itself. The old source/clone network failures remain separate original evidence.
