@@ -1,0 +1,53 @@
+{
+  "after": {
+    "bytes": 73634,
+    "git_blob": "fe49aab5dc2a44b47b27887d9f3079d70e328c5e",
+    "sha256": "c3fdfd0bd4974f354776fa3af26142d9f203757d6d2676630b39923b5e81d147"
+  },
+  "all_other_original_functions_whole_bytes_preserved": true,
+  "before": {
+    "bytes": 67738,
+    "git_blob": "9fef6b4b10c98b4c6cae42fdf8e8f51c96b35971",
+    "sha256": "4c1e71db2f1b23149a59996645a75586614a855c1004342b06f07f8fbab6ddec"
+  },
+  "candidate_fixture": "/tmp/hia-shell-qualification-esrch-a0c846c577cc-v1/regular-materializer-v1/composed-reader-v1/source-candidate-v1",
+  "candidate_fixture_reader": {
+    "bytes": 73634,
+    "git_blob": "62a477b9c46b0c4598eef23bd15ccb431108f46d",
+    "sha256": "2c7bf9dd977248aa1e31eebad42ec4361234f75527514b9106606a2ba4b8b56f"
+  },
+  "changed_original_functions": [
+    "fusion_projection",
+    "historical_products"
+  ],
+  "exact_edits": [
+    {
+      "count": 1,
+      "new": "def fusion_projected_workflows(source, selected, inputs, actual):\n    \"\"\"Verify one complete native or historical workflow tuple after projection.\n\n    The historical mapping is itself a full native491 member of the frozen\n    fusion relation. Its exact native bytes determine all nine workflows and\n    both directions of every transformation. Files cannot independently choose\n    a native or historical representation inside this projected boundary.\n    \"\"\"\n    mapping_input = inputs[MAP]\n    require(mapping_input is not None and selected[MAP][\"native\"] is not None\n            and actual[MAP] == selected[MAP][\"native\"],\n            \"projected workflow mapping differs from its complete native boundary\")\n    mapping = json.loads(mapping_input[0])\n    require(mapping[\"schema\"] == \"hepta.runtime.native-preparation-historical-input-map.v1\"\n            and mapping[\"historical_pass_relabelled\"] is False\n            and mapping[\"current_workflow_qualified\"] is False\n            and len(mapping[\"files\"]) == 9\n            and \".github/workflows/hia-runtime-native.yml\" in mapping[\"files\"],\n            \"projected workflow mapping scope changed\")\n    workflow_inputs, native_files, historical_files = {}, {}, {}\n    for name, record in mapping[\"files\"].items():\n        require(name.startswith(\".github/workflows/\") and name.endswith(\".yml\"),\n                \"only frozen workflow inputs may compose the projected boundary\")\n        value = inputs[name] if name in inputs else fusion_regular(source, name)\n        require(value is not None and value[1] == 0o644,\n                \"complete ordinary projected workflow required: \" + name)\n        workflow_inputs[name] = value\n        # Reconstruct native bytes from the completely pinned historical input,\n        # then verify both whole transformations. Each edit\n        # contains its complete preimage; no source text is accepted by prefix.\n        previous = value[0]\n        if pin(previous) != record[\"historical_input\"]:\n            for edit in reversed(record[\"edits\"]):\n                old, new = edit[\"old\"].encode(), edit[\"current\"].encode()\n                require(new and previous.count(new) == edit[\"count\"] and edit[\"count\"] > 0,\n                        \"projected native workflow inverse differs: \" + name)\n                previous = previous.replace(new, old)\n        require(pin(previous) == record[\"historical_input\"],\n                \"complete projected historical workflow differs: \" + name)\n        replay = previous\n        for edit in record[\"edits\"]:\n            old, new = edit[\"old\"].encode(), edit[\"current\"].encode()\n            require(old and replay.count(old) == edit[\"count\"] and edit[\"count\"] > 0,\n                    \"projected workflow forward edit differs: \" + name)\n            replay = replay.replace(old, new)\n        reverse = replay\n        for edit in reversed(record[\"edits\"]):\n            old, new = edit[\"old\"].encode(), edit[\"current\"].encode()\n            require(new and reverse.count(new) == edit[\"count\"] and edit[\"count\"] > 0,\n                    \"projected workflow reverse edit differs: \" + name)\n            reverse = reverse.replace(new, old)\n        require(reverse == previous,\n                \"complete projected workflow roundtrip differs: \" + name)\n        native_files[name] = {**pin(replay), \"mode\": 0o644}\n        historical_files[name] = {**pin(previous), \"mode\": 0o644}\n        if name in selected:\n            require(native_files[name] == selected[name][\"native\"],\n                    \"workflow composition changes the frozen native boundary: \" + name)\n    observed = {name: {**pin(value[0]), \"mode\": value[1]}\n                for name, value in workflow_inputs.items()}\n    native = observed == native_files\n    historical = observed == historical_files\n    require(sum((native, historical)) == 1,\n            \"projected workflow tuple is partial or differs from both complete boundaries\")\n    expected = {name: row[\"native\"] for name, row in selected.items() if name not in FUSION_CORE}\n    if historical:\n        expected.update({name: row for name, row in historical_files.items() if name in expected})\n    require(all(actual[name] == row for name, row in expected.items()),\n            \"fusion source tuple differs from its complete frozen boundary\")\n    require(fusion_regular(source, MAP) == mapping_input\n            and all(fusion_regular(source, name) == value for name, value in workflow_inputs.items()),\n            \"projected workflow inputs changed during complete admission\")\n    return {\n        \"schema\": \"hepta.runtime.projected-workflow-boundary.v1\",\n        \"profile\": \"complete-historical-workflows\" if historical else \"complete-native-workflows\",\n        \"mapping\": actual[MAP], \"workflow_count\": len(workflow_inputs),\n        \"observed_workflows\": observed, \"native_workflows\": native_files,\n        \"historical_workflows\": historical_files,\n        \"complete_workflow_forward_and_inverse_checked\": True,\n        \"current_workflow_qualified\": False, \"historical_pass_relabelled\": False,\n        \"production_activated\": False,\n    }\n\n\ndef fusion_projection(source):\n",
+      "old": "def fusion_projection(source):\n"
+    },
+    {
+      "count": 1,
+      "new": "        require(not any(documentation_present),\n                \"fusion source tuple differs from its complete frozen boundary\")\n        projected_workflows = None\n        if MAP in selected and \".github/workflows/hia-runtime-native.yml\" in selected:\n            projected_workflows = fusion_projected_workflows(source, selected, inputs, actual)\n        else:\n            require(all(actual[name] == row[\"native\"] for name, row in selected.items() if name not in FUSION_CORE),\n                    \"fusion source tuple differs from its complete frozen boundary\")\n        inverse = {}\n        observed_names = sorted(selected)\n        profile = (\"already-projected-historical-workflows-v1\"\n                   if projected_workflows is not None\n                   and projected_workflows[\"profile\"] == \"complete-historical-workflows\"\n                   else \"already-projected-native-members\")\n",
+      "old": "        require(not any(documentation_present)\n                and all(actual[name] == row[\"native\"] for name, row in selected.items() if name not in FUSION_CORE),\n                \"fusion source tuple differs from its complete frozen boundary\")\n        inverse = {}\n        observed_names = sorted(selected)\n        profile = \"already-projected-native-members\"\n"
+    },
+    {
+      "count": 1,
+      "new": "    if relation_transport is not None:\n        receipt[\"relation_transport\"] = relation_transport\n    if not current and projected_workflows is not None:\n        receipt[\"projected_workflow_boundary\"] = projected_workflows\n    return inverse, receipt\n",
+      "old": "    if relation_transport is not None:\n        receipt[\"relation_transport\"] = relation_transport\n    return inverse, receipt\n"
+    },
+    {
+      "count": 1,
+      "new": "        \"source_pair\": \"fusion-15878b4-via-native-491884\" if inverse\n        else (\"composed-historical-workflows-via-original-core\"\n              if fusion[\"profile\"] == \"already-projected-historical-workflows-v1\"\n              else \"projected-native-members-via-original-core\"),\n",
+      "old": "        \"source_pair\": \"fusion-15878b4-via-native-491884\" if inverse else \"projected-native-members-via-original-core\",\n"
+    }
+  ],
+  "native_or_runtime_qualification_claimed": false,
+  "new_functions": [
+    "fusion_projected_workflows"
+  ],
+  "normalizer_and_source_map_verifier_whole_bytes_preserved": true,
+  "path": ".github/scripts/hia_native_prepare.py",
+  "schema": "hepta.runtime.composed-workflow-reader-successor.v1",
+  "whole_forward_and_inverse_equal": true
+}

@@ -1,0 +1,166 @@
+{
+  "actual_native_component": {
+    "cases": [
+      {
+        "elapsed_nanoseconds": "5054103",
+        "fixture_owner": false,
+        "label": "actual-original-precreated",
+        "returncode": 65,
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "elapsed_nanoseconds": "4972980",
+        "fixture_owner": true,
+        "label": "fixture-precreated",
+        "returncode": 65,
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "elapsed_nanoseconds": "270253307",
+        "fixture_owner": true,
+        "label": "fixture-fresh",
+        "returncode": 0,
+        "stdout": {
+          "bytes": 2067,
+          "git_blob": "80da9d1e1304a8ee6884452f2c8d760a74b15b0a",
+          "sha256": "e682bb4aa4bae3db69111a157c2507ca01a5b0efeba7b92bf8d2e0b84688b3c5"
+        }
+      }
+    ],
+    "mechanical_owner_fixture_from_original_qualifier": true,
+    "native_code_bytes_modified": 0,
+    "only_fixture_entry_owner_pin_changes": 32,
+    "original_ELF_refuses_precreated_output": true,
+    "owner": {
+      "bytes": 996,
+      "git_blob": "3c851a997f69dc57601fa8fa98f88b693abf9de8",
+      "sha256": "4104b5b67cab3482910a5f70202597370fd65d944a09f5e0a91968abbe8b4d73"
+    },
+    "prior_ptrace_permission_refusal_preserved": true,
+    "report": {
+      "bytes": 9218,
+      "git_blob": "caa95835b5eb5fd10bea9cdd01f527aede2d8d43",
+      "sha256": "3133ce20ad7b425e0f63c0970d58855090c596539c297645950d68e9268d29f4"
+    },
+    "syscall_trace_available": false
+  },
+  "all_archive_members_bytes_modes_roundtrip_verified": true,
+  "archive_member_index": {
+    "bytes": 22657,
+    "git_blob": "20910ca28737c2766c0934afc57aefc657a2f012",
+    "sha256": "63dec80626000cdf3104eaad7012571bea945bac7ec3636beab895f7b951fe84"
+  },
+  "archive_members": 91,
+  "archive_parts_index": {
+    "bytes": 1472,
+    "git_blob": "8949ca555270b52ee72e053b57e0e3d3f8cfc693",
+    "sha256": "e81d27c44a101406921aa5dd352f3e96d35584484fdea658e575ff519706c40e"
+  },
+  "archive_regular_bytes": 7594405,
+  "complete_evidence_archive": {
+    "bytes": 1554818,
+    "git_blob": "aece0a11338e0f10cd10a2beb1956c533b0ce2c0",
+    "sha256": "d7bd10aaa8d62dd57fe7be42c581e948a81e19e5189c2e230cf4cdb42389a408"
+  },
+  "files": [
+    {
+      "after": {
+        "bytes": 34207,
+        "git_blob": "fc165cc79a80f6c4ea9c7aa3b52c65affd5d71a2",
+        "sha256": "dc6c9a840551dd04b3590bf8697b7f4a6aa605df2272594ef2eace99f8cb5b19"
+      },
+      "before": {
+        "bytes": 34144,
+        "git_blob": "12b7d028510b7eedfaae9bbc43b06dc6e5a2e95d",
+        "sha256": "289ec7f80f6dde140169d0a909784f5b511e44f304c64995f37043eceb11ec07"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": [
+        {
+          "after": "    require(not os.path.lexists(rebuild), \"current installed rebuild output must not exist\")\n",
+          "before": "    rebuild.mkdir(mode=0o700)\n"
+        }
+      ],
+      "path": "tests/hia_native_current_release.py"
+    },
+    {
+      "after": {
+        "bytes": 34462,
+        "git_blob": "1818c89f74c0185c901eaebed268a93222d023a8",
+        "sha256": "921a8a5e3e2c0ad234cacbb8aec05629b440f3491265cb4b54a2cf45e9f3078c"
+      },
+      "before": {
+        "bytes": 32829,
+        "git_blob": "017e8f454b299e589e291105e6a2c22a53dc7680",
+        "sha256": "1c9b4dbc70ec537c50f09da34f25da0c1e6a54e182f500a7358c43213d485086"
+      },
+      "complete_forward_inverse_equal": true,
+      "edits": [
+        {
+          "after": "        if label == \"installed-source-rebuild\":\n            target = Path(argv[argv.index(\"--output\") + 1])\n            self.assertEqual(target, output / \"installed-rebuild\")\n            self.assertFalse(os.path.lexists(target), \"native release entry requires an absent output\")\n            target.mkdir(mode=0o700)\n            path = target / \"store.hiapack\"\n",
+          "before": "        if label == \"installed-source-rebuild\":\n            path = output / \"installed-rebuild/store.hiapack\"\n"
+        },
+        {
+          "after": "    def test_preexisting_rebuild_directory_is_preserved_before_native_launch(self):\n        target = self.output / \"current-release-set/installed-rebuild\"\n        def change(label, installation):\n            if label == \"release-verify\":\n                target.mkdir(mode=0o700)\n                (target / \"keep\").write_bytes(b\"existing private output\")\n        self.mutate = change\n        with self.assertRaisesRegex(RuntimeError, \"rebuild output must not exist\"):\n            self.admit()\n        self.assertEqual(len(self.calls), 2)\n        self.assertEqual(set(target.iterdir()), {target / \"keep\"})\n        self.assertEqual((target / \"keep\").read_bytes(), b\"existing private output\")\n\n    def test_dangling_rebuild_symlink_is_preserved_before_native_launch(self):\n        target = self.output / \"current-release-set/installed-rebuild\"\n        destination = self.root / \"absent-link-target\"\n        def change(label, installation):\n            if label == \"release-verify\":\n                target.symlink_to(destination, target_is_directory=True)\n        self.mutate = change\n        with self.assertRaisesRegex(RuntimeError, \"rebuild output must not exist\"):\n            self.admit()\n        self.assertEqual(len(self.calls), 2)\n        self.assertTrue(target.is_symlink())\n        self.assertEqual(target.readlink(), destination)\n        self.assertFalse(destination.exists())\n\n    def test_rebuild_output_must_match_every_original_byte(self):\n",
+          "before": "    def test_rebuild_output_must_match_every_original_byte(self):\n"
+        }
+      ],
+      "path": "tests/test_hia_native_current_release.py"
+    }
+  ],
+  "installed_source_rebuild_qualified": false,
+  "inverse": {
+    "bytes": 3609,
+    "git_blob": "2874becfd8be1e3e52f677c3f5c71ae58d956268",
+    "sha256": "7b57a656fdccb078e5a989a38b88bd91e18896231ee5d6daaabb39d9b4ffdfc8"
+  },
+  "original_common_failure": {
+    "archive_bytes": 1016479802,
+    "archive_sha256": "cfa69359107b2b67bb5cf25db1e71cf665bd17c73dfb512305a6f162ebb20198",
+    "artifact": 15772997515,
+    "installed_rebuild_budget_seconds": 1830,
+    "installed_rebuild_returncode": 65,
+    "installed_rebuild_seconds": 0.001988319,
+    "job": 144577678394,
+    "native_budget_seconds": 1800,
+    "readonly_complete_readback_run": 47208015550,
+    "run": 47196976455,
+    "six_actual_image_export_run": 47209171961,
+    "whole_original_members_read_in_readonly_ci": 3454
+  },
+  "product_base": "564ed860ddb3cd8561ce3255b3bc26050bbf7a12",
+  "production_activated": false,
+  "schema": "hepta.runtime.installed-rebuild-caller-complete-handoff.v1",
+  "scope": "Replace the caller-created rebuild directory with an explicit absent-path check; the native entry creates and owns its output. Native full release, installed rebuild, MCP, SSH and public-route qualifications remain open.",
+  "source_controls": {
+    "all_original_methods_retained": 39,
+    "baseline_errors": 2,
+    "baseline_failed": 2,
+    "baseline_raw_stderr": {
+      "bytes": 13570,
+      "git_blob": "ebf9bc9bc0aaeab39979a786c53cd5cb4574cf3b",
+      "sha256": "70c2c54cf75ada5598fe840bce6428c03de63fe9aa010a6a9485fc1bc4c1aed7"
+    },
+    "baseline_seconds": 1.073,
+    "candidate_passed": 41,
+    "candidate_raw_stderr": {
+      "bytes": 6920,
+      "git_blob": "e58b1c4daaffd7f5418cd8e96e10e39bad807976",
+      "sha256": "78790757cc650eef9c25a75372cba015605cc584ee0f30deb764da2897d1ddd1"
+    },
+    "candidate_seconds": 1.079,
+    "candidate_skipped": 0,
+    "candidate_tests": 41,
+    "new_preservation_methods": 2
+  },
+  "status": "EXACT_CALLER_REPAIR_WITH_SOURCE_AND_ORIGINAL_ELF_COMPONENT_CONTROLS",
+  "whole_release_qualified": false
+}

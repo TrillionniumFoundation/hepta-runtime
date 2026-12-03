@@ -1,0 +1,109 @@
+{
+  "schema": "hepta.runtime.current14.original-failure-complete-custody.v1",
+  "tuple": {
+    "runtime_commit": "24ddfd69abe1e7376a5790c1946f90f78ff4e549",
+    "hepta_delivery_commit": "93dc38752bc4300664d57aee58086a7c6d92fda8"
+  },
+  "task": {
+    "key": "hia-R5-D93-current14-component-continuation-a0c846c577cc-v1",
+    "pty": "dpty-a17b72181e1ac9478cb0c94a92079731f158bdf8a3752ce1f8d959aeeab7b72d",
+    "terminal_exit_code": 1,
+    "output_complete": true,
+    "status": "HOLD",
+    "elapsed_ns": 1277080679983,
+    "checks": {
+      "retained_single_distribution_rebuild_install60_wheel_and_cli": true
+    },
+    "cleanup_errors": [],
+    "error": {
+      "message": "native-worker-install failed; original captures are retained",
+      "traceback": "Traceback (most recent call last):\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/rog_R5_D93_current14_component_v1.py\", line 857, in main\n    install_command = run(\"native-worker-install\", [\"/usr/bin/strace\", \"-f\", \"-qq\", \"-s\", \"4096\", \"-e\",\n        \"trace=execve,execveat\", \"-o\", output / \"native-worker-install.exec.trace\", native_installer,\n    ...<3 lines>...\n        \"--artifact-root\", inputs, \"--timeout-seconds\", \"3600\"], 3630,\n        env={\"PATH\": \"\", \"LANG\": \"C\", \"LC_ALL\": \"C\"})\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/rog_R5_D93_current14_component_v1.py\", line 658, in run\n    return capture_owned(command, output, label, cwd=source,\n                         env=environment if env is None else env, timeout=timeout)\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/rog_R5_D93_current14_component_v1.py\", line 172, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/rog_R5_D93_current14_component_v1.py\", line 38, in require\n    raise ValueError(message)\nValueError: native-worker-install failed; original captures are retained\n",
+      "type": "ValueError"
+    }
+  },
+  "original_command": {
+    "git_blob": "ddf07af66cc3d70602d673951ea87645ce99109e",
+    "bytes": 1913,
+    "sha256": "d716d8c05978fd0af3f42cbb61a510a9f759f9ff71b0444273f144b272bb99ee",
+    "exit_code": 74,
+    "timed_out": false,
+    "elapsed_ns": "1263180365771",
+    "timeout_seconds": 3630,
+    "inner_timeout_seconds": 3600,
+    "child_owner_exit_code": 65
+  },
+  "original_report": {
+    "git_blob": "2c51d1d8260b7359335181ee3064672ece834c63",
+    "bytes": 327488,
+    "sha256": "63028f8ff07653112192fda4d174dc8a4b9795a50b3870aec47ab8e47630646a"
+  },
+  "terminal": {
+    "git_blob": "9ca30fa92c2dd547e34c4fb7d71a2d0ac09a4930"
+  },
+  "original_full_exec_trace": {
+    "git_blob": "83b3570002a01fb8eb1fc0499e841ac30a302bd1",
+    "bytes": 2221863,
+    "sha256": "a8acfa24f24ba40a73121b9a6e3bb57f97306afa16b79937975f382ba63866df",
+    "lines": 19303,
+    "chunks": 34,
+    "readback_git_blob": "96560631e25c4ae8a79b9b2f9d4bbf9d5cb86fb1",
+    "fresh_full_git_content_equal": true
+  },
+  "streams": [
+    {
+      "chunk_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "data_base64": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/R5-D93-current14-continuation-v1/native-worker-install.stdout",
+      "size": 0,
+      "version": "66306:33299138:0:1796335769518110193:1796335769518110193"
+    },
+    {
+      "chunk_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "data_base64": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "path": "/var/tmp/hia-prepare-perf-a0c846c577cc/R5-D93-current14-continuation-v1/native-worker-install.stderr",
+      "size": 0,
+      "version": "66306:33299139:0:1796335769518110193:1796335769518110193"
+    }
+  ],
+  "read_only_layout": {
+    "git_blob": "119bb1e085fb03af21afb7638762f01d3dd2e66a",
+    "bytes": 76411,
+    "request_git_blob": "fdcf4e938e54f2dac84373ad8d2e599c53f4547d",
+    "stage_entries": 369,
+    "native_installation_top_level_entries": 60,
+    "native_executed": false
+  },
+  "actual_recipe_and_manifest": {
+    "git_blob": "5d66f67bedd5654129e3ac3b72bce290e8ed2f30",
+    "bytes": 36243,
+    "entry_recipe_git_blob": "395d303699adb08195214f357d69a5c7ca504e4b",
+    "entry_recipe_bytes": 8823,
+    "entry_recipe_sha256": "f02d4091f01c12d4ed36fda0a13235c5e5dcdac14887b8c5a3d3e8c189ed4ae0",
+    "full_decode_git_blob": "db95695846efe4737c9b87f3bbb0fb291dcb890b",
+    "nodes": 138,
+    "publications": 7,
+    "source_current_fd_equals_fixed_D93_git_blob": true
+  },
+  "interpretation": {
+    "last_observed_build_child_exit": 0,
+    "first_exact_failure_predicate_confirmed": false,
+    "candidate": "Shared release/Worker registry name collision at entry recipe node 68: publish release hia-mcp-service-jobs-v1 under Worker target hia-mcp-service after hia-agent-worker publication.",
+    "no_runtime_operation_journal_claimed": true,
+    "no_actual_FD24_image_inferred_from_argv": true,
+    "syscall_phase_timing_available": false
+  },
+  "qualification": {
+    "whole_parent": false,
+    "current14": false,
+    "installed16": false,
+    "second_default": false,
+    "old_HOLD_preserved": true,
+    "no_parent_or_installation_rerun": true
+  }
+}
