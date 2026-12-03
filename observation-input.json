@@ -7832,32 +7832,13 @@
         47137592617,
         47141497380,
         47142065041,
-        47145082481,
-        47179983017,
-        47183304609,
-        47186615567,
-        47188141739,
-        47188987396
+        47145082481
       ]
     },
     {
       "repository": "hepta-runtime",
       "candidate_pr": 365,
       "run_ids": [
-        47146611381,
-        47146611255,
-        47146611269,
-        47146611279,
-        47173137214,
-        47180022496,
-        47181275232,
-        47188048366,
-        47191389644,
-        47191390358,
-        47191389863,
-        47191390956,
-        47194249528,
-        47194745212,
         47196976562,
         47196976455,
         47196976540,
@@ -9104,6 +9085,10 @@
     {
       "object": "Actual D93 host checker ABI regression closure",
       "detail": "Host ABI V2 run47188141739/job144545794660 passed65.555296986/180 with original20 PASS, baseline5 correctly reproducing17 missing refusals, candidate25 PASS and all3 owners within60/+3/ECHILD. Entire3,916,387B official ZIP/18members was independently read; all8591 before/after source bytes/modes match within each baseline/candidate, exactly4 candidate changes. Original tests restore bytes/modes but can changectime/mtime; no all-stat-equality claim is made. Earlier V1 missing-z3-child-import failure is retained and was fixed only by experiment dependency propagation. D93 component pass does not qualify the U14 combined proposal or installed native image."
+    },
+    {
+      "object": "Bounded live status observations and retained workflow history",
+      "detail": "The status generator retains its original maximum four live runs per repository. All additional observed run IDs stay in retained_additional_workflow_ids and the immutable prior ledgers: {\"Hepta\": [47137592617, 47141497380, 47142065041, 47145082481, 47179983017, 47183304609, 47186615567, 47188141739, 47188987396], \"hepta-runtime\": [47146611381, 47146611255, 47146611269, 47146611279, 47173137214, 47180022496, 47181275232, 47188048366, 47191389644, 47191390358, 47191389863, 47191390956, 47194249528, 47194745212, 47196976562, 47196976455, 47196976540, 47196976372]}. Initial V19 observer47197854378 correctly refused an oversized live-run list before generation. Only the input selection is corrected; the generator,32 original gate IDs and budgets are unchanged."
     }
   ],
   "observed_at": "2026-12-03T20:35:30Z",
@@ -9216,5 +9201,38 @@
       "observed_at": "2026-12-03T18:04:24Z"
     }
   ],
-  "schema": "hepta.hia.current-status.v1"
+  "schema": "hepta.hia.current-status.v1",
+  "retained_additional_workflow_ids": {
+    "Hepta": [
+      47137592617,
+      47141497380,
+      47142065041,
+      47145082481,
+      47179983017,
+      47183304609,
+      47186615567,
+      47188141739,
+      47188987396
+    ],
+    "hepta-runtime": [
+      47146611381,
+      47146611255,
+      47146611269,
+      47146611279,
+      47173137214,
+      47180022496,
+      47181275232,
+      47188048366,
+      47191389644,
+      47191390358,
+      47191389863,
+      47191390956,
+      47194249528,
+      47194745212,
+      47196976562,
+      47196976455,
+      47196976540,
+      47196976372
+    ]
+  }
 }
