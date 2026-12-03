@@ -120,7 +120,7 @@ def load_runtime(root, filename, expected):
     return module
 
 
-def validate_agent_parent(parent, sources):
+def validate_agent_parent(parent, sources, fresh=None):
     require(parent.get("schema") == AGENT_SCHEMA and parent.get("status") == "PASS"
             and parent.get("cleanup_errors") == [] and parent.get("sources") == sources,
             "fresh Agent parent is incomplete or belongs to another product tuple")
@@ -128,8 +128,13 @@ def validate_agent_parent(parent, sources):
     require(claims.get("real_fresh_agent") is True
             and claims.get("agent_candidate_reexecutes_after_service_restart") is True,
             "parent lacks the actual fresh Agent and post-restart execution")
-    require(parent.get("provider", {}).get("version") == "codex-cli 0.144.1"
-            and parent.get("provider_process", {}).get("status") == "exited"
+    if fresh is None:
+        require(parent.get("provider", {}).get("version") == "codex-cli 0.144.1"
+                and parent["provider"].get("client_profile", "codex-0.144.1") == "codex-0.144.1",
+                "legacy parent reader requires its original explicit CLI profile")
+    else:
+        fresh.validate_client_parent(parent)
+    require(parent.get("provider_process", {}).get("status") == "exited"
             and parent["provider_process"].get("returncode") == 0,
             "parent has no completed real provider process")
     require(parent.get("restart_execution", {}).get("actor") == "observer"
@@ -885,7 +890,7 @@ def consume(args):
                 return self.loaded_close_record
         parent_raw = keep(parent_path, 64 << 20)
         require(pin(parent_raw)["sha256"] == args.agent_report_sha256, "actual Agent parent digest differs")
-        parent = validate_agent_parent(strict_json(parent_raw), report["sources"])
+        parent = validate_agent_parent(strict_json(parent_raw), report["sources"], fresh)
         report["parent"] = {"path": str(parent_path), **pin(parent_raw)}
         unchanged()
         descriptor_raw = keep(parent_path.parent / "private/proxy-descriptor.json", 1 << 20)

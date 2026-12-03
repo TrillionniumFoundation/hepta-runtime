@@ -102,8 +102,14 @@ The independent `tests/hia_current_native_agent.py` consumer requires an actual
 passed current acceptance report and its complete SHA256. It binds the same
 exact Runtime/Hepta source pair, three tool catalogs, original cold report and
 generation files, nineteen installed roles and full package bytes. It starts
-the actual native Codex 0.144.1 executable with an explicitly selected model,
-records original MCP wire bytes and CLI events, and requires the Agent itself
+the actual native Codex executable with an explicitly selected model and client
+protocol. The default remains the exact 0.144.1 client and its four usage counters.
+`--client-profile codex-0.159.2` selects only the exact 0.159.2 native client and
+requires its additional `cache_write_input_tokens` counter. The complete upstream
+event and producer Git blobs are recorded with that selection. The observer
+adds the cache-write counter conservatively to the same original token allowance;
+it does not infer a profile from an unexpected executable version. It records
+original MCP wire bytes and CLI events, and requires the Agent itself
 to use all eleven HIA tools, independently verify its emitted candidate,
 evaluate, adopt and roll back its private slot.
 
@@ -120,6 +126,12 @@ window covers evaluation and full readback of both original and new receipts,
 measurements and cost ledgers. Actual native execution must complete every
 registered input. The separate final-loaded-byte gate still has to bind the
 same release; an encoding receipt is not a memory readback.
+
+The separate loaded-byte observer revalidates the exact provider and parser
+profile through the same frozen Runtime source. It requires the recorded usage
+fields and conservative total to match that selection. Original 0.144.1 reports
+retain their original reader domain; a new version without an explicit profile,
+a changed counter shape, or a mismatched completed stream is refused.
 
 A named host must provide an already authorized persistent same-host SSH
 endpoint (for example the campaign's `--ssh-target localhost`) when this
