@@ -35,6 +35,10 @@ SOURCES = {
     "scripts/hia_native_loader.py": (12787, "58e2fe0492379340d7471a7857e1aa5de1a9a5d1e37a118852278b131bb1fe06"),
     "native/directory_service_packer.hepta": (110297, "f64ae07954fa2f278c65b005dd600232683a3f8b1ec7f1dcb92b23c6af2a8664"),
 }
+SOURCE_ORIGINS = {
+    "scripts/hia_native_loader.py":
+        "runtime_support/bellman_port/worker-source/scripts/hia_native_loader.py",
+}
 
 
 def require(ok, reason):
@@ -177,13 +181,20 @@ def main():
     require(not output.exists(), "diagnostic output must be unused")
     require(not any(path.name == "__pycache__" or path.suffix == ".pyc"
                     for path in (source / "scripts").rglob("*")), "cached execution bytes refused")
-    source_initial = {name: identity(source / name) for name in SOURCES}
+    source_initial = {name: identity(source / SOURCE_ORIGINS.get(name, name)) for name in SOURCES}
     require(all((source_initial[name]["bytes"], source_initial[name]["sha256"]) == pin
                 for name, pin in SOURCES.items()), "exact original execution sources differ")
     archive_initial = identity(archive)
     require((archive_initial["bytes"], archive_initial["sha256"]) == (ARCHIVE_BYTES, ARCHIVE_SHA),
             "complete original failed invocation artifact differs")
     output.mkdir(mode=0o700)
+    execution_source = output / "execution-source"
+    for name in SOURCES:
+        raw = (source / SOURCE_ORIGINS.get(name, name)).read_bytes()
+        require((len(raw), hashlib.sha256(raw).hexdigest()) == SOURCES[name],
+                "exact original execution source changed before copying")
+        put(execution_source / name, raw)
+    execution_initial = {name: identity(execution_source / name) for name in SOURCES}
     inputs = output / "inputs"
     with zipfile.ZipFile(archive) as bundle:
         require(len(bundle.infolist()) == 5979 and len(set(bundle.namelist())) == 5979,
@@ -197,11 +208,13 @@ def main():
     original = json.loads((inputs / "service-pack.request.json").read_bytes())
     observations = []
     for names in (("serial-a",), ("parallel-b0", "parallel-b1"), ("serial-c",)):
-        observations.append(samples(names, source, inputs, output, original))
-    source_terminal = {name: identity(source / name) for name in SOURCES}
+        observations.append(samples(names, execution_source, inputs, output, original))
+    source_terminal = {name: identity(source / SOURCE_ORIGINS.get(name, name)) for name in SOURCES}
+    execution_terminal = {name: identity(execution_source / name) for name in SOURCES}
     input_terminal = {name: identity(inputs / name) for name in FILES}
     archive_terminal = identity(archive)
-    require(source_initial == source_terminal and input_initial == input_terminal
+    require(source_initial == source_terminal and execution_initial == execution_terminal
+            and input_initial == input_terminal
             and archive_initial == archive_terminal, "complete input or source changed during observations")
     try:
         os.waitpid(-1, os.WNOHANG)
@@ -212,6 +225,8 @@ def main():
     require(echild, "diagnostic observer still owns a child")
     report = {"schema": "hepta.runtime.directory-pack-resource-observation.v1",
         "source_initial": source_initial, "source_terminal": source_terminal,
+        "source_origins": SOURCE_ORIGINS,
+        "execution_initial": execution_initial, "execution_terminal": execution_terminal,
         "input_initial": input_initial, "input_terminal": input_terminal,
         "archive_initial": archive_initial, "archive_terminal": archive_terminal,
         "observations": observations, "observed_echild": echild,
