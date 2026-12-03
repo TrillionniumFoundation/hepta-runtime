@@ -208,6 +208,32 @@ class CurrentDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'sole added directory'):
             original.admit_distribution(self.source, self.published, self.source_sha, self.distribution_sha)
 
+    def test_current_checkout_materializes_parent_before_original_delta_gate(self):
+        # The actual CI checkout must transport F as well as D. Git's history
+        # view hides a shallow tip's real parent even though its raw commit
+        # contains that parent, so the unchanged strict delta gate must refuse.
+        origin = self.published
+        shallow = self.root / 'shallow-distribution'
+        subprocess.run(['git', 'clone', '--quiet', '--template=', '--depth=1',
+                        origin.as_uri(), str(shallow)], check=True, capture_output=True)
+        self.published = shallow
+        self.assertEqual(self.git(shallow, 'rev-parse', 'HEAD'), self.distribution_sha)
+        self.assertEqual(self.git(shallow, 'rev-parse', '--is-shallow-repository'), 'true')
+        self.assertIn('parent ' + self.source_sha,
+                      self.git(shallow, 'cat-file', 'commit', self.distribution_sha).splitlines())
+        self.assertEqual(self.git(shallow, 'show', '-s', '--format=%P', self.distribution_sha), '')
+        with self.assertRaisesRegex(ValueError, 'exactly the selected F as its sole parent'):
+            self.admit()
+        self.git(shallow, 'fetch', '--quiet', '--depth=2', 'origin', self.distribution_sha)
+        self.assertEqual(self.git(shallow, 'show', '-s', '--format=%P', self.distribution_sha), self.source_sha)
+        self.assertEqual(self.git(shallow, 'rev-parse', self.source_sha + '^{tree}'), self.source_tree)
+        binding, sources = self.admit()
+        self.assertEqual(binding['admission_profile'], candidate.PROFILE)
+        self.assertEqual(binding['source']['commit'], self.source_sha)
+        self.assertEqual(binding['distribution']['commit'], self.distribution_sha)
+        self.assertEqual(set(sources), set(self.names))
+        self.assertFalse(binding['current_custody']['whole_cold_qualified'])
+
     def test_explicit_CLI_uses_bound_current_reader_and_retains_profile(self):
         report, output = self.root / 'stage-report.json', self.root / 'cli-stage'
         self.reader.legacy.main(['--hepta', str(self.source), '--distribution', str(self.published),

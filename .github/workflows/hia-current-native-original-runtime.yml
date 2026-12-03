@@ -27,9 +27,10 @@ concurrency:
   group: hia-current-native-original-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 
-# The admission reader reverses the explicitly reviewed complete-transport
-# substitutions and the Runtime source expression, then compares every byte of
-# the complete original jobs. Original commands, budgets and readers remain.
+# The admission reader reverses the reviewed complete-transport and explicit
+# observer-profile substitutions and the Runtime source expression before its
+# complete original-job comparison. Selected observer source is a new scope;
+# original pipeline arguments, budgets, checks and artifact retention remain.
 # The original d3e2 compiler scope remains distinct from the current F/D profile.
 jobs:
   archive_controls:
@@ -290,7 +291,10 @@ jobs:
           HIA_NATIVE_GROUP: ${{ matrix.group }}
         run: |
           if [[ "$HIA_NATIVE_GROUP" == view || "$HIA_NATIVE_GROUP" == system ]]; then
-            python3 -I -B runtime/.github/scripts/hia_native_partition.py run \
+            python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+              --profile hepta.runtime.current-source-observers.v1 \
+              --source "$HIA_QUALIFICATION_SOURCE" --entry partition -- \
+              "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_native_partition.py" run \
               --source "$HIA_QUALIFICATION_SOURCE" \
               --hepta "$GITHUB_WORKSPACE/compiler" \
               --output "$RUNNER_TEMP/hia-runtime-native" \
@@ -299,6 +303,17 @@ jobs:
               --group "$HIA_NATIVE_GROUP" \
               --export "$RUNNER_TEMP/hia-native-shard" \
               --evidence "$RUNNER_TEMP/hia-native-partition-owner"
+          elif [[ "$HIA_NATIVE_GROUP" == shell ]]; then
+            python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+              --profile hepta.runtime.current-source-observers.v1 \
+              --source "$HIA_QUALIFICATION_SOURCE" --entry native -- \
+              "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
+              --hepta "$GITHUB_WORKSPACE/compiler" \
+              --output "$RUNNER_TEMP/hia-runtime-native" \
+              --invocation "${{ needs.prepare.outputs.invocation }}" \
+              --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
+              --group "$HIA_NATIVE_GROUP" \
+              --export "$RUNNER_TEMP/hia-native-shard"
           else
             python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
               --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -460,7 +475,10 @@ jobs:
 
       - name: Admit current scheduling and actual wait before historical collection
         run: |
-          python3 -I -B runtime/.github/scripts/hia_native_partition.py verify \
+          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+            --profile hepta.runtime.current-source-observers.v1 \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry partition -- \
+            "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_native_partition.py" verify \
             --source "$HIA_QUALIFICATION_SOURCE" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
             --prepared-sha256 "${{ needs.prepare.outputs.prepared_sha256 }}" \
@@ -469,7 +487,10 @@ jobs:
 
       - name: Verify complete source-bound native evidence
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py collect \
+          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+            --profile hepta.runtime.current-source-observers.v1 \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry native -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py collect \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
@@ -480,7 +501,10 @@ jobs:
       - name: Seal unchanged full native evidence for original groups
         id: original_inputs
         run: |
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py prepare \
+          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+            --profile hepta.runtime.current-source-observers.v1 \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py prepare \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
@@ -789,7 +813,10 @@ jobs:
           RUSTUP_TOOLCHAIN: 1.95.0
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
+          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+            --profile hepta.runtime.current-source-observers.v1 \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ needs.native_collect.outputs.invocation }}" \

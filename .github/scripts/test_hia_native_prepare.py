@@ -419,11 +419,11 @@ class FusionProductInputControls(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
         self.source = self.base / "source"
-        self.relation = json.loads((ROOT / prepare.FUSION_PRODUCT_MAP).read_bytes())
+        self.relation = json.loads(prepare.fusion_relation_payload(ROOT)[0])
         workflow = json.loads((ROOT / prepare.MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         names = {*self.relation["files"], *workflow["files"], *helper["files"], prepare.MAP,
-                 prepare.PRODUCT_MAP, prepare.HELPER_PRODUCT_MAP, prepare.FUSION_PRODUCT_MAP, prepare.SELF}
+                 prepare.PRODUCT_MAP, prepare.HELPER_PRODUCT_MAP, *prepare.fusion_relation_members(), prepare.SELF}
         for name in sorted(names):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -442,20 +442,20 @@ class FusionProductInputControls(unittest.TestCase):
         for name in prepare.FUSION_DOCS:
             self.assertEqual(fusion_documentation_fixture(name, self.relation), self.current[name])
 
-    def test_complete_107_inverse_matches_exact_native_boundary_before_original_inverse(self):
+    def test_complete_119_inverse_matches_exact_native_boundary_before_original_inverse(self):
         before = prepare.snapshot(self.source)
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 99)
-        self.assertEqual(receipt["profile"], "complete-fusion-107")
-        self.assertEqual(receipt["observed_member_count"], 107)
+        self.assertEqual(len(inverse), 111)
+        self.assertEqual(receipt["profile"], "complete-fusion-119")
+        self.assertEqual(receipt["observed_member_count"], 119)
         self.assertTrue(receipt["excluded_documentation_observed"])
         self.assertTrue(receipt["complete_forward_and_inverse_checked"])
-        self.assertEqual(sum(value is None for value in inverse.values()), 35)
+        self.assertEqual(sum(value is None for value in inverse.values()), 47)
         for name, value in inverse.items():
             expected = self.relation["files"][name]["native"]
             self.assertEqual({**prepare.pin(value), "mode": 0o644} if value is not None else None, expected)
         products, relation = prepare.historical_products(self.source)
-        self.assertEqual(relation["source_pair"], "fusion-0dec082-via-native-491884")
+        self.assertEqual(relation["source_pair"], "fusion-9063894-via-native-491884")
         self.assertEqual(relation["native_boundary_relation"]["source_pair"], "frozen-current-9d6f0f2")
         self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(set(products), {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
@@ -463,13 +463,13 @@ class FusionProductInputControls(unittest.TestCase):
         for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
             self.assertFalse(relation[claim])
 
-    def test_original_99_domain_explicitly_excludes_all_eight_documentation_members(self):
+    def test_original_111_domain_explicitly_excludes_all_eight_documentation_members(self):
         for name in prepare.FUSION_DOCS:
             (self.source / name).unlink()
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 99)
-        self.assertEqual(receipt["profile"], "original-domain-fusion-99")
-        self.assertEqual(receipt["observed_member_count"], 99)
+        self.assertEqual(len(inverse), 111)
+        self.assertEqual(receipt["profile"], "original-domain-fusion-111")
+        self.assertEqual(receipt["observed_member_count"], 111)
         self.assertFalse(receipt["excluded_documentation_observed"])
         self.assertEqual(set(receipt["excluded_original_domain"]), set(prepare.FUSION_DOCS))
         self.assertTrue(set(prepare.FUSION_DOCS).isdisjoint(receipt["observed_members"]))
@@ -524,7 +524,20 @@ class FusionProductInputControls(unittest.TestCase):
         (self.source / name).write_bytes(changed)
         self.relation["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
         self.relation["files"][name]["native_to_current_edits"] = []
-        (self.source / prepare.FUSION_PRODUCT_MAP).write_text(json.dumps(self.relation))
+        if prepare.FUSION_RELATION_FORMAT == "hepta.runtime.fusion-historical-input-pages.v2":
+            reader = prepare.FUSION_RELATION_READER_SOURCE.encode("utf-8")
+            self.assertEqual(prepare.pin(reader), prepare.FUSION_RELATION_READER_PIN)
+            namespace = {"__name__": "_fixture_relation_pages_v2"}
+            exec(compile(reader, "<fixture-relation-pages-v2>", "exec"), namespace)
+            index, pages, _ = namespace["paginate"](self.relation)
+            self.assertEqual(tuple(pages), prepare.FUSION_RELATION_PAGE_PATHS)
+            for page_name, page in pages.items():
+                self.assertLessEqual(len(page), 1 << 20)
+                (self.source / page_name).write_bytes(page)
+            self.assertLessEqual(len(index), 1 << 20)
+            (self.source / prepare.FUSION_PRODUCT_MAP).write_bytes(index)
+        else:
+            (self.source / prepare.FUSION_PRODUCT_MAP).write_text(json.dumps(self.relation))
         with self.assertRaisesRegex(ValueError, "complete frozen fusion relation changed"):
             prepare.historical_products(self.source)
 
@@ -536,7 +549,7 @@ class FusionProductInputControls(unittest.TestCase):
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
         self.assertEqual(prepare.snapshot(self.source), before)
-        self.assertEqual(len(prepare.snapshot(output)), len(before) - 35)
+        self.assertEqual(len(prepare.snapshot(output)), len(before) - 47)
         for name, previous in inverse.items():
             target = output / name
             if previous is None:

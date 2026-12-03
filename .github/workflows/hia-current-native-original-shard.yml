@@ -1,4 +1,4 @@
-name: HIA Runtime Original Group with Complete Transport v1
+name: HIA Runtime Original Group with Complete Transport and Explicit Observers v1
 
 on:
   workflow_call:
@@ -161,7 +161,10 @@ jobs:
           RUSTUP_TOOLCHAIN: 1.95.0
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
-          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
+          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+            --profile hepta.runtime.current-source-observers.v1 \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
             --hepta "$GITHUB_WORKSPACE/compiler" \
             --output "$RUNNER_TEMP/hia-runtime-native" \
             --invocation "${{ inputs.invocation }}" \
