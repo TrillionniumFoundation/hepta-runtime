@@ -27,7 +27,7 @@ R5_ITEM = ("R5-source", 15748330753, 17508,
     "hia-current-source-" + R5 + "-" + str(R5_RUN) + "-1")
 ORIGINAL_REPORT = {"bytes": 69819182,
     "sha256": "e706e9816788b04ff3428c8843a3254b7c697b8f9ed2922c3cd67796c65dea97"}
-DATA_REF = "evidence/hia-r5-admission-r4-owner-custody-20261203-a0c846c577cc-v1"
+DATA_REF = "evidence/hia-r5-admission-r4-owner-custody-20261203-a0c846c577cc-v2"
 
 def read_secondary(github, output):
     job=github.api("/actions/jobs/"+str(OLD_JOB))
@@ -88,14 +88,15 @@ def r4_extract(original):
     build = original["full_zip_reads"]["build"]
     inventory = {}
     selected = {}
-    for label, group in (("preparation", preparation), ("build", build)):
+    for label, group in (("preparation", preparation), ("build", build),
+                         ("source", original["full_zip_reads"]["source"])):
         rows = group["selected_full_members"]
         inventory[label] = {name: {"bytes": value["bytes"], "sha256": value["sha256"]}
                             for name, value in rows.items()}
         values = {}
         for name, value in rows.items():
             base = PurePosixPath(name).name.lower()
-            interesting = label == "preparation" or any(
+            interesting = label in ("preparation", "source") or any(
                 word in base for word in ("owner", "seal", "cold", "prepare", "terminal", "process"))
             if interesting and value["bytes"] <= 131072 and not name.endswith(".gz"):
                 raw = retain(value)
