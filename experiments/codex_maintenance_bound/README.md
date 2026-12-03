@@ -8,8 +8,9 @@ maintenance MCP continues to refuse provider-origin trials. No model request
 was made while developing or testing these components.
 
 The retained filename `stage1.patch` now contains accounting, HTTP, durable journal and concrete transport
-components, the official typed auth bridge, and the actual native Cargo lock reconciliation. `apply.py` verifies every one of the 5,389 upstream files, modes
-and Git blobs, rejects missing/extra files, checks the exact fourteen-path patch,
+components, the official typed auth bridge, native Cargo lock reconciliation,
+and a separate Linux inspection-only entry using the original complete CLI loop. `apply.py` verifies every one of the 5,389 upstream files, modes
+and Git blobs, rejects missing/extra files, checks the exact twenty-five-path patch,
 and verifies every resulting byte against `manifest.json`.
 
 ## Frozen experiment
@@ -94,10 +95,11 @@ quietly rerunning a paid trial. The native crash control launches the actual
 Rust test binary, syncs a reservation and exits with code 73 before normal
 cleanup; the parent confirms the 5,000-token reservation and refused reclaim.
 
-The original driver must still freeze **one campaign directory and the complete
-sixteen-cell authority**. Merely presenting an arbitrary new directory is not
-an experiment identity. This module is a component of that future admission
-path, and its local fixtures are explicitly offline.
+The inspection entry now requires **one frozen campaign directory and the complete
+sixteen-cell authority**, binds the actual executable hash and carries the original
+MCP preparation clock into the 1,800-second deadline. It only captures an original
+request and refuses every provider send. Paid execution and a new campaign are not
+admitted by these controls; local fixtures remain explicitly offline.
 
 ## Concrete final HTTP send
 
@@ -116,15 +118,17 @@ scope and original SSE bytes survive the real transport, oversized count
 responses stop, and a production client refuses HTTP/loopback. These servers
 contain no model and use only explicit fake credential placeholders.
 
-### Native lock reconciliation and source closure
+### Historical native lock reconciliation and source closure
 
 The first whole-source check after testing correctly held: native Cargo had
 changed `codex-rs/Cargo.lock`. The frozen release source's lock still names
 132 local workspace packages as 0.0.0, while its workspace version is 0.144.1.
-The complete native Git diff changes **only those 132 version lines**. No
-external crate version, Git source, checksum or dependency edge changes.
+At that checkpoint the native Git diff changed **only those 132 version lines**.
+Stage 6 additionally records three native dependency edges to dependencies already
+in the workspace: codex-api to libc and sha2 0.10.9, and codex-exec to codex-api.
+No external version or checksum was substituted.
 
-This native-generated lock is now the tenth explicitly registered path:
+The Stage 4 native-generated lock was the tenth explicitly registered path:
 364,361 bytes, SHA256
 `3e1588323284356881cc454122e1e4fd256226ae112351b0303d1ef115626e24`,
 Git blob `173a27efa835799dabde317aacbaf1b91ee43ff7`.
@@ -174,19 +178,73 @@ uv installation timed out, two Mac PyPI attempts did not produce a qualified
 artifact, and a Mac official GitHub release download timed out after 150
 seconds. They are not counted as formatter success or model work.
 
+## Actual original CLI ingress
+
+The separate `codex-maintenance-inspect` image calls the original
+`codex_exec::run_main` and its in-process app-server. Normal rules, permissions,
+authentication storage and CLI argument handling stay in that original loop.
+A mandatory private authority prefix binds all sixteen slots, the frozen cohort,
+source/requirement/oracle identities, native evaluator, actual self-image and
+original monotonic cell clock. Failed activation cannot fall back to normal
+inference. Both model and effort are fixed before startup.
+
+The shared Responses HTTP ingress records the actual fully constructed request
+before authentication or transport. It keeps complete original bytes, complete
+tools and an independently hashed receipt. Only the two explicitly documented
+delivery metadata fields are removed from a separate count-admissibility copy;
+the original request is never rewritten. Ordinary HTTP, Responses WebSocket,
+realtime WebSocket and file upload paths are refused when this profile is active.
+The entry makes zero input-count and generation requests and never calls
+inspection a maintenance trial.
+
+The independent reader under `inspection/` requires all eight complete,
+source-bound MCP tool schemas in the captured model input, the actual ELF,
+the complete 5,389-file upstream source closure and unchanged registered
+components. Its eleven controls and positive real source/native admission passed.
+Actual original-CLI capture is a separate gate and is pending at this checkpoint.
+
+Desktop executed all three original projects, including the original CLI
+integration suite: **398/398 passed, zero skipped and no flaky retries**.
+The original five-session resume test passed in 40.699 seconds under its unchanged
+60-second timeout. Test concurrency was explicitly eight; no test was filtered.
+The test command took 98.380 seconds including compilation, with complete owned
+cleanup in 0.047 seconds. Rust source inventories before and after were identical.
+The original complete formatter's five groups all passed in 194.313 seconds.
+
+The distinct debug ELF is 1,111,069,440 bytes, SHA256
+`40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30`.
+This is a source-bound inspection build, not the public 0.144.1 release image
+and not a qualified paid-execution CLI.
+
+All failed predecessors remain in `evidence/`: the first three-project run
+passed 397 of 398 with a flaky synthetic deadline and two original resume
+timeouts; the next attempt hit a development harness file-size ceiling during
+linking. The synthetic deadline now uses paused Tokio time so filesystem sync
+latency cannot expire it before reservation. The development binary ceiling
+was corrected without modifying any product, model-cell, child or wall budget.
+
+The two original `just bazel-lock-update` attempts remain HOLD: one reached the
+original 1,800-second limit and one could not connect to its daemon in 120 seconds.
+A separately recorded native Bazel 9.0.0 `--batch` run uses the same lock
+calculation without the failed daemon startup; it has not passed at this checkpoint.
+No hand-generated MODULE lock is substituted.
+
+The [official ChatGPT contract audit](../../docs/HIA_MAINTENANCE_CHATGPT_BOUND_AUDIT_20261203.md)
+distinguishes the public plan API's documented unsupported cap/truncation fields
+from the historical Codex backend's unknown support. A key-shaped configuration
+slot and typed resolver origin do not attest the endpoint's credential contract.
+
 ## Remaining admission work
 
 These private modules are not an end-to-end budget claim. Before a real cell:
 
-1. Connect the verified official typed-auth bridge to the distinct CLI entry
-   and every original inference call site. Typed origin alone is not provider
-   or complete CLI admission.
-2. Bind the implemented durable journal to one preregistered campaign directory
-   and all sixteen complete cell identities. Recovery remains read-only and
-   must never create a substitute trial directory.
-3. Wire the verified concrete client through the original complete model loop,
-   and cover or prohibit WebSocket, auth-recovery, compaction, memory and every
-   alternate inference path.
+1. Complete the actual inspection-only CLI capture and independent schema readback.
+   The build, component tests and source closure alone do not prove this.
+2. Add the explicit execute controller to the same frozen campaign authority.
+   Recovery remains read-only and must never create a substitute trial directory.
+3. Wire the concrete bounded client through the original complete model loop
+   under that single authority, preserving the alternate-path refusals and
+   proving retry, auth-recovery, compaction and cancellation behavior.
 4. Connect complete raw evidence and actual costs to the maintenance ledger,
    freeze a distinct executable hash/profile for both arms and test the
    original rejection controls.

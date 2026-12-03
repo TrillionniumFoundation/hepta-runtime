@@ -1,5 +1,5 @@
 diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
-index 023c5df..173a27e 100644
+index 023c5dfaa366b63eaad13a93134f9b7c1740322d..c6a3befca61744b3712fcc0428292d45c8aae3cd 100644
 --- a/codex-rs/Cargo.lock
 +++ b/codex-rs/Cargo.lock
 @@ -394,7 +394,7 @@ checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
@@ -56,7 +56,22 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "assert_matches",
-@@ -1966,7 +1966,7 @@ dependencies = [
+@@ -1947,12 +1947,14 @@ dependencies = [
+  "eventsource-stream",
+  "futures",
+  "http 1.4.0",
++ "libc",
+  "pretty_assertions",
+  "regex-lite",
+  "reqwest 0.12.28",
+  "schemars 0.8.22",
+  "serde",
+  "serde_json",
++ "sha2 0.10.9",
+  "thiserror 2.0.18",
+  "tokio",
+  "tokio-test",
+@@ -1966,7 +1968,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server"
@@ -65,7 +80,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "app_test_support",
-@@ -2060,7 +2060,7 @@ dependencies = [
+@@ -2060,7 +2062,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server-client"
@@ -74,7 +89,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-app-server",
   "codex-app-server-protocol",
-@@ -2087,7 +2087,7 @@ dependencies = [
+@@ -2087,7 +2089,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server-daemon"
@@ -83,7 +98,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-app-server-protocol",
-@@ -2108,7 +2108,7 @@ dependencies = [
+@@ -2108,7 +2110,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server-protocol"
@@ -92,7 +107,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -2137,7 +2137,7 @@ dependencies = [
+@@ -2137,7 +2139,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server-test-client"
@@ -101,7 +116,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -2159,7 +2159,7 @@ dependencies = [
+@@ -2159,7 +2161,7 @@ dependencies = [
  
  [[package]]
  name = "codex-app-server-transport"
@@ -110,7 +125,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "axum",
-@@ -2201,7 +2201,7 @@ dependencies = [
+@@ -2201,7 +2203,7 @@ dependencies = [
  
  [[package]]
  name = "codex-apply-patch"
@@ -119,7 +134,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "assert_cmd",
-@@ -2221,7 +2221,7 @@ dependencies = [
+@@ -2221,7 +2223,7 @@ dependencies = [
  
  [[package]]
  name = "codex-arg0"
@@ -128,7 +143,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-apply-patch",
-@@ -2241,7 +2241,7 @@ dependencies = [
+@@ -2241,7 +2243,7 @@ dependencies = [
  
  [[package]]
  name = "codex-async-utils"
@@ -137,7 +152,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "pretty_assertions",
   "tokio",
-@@ -2250,7 +2250,7 @@ dependencies = [
+@@ -2250,7 +2252,7 @@ dependencies = [
  
  [[package]]
  name = "codex-aws-auth"
@@ -146,7 +161,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "aws-config",
   "aws-credential-types",
-@@ -2265,7 +2265,7 @@ dependencies = [
+@@ -2265,7 +2267,7 @@ dependencies = [
  
  [[package]]
  name = "codex-backend-client"
@@ -155,7 +170,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-api",
-@@ -2282,7 +2282,7 @@ dependencies = [
+@@ -2282,7 +2284,7 @@ dependencies = [
  
  [[package]]
  name = "codex-backend-openapi-models"
@@ -164,7 +179,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "serde",
   "serde_json",
-@@ -2291,7 +2291,7 @@ dependencies = [
+@@ -2291,7 +2293,7 @@ dependencies = [
  
  [[package]]
  name = "codex-bwrap"
@@ -173,7 +188,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "cc",
   "libc",
-@@ -2300,7 +2300,7 @@ dependencies = [
+@@ -2300,7 +2302,7 @@ dependencies = [
  
  [[package]]
  name = "codex-chatgpt"
@@ -182,7 +197,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -2321,7 +2321,7 @@ dependencies = [
+@@ -2321,7 +2323,7 @@ dependencies = [
  
  [[package]]
  name = "codex-cli"
@@ -191,7 +206,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "app_test_support",
-@@ -2398,7 +2398,7 @@ dependencies = [
+@@ -2398,7 +2400,7 @@ dependencies = [
  
  [[package]]
  name = "codex-client"
@@ -200,7 +215,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-http-client",
   "eventsource-stream",
-@@ -2410,7 +2410,7 @@ dependencies = [
+@@ -2410,7 +2412,7 @@ dependencies = [
  
  [[package]]
  name = "codex-cloud-config"
@@ -209,7 +224,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "chrono",
-@@ -2434,7 +2434,7 @@ dependencies = [
+@@ -2434,7 +2436,7 @@ dependencies = [
  
  [[package]]
  name = "codex-cloud-tasks"
@@ -218,7 +233,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -2465,7 +2465,7 @@ dependencies = [
+@@ -2465,7 +2467,7 @@ dependencies = [
  
  [[package]]
  name = "codex-cloud-tasks-client"
@@ -227,7 +242,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -2479,7 +2479,7 @@ dependencies = [
+@@ -2479,7 +2481,7 @@ dependencies = [
  
  [[package]]
  name = "codex-cloud-tasks-mock-client"
@@ -236,7 +251,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "chrono",
   "codex-cloud-tasks-client",
-@@ -2488,7 +2488,7 @@ dependencies = [
+@@ -2488,7 +2490,7 @@ dependencies = [
  
  [[package]]
  name = "codex-code-mode"
@@ -245,7 +260,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-code-mode-protocol",
   "codex-protocol",
-@@ -2504,7 +2504,7 @@ dependencies = [
+@@ -2504,7 +2506,7 @@ dependencies = [
  
  [[package]]
  name = "codex-code-mode-host"
@@ -254,7 +269,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-code-mode",
-@@ -2520,7 +2520,7 @@ dependencies = [
+@@ -2520,7 +2522,7 @@ dependencies = [
  
  [[package]]
  name = "codex-code-mode-protocol"
@@ -263,7 +278,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-protocol",
   "pretty_assertions",
-@@ -2532,11 +2532,11 @@ dependencies = [
+@@ -2532,11 +2534,11 @@ dependencies = [
  
  [[package]]
  name = "codex-collaboration-mode-templates"
@@ -277,7 +292,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "base64 0.22.1",
-@@ -2584,7 +2584,7 @@ dependencies = [
+@@ -2584,7 +2586,7 @@ dependencies = [
  
  [[package]]
  name = "codex-connectors"
@@ -286,7 +301,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-config",
-@@ -2602,7 +2602,7 @@ dependencies = [
+@@ -2602,7 +2604,7 @@ dependencies = [
  
  [[package]]
  name = "codex-connectors-extension"
@@ -295,7 +310,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-connectors",
   "codex-core-plugins",
-@@ -2614,7 +2614,7 @@ dependencies = [
+@@ -2614,7 +2616,7 @@ dependencies = [
  
  [[package]]
  name = "codex-context-fragments"
@@ -304,7 +319,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-protocol",
   "codex-utils-string",
-@@ -2622,7 +2622,7 @@ dependencies = [
+@@ -2622,7 +2624,7 @@ dependencies = [
  
  [[package]]
  name = "codex-core"
@@ -313,7 +328,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "arc-swap",
-@@ -2749,7 +2749,7 @@ dependencies = [
+@@ -2749,7 +2751,7 @@ dependencies = [
  
  [[package]]
  name = "codex-core-api"
@@ -322,7 +337,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-analytics",
   "codex-app-server-protocol",
-@@ -2770,7 +2770,7 @@ dependencies = [
+@@ -2770,7 +2772,7 @@ dependencies = [
  
  [[package]]
  name = "codex-core-plugins"
@@ -331,7 +346,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -2818,7 +2818,7 @@ dependencies = [
+@@ -2818,7 +2820,7 @@ dependencies = [
  
  [[package]]
  name = "codex-core-skills"
@@ -340,7 +355,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-analytics",
-@@ -2852,7 +2852,7 @@ dependencies = [
+@@ -2852,11 +2854,12 @@ dependencies = [
  
  [[package]]
  name = "codex-exec"
@@ -349,7 +364,12 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "assert_cmd",
-@@ -2898,7 +2898,7 @@ dependencies = [
+  "clap",
++ "codex-api",
+  "codex-app-server-client",
+  "codex-app-server-protocol",
+  "codex-apply-patch",
+@@ -2898,7 +2901,7 @@ dependencies = [
  
  [[package]]
  name = "codex-exec-server"
@@ -358,7 +378,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "arc-swap",
-@@ -2950,7 +2950,7 @@ dependencies = [
+@@ -2950,7 +2953,7 @@ dependencies = [
  
  [[package]]
  name = "codex-exec-server-protocol"
@@ -367,7 +387,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "codex-file-system",
-@@ -2965,7 +2965,7 @@ dependencies = [
+@@ -2965,7 +2968,7 @@ dependencies = [
  
  [[package]]
  name = "codex-execpolicy"
@@ -376,7 +396,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -2982,7 +2982,7 @@ dependencies = [
+@@ -2982,7 +2985,7 @@ dependencies = [
  
  [[package]]
  name = "codex-execpolicy-legacy"
@@ -385,7 +405,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "allocative",
   "anyhow",
-@@ -3002,7 +3002,7 @@ dependencies = [
+@@ -3002,7 +3005,7 @@ dependencies = [
  
  [[package]]
  name = "codex-experimental-api-macros"
@@ -394,7 +414,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "proc-macro2",
   "quote",
-@@ -3011,7 +3011,7 @@ dependencies = [
+@@ -3011,7 +3014,7 @@ dependencies = [
  
  [[package]]
  name = "codex-extension-api"
@@ -403,7 +423,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-config",
   "codex-context-fragments",
-@@ -3025,7 +3025,7 @@ dependencies = [
+@@ -3025,7 +3028,7 @@ dependencies = [
  
  [[package]]
  name = "codex-extension-items"
@@ -412,7 +432,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-utils-absolute-path",
   "pretty_assertions",
-@@ -3037,7 +3037,7 @@ dependencies = [
+@@ -3037,7 +3040,7 @@ dependencies = [
  
  [[package]]
  name = "codex-external-agent-migration"
@@ -421,7 +441,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-hooks",
   "pretty_assertions",
-@@ -3049,7 +3049,7 @@ dependencies = [
+@@ -3049,7 +3052,7 @@ dependencies = [
  
  [[package]]
  name = "codex-external-agent-sessions"
@@ -430,7 +450,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "chrono",
   "codex-app-server-protocol",
-@@ -3063,7 +3063,7 @@ dependencies = [
+@@ -3063,7 +3066,7 @@ dependencies = [
  
  [[package]]
  name = "codex-features"
@@ -439,7 +459,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-otel",
   "codex-protocol",
-@@ -3076,7 +3076,7 @@ dependencies = [
+@@ -3076,7 +3079,7 @@ dependencies = [
  
  [[package]]
  name = "codex-feedback"
@@ -448,7 +468,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-login",
-@@ -3090,7 +3090,7 @@ dependencies = [
+@@ -3090,7 +3093,7 @@ dependencies = [
  
  [[package]]
  name = "codex-file-search"
@@ -457,7 +477,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -3106,7 +3106,7 @@ dependencies = [
+@@ -3106,7 +3109,7 @@ dependencies = [
  
  [[package]]
  name = "codex-file-system"
@@ -466,7 +486,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "bytes",
   "codex-protocol",
-@@ -3118,7 +3118,7 @@ dependencies = [
+@@ -3118,7 +3121,7 @@ dependencies = [
  
  [[package]]
  name = "codex-file-watcher"
@@ -475,7 +495,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "notify",
   "pretty_assertions",
-@@ -3129,7 +3129,7 @@ dependencies = [
+@@ -3129,7 +3132,7 @@ dependencies = [
  
  [[package]]
  name = "codex-git-utils"
@@ -484,7 +504,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -3154,7 +3154,7 @@ dependencies = [
+@@ -3154,7 +3157,7 @@ dependencies = [
  
  [[package]]
  name = "codex-goal-extension"
@@ -493,7 +513,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -3176,7 +3176,7 @@ dependencies = [
+@@ -3176,7 +3179,7 @@ dependencies = [
  
  [[package]]
  name = "codex-guardian"
@@ -502,7 +522,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core",
   "codex-extension-api",
-@@ -3185,7 +3185,7 @@ dependencies = [
+@@ -3185,7 +3188,7 @@ dependencies = [
  
  [[package]]
  name = "codex-home"
@@ -511,7 +531,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-extension-api",
   "codex-utils-absolute-path",
-@@ -3196,7 +3196,7 @@ dependencies = [
+@@ -3196,7 +3199,7 @@ dependencies = [
  
  [[package]]
  name = "codex-hooks"
@@ -520,7 +540,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -3219,7 +3219,7 @@ dependencies = [
+@@ -3219,7 +3222,7 @@ dependencies = [
  
  [[package]]
  name = "codex-http-client"
@@ -529,7 +549,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "bytes",
   "codex-utils-cargo-bin",
-@@ -3250,7 +3250,7 @@ dependencies = [
+@@ -3250,7 +3253,7 @@ dependencies = [
  
  [[package]]
  name = "codex-image-generation-extension"
@@ -538,7 +558,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "codex-api",
-@@ -3277,7 +3277,7 @@ dependencies = [
+@@ -3277,7 +3280,7 @@ dependencies = [
  
  [[package]]
  name = "codex-install-context"
@@ -547,7 +567,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-utils-absolute-path",
   "codex-utils-home-dir",
-@@ -3287,7 +3287,7 @@ dependencies = [
+@@ -3287,7 +3290,7 @@ dependencies = [
  
  [[package]]
  name = "codex-keyring-store"
@@ -556,7 +576,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "keyring",
   "tracing",
-@@ -3295,7 +3295,7 @@ dependencies = [
+@@ -3295,7 +3298,7 @@ dependencies = [
  
  [[package]]
  name = "codex-linux-sandbox"
@@ -565,7 +585,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "clap",
   "codex-core",
-@@ -3320,7 +3320,7 @@ dependencies = [
+@@ -3320,7 +3323,7 @@ dependencies = [
  
  [[package]]
  name = "codex-lmstudio"
@@ -574,7 +594,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core",
   "codex-model-provider-info",
-@@ -3334,7 +3334,7 @@ dependencies = [
+@@ -3334,7 +3337,7 @@ dependencies = [
  
  [[package]]
  name = "codex-login"
@@ -583,7 +603,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "base64 0.22.1",
-@@ -3375,7 +3375,7 @@ dependencies = [
+@@ -3375,7 +3378,7 @@ dependencies = [
  
  [[package]]
  name = "codex-mcp"
@@ -592,7 +612,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "arc-swap",
-@@ -3410,7 +3410,7 @@ dependencies = [
+@@ -3410,7 +3413,7 @@ dependencies = [
  
  [[package]]
  name = "codex-mcp-extension"
@@ -601,7 +621,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-config",
   "codex-connectors-extension",
-@@ -3435,7 +3435,7 @@ dependencies = [
+@@ -3435,7 +3438,7 @@ dependencies = [
  
  [[package]]
  name = "codex-mcp-server"
@@ -610,7 +630,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-arg0",
-@@ -3469,7 +3469,7 @@ dependencies = [
+@@ -3469,7 +3472,7 @@ dependencies = [
  
  [[package]]
  name = "codex-memories-extension"
@@ -619,7 +639,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core",
   "codex-extension-api",
-@@ -3490,7 +3490,7 @@ dependencies = [
+@@ -3490,7 +3493,7 @@ dependencies = [
  
  [[package]]
  name = "codex-memories-read"
@@ -628,7 +648,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-protocol",
   "codex-shell-command",
-@@ -3500,7 +3500,7 @@ dependencies = [
+@@ -3500,7 +3503,7 @@ dependencies = [
  
  [[package]]
  name = "codex-memories-write"
@@ -637,7 +657,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -3537,7 +3537,7 @@ dependencies = [
+@@ -3537,7 +3540,7 @@ dependencies = [
  
  [[package]]
  name = "codex-message-history"
@@ -646,7 +666,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-config",
   "memchr",
-@@ -3551,7 +3551,7 @@ dependencies = [
+@@ -3551,7 +3554,7 @@ dependencies = [
  
  [[package]]
  name = "codex-model-provider"
@@ -655,7 +675,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-agent-identity",
   "codex-api",
-@@ -3574,7 +3574,7 @@ dependencies = [
+@@ -3574,7 +3577,7 @@ dependencies = [
  
  [[package]]
  name = "codex-model-provider-info"
@@ -664,7 +684,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-api",
   "codex-protocol",
-@@ -3590,7 +3590,7 @@ dependencies = [
+@@ -3590,7 +3593,7 @@ dependencies = [
  
  [[package]]
  name = "codex-models-manager"
@@ -673,7 +693,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "chrono",
   "codex-collaboration-mode-templates",
-@@ -3610,7 +3610,7 @@ dependencies = [
+@@ -3610,7 +3613,7 @@ dependencies = [
  
  [[package]]
  name = "codex-network-proxy"
@@ -682,7 +702,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "base64 0.22.1",
-@@ -3646,7 +3646,7 @@ dependencies = [
+@@ -3646,7 +3649,7 @@ dependencies = [
  
  [[package]]
  name = "codex-ollama"
@@ -691,7 +711,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "assert_matches",
   "async-stream",
-@@ -3666,7 +3666,7 @@ dependencies = [
+@@ -3666,7 +3669,7 @@ dependencies = [
  
  [[package]]
  name = "codex-otel"
@@ -700,7 +720,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "chrono",
   "codex-api",
-@@ -3697,7 +3697,7 @@ dependencies = [
+@@ -3697,7 +3700,7 @@ dependencies = [
  
  [[package]]
  name = "codex-plugin"
@@ -709,7 +729,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-config",
   "codex-protocol",
-@@ -3710,7 +3710,7 @@ dependencies = [
+@@ -3710,7 +3713,7 @@ dependencies = [
  
  [[package]]
  name = "codex-process-hardening"
@@ -718,7 +738,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "libc",
   "pretty_assertions",
-@@ -3718,7 +3718,7 @@ dependencies = [
+@@ -3718,7 +3721,7 @@ dependencies = [
  
  [[package]]
  name = "codex-prompts"
@@ -727,7 +747,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-context-fragments",
-@@ -3732,7 +3732,7 @@ dependencies = [
+@@ -3732,7 +3735,7 @@ dependencies = [
  
  [[package]]
  name = "codex-protocol"
@@ -736,7 +756,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chardetng",
-@@ -3774,7 +3774,7 @@ dependencies = [
+@@ -3774,7 +3777,7 @@ dependencies = [
  
  [[package]]
  name = "codex-realtime-webrtc"
@@ -745,7 +765,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "libwebrtc",
   "thiserror 2.0.18",
-@@ -3783,7 +3783,7 @@ dependencies = [
+@@ -3783,7 +3786,7 @@ dependencies = [
  
  [[package]]
  name = "codex-response-debug-context"
@@ -754,7 +774,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "codex-api",
-@@ -3794,7 +3794,7 @@ dependencies = [
+@@ -3794,7 +3797,7 @@ dependencies = [
  
  [[package]]
  name = "codex-responses-api-proxy"
@@ -763,7 +783,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -3811,7 +3811,7 @@ dependencies = [
+@@ -3811,7 +3814,7 @@ dependencies = [
  
  [[package]]
  name = "codex-rmcp-client"
@@ -772,7 +792,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "axum",
-@@ -3852,7 +3852,7 @@ dependencies = [
+@@ -3852,7 +3855,7 @@ dependencies = [
  
  [[package]]
  name = "codex-rollout"
@@ -781,7 +801,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -3876,7 +3876,7 @@ dependencies = [
+@@ -3876,7 +3879,7 @@ dependencies = [
  
  [[package]]
  name = "codex-rollout-trace"
@@ -790,7 +810,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-code-mode",
-@@ -3892,7 +3892,7 @@ dependencies = [
+@@ -3892,7 +3895,7 @@ dependencies = [
  
  [[package]]
  name = "codex-sandboxing"
@@ -799,7 +819,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-network-proxy",
-@@ -3915,7 +3915,7 @@ dependencies = [
+@@ -3915,7 +3918,7 @@ dependencies = [
  
  [[package]]
  name = "codex-secrets"
@@ -808,7 +828,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "age",
   "anyhow",
-@@ -3936,7 +3936,7 @@ dependencies = [
+@@ -3936,7 +3939,7 @@ dependencies = [
  
  [[package]]
  name = "codex-shell-command"
@@ -817,7 +837,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "base64 0.22.1",
-@@ -3957,7 +3957,7 @@ dependencies = [
+@@ -3957,7 +3960,7 @@ dependencies = [
  
  [[package]]
  name = "codex-shell-escalation"
@@ -826,7 +846,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -3977,7 +3977,7 @@ dependencies = [
+@@ -3977,7 +3980,7 @@ dependencies = [
  
  [[package]]
  name = "codex-skills"
@@ -835,7 +855,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-utils-absolute-path",
   "include_dir",
-@@ -3986,7 +3986,7 @@ dependencies = [
+@@ -3986,7 +3989,7 @@ dependencies = [
  
  [[package]]
  name = "codex-skills-extension"
@@ -844,7 +864,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core-skills",
   "codex-exec-server",
-@@ -4008,7 +4008,7 @@ dependencies = [
+@@ -4008,7 +4011,7 @@ dependencies = [
  
  [[package]]
  name = "codex-state"
@@ -853,7 +873,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "chrono",
-@@ -4032,7 +4032,7 @@ dependencies = [
+@@ -4032,7 +4035,7 @@ dependencies = [
  
  [[package]]
  name = "codex-stdio-to-uds"
@@ -862,7 +882,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-uds",
-@@ -4044,7 +4044,7 @@ dependencies = [
+@@ -4044,7 +4047,7 @@ dependencies = [
  
  [[package]]
  name = "codex-terminal-detection"
@@ -871,7 +891,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "pretty_assertions",
   "tracing",
-@@ -4052,7 +4052,7 @@ dependencies = [
+@@ -4052,7 +4055,7 @@ dependencies = [
  
  [[package]]
  name = "codex-test-binary-support"
@@ -880,7 +900,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-arg0",
   "tempfile",
-@@ -4060,7 +4060,7 @@ dependencies = [
+@@ -4060,7 +4063,7 @@ dependencies = [
  
  [[package]]
  name = "codex-thread-manager-sample"
@@ -889,7 +909,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "clap",
-@@ -4071,7 +4071,7 @@ dependencies = [
+@@ -4071,7 +4074,7 @@ dependencies = [
  
  [[package]]
  name = "codex-thread-store"
@@ -898,7 +918,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "chrono",
   "codex-git-utils",
-@@ -4093,7 +4093,7 @@ dependencies = [
+@@ -4093,7 +4096,7 @@ dependencies = [
  
  [[package]]
  name = "codex-tools"
@@ -907,7 +927,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-code-mode",
   "codex-connectors",
-@@ -4118,7 +4118,7 @@ dependencies = [
+@@ -4118,7 +4121,7 @@ dependencies = [
  
  [[package]]
  name = "codex-tui"
@@ -916,7 +936,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "app_test_support",
-@@ -4228,7 +4228,7 @@ dependencies = [
+@@ -4228,7 +4231,7 @@ dependencies = [
  
  [[package]]
  name = "codex-uds"
@@ -925,7 +945,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "async-io",
   "pretty_assertions",
-@@ -4240,7 +4240,7 @@ dependencies = [
+@@ -4240,7 +4243,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-absolute-path"
@@ -934,7 +954,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "dirs",
   "dunce",
-@@ -4254,14 +4254,14 @@ dependencies = [
+@@ -4254,14 +4257,14 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-approval-presets"
@@ -951,7 +971,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "lru 0.16.3",
   "sha1 0.10.6",
-@@ -4270,7 +4270,7 @@ dependencies = [
+@@ -4270,7 +4273,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-cargo-bin"
@@ -960,7 +980,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "assert_cmd",
   "runfiles",
-@@ -4279,7 +4279,7 @@ dependencies = [
+@@ -4279,7 +4282,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-cli"
@@ -969,7 +989,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "clap",
   "codex-protocol",
-@@ -4291,15 +4291,15 @@ dependencies = [
+@@ -4291,15 +4294,15 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-elapsed"
@@ -988,7 +1008,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-utils-absolute-path",
   "dirs",
-@@ -4309,7 +4309,7 @@ dependencies = [
+@@ -4309,7 +4312,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-image"
@@ -997,7 +1017,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "codex-utils-cache",
-@@ -4322,7 +4322,7 @@ dependencies = [
+@@ -4322,7 +4325,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-json-to-toml"
@@ -1006,7 +1026,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "pretty_assertions",
   "serde_json",
-@@ -4331,7 +4331,7 @@ dependencies = [
+@@ -4331,7 +4334,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-oss"
@@ -1015,7 +1035,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core",
   "codex-lmstudio",
-@@ -4341,7 +4341,7 @@ dependencies = [
+@@ -4341,7 +4344,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-output-truncation"
@@ -1024,7 +1044,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-protocol",
   "codex-utils-string",
-@@ -4350,7 +4350,7 @@ dependencies = [
+@@ -4350,7 +4353,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-path"
@@ -1033,7 +1053,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-utils-absolute-path",
   "dunce",
-@@ -4360,7 +4360,7 @@ dependencies = [
+@@ -4360,7 +4363,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-path-uri"
@@ -1042,7 +1062,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "base64 0.22.1",
   "codex-utils-absolute-path",
-@@ -4376,7 +4376,7 @@ dependencies = [
+@@ -4376,7 +4379,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-plugins"
@@ -1051,7 +1071,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-exec-server",
   "codex-utils-absolute-path",
-@@ -4389,7 +4389,7 @@ dependencies = [
+@@ -4389,7 +4392,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-pty"
@@ -1060,7 +1080,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "filedescriptor",
-@@ -4405,7 +4405,7 @@ dependencies = [
+@@ -4405,7 +4408,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-readiness"
@@ -1069,7 +1089,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "assert_matches",
   "thiserror 2.0.18",
-@@ -4415,14 +4415,14 @@ dependencies = [
+@@ -4415,14 +4418,14 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-rustls-provider"
@@ -1086,7 +1106,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-core",
   "codex-model-provider-info",
-@@ -4433,7 +4433,7 @@ dependencies = [
+@@ -4433,7 +4436,7 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-sleep-inhibitor"
@@ -1095,7 +1115,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "core-foundation 0.9.4",
   "libc",
-@@ -4443,14 +4443,14 @@ dependencies = [
+@@ -4443,14 +4446,14 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-stream-parser"
@@ -1112,7 +1132,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "pretty_assertions",
   "regex-lite",
-@@ -4460,14 +4460,14 @@ dependencies = [
+@@ -4460,14 +4463,14 @@ dependencies = [
  
  [[package]]
  name = "codex-utils-template"
@@ -1129,7 +1149,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "pretty_assertions",
   "v8",
-@@ -4475,7 +4475,7 @@ dependencies = [
+@@ -4475,7 +4478,7 @@ dependencies = [
  
  [[package]]
  name = "codex-web-search-extension"
@@ -1138,7 +1158,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-api",
   "codex-core",
-@@ -4495,7 +4495,7 @@ dependencies = [
+@@ -4495,7 +4498,7 @@ dependencies = [
  
  [[package]]
  name = "codex-websocket-client"
@@ -1147,7 +1167,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "codex-http-client",
   "codex-utils-rustls-provider",
-@@ -4511,7 +4511,7 @@ dependencies = [
+@@ -4511,7 +4514,7 @@ dependencies = [
  
  [[package]]
  name = "codex-windows-sandbox"
@@ -1156,7 +1176,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "base64 0.22.1",
-@@ -4768,7 +4768,7 @@ dependencies = [
+@@ -4768,7 +4771,7 @@ dependencies = [
  
  [[package]]
  name = "core_test_support"
@@ -1165,7 +1185,7 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "assert_cmd",
-@@ -9154,7 +9154,7 @@ dependencies = [
+@@ -9154,7 +9157,7 @@ dependencies = [
  
  [[package]]
  name = "mcp_test_support"
@@ -1174,10 +1194,28 @@ index 023c5df..173a27e 100644
  dependencies = [
   "anyhow",
   "codex-login",
+diff --git a/codex-rs/codex-api/Cargo.toml b/codex-rs/codex-api/Cargo.toml
+index 21f6b674250c7ce96c23a2d09a7d55bab7752742..8266f5e4ae8ba022c4da19cfe1ad9e894518b240 100644
+--- a/codex-rs/codex-api/Cargo.toml
++++ b/codex-rs/codex-api/Cargo.toml
+@@ -16,10 +16,12 @@ codex-utils-rustls-provider = { workspace = true }
+ codex-websocket-client = { workspace = true }
+ futures = { workspace = true }
+ http = { workspace = true }
++libc = { workspace = true }
+ reqwest = { workspace = true, features = ["json", "stream"] }
+ schemars = { workspace = true }
+ serde = { workspace = true, features = ["derive"] }
+ serde_json = { workspace = true }
++sha2 = { workspace = true }
+ thiserror = { workspace = true }
+ tokio = { workspace = true, features = ["fs", "macros", "net", "rt", "sync", "time"] }
+ tokio-tungstenite = { workspace = true }
 diff --git a/codex-rs/codex-api/src/auth.rs b/codex-rs/codex-api/src/auth.rs
+index b889c359e586f0ecb94b34ac3c0731dccc0e5180..13fdfc6b260ac3907c1299abee8ff7d27b18c3ba 100644
 --- a/codex-rs/codex-api/src/auth.rs
 +++ b/codex-rs/codex-api/src/auth.rs
-@@ -23,11 +23,29 @@
+@@ -23,11 +23,29 @@ impl From<AuthError> for TransportError {
      }
  }
  
@@ -1207,14 +1245,143 @@ diff --git a/codex-rs/codex-api/src/auth.rs b/codex-rs/codex-api/src/auth.rs
      /// Adds any auth headers that are available without request body access.
      ///
      /// Implementations should be cheap and non-blocking. This method is also
+diff --git a/codex-rs/codex-api/src/endpoint/mod.rs b/codex-rs/codex-api/src/endpoint/mod.rs
+index 106c5d73ff2e7d689de68ba2eef823e15bd4683b..dcf3e527365b0ba017363fd4f47dd007734667ee 100644
+--- a/codex-rs/codex-api/src/endpoint/mod.rs
++++ b/codex-rs/codex-api/src/endpoint/mod.rs
+@@ -9,6 +9,9 @@ pub(crate) mod responses_websocket;
+ pub(crate) mod search;
+ mod session;
+ 
++#[cfg(test)]
++pub(crate) use session::EndpointSession;
++
+ pub use compact::CompactClient;
+ pub use images::ImagesClient;
+ pub use memories::MemoriesClient;
+diff --git a/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs b/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs
+index 7b1a74e4aeb1a14748faf750f87cbe29199ca320..cb00afc751c7f518c50b4e0b4bcfbf97f1986acc 100644
+--- a/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs
++++ b/codex-rs/codex-api/src/endpoint/realtime_websocket/methods.rs
+@@ -375,6 +375,8 @@ impl RealtimeWebsocketWriter {
+     }
+ 
+     pub async fn send_payload(&self, payload: String) -> Result<(), ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("realtime_websocket")?;
+         if self.is_closed.load(Ordering::SeqCst) {
+             return Err(ApiError::Stream(
+                 "realtime websocket connection is closed".to_string(),
+@@ -613,6 +615,8 @@ impl RealtimeWebsocketClient {
+         extra_headers: HeaderMap,
+         default_headers: HeaderMap,
+     ) -> Result<RealtimeWebsocketConnection, ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("realtime_websocket")?;
+         // The WebRTC call already exists; this loop only retries joining its sideband control
+         // socket. Once joined, the returned connection is the same reader/writer state that the
+         // ordinary websocket start path uses.
+@@ -673,6 +677,8 @@ impl RealtimeWebsocketClient {
+         extra_headers: HeaderMap,
+         default_headers: HeaderMap,
+     ) -> Result<RealtimeWebsocketConnection, ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("realtime_websocket")?;
+         ensure_rustls_crypto_provider();
+ 
+         let mut request = ws_url
+diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
+index 88e7fbb9b4e0ca4f74901ea57f18f7c420cb6395..f01ffaed59d191f445f7ecc7a002678eafa7d3e2 100644
+--- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
++++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
+@@ -215,6 +215,8 @@ impl ResponsesWebsocketConnection {
+         connection_reused: bool,
+         turn_state: Option<Arc<OnceLock<String>>>,
+     ) -> Result<ResponseStream, ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("responses_websocket")?;
+         let (tx_event, rx_event) =
+             mpsc::channel::<std::result::Result<ResponseEvent, ApiError>>(1600);
+         let stream = Arc::clone(&self.stream);
+@@ -337,6 +339,8 @@ impl ResponsesWebsocketClient {
+         turn_state: Option<Arc<OnceLock<String>>>,
+         telemetry: Option<Arc<dyn WebsocketTelemetry>>,
+     ) -> Result<ResponsesWebsocketConnection, ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("responses_websocket")?;
+         let ws_url = self
+             .provider
+             .websocket_url_for_path("responses")
+@@ -372,6 +376,8 @@ impl ResponsesWebsocketClient {
+         default_headers: HeaderMap,
+         immediate_close_timeout: Duration,
+     ) -> Result<ResponsesWebsocketProbe, ApiError> {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("responses_websocket")?;
+         let ws_url = self
+             .provider
+             .websocket_url_for_path("responses")
+diff --git a/codex-rs/codex-api/src/endpoint/session.rs b/codex-rs/codex-api/src/endpoint/session.rs
+index 7849225b5cbb6c37456d14e85b3fe069d878ada3..d951ebc188be434384b2c4b4d517af8a85092d21 100644
+--- a/codex-rs/codex-api/src/endpoint/session.rs
++++ b/codex-rs/codex-api/src/endpoint/session.rs
+@@ -88,6 +88,8 @@ impl<T: HttpTransport> EndpointSession<T> {
+     where
+         C: Fn(&mut Request),
+     {
++        #[cfg(target_os = "linux")]
++        crate::maintenance_cli::deny_alternate("ordinary_http")?;
+         let body = body.map(RequestBody::Json);
+         let make_request = || {
+             let mut req = self.make_request(&method, path, &extra_headers, body.as_ref());
+@@ -133,6 +135,10 @@ impl<T: HttpTransport> EndpointSession<T> {
+         let body = body.map(RequestBody::EncodedJson);
+         let mut request = self.make_request(&method, path, &extra_headers, body.as_ref());
+         configure(&mut request);
++        #[cfg(target_os = "linux")]
++        if crate::maintenance_cli::active() {
++            return crate::maintenance_cli::inspect_response(&self.provider, &self.auth, &request);
++        }
+         let request = request.into_prepared().map_err(TransportError::Build)?;
+         let make_request = || request.clone();
+ 
+diff --git a/codex-rs/codex-api/src/files.rs b/codex-rs/codex-api/src/files.rs
+index 3cd3932d06815020a86b6934f1874c23f1b7451a..0bc40f26b78beb1c3bf3df1497d96d5403533c15 100644
+--- a/codex-rs/codex-api/src/files.rs
++++ b/codex-rs/codex-api/src/files.rs
+@@ -29,6 +29,8 @@ pub struct UploadedOpenAiFile {
+ 
+ #[derive(Debug, thiserror::Error)]
+ pub enum OpenAiFileError {
++    #[error("external file uploads are not admitted by the maintenance CLI profile")]
++    MaintenanceProfileRefused,
+     #[error(
+         "file `{file_name}` is too large: {size_bytes} bytes exceeds the limit of {limit_bytes} bytes"
+     )]
+@@ -88,6 +90,10 @@ pub async fn upload_openai_file(
+     file_size_bytes: u64,
+     contents: impl Stream<Item = std::io::Result<Bytes>> + Send + 'static,
+ ) -> Result<UploadedOpenAiFile, OpenAiFileError> {
++    #[cfg(target_os = "linux")]
++    if crate::maintenance_cli::deny_alternate("file_upload").is_err() {
++        return Err(OpenAiFileError::MaintenanceProfileRefused);
++    }
+     if file_size_bytes > OPENAI_FILE_UPLOAD_LIMIT_BYTES {
+         return Err(OpenAiFileError::FileTooLarge {
+             file_name,
 diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
+index 1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be..8062d76ade29afd38432cf97214f9e8dcd75b196 100644
 --- a/codex-rs/codex-api/src/lib.rs
 +++ b/codex-rs/codex-api/src/lib.rs
-@@ -5,6 +5,13 @@
+@@ -5,6 +5,17 @@ pub(crate) mod endpoint;
  pub(crate) mod error;
  pub(crate) mod files;
  pub(crate) mod images;
 +mod maintenance_bound;
++#[cfg(target_os = "linux")]
++mod maintenance_cli;
++#[cfg(target_os = "linux")]
++pub use maintenance_cli::activate_maintenance_inspection;
 +#[cfg(target_os = "linux")]
 +mod maintenance_http;
 +#[cfg(target_os = "linux")]
@@ -1224,7 +1391,7 @@ diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
  pub(crate) mod provider;
  pub(crate) mod rate_limits;
  pub(crate) mod requests;
-@@ -24,6 +31,7 @@
+@@ -24,6 +35,7 @@ pub use crate::auth::AuthError;
  pub use crate::auth::AuthHeaderTelemetry;
  pub use crate::auth::AuthProvider;
  pub use crate::auth::AuthProviderFuture;
@@ -1232,8 +1399,93 @@ diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
  pub use crate::auth::SharedAuthProvider;
  pub use crate::auth::auth_header_telemetry;
  pub use crate::common::CompactionInput;
+diff --git a/codex-rs/exec/Cargo.toml b/codex-rs/exec/Cargo.toml
+index cdfc569b681157629c236db2040d4907cc8072fa..0f8637fcce8e4a3bacce6dc75d74af0d10a37b29 100644
+--- a/codex-rs/exec/Cargo.toml
++++ b/codex-rs/exec/Cargo.toml
+@@ -9,6 +9,14 @@ autotests = false
+ name = "codex-exec"
+ path = "src/main.rs"
+ 
++[[bin]]
++name = "codex-maintenance-inspect"
++path = "src/maintenance_main.rs"
++required-features = ["maintenance-inspection"]
++
++[features]
++maintenance-inspection = []
++
+ [lib]
+ name = "codex_exec"
+ path = "src/lib.rs"
+@@ -24,6 +32,7 @@ workspace = true
+ [dependencies]
+ anyhow = { workspace = true }
+ clap = { workspace = true, features = ["derive"] }
++codex-api = { workspace = true }
+ codex-arg0 = { workspace = true }
+ codex-app-server-client = { workspace = true }
+ codex-app-server-protocol = { workspace = true }
+diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
+index a8c937fb5feeeecf4a8a2fa369fe7596a1009edd..20187b008f2a742a19dd18d037d2cef9d020a928 100644
+--- a/codex-rs/model-provider/src/auth.rs
++++ b/codex-rs/model-provider/src/auth.rs
+@@ -21,6 +21,10 @@ use http::HeaderValue;
+ 
+ use crate::bearer_auth_provider::BearerAuthProvider;
+ 
++#[path = "maintenance_auth_provider.rs"]
++mod maintenance_auth_provider;
++use maintenance_auth_provider::ApiKeyAuthProvider;
++
+ const BEDROCK_API_KEY_UNSUPPORTED_MESSAGE: &str =
+     "Bedrock API key auth is only supported by the Amazon Bedrock model provider";
+ 
+@@ -187,7 +191,7 @@ pub(crate) fn resolve_provider_auth(
+     }
+ 
+     if let Some(auth) = bearer_auth_for_provider(provider)? {
+-        return Ok(Arc::new(auth));
++        return Ok(auth);
+     }
+ 
+     Ok(match auth {
+@@ -266,13 +270,15 @@ fn should_bootstrap_chatgpt_agent_identity(
+ 
+ fn bearer_auth_for_provider(
+     provider: &ModelProviderInfo,
+-) -> codex_protocol::error::Result<Option<BearerAuthProvider>> {
++) -> codex_protocol::error::Result<Option<SharedAuthProvider>> {
+     if let Some(api_key) = provider.api_key()? {
+-        return Ok(Some(BearerAuthProvider::new(api_key)));
++        return Ok(Some(Arc::new(ApiKeyAuthProvider::from_configured_api_key(
++            api_key,
++        ))));
+     }
+ 
+     if let Some(token) = provider.experimental_bearer_token.clone() {
+-        return Ok(Some(BearerAuthProvider::new(token)));
++        return Ok(Some(Arc::new(BearerAuthProvider::new(token))));
+     }
+ 
+     Ok(None)
+@@ -286,8 +292,11 @@ pub fn auth_provider_from_auth(auth: &CodexAuth) -> SharedAuthProvider {
+         }
+         CodexAuth::Headers(auth) => Arc::new(HeaderAuthProvider { auth: auth.clone() }),
+         CodexAuth::BedrockApiKey(_) => unreachable!("{BEDROCK_API_KEY_UNSUPPORTED_MESSAGE}"),
+-        CodexAuth::ApiKey(_)
+-        | CodexAuth::Chatgpt(_)
++        CodexAuth::ApiKey(_) => match ApiKeyAuthProvider::from_snapshot(auth) {
++            Some(provider) => Arc::new(provider),
++            None => unauthenticated_auth_provider(),
++        },
++        CodexAuth::Chatgpt(_)
+         | CodexAuth::ChatgptAuthTokens(_)
+         | CodexAuth::PersonalAccessToken(_) => Arc::new(BearerAuthProvider {
+             token: auth.get_token().ok(),
 diff --git a/codex-rs/codex-api/src/maintenance_bound.rs b/codex-rs/codex-api/src/maintenance_bound.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..7eab8a24fafaea280de6401c816645c6e409cf05
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_bound.rs
 @@ -0,0 +1,369 @@
@@ -1608,6 +1860,7 @@ new file mode 100644
 +mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_bound_tests.rs b/codex-rs/codex-api/src/maintenance_bound_tests.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..1f87b6eb326209d62dbb053b857b84d837996ee8
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_bound_tests.rs
 @@ -0,0 +1,368 @@
@@ -1979,11 +2232,839 @@ new file mode 100644
 +        assert_eq!(CountRequest::new(body), Err(BoundError::UnsupportedRequest));
 +    }
 +}
+diff --git a/codex-rs/codex-api/src/maintenance_cli.rs b/codex-rs/codex-api/src/maintenance_cli.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a47eadd673c5967cb3b6a2dbfc5bd24ff269cf5
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_cli.rs
+@@ -0,0 +1,353 @@
++//! Linux-only ingress for the independently identified maintenance CLI.
++//!
++//! This checkpoint captures the actual original Codex model request and refuses
++//! every inference transport. It does not admit paid execution. A single frozen
++//! campaign binds all eight historical tasks and two arms before cell launch.
++
++use crate::auth::SharedAuthProvider;
++use crate::error::ApiError;
++use crate::maintenance_bound::CountRequest;
++use crate::maintenance_journal::Arm;
++use crate::maintenance_journal::CellIdentity;
++use crate::maintenance_journal::CellJournal;
++use crate::provider::Provider;
++use codex_client::Request;
++use codex_client::RequestBody;
++use codex_client::StreamResponse;
++use http::Method;
++use serde::Deserialize;
++use serde_json::Value;
++use serde_json::json;
++use sha2::Digest;
++use sha2::Sha256;
++use std::collections::BTreeSet;
++use std::path::Path;
++use std::path::PathBuf;
++use std::sync::Mutex;
++use std::sync::OnceLock;
++use std::sync::atomic::AtomicBool;
++use std::sync::atomic::Ordering;
++
++#[path = "maintenance_cli_custody.rs"]
++mod custody;
++
++const COHORT: &str = "181da0936f568f1d4868bedd98b56c71d2b1ec650e53e6253e51e0d981f54077";
++const NATIVE: &str = "7dbe3f18f329be0124ba1af55bad4358654262e1b0503a7745b56b9f3b76057e";
++const UPSTREAM: &str = "44918ea10c0f99151c6710411b4322c2f5c96bea";
++const MAX_BODY: usize = 8 * 1024 * 1024;
++static ATTEMPTED: AtomicBool = AtomicBool::new(false);
++static ACTIVE: OnceLock<Mutex<Inspection>> = OnceLock::new();
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Campaign {
++    schema: String,
++    upstream_commit: String,
++    registration: PathBuf,
++    registration_sha256: String,
++    journal_directory: PathBuf,
++    derived_cli_sha256: String,
++    runtime_commit: String,
++    native_evaluator_sha256: String,
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Invocation {
++    schema: String,
++    mode: String,
++    campaign: PathBuf,
++    campaign_sha256: String,
++    task_index: u8,
++    arm: Arm,
++    cell_config: PathBuf,
++    cell_config_sha256: String,
++    original_arguments_sha256: String,
++    public_prompt_sha256: String,
++}
++
++struct Inspection {
++    invocation_sha256: String,
++    campaign_sha256: String,
++    identity: CellIdentity,
++    journal: CellJournal,
++    directory: PathBuf,
++    config_path: PathBuf,
++    config_sha256: String,
++    deadline_ns: u128,
++    started_ns: u128,
++    captured: bool,
++    denied_paths: Vec<&'static str>,
++}
++
++fn refuse() -> ApiError {
++    ApiError::Stream(
++        "maintenance CLI ingress is inspection-only; no provider request is admitted".to_string(),
++    )
++}
++
++fn digest(raw: &[u8]) -> String {
++    format!("{:x}", Sha256::digest(raw))
++}
++
++fn hex(value: &str, length: usize) -> bool {
++    value.len() == length
++        && value
++            .bytes()
++            .all(|v| v.is_ascii_digit() || (b'a'..=b'f').contains(&v))
++}
++
++fn required_str<'a>(value: &'a Value, path: &str) -> Result<&'a str, ApiError> {
++    value
++        .pointer(path)
++        .and_then(Value::as_str)
++        .ok_or_else(refuse)
++}
++
++fn arm_name(arm: Arm) -> &'static str {
++    match arm {
++        Arm::Ordinary => "ordinary",
++        Arm::Ndu => "ndu",
++    }
++}
++
++/// Activate the separately built Linux maintenance CLI before the original
++/// in-process agent starts. The expected authority digest comes from the frozen
++/// observer invocation, never from a model argument or credential store.
++pub fn activate_maintenance_inspection(
++    authority_path: &Path,
++    expected_sha256: &str,
++    original_arguments: &[String],
++    public_prompt: &str,
++) -> Result<(), ApiError> {
++    if ATTEMPTED.swap(true, Ordering::SeqCst) {
++        return Err(refuse());
++    }
++    let started_ns = custody::monotonic_ns()?;
++    let raw = custody::read_private(authority_path, 1 << 20)?;
++    if !hex(expected_sha256, 64) || digest(&raw) != expected_sha256 {
++        return Err(refuse());
++    }
++    let invocation: Invocation = serde_json::from_slice(&raw).map_err(|_| refuse())?;
++    if invocation.schema != "hepta.runtime.codex-maintenance-cli-invocation.v1"
++        || invocation.mode != "inspect-only"
++        || invocation.task_index >= 8
++        || digest(&serde_json::to_vec(original_arguments).map_err(|_| refuse())?)
++            != invocation.original_arguments_sha256
++        || digest(public_prompt.as_bytes()) != invocation.public_prompt_sha256
++    {
++        return Err(refuse());
++    }
++    let campaign_raw = custody::read_private(&invocation.campaign, 1 << 20)?;
++    if !hex(&invocation.campaign_sha256, 64) || digest(&campaign_raw) != invocation.campaign_sha256
++    {
++        return Err(refuse());
++    }
++    let campaign: Campaign = serde_json::from_slice(&campaign_raw).map_err(|_| refuse())?;
++    if campaign.schema != "hepta.runtime.codex-maintenance-cli-campaign.v1"
++        || campaign.upstream_commit != UPSTREAM
++        || campaign.registration_sha256 != COHORT
++        || campaign.native_evaluator_sha256 != NATIVE
++        || !hex(&campaign.runtime_commit, 40)
++        || !hex(&campaign.derived_cli_sha256, 64)
++        || custody::executable_digest()? != campaign.derived_cli_sha256
++    {
++        return Err(refuse());
++    }
++    custody::private_directory(&campaign.journal_directory)?;
++    let registration_raw = custody::read_private(&campaign.registration, 4 << 20)?;
++    if digest(&registration_raw) != COHORT {
++        return Err(refuse());
++    }
++    let registration: Value = serde_json::from_slice(&registration_raw).map_err(|_| refuse())?;
++    let protocol = &registration["protocol"];
++    if registration["schema"] != "hepta.runtime.real-maintenance-registration.v1"
++        || protocol["model"] != "gpt-6.1-sol"
++        || protocol["reasoning_effort"] != "high"
++        || protocol["cells"] != 16
++        || protocol["tokens_per_cell"] != 125000
++        || protocol["tokens_total"] != 2000000
++        || protocol["decision_rounds_per_cell"] != 4
++        || protocol["cell_wall_seconds"] != 1800
++        || protocol["cleanup_seconds"] != 3
++    {
++        return Err(refuse());
++    }
++    let tasks = registration["tasks"].as_array().ok_or_else(refuse)?;
++    let task_ids = tasks
++        .iter()
++        .map(|task| required_str(task, "/task_id"))
++        .collect::<Result<BTreeSet<_>, _>>()?;
++    if tasks.len() != 8 || task_ids.len() != 8 {
++        return Err(refuse());
++    }
++    let task = &tasks[usize::from(invocation.task_index)];
++    let identity = CellIdentity {
++        campaign_sha256: invocation.campaign_sha256.clone(),
++        cohort_sha256: COHORT.to_string(),
++        task_index: invocation.task_index,
++        task_id: required_str(task, "/task_id")?.to_string(),
++        parent_commit: required_str(task, "/requirement/parent_commit")?.to_string(),
++        public_requirement_sha256: required_str(task, "/requirement_sha256")?.to_string(),
++        private_oracle_authority_sha256: required_str(task, "/requirement/oracle_sha256")?
++            .to_string(),
++        runtime_commit: campaign.runtime_commit,
++        derived_cli_sha256: campaign.derived_cli_sha256,
++        native_evaluator_sha256: campaign.native_evaluator_sha256,
++        arm: invocation.arm,
++        model: "gpt-6.1-sol".to_string(),
++        reasoning_effort: "high".to_string(),
++        token_limit: 125000,
++        feedback_rounds: 4,
++        work_seconds: 1800,
++        cleanup_seconds: 3,
++    };
++    let config_raw = custody::read_private(&invocation.cell_config, 1 << 20)?;
++    if digest(&config_raw) != invocation.cell_config_sha256 {
++        return Err(refuse());
++    }
++    let config: Value = serde_json::from_slice(&config_raw).map_err(|_| refuse())?;
++    if config["schema"] != "hepta.runtime.maintenance-cell-config.v1"
++        || config["origin"] != "control"
++        || config["provider_admitted"] != false
++        || config["registration_sha256"] != COHORT
++        || config["task_id"] != identity.task_id
++        || config["arm"] != arm_name(identity.arm)
++        || config["tokens_limit"] != 125000
++        || config["rounds_limit"] != 4
++    {
++        return Err(refuse());
++    }
++    let start = config["started_monotonic_ns"].as_u64().ok_or_else(refuse)?;
++    let deadline_ns = u128::from(start) + 1800 * 1_000_000_000;
++    let now = custody::monotonic_ns()?;
++    if u128::from(start) > started_ns || now >= deadline_ns {
++        return Err(refuse());
++    }
++    let journal =
++        CellJournal::claim(&campaign.journal_directory, identity.clone()).map_err(|_| refuse())?;
++    let inspection = Inspection {
++        invocation_sha256: expected_sha256.to_string(),
++        campaign_sha256: invocation.campaign_sha256,
++        identity,
++        journal,
++        directory: campaign.journal_directory,
++        config_path: invocation.cell_config,
++        config_sha256: invocation.cell_config_sha256,
++        deadline_ns,
++        started_ns,
++        captured: false,
++        denied_paths: Vec::new(),
++    };
++    ACTIVE.set(Mutex::new(inspection)).map_err(|_| refuse())?;
++    Ok(())
++}
++
++pub(crate) fn active() -> bool {
++    ATTEMPTED.load(Ordering::SeqCst)
++}
++
++pub(crate) fn deny_alternate(label: &'static str) -> Result<(), ApiError> {
++    if !active() {
++        return Ok(());
++    }
++    if let Some(lock) = ACTIVE.get()
++        && let Ok(mut state) = lock.lock()
++        && state.denied_paths.len() < 128
++    {
++        state.denied_paths.push(label);
++    }
++    Err(refuse())
++}
++
++/// Capture the original completed request body at the actual shared HTTP
++/// ingress. No auth hook, input count or generation call is made here.
++pub(crate) fn inspect_response(
++    provider: &Provider,
++    auth: &SharedAuthProvider,
++    request: &Request,
++) -> Result<StreamResponse, ApiError> {
++    let lock = ACTIVE.get().ok_or_else(refuse)?;
++    let mut state = lock.lock().map_err(|_| refuse())?;
++    if state.captured {
++        return Err(refuse());
++    }
++    state.captured = true;
++    if custody::monotonic_ns()? >= state.deadline_ns
++        || digest(&custody::read_private(&state.config_path, 1 << 20)?) != state.config_sha256
++    {
++        let _ = state.journal.halt();
++        return Err(refuse());
++    }
++    if request.method != Method::POST || request.url != provider.url_for_path("responses") {
++        let _ = state.journal.halt();
++        return Err(refuse());
++    }
++    let original = match request.body.as_ref() {
++        Some(RequestBody::Json(value)) => serde_json::to_vec(value).map_err(|_| refuse())?,
++        Some(RequestBody::EncodedJson(value)) => value.as_bytes().to_vec(),
++        Some(RequestBody::Raw(_)) | None => return Err(refuse()),
++    };
++    if original.len() > MAX_BODY {
++        let _ = state.journal.halt();
++        return Err(refuse());
++    }
++    let name = format!(
++        "task-{:02}-{}",
++        state.identity.task_index,
++        arm_name(state.identity.arm)
++    );
++    custody::write_private_new(
++        &state
++            .directory
++            .join(format!("{name}.original-request.json")),
++        &original,
++    )?;
++    let mut adapted: Value = serde_json::from_slice(&original).map_err(|_| refuse())?;
++    let fields = adapted.as_object_mut().ok_or_else(refuse)?;
++    let removed = ["client_metadata", "stream_options"]
++        .into_iter()
++        .filter(|key| fields.remove(*key).is_some())
++        .collect::<Vec<_>>();
++    let tools = serde_json::to_vec(&adapted["tools"]).map_err(|_| refuse())?;
++    let counted = CountRequest::new(adapted.clone());
++    if counted.is_ok() {
++        state.journal.begin(1, &adapted).map_err(|_| refuse())?;
++    }
++    state.journal.halt().map_err(|_| refuse())?;
++    let receipt = json!({
++        "schema":"hepta.runtime.codex-maintenance-original-cli-ingress.v1",
++        "status":"CAPTURED_NO_PROVIDER_ADMISSION",
++        "invocation_sha256":state.invocation_sha256,
++        "campaign_sha256":state.campaign_sha256,
++        "identity":state.identity,
++        "original_request_sha256":digest(&original),
++        "original_request_bytes":original.len(),
++        "adapted_request":adapted,
++        "removed_delivery_metadata_keys":removed,
++        "tools_sha256":digest(&tools),
++        "typed_auth_kind":format!("{:?}", auth.maintenance_auth_kind()),
++        "provider_name":provider.name,
++        "original_compression":format!("{:?}", request.compression),
++        "count_request_admissible":counted.is_ok(),
++        "original_loop":"codex_exec::run_main -> InProcessAppServerClient",
++        "start_monotonic_ns":state.started_ns,
++        "end_monotonic_ns":custody::monotonic_ns()?,
++        "denied_alternate_paths":state.denied_paths,
++        "input_count_requests":0,
++        "generation_requests":0,
++        "provider_admitted":false,
++        "complete_usage":null,
++        "model_tokens":null,
++        "money":null
++    });
++    custody::write_private_new(
++        &state.directory.join(format!("{name}.ingress-receipt.json")),
++        &serde_json::to_vec(&receipt).map_err(|_| refuse())?,
++    )?;
++    Err(refuse())
++}
++
++#[cfg(test)]
++#[path = "maintenance_cli_tests.rs"]
++mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_cli_custody.rs b/codex-rs/codex-api/src/maintenance_cli_custody.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..adf3bf85052e8bd9b9a8536bafb915076a62f63a
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_cli_custody.rs
+@@ -0,0 +1,137 @@
++//! Private, bounded files and the original Linux monotonic cell deadline.
++
++use super::refuse;
++use crate::error::ApiError;
++use sha2::Digest;
++use sha2::Sha256;
++use std::fs;
++use std::fs::File;
++use std::fs::Metadata;
++use std::fs::OpenOptions;
++use std::io::Read;
++use std::io::Write;
++use std::os::unix::fs::MetadataExt;
++use std::os::unix::fs::OpenOptionsExt;
++use std::path::Path;
++
++fn unchanged(before: &Metadata, after: &Metadata) -> bool {
++    before.dev() == after.dev()
++        && before.ino() == after.ino()
++        && before.mode() == after.mode()
++        && before.nlink() == after.nlink()
++        && before.len() == after.len()
++        && before.mtime() == after.mtime()
++        && before.mtime_nsec() == after.mtime_nsec()
++        && before.ctime() == after.ctime()
++        && before.ctime_nsec() == after.ctime_nsec()
++}
++
++pub(super) fn private_directory(path: &Path) -> Result<(), ApiError> {
++    let meta = fs::symlink_metadata(path).map_err(|_| refuse())?;
++    let uid = fs::metadata("/proc/self").map_err(|_| refuse())?.uid();
++    if !path.is_absolute()
++        || path.canonicalize().map_err(|_| refuse())? != path
++        || !meta.is_dir()
++        || meta.uid() != uid
++        || meta.mode() & 0o077 != 0
++    {
++        return Err(refuse());
++    }
++    Ok(())
++}
++
++pub(super) fn read_private(path: &Path, maximum: u64) -> Result<Vec<u8>, ApiError> {
++    private_directory(path.parent().ok_or_else(refuse)?)?;
++    let before = fs::symlink_metadata(path).map_err(|_| refuse())?;
++    let uid = fs::metadata("/proc/self").map_err(|_| refuse())?.uid();
++    if !before.is_file()
++        || before.nlink() != 1
++        || before.len() > maximum
++        || before.uid() != uid
++        || before.mode() & 0o077 != 0
++    {
++        return Err(refuse());
++    }
++    let mut file = OpenOptions::new()
++        .read(true)
++        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC)
++        .open(path)
++        .map_err(|_| refuse())?;
++    if !unchanged(&before, &file.metadata().map_err(|_| refuse())?) {
++        return Err(refuse());
++    }
++    let mut raw = Vec::new();
++    (&mut file)
++        .take(maximum + 1)
++        .read_to_end(&mut raw)
++        .map_err(|_| refuse())?;
++    if raw.len() as u64 != before.len()
++        || !unchanged(&before, &file.metadata().map_err(|_| refuse())?)
++        || !unchanged(&before, &fs::symlink_metadata(path).map_err(|_| refuse())?)
++    {
++        return Err(refuse());
++    }
++    Ok(raw)
++}
++
++pub(super) fn write_private_new(path: &Path, raw: &[u8]) -> Result<(), ApiError> {
++    let parent = path.parent().ok_or_else(refuse)?;
++    private_directory(parent)?;
++    let mut file = OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
++        .open(path)
++        .map_err(|_| refuse())?;
++    file.write_all(raw).map_err(|_| refuse())?;
++    file.sync_all().map_err(|_| refuse())?;
++    File::open(parent)
++        .and_then(|f| f.sync_all())
++        .map_err(|_| refuse())?;
++    Ok(())
++}
++
++pub(super) fn executable_digest() -> Result<String, ApiError> {
++    let path = std::env::current_exe().map_err(|_| refuse())?;
++    let mut file = File::open(&path).map_err(|_| refuse())?;
++    let before = file.metadata().map_err(|_| refuse())?;
++    if !before.is_file() || before.len() > 4 * 1024 * 1024 * 1024 {
++        return Err(refuse());
++    }
++    let mut digest = Sha256::new();
++    let mut buffer = [0; 65536];
++    let mut total = 0;
++    loop {
++        let length = file.read(&mut buffer).map_err(|_| refuse())?;
++        if length == 0 {
++            break;
++        }
++        total += length as u64;
++        if total > before.len() {
++            return Err(refuse());
++        }
++        digest.update(&buffer[..length]);
++    }
++    if total != before.len()
++        || !unchanged(&before, &file.metadata().map_err(|_| refuse())?)
++        || !unchanged(&before, &fs::metadata(&path).map_err(|_| refuse())?)
++    {
++        return Err(refuse());
++    }
++    Ok(format!("{:x}", digest.finalize()))
++}
++
++pub(super) fn monotonic_ns() -> Result<u128, ApiError> {
++    let mut value = libc::timespec {
++        tv_sec: 0,
++        tv_nsec: 0,
++    };
++    // SAFETY: Linux clock_gettime writes one valid timespec through this live,
++    // uniquely borrowed pointer. The fixed clock id has no external pointer.
++    let result = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut value) };
++    if result != 0 || value.tv_sec < 0 || !(0..1_000_000_000).contains(&value.tv_nsec) {
++        return Err(refuse());
++    }
++    Ok(value.tv_sec as u128 * 1_000_000_000 + value.tv_nsec as u128)
++}
+diff --git a/codex-rs/codex-api/src/maintenance_cli_tests.rs b/codex-rs/codex-api/src/maintenance_cli_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f66a47dcfe3b65ad16da058efa05c6a008212145
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_cli_tests.rs
+@@ -0,0 +1,319 @@
++use super::*;
++use crate::AuthProvider;
++use crate::Compression;
++use crate::ResponsesClient;
++use crate::endpoint::EndpointSession;
++use crate::maintenance_journal::tests::directory;
++use crate::maintenance_journal::tests::identity;
++use crate::provider::RetryConfig;
++use codex_client::HttpTransport;
++use codex_client::Response;
++use codex_client::TransportError;
++use http::HeaderMap;
++use pretty_assertions::assert_eq;
++use std::fs;
++use std::os::unix::fs::PermissionsExt;
++use std::process::Command;
++use std::sync::Arc;
++use std::sync::atomic::AtomicUsize;
++use std::time::Duration;
++
++fn child_case(name: &str) -> bool {
++    if std::env::var("HIA_MAINTENANCE_INGRESS_TEST").as_deref() == Ok(name) {
++        return true;
++    }
++    let test = format!("maintenance_cli::tests::{name}");
++    let status = Command::new(std::env::current_exe().unwrap())
++        .args(["--exact", &test, "--nocapture"])
++        .env("HIA_MAINTENANCE_INGRESS_TEST", name)
++        .status()
++        .unwrap();
++    assert!(status.success());
++    false
++}
++
++struct CountAuth(Arc<AtomicUsize>);
++impl AuthProvider for CountAuth {
++    fn add_auth_headers(&self, _headers: &mut HeaderMap) {
++        self.0.fetch_add(1, Ordering::SeqCst);
++    }
++}
++#[derive(Clone)]
++struct CountTransport(Arc<AtomicUsize>);
++impl HttpTransport for CountTransport {
++    async fn execute(&self, _request: Request) -> Result<Response, TransportError> {
++        self.0.fetch_add(1, Ordering::SeqCst);
++        Err(TransportError::Network(
++            "offline unexpected transport".to_string(),
++        ))
++    }
++    async fn stream(&self, _request: Request) -> Result<StreamResponse, TransportError> {
++        self.0.fetch_add(1, Ordering::SeqCst);
++        Err(TransportError::Network(
++            "offline unexpected transport".to_string(),
++        ))
++    }
++}
++fn provider(base_url: String) -> Provider {
++    Provider {
++        name: "offline".to_string(),
++        base_url,
++        query_params: None,
++        headers: HeaderMap::new(),
++        stream_idle_timeout: Duration::from_secs(1),
++        retry: RetryConfig {
++            max_attempts: 3,
++            base_delay: Duration::ZERO,
++            retry_429: true,
++            retry_5xx: true,
++            retry_transport: true,
++        },
++    }
++}
++fn request() -> Value {
++    json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
++        "input":[{"role":"user","content":"Complete frozen public request."}],
++        "tools":[{"type":"function","name":"maintenance_read","parameters":{"type":"object"}}],
++        "client_metadata":{"offline":"retained in original"},
++        "stream_options":{"include_usage":true}})
++}
++fn install_capture() -> PathBuf {
++    let root = directory();
++    let config_path = root.join("cell-config.json");
++    custody::write_private_new(&config_path, b"{}").unwrap();
++    let now = custody::monotonic_ns().unwrap();
++    ATTEMPTED.store(true, Ordering::SeqCst);
++    let state = Inspection {
++        invocation_sha256: "3".repeat(64),
++        campaign_sha256: "a".repeat(64),
++        identity: identity(),
++        journal: CellJournal::claim(&root, identity()).unwrap(),
++        directory: root.clone(),
++        config_path,
++        config_sha256: digest(b"{}"),
++        started_ns: now,
++        deadline_ns: now + 30_000_000_000,
++        captured: false,
++        denied_paths: Vec::new(),
++    };
++    assert!(ACTIVE.set(Mutex::new(state)).is_ok());
++    root
++}
++
++#[tokio::test]
++async fn original_response_client_captures_once_before_any_auth_or_transport() {
++    if !child_case("original_response_client_captures_once_before_any_auth_or_transport") {
++        return;
++    }
++    let root = install_capture();
++    let calls = Arc::new(AtomicUsize::new(0));
++    let auth: SharedAuthProvider = Arc::new(CountAuth(calls.clone()));
++    let client = ResponsesClient::new(
++        CountTransport(calls.clone()),
++        provider("https://api.openai.com/v1".to_string()),
++        auth,
++    );
++    let original = request();
++    assert!(
++        client
++            .stream(original.clone(), HeaderMap::new(), Compression::None, None)
++            .await
++            .is_err()
++    );
++    let raw = fs::read(root.join("task-00-ordinary.original-request.json")).unwrap();
++    assert_eq!(serde_json::from_slice::<Value>(&raw).unwrap(), original);
++    let record_raw = fs::read(root.join("task-00-ordinary.ingress-receipt.json")).unwrap();
++    let record: Value = serde_json::from_slice(&record_raw).unwrap();
++    assert_eq!(record["count_request_admissible"], true);
++    assert_eq!(record["complete_usage"], Value::Null);
++    assert_eq!(record["original_request_sha256"], digest(&raw));
++    let mut adapted = original.clone();
++    adapted.as_object_mut().unwrap().remove("client_metadata");
++    adapted.as_object_mut().unwrap().remove("stream_options");
++    assert_eq!(record["adapted_request"], adapted);
++    assert!(
++        client
++            .stream(original, HeaderMap::new(), Compression::None, None)
++            .await
++            .is_err()
++    );
++    assert_eq!(
++        fs::read(root.join("task-00-ordinary.ingress-receipt.json")).unwrap(),
++        record_raw
++    );
++    assert_eq!(calls.load(Ordering::SeqCst), 0);
++    assert!(
++        !CellJournal::recover(&root, &identity())
++            .unwrap()
++            .generation_admitted
++    );
++}
++
++#[tokio::test]
++async fn forbidden_original_fields_are_retained_without_count_or_generation() {
++    if !child_case("forbidden_original_fields_are_retained_without_count_or_generation") {
++        return;
++    }
++    let root = install_capture();
++    let calls = Arc::new(AtomicUsize::new(0));
++    let client = ResponsesClient::new(
++        CountTransport(calls.clone()),
++        provider("https://api.openai.com/v1".to_string()),
++        Arc::new(CountAuth(calls.clone())),
++    );
++    let mut original = request();
++    original["previous_response_id"] = json!("unregistered-server-state");
++    assert!(
++        client
++            .stream(original.clone(), HeaderMap::new(), Compression::Zstd, None)
++            .await
++            .is_err()
++    );
++    let captured: Value = serde_json::from_slice(
++        &fs::read(root.join("task-00-ordinary.original-request.json")).unwrap(),
++    )
++    .unwrap();
++    assert_eq!(captured, original);
++    let receipt: Value = serde_json::from_slice(
++        &fs::read(root.join("task-00-ordinary.ingress-receipt.json")).unwrap(),
++    )
++    .unwrap();
++    assert_eq!(receipt["count_request_admissible"], false);
++    assert_eq!(receipt["original_compression"], "Zstd");
++    assert_eq!(calls.load(Ordering::SeqCst), 0);
++}
++
++#[tokio::test]
++async fn alternate_http_websocket_realtime_and_upload_paths_never_reach_wire() {
++    if !child_case("alternate_http_websocket_realtime_and_upload_paths_never_reach_wire") {
++        return;
++    }
++    ATTEMPTED.store(true, Ordering::SeqCst);
++    let server = wiremock::MockServer::start().await;
++    let calls = Arc::new(AtomicUsize::new(0));
++    let auth: SharedAuthProvider = Arc::new(CountAuth(calls.clone()));
++    let profile = provider(format!("{}/v1", server.uri()));
++    let session =
++        EndpointSession::new(CountTransport(calls.clone()), profile.clone(), auth.clone());
++    for path in [
++        "responses",
++        "responses/compact",
++        "memories",
++        "images/generations",
++        "images/edits",
++        "realtime/calls",
++        "search",
++    ] {
++        assert!(
++            session
++                .execute(Method::POST, path, HeaderMap::new(), Some(request()))
++                .await
++                .is_err()
++        );
++    }
++    assert!(
++        session
++            .execute(Method::GET, "models", HeaderMap::new(), None)
++            .await
++            .is_err()
++    );
++    let factory = codex_http_client::HttpClientFactory::new(
++        codex_http_client::OutboundProxyPolicy::ReqwestDefault,
++    );
++    let ws = crate::ResponsesWebsocketClient::new(profile.clone(), auth.clone());
++    assert!(
++        ws.connect(&factory, HeaderMap::new(), HeaderMap::new(), None, None)
++            .await
++            .is_err()
++    );
++    assert!(
++        ws.probe_handshake(
++            &factory,
++            HeaderMap::new(),
++            HeaderMap::new(),
++            Duration::from_millis(1)
++        )
++        .await
++        .is_err()
++    );
++    let realtime = crate::RealtimeWebsocketClient::new(profile);
++    let config = crate::RealtimeSessionConfig {
++        instructions: "offline".to_string(),
++        model: Some("offline".to_string()),
++        session_id: None,
++        event_parser: crate::RealtimeEventParser::V1,
++        session_mode: crate::RealtimeSessionMode::Conversational,
++        output_modality: crate::RealtimeOutputModality::Audio,
++        voice: codex_protocol::protocol::RealtimeVoice::Breeze,
++    };
++    assert!(
++        realtime
++            .connect(config.clone(), HeaderMap::new(), HeaderMap::new())
++            .await
++            .is_err()
++    );
++    assert!(
++        realtime
++            .connect_webrtc_sideband(config, "offline-call", HeaderMap::new(), HeaderMap::new())
++            .await
++            .is_err()
++    );
++    let upload = crate::files::upload_openai_file(
++        &server.uri(),
++        auth.as_ref(),
++        "offline.txt".to_string(),
++        0,
++        futures::stream::empty::<std::io::Result<bytes::Bytes>>(),
++    )
++    .await;
++    assert!(matches!(
++        upload,
++        Err(crate::files::OpenAiFileError::MaintenanceProfileRefused)
++    ));
++    assert_eq!(calls.load(Ordering::SeqCst), 0);
++    assert!(server.received_requests().await.unwrap().is_empty());
++}
++
++#[test]
++fn failed_activation_cannot_fall_back_or_be_reset_in_the_same_process() {
++    if !child_case("failed_activation_cannot_fall_back_or_be_reset_in_the_same_process") {
++        return;
++    }
++    let root = directory();
++    let path = root.join("absent-authority.json");
++    assert!(activate_maintenance_inspection(&path, &"0".repeat(64), &[], "public").is_err());
++    assert!(active());
++    assert!(deny_alternate("offline").is_err());
++    assert!(activate_maintenance_inspection(&path, &"0".repeat(64), &[], "public").is_err());
++}
++
++#[test]
++fn custody_refuses_public_linked_and_replaced_inputs_and_never_overwrites() {
++    let root = directory();
++    let path = root.join("authority.json");
++    custody::write_private_new(&path, b"frozen").unwrap();
++    assert_eq!(custody::read_private(&path, 6).unwrap(), b"frozen");
++    assert!(custody::write_private_new(&path, b"replacement").is_err());
++    assert!(custody::read_private(&path, 5).is_err());
++    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
++    assert!(custody::read_private(&path, 6).is_err());
++    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
++    let hard = root.join("hard");
++    fs::hard_link(&path, &hard).unwrap();
++    assert!(custody::read_private(&path, 6).is_err());
++    fs::remove_file(&hard).unwrap();
++    let link = root.join("link");
++    std::os::unix::fs::symlink(&path, &link).unwrap();
++    assert!(custody::read_private(&link, 6).is_err());
++    assert_eq!(custody::read_private(&path, 6).unwrap(), b"frozen");
++}
++
++#[test]
++fn native_executable_hash_and_monotonic_clock_are_actual_not_metadata_claims() {
++    let exe = fs::read(std::env::current_exe().unwrap()).unwrap();
++    assert_eq!(custody::executable_digest().unwrap(), digest(&exe));
++    let before = custody::monotonic_ns().unwrap();
++    let after = custody::monotonic_ns().unwrap();
++    assert!(after >= before);
++    assert!(before > 0);
++}
 diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..b0531e5014d4987652299d167052372abda1e572
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http.rs
-@@ -0,0 +1,497 @@
+@@ -0,0 +1,515 @@
 +//! Experimental authenticated HTTP admission for the frozen maintenance cells.
 +//!
 +//! This is intentionally private and not connected to the CLI. Only the public
@@ -2124,10 +3205,14 @@ new file mode 100644
 +    }
 +
 +    pub(crate) fn evidence(&self) -> WireEvidence {
-+        self.evidence
-+            .lock()
-+            .expect("evidence lock poisoned")
-+            .clone()
++        match self.evidence.lock() {
++            Ok(evidence) => evidence.clone(),
++            Err(poisoned) => {
++                let mut evidence = poisoned.into_inner();
++                evidence.failure = Some(HttpBoundError::StreamEvidence);
++                evidence.clone()
++            }
++        }
 +    }
 +
 +    pub(crate) fn held_or_charged(&self) -> u64 {
@@ -2143,9 +3228,9 @@ new file mode 100644
 +        self.budget.ensure_idle()?;
 +        if self.journal.held_or_charged() != self.budget.held_or_charged() {
 +            self.budget.abandon();
++            let _ = self.journal.halt();
 +            return Err(JournalError::State.into());
 +        }
-+        *self.evidence.lock().expect("evidence lock poisoned") = WireEvidence::default();
 +        let mut guard = FlightGuard {
 +            budget: &mut self.budget,
 +            journal: &mut self.journal,
@@ -2153,12 +3238,16 @@ new file mode 100644
 +            done: false,
 +        };
 +        let result = async {
++            *guard
++                .evidence
++                .lock()
++                .map_err(|_| HttpBoundError::StreamEvidence)? = WireEvidence::default();
 +            let counted = CountRequest::new(original.clone())?;
 +            guard.journal.begin(round, &original)?;
 +            guard
 +                .evidence
 +                .lock()
-+                .expect("evidence lock poisoned")
++                .map_err(|_| HttpBoundError::StreamEvidence)?
 +                .count_request = Some(counted.count_body().clone());
 +            let (count_request, identity) = authenticate(
 +                &self.provider,
@@ -2174,7 +3263,7 @@ new file mode 100644
 +            guard
 +                .evidence
 +                .lock()
-+                .expect("evidence lock poisoned")
++                .map_err(|_| HttpBoundError::StreamEvidence)?
 +                .count_response = count_response.body.to_vec();
 +            if !count_response.status.is_success() || count_response.body.len() > 65_536 {
 +                return Err(HttpBoundError::StreamEvidence);
@@ -2187,7 +3276,7 @@ new file mode 100644
 +            guard
 +                .evidence
 +                .lock()
-+                .expect("evidence lock poisoned")
++                .map_err(|_| HttpBoundError::StreamEvidence)?
 +                .generation_request = Some(reservation.wire_body().clone());
 +            let (generation_request, generation_identity) = authenticate(
 +                &self.provider,
@@ -2315,10 +3404,11 @@ new file mode 100644
 +    fn fail(&mut self, error: HttpBoundError) {
 +        self.budget.abandon();
 +        let _ = self.journal.halt();
-+        self.evidence
-+            .lock()
-+            .expect("evidence lock poisoned")
-+            .failure = Some(error);
++        let mut evidence = match self.evidence.lock() {
++            Ok(evidence) => evidence,
++            Err(poisoned) => poisoned.into_inner(),
++        };
++        evidence.failure = Some(error);
 +        self.done = true;
 +    }
 +}
@@ -2328,9 +3418,11 @@ new file mode 100644
 +        if !self.done {
 +            self.budget.abandon();
 +            let _ = self.journal.halt();
-+            if let Ok(mut evidence) = self.evidence.lock() {
-+                evidence.failure = Some(HttpBoundError::Cancelled);
-+            }
++            let mut evidence = match self.evidence.lock() {
++                Ok(evidence) => evidence,
++                Err(poisoned) => poisoned.into_inner(),
++            };
++            evidence.failure = Some(HttpBoundError::Cancelled);
 +        }
 +    }
 +}
@@ -2368,11 +3460,16 @@ new file mode 100644
 +                            self.guard.fail(error.clone());
 +                            return Err(error);
 +                        }
-+                        self.guard
++                        let recorded = self
++                            .guard
 +                            .evidence
 +                            .lock()
-+                            .expect("evidence lock poisoned")
-+                            .completed = true;
++                            .map(|mut evidence| evidence.completed = true)
++                            .map_err(|_| ());
++                        if recorded.is_err() {
++                            self.guard.fail(HttpBoundError::StreamEvidence);
++                            return Err(HttpBoundError::StreamEvidence);
++                        }
 +                        self.guard.done = true;
 +                        Ok(Completion {
 +                            response_id,
@@ -2399,7 +3496,9 @@ new file mode 100644
 +        let evidence = self.guard.evidence.clone();
 +        let bytes = response.bytes.map(move |chunk| {
 +            let chunk = chunk?;
-+            let mut evidence = evidence.lock().expect("evidence lock poisoned");
++            let mut evidence = evidence.lock().map_err(|_| {
++                TransportError::Build("maintenance stream evidence lock poisoned".to_string())
++            })?;
 +            if chunk.len() > MAX_STREAM_BYTES.saturating_sub(evidence.generation_response.len()) {
 +                return Err(TransportError::Build(
 +                    "maintenance stream byte limit".to_string(),
@@ -2483,9 +3582,10 @@ new file mode 100644
 +mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_http_tests.rs b/codex-rs/codex-api/src/maintenance_http_tests.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..9d3f3bee15480ae901023dd37c1d579a24f8f9fa
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http_tests.rs
-@@ -0,0 +1,937 @@
+@@ -0,0 +1,1019 @@
 +use super::*;
 +use crate::auth::AuthProvider;
 +use crate::auth::AuthProviderFuture;
@@ -3196,7 +4296,7 @@ new file mode 100644
 +    assert_eq!(transport.requests().len(), 4);
 +}
 +
-+#[tokio::test]
++#[tokio::test(start_paused = true)]
 +async fn deadline_during_raw_stream_never_refunds_reserved_tokens() {
 +    let transport = FakeTransport::new(events(terminal()));
 +    transport.0.lock().unwrap().stall_stream = true;
@@ -3423,8 +4523,91 @@ new file mode 100644
 +    assert_eq!(recovered.held_or_charged, 5000);
 +    assert!(!recovered.generation_admitted);
 +}
++
++fn poison_evidence(evidence: Evidence) {
++    assert!(
++        std::thread::spawn(move || {
++            let _held = evidence.lock().unwrap();
++            panic!("offline deliberate evidence poison");
++        })
++        .join()
++        .is_err()
++    );
++}
++
++#[tokio::test]
++async fn poisoned_evidence_before_begin_refuses_all_auth_and_transport() {
++    let root = crate::maintenance_journal::tests::directory();
++    let identity = crate::maintenance_journal::tests::identity();
++    let durable = CellJournal::claim(&root, identity.clone()).unwrap();
++    let transport = FakeTransport::new(events(terminal()));
++    let auth = FakeAuth::new(Mutation::None);
++    let mut client = BoundedResponses::new(
++        transport.clone(),
++        provider(),
++        auth.clone(),
++        durable,
++        Instant::now() + Duration::from_secs(10),
++    )
++    .unwrap();
++    poison_evidence(client.evidence.clone());
++    assert!(matches!(
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::StreamEvidence)
++    ));
++    assert!(transport.requests().is_empty());
++    assert_eq!(auth.calls.load(Ordering::SeqCst), 0);
++    assert_eq!(client.held_or_charged(), 0);
++    assert_eq!(
++        client.evidence().failure,
++        Some(HttpBoundError::StreamEvidence)
++    );
++    assert!(
++        !CellJournal::recover(&root, &identity)
++            .unwrap()
++            .generation_admitted
++    );
++    assert!(matches!(
++        client.begin(1, request(), 2000).await,
++        Err(HttpBoundError::Budget(BoundError::Halted))
++    ));
++}
++
++#[tokio::test]
++async fn poisoned_evidence_after_generation_keeps_original_durable_reservation() {
++    let root = crate::maintenance_journal::tests::directory();
++    let identity = crate::maintenance_journal::tests::identity();
++    let durable = CellJournal::claim(&root, identity.clone()).unwrap();
++    let transport = FakeTransport::new(events(terminal()));
++    let mut client = BoundedResponses::new(
++        transport.clone(),
++        provider(),
++        FakeAuth::new(Mutation::None),
++        durable,
++        Instant::now() + Duration::from_secs(10),
++    )
++    .unwrap();
++    let evidence = client.evidence.clone();
++    let pending = client.begin(1, request(), 2000).await.unwrap();
++    poison_evidence(evidence);
++    assert!(matches!(
++        pending.finish().await,
++        Err(HttpBoundError::StreamEvidence)
++    ));
++    assert_eq!(transport.requests().len(), 2);
++    assert_eq!(client.held_or_charged(), 5000);
++    let observed = client.evidence();
++    assert!(!observed.count_response.is_empty());
++    assert!(observed.generation_response.is_empty());
++    assert!(!observed.completed);
++    assert_eq!(observed.failure, Some(HttpBoundError::StreamEvidence));
++    let recovery = CellJournal::recover(&root, &identity).unwrap();
++    assert_eq!(recovery.held_or_charged, 5000);
++    assert!(!recovery.generation_admitted);
++}
 diff --git a/codex-rs/codex-api/src/maintenance_journal.rs b/codex-rs/codex-api/src/maintenance_journal.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..e3f75100c0c68fc60f578847daef4d70c3c851a3
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_journal.rs
 @@ -0,0 +1,462 @@
@@ -3892,6 +5075,7 @@ new file mode 100644
 +pub(crate) mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_journal_tests.rs b/codex-rs/codex-api/src/maintenance_journal_tests.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..f988f0adf41c0a3912a27c765105246bdf5df21c
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_journal_tests.rs
 @@ -0,0 +1,387 @@
@@ -4284,9 +5468,10 @@ new file mode 100644
 +}
 diff --git a/codex-rs/codex-api/src/maintenance_transport.rs b/codex-rs/codex-api/src/maintenance_transport.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..0ea677d6886be33ad50cef004fba4f61cb7ab114
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_transport.rs
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,236 @@
 +//! Concrete HTTP transport for the experimental maintenance profile.
 +//!
 +//! This client has no credential store, redirects, automatic retries, cookies,
@@ -4426,7 +5611,7 @@ new file mode 100644
 +            if fields
 +                .remove("max_output_tokens")
 +                .and_then(|v| v.as_u64())
-+                .is_none_or(|v| v < 16 || v > 62_499)
++                .is_none_or(|v| !(16..=62_499).contains(&v))
 +            {
 +                return Err(refused(
 +                    "maintenance final output cap is absent or exceeds the cell",
@@ -4443,6 +5628,9 @@ new file mode 100644
 +                "maintenance count request includes uncounted fields",
 +            ));
 +        }
++        let timeout = request
++            .timeout
++            .ok_or_else(|| refused("maintenance final request has no timeout"))?;
 +        // No HttpClient wrapper is used here: its send() injects trace headers
 +        // after authentication. The fresh reqwest client adds only HTTP framing.
 +        Ok(self
@@ -4450,7 +5638,7 @@ new file mode 100644
 +            .request(request.method, request.url)
 +            .headers(prepared.headers)
 +            .body(bytes)
-+            .timeout(request.timeout.expect("validated timeout")))
++            .timeout(timeout))
 +    }
 +
 +    async fn send(
@@ -4522,6 +5710,7 @@ new file mode 100644
 +mod tests;
 diff --git a/codex-rs/codex-api/src/maintenance_transport_tests.rs b/codex-rs/codex-api/src/maintenance_transport_tests.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..11b757d737e45b2eb548e8da23e62b0fa973e8ec
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_transport_tests.rs
 @@ -0,0 +1,304 @@
@@ -4829,63 +6018,112 @@ new file mode 100644
 +    assert!(result.is_err());
 +    assert_eq!(calls.load(Ordering::SeqCst), 1);
 +}
-diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
---- a/codex-rs/model-provider/src/auth.rs
-+++ b/codex-rs/model-provider/src/auth.rs
-@@ -21,6 +21,10 @@
- 
- use crate::bearer_auth_provider::BearerAuthProvider;
- 
-+#[path = "maintenance_auth_provider.rs"]
-+mod maintenance_auth_provider;
-+use maintenance_auth_provider::ApiKeyAuthProvider;
+diff --git a/codex-rs/exec/src/maintenance_main.rs b/codex-rs/exec/src/maintenance_main.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..da926494875b80568f0ba386d9eccb748ba8b14b
+--- /dev/null
++++ b/codex-rs/exec/src/maintenance_main.rs
+@@ -0,0 +1,97 @@
++//! Separate no-model inspection binary, reusing the original complete exec loop.
++//! Its required private authority and exact image identity are not model inputs.
 +
- const BEDROCK_API_KEY_UNSUPPORTED_MESSAGE: &str =
-     "Bedrock API key auth is only supported by the Amazon Bedrock model provider";
- 
-@@ -187,7 +191,7 @@
-     }
- 
-     if let Some(auth) = bearer_auth_for_provider(provider)? {
-+        return Ok(auth);
--        return Ok(Arc::new(auth));
-     }
- 
-     Ok(match auth {
-@@ -266,13 +270,15 @@
- 
- fn bearer_auth_for_provider(
-     provider: &ModelProviderInfo,
-+) -> codex_protocol::error::Result<Option<SharedAuthProvider>> {
--) -> codex_protocol::error::Result<Option<BearerAuthProvider>> {
-     if let Some(api_key) = provider.api_key()? {
-+        return Ok(Some(Arc::new(ApiKeyAuthProvider::from_configured_api_key(
-+            api_key,
-+        ))));
--        return Ok(Some(BearerAuthProvider::new(api_key)));
-     }
- 
-     if let Some(token) = provider.experimental_bearer_token.clone() {
-+        return Ok(Some(Arc::new(BearerAuthProvider::new(token))));
--        return Ok(Some(BearerAuthProvider::new(token)));
-     }
- 
-     Ok(None)
-@@ -286,8 +292,10 @@
-         }
-         CodexAuth::Headers(auth) => Arc::new(HeaderAuthProvider { auth: auth.clone() }),
-         CodexAuth::BedrockApiKey(_) => unreachable!("{BEDROCK_API_KEY_UNSUPPORTED_MESSAGE}"),
-+        CodexAuth::ApiKey(_) => Arc::new(
-+            ApiKeyAuthProvider::from_snapshot(auth).expect("matched official API key variant"),
-+        ),
-+        CodexAuth::Chatgpt(_)
--        CodexAuth::ApiKey(_)
--        | CodexAuth::Chatgpt(_)
-         | CodexAuth::ChatgptAuthTokens(_)
-         | CodexAuth::PersonalAccessToken(_) => Arc::new(BearerAuthProvider {
-             token: auth.get_token().ok(),
++#[cfg(target_os = "linux")]
++use clap::Parser;
++#[cfg(target_os = "linux")]
++use codex_arg0::Arg0DispatchPaths;
++#[cfg(target_os = "linux")]
++use codex_arg0::arg0_dispatch_or_else;
++#[cfg(target_os = "linux")]
++use codex_exec::Cli;
++#[cfg(target_os = "linux")]
++use codex_utils_cli::CliConfigOverrides;
++#[cfg(target_os = "linux")]
++use std::path::PathBuf;
++
++#[cfg(target_os = "linux")]
++#[derive(Parser, Debug)]
++struct TopCli {
++    /// Frozen private cell invocation, separate from every model-visible source.
++    #[arg(long)]
++    maintenance_authority: PathBuf,
++    /// Exact predeclared SHA256 of the invocation bytes.
++    #[arg(long)]
++    maintenance_authority_sha256: String,
++    #[clap(flatten)]
++    config_overrides: CliConfigOverrides,
++    #[clap(flatten)]
++    inner: Cli,
++}
++
++#[cfg(target_os = "linux")]
++fn main() -> anyhow::Result<()> {
++    arg0_dispatch_or_else(|arg0_paths: Arg0DispatchPaths| async move {
++        let top = TopCli::parse();
++        let args = std::env::args().collect::<Vec<_>>();
++        anyhow::ensure!(
++            args.get(1).map(String::as_str) == Some("--maintenance-authority")
++                && args.get(2).map(std::path::Path::new)
++                    == Some(top.maintenance_authority.as_path())
++                && args.get(3).map(String::as_str) == Some("--maintenance-authority-sha256")
++                && args.get(4) == Some(&top.maintenance_authority_sha256),
++            "maintenance authority must use the frozen explicit argument prefix"
++        );
++        let mut inner = top.inner;
++        inner
++            .config_overrides
++            .prepend_root_overrides(top.config_overrides);
++        anyhow::ensure!(
++            inner.command.is_none()
++                && inner.strict_config
++                && inner.json
++                && inner.ephemeral
++                && inner.ignore_user_config
++                && !inner.ignore_rules
++                && !inner.removed_full_auto
++                && !inner.dangerously_bypass_approvals_and_sandbox
++                && !inner.bypass_hook_trust
++                && !inner.oss
++                && inner.images.is_empty()
++                && inner.model.as_deref() == Some("gpt-6.1-sol"),
++            "maintenance inspection requires the frozen fresh-session permission profile"
++        );
++        let overrides = inner
++            .config_overrides
++            .parse_overrides()
++            .map_err(|_| anyhow::anyhow!("maintenance configuration overrides are invalid"))?;
++        anyhow::ensure!(
++            overrides
++                .iter()
++                .any(|(key, value)| key == "model_reasoning_effort"
++                    && value.as_str() == Some("high")),
++            "maintenance reasoning effort must remain high"
++        );
++        let prompt = inner
++            .prompt
++            .as_deref()
++            .filter(|value| !value.is_empty() && *value != "-")
++            .ok_or_else(|| {
++                anyhow::anyhow!("maintenance requires the exact frozen public prompt argument")
++            })?;
++        codex_api::activate_maintenance_inspection(
++            &top.maintenance_authority,
++            &top.maintenance_authority_sha256,
++            &args[5..],
++            prompt,
++        )?;
++        // The original rule loading, approvals, sandbox dispatcher, in-process
++        // app-server, event processing and full model/tool loop remain intact.
++        codex_exec::run_main(inner, arg0_paths).await
++    })
++}
++
++#[cfg(not(target_os = "linux"))]
++fn main() -> anyhow::Result<()> {
++    anyhow::bail!("maintenance inspection is explicitly Linux-only")
++}
 diff --git a/codex-rs/model-provider/src/maintenance_auth_provider.rs b/codex-rs/model-provider/src/maintenance_auth_provider.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..aabbe8ab2077e96229150a7e77292cb9d3dc82ba
 --- /dev/null
 +++ b/codex-rs/model-provider/src/maintenance_auth_provider.rs
 @@ -0,0 +1,62 @@
@@ -4953,6 +6191,7 @@ new file mode 100644
 +mod tests;
 diff --git a/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs b/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..5e7cd5d511ccbe5afadc0d7cf2de7909e94ff678
 --- /dev/null
 +++ b/codex-rs/model-provider/src/maintenance_auth_provider_tests.rs
 @@ -0,0 +1,125 @@
