@@ -63,6 +63,8 @@ on:
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
       - '.github/scripts/test_hia_native_partition.py'
+      - '.github/scripts/hia_native_partition_*.json'
+      - '.github/scripts/test_hia_native_build_partition.py'
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
@@ -181,6 +183,8 @@ on:
       - '.github/scripts/test_hia_native_archive_owner.py'
       - '.github/scripts/hia_native_partition.py'
       - '.github/scripts/test_hia_native_partition.py'
+      - '.github/scripts/hia_native_partition_*.json'
+      - '.github/scripts/test_hia_native_build_partition.py'
       - '.github/scripts/hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_toolchain.py'
       - '.github/scripts/test_hia_native_prepare_transport.py'
@@ -286,6 +290,9 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
+          python3 -I -B runtime/tests/hia_native/test_native_build_lanes.py
+          python3 -I -B runtime/tests/hia_native/test_native_build_source.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_build_partition.py
 
   prepare:
     name: Fresh full compiler cold gate and all native images
