@@ -59,6 +59,23 @@ jobs:
               "qualification_pass":False},sort_keys=True))
           pstats.Stats(profiles).sort_stats("cumtime").print_stats(35)
           pstats.Stats(profiles).sort_stats("tottime").print_stats(20)
+          import tempfile
+          with tempfile.TemporaryDirectory(prefix="original-recheck-") as folder:
+              build_started=time.monotonic()
+              builder=module.NativeBuild(root,pathlib.Path(folder)/"build")
+              print("NATIVE_BUILD_INIT_SECONDS "+str(time.monotonic()-build_started))
+              checks=cProfile.Profile()
+              times=[]
+              for index in range(5):
+                  began=time.monotonic()
+                  checks.enable()
+                  builder._recheck()
+                  checks.disable()
+                  times.append(time.monotonic()-began)
+              print("NATIVE_BUILD_RECHECK_PROFILE "+json.dumps({"five_full_rechecks_seconds":times,
+                  "compiler_files":len(builder.identity["files"]),"native_executed":False,
+                  "original_cancelled_job_replayed":False},sort_keys=True))
+              pstats.Stats(checks).sort_stats("cumtime").print_stats(35)
           if source.read_bytes()!=raw:
               raise SystemExit("original builder changed")
           subprocess.run(["git","-C","runtime","diff","--exit-code"],check=True)
