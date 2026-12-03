@@ -1,0 +1,134 @@
+{
+  "schema": "hepta.runtime.remote-agent-live-wire-control.v1",
+  "status": "LOCAL_CONTROL_COMPLETE",
+  "model_invoked": false,
+  "real_fresh_agent": false,
+  "original_local_profile_pass": false,
+  "native_installation_qualification_claimed": false,
+  "provider_host": {
+    "configured_host": "desktop",
+    "node": "qian-qi",
+    "system": "Linux",
+    "release": "7.0.0-43-generic",
+    "machine": "x86_64",
+    "uid": 1000,
+    "boot_id_sha256": "a62d7fff610d0e4210e60a4860a2e93a5e83e4fca00d5dc2749a7d7889cfbaca"
+  },
+  "route": {
+    "public_fields": {
+      "user": "qian-qi",
+      "hostname": "192.168.0.10",
+      "port": "22",
+      "permitlocalcommand": "no",
+      "requesttty": "false",
+      "stricthostkeychecking": "true",
+      "hostkeyalias": "hepta-node-rog",
+      "forwardagent": "no"
+    },
+    "forwarded_locale": {
+      "LANG": "C",
+      "LC_ALL": "C"
+    },
+    "authentication_environment_forwarded": false,
+    "private_config_exported": false,
+    "config_observation_sha256": "7afd74510e5fbf710508b7d7c6d0fe1a05ef70c6cebe1a7168b22c5de28c3dc4",
+    "elapsed_ns": 201385080
+  },
+  "ssh_command": [
+    "/usr/bin/ssh",
+    "-T",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=8",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ForwardAgent=no",
+    "-o",
+    "ClearAllForwardings=yes",
+    "-o",
+    "RequestTTY=no",
+    "-o",
+    "PermitLocalCommand=no",
+    "-o",
+    "ProxyCommand=none",
+    "-o",
+    "ProxyJump=none",
+    "-o",
+    "SendEnv=-*",
+    "rog",
+    "/home/qian-qi/hia-compiler-gates-20261202-a0c846c577cc-env/bin/python -I -B -c 'import hashlib,pathlib,stat,sys;p=pathlib.Path(sys.argv[1]);s=p.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=4194304;b=p.read_bytes();assert len(b)==s.st_size and hashlib.sha256(b).hexdigest()==sys.argv[2];sys.argv=[str(p),*sys.argv[3:]];exec(compile(b,str(p),'\"'\"'exec'\"'\"'),{'\"'\"'__name__'\"'\"':'\"'\"'__main__'\"'\"','\"'\"'__file__'\"'\"':str(p)})' /home/qian-qi/HeptaRuntimeTasks/hia-remote-agent-controls-20261203-2c4ada-v2/tests/hia_current_native_remote_agent.py fe175f1fe6564156cfa6db12ce095141130401bb03e1bedf1ec0b1c636138556 wire-control-service --output /home/qian-qi/HeptaRuntimeTasks/hia-remote-agent-controls-20261203-2c4ada-v2/wire-server-v1 --nonce bd967f2f628c34acbaf7bdb02d134b2f"
+  ],
+  "nonce": "bd967f2f628c34acbaf7bdb02d134b2f",
+  "remote_output": "/home/qian-qi/HeptaRuntimeTasks/hia-remote-agent-controls-20261203-2c4ada-v2/wire-server-v1",
+  "observer_source_sha256": "fe175f1fe6564156cfa6db12ce095141130401bb03e1bedf1ec0b1c636138556",
+  "runtime_reference_git_blob": "4e971e79b6e4193490a31756d9edc3a41a4c2c45",
+  "work_limit_seconds": 20,
+  "cleanup_limit_seconds": 3,
+  "pid": 4096398,
+  "streams_complete": true,
+  "work_elapsed_seconds": 4.534115193877369,
+  "group_signal": "SIGKILL-before-reap",
+  "returncode": 0,
+  "leader_reaped": true,
+  "exact_child_echild": true,
+  "cleanup_elapsed_seconds": 0.06630972283892334,
+  "elapsed_seconds": 4.600434958003461,
+  "requests": {
+    "bytes": 377,
+    "sha256": "d232f638257e1ae2b2a7154a0b43ccc92d7c1bb68d77bfcea286af8890c7e1da"
+  },
+  "responses": {
+    "bytes": 422,
+    "sha256": "3d21331b118b156f2628e4516cd513df369e985a2eafc5357a12bcdffed416eb"
+  },
+  "proxy_stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "local_proxy": {
+    "client_shutdown": "eof_after_complete_requests",
+    "descriptor": {
+      "bytes": 1854,
+      "sha256": "f14123f7d19ecabb929056cdb171a840970b92ce0f9c8950dbc6d06b81b6944d"
+    },
+    "files": {
+      "client.raw": {
+        "bytes": 377,
+        "sha256": "d232f638257e1ae2b2a7154a0b43ccc92d7c1bb68d77bfcea286af8890c7e1da"
+      },
+      "native.raw": {
+        "bytes": 422,
+        "sha256": "3d21331b118b156f2628e4516cd513df369e985a2eafc5357a12bcdffed416eb"
+      },
+      "native.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "forwarded_bytes": {
+      "client": 377,
+      "native": 422
+    },
+    "pending_request_count": 0,
+    "queue_high_water_bytes": {
+      "client": 191,
+      "native": 215
+    },
+    "queued_bytes": {
+      "client": 0,
+      "native": 0
+    },
+    "raw_forwarding": true,
+    "read_bytes": {
+      "client": 377,
+      "native": 422
+    },
+    "response_synthesis": false,
+    "schema": "hepta.runtime.fresh-agent-proxy-observation.v1",
+    "service_returncode": 0,
+    "status": "PASS",
+    "tool_calls": 0
+  }
+}
