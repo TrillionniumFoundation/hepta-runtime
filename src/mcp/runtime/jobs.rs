@@ -2447,11 +2447,14 @@ fn bound_remote_code(code: &str) -> Result<String> {
 	private_remote_code(&format!("{BOUND_OBSERVATION_CODE}\n{code}"))
 }
 
+#[path = "jobs_launch_fence.rs"]
+mod launch_fence;
+
 pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {
-	bound_remote_code(match kind {
-		super::ssh::ObservationScript::Status => STATUS_CODE,
-		super::ssh::ObservationScript::Read => READ_CODE,
-	})
+	match kind {
+		super::ssh::ObservationScript::Status => launch_fence::status_code(),
+		super::ssh::ObservationScript::Read => bound_remote_code(READ_CODE),
+	}
 }
 
 #[cfg(test)]
@@ -5043,7 +5046,7 @@ async fn status_record(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
 	let code = if native_transport.is_some() {
 		None
 	} else {
-		Some(bound_remote_code(STATUS_CODE)?)
+		Some(launch_fence::status_code()?)
 	};
 	observe_operator_status(
 		record,
@@ -5435,7 +5438,7 @@ where
 		let snapshot = |snapshot_only| {
 			let observation = observe(snapshot_only, terminal, lifecycle, witness);
 			async move {
-				let mut value = observation.await?;
+				let mut value = launch_fence::retain_observation(record, observation.await?)?;
 				if terminal {
 					value =
 						project_terminal_status_with_witness(value, &record.id, witness).await?;
@@ -5457,7 +5460,8 @@ where
 	#[cfg(not(target_os = "linux"))]
 	{
 		let _ = (record, wait_seconds, native_transport);
-		observe(false, false, false, false).await
+		let value = observe(false, false, false, false).await?;
+		launch_fence::retain_observation(record, value)
 	}
 }
 
@@ -6414,13 +6418,13 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	} else {
 		run_python_json(
 			host,
-			&bound_remote_code(CANCEL_CODE)?,
+			&launch_fence::cancel_code(&record)?,
 			&request,
 			Duration::from_secs(45),
 		)
 		.await
 	};
-	let output = retain_cancel_outcome(&params.job_id, remote);
+	let output = launch_fence::retain_cancel(&record, remote);
 	let completion = prepare_audit(
 		"process_cancel",
 		&params.host,

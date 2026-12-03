@@ -186,6 +186,8 @@
         "src/mcp/rea_ghidra_inventory_1214_v3.java",
         "src/mcp/rea_provider.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract_v4.rs",
@@ -210,7 +212,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification."
     },
@@ -242,6 +247,8 @@
         "src/mcp/rea_provider.rs",
         "src/mcp/rea_static.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract_v4.rs",
@@ -269,7 +276,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification."
     },
@@ -296,6 +306,8 @@
         "src/mcp/rea_ghidra_inventory_1214_v3.java",
         "src/mcp/rea_provider.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract_v4.rs",
@@ -320,7 +332,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification."
     },
@@ -348,6 +363,8 @@
         "src/mcp/rea_provider.rs",
         "src/mcp/rea_static.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract_v4.rs",
@@ -373,7 +390,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification."
     },
@@ -400,6 +420,8 @@
         "src/mcp/rea_ghidra_inventory_1214_v3.java",
         "src/mcp/rea_provider.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract_v4.rs",
@@ -425,7 +447,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification."
     },
@@ -2747,6 +2772,8 @@
         "src/mcp/rea_engine_usage.rs",
         "src/mcp/rea_static.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/rea_ghidra_contract.rs",
@@ -2772,7 +2799,10 @@
         "tests/rea_ghidra_v4_api.py",
         "src/mcp/rea_engine_profile_tests.rs",
         "src/mcp/rea_engine_ghidra_tests.rs",
-        "src/mcp/rea_ghidra_instructions_tests.rs"
+        "src/mcp/rea_ghidra_instructions_tests.rs",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Fixed GNU/JADX/Ghidra operations on a Linux controller and executable Linux host. Ghidra revision 2 (12.2) and revision 3 (12.1.4) retain their four-analyzer exact-entry contracts. Revision 4 uses hepta.ghidra.12.1.4.elf-x86_64-default-functions.v1 only for x86:LE:64:default/gcc, preserving the fixed default analysis options without analyzer overrides: 26 enabled and 4 disabled analyzers, 146 complete key/type/class/value options with SHA-256 a5531d741cf6e4e42215ea1f4268049600b80c3a03ab7d3586bd3a7bbb7acd75. Revision 4 installation manifests and before/after file verification include both Ghidra/ and GPL/ subtrees, with the GNU demangler module and its selected linux_x86_64 helper required; the classpath remains restricted to admitted Ghidra jars. Historical Ghidra-only inventories do not authenticate the added GPL dependency. Revision 4 adds a separately bounded external inventory and exact-or-containing internal address selection checked against complete body ranges. Java scratch is bound to the original job/nonce/directory identity and is cleaned only after original-group stop and leader reap; inconclusive ownership remains unknown/retained. FD-relative sampling tolerates an owned descendant disappearing but preserves root/replacement/permission failures and is not a hard quota. Historical receipts, including the earlier revision-4 four-analyzer candidate, retain their original source/binary/profile identities and do not qualify this later profile. IDA/Hopper, other platforms and complete engine operation coverage remain open. A separate instruction-only revision-2 bridge retains the C3 12.2 complete bounded Listing window; existing revision-2 analysis bridge bytes are unchanged. Instruction requests are rejected for revisions 3 and 4. This combined source has no inherited instruction-operation qualification.",
       "upstream_tools": []
@@ -2834,6 +2864,8 @@
         "src/native_observation.rs",
         "src/native_observation_wire.rs",
         "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_launch_fence.rs",
+        "src/mcp/runtime/job_launch_fence.py",
         "src/bin/jobctl.rs"
       ],
       "tests": [
@@ -2843,7 +2875,10 @@
         "tests/rea_browser_native_differential.py",
         "tests/rea_browser_deadline_external.py",
         "tests/rea_browser_environment.py",
-        "tests/fixtures/rea_browser_env_observer.c"
+        "tests/fixtures/rea_browser_env_observer.c",
+        "src/mcp/runtime/jobs_launch_fence_tests.rs",
+        "tests/test_operator_launch_fence.py",
+        "tests/fixtures/operator_launch_fence_legacy_0d649648.json"
       ],
       "scope": "Native Linux Rust CLI for fixed owned local-resource before/after HAR through an independent Chrome CDP pipe under the original durable job. Rust owns capture, fixtures, CDP and original Chrome child custody; the existing operator job owner still uses Python. HOME and XDG data/config/cache directories are owned beneath the private profile; custody is published before post-spawn verification, and unknown cleanup retains that profile. Listed 20261104 receipts belong to their historical binary identities and do not qualify this source combination; current capture/deadline qualification requires fresh identity-bound real execution. Resources are fetched as data. Arbitrary input-page DOM, process-level network isolation and general browser state replay remain open.",
       "upstream_tools": [
