@@ -233,7 +233,7 @@ complete historical native artifacts and cannot qualify the full collector.
         self.source, self.owners, self.shards = (self.root / n for n in ("source", "owners", "shards"))
         (self.source / "scripts").mkdir(parents=True)
         self.owners.mkdir(); self.shards.mkdir()
-        (self.source / "scripts/hia_native_pipeline.py").write_bytes((ROOT / "scripts/hia_native_pipeline.py").read_bytes())
+        (self.source / "scripts/hia_native_pipeline.py").write_bytes(m.retained_pipeline_for_controls(ROOT))
         (self.source / "scripts/qualify_hia_runtime_native.py").write_bytes((ROOT /
             "tests/hia_native/historical_public58/batch_routing_projection_source/historical_after/scripts/qualify_hia_runtime_native.py").read_bytes())
         self.identity = m.identity(self.source)
