@@ -1,0 +1,483 @@
+{
+  "catalog": [
+    {
+      "description": "Read this frozen requirement, current source identity and public checks. No hidden oracle is disclosed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_describe"
+    },
+    {
+      "description": "Read exact captured source lines; never Git history or private oracle files.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "line_count": {
+            "maximum": 240,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "start_line": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key",
+          "version",
+          "path",
+          "start_line",
+          "line_count"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_read"
+    },
+    {
+      "description": "One of four adaptive decision rounds. Supply the same bounded plans, preferred choice and stop forecast to either controller.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "plans": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "enum": [
+                    "inspect",
+                    "propose",
+                    "check",
+                    "adopt",
+                    "keep",
+                    "stop"
+                  ],
+                  "type": "string"
+                },
+                "forecast_model_tokens": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "forecast_remaining_ns": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "uncertainty_ns": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "action",
+                "forecast_remaining_ns",
+                "uncertainty_ns",
+                "forecast_model_tokens",
+                "rationale"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array"
+          },
+          "preferred": {
+            "type": "string"
+          },
+          "stop_forecast_ns": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key",
+          "version",
+          "plans",
+          "preferred",
+          "stop_forecast_ns"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_plan"
+    },
+    {
+      "description": "Propose full UTF-8 replacements against the retained active parent's exact preimages. Only the selected propose action may run.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "patches": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "before_sha256": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "utf8": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "before_sha256",
+                "utf8"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key",
+          "patches"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_candidate"
+    },
+    {
+      "description": "Execute one model-authored bounded input on the full actual module after an inspect plan. This observation cannot authorize adoption.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key",
+          "input"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_probe"
+    },
+    {
+      "description": "Execute the registered public checks after a check plan. Hidden qualification is withheld until the irrevocable terminal decision.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_check"
+    },
+    {
+      "description": "Record the selected adopt/keep decision once, or HOLD. Independent qualification/use/restart/rollback stay private and never become another feedback round.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "adopt",
+              "keep",
+              "hold"
+            ],
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key",
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_finish"
+    },
+    {
+      "description": "Read remaining original time, observed usage and pending public action. Does not renew the deadline or expose final hidden results.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "name": "maintenance_status"
+    }
+  ],
+  "model_generation_requests": 0,
+  "names_equal": true,
+  "namespace_count": 1,
+  "original_bytes_unchanged": true,
+  "schema": "hia-original-cli-mcp-schema-comparison.v1",
+  "source_mcp_sha256": "2fcd640f9c33b1cab52063b89e3c21235aecee3e3d3a7d4231462ef99169bca1",
+  "tools": [
+    {
+      "description_equal": true,
+      "name": "maintenance_describe",
+      "schema_differences": []
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_read",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 240,
+          "pointer": "/properties/line_count/maximum"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/line_count/minimum"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/start_line/minimum"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_plan",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 0,
+          "pointer": "/properties/plans/items/properties/forecast_model_tokens/minimum"
+        },
+        {
+          "actual_absent": true,
+          "expected": 0,
+          "pointer": "/properties/plans/items/properties/forecast_remaining_ns/minimum"
+        },
+        {
+          "actual_absent": true,
+          "expected": 0,
+          "pointer": "/properties/plans/items/properties/uncertainty_ns/minimum"
+        },
+        {
+          "actual_absent": true,
+          "expected": 16,
+          "pointer": "/properties/plans/maxItems"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/plans/minItems"
+        },
+        {
+          "actual_absent": true,
+          "expected": 0,
+          "pointer": "/properties/stop_forecast_ns/minimum"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_candidate",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 3,
+          "pointer": "/properties/patches/maxItems"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/patches/minItems"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_probe",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        },
+        {
+          "actual": {},
+          "expected_absent": true,
+          "pointer": "/properties/input/properties"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_check",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_finish",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        }
+      ]
+    },
+    {
+      "description_equal": true,
+      "name": "maintenance_status",
+      "schema_differences": [
+        {
+          "actual_absent": true,
+          "expected": 160,
+          "pointer": "/properties/idempotency_key/maxLength"
+        },
+        {
+          "actual_absent": true,
+          "expected": 1,
+          "pointer": "/properties/idempotency_key/minLength"
+        }
+      ]
+    }
+  ]
+}

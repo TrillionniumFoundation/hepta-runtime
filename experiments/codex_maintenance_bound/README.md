@@ -282,3 +282,18 @@ its empty stdout/stderr, durable claim and original 76.695-second call remain
 recorded as HOLD. The independent reader now uses official per-cell persistent
 SQLite/log directories under the same limits. Its fourteen controls pass; a
 new actual capture must still pass, and all paid model cells remain disabled.
+
+
+## Actual original CLI capture and exact HOLD (2026-12-03)
+
+The per-cell persistent-state profile completed an actual original Codex loop in 1694.543823977 seconds, including 0.000870906 seconds of confirmed cleanup. Its independently frozen ELF remains `40b91e45eaee9c6d36fe18c6df67625b0dd5b6061f17616161f3c49c10e65b30`. It returned the guarded refusal before any count or generation. The complete original 39,120-byte request and 40,407-byte ingress receipt were actually captured and independently read. Their identities, private custody paths, complete CLI output, and original HOLD report are retained under `evidence/stage6-inspection-v2-*`.
+
+This is **not a qualified request**. The frozen model string is present, but the original wire's `reasoning` is null. The original CLI explicitly reports unavailable model metadata. The eight MCP functions appear inside the actual `mcp__hia_maintenance` namespace, alongside six builtin functions and cached web search. Seven of the eight parameter schemas lose constraints during the official CLI's typed JSON Schema conversion. The complete per-field comparison is retained. No namespace was flattened or substituted in the saved original.
+
+The reader now reports all four independent blockers without crashing on null reasoning. Its 23 no-provider controls passed in 0.794561274 seconds; an independent read of the retained actual request still returns HOLD. These observer changes grant no inference, usage or model capability. All 16 real cells remain disabled.
+
+The public [input-token-count API reference](https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count) includes namespace tools. Therefore the current flat-only experimental count allowlist is a local implementation gap, distinct from the [public ChatGPT plan API's unsupported output-cap/truncation contract](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) and from the untested historical backend route. No authenticated count or generation probe was made.
+
+One ordinary original CLI directory query ran once on Desktop with its unchanged local authentication and returned four model entries; only `gpt-5.6-luna` was visible. This is read-only catalog evidence, not a P1 model substitution or inference-capability test. The wrapper's tuple postprocessing error and subsequent read-only reconciliation are preserved. P1 remains `gpt-6.1-sol/high`.
+
+The separately retained [stage7a pending source](stage7a_pending/README.md) adds maximum-remaining reservation and durable-before-release ordering. All six new controls passed, but its full original three-project gate is 403/404 with one original resume timeout. The active revision-six patch and its 398/398 source-verified gate remain distinct. No failed attempts are discarded or combined into a pass.

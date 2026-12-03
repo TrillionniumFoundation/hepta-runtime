@@ -190,10 +190,117 @@ def captured_tools(request, catalog):
         name = item.get("name")
         require(name in expected and name not in observed, "foreign or duplicate model tool")
         require(item.get("parameters") == expected[name]["inputSchema"], "model-visible MCP schema changed")
+        require(item.get("description") == expected[name]["description"], "model-visible MCP description changed")
         observed[name] = item
     require(set(observed) == set(expected), "model-visible MCP catalog is incomplete")
     return {"count": len(observed), "sha256": digest(encoded(tools)),
         "parameters_equal_registered_catalog": True}
+
+
+
+def schema_differences(expected, observed, pointer=""):
+    """Report every exact difference without deleting or normalizing constraints."""
+    if type(expected) is not type(observed):
+        return [{"pointer": pointer, "expected": expected, "observed": observed}]
+    if type(expected) is dict:
+        result = []
+        for name in sorted(set(expected) | set(observed)):
+            path = pointer + "/" + name.replace("~", "~0").replace("/", "~1")
+            if name not in expected:
+                result.append({"pointer": path, "expected_absent": True, "observed": observed[name]})
+            elif name not in observed:
+                result.append({"pointer": path, "expected": expected[name], "observed_absent": True})
+            else:
+                result.extend(schema_differences(expected[name], observed[name], path))
+        return result
+    if expected != observed:
+        return [{"pointer": pointer, "expected": expected, "observed": observed}]
+    return []
+
+
+def audit_original_request(request, catalog, count_request_admissible):
+    """Inspect the untouched original request; observations never grant admission."""
+    require(type(request) is dict, "original request must be an object")
+    require(type(catalog) is list and all(type(item) is dict for item in catalog),
+        "registered MCP catalog must be complete")
+    expected = {item["name"]: item for item in catalog}
+    require(len(expected) == len(catalog) == len(TOOLS) and set(expected) == set(TOOLS),
+        "registered MCP catalog changed")
+    reasoning = request.get("reasoning")
+    effort = reasoning.get("effort") if type(reasoning) is dict else None
+    failures = []
+    if request.get("model") != "gpt-6.1-sol":
+        failures.append("frozen_model_not_present_in_original_wire")
+    if effort != "high":
+        failures.append("frozen_high_effort_not_present_in_original_wire")
+    tools = request.get("tools")
+    visible, candidates, malformed = [], [], []
+    if type(tools) is not list:
+        malformed.append("tools_is_not_array")
+        tools = []
+    for index, item in enumerate(tools):
+        if type(item) is not dict:
+            malformed.append("tool_%d_is_not_object" % index)
+            continue
+        kind, name = item.get("type"), item.get("name")
+        visible.append({"index": index, "type": kind, "name": name,
+            "sha256": digest(encoded(item))})
+        if kind == "namespace" and name == "mcp__hia_maintenance":
+            children = item.get("tools")
+            if type(children) is not list:
+                malformed.append("maintenance_namespace_tools_is_not_array")
+                continue
+            for child in children:
+                if type(child) is dict and child.get("type") == "function":
+                    candidates.append((child.get("name"), child, "namespace"))
+                else:
+                    malformed.append("maintenance_namespace_child_is_not_function")
+        elif kind == "function" and type(name) is str and name.startswith("mcp__hia_maintenance__"):
+            candidates.append((name.removeprefix("mcp__hia_maintenance__"), item, "flat"))
+    observed, duplicate, foreign = {}, [], []
+    for name, item, shape in candidates:
+        if type(name) is not str or name not in expected:
+            foreign.append(name)
+        elif name in observed:
+            duplicate.append(name)
+        else:
+            observed[name] = (item, shape)
+    members = []
+    for name, item in expected.items():
+        actual, shape = observed.get(name, ({}, None))
+        differences = schema_differences(item["inputSchema"], actual.get("parameters"))
+        members.append({"name": name, "shape": shape, "present": name in observed,
+            "description_equal": actual.get("description") == item["description"],
+            "schema_exactly_equal": not differences, "schema_differences": differences})
+    catalog_complete = (set(observed) == set(expected) and not duplicate
+        and not foreign and not malformed)
+    schema_exact = catalog_complete and all(item["schema_exactly_equal"] for item in members)
+    if not catalog_complete:
+        failures.append("registered_mcp_members_missing_duplicate_foreign_or_malformed")
+    if not schema_exact:
+        failures.append("registered_mcp_parameters_changed_in_original_wire")
+    if not all(item["description_equal"] for item in members):
+        failures.append("registered_mcp_descriptions_changed_in_original_wire")
+    strict_catalog = None
+    try:
+        strict_catalog = captured_tools(request, catalog)
+    except (ValueError, KeyError, TypeError) as error:
+        failures.append("original_strict_tool_profile_refused")
+        strict_error = {"type": type(error).__name__, "message": str(error)}
+    else:
+        strict_error = None
+    if count_request_admissible is not True:
+        failures.append("public_count_request_contract_refused")
+    return {"schema": "hepta.runtime.codex-maintenance-original-request-audit.v1",
+        "model_observed": request.get("model"), "reasoning_observed": reasoning,
+        "visible_tool_entries": visible, "registered_mcp_members": members,
+        "registered_mcp_members_complete": catalog_complete,
+        "registered_mcp_parameters_exact": schema_exact,
+        "duplicate_members": duplicate, "foreign_members": foreign,
+        "malformed": malformed, "strict_catalog": strict_catalog,
+        "strict_catalog_error": strict_error, "blockers": failures,
+        "original_request_mutated": False, "provider_admitted": False,
+        "inspection_qualified": not failures}
 
 
 def freeze(args):
@@ -323,13 +430,14 @@ def inspect(args):
             and ingress["input_count_requests"] == ingress["generation_requests"] == 0
             and ingress["provider_admitted"] is False
             and ingress["complete_usage"] is None, "original ingress evidence changed")
-        require(request["model"] == "gpt-6.1-sol" and request["reasoning"]["effort"] == "high",
-            "original model identity changed")
-        tool_check = captured_tools(request, module.catalog())
-        report.update(status="CAPTURED_NO_MODEL", ingress_receipt_sha256=digest(ingress_raw),
-            original_request_sha256=digest(original_raw), complete_tools=tool_check,
-            count_request_admissible=ingress["count_request_admissible"],
+        audit = audit_original_request(request, module.catalog(), ingress["count_request_admissible"])
+        report.update(ingress_receipt_sha256=digest(ingress_raw),
+            original_request_sha256=digest(original_raw), capture_integrity_verified=True,
+            original_request_audit=audit, count_request_admissible=ingress["count_request_admissible"],
             typed_auth_kind=ingress["typed_auth_kind"], input_count_requests=0, generation_requests=0)
+        require(audit["inspection_qualified"], "original request failed frozen profile: "
+            + ", ".join(audit["blockers"]))
+        report.update(status="CAPTURED_NO_MODEL", complete_tools=audit["strict_catalog"])
     except (OSError, ValueError, KeyError, TypeError) as error:
         report["error"] = {"type": type(error).__name__, "message": str(error)}
     save_new(cell / "inspection-report.json", report)

@@ -1,0 +1,289 @@
+{
+  "audit": {
+    "blockers": [
+      "frozen_high_effort_not_present_in_original_wire",
+      "registered_mcp_parameters_changed_in_original_wire",
+      "original_strict_tool_profile_refused",
+      "public_count_request_contract_refused"
+    ],
+    "duplicate_members": [],
+    "foreign_members": [],
+    "inspection_qualified": false,
+    "malformed": [],
+    "model_observed": "gpt-6.1-sol",
+    "original_request_mutated": false,
+    "provider_admitted": false,
+    "reasoning_observed": null,
+    "registered_mcp_members": [
+      {
+        "description_equal": true,
+        "name": "maintenance_describe",
+        "present": true,
+        "schema_differences": [],
+        "schema_exactly_equal": true,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_read",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          },
+          {
+            "expected": 240,
+            "observed_absent": true,
+            "pointer": "/properties/line_count/maximum"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/line_count/minimum"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/start_line/minimum"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_plan",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          },
+          {
+            "expected": 0,
+            "observed_absent": true,
+            "pointer": "/properties/plans/items/properties/forecast_model_tokens/minimum"
+          },
+          {
+            "expected": 0,
+            "observed_absent": true,
+            "pointer": "/properties/plans/items/properties/forecast_remaining_ns/minimum"
+          },
+          {
+            "expected": 0,
+            "observed_absent": true,
+            "pointer": "/properties/plans/items/properties/uncertainty_ns/minimum"
+          },
+          {
+            "expected": 16,
+            "observed_absent": true,
+            "pointer": "/properties/plans/maxItems"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/plans/minItems"
+          },
+          {
+            "expected": 0,
+            "observed_absent": true,
+            "pointer": "/properties/stop_forecast_ns/minimum"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_candidate",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          },
+          {
+            "expected": 3,
+            "observed_absent": true,
+            "pointer": "/properties/patches/maxItems"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/patches/minItems"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_probe",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          },
+          {
+            "expected_absent": true,
+            "observed": {},
+            "pointer": "/properties/input/properties"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_check",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_finish",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      },
+      {
+        "description_equal": true,
+        "name": "maintenance_status",
+        "present": true,
+        "schema_differences": [
+          {
+            "expected": 160,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/maxLength"
+          },
+          {
+            "expected": 1,
+            "observed_absent": true,
+            "pointer": "/properties/idempotency_key/minLength"
+          }
+        ],
+        "schema_exactly_equal": false,
+        "shape": "namespace"
+      }
+    ],
+    "registered_mcp_members_complete": true,
+    "registered_mcp_parameters_exact": false,
+    "schema": "hepta.runtime.codex-maintenance-original-request-audit.v1",
+    "strict_catalog": null,
+    "strict_catalog_error": {
+      "message": "foreign or duplicate model tool",
+      "type": "ValueError"
+    },
+    "visible_tool_entries": [
+      {
+        "index": 0,
+        "name": "list_mcp_resources",
+        "sha256": "5aef64ff99b28c2c096ea2dc4e5673502a4c291736d64132dc9e4e939f509f6e",
+        "type": "function"
+      },
+      {
+        "index": 1,
+        "name": "list_mcp_resource_templates",
+        "sha256": "7f87264594875ab2a6f833c1b92164f6a75641ea1dcb2d2fab4facb35c3f7dfe",
+        "type": "function"
+      },
+      {
+        "index": 2,
+        "name": "read_mcp_resource",
+        "sha256": "23f2d43fece9ce15ecf4d9b3e283cd56d1f9dd14b5ee54455e9aca97a7accd9f",
+        "type": "function"
+      },
+      {
+        "index": 3,
+        "name": "update_plan",
+        "sha256": "ccfa481d2d3c51cb2b3b43c9336ca38ae8ea5581d2136d2838833feca357a939",
+        "type": "function"
+      },
+      {
+        "index": 4,
+        "name": "request_user_input",
+        "sha256": "0c8ecb27846caac4e678ccd9cca7de8d1ee8fd52d18d5f30c529048dd6940482",
+        "type": "function"
+      },
+      {
+        "index": 5,
+        "name": "view_image",
+        "sha256": "5f77165b6665a58f62c7efa2df2d21dc8beac9c389270666e88768ace1a868df",
+        "type": "function"
+      },
+      {
+        "index": 6,
+        "name": "mcp__hia_maintenance",
+        "sha256": "8c493772a48577e79545c3b7669089c4c4bf62ad4dcb52b199f546bac12e58a8",
+        "type": "namespace"
+      },
+      {
+        "index": 7,
+        "name": null,
+        "sha256": "1d9c991fc239fc9a65f2aeb94fa317263f3d05be9abd863185c170988db53bff",
+        "type": "web_search"
+      }
+    ]
+  },
+  "capture_integrity_verified": true,
+  "count_requests": 0,
+  "generation_requests": 0,
+  "ingress_receipt_sha256": "a8203d04ccd262bc2713938908677e57dc109a7d172e72bb3a920aaa8fcb379d",
+  "original_job": "1a23af49c7c-e37d-34b2",
+  "original_request_sha256": "40c5a4c190b36d8208e5a022b88856a092149896186595873e4397ebb16bc8f6",
+  "original_run_status": "HOLD",
+  "request_reexecuted": false,
+  "schema": "hia-maintenance-original-cli-capture-reanalysis.v3",
+  "status": "HOLD"
+}

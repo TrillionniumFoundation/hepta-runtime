@@ -22,7 +22,7 @@ def catalog():
 
 def body():
     return {"tools": [{"type": "function", "name": "mcp__hia_maintenance__" + tool["name"],
-        "parameters": copy.deepcopy(tool["inputSchema"])} for tool in catalog()]}
+        "parameters": copy.deepcopy(tool["inputSchema"]), "description": tool["description"]} for tool in catalog()]}
 
 
 class ObserverControls(unittest.TestCase):
@@ -172,6 +172,96 @@ class ObserverControls(unittest.TestCase):
                 m.prepare_cli_state(cell / "cell-config.json")
             self.assertEqual(list(target.iterdir()), [])
 
+
+
+    def test_null_reasoning_is_a_precise_hold_and_never_typeerror(self):
+        request = {**body(), "model": "gpt-6.1-sol", "reasoning": None}
+        result = m.audit_original_request(request, catalog(), False)
+        self.assertIn("frozen_high_effort_not_present_in_original_wire", result["blockers"])
+        self.assertIn("public_count_request_contract_refused", result["blockers"])
+        self.assertFalse(result["inspection_qualified"])
+        self.assertIsNone(result["reasoning_observed"])
+
+    def test_observer_does_not_convert_namespace_capture_into_flat_original(self):
+        functions = body()["tools"]
+        for function, entry in zip(functions, catalog()):
+            function["name"] = entry["name"]
+            function["description"] = entry["description"]
+        request = {"model": "gpt-6.1-sol", "reasoning": {"effort": "high"},
+            "tools": [{"type": "namespace", "name": "mcp__hia_maintenance", "tools": functions}]}
+        before = m.encoded(request)
+        result = m.audit_original_request(request, catalog(), False)
+        self.assertTrue(result["registered_mcp_members_complete"])
+        self.assertTrue(result["registered_mcp_parameters_exact"])
+        self.assertIn("original_strict_tool_profile_refused", result["blockers"])
+        self.assertEqual(m.encoded(request), before)
+        self.assertFalse(result["original_request_mutated"])
+
+    def test_dropped_numeric_length_and_array_constraints_are_reported(self):
+        expected = catalog()
+        expected[0]["inputSchema"]["properties"]["context"]["minLength"] = 1
+        expected[1]["inputSchema"]["maximum"] = 240
+        expected[2]["inputSchema"]["minItems"] = 1
+        expected[2]["inputSchema"]["maxItems"] = 16
+        result = m.audit_original_request({**body(), "model": "gpt-6.1-sol",
+            "reasoning": {"effort": "high"}}, expected, True)
+        differences = [difference["pointer"] for member in result["registered_mcp_members"]
+            for difference in member["schema_differences"]]
+        for path in ("/properties/context/minLength", "/maximum", "/minItems", "/maxItems"):
+            self.assertIn(path, differences)
+        self.assertFalse(result["registered_mcp_parameters_exact"])
+        self.assertFalse(result["inspection_qualified"])
+
+    def test_additional_builtins_and_hosted_search_remain_blockers(self):
+        request = {**body(), "model": "gpt-6.1-sol", "reasoning": {"effort": "high"}}
+        request["tools"].extend([{"type": "function", "name": "view_image"},
+            {"type": "web_search", "external_web_access": False}])
+        result = m.audit_original_request(request, catalog(), False)
+        self.assertTrue(result["registered_mcp_members_complete"])
+        self.assertEqual([row["type"] for row in result["visible_tool_entries"]][-2:],
+            ["function", "web_search"])
+        self.assertFalse(result["inspection_qualified"])
+
+    def test_duplicate_namespace_and_malformed_members_never_qualify(self):
+        request = {"model": "gpt-6.1-sol", "reasoning": {"effort": "high"},
+            "tools": [{"type": "namespace", "name": "mcp__hia_maintenance",
+                "tools": [{"type": "function", "name": "maintenance_read"},
+                    {"type": "function", "name": "maintenance_read"}, None]}]}
+        result = m.audit_original_request(request, catalog(), False)
+        self.assertEqual(result["duplicate_members"], ["maintenance_read"])
+        self.assertTrue(result["malformed"])
+        self.assertFalse(result["registered_mcp_members_complete"])
+        self.assertFalse(result["inspection_qualified"])
+
+    def test_missing_tool_array_and_wrong_effort_report_every_blocker(self):
+        result = m.audit_original_request({"model": "substitute", "reasoning": "high"},
+            catalog(), False)
+        self.assertEqual(result["malformed"], ["tools_is_not_array"])
+        for issue in ("frozen_model_not_present_in_original_wire",
+                      "frozen_high_effort_not_present_in_original_wire",
+                      "public_count_request_contract_refused"):
+            self.assertIn(issue, result["blockers"])
+        self.assertFalse(result["inspection_qualified"])
+
+    def test_complete_frozen_flat_request_still_requires_true_count_admission(self):
+        request = {**body(), "model": "gpt-6.1-sol", "reasoning": {"effort": "high"}}
+        for false_value in (False, None, 1, "true"):
+            self.assertFalse(m.audit_original_request(request, catalog(),
+                false_value)["inspection_qualified"])
+        self.assertTrue(m.audit_original_request(request, catalog(), True)["inspection_qualified"])
+
+    def test_json_pointer_escapes_preserve_exact_schema_difference_names(self):
+        actual = {"a/b": {"~name": 1}}
+        result = m.schema_differences(actual, {"a/b": {"~name": 2}})
+        self.assertEqual(result, [{"pointer": "/a~1b/~0name", "expected": 1, "observed": 2}])
+
+
+    def test_changed_description_is_not_silent_equal_information(self):
+        request = {**body(), "model": "gpt-6.1-sol", "reasoning": {"effort": "high"}}
+        request["tools"][0]["description"] = "altered guidance"
+        result = m.audit_original_request(request, catalog(), True)
+        self.assertIn("registered_mcp_descriptions_changed_in_original_wire", result["blockers"])
+        self.assertFalse(result["inspection_qualified"])
 
 if __name__ == "__main__":
     unittest.main()
