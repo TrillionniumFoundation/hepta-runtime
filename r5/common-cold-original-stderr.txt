@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_execution_trace.py", line 305, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_execution_trace.py", line 297, in main
+    row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
+                  stage=args.stage, timeout=1830 if args.stage == "release" else 360,
+                  result=args.result)
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_execution_trace.py", line 264, in observe
+    row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
+                   ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_execution_trace.py", line 127, in trace_summary
+    require(re.match(r'^execveat\([0-9]+, "", ', body)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and re.search(r", AT_EMPTY_PATH\s*\)\s+=", body),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "native descendants must execute through empty-path descriptors")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_execution_trace.py", line 32, in require
+    raise RuntimeError(message)
+RuntimeError: native descendants must execute through empty-path descriptors

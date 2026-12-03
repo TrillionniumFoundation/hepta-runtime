@@ -1,0 +1,76 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/hia-common-toolchain/hia-cold",
+    "--source",
+    "/home/runner/work/_temp/hia-common-bootstrap/source",
+    "--output",
+    "/home/runner/work/_temp/hia-common-cold",
+    "--toolchain",
+    "/home/runner/work/_temp/hia-common-toolchain",
+    "--bundle",
+    "/home/runner/work/_temp/hia-common-toolchain/cold-bundle.hiadat"
+  ],
+  "elapsed_ns": 165833891204,
+  "entry": {
+    "bytes": 490831,
+    "sha256": "9f3683509604cd4d52970ccba4b8ac5f6eac2c43dbe80df6821089e8e16fff59"
+  },
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": "",
+    "TZ": "UTC"
+  },
+  "error": {
+    "message": "native descendants must execute through empty-path descriptors",
+    "type": "RuntimeError"
+  },
+  "observed_entry_process_terminal": true,
+  "observer": {
+    "bytes": 16024,
+    "sha256": "f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90"
+  },
+  "observer_termination_requests": [],
+  "observer_timeout": false,
+  "observer_timeout_seconds": 360,
+  "pid": 22878,
+  "result_path": "/home/runner/work/_temp/hia-common-cold/final-cold.json",
+  "returncode": 0,
+  "schema": "hepta.runtime.native-execution-observation.v1",
+  "source_commit": "299fd1af52044dbd68e9710a7235744d09a159fd",
+  "stage": "cold",
+  "status": "HOLD",
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 261557,
+    "sha256": "b3e60d9b1abeb07c3ed94458b1cb06fc99063aa6b9b30745865e6a86a252c471"
+  },
+  "trace_argv": [
+    "/usr/bin/strace",
+    "-D",
+    "-f",
+    "--seccomp-bpf",
+    "-e",
+    "trace=execve,execveat",
+    "-o",
+    "/home/runner/work/_temp/hia-common-stage/cold-execution/execution.trace",
+    "--",
+    "/home/runner/work/_temp/hia-common-toolchain/hia-cold",
+    "--source",
+    "/home/runner/work/_temp/hia-common-bootstrap/source",
+    "--output",
+    "/home/runner/work/_temp/hia-common-cold",
+    "--toolchain",
+    "/home/runner/work/_temp/hia-common-toolchain",
+    "--bundle",
+    "/home/runner/work/_temp/hia-common-toolchain/cold-bundle.hiadat"
+  ],
+  "trace_raw": {
+    "bytes": 12424823,
+    "sha256": "f96373e77ced5a9adbb229b64aa249786c1388447e46aec8358fb34c7e6e5e9f"
+  },
+  "whole_stack_native": false
+}
