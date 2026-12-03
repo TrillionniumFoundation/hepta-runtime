@@ -70,6 +70,14 @@ class RemoteAgentTransportTests(unittest.TestCase):
             "descriptor_file": {"path": str(self.output / "private/proxy-descriptor.json"), "bytes": 1, "sha256": "9" * 64},
             "task": {"path": str(self.output / "task.json"), "bytes": 1, "sha256": "a" * 64},
             "captured_inputs": {config: config_pin, manifest: manifest_pin}}
+        task = {"schema": "hepta.runtime.fresh-agent-functional-task.v1",
+            "namespace": namespace, "request_prefix": namespace["request_prefix"], "target_slot": namespace["target_slot"],
+            "catalog_sha256": descriptor["catalog_sha256"], "baseline_core": {"synthetic_fixture": True},
+            "workload": {"synthetic_fixture": True}, "budget": {"max_candidates": 8,
+                "max_model_tokens": remote.MODEL_TOKEN_LIMIT, "max_total_wall_ms": remote.MODEL_WALL_SECONDS * 1000,
+                "max_native_wall_ms": 10000, "max_memory_bytes": "536870912"}}
+        value["functional_task"] = task
+        value["task"] = {"path": str(self.output / "task.json"), **remote.pin(remote.encoded(task) + b"\n")}
         return value
 
     def records(self, client=b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n',
@@ -245,6 +253,168 @@ class RemoteAgentTransportTests(unittest.TestCase):
         path.write_text("VALUE = 18\n")
         with self.assertRaises(ValueError):
             remote.load_reference(repo, "reference.py", head)
+
+
+    def test_public_task_preserves_exact_physical_bytes_namespace_and_budgets(self):
+        value = self.fixture()
+        self.assertEqual(remote.validate_functional_task(value), value["functional_task"])
+        for change in ("pin", "namespace", "budget", "catalog", "candidate_count"):
+            changed = copy.deepcopy(value)
+            if change == "pin":
+                changed["functional_task"]["baseline_core"] = {"changed": True}
+            else:
+                if change == "namespace":
+                    changed["functional_task"]["request_prefix"] = "foreign/"
+                elif change == "catalog":
+                    changed["functional_task"]["catalog_sha256"] = "e" * 64
+                elif change == "candidate_count":
+                    changed["functional_task"]["budget"]["max_candidates"] = 7
+                else:
+                    changed["functional_task"]["budget"]["max_native_wall_ms"] = 10001
+                changed["task"].update(remote.pin(remote.encoded(changed["functional_task"]) + b"\n"))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                remote.validate_functional_task(changed)
+
+    def test_provider_export_closed_inventory_origin_and_complete_bound(self):
+        host = {"configured_host": "desktop", "boot_id_sha256": "d" * 64}
+        manifest = {"schema": remote.BUNDLE_SCHEMA, "credentials_copied": False, "provider_host": host,
+            "files": {name: {"origin_host": host, "original_path": None if name == "public-route.json" else "/origin/" + name,
+                "generated_public_only_view": name == "public-route.json", **remote.pin(b"")}
+                for name in remote.PROVIDER_FILES}}
+        self.assertIs(remote.validate_bundle_manifest(manifest), manifest)
+        for change in ("missing", "extra", "host", "negative", "oversized", "projection", "relative_path", "hash"):
+            altered = copy.deepcopy(manifest)
+            row = altered["files"]["provider.json"]
+            if change == "missing": altered["files"].pop("client.raw")
+            elif change == "extra": altered["files"]["../../injected.py"] = copy.deepcopy(row)
+            elif change == "host": row["origin_host"] = {"configured_host": "rog"}
+            elif change == "negative": row["bytes"] = -1
+            elif change == "oversized": row["bytes"] = remote.PROVIDER_FILES["provider.json"] + 1
+            elif change == "projection": altered["files"]["public-route.json"]["original_path"] = "/invented/physical"
+            elif change == "relative_path": row["original_path"] = "../unbound"
+            else: row["sha256"] = "bad"
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                remote.validate_bundle_manifest(altered)
+
+    def test_actual_pipe_truncation_and_original_deadline_refused(self):
+        import time
+        for payload, expected in ((b"abc", b"abc"), (b"ab", None)):
+            read, write = os.pipe()
+            try:
+                os.write(write, payload); os.close(write); write = -1
+                if expected is None:
+                    with self.assertRaisesRegex(ValueError, "truncated"):
+                        remote.read_bounded_fd(read, 3, time.monotonic() + 1)
+                else:
+                    self.assertEqual(remote.read_bounded_fd(read, 3, time.monotonic() + 1), expected)
+            finally:
+                os.close(read)
+                if write != -1: os.close(write)
+        read, write = os.pipe()
+        try:
+            started = time.monotonic()
+            with self.assertRaisesRegex(ValueError, "deadline"):
+                remote.read_bounded_fd(read, 1, started + .02)
+            self.assertLess(time.monotonic() - started, .5)
+        finally:
+            os.close(read); os.close(write)
+
+    def test_distinct_final_profile_never_promotes_local_parent_or_unknown_transport(self):
+        sources = {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}}
+        value = {"schema": remote.FINAL_SCHEMA, "status": "PASS", "profile": "explicit-two-host-remote-provider.v1",
+            "original_local_profile_pass": False, "sources": sources, "cleanup_errors": [],
+            "service_host": {"boot_id_sha256": "c" * 64}, "provider_host": {"boot_id_sha256": "d" * 64},
+            "two_host_wire": {"byte_identical": True}, "checks": {"complete_two_host_raw_MCP_bytes_equal": True},
+            "remote_provider": {"copied_files_are_explicit_exports": True,
+                                "service_host_inputs_are_not_provider_host_files": True},
+            "claims": {"real_fresh_agent": True, "agent_candidate_reexecutes_after_service_restart": True},
+            "provider": {"version": "codex-cli 0.144.1"}, "provider_process": {"status": "exited", "returncode": 0},
+            "restart_execution": {"actor": "observer", "second_model_turn": False}, "captured_inputs": {"fixture": {}}}
+        # A structural control only; physical final evidence admission remains separate.
+        self.assertIs(remote.validate_remote_final(value, sources), value)
+        for change in ("local_schema", "original_pass", "same_host", "missing_host", "wire",
+                       "export", "restart", "source"):
+            bad = copy.deepcopy(value)
+            if change == "local_schema": bad["schema"] = remote.ORIGINAL_AGENT_SCHEMA
+            elif change == "original_pass": bad["original_local_profile_pass"] = True
+            elif change == "same_host": bad["provider_host"] = bad["service_host"]
+            elif change == "missing_host": bad["service_host"] = {}
+            elif change == "wire": bad["two_host_wire"]["byte_identical"] = False
+            elif change == "export": bad["remote_provider"]["copied_files_are_explicit_exports"] = False
+            elif change == "restart": bad["restart_execution"]["second_model_turn"] = True
+            else: bad["sources"]["hepta"]["commit"] = "e" * 40
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                remote.validate_remote_final(bad, sources)
+
+    def test_registered_provider_argv_matches_original_01441_exactly(self):
+        reference = ROOT / "references/hia_current_native_agent.py"
+        if not reference.exists():
+            reference = ROOT / "tests/hia_current_native_agent.py"
+        spec = importlib.util.spec_from_file_location("frozen_original_fresh", reference)
+        fresh = importlib.util.module_from_spec(spec); spec.loader.exec_module(fresh)
+        arguments = ("/actual/provider", "gpt-5.5", Path("/separate/observer.py"),
+                     Path("/original/route.json"), "a" * 64, Path("/fresh/work"), Path("/fresh/result"))
+        self.assertEqual(remote.provider_cli_command(fresh, sys.executable, *arguments),
+                         fresh.cli_command(*arguments))
+        other = remote.provider_cli_command(fresh, "/provider/python", *arguments)
+        self.assertIn('command = "/provider/python"', " ".join(other))
+        self.assertIn("--strict-config", other)
+        self.assertIn("--ignore-user-config", other)
+        self.assertIn("--ephemeral", other)
+
+
+    def test_interpreter_preserves_approved_venv_invocation_and_underlying_image(self):
+        value = remote.python_identity()
+        self.assertEqual(value["path"], str(Path(sys.executable).absolute()))
+        self.assertEqual(value["resolved_path"], str(Path(sys.executable).resolve(strict=True)))
+        self.assertEqual(value["prefix"], sys.prefix)
+        probe = subprocess.run([value["path"], "-I", "-B", "-c", "import sys;print(sys.prefix)"],
+                               capture_output=True, timeout=5)
+        self.assertEqual(probe.returncode, 0)
+        self.assertEqual(probe.stdout.decode().strip(), sys.prefix)
+        self.assertEqual(probe.stderr, b"")
+
+
+    def test_export_uses_actual_original_owned_transfer_and_preserves_refusal(self):
+        import argparse
+        import contextlib
+        import io
+        from unittest.mock import patch
+        reference = ROOT / "references/hia_current_native_agent_loaded.py"
+        if not reference.exists(): reference = ROOT / "tests/hia_current_native_agent_loaded.py"
+        spec = importlib.util.spec_from_file_location("frozen_owned_transfer", reference)
+        loaded = importlib.util.module_from_spec(spec); spec.loader.exec_module(loaded)
+        packet = b"explicit synthetic data-transfer control\x00\n" * 1024
+        for accepted in (True, False):
+            output = self.base / ("accepted-export" if accepted else "refused-export")
+            output.mkdir()
+            route = {"output": str(output), "workspace": str(self.base), "provider_host": {"fixture": "provider"},
+                "provider_runtime_root": str(self.base), "product_sources": {"runtime": {"commit": "a" * 40}},
+                "ssh": {"path": "/usr/bin/ssh"}, "ssh_target": "rog",
+                "remote_prepared": {"path": "/synthetic/prepared.json", "sha256": "b" * 64},
+                "service_preparation": {"service_host": {"fixture": "service"},
+                    "python": {"path": sys.executable},
+                    "observer": {"path": "/synthetic/observer.py", "sha256": "c" * 64, "commit": "d" * 40}}}
+            code = ("import hashlib,json,sys; b=sys.stdin.buffer.read();"
+                    "assert hashlib.sha256(b).hexdigest()==sys.argv[1];"
+                    "print(json.dumps({'status':sys.argv[2]}))")
+            command = [sys.executable, "-I", "-B", "-c", code, sha256(packet).hexdigest(),
+                       "PROVIDER_RECEIVED" if accepted else "HOLD"]
+            with patch.object(remote, "inspect_route", return_value=(route, remote.pin(b"fixture"))), \
+                 patch.object(remote, "bundle_provider", return_value=(packet, {"synthetic_fixture": True})), \
+                 patch.object(remote, "ssh_command", return_value=command), \
+                 patch.object(remote, "load_reference", return_value=loaded), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                code = remote.transfer_provider(argparse.Namespace(route="unused", route_sha256="b" * 64))
+            self.assertEqual(code, 0 if accepted else 1)
+            record = json.loads((output / "provider-transfer/transfer.json").read_bytes())
+            self.assertEqual(record["status"], "TRANSFER_COMPLETE" if accepted else "HOLD")
+            process = record["process"]
+            self.assertTrue(process["cleanup_confirmed"] and process["exact_child_echild"] and process["streams_complete"])
+            self.assertEqual(process["cleanup_limit_seconds"], 3)
+            self.assertLessEqual(process["cleanup_elapsed_seconds"], 3)
+            self.assertEqual((output / "provider-transfer/owned-ssh/stdin.raw").read_bytes(), packet)
+
 
 
 if __name__ == "__main__":
