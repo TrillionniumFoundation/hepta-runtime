@@ -1,0 +1,32 @@
+name: Verify complete original view source identity effects
+on:
+  push:
+    branches:
+      - 'codex/evidence-original-view-causal-readback-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-failure-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Read each fixed ZIP and every complete member
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I -B .github/scripts/read_original_view_causal.py
+      - name: Preserve original evidence readback
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-view-causal-independent-readback
+          path: ${{ runner.temp }}/original-view-causal-independent-readback/
+          if-no-files-found: error
+          compression-level: 9
