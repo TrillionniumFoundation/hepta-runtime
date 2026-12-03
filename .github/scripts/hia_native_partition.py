@@ -86,12 +86,13 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
-BUILD_RELATION_PIN = {"bytes": 38883,
-    "sha256": "07ed2334b666114d95f1ac6e52ad385e4827bd7008e41307faa6131f636b45a7",
-    "git_blob": "c85d86853720d135cddce047b9a15007ed2f8087"}
+BUILD_RELATION_PIN = {"bytes": 39765,
+    "sha256": "f1bf844fe5d1d58bb544545339745aacba916b4bd9263b80663aba7b16526f11",
+    "git_blob": "5fc97c364711387174ccffe66eda52947bd7439d"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
-                         ".github/scripts/hia_native_prepare.py")
+                         ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",
+                         "scripts/hia_native_rust_pipeline.py", "scripts/compare_hia_runtime_rust.py")
 
 
 def _source_stamp(info):
@@ -207,6 +208,9 @@ def _build_relation(raw):
         and value["previous_pipeline_source_commit"] == "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80"
         and value["current_pipeline_source_commit"] == "07fd25b654df0534d3a132de80f54bf7a49dd47a"
         and value["source_identity_only"] is True and value["derived_qualifier_profile"] == "historical_public58"
+        and value["original_reader_bodies_modified"] is False
+        and value["current_original_reader_entry"] == "scripts/hia_native_original_current.py"
+        and value["current_original_reader_profile"] == "explicit-derived-qualifier-import-before-original-readers-v1"
         and all(value[name] is False for name in ("current_pipeline_qualified", "current_workflow_qualified",
                                                  "historical_pass_relabelled", "whole_runtime_replaced"))
         and set(value["files"]) == set(HISTORICAL_PINS)
@@ -297,7 +301,7 @@ def _build_source_identity(source):
     preparation.require({name: _source_content(coordinator, name) for name in names} == current
                         and _build_directories(coordinator, names) == coordinator_directories,
                         "current build coordinator or source relation changed at terminal readback")
-    return {"schema": "hepta.runtime.native-partition-source-identity.v3",
+    return {"schema": "hepta.runtime.native-partition-source-identity.v4",
             "current": {name: value[1] for name, value in current.items()},
             "historical": {name: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
                            for name, raw in historical.items()},
@@ -305,6 +309,9 @@ def _build_source_identity(source):
             "derived_qualifier_source": derived, "qualification_source": str(source),
             "source_profile": {"name": "current-fixed-build-lanes-07fd25b",
                 "pipeline_source_commit": relation["current_pipeline_source_commit"],
+                "current_original_reader_entry": relation["current_original_reader_entry"],
+                "current_original_reader_profile": relation["current_original_reader_profile"],
+                "original_reader_bodies_modified": False,
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
 
@@ -470,7 +477,7 @@ def load_pipeline(source):
     spec = importlib.util.spec_from_file_location("_frozen_native_pipeline", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    if before.get("schema") == "hepta.runtime.native-partition-source-identity.v3":
+    if before.get("schema") == "hepta.runtime.native-partition-source-identity.v4":
         preparation.require(module.enable_current_native_builds() == before["derived_qualifier_source"],
                             "pipeline executed a different derived qualifier")
     preparation.require(module.q.ROOT == source, "historical pipeline loaded another source root")

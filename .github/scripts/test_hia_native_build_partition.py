@@ -36,7 +36,7 @@ class BuildSourceIdentityControls(unittest.TestCase):
 
     def test_current_execution_includes_whole_derived_qualifier_and_physical_inputs(self):
         value = m.identity(self.source)
-        self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v3")
+        self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v4")
         self.assertEqual(set(value["executed"]), set(self.names))
         self.assertEqual(value["derived_qualifier_source"]["profile"], "historical_public58")
         self.assertEqual(value["derived_qualifier_source"]["input"]["sha256"],
@@ -176,6 +176,25 @@ class BuildSourceIdentityControls(unittest.TestCase):
         self.assertEqual(m.preparation.pin(raw)["sha256"],
                          "c759996814155be4f5ed3aa8a28bf16feb677ac4e1cebe453563bfbe8d825ad0")
         self.assertNotEqual(raw, (ROOT / "scripts/hia_native_pipeline.py").read_bytes())
+
+    def test_current_original_entry_and_both_whole_readers_are_bound(self):
+        value = m.identity(self.source)
+        expected = ("scripts/hia_native_original_current.py", "scripts/hia_native_rust_pipeline.py",
+                    "scripts/compare_hia_runtime_rust.py")
+        self.assertEqual(value["source_profile"]["current_original_reader_entry"], expected[0])
+        self.assertIs(value["source_profile"]["original_reader_bodies_modified"], False)
+        for name in expected:
+            self.assertEqual(value["executed"][name]["sha256"], m.preparation.pin(self.before[name][0])["sha256"])
+
+    def test_dispatcher_or_either_complete_old_reader_cannot_self_select_changed_bytes(self):
+        for name in ("scripts/hia_native_original_current.py", "scripts/hia_native_rust_pipeline.py",
+                     "scripts/compare_hia_runtime_rust.py"):
+            with self.subTest(name=name):
+                path = self.source / name
+                path.write_bytes(self.before[name][0] + b"\n# unadmitted reader\n")
+                with self.assertRaisesRegex(ValueError, "execution helper differs"):
+                    m.identity(self.source)
+                path.write_bytes(self.before[name][0])
 
 
 if __name__ == "__main__":
