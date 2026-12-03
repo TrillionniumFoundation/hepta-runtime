@@ -1,0 +1,50 @@
+name: Exact R5 small Git object transport
+on:
+  push:
+    branches:
+      - evidence/hia-runtime-r5-small-git-transport-20261203-a0c846c577cc-v1
+permissions:
+  contents: read
+jobs:
+  source-objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: observer
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e0a7312fbab4aa29a1af39f446678579ebb0a139
+          path: receiver-base
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/hia-current-native-source-tuple.json
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Exact source retarget and original final deadline controls
+        timeout-minutes: 2
+        run: python -I -B observer/transport/test_build_exact_delta.py -v
+      - name: Build and independently read every changed Git object
+        timeout-minutes: 4
+        run: python -I -B observer/transport/build_exact_delta.py
+      - name: Retain complete transport bytes
+        run: python -I -B observer/transport/export_output_packet.py
+      - name: Preserve exact source transport and all actual outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-runtime-R5-small-objects-${{ github.sha }}
+          path: |
+            observer/transport/report*.json
+            observer/transport/failure.traceback
+            observer/transport/changed-objects.json
+            observer/transport/actual-git-commit.bin
+            observer/transport/changed.objects.pack
+            observer/transport/complete-output-packet.json
+          if-no-files-found: error
+          compression-level: 0
