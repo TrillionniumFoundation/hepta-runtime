@@ -937,6 +937,33 @@ def materialize(args):
     return 0
 
 
+def _load_source_transport(source, source_map, source_evidence):
+    """Execute precisely the already admitted transport source, never its pyc.
+
+    The caller has verified the complete source map. Bind this captured module
+    to that inventory before execution, then retain its physical custody through
+    sealing. A valid timestamp cache is neither an authority nor an input here.
+    """
+    name = ".github/scripts/hia_native_prepare_transport.py"
+    inventory = _main_source_content(source_evidence, "source-files.json")
+    require(pin(inventory[0]) == source_map["source_inventory"],
+            "source transport inventory differs from verified source map")
+    expected = json.loads(inventory[0])["current_files"][name]
+    captured = _main_source_content(source, name)
+    require(captured[1] == expected, "source transport differs from complete admitted inventory")
+
+    def terminal():
+        require(_main_source_content(source, name) == captured
+                and _main_source_content(source_evidence, "source-files.json") == inventory,
+                "source transport or inventory changed at terminal readback")
+
+    module = type(sys)("hia_prepared_source_transport")
+    module.__file__ = str(source / name)
+    exec(compile(captured[0], module.__file__, "exec"), module.__dict__)
+    terminal()
+    return module, terminal
+
+
 def prepare(args):
     source, qualification = args.source.absolute(), args.qualification_source.absolute()
     historical_input, source_evidence = mapped_paths(qualification)
@@ -967,12 +994,9 @@ def prepare(args):
             terminal_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True,
                                            stdout=subprocess.PIPE, text=True).stdout.strip()
             require(terminal_head == head, "current source HEAD changed during preparation")
-            import importlib.util
-            path = source / ".github/scripts/hia_native_prepare_transport.py"
-            spec = importlib.util.spec_from_file_location("hia_prepared_source_transport", path)
-            transport = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(transport)
+            transport, terminal_transport = _load_source_transport(source, source_map, source_evidence)
             transport.seal(args, sys.modules[__name__], head)
+            terminal_transport()
         except BaseException as error:
             receipt = json.loads((args.evidence / "preparation-result.json").read_bytes())
             receipt.update(status="FAIL", terminal_source_error=str(error))

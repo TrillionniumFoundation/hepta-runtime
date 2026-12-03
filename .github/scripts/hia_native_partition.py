@@ -23,11 +23,11 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
 _preparation_raw = _preparation_path.read_bytes()
-if (len(_preparation_raw) != 56829
+if (len(_preparation_raw) != 57999
         or hashlib.sha256(_preparation_raw).hexdigest()
-        != "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
-        or hashlib.sha1(b"blob 56829\0" + _preparation_raw).hexdigest()
-        != "c2ea453422b842c0abc98ed709723fc914184227"):
+        != "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
+        or hashlib.sha1(b"blob 57999\0" + _preparation_raw).hexdigest()
+        != "715ad252483b51612305d061a29d38859f2538f1"):
     raise ValueError("partition requires the complete fixed preparation source")
 preparation = type(sys)("_partition_actual_preparation")
 preparation.__file__ = str(_preparation_path)
@@ -96,9 +96,9 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
-BUILD_RELATION_PIN = {"bytes": 60826,
-    "sha256": "1bcd6906dfddbabfc3d9da8f0ad4e915b3adc852daeb2dc5fe9a7dc577d95ff8",
-    "git_blob": "cd22f1fee595b56f81b1ac51458c8683b0cd727a"}
+BUILD_RELATION_PIN = {"bytes": 64438,
+    "sha256": "b422b4539964f6927ee821b8ec5e2571b16ff5d6d01baddc1fa46078442a71d1",
+    "git_blob": "a2521cc4073db27dca441e225cd02ee1e3127d5d"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
                          ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",

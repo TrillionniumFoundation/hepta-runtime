@@ -32,7 +32,7 @@ SOURCE_PROFILES = {'current_repository': {'input': {'bytes': 250887,
                                       'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',
                                       'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}
 HELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}
-OWNER_PIN = {'bytes': 56829, 'sha256': '69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca', 'git_blob': 'c2ea453422b842c0abc98ed709723fc914184227'}
+OWNER_PIN = {'bytes': 57999, 'sha256': '386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f', 'git_blob': '715ad252483b51612305d061a29d38859f2538f1'}
 EDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\n',
   'import hia_native_write_chain_pipeline as write_chain_pipeline\n'
   'import hia_native_build_lanes as build_lanes\n'),

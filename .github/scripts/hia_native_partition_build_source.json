@@ -12,9 +12,9 @@
   "derived_qualifier_profile": "historical_public58",
   "execution_files": {
     ".github/scripts/hia_native_prepare.py": {
-      "bytes": 56829,
-      "git_blob": "c2ea453422b842c0abc98ed709723fc914184227",
-      "sha256": "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
+      "bytes": 57999,
+      "git_blob": "715ad252483b51612305d061a29d38859f2538f1",
+      "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
     },
     ".github/scripts/hia_runtime_main_source_relation.json": {
       "bytes": 19534,
@@ -33,13 +33,13 @@
     },
     "scripts/hia_native_build_source.py": {
       "bytes": 17948,
-      "git_blob": "97b948e7fda391022b9c4c5ff8ea738aa9925bd8",
-      "sha256": "d2cb9fd9ee3ccd6b614a5384b59331fdcfe9aa13c98ae15757db8bd01cc13544"
+      "git_blob": "3bb2756412f88825918d18c06e9913dea82ea582",
+      "sha256": "6c892dd7bf892f20d84b81ae64c2d7569c7cbc084c746b603c80defef18294a1"
     },
     "scripts/hia_native_original_current.py": {
       "bytes": 11884,
-      "git_blob": "2fb44fc434b50afa000ad08f1f5deef0e1910365",
-      "sha256": "103c82ddede033da0b164464e6ddd02793ab9fe2857557918368d000728df18b"
+      "git_blob": "02d374571da7e2380372f353ff28a519b6fb555f",
+      "sha256": "3df6fdedccc48cea74c074fea272edf36085977777ca57d78c88c7370a560603"
     },
     "scripts/hia_native_rust_pipeline.py": {
       "bytes": 51789,
@@ -50,9 +50,9 @@
   "execution_source_relations": {
     ".github/scripts/hia_native_prepare.py": {
       "current": {
-        "bytes": 56829,
-        "git_blob": "c2ea453422b842c0abc98ed709723fc914184227",
-        "sha256": "69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca"
+        "bytes": 57999,
+        "git_blob": "715ad252483b51612305d061a29d38859f2538f1",
+        "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
       },
       "edits": [
         {
@@ -94,6 +94,16 @@
           "count": 1,
           "current": "            and receipt[\"historical_workflows\"] == {name: expected[name] for name in workflows}\n            and receipt[\"product_input_relation\"] == product_relation\n            and receipt[\"catalog_input_relation\"] == catalog_relation\n            and receipt[\"operator_cwd_input_relation\"] == cwd_relation\n            and receipt[\"main_composition_input_relation\"] == main_relation,\n            \"source-map current identity changed\")\n    return receipt\n\n",
           "historical": "            and receipt[\"historical_workflows\"] == {name: expected[name] for name in workflows}\n            and receipt[\"product_input_relation\"] == product_relation\n            and receipt[\"catalog_input_relation\"] == catalog_relation\n            and receipt[\"operator_cwd_input_relation\"] == cwd_relation,\n            \"source-map current identity changed\")\n    return receipt\n\n"
+        },
+        {
+          "count": 1,
+          "current": "    return 0\n\n\ndef _load_source_transport(source, source_map, source_evidence):\n    \"\"\"Execute precisely the already admitted transport source, never its pyc.\n\n    The caller has verified the complete source map. Bind this captured module\n    to that inventory before execution, then retain its physical custody through\n    sealing. A valid timestamp cache is neither an authority nor an input here.\n    \"\"\"\n    name = \".github/scripts/hia_native_prepare_transport.py\"\n    inventory = _main_source_content(source_evidence, \"source-files.json\")\n    require(pin(inventory[0]) == source_map[\"source_inventory\"],\n            \"source transport inventory differs from verified source map\")\n    expected = json.loads(inventory[0])[\"current_files\"][name]\n    captured = _main_source_content(source, name)\n    require(captured[1] == expected, \"source transport differs from complete admitted inventory\")\n\n    def terminal():\n        require(_main_source_content(source, name) == captured\n                and _main_source_content(source_evidence, \"source-files.json\") == inventory,\n                \"source transport or inventory changed at terminal readback\")\n\n    module = type(sys)(\"hia_prepared_source_transport\")\n    module.__file__ = str(source / name)\n    exec(compile(captured[0], module.__file__, \"exec\"), module.__dict__)\n    terminal()\n    return module, terminal\n\n\ndef prepare(args):\n    source, qualification = args.source.absolute(), args.qualification_source.absolute()\n    historical_input, source_evidence = mapped_paths(qualification)\n",
+          "historical": "    return 0\n\n\ndef prepare(args):\n    source, qualification = args.source.absolute(), args.qualification_source.absolute()\n    historical_input, source_evidence = mapped_paths(qualification)\n"
+        },
+        {
+          "count": 1,
+          "current": "            terminal_head = subprocess.run([\"git\", \"-C\", str(source), \"rev-parse\", \"HEAD\"], check=True,\n                                           stdout=subprocess.PIPE, text=True).stdout.strip()\n            require(terminal_head == head, \"current source HEAD changed during preparation\")\n            transport, terminal_transport = _load_source_transport(source, source_map, source_evidence)\n            transport.seal(args, sys.modules[__name__], head)\n            terminal_transport()\n        except BaseException as error:\n            receipt = json.loads((args.evidence / \"preparation-result.json\").read_bytes())\n            receipt.update(status=\"FAIL\", terminal_source_error=str(error))\n",
+          "historical": "            terminal_head = subprocess.run([\"git\", \"-C\", str(source), \"rev-parse\", \"HEAD\"], check=True,\n                                           stdout=subprocess.PIPE, text=True).stdout.strip()\n            require(terminal_head == head, \"current source HEAD changed during preparation\")\n            import importlib.util\n            path = source / \".github/scripts/hia_native_prepare_transport.py\"\n            spec = importlib.util.spec_from_file_location(\"hia_prepared_source_transport\", path)\n            transport = importlib.util.module_from_spec(spec)\n            spec.loader.exec_module(transport)\n            transport.seal(args, sys.modules[__name__], head)\n        except BaseException as error:\n            receipt = json.loads((args.evidence / \"preparation-result.json\").read_bytes())\n            receipt.update(status=\"FAIL\", terminal_source_error=str(error))\n"
         }
       ],
       "historical_input": {
@@ -105,13 +115,13 @@
     "scripts/hia_native_build_source.py": {
       "current": {
         "bytes": 17948,
-        "git_blob": "97b948e7fda391022b9c4c5ff8ea738aa9925bd8",
-        "sha256": "d2cb9fd9ee3ccd6b614a5384b59331fdcfe9aa13c98ae15757db8bd01cc13544"
+        "git_blob": "3bb2756412f88825918d18c06e9913dea82ea582",
+        "sha256": "6c892dd7bf892f20d84b81ae64c2d7569c7cbc084c746b603c80defef18294a1"
       },
       "edits": [
         {
           "count": 1,
-          "current": "                                      'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',\n                                      'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}\nHELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}\nOWNER_PIN = {'bytes': 56829, 'sha256': '69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca', 'git_blob': 'c2ea453422b842c0abc98ed709723fc914184227'}\nEDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\\n',\n  'import hia_native_write_chain_pipeline as write_chain_pipeline\\n'\n  'import hia_native_build_lanes as build_lanes\\n'),\n",
+          "current": "                                      'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',\n                                      'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}\nHELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}\nOWNER_PIN = {'bytes': 57999, 'sha256': '386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f', 'git_blob': '715ad252483b51612305d061a29d38859f2538f1'}\nEDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\\n',\n  'import hia_native_write_chain_pipeline as write_chain_pipeline\\n'\n  'import hia_native_build_lanes as build_lanes\\n'),\n",
           "historical": "                                      'sha256': '51f096b37299edc4a81201f39953837ab6075e02b9633fcb1cd906e33d37c133',\n                                      'git_blob': '44f89ec94c3a75b5adbf8dbc235f995e7cd1c071'}}}\nHELPER_PIN = {'bytes': 21592, 'sha256': '6386184f37a642818ad0def5efe03c53ab9f00c5963b31ddac2d5045d262dc9c', 'git_blob': 'a73a5520d67f5e7b49ba8101d326c0b5813d3118'}\nOWNER_PIN = {'bytes': 48946, 'sha256': '52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699', 'git_blob': 'd3cb9c3b439ada1e8a7be8db4df9b61ce89c2667'}\nEDITS = (('import hia_native_write_chain_pipeline as write_chain_pipeline\\n',\n  'import hia_native_write_chain_pipeline as write_chain_pipeline\\n'\n  'import hia_native_build_lanes as build_lanes\\n'),\n"
         }
       ],
@@ -124,13 +134,13 @@
     "scripts/hia_native_original_current.py": {
       "current": {
         "bytes": 11884,
-        "git_blob": "2fb44fc434b50afa000ad08f1f5deef0e1910365",
-        "sha256": "103c82ddede033da0b164464e6ddd02793ab9fe2857557918368d000728df18b"
+        "git_blob": "02d374571da7e2380372f353ff28a519b6fb555f",
+        "sha256": "3df6fdedccc48cea74c074fea272edf36085977777ca57d78c88c7370a560603"
       },
       "edits": [
         {
           "count": 1,
-          "current": "\nROOT = Path(__file__).absolute().parents[1]\nSELF = \"scripts/hia_native_original_current.py\"\nPREPARATION = {\"path\": \".github/scripts/hia_native_prepare.py\", \"bytes\": 56829,\n    \"sha256\": \"69a44ce1fe945a9fd3ad180fea51f63edbbea385023e0508a084b3a9f52540ca\",\n    \"git_blob\": \"c2ea453422b842c0abc98ed709723fc914184227\"}\nREADERS = {\n    \"compare_hia_runtime_rust\": {\n        \"path\": \"scripts/compare_hia_runtime_rust.py\", \"bytes\": 199224,\n",
+          "current": "\nROOT = Path(__file__).absolute().parents[1]\nSELF = \"scripts/hia_native_original_current.py\"\nPREPARATION = {\"path\": \".github/scripts/hia_native_prepare.py\", \"bytes\": 57999,\n    \"sha256\": \"386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f\",\n    \"git_blob\": \"715ad252483b51612305d061a29d38859f2538f1\"}\nREADERS = {\n    \"compare_hia_runtime_rust\": {\n        \"path\": \"scripts/compare_hia_runtime_rust.py\", \"bytes\": 199224,\n",
           "historical": "\nROOT = Path(__file__).absolute().parents[1]\nSELF = \"scripts/hia_native_original_current.py\"\nPREPARATION = {\"path\": \".github/scripts/hia_native_prepare.py\", \"bytes\": 48946,\n    \"sha256\": \"52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699\",\n    \"git_blob\": \"d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667\"}\nREADERS = {\n    \"compare_hia_runtime_rust\": {\n        \"path\": \"scripts/compare_hia_runtime_rust.py\", \"bytes\": 199224,\n"
         }
       ],

@@ -4,9 +4,11 @@ import hashlib
 import importlib.util
 import json
 import os
+import py_compile
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -1016,6 +1018,99 @@ class MainCompositionInputControls(unittest.TestCase):
         target.write_bytes(target.read_bytes() + b"\n")
         with self.assertRaisesRegex(ValueError, "complete inventory changed"):
             prepare.verify_source_map(self.source, output, evidence)
+
+
+class SourceModuleCacheControls(unittest.TestCase):
+    """Real valid caches execute under the old loader but not these two imports."""
+
+    def cached_module(self, selected):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-source-module-cache-")
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        source = base / "source"
+        names = (prepare.SELF, ".github/scripts/hia_native_prepare_transport.py")
+        for name in names:
+            target = source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        target = source / selected
+        original = target.read_bytes()
+        original_stat = target.stat()
+        marker = base / "cache-executed"
+        poison = ("from pathlib import Path\nPath(" + repr(str(marker))
+                  + ").write_text('cached code executed')\nCACHE_EXECUTED = True\n").encode()
+        self.assertLess(len(poison) + 2, len(original))
+        poison += b"#" + b"x" * (len(original) - len(poison) - 2) + b"\n"
+        target.write_bytes(poison)
+        os.utime(target, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
+        cache = Path(py_compile.compile(str(target), doraise=True,
+                     invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+        target.write_bytes(original)
+        os.utime(target, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
+        cache_raw = cache.read_bytes()
+        magic, flags, timestamp, size = struct.unpack("<4sIII", cache_raw[:16])
+        self.assertEqual(magic, importlib.util.MAGIC_NUMBER)
+        self.assertEqual((flags, timestamp, size),
+                         (0, int(target.stat().st_mtime) & 0xffffffff, len(original)))
+        old = subprocess.run([sys.executable, "-I", "-B", "-c", """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location('old_cached_transport_boundary', sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+assert module.CACHE_EXECUTED is True
+""", str(target)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual(old.returncode, 0, old.stderr.decode())
+        self.assertTrue(marker.is_file(), "the old loader must actually execute the poisoned cache")
+        marker.unlink()
+        return base, source, target, original, cache, cache_raw, marker
+
+    def run_captured_source(self, selected, bootstrap, operation):
+        base, source, target, original, cache, cache_raw, marker = self.cached_module(selected)
+        evidence = base / "source-evidence"
+        evidence.mkdir()
+        inventory = json.dumps({"current_files": prepare.snapshot(source)}, sort_keys=True).encode()
+        (evidence / "source-files.json").write_bytes(inventory)
+        command = """
+from pathlib import Path
+import hashlib, json, sys, types
+path, source, evidence, marker = map(Path, sys.argv[1:5])
+module = types.ModuleType('actual_captured_source_bootstrap')
+module.__file__ = str(path)
+exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
+""" + operation + """
+assert not marker.exists(), 'captured source import executed cached code'
+print('ACTUAL_CAPTURED_SOURCE_EXECUTED_WITHOUT_TIMESTAMP_CACHE')
+"""
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", command,
+                                 str(ROOT / bootstrap), str(source), str(evidence), str(marker)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertIn(b"ACTUAL_CAPTURED_SOURCE_EXECUTED_WITHOUT_TIMESTAMP_CACHE", result.stdout)
+        self.assertFalse(marker.exists())
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(cache.read_bytes(), cache_raw, "the control must not remove or invalidate the cache")
+
+    def test_preparation_seal_import_executes_inventory_bound_bytes_not_valid_transport_cache(self):
+        self.run_captured_source(".github/scripts/hia_native_prepare_transport.py", prepare.SELF, """
+raw = (evidence / 'source-files.json').read_bytes()
+loaded, terminal = module._load_source_transport(source, {'source_inventory': module.pin(raw)}, evidence)
+assert loaded.SELF == '.github/scripts/hia_native_prepare_transport.py'
+assert callable(loaded.seal) and not hasattr(loaded, 'CACHE_EXECUTED')
+terminal()
+try:
+    module._load_source_transport(source, {'source_inventory': module.pin(raw + b'changed')}, evidence)
+except ValueError as error:
+    assert 'verified source map' in str(error)
+else:
+    raise AssertionError('unbound source inventory was admitted')
+""")
+
+    def test_transport_bootstrap_executes_complete_bytes_not_valid_preparation_cache(self):
+        self.run_captured_source(prepare.SELF, ".github/scripts/hia_native_prepare_transport.py", """
+loaded = module.load_prepare(source)
+assert loaded.SELF == '.github/scripts/hia_native_prepare.py'
+assert callable(loaded.verify_source_map) and not hasattr(loaded, 'CACHE_EXECUTED')
+""")
 
 
 if __name__ == "__main__":

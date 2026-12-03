@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
-import importlib.util
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -212,15 +212,49 @@ def unpack_tree(archive_path, inventory, output):
     require(tree_inventory(output) == inventory, "complete received source bytes, modes or directories differ")
 
 
+def _module_source(root, name):
+    """Capture full module bytes and physical parents within the caller's root."""
+    root = ordinary_root(root)
+    relative_path = relative(name)
+    path = root / relative_path
+    def stamp(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    parents = (root, *(root / parent for parent in reversed(relative_path.parents)
+                      if parent.as_posix() != "."))
+    directories = []
+    for parent in parents:
+        before = parent.lstat()
+        require(stat.S_ISDIR(before.st_mode) and parent.resolve(strict=True) == parent,
+                "transport module parent is redirected")
+        directories.append((parent, stamp(before), tuple(sorted(os.listdir(parent)))))
+    before = stamp(path.lstat())
+    captured = io.BytesIO()
+    content = identity(path, copy_to=captured)
+    require(stamp(path.lstat()) == before, "transport module changed during capture")
+    for parent, original, names in directories:
+        require(stamp(parent.lstat()) == original and tuple(sorted(os.listdir(parent))) == names,
+                "transport module parent changed during capture")
+    return captured.getvalue(), content, before, tuple(directories)
+
+
 def load_prepare(source):
-    path = source / ".github/scripts/hia_native_prepare.py"
-    require(path.read_bytes() == Path(__file__).with_name("hia_native_prepare.py").read_bytes(),
+    # The checkout/transport is the existing bootstrap authority. Read both
+    # copies completely before compiling captured bytes; never ask Python's
+    # import machinery to choose a timestamp/size-valid cached implementation.
+    local = Path(__file__).absolute().parents[2]
+    name = ".github/scripts/hia_native_prepare.py"
+    paths = ((source, name), (local, name), (source, SELF), (local, SELF))
+    captured = [_module_source(root, relative_name) for root, relative_name in paths]
+    require(captured[0][0] == captured[1][0],
             "executing preparation reader differs from current source")
-    require((source / SELF).read_bytes() == Path(__file__).read_bytes(),
+    require(captured[2][0] == captured[3][0],
             "executing source transport differs from current source")
-    spec = importlib.util.spec_from_file_location("hia_current_source_prepare", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = types.ModuleType("hia_current_source_prepare")
+    module.__file__ = str(source / name)
+    exec(compile(captured[0][0], module.__file__, "exec"), module.__dict__)
+    require([_module_source(root, relative_name) for root, relative_name in paths] == captured,
+            "transport module source changed at terminal readback")
     return module
 
 
