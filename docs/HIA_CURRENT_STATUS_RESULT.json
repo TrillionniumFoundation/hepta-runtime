@@ -1,8 +1,8 @@
 {
   "schema": "hepta.hia.current-status.v1",
-  "observed_at": "2026-12-03T15:07:50Z",
-  "input_sha256": "7755d0f3178d1c02da7fdc968d30b636fdb099b67db9dfa10600453c870a4256",
-  "frozen_sha256": "0d93f1a9b2d6f322b714f8172082838bdfd3a490bd32fdf6f1a097790b4f0289",
+  "observed_at": "2026-12-03T16:31:30Z",
+  "input_sha256": "41898f04886f9f4ec5266acfcaf13acad581c72d843b0481da85875cabf6539e",
+  "frozen_sha256": "4df119c8fef43af72d820cf0424a5e4f6fc9f925bf60df9ddb44f925d3ad3f82",
   "identity_complete": false,
   "all_blockers_closed": false,
   "requirements": [
@@ -35,6 +35,7 @@
       ],
       "blockers": {
         "elf_fixture": [
+          "different or unbound candidate",
           "frozen artifact identity incomplete"
         ],
         "native_cold": [
@@ -46,7 +47,6 @@
           "original elapsed budget not met"
         ],
         "runtime_prepare": [
-          "cancelled",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -54,19 +54,16 @@
           "original elapsed budget not met"
         ],
         "runtime_collect": [
-          "skipped",
-          "different or unbound candidate",
-          "frozen artifact identity incomplete",
-          "full gate incomplete",
-          "original elapsed budget not met"
-        ],
-        "manifest": [
-          "failure",
+          "in_progress",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
           "original evidence digest missing",
           "original elapsed budget not met"
+        ],
+        "manifest": [
+          "different or unbound candidate",
+          "frozen artifact identity incomplete"
         ]
       }
     },
@@ -89,7 +86,7 @@
           "original evidence digest missing"
         ],
         "combined_interfaces": [
-          "not_run",
+          "in_progress",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -126,7 +123,7 @@
       ],
       "blockers": {
         "clean_build_install": [
-          "not_run",
+          "in_progress",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -147,7 +144,7 @@
           "original budget unspecified"
         ],
         "installed_source_rebuild": [
-          "not_run",
+          "failure",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete"
@@ -173,7 +170,7 @@
           "original budget unspecified"
         ],
         "isa_elf_abi_loaded_bytes": [
-          "not_run",
+          "skipped",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -397,7 +394,7 @@
       "original budget unspecified"
     ],
     "clean_build_install": [
-      "not_run",
+      "in_progress",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
@@ -420,7 +417,7 @@
       "original budget unspecified"
     ],
     "combined_interfaces": [
-      "not_run",
+      "in_progress",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
@@ -435,28 +432,25 @@
       "original budget unspecified"
     ],
     "elf_fixture": [
+      "different or unbound candidate",
       "frozen artifact identity incomplete"
     ],
     "installed_source_rebuild": [
-      "not_run",
+      "failure",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete"
     ],
     "isa_elf_abi_loaded_bytes": [
-      "not_run",
+      "skipped",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
       "original budget unspecified"
     ],
     "manifest": [
-      "failure",
       "different or unbound candidate",
-      "frozen artifact identity incomplete",
-      "full gate incomplete",
-      "original evidence digest missing",
-      "original elapsed budget not met"
+      "frozen artifact identity incomplete"
     ],
     "matched_cold_hot_incremental": [
       "not_run",
@@ -556,14 +550,14 @@
       "original budget unspecified"
     ],
     "runtime_collect": [
-      "skipped",
+      "in_progress",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
+      "original evidence digest missing",
       "original elapsed budget not met"
     ],
     "runtime_prepare": [
-      "cancelled",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
