@@ -120,18 +120,25 @@ jobs:
 
       - name: Profile the complete original reader without changing any function or result
         run: |
-          python3 -I -B - <<'PY'
+          mkdir -m 700 "$RUNNER_TEMP/hia-native-reader-profile"
+          strace -f --seccomp-bpf -s 4096 -e trace=execve \
+            -o "$RUNNER_TEMP/hia-native-reader-profile/process-exec.trace" \
+            python3 -I -B - <<'PY'
           import cProfile, json, os, pathlib, pstats, sys, time, traceback
           root = pathlib.Path(os.environ["HIA_QUALIFICATION_SOURCE"])
           output = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-runtime-native"
           evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-native-reader-profile"
-          evidence.mkdir(mode=0o700)
+          if not evidence.is_dir() or evidence.is_symlink():
+              raise ValueError("diagnostic trace directory is not a real directory")
           started = time.monotonic_ns()
           rows, commands = [], []
           profile = cProfile.Profile()
           result = {"schema": "hepta.runtime.original-native-reader-profile.v1",
                     "source_head": "f737e28f5dafa862b5993f246074e224c87b61d1",
                     "source_run": 47090816748, "source_job": 144214613594,
+                    "diagnostic_revision": 2, "previous_diagnostic_run": 47102290729,
+                    "descendant_exec_trace": "process-exec.trace",
+                    "descendant_exec_trace_requires_independent_review": True,
                     "invocation": "47090816748-1", "diagnostic_only": True,
                     "full_native_gate_pass": False, "original_failure_reclassified_as_pass": False,
                     "current_product_qualified": False, "result_cache_used": False, "original_reader_functions_modified": False,
@@ -150,8 +157,12 @@ jobs:
                   command = [os.fsdecode(value) for value in argv]
                   commands.append(command)
                   executable = pathlib.Path(command[0]).name
-                  if executable not in {"git", "ld", "as", "strace", "readelf", "objdump", "file", "uname"}:
-                      raise RuntimeError("diagnostic refuses product/build/test subprocess: " + executable)
+                  original_recipe_reader = [
+                      sys.executable, "-I", "-B",
+                      str(root / "scripts" / "hia_native_batch_recipe.py"), "--child"]
+                  if (command != original_recipe_reader
+                          and executable not in {"git", "ld", "as", "strace", "readelf", "objdump", "file", "uname"}):
+                      raise RuntimeError("diagnostic refuses undeclared product/build/test subprocess: " + executable)
                   if executable == "git" and any(value in command for value in
                           ("clone", "fetch", "pull", "push", "commit", "checkout", "reset", "clean", "add", "rm", "update-ref")):
                       raise RuntimeError("diagnostic refuses Git mutation")
