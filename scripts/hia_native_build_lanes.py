@@ -49,7 +49,8 @@ OUTPUT_ROOTS = (
     "build/directory-service", "build/workdir-service",
 )
 BIND_FILES = (
-    SELF, OWNER_SOURCE, "scripts/hia_native_pipeline.py", "scripts/qualify_hia_runtime_native.py",
+    SELF, OWNER_SOURCE, "scripts/hia_native_build_source.py",
+    "scripts/hia_native_pipeline.py", "scripts/qualify_hia_runtime_native.py",
     "scripts/hia_native_build.py", "scripts/hia_native_loader.py",
     "scripts/hia_native_runtime_mcp_build.py", "scripts/hia_native_runtime_mcp_adapter.py",
     "scripts/hia_native_runtime_mcp_pack.py", "scripts/hia_native_view_call_build.py",
@@ -74,7 +75,7 @@ def _stamp(info):
             info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def _read(root, name, *, mutable_root=False, mutable_build=False):
+def _read(root, name, *, mutable_root=False, mutable_build=False, capture_directories=False):
     root = Path(root).absolute()
     parts = name.split("/")
     require(name and all(part not in ("", ".", "..") for part in parts)
@@ -112,9 +113,13 @@ def _read(root, name, *, mutable_root=False, mutable_build=False):
     finally:
         for fd, _, _ in reversed(opened):
             os.close(fd)
-    return raw, {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+    identity = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
         "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
         "mode": stat.S_IMODE(before.st_mode), "physical": list(_stamp(before))}
+    if capture_directories:
+        identity["directories"] = [[path.relative_to(root).as_posix(), list(stamp)]
+                                   for _, path, stamp in opened]
+    return raw, identity
 
 
 def _put(path, value):
@@ -127,7 +132,7 @@ def _put(path, value):
 
 
 def _bindings(source):
-    return {name: _read(source, name)[1] for name in BIND_FILES}
+    return {name: _read(source, name, capture_directories=True)[1] for name in BIND_FILES}
 
 
 def _bootstrap(output):
@@ -136,7 +141,7 @@ def _bootstrap(output):
     names = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if not path.is_dir())
     require(names and all(not path.is_symlink() for path in root.rglob("*")),
             "bootstrap inventory must be ordinary")
-    values = {name: _read(root, name)[1] for name in names}
+    values = {name: _read(root, name, capture_directories=True)[1] for name in names}
     require(sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if not path.is_dir()) == names,
             "bootstrap inventory changed")
     return values
@@ -275,6 +280,7 @@ class Builds:
                 "output": str(self.output), "lanes": [list(row) for row in LANES],
                 "source_files": self.source_files, "bootstrap_files": self.bootstrap_files,
                 "compiler_image_sha256": report["compiler_image_sha256"],
+                "derived_qualifier_source": report.get("derived_qualifier_source"),
                 "cold_barrier": barrier, "maximum_additional_workers": 2,
                 "cold_seconds": 180, "cold_cleanup_seconds": 3, "original_job_minutes": 15}
         _put(self.folder / "plan.json", plan)
@@ -368,6 +374,7 @@ class Builds:
                     failure = RuntimeError("native lane cleanup did not confirm ECHILD")
                 receipt = {"schema": SCHEMA, "status": "COMPLETE" if failure is None else "FAIL",
                     "plan": self.plan_pin, "cold_seconds": 180, "cold_cleanup_seconds": 3,
+                    "derived_qualifier_source": self.report.get("derived_qualifier_source"),
                     "maximum_additional_workers": 2, "original_job_minutes": 15,
                     "source_ordered_collection": list(self.collection_order),
                     "normal_echild_before_cleanup": normal_echild, "cleanup": cleanup,
