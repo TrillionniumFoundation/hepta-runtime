@@ -62,14 +62,14 @@ def pin(raw):
     return {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
 
 
-def ordinary(path, maximum, mode=None):
+def ordinary(path, maximum, mode=None, *, single_link=True):
     path = Path(path)
     info = path.lstat()
     import stat
-    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+    require(stat.S_ISREG(info.st_mode) and (not single_link or info.st_nlink == 1)
             and info.st_size <= maximum, "unsafe or oversized file: " + str(path))
     if mode is not None:
-        require(info.st_mode & 0o777 == mode, "file mode changed: " + str(path))
+        require(stat.S_IMODE(info.st_mode) == mode, "file mode changed: " + str(path))
     raw = path.read_bytes()
     after = path.lstat()
     fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
@@ -143,6 +143,260 @@ def response_guard(message, state):
     state["pending"].pop(key)
 
 
+
+class ProxyObserver:
+    """Private bounded RPCs on the real restarted stream, with separate raw logs."""
+    def __init__(self, process, deadline, folder):
+        self.process, self.deadline, self.folder = process, deadline, folder
+        self.counter, self.pending = 0, b""
+        self.records = []
+
+    def _write(self, raw):
+        import select
+        view = memoryview(raw)
+        while view:
+            require(time.monotonic() < self.deadline, "lifecycle barrier write deadline expired")
+            if not select.select([], [self.process.stdin], [], 0.05)[1]:
+                continue
+            try:
+                count = os.write(self.process.stdin.fileno(), view)
+            except BlockingIOError:
+                continue
+            require(count > 0, "lifecycle barrier pipe write failed")
+            view = view[count:]
+
+    def _read(self):
+        import select
+        while b"\n" not in self.pending:
+            require(time.monotonic() < self.deadline, "lifecycle barrier response deadline expired")
+            if not select.select([self.process.stdout], [], [], 0.05)[0]:
+                require(self.process.poll() is None, "restarted service exited before its response")
+                continue
+            chunk = os.read(self.process.stdout.fileno(), 65536)
+            require(chunk, "restarted service closed its response stream")
+            self.pending += chunk
+            require(len(self.pending) <= LINE_LIMIT, "barrier response exceeded original line bound")
+        raw, self.pending = self.pending.split(b"\n", 1)
+        return strict_json(raw)
+
+    def rpc(self, method, params):
+        self.counter += 1
+        request = {"jsonrpc": "2.0", "id": self.folder.name + "-barrier-" + str(self.counter),
+                   "method": method, "params": params}
+        self.records.append({"request": request})
+        save(self.folder / "observer-rpc.json", self.records)
+        self._write(encoded(request) + b"\n")
+        response = self._read()
+        self.records[-1]["response"] = response
+        save(self.folder / "observer-rpc.json", self.records)
+        require(response.get("jsonrpc") == "2.0"
+                and type(response.get("id")) is str and response["id"] == request["id"]
+                and "result" in response and "error" not in response,
+                "barrier received a foreign or failed RPC response")
+        return response["result"]
+
+    def call(self, tool, arguments):
+        original = encoded(arguments)
+        operation = None
+        while True:
+            response = domain_result(self.rpc("tools/call", {"name": tool, "arguments": strict_json(original)}))
+            if response.get("status") == "accepted":
+                observed = response["operation"]
+                selected = {key: observed[key] for key in ("host", "job_id", "request_sha256")}
+                require(operation is None or operation == selected, "barrier original job changed")
+                operation = selected
+                continue
+            require(response.get("status") == "completed", "barrier original operation did not complete")
+            return response
+
+
+
+
+def public_descriptor(descriptor):
+    """Publish paths and input pins, never the inherited execution environment."""
+    value = copy.deepcopy(descriptor)
+    for row in (value, value.get("loaded_consumer", {})):
+        environment = row.pop("environment", None)
+        if environment is not None:
+            require(type(environment) is dict, "private environment must be an object")
+            row["environment_keys"] = sorted(environment)
+    return value
+
+
+def checker_sandbox(spec, release, request, folder, command):
+    """Expose installed files and exact inputs in a private, disconnected mount tree."""
+    executable = Path(spec["sandbox"]["path"])
+    require(pin(ordinary(executable, 4 << 20)) == spec["sandbox"]["pin"], "namespace owner changed")
+    result = [str(executable), "--unshare-all", "--die-with-parent", "--new-session",
+              "--clearenv", "--ro-bind", "/usr", "/usr"]
+    for name in ("/bin", "/lib", "/lib64"):
+        path = Path(name)
+        if path.is_symlink():
+            result += ["--symlink", os.readlink(path), name]
+        elif path.exists():
+            result += ["--ro-bind", name, name]
+    result += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+               "--setenv", "PATH", "", "--setenv", "LANG", "C", "--setenv", "LC_ALL", "C",
+               "--bind", str(folder), str(folder), "--chdir", str(folder)]
+    roots = {str(Path(release["reference_companion"]["installation_root"]))}
+    if request["phase"] != "admission":
+        roots.add(spec["slot_store"]["release"])
+        state = spec["slot_store"]["state_root"]
+        result += ["--bind", state, state]
+    for root in sorted(roots):
+        result += ["--ro-bind", root, root]
+    paths = {spec["release"], str(folder / "request.json"), spec["helper"]["path"]}
+    def members(value):
+        if type(value) is dict:
+            if type(value.get("path")) is str:
+                paths.add(value["path"])
+            for item in value.values():
+                members(item)
+        elif type(value) is list:
+            for item in value:
+                members(item)
+    members(release)
+    members(request.get("files", {}))
+    for path in sorted(paths):
+        if not any(Path(path).is_relative_to(Path(root)) for root in roots):
+            result += ["--ro-bind", path, path]
+    return [*result, "--", *map(str, command)]
+
+
+def run_loaded_consumer(spec, request, folder, deadline):
+    """Use the same bounded owner as installed acceptance; never retry a child."""
+    folder.mkdir(mode=0o700, exist_ok=False)
+    release_raw = ordinary(spec["release"], 16 << 20)
+    require(pin(release_raw)["sha256"] == spec["release_sha256"], "checker release manifest changed")
+    release = strict_json(release_raw)
+    expected_raw = ordinary(spec["expected"], 16 << 20)
+    require(pin(expected_raw)["sha256"] == spec["expected_sha256"], "checker source admission changed")
+    request = {"schema": "hepta.runtime.independent-loaded-request.v1", **request,
+               "expected": strict_json(expected_raw)}
+    request_path = folder / "request.json"
+    save(request_path, request)
+    helper = Path(spec["helper"]["path"])
+    require(pin(ordinary(helper, 4 << 20)) == spec["helper"]["pin"], "installed consumer source changed")
+    owner_raw = ordinary(spec["owner"]["path"], 4 << 20)
+    require(pin(owner_raw) == spec["owner"]["pin"], "bounded command owner source changed")
+    owner = types.ModuleType("loaded_consumer_owner")
+    owner.__file__ = spec["owner"]["path"]
+    exec(compile(owner_raw, owner.__file__, "exec", dont_inherit=True), owner.__dict__)
+    remaining = deadline - time.monotonic()
+    require(remaining > 0, "lifecycle barrier exhausted its original tool deadline")
+    command = [release["reference_companion"]["python"], "-I", "-S", "-B", helper,
+               "--release", spec["release"], "--release-sha256", spec["release_sha256"],
+               "--request", request_path, "--request-sha256", pin(ordinary(request_path, 16 << 20))["sha256"],
+               "--output", folder / "consumer"]
+    environment = {key: value for key, value in spec["environment"].items()
+                   if not key.startswith(("HEPTA_", "HIA_", "PYTHON", "LD_"))}
+    command = checker_sandbox(spec, release, request, folder, command)
+    owner.capture_owned(command, folder, "independent", cwd=folder, env=environment, timeout=remaining)
+    raw = ordinary(folder / "consumer/report.json", 16 << 20)
+    report = strict_json(raw)
+    require(report.get("schema") == "hepta.runtime.independent-loaded-consumer.v1"
+            and report.get("status") == "PASS" and report.get("actor") == "independent_installed_consumer"
+            and report.get("worker_live_mapping_proved") is False
+            and report.get("producer_imported") is False and report.get("captured_source_loader") is True
+            and report.get("request") == pin(ordinary(request_path, 16 << 20))
+            and report.get("release") == pin(release_raw),
+            "independent installed checker did not complete its exact admitted request")
+    require(time.monotonic() <= deadline, "lifecycle barrier exceeded original tool deadline")
+    return {"path": str(folder / "consumer/report.json"), **pin(raw), "observation": report}
+
+
+def lifecycle_barrier(descriptor, folder, process, original, calls, initialize, initialized, stderr, outer_deadline):
+    """Withhold the original terminal response until actual current-slot execution."""
+    import select
+    phase = "candidate_after_restart" if original["tool"] == "hia_adopt" else "baseline_after_rollback"
+    directory = folder / phase
+    directory.mkdir(mode=0o700, exist_ok=False)
+    deadline = min(outer_deadline, time.monotonic() + 180)
+    record = {"phase": phase, "status": "HOLD", "actor": "observer",
+              "original_terminal": original, "old_service_pid": process.pid,
+              "deadline_seconds": 180, "started_ns": time.monotonic_ns(),
+              "original_response_withheld": True, "second_model_turn": False}
+    observer = None
+    def persist():
+        save(directory / "barrier.json", record)
+    try:
+        persist()
+        if phase == "candidate_after_restart":
+            process.stdin.close()
+            process.wait(timeout=min(3, max(0.01, deadline - time.monotonic())))
+            require(process.returncode == 0 and not os.read(process.stdout.fileno(), LINE_LIMIT),
+                    "original service did not close cleanly at durable adoption")
+            process.stdout.close()
+            record["old_service_returncode"] = process.returncode
+            record["old_service_reaped_ns"] = time.monotonic_ns()
+            process = subprocess.Popen(descriptor["command"], cwd=descriptor["cwd"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
+                env=descriptor["environment"], bufsize=0, start_new_session=False)
+            for stream in (process.stdin, process.stdout):
+                os.set_blocking(stream.fileno(), False)
+            record["new_service_pid"] = process.pid
+            require(process.pid != record["old_service_pid"], "service did not actually restart")
+            observer = ProxyObserver(process, deadline, directory)
+            fresh = observer.rpc("initialize", initialize)
+            require(fresh == initialized, "restarted service changed its initialization contract")
+            observer._write(encoded({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}) + b"\n")
+            record["restart_initialized_ns"] = time.monotonic_ns()
+            replay = observer.call(original["tool"], original["arguments"])
+            require(replay == original["response"], "restarted service did not recover exact original adoption")
+            record["original_adoption_replay"] = replay
+        else:
+            observer = ProxyObserver(process, deadline, directory)
+        selected = original["response"]["result"]
+        artifact = selected["active_artifact"]
+        builds = [row for row in calls if row["tool"] == "hia_emit" and row["response"].get("status") == "completed"
+                  and row["response"]["result"].get("native_artifact") == artifact]
+        require(len(builds) == 1, "active slot artifact lacks its original Agent emission")
+        emitted = builds[0]["response"]["result"]
+        references = {"core": emitted["candidate"], "final": artifact, "build_receipt": emitted["build_receipt"]}
+        files, data = {}, {}
+        for name in ("build_receipt", "core", "final", "object"):
+            if name == "object":
+                references[name] = strict_json(data["build_receipt"])["object_artifact"]
+            raw = observer_read_artifact(observer.call, references[name], descriptor["catalog_sha256"])
+            path = directory / (name + ".bin")
+            with path.open("xb") as stream:
+                stream.write(raw)
+            files[name] = {"path": str(path), "mode": 0o600, **pin(raw)}
+            data[name] = raw
+        spec = descriptor["loaded_consumer"]
+        request = {"phase": phase, "actor": "independent_installed_consumer",
+                   "worker_live_mapping_proved": False, "context": original["arguments"]["context"],
+                   "selection": {"operation": original["tool"], "response": selected},
+                   "candidate": emitted["candidate"], "native_artifact": artifact,
+                   "build_receipt": emitted["build_receipt"], "object_artifact": references["object"],
+                   "build": strict_json(data["build_receipt"]), "files": files,
+                   "workload": spec["workload"], "slot_store": spec["slot_store"],
+                   "proof_timeout_ms": min(60000, int((deadline - time.monotonic()) * 1000))}
+        record["independent"] = run_loaded_consumer(spec, request, directory / "loaded", deadline)
+        require(record["independent"]["observation"].get("execution", {}).get("native_calls") == 256,
+                "current artifact did not execute the complete original task")
+        require(not observer.pending, "barrier left an incomplete native stream")
+        record.update(status="PASS", completed_ns=time.monotonic_ns(),
+                      current_slot_actually_observed=True, source_object_final_proved_and_executed=True)
+        persist()
+        return process, record
+    except BaseException as exc:
+        record["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        persist()
+        # A new physical service is never abandoned on a failed boundary.
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=3)
+        for stream in (process.stdin, process.stdout):
+            if stream is not None:
+                stream.close()
+        raise
+
+
 def stdio_proxy(descriptor_path, expected_sha256):
     """Journal exact lines, then drain both pipe directions without blocking."""
     os.umask(0o077)
@@ -162,7 +416,7 @@ def stdio_proxy(descriptor_path, expected_sha256):
              "tool_calls": 0, "requests": {}}
     record = {"schema": "hepta.runtime.fresh-agent-proxy-observation.v1",
               "status": "HOLD", "descriptor": pin(raw), "tool_calls": 0,
-              "raw_forwarding": True, "response_synthesis": False}
+              "raw_forwarding": True, "response_synthesis": False, "lifecycle_barriers": []}
     selector = selectors.DefaultSelector()
     files = {name: (folder / name).open("xb") for name in
              ("client.raw", "native.raw", "native.stderr")}
@@ -175,6 +429,7 @@ def stdio_proxy(descriptor_path, expected_sha256):
     closed = set()
     write_fds, read_fds, previous_blocking = {}, {}, {}
     child_input_closed = False
+    initialize = initialized = None
     interrupted = False
     deadline = time.monotonic() + MODEL_WALL_SECONDS + 30
 
@@ -251,15 +506,43 @@ def stdio_proxy(descriptor_path, expected_sha256):
                     line, pending[name] = pending[name].split(b"\n", 1)
                     require(line and len(line) <= LINE_LIMIT, "invalid JSON-RPC line extent")
                     value = strict_json(line)
+                    boundary = None
                     if name == "client":
                         request_guard(value, descriptor, state)
+                        if value["method"] == "initialize":
+                            initialize = copy.deepcopy(value["params"])
                     else:
+                        request = state["pending"].get(rpc_id(value["id"])) if "id" in value else None
+                        if request is not None and request["method"] == "initialize" and "result" in value:
+                            initialized = copy.deepcopy(value["result"])
+                        if (descriptor.get("loaded_consumer") is not None and request is not None
+                                and request["method"] == "tools/call"
+                                and request["params"]["name"] in ("hia_adopt", "hia_rollback")
+                                and "result" in value):
+                            envelope = domain_result(value["result"])
+                            if envelope.get("status") == "completed":
+                                boundary = {"tool": request["params"]["name"],
+                                            "arguments": request["params"]["arguments"], "response": envelope}
                         response_guard(value, state)
                     wire = line + b"\n"
                     stream = files["client.raw" if name == "client" else "native.raw"]
                     stream.write(wire)
                     stream.flush()
                     os.fsync(stream.fileno())
+                    if boundary is not None:
+                        require(not state["pending"] and not any(queues.values()) and not any(pending.values())
+                                and initialize is not None and initialized is not None,
+                                "lifecycle barrier requires no other in-flight Agent request")
+                        selector.unregister(read_fds["native"])
+                        calls = wire_calls(ordinary(folder / "client.raw", WIRE_LIMIT),
+                                           ordinary(folder / "native.raw", WIRE_LIMIT), descriptor)
+                        process, barrier = lifecycle_barrier(descriptor, folder, process, boundary, calls,
+                            initialize, initialized, files["native.stderr"], deadline)
+                        read_fds["native"], write_fds["client"] = process.stdout.fileno(), process.stdin.fileno()
+                        selector.register(read_fds["native"], selectors.EVENT_READ, ("read", "native"))
+                        barrier["original_response_released_ns"] = time.monotonic_ns()
+                        record["lifecycle_barriers"].append(barrier)
+                        save(folder / "proxy.json", record)
                     was_empty = not queues[name]
                     queues[name].extend(wire)
                     require(len(queues[name]) <= WIRE_LIMIT, "bounded forwarding queue exceeded")
@@ -468,13 +751,42 @@ def verify_scenario(calls, descriptor):
                 and row["arguments"].get("candidate") == candidate]
     behavioral = [row for row in verifies if "behavior_equivalence" in row["arguments"]["claims"]]
     encoding = [row for row in verifies if "encoding_check" in row["arguments"]["claims"]]
-    require(behavioral and encoding, "Agent did not independently request behavior and encoding checks")
+    refinement = [row for row in verifies if "lowering_refinement" in row["arguments"]["claims"]]
+    admission = [row for row in verifies if "core_admission" in row["arguments"]["claims"]]
+    require(admission and behavioral and encoding and refinement,
+            "Agent did not request behavior, encoding and emitted-machine refinement checks")
     receipts = set()
-    for row in behavioral + encoding:
+    required = list({id(row): row for row in admission + behavioral + encoding + refinement}.values())
+    for row in required:
         result = row["response"]["result"]
         require(result.get("checks") and all(check.get("status") == "proved" for check in result["checks"]),
                 "a required verification did not prove its complete domain")
+        require({check.get("claim") for check in result["checks"]} == set(row["arguments"]["claims"])
+                and len(result["checks"]) == len(row["arguments"]["claims"]),
+                "verification checks differ from the requested claims")
         receipts.add(encoded(result["verification_receipt"]))
+    for row in refinement:
+        subject = row["arguments"].get("subject", {})
+        require(subject.get("kind") == "native_artifact"
+                and subject.get("native_artifact") == artifact
+                and subject.get("build_receipt") == emitted["response"]["result"]["build_receipt"],
+                "refinement did not check the exact emitted machine subject")
+        for check in row["response"]["result"]["checks"]:
+            if check["claim"] != "lowering_refinement":
+                continue
+            bound = check.get("subject", {})
+            require(bound.get("kind") == "native_artifact"
+                    and bound.get("candidate") == candidate
+                    and bound.get("context") == adopt["arguments"]["context"]
+                    and bound.get("native_artifact") == artifact
+                    and bound.get("build_receipt") == subject["build_receipt"]
+                    and check.get("checker", {}).get("method") == "checked_supplied_machine_bytes"
+                    and check.get("global_safety_proved") is False
+                    and check.get("execution_authority_granted") is False,
+                    "native refinement is conditional, foreign, or broader than its actual domain")
+    require(all(calls.index(row) < calls.index(adopt) for row in required)
+            and adopt["response"]["result"].get("active_artifact") == artifact,
+            "adoption preceded its proofs or selected another active artifact")
     require(receipts <= {encoded(value) for value in adopt["arguments"]["verification_receipts"]},
             "adoption omitted the original complete verification receipts")
     require(any(row["arguments"].get("subject", {}).get("native_artifact") == artifact
@@ -497,12 +809,75 @@ def verify_scenario(calls, descriptor):
             and rollback["arguments"]["retained_generation"] ==
                 adopt["response"]["result"]["previous"]["generation"],
             "Agent rollback selected another generation or slot")
+    require(calls.index(adopt) < calls.index(rollback)
+            and rollback["response"]["result"].get("previous") == adopt["response"]["result"]["current"]
+            and rollback["response"]["result"].get("current", {}).get("generation") ==
+                adopt["response"]["result"]["previous"]["generation"],
+            "rollback did not restore the original retained generation")
     mutable = [row for row in complete if row["tool"] == "hia_artifact"]
     require(mutable, "no exact original mutable request available for restart replay")
     return {"candidate": candidate, "build": emitted["response"]["result"],
             "evaluation": evaluation, "adoption": adopt["response"]["result"],
-            "rollback": rollback["response"]["result"], "replay_call": mutable[0]}
+            "rollback": rollback["response"]["result"], "replay_call": mutable[0],
+            "native_refinement": [row["response"]["result"] for row in refinement]}
 
+
+
+
+def verify_lifecycle_barriers(proxy, scenario, task_binding):
+    """Original Agent mutation order must bracket current-slot proof and execution."""
+    rows = proxy.get("lifecycle_barriers")
+    require(type(rows) is list and len(rows) == 2
+            and [row.get("phase") for row in rows] ==
+                ["candidate_after_restart", "baseline_after_rollback"],
+            "fresh Agent lacks both ordered current-slot lifecycle barriers")
+    first, second = rows
+    require(first.get("old_service_returncode") == 0
+            and type(first.get("old_service_pid")) is int and type(first.get("new_service_pid")) is int
+            and first["old_service_pid"] != first["new_service_pid"]
+            and first.get("started_ns", 0) < first.get("old_service_reaped_ns", 0) <
+                first.get("restart_initialized_ns", 0) < first.get("completed_ns", 0) <
+                first.get("original_response_released_ns", 0) < second.get("started_ns", 0)
+            and second.get("old_service_pid") == first["new_service_pid"],
+            "candidate was not actually executed across restart before Agent rollback")
+    for row, operation, selected, candidate, build in (
+            (first, "hia_adopt", scenario["adoption"], scenario["candidate"], scenario["build"]),
+            (second, "hia_rollback", scenario["rollback"], task_binding["baseline"], task_binding["baseline_build"])):
+        original = row.get("original_terminal", {})
+        observed = row.get("independent", {}).get("observation", {})
+        require(row.get("status") == "PASS" and row.get("original_response_withheld") is True
+                and row.get("current_slot_actually_observed") is True
+                and row.get("source_object_final_proved_and_executed") is True
+                and row.get("completed_ns", 0) < row.get("original_response_released_ns", 0)
+                and original.get("tool") == operation and original.get("response", {}).get("result") == selected
+                and observed.get("phase") == row["phase"] and observed.get("status") == "PASS"
+                and observed.get("actor") == "independent_installed_consumer"
+                and observed.get("worker_live_mapping_proved") is False
+                and observed.get("native_artifact") == selected["active_artifact"] == build["native_artifact"]
+                and observed.get("selection") == {"operation": operation, "response": selected},
+                "lifecycle consumer did not bind the original active artifact and actor")
+        before, after = observed.get("slot_before"), observed.get("slot_after")
+        require(type(before) is dict and before == after
+                and before.get("current") == selected["current"]
+                and before.get("active_artifact") == selected["active_artifact"]
+                and before.get("context_id") == task_binding["context"]["id"],
+                "actual current slot differs before/after independent native calls")
+        validation = observed.get("semantic_validation", {})
+        execution = observed.get("execution", {})
+        triple = observed.get("triple", {})
+        require(triple.get("core", {}).get("sha256") == candidate["sha256"]
+                and triple.get("final", {}).get("sha256") == selected["active_artifact"]["sha256"]
+                and validation.get("ok") is True and validation.get("complete") is True
+                and validation.get("validation_mode") == "independent_supplied_bytes"
+                and execution.get("native_calls") == 256 and len(execution.get("observations", [])) == 256
+                and execution.get("resources_closed") is True
+                and execution.get("loaded_before") == execution.get("loaded_after")
+                and execution.get("loaded_before", {}).get("exact_live_executable_bytes_observed") is True
+                and execution["loaded_before"].get("image_binding") == validation.get("image_binding"),
+                "current-slot lifecycle lacks complete independent machine/loaded-byte execution")
+    require(first.get("original_adoption_replay") == first["original_terminal"]["response"],
+            "restarted service did not recover original adoption")
+    return rows
 
 
 def verify_task_binding(calls, task, scenario):
@@ -561,7 +936,10 @@ def verify_task_binding(calls, task, scenario):
                       and row["response"]["result"].get("native_artifact") ==
                           evaluation["arguments"]["baseline_artifact"]]
     require(len(baseline_builds) == 1, "evaluation selected a different baseline machine artifact")
-    return {"baseline": baseline, "context": context,
+    baseline_build = baseline_builds[0]["response"]["result"]
+    require(scenario["rollback"].get("active_artifact") == baseline_build["native_artifact"],
+            "rollback active artifact is not the original emitted baseline")
+    return {"baseline": baseline, "context": context, "baseline_build": baseline_build,
             "complete_registered_task_unchanged": True}
 
 
@@ -838,15 +1216,16 @@ def load_runtime(root, name, expected):
     require(ordinary(path, 4 << 20) == raw, "Runtime helper differs from its exact source")
     module = types.ModuleType("fresh_" + name.replace(".py", ""))
     module.__file__ = str(path)
-    exec(compile(raw, str(path), "exec"), module.__dict__)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("runtime-source", "hepta", "parent-report", "output", "codex"):
+    for name in ("runtime-source", "hepta", "parent-report", "output", "codex", "checker-release"):
         parser.add_argument("--" + name, type=Path, required=True)
-    for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256", "model"):
+    for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256", "model",
+                 "checker-release-sha256"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args(argv)
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
@@ -869,6 +1248,9 @@ def main(argv=None):
               "claims": {"real_fresh_agent": False,
                           "agent_candidate_reexecutes_after_service_restart": False,
                           "agent_candidate_live_loaded_memory_bytes_proved": False,
+                          "current_candidate_executes_after_restart_before_rollback": False,
+                          "current_baseline_executes_after_actual_rollback": False,
+                          "worker_evaluate_live_mapping_proved": False,
                           "capability_isolation_proved": False,
                          "model_training_exposure_known": False, "held_out_maintenance_qualified": False,
                          "NDU_advantage_qualified": False, "complete_monetary_cost_known": False,
@@ -878,13 +1260,16 @@ def main(argv=None):
                           "original_worker_and_distribution_budgets_unchanged": True},
               "commands": [], "transport_sessions": []}
     captured = {}
+    archive_links = set()
     common = consumer = public = campaign = lifecycle = None
     config = binding = installation = target = transport = None
     control_sequence = 0
     started = time.monotonic_ns()
-    def keep(path, maximum=64 << 20, mode=None):
+    def keep(path, maximum=64 << 20, mode=None, *, single_link=True):
         path = Path(path)
-        raw = ordinary(path, maximum, mode)
+        raw = ordinary(path, maximum, mode, single_link=single_link)
+        if not single_link:
+            archive_links.add(path)
         require(path not in captured or captured[path] == raw, "previous physical input changed")
         captured[path] = raw
         return raw
@@ -893,7 +1278,10 @@ def main(argv=None):
         save(output / "report.json", report)
     def unchanged():
         for path, raw in captured.items():
-            require(ordinary(path, max(1, len(raw))) == raw, "physical input changed: " + str(path))
+            require(ordinary(path, max(1, len(raw)), single_link=path not in archive_links) == raw,
+                    "physical input changed: " + str(path))
+        if binding is not None:
+            campaign.reread_installed_modes(parent, parent_path, public, catalog_raw)
         if common is not None and "sources" in report:
             require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
                     and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
@@ -1031,7 +1419,7 @@ def main(argv=None):
             keep(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json", 1 << 20))
         report["parent"] = {"path": str(parent_path), **pin(parent_raw)}
         selected = parent["distribution_inputs"][0]
-        package = keep(Path(selected["package"]), 512 << 20)
+        package = keep(Path(selected["package"]), 512 << 20, single_link=False)
         require(pin(package)["sha256"] == selected["package_sha256"], "actual installed package changed")
         members, _ = collection_members(package, selected["package_sha256"])
         require({name: consumer.content(row) for name, row in members.items()} == selected["members"],
@@ -1050,6 +1438,7 @@ def main(argv=None):
         installation = parent_path.parent / "private/native-installation"
         _, original_config, manifest, binding = public.installed_binding(installation, base, catalog_raw)
         require(binding == parent["installed_binding"], "actual nineteen-role installation changed")
+        campaign.reread_installed_modes(parent, parent_path, public, catalog_raw)
         for name, expected in binding["roles"].items():
             require(pin(keep(Path(binding["controller_directory"]) / name, 2 << 20)) == expected,
                     "installed controller role differs")
@@ -1081,9 +1470,7 @@ def main(argv=None):
             "catalog_sha256": catalog_sha, "request_prefix": prefix,
             "target_slot": namespace["target_slot"], "namespace": namespace, "environment": environment}
         descriptor_path = private / "proxy-descriptor.json"
-        save(descriptor_path, descriptor)
-        descriptor_raw = keep(descriptor_path, 1 << 20, 0o600)
-        report["descriptor"] = descriptor
+        report["descriptor"] = public_descriptor(descriptor)
         report["installed_binding"] = binding
         report["checks"]["same_source_original_cold_package_and_installed_roles"] = True
         binary = args.codex.resolve(strict=True)
@@ -1092,12 +1479,15 @@ def main(argv=None):
         version = subprocess.check_output([binary, "--version"], timeout=15).decode().strip()
         require(version == "codex-cli 0.144.1", "CLI event parser requires the observed exact 0.144.1 client")
         report["provider"] = {"executable": identity(binary), "version": version, "requested_model": args.model,
+                              "reasoning_effort": "medium", "model_wall_seconds": MODEL_WALL_SECONDS,
+                              "observed_token_limit": MODEL_TOKEN_LIMIT,
+                              "provider_hard_generation_cap_attested": False,
                               "weight_identity_attested": False, "monetary_cost": None}
         task = {"schema": "hepta.runtime.fresh-agent-functional-task.v1",
             "baseline_core": add_program(redundant_additions=128, increment=17, module="fresh_native_agent"),
             "workload": exhaustive_u8_workload(increment=17),
             "objective": {"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
-                "required_claims": ["core_admission", "behavior_equivalence", "encoding_check"],
+                "required_claims": ["core_admission", "behavior_equivalence", "encoding_check", "lowering_refinement"],
                 "allow_unchanged": True, "min_improvement_ratio": 0.0},
             "budget": {"max_candidates": 8, "max_model_tokens": MODEL_TOKEN_LIMIT,
                        "max_total_wall_ms": MODEL_WALL_SECONDS * 1000, "max_native_wall_ms": 10000,
@@ -1111,15 +1501,68 @@ def main(argv=None):
         task_path = output / "task.json"
         save(task_path, task)
         keep(task_path, 4 << 20, 0o600)
+        loaded = load_runtime(runtime, "hia_current_native_loaded.py", args.expected_runtime_source)
+        release_path = args.checker_release.absolute()
+        release_raw = keep(release_path, 16 << 20)
+        require(pin(release_raw)["sha256"] == args.checker_release_sha256,
+                "independent checker release manifest differs from its selected pin")
+        _, source_manifest = common.admit_hepta_source_contract(source)
+        source_python = {}
+        for path in sorted((source / "hepta").rglob("*.py")):
+            source_python[path.relative_to(source).as_posix()] = pin(keep(path, 4 << 20))["sha256"]
+        expected = {"source": {"head": args.expected_hepta_source,
+                              "tree": report["sources"]["hepta"]["tree"]},
+                    "compiler_sha256": pin(keep(inputs.compiler))["sha256"],
+                    "cold_report_sha256": pin(keep(Path(selected["cold_report"])))["sha256"],
+                    "native_package_sha256": selected["package_sha256"],
+                    "native_wheel_sha256": selected["wheel"]["sha256"],
+                    "native_installation_root": str(depot),
+                    "source_manifest": source_manifest, "source_python": source_python,
+                    "forbidden_source_files": [str(source / "hepta/hia_program.py"),
+                                               str(source / "tools/build_hia_native_distribution.py"),
+                                               str(runtime / "Cargo.toml")]}
+        loaded.release_binding(strict_json(release_raw), expected)
+        expected_path = private / "checker-source-admission.json"
+        save(expected_path, expected)
+        import shutil
+        sandbox = shutil.which("bwrap")
+        require(sandbox is not None, "independent clean consumer requires installed bubblewrap")
+        sandbox = Path(sandbox).resolve(strict=True)
+        helper = runtime / "tests/hia_current_native_loaded.py"
+        owner = runtime / "tests/hia_current_native_acceptance.py"
+        descriptor["loaded_consumer"] = {
+            "release": str(release_path), "release_sha256": args.checker_release_sha256,
+            "expected": str(expected_path), "expected_sha256": pin(keep(expected_path))["sha256"],
+            "helper": {"path": str(helper), "pin": pin(keep(helper, 4 << 20))},
+            "owner": {"path": str(owner), "pin": pin(keep(owner, 4 << 20))},
+            "sandbox": {"path": str(sandbox), "pin": pin(keep(sandbox, 4 << 20))},
+            "environment": environment, "workload": task["workload"],
+            "slot_store": {"read_only_observer": True, "state_root": config["hia_worker"]["state_root"],
+                           "release": str(depot),
+                           "roles": {name: selected["members"][name] for name in
+                                     ("hia-agent-store", "hia-artifact", "hia-agent-artifact-capture")}}}
+        report["checker_admission"] = run_loaded_consumer(descriptor["loaded_consumer"],
+            {"phase": "admission"}, output / "checker-admission", time.monotonic() + 180)
+        report["checks"]["same_release_installed_checker_admitted_before_model"] = True
+        save(descriptor_path, descriptor)
+        descriptor_raw = keep(descriptor_path, 1 << 20, 0o600)
+        report["descriptor"] = public_descriptor(descriptor)
+        report["private_descriptor"] = {"path": str(descriptor_path), **pin(descriptor_raw)}
         instruction = (
             "You are a fresh Agent using an actual installed HIA native MCP service. "
             "Discover its manifest, language, examples and diagnostics as needed. Starting only from the "
             "baseline Core and workload below, author your own behavior-preserving smaller candidate. "
             "Use all eleven HIA tools yourself through hia_native. Import the baseline unchanged, "
             "bind the complete workload and objective, inspect the program, verify both Core admission "
-            "and behavior equivalence, emit actual native artifacts, independently request encoding_check "
-            "for the emitted candidate, evaluate the complete workload, adopt an improved candidate once, "
+            "and behavior equivalence, emit actual shared native artifacts, then request encoding_check "
+            "AND lowering_refinement with subject.kind=native_artifact for the exact emitted candidate "
+            "and its build receipt. A canonical_lowering or machine-plan check is insufficient. Include "
+            "the proved emitted-machine verification receipt in adoption. Evaluate the complete "
+            "workload, adopt an improved candidate once, "
             "then roll back to the generation reported as previous by that adoption. "
+            "Await each response before sending another request. The service performs its durable "
+            "restart and independent current-slot execution barrier before returning adoption, and "
+            "executes the restored current baseline before returning rollback. "
             "Do not claim improvement unless the actual tool receipts establish it. "
             "All mutation request_key values must begin with request_prefix. Use only the specified "
             "target_slot; its initial generation and epoch are both string zero. If a request returns "
@@ -1167,6 +1610,10 @@ def main(argv=None):
         scenario = verify_scenario(calls, descriptor)
         report["task_binding"] = verify_task_binding(calls, task, scenario)
         report["scenario"] = scenario
+        report["lifecycle_barriers"] = verify_lifecycle_barriers(proxy, scenario, report["task_binding"])
+        report["claims"]["agent_candidate_live_loaded_memory_bytes_proved"] = True
+        report["claims"]["current_candidate_executes_after_restart_before_rollback"] = True
+        report["claims"]["current_baseline_executes_after_actual_rollback"] = True
         report["checks"]["real_fresh_agent_all_eleven_tools_adopt_and_rollback"] = True
         before = {name: row["pin"] for name, row in reconcile(False).items()}
         require(before, "fresh Agent left no original durable native jobs")

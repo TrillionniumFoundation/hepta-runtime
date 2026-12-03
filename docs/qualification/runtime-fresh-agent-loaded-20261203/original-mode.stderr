@@ -1,0 +1,88 @@
+test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) ... 
+  test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o4600') ... FAIL
+  test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o2600') ... FAIL
+  test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o1600') ... FAIL
+test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) ... 
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o4755', phase='admission') ... FAIL
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o4755', phase='unchanged') ... FAIL
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o2755', phase='admission') ... FAIL
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o2755', phase='unchanged') ... FAIL
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o1755', phase='admission') ... FAIL
+  test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o1755', phase='unchanged') ... FAIL
+
+======================================================================
+FAIL: test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o4600')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_agent.py", line 123, in test_private_read_rejects_symlink_hardlink_and_mode_drift
+    with self.subTest(mode=oct(mode)), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o2600')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_agent.py", line 123, in test_private_read_rejects_symlink_hardlink_and_mode_drift
+    with self.subTest(mode=oct(mode)), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_private_read_rejects_symlink_hardlink_and_mode_drift (mode_agent_tests.FreshAgentWireControls.test_private_read_rejects_symlink_hardlink_and_mode_drift) (mode='0o1600')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_agent.py", line 123, in test_private_read_rejects_symlink_hardlink_and_mode_drift
+    with self.subTest(mode=oct(mode)), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o4755', phase='admission')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 175, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="admission"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o4755', phase='unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 177, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="unchanged"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o2755', phase='admission')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 175, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="admission"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o2755', phase='unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 177, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="unchanged"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o1755', phase='admission')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 175, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="admission"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_special_mode_bits_cannot_change_before_or_after_capture (mode_loaded_tests.ReleaseContractControls.test_special_mode_bits_cannot_change_before_or_after_capture) (mode='0o1755', phase='unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v5/tests/test_hia_current_native_loaded.py", line 177, in test_special_mode_bits_cannot_change_before_or_after_capture
+    with self.subTest(mode=oct(mode), phase="unchanged"), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+FAILED (failures=9)

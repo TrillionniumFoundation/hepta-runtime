@@ -5,11 +5,15 @@ on:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/hia_current_native_loaded.py'
+      - 'tests/test_hia_current_native_loaded.py'
       - '.github/workflows/hia-current-native-agent-controls.yml'
   pull_request:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/hia_current_native_loaded.py'
+      - 'tests/test_hia_current_native_loaded.py'
       - '.github/workflows/hia-current-native-agent-controls.yml'
   workflow_dispatch:
 
@@ -32,4 +36,6 @@ jobs:
       - name: Install the original JSON schema verifier
         run: python -m pip install jsonschema==4.26.0
       - name: Exercise original-byte bidirectional pipes, task binding and refusals
-        run: python -I -B tests/test_hia_current_native_agent.py -v
+        run: |
+          python -I -B tests/test_hia_current_native_agent.py -v
+          python -I -B tests/test_hia_current_native_loaded.py -v

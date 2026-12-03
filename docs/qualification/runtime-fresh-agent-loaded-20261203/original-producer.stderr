@@ -1,0 +1,43 @@
+test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) ... 
+  test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_machine_x64') ... FAIL
+  test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_machine_elf') ... FAIL
+  test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_native_byte_abi') ... FAIL
+test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses (original_producer_controls.ReleaseContractControls.test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses) ... 
+  test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses (original_producer_controls.ReleaseContractControls.test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses) (mutation='native_installation') ... FAIL
+
+======================================================================
+FAIL: test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_machine_x64')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v7/tests/test_hia_current_native_loaded.py", line 173, in test_actual_import_refuses_each_native_producer_even_when_captured
+    with self.subTest(name=name), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_machine_elf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v7/tests/test_hia_current_native_loaded.py", line 173, in test_actual_import_refuses_each_native_producer_even_when_captured
+    with self.subTest(name=name), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_actual_import_refuses_each_native_producer_even_when_captured (original_producer_controls.ReleaseContractControls.test_actual_import_refuses_each_native_producer_even_when_captured) (name='hepta.hia_native_byte_abi')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v7/tests/test_hia_current_native_loaded.py", line 173, in test_actual_import_refuses_each_native_producer_even_when_captured
+    with self.subTest(name=name), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses (original_producer_controls.ReleaseContractControls.test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses) (mutation='native_installation')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/runtime-p0-loaded-20261203-v7/tests/test_hia_current_native_loaded.py", line 75, in test_other_source_cold_compiler_native_package_or_unpinned_solver_refuses
+    with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+FAILED (failures=4)

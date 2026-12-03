@@ -108,7 +108,9 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
-        for name in [prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+        proof = json.loads((ROOT / prepare.PROOF_SELECTION_MAP).read_bytes())
+        for name in [prepare.PROOF_SELECTION_MAP, *proof["files"],
+                     prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -829,6 +831,136 @@ class CompleteSnapshotControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ordinary source file"):
             prepare.snapshot(self.root)
         self.assertLess(time.monotonic() - started, 1)
+
+
+
+class ProofSelectionInputControls(unittest.TestCase):
+    setUp = HistoricalInputControls.setUp
+
+    def test_current_complete_tuple_maps_only_the_historical_copy(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_proof_selection(self.source)
+        self.assertEqual(relation["source_pair"], "current-5c36055")
+        self.assertEqual(set(restored), {"src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
+                                        "src/mcp/hia_scoped_proof_fixture.json"})
+        output, evidence = self.base / "proof-input", self.base / "proof-evidence"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(receipt["proof_selection_input_relation"], relation)
+        self.assertTrue(relation["historical_admission_only"])
+        for key in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[key])
+        for name, old in restored.items():
+            self.assertEqual((output / name).read_bytes(), old)
+            self.assertNotEqual((self.source / name).read_bytes(), old)
+        self.assertIn(b"native_selection_sha256", (self.source / "src/mcp/hia_provider.rs").read_bytes())
+
+    def test_retained_complete_tuple_has_a_distinct_exact_profile(self):
+        restored, _ = prepare.historical_proof_selection(self.source)
+        for name, old in restored.items():
+            (self.source / name).write_bytes(old)
+        again, relation = prepare.historical_proof_selection(self.source)
+        self.assertEqual(again, restored)
+        self.assertEqual(relation["source_pair"], "retained-c1555aa")
+        self.assertEqual(relation["current_product_source_commit"],
+                         "c1555aa70837899faa07986733ad562bc02f6599")
+        self.assertEqual(relation["relation_current_product_source_commit"],
+                         "5c360559fff46bf949dab047568b3e9ae34b7c2b")
+
+    def test_each_partial_current_or_retained_tuple_is_refused(self):
+        restored, _ = prepare.historical_proof_selection(self.source)
+        current = {name: (self.source / name).read_bytes() for name in restored}
+        names = sorted(restored)
+        for mask in range(1, (1 << len(names)) - 1):
+            with self.subTest(mask=mask):
+                for index, name in enumerate(names):
+                    (self.source / name).write_bytes(restored[name] if mask & (1 << index) else current[name])
+                with self.assertRaisesRegex(ValueError, "proof selection source tuple"):
+                    prepare.historical_proof_selection(self.source)
+        for name, raw in current.items():
+            (self.source / name).write_bytes(raw)
+
+    def test_each_unknown_source_mode_and_alias_is_refused(self):
+        restored, _ = prepare.historical_proof_selection(self.source)
+        for name in restored:
+            target = self.source / name
+            current, mode = target.read_bytes(), target.stat().st_mode & 0o7777
+            with self.subTest(name=name, kind="bytes"):
+                target.write_bytes(current + b"\n// unknown digest policy\n")
+                with self.assertRaisesRegex(ValueError, "proof selection source tuple"):
+                    prepare.historical_proof_selection(self.source)
+                target.write_bytes(current)
+            for altered in (0o600, mode | 0o4000, mode | 0o2000, mode | 0o1000):
+                with self.subTest(name=name, kind="mode", mode=altered):
+                    try:
+                        target.chmod(altered)
+                        with self.assertRaisesRegex(ValueError, "proof selection source tuple"):
+                            prepare.historical_proof_selection(self.source)
+                    finally:
+                        target.chmod(mode)
+            with self.subTest(name=name, kind="alias"):
+                other = self.base / "redirected-proof-source"
+                other.write_bytes(current)
+                target.unlink()
+                target.symlink_to(other)
+                with self.assertRaisesRegex(ValueError, "ordinary source file"):
+                    prepare.historical_proof_selection(self.source)
+                target.unlink()
+                target.write_bytes(current)
+                target.chmod(mode)
+                other.unlink()
+
+    def test_source_and_self_described_relation_cannot_change_together(self):
+        relation_path = self.source / prepare.PROOF_SELECTION_MAP
+        relation = json.loads(relation_path.read_bytes())
+        target = self.source / "src/mcp/hia_provider.rs"
+        changed = target.read_bytes() + b"\n// forged proof selection\n"
+        target.write_bytes(changed)
+        relation["files"]["src/mcp/hia_provider.rs"]["current"] = {
+            **prepare.pin(changed), "mode": target.stat().st_mode & 0o7777}
+        relation_path.write_text(json.dumps(relation))
+        with self.assertRaisesRegex(ValueError, "complete frozen proof selection input relation changed"):
+            prepare.historical_proof_selection(self.source)
+
+    def test_each_complete_capture_is_reread_at_the_terminal_boundary(self):
+        from unittest import mock
+        restored, _ = prepare.historical_proof_selection(self.source)
+        original = prepare.regular
+        for name in [prepare.PROOF_SELECTION_MAP, *restored]:
+            target = self.source / name
+            raw = target.read_bytes()
+            count = 0
+            def raced(root, relative):
+                nonlocal count
+                if root / relative == target:
+                    count += 1
+                    if count == 2:
+                        target.write_bytes(raw + b"\nlate drift\n")
+                return original(root, relative)
+            try:
+                with self.subTest(name=name), mock.patch.object(prepare, "regular", side_effect=raced):
+                    with self.assertRaisesRegex(ValueError, "terminal readback"):
+                        prepare.historical_proof_selection(self.source)
+                self.assertEqual(count, 2)
+            finally:
+                target.write_bytes(raw)
+
+    def test_receipt_relabelling_and_postcopy_source_drift_are_refused(self):
+        output, evidence = self.base / "proof-input", self.base / "proof-evidence"
+        prepare.normalize_source(self.source, output, evidence)
+        target = self.source / "src/mcp/hia_provider.rs"
+        raw = target.read_bytes()
+        target.write_bytes(raw + b"\n// drift\n")
+        with self.assertRaisesRegex(ValueError, "proof selection source tuple"):
+            prepare.verify_source_map(self.source, output, evidence)
+        target.write_bytes(raw)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["proof_selection_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
 
 
 if __name__ == "__main__":
