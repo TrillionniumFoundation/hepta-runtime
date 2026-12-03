@@ -240,6 +240,14 @@ def validate_final_inventory(cases, auxiliary, observed):
             "final jobs contain a replacement or an unaccounted publication")
 
 
+def read_native_control(path, query, consumer, public):
+    """Read the original control output and verify a deferred terminal witness."""
+    observed = strict_json(public.ordinary(path, 8 << 20))
+    require(type(observed) is dict and observed.get("job_id") == query["job_id"],
+            "native control selected another job")
+    return consumer.verify_native_terminal_observation(observed, query, public)
+
+
 def wait_native_terminal(query, observe):
     deadline = time.monotonic() + 30
     while True:
@@ -774,8 +782,11 @@ def main(argv=None):
                 report["commands"].append(strict_json(retained.read_bytes()))
             save()
         require(row["stderr"]["bytes"] == 0, "actual native control emitted stderr")
-        value = strict_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
-        require(value.get("job_id") == query["job_id"], "native control selected another job")
+        value, verification = read_native_control(
+            output / (label + ".stdout"), query, consumer, public)
+        if verification is not None:
+            report["commands"][-1]["independent_terminal_verification"] = verification
+        save()
         return value
 
     def terminal(query):

@@ -421,5 +421,111 @@ time.sleep(60)
                     os.close(child_handle)
 
 
+class DeferredNativeLifecycleControls(unittest.TestCase):
+    """Use the actual archived native envelope with private on-disk readback."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-lifecycle-terminal-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.fixture = Path(__file__).parent / "data/hia_current_native_terminal/v1"
+        self.original = {name: (self.fixture / name).read_bytes() for name in
+            ("request.json", "exit.json", "exit.witness.json", "stdout.log", "stderr.log",
+             "observation.json")}
+        request = lifecycle.strict_json(self.original["request.json"])
+        # Relocate a private copy only. The original fixture and failed job stay unchanged.
+        request["job_dir"] = str(self.root)
+        self.query = {name: request[name] for name in ("job_dir", "job_id", "unit", "request_digest")}
+        for name, raw in self.original.items():
+            if name == "request.json":
+                raw = lifecycle.encoded(request)
+            path = self.root / name
+            path.write_bytes(raw)
+            path.chmod(0o600)
+        self.output = self.root / "observation.json"
+        self.modules = {}
+        for name in ("hia_current_native_acceptance", "hia_installed_public_jobs_integration"):
+            path = Path(__file__).with_name(name + ".py")
+            spec = importlib.util.spec_from_file_location("lifecycle_" + name, path)
+            module = importlib.util.module_from_spec(spec)
+            exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+            self.modules[name] = module
+        self.consumer = self.modules["hia_current_native_acceptance"]
+        self.public = self.modules["hia_installed_public_jobs_integration"]
+
+    def read(self):
+        return lifecycle.read_native_control(self.output, self.query, self.consumer, self.public)
+
+    def test_original_native_exit_four_finishes_once_and_remains_failed(self):
+        calls, evidence = [], []
+        def observe(query):
+            self.assertEqual(query, self.query)
+            calls.append(dict(query))
+            projected, verification = self.read()
+            evidence.append(verification)
+            return projected
+        with mock.patch.object(lifecycle.time, "sleep", side_effect=AssertionError("terminal must not poll")):
+            result = lifecycle.wait_native_terminal(self.query, observe)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual((result["exit_code"], result["state"]), (4, "failed"))
+        self.assertTrue(result["terminal_publication_confirmed"])
+        self.assertFalse(result["automatic_retry"])
+        self.assertEqual(evidence[0]["terminal"]["sha256"],
+                         "f96be6314925de27c668827b95370245079d2f6304a97a427c8acc0a6c320f54")
+        self.assertEqual(self.output.read_bytes(), self.original["observation.json"])
+        for name, raw in self.original.items():
+            self.assertEqual((self.fixture / name).read_bytes(), raw)
+
+    def test_success_needs_the_same_full_witness_and_is_separately_classified(self):
+        terminal = lifecycle.strict_json((self.root / "exit.json").read_bytes())
+        terminal["exit_code"] = 0
+        raw = lifecycle.encoded(terminal) + b"\n"
+        (self.root / "exit.json").write_bytes(raw)
+        witness = lifecycle.strict_json((self.root / "exit.witness.json").read_bytes())
+        witness["exit_sha256"] = lifecycle.digest(raw)
+        (self.root / "exit.witness.json").write_bytes(lifecycle.encoded(witness))
+        observed = lifecycle.strict_json(self.output.read_bytes())
+        observed["_hia_terminal"]["receipt"] = terminal
+        observed["_hia_terminal"]["witness"].update(raw=raw.hex(), digest=lifecycle.digest(raw))
+        self.output.write_bytes(lifecycle.encoded(observed))
+        value, evidence = self.read()
+        self.assertEqual((value["exit_code"], value["state"]), (0, "succeeded"))
+        self.assertEqual(evidence["terminal"], lifecycle.pin(raw))
+        self.assertFalse(value["automatic_retry"])
+
+    def test_changed_disk_witness_or_incomplete_output_cannot_confirm(self):
+        for name, replacement in (("exit.witness.json", b"{}"), ("stderr.log", b"partial")):
+            path = self.root / name
+            original = path.read_bytes()
+            path.write_bytes(replacement)
+            with self.subTest(name=name), self.assertRaises((ValueError, RuntimeError)):
+                self.read()
+            path.write_bytes(original)
+        self.assertEqual(self.output.read_bytes(), self.original["observation.json"])
+
+    def test_running_status_and_cancel_ack_do_not_gain_terminal_confirmation(self):
+        class NoTerminalRead:
+            def ordinary(self, path, maximum):
+                if path != self_path:
+                    raise AssertionError("nonterminal control must not read terminal files")
+                return path.read_bytes()
+        self_path = self.output
+        for extra in ({"state": "running"}, {"result": "already_exited"}):
+            value = {"job_id": self.query["job_id"], **extra}
+            self.output.write_bytes(lifecycle.encoded(value))
+            observed, evidence = lifecycle.read_native_control(
+                self.output, self.query, self.consumer, NoTerminalRead())
+            self.assertEqual(observed, value)
+            self.assertIsNone(evidence)
+            self.assertNotIn("terminal_publication_confirmed", observed)
+
+    def test_complete_terminal_readback_keeps_original_thirty_second_deadline(self):
+        def observe(query):
+            return self.read()[0]
+        with mock.patch.object(lifecycle.time, "monotonic", side_effect=[0, 0, 30.001]):
+            with self.assertRaisesRegex(ValueError, "exceeded its observation deadline"):
+                lifecycle.wait_native_terminal(self.query, observe)
+
+
 if __name__ == "__main__":
     unittest.main()
