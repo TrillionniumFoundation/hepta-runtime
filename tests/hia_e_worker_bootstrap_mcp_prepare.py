@@ -196,6 +196,118 @@ def run_owned(executable, arguments, input_bytes, directory, *, wall=CHILD_SECON
                 "installed entry changed after call")
     return (directory / "stdout.raw").read_bytes(), record
 
+def expected_root_sections(identities, roots, discovery):
+    """Independent byte reader for the pinned native binder's two root records."""
+    require(len(roots)<=32 and all(type(p) is str and p.isascii() for p in roots),
+            "this diagnostic requires the explicit ASCII root vector")
+    identity=helper.encoded(identities)
+    count=str(len(roots)).encode("ascii")
+    root_digest=sha256(helper.encoded(roots)).hexdigest().encode("ascii")
+    bootstrap=(struct.pack("<8s5Q",b"HIADBQ01",0,len(identity),len(count),0,0)
+               +identities["catalog_sha256"].encode("ascii")+root_digest+identity+count)
+    require(len(discovery)>40 and struct.unpack_from("<Q",discovery)[0]==len(discovery)-8,
+            "native Discovery response extent differs")
+    digest=sha256(discovery[40:]).hexdigest()
+    payload=helper.encoded({"id":"hia-artifact-v1","sha256":digest})
+    artifact=(b"HIARAC01"+digest.encode("ascii")
+              +struct.pack("<2Q",len(payload),len(roots))+payload+helper.roots_frame(roots)[8:])
+    return bootstrap,artifact
+
+def validate_root_rebinding(old_capsule,new_capsule,identities,old_roots,new_roots,old_discovery,new_discovery):
+    old_rows,old_parts=helper.capsule_parts(old_capsule)
+    rows,parts=helper.capsule_parts(new_capsule)
+    old_boot,old_art=expected_root_sections(identities,old_roots,old_discovery)
+    new_boot,new_art=expected_root_sections(identities,new_roots,new_discovery)
+    require(rows==old_rows,"root binding changed role ordinals, sizes or hashes")
+    require(parts[0]==old_parts[0] and parts[2]==old_parts[2],
+            "root binding changed the complete dossier or bootstrap documents")
+    require(old_parts[1]==old_boot and old_parts[3]==old_art,
+            "retained root authority does not match original Discovery")
+    require(parts[1]==new_boot and parts[3]==new_art,
+            "new bootstrap/artifact root authority differs from exact native ABI")
+    return True
+
+def root_rebinding_controls(old_capsule,new_capsule,identities,old_roots,new_roots,old_discovery,new_discovery):
+    validate_root_rebinding(old_capsule,new_capsule,identities,old_roots,new_roots,old_discovery,new_discovery)
+    h=struct.unpack_from("<8s6Q",new_capsule)
+    at=56+h[2]*48
+    offsets={"role_hash":56+16,"dossier":at,"bootstrap_header":at+h[3],
+             "bootstrap_catalog":at+h[3]+48,"bootstrap_root_digest":at+h[3]+112,
+             "bootstrap_identity":at+h[3]+176,"documents":at+h[3]+h[4],
+             "artifact_digest":at+h[3]+h[4]+h[5]+8,"artifact_root_path":len(new_capsule)-1}
+    result=[]
+    for name,offset in offsets.items():
+        altered=bytearray(new_capsule);altered[offset]^=1
+        try:
+            validate_root_rebinding(old_capsule,bytes(altered),identities,old_roots,new_roots,
+                                    old_discovery,new_discovery)
+        except ValueError:
+            result.append(name)
+        else:
+            raise ValueError("root binding control accepted: "+name)
+    bad_discovery=new_discovery[:-1]+bytes([new_discovery[-1]^1])
+    try:
+        validate_root_rebinding(old_capsule,new_capsule,identities,old_roots,new_roots,
+                                old_discovery,bad_discovery)
+    except ValueError:
+        result.append("wrong_native_discovery")
+    else:
+        raise ValueError("root binding accepted another Discovery response")
+    return result
+
+def retained_preparation(path,expected_sha,source,original):
+    raw,row=exact(path/"REPORT.json",expected_sha)
+    value=helper.strict_json(raw)
+    require(value.get("schema")=="hepta.runtime.e-worker-bootstrap-entry-component.v1"
+            and value.get("status")=="PASS" and value.get("product_source")==helper.D6
+            and value.get("observer",{}).get("sha256")==HELPER_SHA
+            and value.get("old_capsule_reproduced") is True
+            and value.get("old_entry_reproduced") is True
+            and value.get("inputs_unchanged") is True
+            and value.get("native_negative_controls")==4,
+            "retained native preparation has no complete original authority")
+    require(subprocess.check_output(["git","rev-parse","HEAD"],cwd=source).decode().strip()==helper.D6
+            and subprocess.check_output(["git","status","--porcelain"],cwd=source)==b"",
+            "retained source donor is not clean D6")
+    captured=value["captured_inputs"]
+    require(str(original/"hia-agent-worker") in captured
+            and captured[str(original/"hia-agent-worker")]["sha256"]==helper.ENTRY,
+            "retained native preparation selected another original installation")
+    for name,before in captured.items():
+        require(helper.read(name)[1]==before,"retained preparation input changed: "+name)
+    commands=value["commands"]
+    require(len(commands)==188,"retained native preparation lacks a complete call inventory")
+    require({c["label"] for c in commands if c["label"].startswith("role-")}
+            =={"role-"+str(i).zfill(3) for i in range(1,169)},"retained role controls are incomplete")
+    for command in commands:
+        require(command["status"]=="exited" and command.get("cleanup_confirmed") is True
+                and command.get("exact_child_echild") is True and command.get("streams_complete") is True
+                and command["work_seconds"]<=120 and command["cleanup_seconds"]<=3,
+                "retained native call lacks original bounded ownership")
+        folder=path/"calls"/command["label"]
+        for name in ("stdout","stderr"):
+            data,_=exact(folder/(name+".raw"),command["files"][name]["sha256"])
+            require(len(data)==command["files"][name]["bytes"],"retained native stream size differs")
+        input_bytes,_=exact(folder/"stdin.raw",command["stdin"]["sha256"])
+        require(len(input_bytes)==command["stdin"]["bytes"],"retained native input size differs")
+    candidate=value["candidate"]
+    installation=Path(candidate["installation"])
+    require(installation==path/"installation","retained entry output changed location")
+    for name,key in (("hia-agent-worker","entry"),("worker.json","profile"),
+                     ("evaluate-full-worker-capsule.bin","capsule")):
+        data,_=exact(installation/name,candidate[key]["sha256"])
+        require(len(data)==candidate[key]["bytes"],"retained candidate length differs")
+    release=installation/"store"/helper.PACKAGE
+    require(sorted(p.name for p in release.iterdir())==sorted(r["name"] for r in candidate["roles"]),
+            "retained copied role inventory differs")
+    for item in candidate["roles"]:
+        data,physical=exact(release/item["name"],item["sha256"])
+        require(len(data)==item["bytes"] and stat.S_IMODE(physical["stat"][2])==item["mode"],
+                "retained role size/mode differs")
+    identities=helper.strict_json(helper.sections((installation/"hia-agent-worker").read_bytes())[1][5])
+    return value,row,installation,identities
+
+
 def prepare(args, report):
     output=args.output.resolve()
     original=args.original.resolve()
@@ -220,31 +332,41 @@ def prepare(args, report):
     private=output/"private";private.mkdir(mode=0o700)
     (private/"inputs").mkdir(mode=0o700)
     new_install=private/"native-installation"
-    stage=output/"entry-preparation";stage.mkdir(mode=0o700)
-    (stage/"calls").mkdir(mode=0o700)
-    stage_args=SimpleNamespace(source=source,original=original,b3=args.b3,carrier=args.carrier,
-        carrier_report=args.carrier_report,output=stage)
-    stage_report={"schema":"hepta.runtime.e-worker-bootstrap-entry-component.v1","status":"HOLD",
-        "product_source":helper.D6,"observer":pin(Path(helper.__file__).read_bytes()),
-        "claims":{"original_E_qualified":False,"same_package_qualified":False,
-                  "source_attestation_replaced":False,"production_activated":False,
-                  "mcp_business_calls":0,"worker_business_calls":0,"model_requests":0},
-        "commands":[],"captured_inputs":{}}
-    started=time.monotonic()
-    try:
-        _,stage_install,identities,_=helper.prepare(stage_args,stage_report,stage_report["captured_inputs"])
-        for path,before in stage_report["captured_inputs"].items():
-            require(helper.read(path)[1]==before,"preparation input changed: "+path)
-        stage_report["inputs_unchanged"]=True
-        stage_report["status"]="PASS"
-    except BaseException as exc:
-        stage_report["error"]={"type":type(exc).__name__,"message":str(exc),"traceback":traceback.format_exc()}
-        raise
-    finally:
-        stage_report["elapsed_seconds"]=time.monotonic()-started
-        helper.save(stage/"REPORT.json",stage_report)
-        report["entry_preparation"]={"path":str(stage/"REPORT.json"),**pin((stage/"REPORT.json").read_bytes()),
-                                     "status":stage_report["status"]}
+    if args.entry_preparation is not None:
+        stage=args.entry_preparation.resolve()
+        require(not output.is_relative_to(stage) and not stage.is_relative_to(output),
+                "retained dependency aliases new output")
+        stage_report,stage_pin,stage_install,identities=retained_preparation(
+            stage,args.expected_entry_preparation_sha256,source,original)
+        report["entry_preparation"]={**stage_pin,"status":"PASS","reused_immutable_native_build":True,
+            "original_native_calls":188,"native_calls_reexecuted_this_attempt":0,
+            "parent_preparation_attempt_status":"HOLD"}
+    else:
+        stage=output/"entry-preparation";stage.mkdir(mode=0o700)
+        (stage/"calls").mkdir(mode=0o700)
+        stage_args=SimpleNamespace(source=source,original=original,b3=args.b3,carrier=args.carrier,
+            carrier_report=args.carrier_report,output=stage)
+        stage_report={"schema":"hepta.runtime.e-worker-bootstrap-entry-component.v1","status":"HOLD",
+            "product_source":helper.D6,"observer":pin(Path(helper.__file__).read_bytes()),
+            "claims":{"original_E_qualified":False,"same_package_qualified":False,
+                      "source_attestation_replaced":False,"production_activated":False,
+                      "mcp_business_calls":0,"worker_business_calls":0,"model_requests":0},
+            "commands":[],"captured_inputs":{}}
+        started=time.monotonic()
+        try:
+            _,stage_install,identities,_=helper.prepare(stage_args,stage_report,stage_report["captured_inputs"])
+            for path,before in stage_report["captured_inputs"].items():
+                require(helper.read(path)[1]==before,"preparation input changed: "+path)
+            stage_report["inputs_unchanged"]=True
+            stage_report["status"]="PASS"
+        except BaseException as exc:
+            stage_report["error"]={"type":type(exc).__name__,"message":str(exc),"traceback":traceback.format_exc()}
+            raise
+        finally:
+            stage_report["elapsed_seconds"]=time.monotonic()-started
+            helper.save(stage/"REPORT.json",stage_report)
+            report["entry_preparation"]={"path":str(stage/"REPORT.json"),**pin((stage/"REPORT.json").read_bytes()),
+                                         "status":stage_report["status"]}
     require(stage_report["status"]=="PASS","entry preparation held")
     sys.path.insert(0,str(source))
     from tools.build_hia_source_build import _source_bundle,_named_source_request,_compiled_sources
@@ -326,8 +448,13 @@ def prepare(args, report):
     cap=native("new-roots-capsule",binder,["build"],
         helper.binder_wire(5,6,pins,catalog,roots,compat,cap_sections[2],discovery,rows))
     new_rows,new_sections=helper.capsule_parts(cap)
-    require(new_rows==old_rows and new_sections[:3]==cap_sections[:3]
-            and new_sections[3]!=cap_sections[3],"root rebinding altered unrelated capsule authority")
+    old_roots=stage_report["candidate"]["artifact_roots"]
+    old_discovery=capture(stage/"calls"/"discovery"/"stdout.raw")
+    report["root_binding_refusals"]=root_rebinding_controls(old_capsule,cap,identities,
+        old_roots,fresh["hia_worker"]["artifact_roots"],old_discovery,discovery)
+    report["root_binding_exact_fields"]=["all_168_role_rows","complete_dossier","ten_complete_documents",
+        "bootstrap_header_catalog_identity_count","bootstrap_root_list_sha256",
+        "artifact_native_discovery_sha256","artifact_identifier_payload","complete_artifact_root_vector"]
     native_check=native("new-roots-capsule-authority",checker,["build"],helper.checker_wire(cap,1,0))
     require(native_check==b"HIAWCO01"+sha256(cap).digest(),"new native capsule refused")
     launcher=capture(destination/"hia-agent-evaluate-full-launcher")
@@ -344,7 +471,8 @@ def prepare(args, report):
                                 src("tools/hia_installed_worker_entry.S"),calls=3)
     verify_adapter(entry,code,adapter,entries=(0,0,0))
     _,final_parts=helper.sections(entry)
-    require(final_parts[1]==entry_parts[1] and final_parts[3]==cap
+    require(final_parts[1]==entry_parts[1]
+            and helper.words(final_parts[3])==["evaluate-full-worker-capsule.bin",sha256(cap).hexdigest()]
             and final_parts[4]==launcher and final_parts[5]==entry_parts[5],
             "entry identity or installed capsule differs")
     before,_=helper.bound_words(final_parts[6])
@@ -492,7 +620,11 @@ def main(argv=None):
     for name in ("source","original","b3","carrier","carrier-report","base-config",
                  "service","service-proof","output"):
         parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument("--entry-preparation",type=Path)
+    parser.add_argument("--expected-entry-preparation-sha256")
     args=parser.parse_args(argv)
+    require(bool(args.entry_preparation)==bool(args.expected_entry_preparation_sha256),
+            "retained preparation requires both path and exact full report SHA")
     require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
             "observer requires Python -I -B")
     require(sys.platform=="linux" and os.uname().machine=="x86_64" and os.geteuid()!=0,
