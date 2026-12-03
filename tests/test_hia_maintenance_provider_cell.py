@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import copy
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -348,6 +349,40 @@ class WireAndRoundControls(unittest.TestCase):
         self.assertIsNone(value["known_conservative_tokens"])
         self.assertIsNone(self.cell.state["model_tokens"])
 
+    def original_stdio(self, extra):
+        packets = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                   {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                   {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, *extra]
+        source = io.BytesIO(b"".join(p.encoded(packet) + b"\n" for packet in packets))
+        output = io.BytesIO()
+        with mock.patch.object(sys, "stdin", SimpleNamespace(buffer=source)), \
+             mock.patch.object(sys, "stdout", SimpleNamespace(buffer=output)):
+            p.m.serve(self.cell)
+        return [json.loads(line) for line in output.getvalue().splitlines()]
+
+    def test_original_stdio_discovery_before_model_has_no_business_effect(self):
+        original_state = copy.deepcopy(self.cell.state)
+        result = self.original_stdio([{"jsonrpc": "2.0", "id": 3, "method": "ping"}])
+        self.assertEqual([row["id"] for row in result], [1, 2, 3])
+        self.assertEqual([row["name"] for row in result[1]["result"]["tools"]], list(p.m.TOOLS))
+        self.assertEqual(self.cell.state, original_state)
+        self.assertEqual(len(self.cell.ledger.events), 1)
+        self.assertFalse(list(self.cell.controller.iterdir()))
+
+    def test_original_stdio_tool_without_provider_settlement_is_held(self):
+        result = self.original_stdio([{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {"name": "maintenance_describe", "arguments": {"idempotency_key": "no-provider-settlement"}}}])
+        self.assertTrue(result[2]["result"]["isError"])
+        self.assertEqual(result[2]["result"]["structuredContent"]["status"], "HOLD")
+        self.assertEqual(self.cell.state["calls"], 0)
+        self.assertEqual(self.cell.state["rounds"], 0)
+        self.assertTrue(self.cell.state["halted"])
+        self.assertTrue(self.cell.state["provider_unknown_spend"])
+        self.assertIsNone(self.cell.state["model_tokens"])
+        self.assertEqual(self.cell.state["tokens_remaining_for_forecast"], 0)
+        self.assertFalse((self.cell.root / "requests").exists())
+        self.assertFalse(any(row["phase"] in ("controller", "discovery") for row in self.cell.ledger.events))
+
     def test_missing_completion_halts_without_zero_or_refund(self):
         self.fixture.completion(finish=False)
         value = self.cell.invoke("maintenance_describe", {"idempotency_key": "unknown"})
@@ -376,6 +411,7 @@ class WireAndRoundControls(unittest.TestCase):
             "preferred": "keep", "stop_forecast_ns": 1000000}
 
     def test_failed_native_selection_consumes_original_round_before_error(self):
+        self.fixture.completion()
         with mock.patch.object(p.a, "select_plan", side_effect=ValueError("synthetic native failure")):
             value = self.cell.invoke("maintenance_plan", self.plan("native-fails"))
         self.assertEqual(value["status"], "ERROR")
@@ -383,6 +419,7 @@ class WireAndRoundControls(unittest.TestCase):
         self.assertIsNone(self.cell.state["pending"])
 
     def test_four_failed_rounds_cannot_be_replaced_by_a_fifth(self):
+        self.fixture.completion()
         with mock.patch.object(p.a, "select_plan", side_effect=ValueError("synthetic native failure")) as selected:
             for index in range(5):
                 self.cell.invoke("maintenance_plan", self.plan("native-%d" % index))
@@ -482,6 +519,7 @@ class WireAndRoundControls(unittest.TestCase):
         self.assertEqual(self.cell.state["model_tokens"], 150)
 
     def test_terminal_private_failure_never_returns_oracle_detail(self):
+        self.fixture.completion()
         self.cell.config["origin"] = "provider"
         def private_error(_name, _args, _directory):
             self.cell.save_state(terminal_requested=True)

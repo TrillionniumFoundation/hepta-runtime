@@ -1126,7 +1126,10 @@ class ProviderCell(m.Cell):
 
     def invoke(self, name, arguments):
         try:
-            self.sync_provider_cost()
+            settled = self.sync_provider_cost()
+            require(settled["settled_requests"] > 0
+                    and settled["known_conservative_tokens"] is not None,
+                    "business tools require an original completed provider request")
         except (ValueError, KeyError, TypeError, OSError) as error:
             self.retain_provider_hold(error)
             return {"status": "HOLD", "reason": "original provider evidence is incomplete or changed; no retry is authorized",

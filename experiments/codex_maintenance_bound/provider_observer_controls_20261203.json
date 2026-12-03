@@ -81,6 +81,46 @@
         "bytes": 260,
         "sha256": "8a89caed0d25aab2022102fb49baa574081a47c8596c94d89e2e2467eb01a343"
       }
+    },
+    {
+      "body": {
+        "count_requests": 0,
+        "errors": 0,
+        "failures": 1,
+        "model_requests": 0,
+        "schema": "hepta.runtime.provider-zero-settlement-original-control.v1",
+        "scope": "Original stdio dispatcher over real empty receipt/state/ledger files; first case discovers tools, second demonstrates unpaid tools/call admission defect.",
+        "source_head": "fb5d5a1e1f0277c19b3707729c93cd426db88698",
+        "source_sha256": "6fb09e1ec2460cde78a3169f12b76c2c29c36a1b56b801e511cbe94d699745f4",
+        "tests": 2,
+        "wall_ns": 17838968
+      },
+      "name": "zero-receipt-original-control-01",
+      "report": {
+        "bytes": 508,
+        "sha256": "7fbbec07d62cc01963346fda698f3764f274d0438b7cc1207e168237abc64a31"
+      }
+    },
+    {
+      "body": {
+        "all_passed": true,
+        "count_requests": 0,
+        "errors": 0,
+        "failures": 0,
+        "generation_requests": 0,
+        "money": null,
+        "provider_admitted": false,
+        "schema": "hepta.runtime.maintenance-provider-observer-controls.v1",
+        "scope": "offline real-files/original-observer boundary controls; synthetic provider wire; no actual native/provider qualification",
+        "skipped": 0,
+        "tests": 56,
+        "wall_ns": 695092858
+      },
+      "name": "provider-controls-06",
+      "report": {
+        "bytes": 367,
+        "sha256": "dd089469064a3a40ea96561ea4cbb1a40b200d2f3e4118caf3e2c1fc9965f1c5"
+      }
     }
   ],
   "count_requests": 0,
@@ -154,14 +194,14 @@
   "source_base": "00f6225b4e4184954f16b9c008dc864469a5fbee",
   "sources": [
     {
-      "bytes": 70313,
+      "bytes": 70534,
       "path": "tools/hia_maintenance_provider_cell.py",
-      "sha256": "6fb09e1ec2460cde78a3169f12b76c2c29c36a1b56b801e511cbe94d699745f4"
+      "sha256": "86cae2ffeba0ac63590f923545fd00c62ae0e3a522a51b1435a836ad4c6280f1"
     },
     {
-      "bytes": 43490,
+      "bytes": 45802,
       "path": "tests/test_hia_maintenance_provider_cell.py",
-      "sha256": "aa37d3dc00fea7f0437de7708956d3b219166aaf5423e5fb2e1f6ed43337b274"
+      "sha256": "865be6ed0c2f80a2f015709579766e593cfee80125c129338a4dd3894ca35a1b"
     },
     {
       "bytes": 284374,
@@ -174,9 +214,20 @@
       "sha256": "87a7b881ddc0775100941b88f8b255455782b487aaa7142df3fe7a617af226d4"
     },
     {
-      "bytes": 9102,
+      "bytes": 10046,
       "path": "docs/HIA_MAINTENANCE_PROVIDER_OBSERVER_20261203.md",
-      "sha256": "9fd1c84fe9145b6edb630b0ed9256db2d0ca41d82806302b2646fcd9acb8bddb"
+      "sha256": "b650cf34c97069467800b9ca9f3e60598e6a975b86610292a6016911afab4c88"
     }
-  ]
+  ],
+  "zero_settlement_regression": {
+    "failure_witness": "test_original_stdio_discovery_before_model_has_no_business_effect (original_zero_control.WireAndRoundControls.test_original_stdio_discovery_before_model_has_no_business_effect) ... ok\ntest_original_stdio_tool_without_provider_settlement_is_held (original_zero_control.WireAndRoundControls.test_original_stdio_tool_without_provider_settlement_is_held) ... FAIL\n\n======================================================================\nFAIL: test_original_stdio_tool_without_provider_settlement_is_held (original_zero_control.WireAndRoundControls.test_original_stdio_tool_without_provider_settlement_is_held)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/scratch/be1f6ba90635/p1-observer-admission-20261203/tests/test_hia_maintenance_provider_cell.py\", line 375, in test_original_stdio_tool_without_provider_settlement_is_held\n    self.assertTrue(result[2][\"result\"][\"isError\"])\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 2 tests in 0.017s\n\nFAILED (failures=1)\n",
+    "original_source": "fb5d5a1e1f0277c19b3707729c93cd426db88698",
+    "original_source_sha256": "6fb09e1ec2460cde78a3169f12b76c2c29c36a1b56b801e511cbe94d699745f4",
+    "original_stdio_control_log": {
+      "bytes": 1103,
+      "sha256": "0ae205943c49c21097c756469f4d172d0ef810f4bfc1e2dcce070fe5a21f8d59"
+    },
+    "pre_model_discovery_unchanged": true,
+    "successor_requires_verified_settlement_before_business_tools": true
+  }
 }

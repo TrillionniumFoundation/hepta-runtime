@@ -96,6 +96,15 @@ counters must agree. It preserves input plus output plus reasoning as the
 conservative charge; cached input is never subtracted. The cumulative charge
 must equal the sum of complete settlements, not merely be nondecreasing.
 
+At least one complete verified provider settlement is required before any
+business `tools/call`. Ordinary MCP initialization, tool discovery and ping
+continue through the original dispatcher without invoking a business tool or
+consuming a decision. An empty provider receipt directory leaves measured cost
+unknown and cannot authorize a manual describe, plan or terminal decision.
+The original published observer admitted such an unpaid describe: a retained
+stdio control reproduces that failure against commit `fb5d5a1e1f0277c19b3707729c93cd426db88698`.
+Its successor records HOLD before the original business dispatcher is reached.
+
 The consumer appends each measured model cost to the original `Ledger` before
 advancing the state consumption cursor and lowering
 `tokens_remaining_for_forecast`. If a crash occurs between those two writes,
@@ -119,7 +128,11 @@ Run the new offline controls with:
 python3 -B tests/test_hia_maintenance_provider_cell.py --output /absolute/new/private/control-directory
 ```
 
-The latest local run passed 54 controls with no skips in 0.780351977 seconds.
+The original 54-control run passed in 0.780351977 seconds but did not cover the
+zero-settlement business-call gap. Two new controls exercised the unchanged
+stdio dispatcher against real empty receipt/state/ledger files: discovery
+passed and the unpaid business-call refusal failed on the original source.
+The narrow successor passed all 56 controls with no skips in 0.695092858 seconds.
 It includes one shared 19-case raw SSE fixture (nine accepted, ten refused)
 derived from the original Rust terminal/Eventsource framing controls. Python
 reads the same retained raw bytes, including BOM, CR, LF, multiline data,
