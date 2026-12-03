@@ -177,7 +177,7 @@ def run_owned(executable, arguments, input_bytes, directory, *, wall=CHILD_SECON
               "arguments": list(arguments), "stdin": pin(input_bytes),
               "wall_limit_seconds": wall, "cleanup_limit_seconds": CLEANUP_SECONDS,
               "automatic_retry": False, "installed_path": str(installed_path) if installed_path else None}
-    stream = (directory / "stdin.raw").open("rb")
+    stream, input_fd = None, None
     files = {key: (directory / (key + ".raw")).open("xb") for key in ("stdout", "stderr")}
     active, sizes = {}, {"stdout": 0, "stderr": 0}
     selector = selectors.DefaultSelector()
@@ -186,6 +186,22 @@ def run_owned(executable, arguments, input_bytes, directory, *, wall=CHILD_SECON
     try:
         require(signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL,
                 "exclusive child reaping authority unavailable")
+        input_fd = os.memfd_create("hia-worker-component-input",
+                                   os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
+        at = 0
+        while at < len(input_bytes):
+            written = os.write(input_fd, input_bytes[at:])
+            require(written > 0, "short native input capture")
+            at += written
+        os.fchmod(input_fd, 0o600)
+        fcntl.fcntl(input_fd, getattr(fcntl, "F_ADD_SEALS", 1033), 15)
+        require(fcntl.fcntl(input_fd, getattr(fcntl, "F_GET_SEALS", 1034)) == 15,
+                "native input descriptor was not completely sealed")
+        require(os.lseek(input_fd, 0, os.SEEK_SET) == 0, "native input rewind failed")
+        record["stdin_descriptor"] = {"sealed": True, "seals": 15, "offset": 0,
+                                      "bytes": len(input_bytes)}
+        stream = os.fdopen(input_fd, "rb")
+        input_fd = None
         if installed_path is None:
             fd = os.memfd_create("hia-worker-component", os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
             at = 0
@@ -257,7 +273,10 @@ def run_owned(executable, arguments, input_bytes, directory, *, wall=CHILD_SECON
         else:
             record["cleanup_confirmed"] = True
         selector.close()
-        stream.close()
+        if stream is not None:
+            stream.close()
+        if input_fd is not None:
+            os.close(input_fd)
         if process is not None:
             for pipe in (process.stdout, process.stderr):
                 if pipe is not None:
