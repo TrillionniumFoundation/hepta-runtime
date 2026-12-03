@@ -47,6 +47,16 @@ def module(path, name):
 preparation = module(ARGS.preparation, "hia_native_prepare")
 profile = module(HERE / "hia_native_filesystem_hex_profile.py", "hia_native_filesystem_hex_profile")
 ORIGINAL_BYTES = {name: (SOURCE / name).read_bytes() for name in profile.ORIGINAL}
+BUILD_BYTES = (SOURCE / profile.BUILD_PIPELINE).read_bytes()
+if profile.pin(BUILD_BYTES) != {"bytes": 15402, "sha256": "44850ccdd0e63c50b3f04cb45ba80d2266ca64710ae24f2aa46e96cc031d2afa"}:
+    raise ValueError("complete original filesystem build reader required")
+ACTUAL_PIPELINE = (SOURCE / profile.PIPELINE).read_bytes()
+if profile.pin(ACTUAL_PIPELINE) != {"bytes": 43102, "sha256": "8cc59319f38ce0323faf58278f712b2253c31c102e474a0763af0d31614f376a"}:
+    raise ValueError("complete original filesystem evidence pipeline required")
+MAPPER_NODE = next(node for node in ast.parse(ACTUAL_PIPELINE).body
+                   if isinstance(node, ast.FunctionDef) and node.name == "mapper")
+MAPPER_CODE = compile(ast.fix_missing_locations(ast.Module(body=[MAPPER_NODE], type_ignores=[])),
+                      str(SOURCE / profile.PIPELINE), "exec")
 RECORD_NODE = next(node for node in ast.parse(QUALIFIER.read_bytes()).body
                    if isinstance(node, ast.FunctionDef) and node.name == "record_check")
 RECORD_CODE = compile(ast.fix_missing_locations(ast.Module(body=[
@@ -64,6 +74,7 @@ if "--fail" in sys.argv: sys.exit(7)
 '''
 PIPELINE = b'''from pathlib import Path
 import sys
+from hia_native_filesystem_public_build import dual_build_evidence
 def producer_sources(root): return str(root)
 def prepare_native(root,*args,**kwargs):return str(root),args,kwargs
 def test_commands(root,output,report,**kwargs):
@@ -90,6 +101,13 @@ class Controls(unittest.TestCase):
         for name, raw in ORIGINAL_BYTES.items():
             self.write(self.source / name, raw)
         self.write(self.source / profile.PIPELINE, PIPELINE)
+        self.write(self.source / profile.BUILD_PIPELINE, BUILD_BYTES)
+        self.original_build = types.ModuleType("hia_native_filesystem_public_build")
+        self.original_build.__file__ = str(self.source / profile.BUILD_PIPELINE)
+        exec(compile(BUILD_BYTES, self.original_build.__file__, "exec"), self.original_build.__dict__)
+        modules = mock.patch.dict(sys.modules, {"hia_native_filesystem_public_build": self.original_build})
+        modules.start()
+        self.addCleanup(modules.stop)
         for name in profile.CHECKS.values():
             self.write(self.source / name, SCRIPT)
         self.extra = "tests/unrelated.source"
@@ -457,6 +475,42 @@ class Controls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 with selected.bind(q): pass
         self.assertIs(q.record_check, original)
+
+    def test_actual_build_self_read_obeys_original_mapper(self):
+        selected, q = self.select(), self.qualification()
+        namespace = dict(Path=Path, need=profile.require,
+                         read=lambda root, name: profile.ordinary(root, name),
+                         reference_source=types.SimpleNamespace(relative=profile._relative, pin=profile.pin))
+        exec(MAPPER_CODE, namespace)
+        read, locate, artifacts = namespace["mapper"](self.private, self.output, self.private, self.output)
+        # The prior cached original function tries its actual old __file__.
+        with self.assertRaisesRegex(ValueError, "unmapped recorded origin"):
+            self.original_build.dual_build_evidence(self.private, self.output / "public.json",
+                                                    self.output / "private.json", read_bytes=read)
+        class OwnReaderAdmitted(Exception):
+            pass
+        observed = []
+        def first_read(path):
+            observed.append(path)
+            self.assertEqual(read(path), BUILD_BYTES)
+            raise OwnReaderAdmitted()
+        with self.bindings(selected, q) as pipeline:
+            with self.assertRaises(OwnReaderAdmitted):
+                pipeline.dual_build_evidence(self.private, self.output / "public.json",
+                                             self.output / "private.json", read_bytes=first_read)
+            self.assertEqual(observed, [self.private / profile.BUILD_PIPELINE])
+        self.assertEqual(artifacts["source"][profile.BUILD_PIPELINE], profile.pin(BUILD_BYTES))
+
+    def test_private_build_reader_does_not_replace_shared_build_module(self):
+        selected, q = self.select(), self.qualification()
+        old_function = self.original_build.dual_build_evidence
+        with self.bindings(selected, q) as pipeline:
+            self.assertIs(sys.modules["hia_native_filesystem_public_build"], self.original_build)
+            self.assertIs(self.original_build.dual_build_evidence, old_function)
+            self.assertEqual(pipeline.dual_build_evidence.__globals__["__file__"],
+                             str(self.private / profile.BUILD_PIPELINE))
+            self.assertEqual(old_function.__globals__["__file__"], str(self.source / profile.BUILD_PIPELINE))
+        self.assertIs(sys.modules["hia_native_filesystem_public_build"], self.original_build)
 
     def test_bindings_restore_after_exception(self):
         selected, q = self.select(), self.qualification()

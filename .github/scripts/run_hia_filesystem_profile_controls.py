@@ -42,8 +42,8 @@ def main():
     if len(classes)!=1:
         raise ValueError("one control class required")
     declared = sorted(node.name for node in classes[0].body if isinstance(node,ast.FunctionDef) and node.name.startswith("test_"))
-    if len(declared)!=37 or len(set(declared))!=37:
-        raise ValueError("complete 37-control source inventory required")
+    if len(declared)!=39 or len(set(declared))!=39:
+        raise ValueError("complete 39-control source inventory required")
     argv=[sys.executable,"-I","-B",str(test),"--source",str(ROOT/"source"),
           "--preparation",str(ROOT/".github/scripts/hia_native_prepare.py"),
           "--qualifier",str(ROOT/"source/scripts/qualify_hia_runtime_native.py"),
@@ -66,15 +66,16 @@ def main():
     text=stderr.decode("utf-8","strict")
     frames=re.findall(r"^(test_[a-z0-9_]+) \(__main__\.Controls(?:\.(test_[a-z0-9_]+))?\) \.\.\.",text,re.M)
     observed=[first for first,second in frames]
-    complete=all(not second or second==first for first,second in frames) and sorted(observed)==declared and len(observed)==len(set(observed)) and re.search(r"Ran 37 tests in [0-9.]+s\n\nOK\n",text) is not None
+    complete=all(not second or second==first for first,second in frames) and sorted(observed)==declared and len(observed)==len(set(observed)) and re.search(r"Ran 39 tests in [0-9.]+s\n\nOK\n",text) is not None
     passed=process.returncode==0 and not timed_out and cleanup_error is None and before==after and complete
-    report={"schema":"hia.filesystem-hex-profile-controls.remote.v2","status":"PASS" if passed else "HOLD",
+    report={"schema":"hia.filesystem-hex-profile-controls.remote.v3","status":"PASS" if passed else "HOLD",
             "python":sys.version,"argv":argv,"exit_code":process.returncode,"timed_out":timed_out,
             "timeout_seconds":60,"cleanup_seconds":3,"cleanup_error":cleanup_error,
             "elapsed_seconds":elapsed,"source_before":before,"source_after":after,
-            "all_source_bytes_unchanged":before==after,"complete_controls":complete,"control_count":37,
+            "all_source_bytes_unchanged":before==after,"complete_controls":complete,"control_count":39,
             "controls":declared,"stdout":pin(stdout),"stderr":pin(stderr),
             "original_scheduler_class_and_record_check_code_executed":True,
+            "original_build_self_read_and_mapper_code_executed":True,
             "original_filesystem_gate_executed":False,"whole_pipeline_qualified":False,
             "original_42_counterexamples_executed":False,"original_two_relocations_executed":False,
             "production_activated":False}

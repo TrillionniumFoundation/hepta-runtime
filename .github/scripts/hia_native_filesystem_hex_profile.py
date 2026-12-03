@@ -29,6 +29,7 @@ ORACLE = "tests/hia_native/filesystem_sdk_oracle/"
 PUBLIC = "tests/hia_native/filesystem_public/"
 READER = ORACLE + "strict_reference.py"
 PIPELINE = "scripts/hia_native_filesystem_public_pipeline.py"
+BUILD_PIPELINE = "scripts/hia_native_filesystem_public_build.py"
 MODULE = "hia_native_filesystem_public_pipeline"
 DRIVERS = ("native_capture.py", "replay_original.py", "strict_original.py")
 ORIGINAL = {
@@ -430,7 +431,8 @@ class Selection:
         it still writes the unprojected report and retains its original budgets.
         """
         require(qualification.ROOT == self.source, "qualification original source differs")
-        require(PIPELINE in self.expected, "complete original inventory omits filesystem pipeline")
+        require(PIPELINE in self.expected and BUILD_PIPELINE in self.expected,
+                "complete original inventory omits filesystem readers")
         self.verify()
         previous_module = sys.modules.get(MODULE)
         original_record = qualification.record_check
@@ -482,6 +484,16 @@ class Selection:
         selected = types.ModuleType("_explicit_filesystem_even_hex_v1")
         selected.__file__ = str(self.private / PIPELINE)
         exec(compile(raw, selected.__file__, "exec"), selected.__dict__)
+        # The unchanged build reader records its own __file__ as an artifact.
+        # Keep that actual identity inside the selected source, without changing
+        # the shared build module used concurrently by unrelated owners.
+        build_raw = ordinary(self.private, BUILD_PIPELINE)
+        require(build_raw == ordinary(self.source, BUILD_PIPELINE),
+                "filesystem build reader source must remain unchanged")
+        build = types.ModuleType("_explicit_filesystem_even_hex_build_v1")
+        build.__file__ = str(self.private / BUILD_PIPELINE)
+        exec(compile(build_raw, build.__file__, "exec"), build.__dict__)
+        selected.dual_build_evidence = build.dual_build_evidence
         adapter = types.ModuleType(MODULE)
         adapter.__dict__.update(selected.__dict__)
         adapter.__name__ = MODULE
