@@ -1,0 +1,32 @@
+name: Read exact R3 original prepare failure
+on:
+  push:
+    branches:
+      - 'codex/evidence-r3-prepare-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Read complete original ZIP and all21 members
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I -B .github/scripts/read_r3_prepare.py
+      - name: Preserve all original bytes and diagnostic readback
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: r3-original-prepare-readback
+          path: ${{ runner.temp }}/r3-original-prepare-readback/
+          if-no-files-found: error
+          compression-level: 9
