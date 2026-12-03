@@ -1,0 +1,63 @@
+name: Native partition source identity diagnostic
+
+on:
+  push:
+    branches: ['research/hia-native-partition-source-20261203-b1359c98']
+    paths: ['.github/workflows/hia-native-partition-source-diagnostic.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    name: Original owner controls and explicit current source identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the exact three-file source candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: c6ae43e254b7e5e17973145fd8543113275ac7ff
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify every original control byte and both frozen reader sources
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, pathlib, subprocess
+          parent = "79a07e678453a5168da44636e6ec4b9fa91e9d8c"
+          names = ("scripts/hia_native_pipeline.py", "scripts/qualify_hia_runtime_native.py",
+                   "scripts/compare_hia_runtime_rust.py", ".github/workflows/hia-runtime-native.yml")
+          for name in names:
+              old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+              assert pathlib.Path(name).read_bytes() == old, name
+          name = ".github/scripts/test_hia_native_partition.py"
+          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          current = pathlib.Path(name).read_bytes()
+          start = current.index(b"\n# Source identity cases below are additional controls.")
+          end = current.index(b'\nif __name__ == "__main__":', start)
+          assert current[:start] + current[end:] == old
+          name = ".github/scripts/hia_native_partition.py"
+          old = subprocess.check_output(["git", "--no-replace-objects", "show", parent + ":" + name])
+          current = pathlib.Path(name).read_bytes()
+          def historical_pins(raw):
+              begin = raw.index(b"HISTORICAL_PINS = ")
+              return raw[begin:raw.index(b"EARLY = ", begin)]
+          assert historical_pins(old) == historical_pins(current)
+          for name in (".github/scripts/hia_native_partition.py", ".github/scripts/test_hia_native_partition.py"):
+              ast.parse(pathlib.Path(name).read_text(), filename=name)
+          print("ORIGINAL_FIFTEEN_CONTROL_MODULE_BYTES_HISTORICAL_PINS_AND_ALL_FROZEN_READERS_UNCHANGED")
+          PY
+      - name: Run the complete original archive and ownership controls with all additions
+        env:
+          HIA_ARCHIVE_REQUIRE_SOCKET: '1'
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B .github/scripts/test_hia_native_archive.py
+          python3 -I -B .github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B .github/scripts/test_hia_native_complete_transport.py
+          python3 -I -B .github/scripts/test_hia_native_partition.py
+          python3 -I -B .github/scripts/test_hia_native_toolchain.py
+      - name: Run the unchanged source preparation and complete transport controls
+        run: |
+          python3 -I -B .github/scripts/test_hia_native_prepare.py -v
+          python3 -I -B .github/scripts/test_hia_native_prepare_transport.py -v
