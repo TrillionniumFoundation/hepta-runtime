@@ -1,0 +1,39 @@
+name: Read fixed small R5 seal phase artifact
+on:
+  push:
+    branches: ['evidence/hia-r5-seal-phase-readback-20261203-a0c846c577cc-v1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  full-small-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Install frozen original parser in original Python3.12
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+          python3 -m venv "$RUNNER_TEMP/hia-r5-seal-small-reader"
+          "$RUNNER_TEMP/hia-r5-seal-small-reader/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+      - name: Fully read fixed105442-byte archive and independently reconstruct all phase totals
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-r5-seal-small-reader/bin/python" -I -B .github/scripts/read_hia_r5_seal_phase.py
+      - name: Retain complete small readback and any late HOLD
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-seal-small-readback-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-r5-seal-small-readback/readback.json
+            ${{ runner.temp }}/hia-r5-seal-small-readback/terminal-hold.json
+          if-no-files-found: error
+          compression-level: 1
