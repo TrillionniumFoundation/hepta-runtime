@@ -1,0 +1,44 @@
+{
+  "complete_workflow_CPU_not_measured": true,
+  "conclusion": "failure",
+  "failed_test": "mcp::weight_program::strict_owner_tests::strict_goal_acceptance_and_unavailability_replay_one_original_durable_result",
+  "failure": "native program terminal status unsupported",
+  "format_both_checks_both_clippy_passed": true,
+  "head_sha": "ac368109dd8d3c178bccc53b4c2dff202ef70277",
+  "jobs": [
+    {
+      "id": 144182123076,
+      "isolated_test_wall_seconds": 232.559,
+      "kind": "exact head",
+      "retained_decoded_log": {
+        "bytes": 631118,
+        "sha256": "6f8d9c171693d65041d7eae55e49f90c0c7cc05c504a3f384d2e8f3e294815e0"
+      },
+      "skipped": 44,
+      "tests_failed": 1,
+      "tests_passed": 2703,
+      "tests_run": 2704
+    },
+    {
+      "id": 144182123622,
+      "isolated_test_wall_seconds": 221.949,
+      "kind": "prospective merge",
+      "retained_decoded_log": {
+        "bytes": 630291,
+        "sha256": "1f64fd9a94b40b7e4250aedee1a093eb7499672471dd812519dd5ece04aec99e"
+      },
+      "skipped": 44,
+      "tests_failed": 1,
+      "tests_passed": 2703,
+      "tests_run": 2704
+    }
+  ],
+  "original_pr": 320,
+  "original_run_redispatched": false,
+  "remaining_full_runtime_gates_skipped_not_passed": true,
+  "reviewed_root_cause": "Operation validator produces a legitimate retained-parent terminal with final bytes, but durable terminal() still used a legacy status whitelist and separate legacy final-checkpoint condition.",
+  "run_id": 47086010525,
+  "schema": "hepta.native-owner.terminal-replay.ci-regression.v1",
+  "scientific_results_reexecuted_or_modified": false,
+  "status": "completed"
+}

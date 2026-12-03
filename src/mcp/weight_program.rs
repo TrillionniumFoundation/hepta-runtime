@@ -311,6 +311,28 @@ async fn read_pinned(path: &Path, root: &Path, pin: &Pin, limit: usize) -> Resul
 	);
 	Ok(b)
 }
+// Keep status admission and final-artifact requirements in one exhaustive map.
+// These are completed checked reports; an intermediate READY token never
+// authorizes replay, and an unknown execution must not acquire a checkpoint.
+fn terminal_checkpoint_required(status: &str) -> Result<bool> {
+	match status {
+		"ACCEPTED_ON_SUPPLIED_EVIDENCE"
+		| "REJECTED_AND_RESTORED"
+		| "PLANNING_ABSTAINED_PARENT_RETAINED"
+		| "STRICT_GOAL_UNAVAILABLE_PARENT_RETAINED"
+		| "NUMERICAL_CLEARANCE_UNAVAILABLE_PARENT_RETAINED" => Ok(true),
+		"COMPLETED_INSPECTION"
+		| "COMPLETED_CERTIFICATE"
+		| "PLANNED_NUMERICAL_PROPOSAL"
+		| "PLANNING_ABSTAINED"
+		| "PLANNING_INPUT_REJECTED"
+		| "KERNEL_REJECTED"
+		| "WORKER_UNAVAILABLE"
+		| "EXECUTION_UNCONFIRMED" => Ok(false),
+		_ => anyhow::bail!("native program terminal status unsupported"),
+	}
+}
+
 async fn terminal(
 	dir: &Path,
 	intent: &Intent,
@@ -329,32 +351,13 @@ async fn terminal(
 			&& t.intent_sha256 == intent_sha,
 		"native program terminal is detached from original intent"
 	);
-	ensure!(
-		matches!(
-			t.status.as_str(),
-			"ACCEPTED_ON_SUPPLIED_EVIDENCE"
-				| "REJECTED_AND_RESTORED"
-				| "COMPLETED_INSPECTION"
-				| "COMPLETED_CERTIFICATE"
-				| "PLANNED_NUMERICAL_PROPOSAL"
-				| "PLANNING_ABSTAINED"
-				| "PLANNING_ABSTAINED_PARENT_RETAINED"
-				| "PLANNING_INPUT_REJECTED"
-				| "KERNEL_REJECTED"
-				| "WORKER_UNAVAILABLE"
-				| "EXECUTION_UNCONFIRMED"
-		),
-		"native program terminal status unsupported"
-	);
+	let final_required = terminal_checkpoint_required(t.status.as_str())?;
 	validate_pin(&t.report, MAX_REPORT)?;
 	if let Some(p) = &t.final_checkpoint {
 		validate_pin(p, MAX_REPORT / 2)?;
 	}
 	ensure!(
-		(t.status == "ACCEPTED_ON_SUPPLIED_EVIDENCE"
-			|| t.status == "REJECTED_AND_RESTORED"
-			|| t.status == "PLANNING_ABSTAINED_PARENT_RETAINED")
-			== t.final_checkpoint.is_some(),
+		final_required == t.final_checkpoint.is_some(),
 		"native program final artifact does not match terminal classification"
 	);
 	Ok(Some((t, core_json::sha(&bytes))))
@@ -1666,3 +1669,7 @@ mod composed_owner_tests;
 #[cfg(test)]
 #[path = "weight_program_strict_owner_tests.rs"]
 mod strict_owner_tests;
+
+#[cfg(test)]
+#[path = "weight_program_terminal_tests.rs"]
+mod terminal_tests;
