@@ -141,7 +141,7 @@ pub struct ProcessListParams {
 pub struct ProcessListPageParams {
 	#[serde(default)]
 	pub host: Option<String>,
-	/// Opaque controller-local snapshot cursor. Changes, expiry or restart require a fresh first page.
+	/// Opaque controller-local cursor. Captured membership uses a five-minute idle lease renewed only by consumed complete validations; strict namespace retains absolute expiry. Refusal or restart requires a fresh first page.
 	#[serde(default)]
 	pub cursor: Option<String>,
 	/// At most 128 identities per page, additionally bounded to a 64 KiB wire response.
@@ -303,6 +303,8 @@ fn save_record_with_registry_gate(
 		.write()
 		.map_err(|_| anyhow::anyhow!("job registry write lock unavailable"))?;
 	let path = record_path()?;
+	#[cfg(unix)]
+	inventory_source::before_publish(&path);
 	save_record_at(&path, record)
 }
 
@@ -4629,6 +4631,9 @@ fn inventory_page_rows_at(
 }
 
 #[cfg(any(unix, test))]
+const MAX_INVENTORY_RETAINED_BYTES: usize = 32 * 1024 * 1024;
+
+#[cfg(any(unix, test))]
 #[derive(Clone, Copy)]
 struct InventoryLimits {
 	records: usize,
@@ -4641,7 +4646,11 @@ struct InventoryLimits {
 impl Default for InventoryLimits {
 	fn default() -> Self {
 		Self {
-			records: 65_536,
+			// A valid name, its owned String slot and the two source digests
+			// consume at least this much. Actual byte admission, including
+			// selected public rows, usually refuses before this derived bound.
+			records: MAX_INVENTORY_RETAINED_BYTES
+				/ (std::mem::size_of::<String>() + 64 + ".json".len() + 1),
 			bytes: 128 * 1024 * 1024,
 			record_bytes: 4 * 1024 * 1024 + 64 * 1024,
 			time: Duration::from_secs(5),

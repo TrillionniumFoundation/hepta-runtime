@@ -6,11 +6,22 @@ use super::*;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::mpsc::{self, Receiver, Sender};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PauseAt {
+	AfterStep,
+	BeforeCompletion,
+	BeforePublication,
+	AfterFirstRender,
+	AfterFirstPublication,
+}
+
 struct Hook {
 	entered: Mutex<Option<Sender<()>>>,
 	release: Mutex<Option<Receiver<()>>>,
 	starts: AtomicUsize,
 	limit: Option<Duration>,
+	step_limits: Mutex<Vec<Duration>>,
+	pause_at: PauseAt,
 }
 
 static HOOKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Hook>>>> = OnceLock::new();
@@ -33,6 +44,9 @@ impl Gate {
 	}
 	pub(in super::super) fn starts(&self) -> usize {
 		self.hook.starts.load(Ordering::Acquire)
+	}
+	fn step_limits(&self) -> Vec<Duration> {
+		self.hook.step_limits.lock().unwrap().clone()
 	}
 }
 
@@ -66,8 +80,14 @@ pub(super) fn observation_limit(root: &Path) -> Option<Duration> {
 	hook(root).and_then(|hook| hook.limit)
 }
 
-pub(super) fn after_step(root: &Path) {
+pub(super) fn step_started(root: &Path, time: Duration) {
 	if let Some(hook) = hook(root) {
+		hook.step_limits.lock().unwrap().push(time);
+	}
+}
+
+fn pause(root: &Path, at: PauseAt) {
+	if let Some(hook) = hook(root).filter(|hook| hook.pause_at == at) {
 		let entered = hook.entered.lock().unwrap().take();
 		if let Some(entered) = entered {
 			entered.send(()).unwrap();
@@ -79,11 +99,35 @@ pub(super) fn after_step(root: &Path) {
 	}
 }
 
+pub(super) fn after_step(root: &Path) {
+	pause(root, PauseAt::AfterStep);
+}
+
+pub(super) fn before_completion(root: &Path) {
+	pause(root, PauseAt::BeforeCompletion);
+}
+
+pub(super) fn before_publication(root: &Path) {
+	pause(root, PauseAt::BeforePublication);
+}
+
+pub(super) fn after_first_render(root: &Path) {
+	pause(root, PauseAt::AfterFirstRender);
+}
+
+pub(super) fn after_first_publication(root: &Path) {
+	pause(root, PauseAt::AfterFirstPublication);
+}
+
 pub(in super::super) fn block_after_step(root: &Path) -> Gate {
 	block_with_limit(root, None)
 }
 
 fn block_with_limit(root: &Path, limit: Option<Duration>) -> Gate {
+	block_at(root, limit, PauseAt::AfterStep)
+}
+
+fn block_at(root: &Path, limit: Option<Duration>, pause_at: PauseAt) -> Gate {
 	let (entered, observed) = mpsc::channel();
 	let (release, held) = mpsc::channel();
 	let hook = Arc::new(Hook {
@@ -91,6 +135,8 @@ fn block_with_limit(root: &Path, limit: Option<Duration>) -> Gate {
 		release: Mutex::new(Some(held)),
 		starts: AtomicUsize::new(0),
 		limit,
+		step_limits: Mutex::new(Vec::new()),
+		pause_at,
 	});
 	assert!(HOOKS
 		.get_or_init(|| Mutex::new(HashMap::new()))
@@ -151,6 +197,24 @@ pub(in super::super) fn wait_finished(cache: &Arc<Mutex<SnapshotCache>>) {
 		assert!(began.elapsed() < Duration::from_secs(5));
 		std::thread::sleep(Duration::from_millis(1));
 	}
+}
+
+pub(in super::super) fn exhaust_completed_validation_budget(cache: &Arc<Mutex<SnapshotCache>>) {
+	let cache = cache.lock().unwrap();
+	assert_eq!(cache.pending.len(), 1);
+	let mut state = cache.pending[0].state.lock().unwrap();
+	let State::Ready(Completed::Validate {
+		remaining,
+		interval,
+		..
+	}) = &mut *state
+	else {
+		panic!("expected a completely validated fixture");
+	};
+	// Simulate exhausted completion work without sleeping for thirty seconds.
+	// The presentation interval deliberately still looks comfortably in budget.
+	assert!(interval.elapsed_ms < MAX_OBSERVATION_TIME.as_millis() as u64);
+	*remaining = Duration::ZERO;
 }
 
 #[test]
@@ -251,6 +315,148 @@ fn abandoned_caller_keeps_retained_bytes_but_leaves_no_cache_reference_cycle() {
 }
 
 #[test]
+fn raw_fence_boundary_uses_only_original_remaining_time_in_the_same_worker() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let total = Duration::from_secs(6);
+	let mut gate = block_with_limit(&root, Some(total));
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	gate.wait();
+	let started = cache.lock().unwrap().pending[0].started.get().unwrap().0;
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	while started.elapsed() < Duration::from_millis(1100) {
+		let page: Value = serde_json::from_str(
+			&request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap(),
+		)
+		.unwrap();
+		assert_eq!(page["jobs"], json!([]));
+		assert_eq!(page["validation_pending"], true);
+		assert_eq!(gate.starts(), 1);
+		assert_eq!(
+			cache.lock().unwrap().pending[0].started.get().unwrap().0,
+			started
+		);
+		std::thread::sleep(Duration::from_millis(20));
+	}
+	let remaining_before_release = total.saturating_sub(started.elapsed());
+	assert!(remaining_before_release < InventoryLimits::default().time);
+	gate.release();
+	wait_finished(&cache);
+	let page: Value = serde_json::from_str(
+		&request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	assert_eq!(page["total"], 5);
+	assert_eq!(page["validation_pending"], false);
+	let steps = gate.step_limits();
+	assert_eq!(
+		steps.len(),
+		2,
+		"the complete raw read and the indivisible final fence"
+	);
+	assert_eq!(steps[0], InventoryLimits::default().time);
+	assert!(steps[1] <= remaining_before_release);
+	assert_eq!(gate.starts(), 1);
+}
+
+#[test]
+fn raw_fence_boundary_cannot_start_a_fence_after_the_original_deadline() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let total = Duration::from_millis(200);
+	let mut gate = block_with_limit(&root, Some(total));
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	gate.wait();
+	let started = cache.lock().unwrap().pending[0].started.get().unwrap().0;
+	std::thread::sleep(total.saturating_sub(started.elapsed()) + Duration::from_millis(20));
+	gate.release();
+	wait_finished(&cache);
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	let error = request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap_err();
+	assert!(error.to_string().contains("observation deadline"));
+	assert_eq!(gate.step_limits().len(), 1);
+	assert_eq!(gate.starts(), 1);
+	let state = cache.lock().unwrap();
+	assert!(state.entries.is_empty() && state.pending.is_empty());
+	assert_eq!(state.bytes, 0);
+}
+
+#[test]
+fn a_completed_fence_returning_after_the_original_deadline_cannot_publish_success() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let total = Duration::from_millis(200);
+	let mut gate = block_at(&root, Some(total), PauseAt::BeforeCompletion);
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	gate.wait();
+	assert_eq!(gate.step_limits().len(), 2);
+	let started = cache.lock().unwrap().pending[0].started.get().unwrap().0;
+	std::thread::sleep(total.saturating_sub(started.elapsed()) + Duration::from_millis(20));
+	gate.release();
+	wait_finished(&cache);
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	let error = request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap_err();
+	assert!(error.to_string().contains("observation deadline"));
+	assert_eq!(gate.starts(), 1);
+	let state = cache.lock().unwrap();
+	assert!(state.entries.is_empty() && state.pending.is_empty());
+	assert_eq!(state.bytes, 0);
+}
+
+#[test]
+fn constructed_and_accounted_observation_past_deadline_cannot_publish_a_snapshot() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let total = Duration::from_millis(200);
+	let mut gate = block_at(&root, Some(total), PauseAt::BeforePublication);
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	gate.wait();
+	assert_eq!(gate.step_limits().len(), 2);
+	let started = {
+		let state = cache.lock().unwrap();
+		assert!(state.entries.is_empty());
+		assert!(state.bytes > 0);
+		assert!(matches!(
+			*state.pending[0].state.lock().unwrap(),
+			State::Working
+		));
+		state.pending[0].started.get().unwrap().0
+	};
+	std::thread::sleep(total.saturating_sub(started.elapsed()) + Duration::from_millis(20));
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	let held: Value = serde_json::from_str(
+		&request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	assert_eq!(held["jobs"], json!([]));
+	assert_eq!(held["validation_pending"], true);
+	gate.release();
+	wait_finished(&cache);
+	let error = request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap_err();
+	assert!(error.to_string().contains("observation deadline"));
+	assert_eq!(gate.starts(), 1);
+	let state = cache.lock().unwrap();
+	assert!(state.entries.is_empty() && state.pending.is_empty());
+	assert_eq!(state.bytes, 0);
+}
+
+#[test]
 fn more_than_four_active_observations_complete_within_the_shared_byte_budget() {
 	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
 	let mut active = Vec::new();
@@ -308,6 +514,111 @@ fn more_than_four_active_observations_complete_within_the_shared_byte_budget() {
 	let state = cache.lock().unwrap();
 	assert!(state.entries.is_empty() && state.pending.is_empty());
 	assert_eq!(state.bytes, 0);
+}
+
+fn set_completed_observation_budget(
+	cache: &Mutex<SnapshotCache>,
+	budget: Duration,
+	expire_original_deadline: bool,
+) {
+	let cache = cache.lock().unwrap();
+	assert_eq!(cache.pending.len(), 1);
+	let mut state = cache.pending[0].state.lock().unwrap();
+	let State::Ready(Completed::Observe {
+		remaining,
+		deadline,
+		..
+	}) = &mut *state
+	else {
+		panic!("expected one completed first observation");
+	};
+	assert!(!remaining.is_zero());
+	*remaining = budget;
+	if expire_original_deadline {
+		*deadline = Instant::now() - Duration::from_secs(1);
+	}
+}
+
+#[test]
+fn exhausted_first_observation_budget_cannot_render_or_publish_a_snapshot() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	wait_finished(&cache);
+	set_completed_observation_budget(&cache, Duration::ZERO, false);
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	let error = request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap_err();
+	assert!(error.to_string().contains("source time budget exceeded"));
+	let state = cache.lock().unwrap();
+	assert!(state.entries.is_empty() && state.pending.is_empty());
+	assert_eq!(state.bytes, 0);
+}
+
+#[test]
+fn first_response_work_cannot_publish_after_render_or_cache_publication_exhausts_budget() {
+	for at in [PauseAt::AfterFirstRender, PauseAt::AfterFirstPublication] {
+		let (_owner, root) = fixture();
+		let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+		let mut gate = block_at(&root, None, at);
+		let initial: Value = serde_json::from_str(
+			&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+		)
+		.unwrap();
+		wait_finished(&cache);
+		let remaining = Duration::from_millis(100);
+		set_completed_observation_budget(&cache, remaining, false);
+		let mut poll = request();
+		poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+		let response_root = root.clone();
+		let response_cache = cache.clone();
+		let response_poll = poll.clone();
+		let response = std::thread::spawn(move || {
+			request_at(
+				&response_root,
+				&response_poll,
+				InventoryLimits::default(),
+				&response_cache,
+			)
+		});
+		gate.wait();
+		std::thread::sleep(remaining + Duration::from_millis(20));
+		gate.release();
+		let error = response.join().unwrap().unwrap_err();
+		assert!(error.to_string().contains("source time budget exceeded"));
+		assert_eq!(gate.starts(), 1);
+		assert!(request_at(&root, &poll, InventoryLimits::default(), &cache).is_err());
+		let state = cache.lock().unwrap();
+		assert!(state.entries.is_empty() && state.pending.is_empty());
+		assert_eq!(state.bytes, 0);
+	}
+}
+
+#[test]
+fn waiting_for_first_claim_does_not_spend_or_replace_the_saved_active_budget() {
+	let (_owner, root) = fixture();
+	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
+	let initial: Value = serde_json::from_str(
+		&request_at(&root, &request(), InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	wait_finished(&cache);
+	let remaining = Duration::from_millis(100);
+	set_completed_observation_budget(&cache, remaining, true);
+	std::thread::sleep(remaining + Duration::from_millis(20));
+	let mut poll = request();
+	poll.cursor = initial["next_cursor"].as_str().map(str::to_owned);
+	let page: Value = serde_json::from_str(
+		&request_at(&root, &poll, InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	assert_eq!(page["jobs"].as_array().unwrap().len(), 1);
+	assert_eq!(page["total"], 5);
+	assert_eq!(page["lease"]["renewals"], 0);
+	assert!(!cache.lock().unwrap().entries.is_empty());
 }
 
 fn large_fixture() -> (tempfile::TempDir, PathBuf, InventoryLimits) {

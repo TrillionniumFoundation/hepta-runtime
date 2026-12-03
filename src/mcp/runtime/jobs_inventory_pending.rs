@@ -7,7 +7,7 @@ use inventory_source::Progress;
 use std::sync::atomic::AtomicUsize;
 use std::thread::JoinHandle;
 
-const MAX_OBSERVATION_TIME: Duration = Duration::from_secs(30);
+pub(super) const MAX_OBSERVATION_TIME: Duration = Duration::from_secs(30);
 const MAX_ERROR_BYTES: usize = 2048;
 
 enum Work {
@@ -20,12 +20,27 @@ enum Work {
 }
 
 enum Completed {
-	Observe(Box<Snapshot>),
+	Observe {
+		snapshot: Box<Snapshot>,
+		deadline: Instant,
+		remaining: Duration,
+	},
 	Validate {
 		snapshot: Arc<Snapshot>,
 		after: String,
 		interval: ObservationInterval,
+		validated: Instant,
+		deadline: Instant,
+		remaining: Duration,
 	},
+}
+
+impl Completed {
+	fn deadline(&self) -> Instant {
+		match self {
+			Self::Observe { deadline, .. } | Self::Validate { deadline, .. } => *deadline,
+		}
+	}
 }
 
 enum State {
@@ -105,7 +120,8 @@ impl Pending {
 			"observation_started_unix_ms":self.started.get().map(|(_, unix)| unix),
 			"observation_deadline_seconds":MAX_OBSERVATION_TIME.as_secs(),
 			"observer_mode":"continuous_background", "observation_atomic":false,
-			"snapshot_semantics":"registry_metadata_at_observation"
+			"snapshot_semantics":"registry_metadata_at_observation",
+			"lease":self.original.as_ref().map(|snapshot| snapshot.lease_status(Instant::now())).transpose()?
 		}))?)
 	}
 }
@@ -249,8 +265,11 @@ fn run_work(
 	let total_budget = tests::observation_limit(&pending.root).unwrap_or(MAX_OBSERVATION_TIME);
 	#[cfg(not(test))]
 	let total_budget = MAX_OBSERVATION_TIME;
+	let deadline = started
+		.checked_add(total_budget)
+		.context("inventory work deadline exceeds monotonic range")?;
 	loop {
-		let total_remaining = total_budget.saturating_sub(started.elapsed());
+		let total_remaining = deadline.saturating_duration_since(Instant::now());
 		if total_remaining.is_zero() || pending.expired(Instant::now()) {
 			bail!("durable inventory observation deadline exceeded; no partial inventory returned");
 		}
@@ -262,6 +281,8 @@ fn run_work(
 			time: limits.time.min(total_remaining),
 			..limits
 		};
+		#[cfg(test)]
+		tests::step_started(&pending.root, step_limits.time);
 		let complete = match &mut work {
 			Work::Observe(scan) => {
 				if scan.is_none() {
@@ -285,12 +306,24 @@ fn run_work(
 							time: remaining,
 							..step_limits
 						},
-						|record| InventoryRow {
-							id: record.id,
-							host: record.host,
-							created_unix_ms: record.created_unix_ms,
-							execution_mode: record.execution_mode,
-							launch_state: record.launch_state,
+						|record| {
+							// Complete schema and identity validation precede this
+							// projection for every host. Only selected public rows
+							// need retained memory; source proofs cover all originals.
+							if pending
+								.host
+								.as_ref()
+								.is_some_and(|host| *host != record.host)
+							{
+								return None;
+							}
+							Some(InventoryRow {
+								id: record.id,
+								host: record.host,
+								created_unix_ms: record.created_unix_ms,
+								execution_mode: record.execution_mode,
+								launch_state: record.launch_state,
+							})
 						},
 						|row| row.id.capacity() + row.host.capacity() + row.launch_state.capacity(),
 						|bytes| reserve(cache, pending, bytes),
@@ -325,7 +358,11 @@ fn run_work(
 					)?
 			}
 		};
-		if started.elapsed() >= total_budget {
+		#[cfg(test)]
+		if complete {
+			tests::before_completion(&pending.root);
+		}
+		if Instant::now() >= deadline {
 			bail!("durable inventory observation deadline exceeded; no partial inventory returned");
 		}
 		if complete {
@@ -333,13 +370,17 @@ fn run_work(
 			return match work {
 				Work::Observe(Some(scan)) => {
 					let (rows, source) = scan.finish()?;
-					Ok(Completed::Observe(Box::new(snapshot_from_rows(
-						&pending.root,
-						pending.host.as_deref(),
-						rows,
-						source,
-						interval,
-					)?)))
+					Ok(Completed::Observe {
+						snapshot: Box::new(snapshot_from_rows(
+							&pending.root,
+							pending.host.as_deref(),
+							rows,
+							source,
+							interval,
+						)?),
+						deadline,
+						remaining: Duration::ZERO,
+					})
 				}
 				Work::Validate {
 					scan,
@@ -351,6 +392,9 @@ fn run_work(
 						snapshot,
 						after,
 						interval,
+						validated: Instant::now(),
+						deadline,
+						remaining: Duration::ZERO,
 					})
 				}
 				Work::Observe(None) => bail!("inventory observation unavailable"),
@@ -369,40 +413,53 @@ fn worker_body(
 	limits: InventoryLimits,
 ) {
 	let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-		run_work(work, pending, cache, limits)
-	}))
-	.unwrap_or_else(|_| Err(anyhow::anyhow!("durable inventory worker unavailable")));
-	let result = result.and_then(|completed| {
+		let mut completed = run_work(work, pending, cache, limits)?;
 		let bytes = match &completed {
-			Completed::Observe(snapshot) => snapshot.retained_bytes,
+			Completed::Observe { snapshot, .. } => snapshot.retained_bytes,
 			Completed::Validate { after, .. } => after.capacity(),
 		};
 		reserve(cache, pending, bytes)?;
-		Ok((completed, bytes))
-	});
-	match result {
-		Ok((completed, bytes)) => {
-			if let Ok(mut state) = pending.state.lock() {
-				*state = State::Ready(completed);
-				drop(state);
-				shrink_after_drop(cache, pending, bytes);
-			}
+		// Snapshot construction and concrete accounting are active work too.
+		// Check the original deadline after both and the result lock, before
+		// publishing any successful observation or validation to a later poll.
+		shrink_after_drop(cache, pending, bytes);
+		#[cfg(test)]
+		tests::before_publication(&pending.root);
+		let mut state = pending
+			.state
+			.lock()
+			.map_err(|_| anyhow::anyhow!("inventory result unavailable"))?;
+		let now = Instant::now();
+		let remaining = completed.deadline().saturating_duration_since(now);
+		if remaining.is_zero() || pending.expired(now) {
+			bail!("durable inventory observation deadline exceeded; no partial inventory returned");
 		}
-		Err(error) => {
-			if let Some(snapshot) = &pending.original {
-				snapshot.invalidated.store(true, Ordering::Release);
+		match &mut completed {
+			Completed::Observe {
+				remaining: held, ..
 			}
-			// run_work has dropped every partial proof and row before uncharging.
-			let text = error.to_string();
-			let mut end = text.len().min(MAX_ERROR_BYTES);
-			while !text.is_char_boundary(end) {
-				end -= 1;
-			}
-			if let Ok(mut state) = pending.state.lock() {
-				*state = State::Failed(text[..end].to_owned());
-			}
-			shrink_after_drop(cache, pending, 0);
+			| Completed::Validate {
+				remaining: held, ..
+			} => *held = remaining,
 		}
+		*state = State::Ready(completed);
+		Ok(())
+	}))
+	.unwrap_or_else(|_| Err(anyhow::anyhow!("durable inventory worker unavailable")));
+	if let Err(error) = result {
+		if let Some(snapshot) = &pending.original {
+			snapshot.invalidated.store(true, Ordering::Release);
+		}
+		// Both incomplete and completed payloads drop before any uncharging.
+		let text = error.to_string();
+		let mut end = text.len().min(MAX_ERROR_BYTES);
+		while !text.is_char_boundary(end) {
+			end -= 1;
+		}
+		if let Ok(mut state) = pending.state.lock() {
+			*state = State::Failed(text[..end].to_owned());
+		}
+		shrink_after_drop(cache, pending, 0);
 	}
 }
 
@@ -471,6 +528,66 @@ pub(super) fn start_validation(
 	)
 }
 
+fn consume_observation(
+	snapshot: Box<Snapshot>,
+	pending: &Pending,
+	params: &ProcessListPageParams,
+	cache: &Mutex<SnapshotCache>,
+	remaining: Duration,
+) -> Result<String> {
+	let response_started = Instant::now();
+	let response_budget = remaining.min(InventoryLimits::default().time);
+	let check = || -> Result<()> {
+		if response_started.elapsed() >= response_budget {
+			bail!("durable inventory source time budget exceeded; no partial inventory returned");
+		}
+		Ok(())
+	};
+	let output = (|| {
+		check()?;
+		if snapshot.expired(Instant::now()) {
+			bail!("inventory snapshot expired or invalidated; restart from the first page");
+		}
+		let (text, more) = render(&snapshot, params, None, None)?;
+		#[cfg(test)]
+		tests::after_first_render(&pending.root);
+		check()?;
+		let mut state = cache
+			.lock()
+			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+		check()?;
+		if more {
+			let token = snapshot.token.clone();
+			retire(&mut state, pending);
+			state.insert(*snapshot, Instant::now())?;
+			#[cfg(test)]
+			tests::after_first_publication(&pending.root);
+			if let Err(error) = check() {
+				// The cache lock keeps the new token private until this check.
+				// Drop it before recomputing charges; no caller can consume a
+				// snapshot whose response construction exhausted the work budget.
+				state.entries.retain(|entry| entry.token != token);
+				state.prune(Instant::now());
+				return Err(error);
+			}
+		} else {
+			drop(snapshot);
+			retire(&mut state, pending);
+			check()?;
+		}
+		Ok(text)
+	})();
+	if output.is_err() {
+		// The owned completion has dropped, including a rolled-back cache
+		// publication. Failed first pages cannot leave a pending reservation.
+		let mut state = cache
+			.lock()
+			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+		retire(&mut state, pending);
+	}
+	output
+}
+
 pub(super) fn resume(
 	root: &Path,
 	params: &ProcessListPageParams,
@@ -503,45 +620,45 @@ pub(super) fn resume(
 		std::mem::replace(&mut *state, State::Claimed)
 	};
 	let result = match completed {
-		State::Ready(Completed::Observe(snapshot)) => {
-			let output = if snapshot.expired(Instant::now()) {
-				Err(anyhow::anyhow!(
-					"inventory snapshot expired or invalidated; restart from the first page"
-				))
-			} else {
-				render(&snapshot, params, None, None)
-			};
-			match output {
-				Ok((text, more)) => {
-					let mut state = cache
-						.lock()
-						.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
-					if more {
-						retire(&mut state, &pending);
-						state.insert(*snapshot, Instant::now())?;
-					} else {
-						drop(snapshot);
-						retire(&mut state, &pending);
-					}
-					return Ok(text);
-				}
-				Err(error) => {
-					drop(snapshot);
-					Err(error)
-				}
-			}
+		State::Ready(Completed::Observe {
+			snapshot,
+			remaining,
+			..
+		}) => {
+			return consume_observation(snapshot, &pending, params, cache, remaining);
 		}
 		State::Ready(Completed::Validate {
 			snapshot,
 			after,
 			interval,
+			validated,
+			remaining,
+			..
 		}) => {
+			let response_started = Instant::now();
 			if snapshot.expired(Instant::now()) {
 				Err(anyhow::anyhow!(
 					"inventory snapshot expired or invalidated; restart from the first page"
 				))
 			} else {
-				render(&snapshot, params, Some(&after), Some(interval)).map(|(text, _)| text)
+				prepare_validation_page(&snapshot, params, &after, interval).and_then(|bounded| {
+					snapshot.consume_validation(
+						validated,
+						interval,
+						response_started,
+						remaining,
+						|lease| {
+							render_with_lease(
+								&snapshot,
+								&bounded,
+								Some(&after),
+								Some(interval),
+								lease,
+							)
+							.map(|(text, _, _)| text)
+						},
+					)
+				})
 			}
 		}
 		State::Failed(message) => Err(anyhow::anyhow!(message)),
