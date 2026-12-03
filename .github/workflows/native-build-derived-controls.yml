@@ -1,0 +1,21 @@
+name: Native derived build source controls
+on:
+  push:
+    branches:
+      - research/native-build-derived-controls-20261203-b1359c98
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Retain original controls and execute current source and worker receipt controls
+        run: |
+          set -euo pipefail
+          python3 -I -B tests/hia_native/test_native_pipeline.py
+          python3 -I -B tests/hia_native/test_native_build_lanes.py
+          python3 -I -B tests/hia_native/test_native_build_source.py
+          python3 -I -B .github/scripts/test_hia_native_prepare.py -v
+          git diff --exit-code
