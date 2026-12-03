@@ -236,6 +236,8 @@ impl<T> Progress<T> {
 		if self.read_next != read_before {
 			return Ok(false);
 		}
+		#[cfg(test)]
+		let retry_probe = retry_tests::begin_fence(root);
 		if let Some(capture) = &self.capture {
 			capture.check(root, &budget)?;
 		} else {
@@ -246,6 +248,10 @@ impl<T> Progress<T> {
 			budget.check()?;
 			if stamp_digest(named_stamp(&self.directories.jobs, name)?) != records[index].stamp {
 				bail!("durable inventory metadata changed");
+			}
+			#[cfg(test)]
+			if let Some(probe) = &retry_probe {
+				probe.named_checked(index);
 			}
 		}
 		// Also catch membership changes during the final named-inode fence.
@@ -260,6 +266,10 @@ impl<T> Progress<T> {
 			if self.watch.is_some() && !same_content_watch(self.watch, after) {
 				bail!("durable inventory content watch changed during observation");
 			}
+		}
+		#[cfg(test)]
+		if let Some(probe) = retry_probe {
+			probe.spend_original_step(&budget);
 		}
 		budget.check()?;
 		self.content_observation = Some(ContentObservation {
@@ -326,6 +336,45 @@ impl Progress<()> {
 		limits: InventoryLimits,
 		proof: &SourceProof,
 	) -> Result<bool> {
+		// Only a captured validation whose original raw read is already complete
+		// may discard an over-budget final fence. Strict observations and raw
+		// reads retain their original refusal behavior.
+		let final_fence = self.validating
+			&& !self.complete
+			&& self.content_observation.is_none()
+			&& self.read_next == self.names.len()
+			&& self
+				.capture
+				.as_ref()
+				.is_some_and(|capture| !capture.invalidated());
+		let result = self.validate_once(root, limits, proof);
+		match result {
+			Err(error)
+				if final_fence
+					&& !self.complete
+					&& self.content_observation.is_none()
+					&& self
+						.capture
+						.as_ref()
+						.is_some_and(|capture| !capture.invalidated())
+					&& error.is::<SourceTimeBudgetExceeded>() =>
+			{
+				// No partial fence is retained. The same run_work loop checks its
+				// original absolute 30-second deadline before starting another
+				// step of at most five seconds. Every directory/capture check and
+				// every named stamp must be repeated before any page or lease.
+				Ok(false)
+			}
+			other => other,
+		}
+	}
+
+	fn validate_once(
+		&mut self,
+		root: &Path,
+		limits: InventoryLimits,
+		proof: &SourceProof,
+	) -> Result<bool> {
 		#[cfg(target_os = "macos")]
 		if self.capture.is_some() && self.names.len() >= parallel::MIN_RECORDS {
 			return self.validate_parallel_step(root, limits, proof);
@@ -384,3 +433,7 @@ impl Progress<()> {
 		Ok(false)
 	}
 }
+
+#[cfg(test)]
+#[path = "jobs_inventory_fence_retry_tests.rs"]
+mod retry_tests;

@@ -31,7 +31,7 @@ ORIGINAL_SHARD_BLOB = "eced676fc198d6e1c2c15868b5c920b9f270cc2d"
 CURRENT_WRAPPER = ".github/workflows/hia-current-native-original-runtime.yml"
 CURRENT_SHARD = ".github/workflows/hia-current-native-original-shard.yml"
 TRANSPORT_DERIVATION = ".github/scripts/hia_native_collector_workflow.py"
-TRANSPORT_DERIVATION_SHA256 = "8b6f00952113adee09d3e9e35073f09155558f443d311e098851374a65fa3655"
+TRANSPORT_DERIVATION_SHA256 = "606d6f1ed0032542616e20a417ff6ad7acf59d162d96af92502cac049ce8bd84"
 ORIGINAL_HEAD = "${{ github.event.pull_request.head.sha || github.sha }}"
 SELECTED_HEAD = "${{ inputs.runtime-source }}"
 ORIGINAL_COMPILER = "d3e2c90173cf733e42b299d0c4274df4b593a12f"
@@ -276,7 +276,11 @@ def validate_original_wrapper(control, runtime):
                 "complete transport changed nested original jobs, budgets or assertions")
     return {"original": original_pin, "wrapper": wrapper_pin, "original_jobs_sha256": ORIGINAL_JOBS_PIN,
             "original_compiler_scope": ORIGINAL_COMPILER, "prepare_seconds": 900, "collect_seconds": 900,
-            "original_native_partitions": 11, "original_rust_groups": 8, "commands_and_assertions_preserved": True,
+            "original_native_partitions": 11, "original_rust_groups": 8,
+            "original_pipeline_argv_and_assertions_preserved": True,
+            "historical_observer_implementations_executed_unchanged": False,
+            "observer_profile": "hepta.runtime.current-source-observers.v1",
+            "whole_pipeline_qualified_by_source_admission": False,
             "transport_profile": "complete-native-transport-v1", "transport_derivation": derivation_pin,
             "complete_upstream_artifacts_still_required": 12}
 

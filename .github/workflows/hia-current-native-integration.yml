@@ -11,6 +11,17 @@ on:
       - '.github/scripts/test_hia_current_native_ci.py'
       - '.github/scripts/hia_native_collector*.py'
       - '.github/scripts/test_hia_native_collector*.py'
+      - '.github/scripts/hia_native_observer_pipeline.py'
+      - '.github/scripts/hia_shell_process_observer*.py'
+      - '.github/scripts/hia_native_filesystem_hex_profile.py'
+      - '.github/scripts/test_hia_*observer*.py'
+      - '.github/scripts/test_hia_native_filesystem_hex_profile.py'
+      - '.github/scripts/hia_fusion_relation_pages.py'
+      - '.github/scripts/test_hia_fusion_relation_pages.py'
+      - '.github/scripts/test_hia_fusion_relation_integration.py'
+      - '.github/scripts/hia_native_prepare.py'
+      - '.github/scripts/hia_runtime_fusion_source_relation.json'
+      - '.github/scripts/hia_runtime_fusion_source_relation.pages/**'
       - '.github/workflows/hia-current-native-*.yml'
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -71,6 +82,18 @@ jobs:
           sparse-checkout: |
             /.github/
             /scripts/hia_native_pipeline.py
+            /scripts/qualify_hia_runtime_native.py
+            /scripts/hia_native_filesystem_public_pipeline.py
+            /scripts/hia_native_filesystem_public_build.py
+            /scripts/hia_native_filesystem_public_reference_source.py
+            /tests/hia_native/shell_process_transport.py
+            /tests/hia_native/shell_process_cases.py
+            /tests/hia_native/filesystem_sdk_oracle/strict_reference.py
+            /tests/hia_native/filesystem_sdk_oracle/source_manifest.json
+            /tests/hia_native/filesystem_public/native_capture.py
+            /tests/hia_native/filesystem_public/replay_original.py
+            /tests/hia_native/filesystem_public/strict_original.py
+            /tests/hia_native/filesystem_public/source_manifest.json
             /tests/hia_current_native_acceptance.py
             /tests/hia_installed_public_jobs_integration.py
             /tests/check_hia_operator_acceptance_config.py
@@ -88,6 +111,21 @@ jobs:
           python3 -I -B control/.github/scripts/test_hia_native_collector_workflow.py -v \
             > "$RUNNER_TEMP/hia-current-source/transport-workflow-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/transport-workflow-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_shell_process_observer_profile.py -v \
+            > "$RUNNER_TEMP/hia-current-source/shell-source-profile-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/shell-source-profile-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_shell_process_observer_pipeline.py -v \
+            > "$RUNNER_TEMP/hia-current-source/shell-profile-transport-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/shell-profile-transport-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_filesystem_hex_profile.py -v \
+            > "$RUNNER_TEMP/hia-current-source/filesystem-source-profile-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/filesystem-source-profile-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_observer_pipeline.py -v \
+            > "$RUNNER_TEMP/hia-current-source/combined-observer-dispatch-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/combined-observer-dispatch-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_fusion_relation_pages.py -v \
+            > "$RUNNER_TEMP/hia-current-source/fusion-relation-pages-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/fusion-relation-pages-controls.stderr"
       - name: Select only this event head and the checked-in current F/D
         id: select
         env:
@@ -124,6 +162,12 @@ jobs:
             --control-source "$GITHUB_WORKSPACE/control" --runtime-source "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/hepta" --selection "$RUNNER_TEMP/hia-current-source/selection.json" \
             --output "$RUNNER_TEMP/hia-current-source/admission.json"
+      - name: Check complete paged relation through the original source reader
+        run: |
+          set -euo pipefail
+          python3 -I -B runtime/.github/scripts/test_hia_fusion_relation_integration.py -v \
+            > "$RUNNER_TEMP/hia-current-source/fusion-relation-integration-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/fusion-relation-integration-controls.stderr"
       - name: Retain complete selection and refusal evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

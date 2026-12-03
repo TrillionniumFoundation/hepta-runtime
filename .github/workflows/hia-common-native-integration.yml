@@ -150,6 +150,7 @@ jobs:
           ref: ${{ env.HEPTA_BOOTSTRAP_DISTRIBUTION_SHA }}
           path: hia-bootstrap-distribution
           persist-credentials: false
+          fetch-depth: ${{ env.HIA_BOOTSTRAP_DISTRIBUTION_PROFILE == 'current-pinned13-v1' && 2 || 1 }}
 
       - name: Verify source identities and matching HIA catalogs
         id: sources

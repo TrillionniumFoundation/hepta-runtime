@@ -126,6 +126,19 @@ pub(super) struct Budget {
 	limits: InventoryLimits,
 }
 
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+
+impl std::fmt::Display for SourceTimeBudgetExceeded {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str(
+			"durable inventory source time budget exceeded; no partial inventory returned",
+		)
+	}
+}
+
+impl std::error::Error for SourceTimeBudgetExceeded {}
+
 impl Budget {
 	#[cfg_attr(test, track_caller)]
 	pub(super) fn check(&self) -> Result<()> {
@@ -141,7 +154,7 @@ impl Budget {
 					self.limits.time.as_nanos()
 				);
 			}
-			bail!("durable inventory source time budget exceeded; no partial inventory returned");
+			bail!(SourceTimeBudgetExceeded);
 		}
 		Ok(())
 	}
