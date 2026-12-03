@@ -13,6 +13,8 @@ on:
     paths:
       - '.github/hia-common-source-tuple.json'
       - '.github/scripts/hia_common_candidate.py'
+      - '.github/hia-current-native-source-tuple.json'
+      - '.github/scripts/hia_current_native_ci.py'
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/workflows/hia-runtime-original-shard.yml'
       - 'Cargo.toml'
@@ -99,6 +101,8 @@ jobs:
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
           python -I -B tests/test_hia_native_language_coverage.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-language-controls.log"
           python -I -B tests/test_hia_native_bootstrap_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/bootstrap-distribution-controls.log"
+          python -I -B tests/test_hia_native_current_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/current-distribution-controls.log"
+          python -I -B tests/test_hia_native_current_release.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/current-release-set-controls.log"
           python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-trace-reader-controls.log"
           python -I -B tests/test_hia_native_execution_chain.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/native-execution-chain-controls.log"
           python -I -B tests/test_hia_current_native_acceptance.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/current-install-receipt-controls.log"
@@ -118,6 +122,18 @@ jobs:
             --event "$HIA_TRIGGER_EVENT" --source "$REQUESTED_SOURCE_SHA" \
             --distribution "$REQUESTED_DISTRIBUTION_SHA" --github-env "$GITHUB_ENV" \
             --output "$RUNNER_TEMP/hia-common-stage/source-tuple-admission.json"
+
+      - name: Select the explicit distribution profile from the exact Runtime tuple
+        id: distribution_profile
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_current_distribution.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --selection "$RUNNER_TEMP/hia-common-stage/source-tuple-admission.json" \
+            --output "$RUNNER_TEMP/hia-common-stage/distribution-profile.json" \
+            --github-env "$GITHUB_ENV"
 
       - name: Checkout the frozen Hepta source F
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -158,9 +174,16 @@ jobs:
 
       - name: Admit native bootstrap assets and copy the exact frozen native source
         id: distribution
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
+          profile_args=(--distribution-profile "$HIA_BOOTSTRAP_DISTRIBUTION_PROFILE")
+          if test "$HIA_BOOTSTRAP_DISTRIBUTION_PROFILE" = current-pinned13-v1; then
+            profile_args+=(--runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA")
+          fi
           python -I -B tests/hia_native_bootstrap_distribution.py \
+            "${profile_args[@]}" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
@@ -287,6 +310,7 @@ jobs:
           set -euo pipefail
           env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME="$HOME" LANG=C LC_ALL=C TZ=UTC \
             python -I -B tests/hia_native_language_coverage.py \
+            --distribution-profile "$HIA_BOOTSTRAP_DISTRIBUTION_PROFILE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
@@ -312,6 +336,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/hia_native_helper_mcp_integration.py \
+            --distribution-profile "$HIA_BOOTSTRAP_DISTRIBUTION_PROFILE" \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
@@ -341,6 +366,7 @@ jobs:
           REQUESTED_DISTRIBUTION_SHA: ${{ inputs.distribution_sha }}
           RUNTIME_IDENTITY_OUTCOME: ${{ steps.runtime_identity.outcome }}
           PINS_OUTCOME: ${{ steps.pins.outcome }}
+          DISTRIBUTION_PROFILE_OUTCOME: ${{ steps.distribution_profile.outcome }}
           SOURCES_OUTCOME: ${{ steps.sources.outcome }}
           DISTRIBUTION_OUTCOME: ${{ steps.distribution.outcome }}
           DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
@@ -364,8 +390,10 @@ jobs:
           selection = (admission or {}).get("selection") or {}
           selected_source = selection.get("hepta_source") or {}
           selected_distribution = selection.get("bootstrap_distribution") or {}
+          profile_path = path / "distribution-profile.json"
+          profile = json.loads(profile_path.read_bytes()) if profile_path.exists() else None
           outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
-                      ("RUNTIME_IDENTITY", "PINS", "SOURCES", "DISTRIBUTION", "DEPENDENCIES", "BUILD",
+                      ("RUNTIME_IDENTITY", "PINS", "DISTRIBUTION_PROFILE", "SOURCES", "DISTRIBUTION", "DEPENDENCIES", "BUILD",
                        "PREBUILD", "COLD", "POST", "RELEASE", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS", "EXECUTION_CONTROLS")}
           report = {"schema": "hepta.runtime.common-native-candidate-stages.v2",
                     "status": "PASS" if all(value == "success" for value in outcomes.values()) else "HOLD",
@@ -373,9 +401,11 @@ jobs:
                     "hepta_source": selected_source.get("commit"),
                     "bootstrap_distribution": selected_distribution.get("commit"),
                     "source_tuple_admission": admission,
+                    "distribution_profile_admission": profile,
                     "qualification_scope": selection.get("classification"),
                     "current_candidate_qualified": all(value == "success" for value in outcomes.values())
-                        and selection.get("classification") == "current_candidate",
+                        and selection.get("classification") == "current_candidate"
+                        and (profile or {}).get("profile") == "current-pinned13-v1",
                     "installed_native_qualified": False,
                     "trigger_event": os.environ["HIA_TRIGGER_EVENT"],
                     "requested_hepta_source": os.environ["REQUESTED_SOURCE_SHA"] or None,
