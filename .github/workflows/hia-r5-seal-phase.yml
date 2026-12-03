@@ -1,0 +1,93 @@
+name: Diagnose exact R5 collector seal phases
+on:
+  push:
+    branches: ['evidence/hia-r5-seal-phase-20261203-a0c846c577cc-v1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fixed-data-phase:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Capture the original Ubuntu Python and create its unchanged absolute venv
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12); print(sys.executable); print(sys.version)'
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 24ddfd69abe1e7376a5790c1946f90f78ff4e549
+          path: runtime
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          path: compiler
+          persist-credentials: false
+      - name: Exercise restoration refusals and actual local monitoring in the original Python domain
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/hia-r5-seal-controls"
+          timeout --signal=INT --kill-after=3s 60s "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/test_hia_r5_seal_probe.py > "$RUNNER_TEMP/hia-r5-seal-controls/stdout.log" 2> "$RUNNER_TEMP/hia-r5-seal-controls/stderr.log"
+          cat "$RUNNER_TEMP/hia-r5-seal-controls/stderr.log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Install the unchanged exact parser only for the independent archive reader
+        run: |
+          python -m venv "$RUNNER_TEMP/hia-r5-restorer-python"
+          "$RUNNER_TEMP/hia-r5-restorer-python/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+      - name: Restore every fixed original byte and mode without following archive links
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-r5-restorer-python/bin/python" -I -B observer/.github/scripts/restore_hia_r5_seal_probe.py --output "$RUNNER_TEMP/hia-r5-seal-restore"
+      - name: Use the unchanged original prepared-source receiver
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-r5-seal-restore/source" \
+            --invocation 47146611381-1 \
+            --expected-sha256 037b70efbce2c00ce7a901555c3e69212e9733d4f6b32cec64bf7eca49109510 \
+            --prepared-sha256 e26e8436698c545ae54bb3bf1c4078031752f11638facd5f92ff0f469f3b1cd5
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+      - name: Install original pinned Python references and exact original assembler packages
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$RUNNER_TEMP/hia-historical-public58/tests/hia_native/python-reference-requirements.txt"
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-r5-seal-restore/toolchain" \
+            --invocation 47146611381-1 \
+            --expected-sha256 a2659814ffa83c48fc7f4fb15140cdf1b0efcc25e3c762636125df8a33b77389
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Observe the exact unchanged seal entry with a separate 600-second diagnostic limit
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/profile_hia_r5_seal_entry.py \
+            --evidence "$RUNNER_TEMP/hia-r5-seal-phase"
+      - name: Retain complete bounded phase events and exact restoration receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-seal-phase-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-r5-seal-controls/
+            ${{ runner.temp }}/hia-r5-seal-phase/
+            ${{ runner.temp }}/hia-r5-seal-restore/restoration.json
+            ${{ runner.temp }}/hia-r5-seal-restore/terminal-hold.json
+            ${{ runner.temp }}/hia-historical-public58.transport.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1
