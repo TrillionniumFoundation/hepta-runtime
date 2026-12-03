@@ -87,8 +87,8 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
 BUILD_RELATION_PIN = {"bytes": 39765,
-    "sha256": "f1bf844fe5d1d58bb544545339745aacba916b4bd9263b80663aba7b16526f11",
-    "git_blob": "5fc97c364711387174ccffe66eda52947bd7439d"}
+    "sha256": "1b4aa2b22041bcbac0cc0d50f5b3e693f20b38bbbabbef9e970a6676a7a32b73",
+    "git_blob": "d923bff21e2ac17b2419151d08099ba7ade985a4"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
                          ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",
@@ -429,6 +429,30 @@ class Checks:
         preparation.require(not errors, "early native process failed during drain: " + "; ".join(errors))
 
 
+def info_fixture_environment(pipeline, output, env):
+    """Use the original ACL fixture override outside immutable current source.
+
+    The unchanged test creates and removes its own 0700 TemporaryDirectory.
+    Keep that real ACL operation on the source filesystem, inside this admitted
+    invocation's mutable output, without relaxing source directory custody.
+    Historical pipeline APIs retain their original environment contract.
+    """
+    if getattr(pipeline, "_CURRENT_BUILD_SOURCE", None) is None:
+        return env
+    source, output = Path(pipeline.q.ROOT).absolute(), Path(output).absolute()
+    preparation.require(source.resolve(strict=True) == source and output.resolve(strict=True) == output
+        and not output.is_relative_to(source) and not source.is_relative_to(output),
+        "current ACL fixture requires independent canonical source and output directories")
+    source_info, output_info = source.lstat(), output.lstat()
+    preparation.require(stat.S_ISDIR(source_info.st_mode) and stat.S_ISDIR(output_info.st_mode)
+        and output_info.st_uid == os.geteuid() and not stat.S_IMODE(output_info.st_mode) & 0o022
+        and output_info.st_dev == source_info.st_dev,
+        "current ACL fixture requires the owned output on the original source filesystem")
+    selected = dict(env)
+    selected["HIA_INFO_FIXTURE_ROOT"] = str(output)
+    return selected
+
+
 def scheduled_checks(pipeline, output, report, group, tests, env):
     q = pipeline.q
     selection = plan(group, tests)
@@ -437,6 +461,7 @@ def scheduled_checks(pipeline, output, report, group, tests, env):
                 for name in tests}
     remaining = tests
     if group == "system":
+        env = info_fixture_environment(pipeline, output, env)
         boundary = tests.index("test_file_info_guard.py") + 1
         prefix, remaining = tests[:boundary], tests[boundary:]
         # Original function owns all three original independent OS workers and

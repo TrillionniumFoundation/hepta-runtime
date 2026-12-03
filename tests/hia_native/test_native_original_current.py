@@ -13,6 +13,8 @@ import io
 import json
 import os
 from pathlib import Path
+import py_compile
+import struct
 import subprocess
 import sys
 import tempfile
@@ -36,6 +38,53 @@ def load(path, name):
 
 
 def child(case):
+    if case in ("partition_timestamp_pyc", "preparation_timestamp_pyc"):
+        check = unittest.TestCase()
+        with tempfile.TemporaryDirectory(prefix="current-original-pyc-") as directory:
+            source = Path(directory) / "source"
+            entry = source / "scripts/hia_native_original_current.py"
+            entry.parent.mkdir(parents=True)
+            entry.write_bytes(ENTRY.read_bytes())
+            partition = source / ".github/scripts/hia_native_partition.py"
+            partition.parent.mkdir(parents=True)
+            partition.write_bytes(b'raise ValueError("ACTUAL_PARTITION_SOURCE_BEFORE_ADMISSION")\n')
+            preparation = partition.with_name("hia_native_prepare.py")
+            preparation.write_bytes((ROOT / ".github/scripts/hia_native_prepare.py").read_bytes())
+            poisoned = partition if case == "partition_timestamp_pyc" else preparation
+            source_code = poisoned.read_bytes()
+            cached_code = b'raise ValueError("UNADMITTED_TIMESTAMP_PYC_EXECUTED")\n'
+            size = max(len(source_code), len(cached_code))
+            source_code = source_code.ljust(size, b" ")
+            cached_code = cached_code.ljust(size, b" ")
+            poisoned.write_bytes(cached_code)
+            stamp = poisoned.stat()
+            cache = Path(py_compile.compile(str(poisoned), doraise=True,
+                invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+            poisoned.write_bytes(source_code)
+            os.utime(poisoned, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            raw_cache = cache.read_bytes()
+            check.assertEqual(raw_cache[:4], importlib.util.MAGIC_NUMBER)
+            check.assertEqual(struct.unpack("<III", raw_cache[4:16]),
+                (0, int(poisoned.stat().st_mtime) & 0xffffffff, len(source_code)))
+            old_probe = ("import importlib.util,sys;"
+                "spec=importlib.util.spec_from_file_location('old_partition',sys.argv[1]);"
+                "module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)")
+            old = subprocess.run([sys.executable, "-I", "-B", "-c", old_probe, str(poisoned)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+            check.assertNotEqual(old.returncode, 0)
+            check.assertIn(b"UNADMITTED_TIMESTAMP_PYC_EXECUTED", old.stderr)
+            current = subprocess.run([sys.executable, "-I", "-B", str(entry), "--help"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+            check.assertNotEqual(current.returncode, 0)
+            check.assertIn(b"ACTUAL_PARTITION_SOURCE_BEFORE_ADMISSION", current.stderr)
+            check.assertNotIn(b"UNADMITTED_TIMESTAMP_PYC_EXECUTED", current.stderr)
+            check.assertEqual(poisoned.read_bytes(), source_code)
+            check.assertEqual(cache.read_bytes(), raw_cache)
+        print(json.dumps({"case": case, "fresh_process_control": True,
+            "valid_timestamp_pyc_executed_by_original_loader": True,
+            "current_entry_used_actual_source_bytes": True, "native_qualification": False,
+            "rust_qualification": False}, sort_keys=True))
+        return
     original_files = {name: ((ROOT / name).read_bytes(), (ROOT / name).stat().st_mode & 0o777)
                       for name in FILES}
     with tempfile.TemporaryDirectory(prefix="current-original-import-") as directory:
@@ -209,6 +258,12 @@ class FreshOriginalImportControls(unittest.TestCase):
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
                 self.assertNotEqual(process.returncode, 0)
                 self.assertIn(b"requires -I -B and enabled assertions", process.stderr)
+
+    def test_actual_valid_timestamp_pyc_cannot_replace_partition_source_before_admission(self):
+        self.run_case("partition_timestamp_pyc")
+
+    def test_actual_valid_timestamp_pyc_cannot_replace_preparation_source_before_admission(self):
+        self.run_case("preparation_timestamp_pyc")
 
 
 if __name__ == "__main__":

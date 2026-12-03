@@ -8,7 +8,6 @@ their original behavior, and every old argument, reader and deadline remains.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import sys
@@ -17,6 +16,9 @@ import types
 
 ROOT = Path(__file__).absolute().parents[1]
 SELF = "scripts/hia_native_original_current.py"
+PREPARATION = {"path": ".github/scripts/hia_native_prepare.py", "bytes": 48946,
+    "sha256": "52a4e53cb4a2e022bab7d573806419c835fb539c99b718e1c3ad8c5552cf6699",
+    "git_blob": "d3cb9c3b439ada1e8a7be8db4df9b61ce89c2667"}
 READERS = {
     "compare_hia_runtime_rust": {
         "path": "scripts/compare_hia_runtime_rust.py", "bytes": 199224,
@@ -107,10 +109,23 @@ def main():
             "current original reader requires -I -B and enabled assertions")
     require(ROOT.resolve(strict=True) == ROOT and Path(__file__).absolute() == ROOT / SELF,
             "current original reader requires its exact ordinary source path")
+    owner_path = ROOT / PREPARATION["path"]
+    owner_raw = owner_path.read_bytes()
+    require(pin(owner_raw) == {key: PREPARATION[key] for key in ("bytes", "sha256", "git_blob")}
+        and "hia_native_prepare" not in sys.modules,
+        "current original reader requires the complete fresh preparation source")
+    preparation = types.ModuleType("hia_native_prepare")
+    preparation.__file__ = str(owner_path)
+    exec(compile(owner_raw, str(owner_path), "exec"), preparation.__dict__)
+    sys.modules["hia_native_prepare"] = preparation
     path = ROOT / ".github/scripts/hia_native_partition.py"
-    spec = importlib.util.spec_from_file_location("_current_original_partition", path)
-    partition = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(partition)
+    partition = types.ModuleType("_current_original_partition")
+    partition.__file__ = str(path)
+    # -B prevents writes, but an import loader can still execute valid pyc.
+    # The admission authority must start from the actual source bytes.
+    exec(compile(path.read_bytes(), str(path), "exec"), partition.__dict__)
+    require(partition.preparation is preparation,
+            "partition imported another preparation authority")
     before = partition.identity(ROOT)
     require(before.get("schema") == "hepta.runtime.native-partition-source-identity.v4"
         and SELF in before["executed"]

@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -195,6 +196,58 @@ class BuildSourceIdentityControls(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "execution helper differs"):
                     m.identity(self.source)
                 path.write_bytes(self.before[name][0])
+
+
+class InfoFixtureEnvironmentControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="native-info-fixture-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source, self.output = self.root / "source", self.root / "output"
+        self.source.mkdir(mode=0o755)
+        self.output.mkdir(mode=0o700)
+        self.pipeline = types.SimpleNamespace(_CURRENT_BUILD_SOURCE=object(),
+                                              q=types.SimpleNamespace(ROOT=self.source))
+
+    def test_original_private_acl_temporary_directory_leaves_source_custody_unchanged(self):
+        before = m._source_stamp(self.source.lstat())
+        env = {"UNCHANGED": "original-native-environment"}
+        selected = m.info_fixture_environment(self.pipeline, self.output, env)
+        self.assertEqual(env, {"UNCHANGED": "original-native-environment"})
+        self.assertEqual(selected, {**env, "HIA_INFO_FIXTURE_ROOT": str(self.output)})
+        with tempfile.TemporaryDirectory(prefix="hia-info-acl-",
+                dir=selected["HIA_INFO_FIXTURE_ROOT"]) as directory:
+            self.assertEqual(Path(directory).parent, self.output)
+            self.assertEqual(Path(directory).stat().st_mode & 0o777, 0o700)
+            self.assertEqual(Path(directory).stat().st_dev, self.source.stat().st_dev)
+        self.assertEqual(m._source_stamp(self.source.lstat()), before)
+        self.assertEqual(list(self.source.iterdir()), [])
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_unchanged_historical_pipeline_keeps_its_original_environment(self):
+        env = {"HIA_INFO_FIXTURE_ROOT": "/original/explicit/fixture"}
+        self.assertIs(m.info_fixture_environment(types.SimpleNamespace(),
+                                                self.root / "not-created", env), env)
+
+    def test_acl_fixture_cannot_be_placed_under_immutable_source(self):
+        child = self.source / "output"
+        child.mkdir()
+        for source, output in ((self.source, child), (child, self.source), (self.source, self.source)):
+            with self.subTest(source=source, output=output):
+                self.pipeline.q.ROOT = source
+                with self.assertRaisesRegex(ValueError, "independent canonical"):
+                    m.info_fixture_environment(self.pipeline, output, {})
+
+    def test_output_symlink_cannot_redirect_the_real_acl_fixture(self):
+        redirected = self.root / "redirected-output"
+        redirected.symlink_to(self.output, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "independent canonical"):
+            m.info_fixture_environment(self.pipeline, redirected, {})
+
+    def test_shared_writable_output_cannot_host_the_real_acl_fixture(self):
+        self.output.chmod(0o777)
+        with self.assertRaisesRegex(ValueError, "owned output"):
+            m.info_fixture_environment(self.pipeline, self.output, {})
 
 
 if __name__ == "__main__":
