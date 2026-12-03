@@ -351,14 +351,20 @@ class CopySink:
         self.bundle = PrivateTree(self.root / "relocated-two")
         self.baseline = PrivateTree(self.root / "baseline")
         self.rows, self.subhash = [], hashlib.sha256()
+        self.original_root = None
         self.actual = {"members": 0, "regular_files": 0, "regular_bytes": 0, "directories": 0}
         self.baseline_rows = {}
 
     def selected(self, name):
-        return name == PREFIX or name.startswith(PREFIX + "/")
+        return name.startswith(PREFIX + "/")
 
     def begin(self, name, regular, directory, size, mode, linkname):
         remaining(self.deadline)
+        if name == PREFIX:
+            require(directory and not regular and size == 0 and not linkname
+                    and mode == mode & 0o777, "original relocation root type differs")
+            self.bundle.directory("", mode)
+            return None
         selected = self.selected(name)
         baseline = name.startswith(BASELINE_PREFIX) and name[len(BASELINE_PREFIX):] in BASELINES
         if not selected and not baseline:
@@ -377,7 +383,11 @@ class CopySink:
     def finish(self, row):
         remaining(self.deadline)
         name = row["member"]
-        if self.selected(name):
+        if name == PREFIX:
+            require(self.original_root is None and row["directory"] and not row["regular"],
+                    "original relocation root is missing, duplicated, or not a directory")
+            self.original_root = row
+        elif self.selected(name):
             self.rows.append(row)
             self.subhash.update(canonical(row))
             self.actual["members"] += 1
@@ -406,12 +416,15 @@ class CopySink:
                 "restored regular file set differs from entire original subtree")
         expected_dirs = {row["member"][len(PREFIX):].lstrip("/")
                          for row in self.rows if row["directory"]}
-        require(self.bundle.directories == expected_dirs,
+        require(self.original_root is not None, "original relocation root was not read")
+        require(self.bundle.directories == expected_dirs | {""},
                 "restored directory set differs from entire original subtree")
         self.bundle.finish_modes()
         self.baseline.finish_modes()
         return {**self.actual, "sha256": self.subhash.hexdigest(),
-                "original_special_members": 0, "links_followed": False}
+                "original_special_members": 0, "links_followed": False,
+                "inventory_scope": "original descendants only; original root separately retained",
+                "original_root": self.original_root}
 
     def verify_physical(self):
         actual = {}
@@ -996,7 +1009,10 @@ class SourceControls(unittest.TestCase):
         self.assertEqual(old["decoded_tar"], new["decoded_tar"])
         self.assertEqual(old["counts"], new["counts"])
         self.assertEqual(read_raw(sink.bundle.root / "fixture"), b"data")
-        self.assertEqual(len(sink.rows), 2)
+        self.assertEqual(len(sink.rows), 1)
+        self.assertEqual(sink.original_root["member"], PREFIX)
+        self.assertEqual(sink.actual["members"], 1)
+        self.assertEqual(sink.subhash.hexdigest(), hashlib.sha256(canonical(sink.rows[0])).hexdigest())
 
     def test_derived_parser_selected_symlink_cannot_be_restored(self):
         helper, reader, scanner, unused = load_dependencies()
@@ -1101,6 +1117,23 @@ class SourceControls(unittest.TestCase):
         self.assertEqual(receipt["status"], "HOLD")
         self.assertFalse(receipt["original_qualification_pass"])
         self.assertEqual(receipt["work_deadline"], 280.0)
+
+
+    def test_root_is_retained_outside_original_descendant_hash(self):
+        sink = CopySink(self.temporary(), time.monotonic() + 30)
+        self.addCleanup(sink.close)
+        root = {"member": PREFIX, "directory": True, "regular": False, "mode": 0o700, "size": 0}
+        leaf = {"member": PREFIX + "/file", "directory": False, "regular": True,
+                "mode": 0o400, "size": 4, "sha256": hashlib.sha256(b"data").hexdigest()}
+        sink.finish(root)
+        sink.finish(leaf)
+        self.assertEqual(sink.original_root, root)
+        self.assertEqual(sink.rows, [leaf])
+        self.assertEqual(sink.actual, {"members": 1, "directories": 0,
+                                      "regular_files": 1, "regular_bytes": 4})
+        self.assertEqual(sink.subhash.hexdigest(), hashlib.sha256(canonical(leaf)).hexdigest())
+        self.assertNotEqual(sink.subhash.hexdigest(),
+                            hashlib.sha256(canonical(root) + canonical(leaf)).hexdigest())
 
     def test_duplicate_json_key_refused(self):
         with self.assertRaises(ValueError):

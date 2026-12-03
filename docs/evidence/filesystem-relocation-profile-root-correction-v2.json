@@ -1,0 +1,54 @@
+{
+  "schema": "hepta.runtime.relocation-profile-root-inventory-correction.v1",
+  "original_source": {
+    "bytes": 55546,
+    "sha256": "b194ca53165e434009bd959a1240b23b9a8906707905bb1553ae7e7fed24db00",
+    "tests": 20
+  },
+  "candidate": {
+    "bytes": 57515,
+    "sha256": "99d3c76968c9489760b14ae7eb611782a4590c5c801de08f1450e89a2f5a01b6",
+    "tests": 21
+  },
+  "changes": [
+    {
+      "before": "        self.rows, self.subhash = [], hashlib.sha256()\n",
+      "after": "        self.rows, self.subhash = [], hashlib.sha256()\n        self.original_root = None\n"
+    },
+    {
+      "before": "        return name == PREFIX or name.startswith(PREFIX + \"/\")\n",
+      "after": "        return name.startswith(PREFIX + \"/\")\n"
+    },
+    {
+      "before": "        selected = self.selected(name)\n        baseline =",
+      "after": "        if name == PREFIX:\n            require(directory and not regular and size == 0 and not linkname\n                    and mode == mode & 0o777, \"original relocation root type differs\")\n            self.bundle.directory(\"\", mode)\n            return None\n        selected = self.selected(name)\n        baseline ="
+    },
+    {
+      "before": "        if self.selected(name):\n            self.rows.append(row)\n",
+      "after": "        if name == PREFIX:\n            require(self.original_root is None and row[\"directory\"] and not row[\"regular\"],\n                    \"original relocation root is missing, duplicated, or not a directory\")\n            self.original_root = row\n        elif self.selected(name):\n            self.rows.append(row)\n"
+    },
+    {
+      "before": "        require(self.bundle.directories == expected_dirs,\n",
+      "after": "        require(self.original_root is not None, \"original relocation root was not read\")\n        require(self.bundle.directories == expected_dirs | {\"\"},\n"
+    },
+    {
+      "before": "                \"original_special_members\": 0, \"links_followed\": False}\n",
+      "after": "                \"original_special_members\": 0, \"links_followed\": False,\n                \"inventory_scope\": \"original descendants only; original root separately retained\",\n                \"original_root\": self.original_root}\n"
+    },
+    {
+      "before": "        self.assertEqual(len(sink.rows), 2)\n",
+      "after": "        self.assertEqual(len(sink.rows), 1)\n        self.assertEqual(sink.original_root[\"member\"], PREFIX)\n        self.assertEqual(sink.actual[\"members\"], 1)\n        self.assertEqual(sink.subhash.hexdigest(), hashlib.sha256(canonical(sink.rows[0])).hexdigest())\n"
+    }
+  ],
+  "complete_inverse_equal": true,
+  "original_descendant_pins_unchanged": true,
+  "original_failure": {
+    "run": 47049217773,
+    "job": 144056592978,
+    "artifact": 15691617370,
+    "profile_child_started": false,
+    "error": "complete original relocation subtree inventory differs"
+  },
+  "source_evidence_git": "0f3ac6667ffcb7be35fd01312b893b3724a0f455",
+  "new_control": "\n    def test_root_is_retained_outside_original_descendant_hash(self):\n        sink = CopySink(self.temporary(), time.monotonic() + 30)\n        self.addCleanup(sink.close)\n        root = {\"member\": PREFIX, \"directory\": True, \"regular\": False, \"mode\": 0o700, \"size\": 0}\n        leaf = {\"member\": PREFIX + \"/file\", \"directory\": False, \"regular\": True,\n                \"mode\": 0o400, \"size\": 4, \"sha256\": hashlib.sha256(b\"data\").hexdigest()}\n        sink.finish(root)\n        sink.finish(leaf)\n        self.assertEqual(sink.original_root, root)\n        self.assertEqual(sink.rows, [leaf])\n        self.assertEqual(sink.actual, {\"members\": 1, \"directories\": 0,\n                                      \"regular_files\": 1, \"regular_bytes\": 4})\n        self.assertEqual(sink.subhash.hexdigest(), hashlib.sha256(canonical(leaf)).hexdigest())\n        self.assertNotEqual(sink.subhash.hexdigest(),\n                            hashlib.sha256(canonical(root) + canonical(leaf)).hexdigest())\n\n"
+}

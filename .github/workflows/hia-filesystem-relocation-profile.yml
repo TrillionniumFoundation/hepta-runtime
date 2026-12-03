@@ -2,7 +2,7 @@ name: Archived original filesystem relocation Python profile
 on:
   push:
     branches:
-      - "work/hia-filesystem-relocation-profile-20261203-a0c846c577cc-v1"
+      - "work/hia-filesystem-relocation-profile-20261203-a0c846c577cc-v2"
 permissions:
   contents: read
   actions: read
@@ -33,14 +33,14 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/relocation-profile-python/bin/python" -I -B .github/scripts/profile_filesystem_relocation.py \
-            --output "$RUNNER_TEMP/filesystem-original-relocation-profile-v1" \
-            --expected-self-sha256 "b194ca53165e434009bd959a1240b23b9a8906707905bb1553ae7e7fed24db00"
+            --output "$RUNNER_TEMP/filesystem-original-relocation-profile-v2" \
+            --expected-self-sha256 "99d3c76968c9489760b14ae7eb611782a4590c5c801de08f1450e89a2f5a01b6"
       - name: Retain complete diagnostic reports and original byte-equal outputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-filesystem-original-relocation-profile-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/filesystem-original-relocation-profile-v1/reports/
+          path: ${{ runner.temp }}/filesystem-original-relocation-profile-v2/reports/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 7
