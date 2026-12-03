@@ -406,6 +406,36 @@ def admit_native_cold_compiler(hepta, cold_report, source_bootstrap):
     return compiler, cold_bytes, binding
 
 
+def current_native_release_reader():
+    """Load the independent current nine-tool and release-set custody profile."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "selected_runtime_current_release", Path(__file__).with_name("hia_native_current_release.py"))
+    current = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(current)
+    return current
+
+
+def native_cold_for_profile(hepta, cold_report, source_bootstrap, profile="historical-add-only-v1"):
+    require(profile in {"historical-add-only-v1", "current-pinned13-v1"},
+            "unknown native distribution profile")
+    if profile == "current-pinned13-v1":
+        return current_native_release_reader().admit_current_native_cold_compiler(
+            hepta, cold_report, source_bootstrap)
+    return admit_native_cold_compiler(hepta, cold_report, source_bootstrap)
+
+
+def native_release_for_profile(hepta, source_bootstrap, package, finalize_receipt, output, binding,
+                               *, profile="historical-add-only-v1", execution_chain):
+    require(profile in {"historical-add-only-v1", "current-pinned13-v1"},
+            "unknown native distribution profile")
+    if profile == "current-pinned13-v1":
+        return current_native_release_reader().native_release_set_identity(
+            hepta, source_bootstrap, package, finalize_receipt, output, binding,
+            execution_chain=execution_chain)
+    return native_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding)
+
+
 def native_execution_observer():
     """Load this Runtime's independently inventoried external trace reader."""
     import importlib.util
@@ -423,6 +453,12 @@ def admit_native_execution_observations(hepta, args, *, include_release=False):
         "selected_runtime_native_execution_chain", Path(__file__).with_name("hia_native_execution_chain.py"))
     chain = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(chain)
+    profile = getattr(args, "distribution_profile", "historical-add-only-v1")
+    require(profile in {"historical-add-only-v1", "current-pinned13-v1"},
+            "unknown native distribution profile")
+    selected = {} if profile == "historical-add-only-v1" else {
+        "distribution_profile": profile, "runtime_source": args.runtime_source,
+        "runtime_commit": args.expected_runtime_source}
     return chain.admit_chain(hepta=hepta, source=args.expected_hepta_source,
         distribution=args.bootstrap_distribution, distribution_commit=args.expected_bootstrap_distribution,
         staging=args.native_bootstrap, toolchain=args.native_toolchain, prebuild_execution=args.prebuild_execution,
@@ -430,7 +466,7 @@ def admit_native_execution_observations(hepta, args, *, include_release=False):
         post=args.native_source_bootstrap, post_execution=args.post_execution,
         release_execution=args.release_execution if include_release else None,
         release_package=args.native_release_package if include_release else None,
-        release_receipt=args.native_release_receipt if include_release else None)
+        release_receipt=args.native_release_receipt if include_release else None, **selected)
 
 
 def native_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding):
@@ -865,6 +901,8 @@ def main(argv=None):
     parser.add_argument("--native-source-bootstrap", type=Path)
     parser.add_argument("--bootstrap-distribution", type=Path)
     parser.add_argument("--expected-bootstrap-distribution")
+    parser.add_argument("--distribution-profile", default="historical-add-only-v1",
+                        choices=("historical-add-only-v1", "current-pinned13-v1"))
     parser.add_argument("--native-bootstrap", type=Path)
     parser.add_argument("--native-toolchain", type=Path)
     parser.add_argument("--prebuild-execution", type=Path)
@@ -881,6 +919,8 @@ def main(argv=None):
         args.native_toolchain, args.prebuild_execution, args.cold_execution, args.post_execution, args.release_execution)
     require(all(native_arguments) or not any(native_arguments),
             "native integration requires its complete post-cold, package and publication inputs")
+    require(args.distribution_profile != "current-pinned13-v1" or all(native_arguments),
+            "current integration cannot fall back to hosted construction")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
     require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
@@ -897,6 +937,7 @@ def main(argv=None):
     private.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.hia-native-helper-integration.v1",
               "status": "STARTED", "checks": {}, "transport_sessions": [],
+              "distribution_profile": args.distribution_profile,
               "scope": {"transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
                         "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"],
                         "worker_json_and_journal": "hosted_python",
@@ -965,12 +1006,13 @@ def main(argv=None):
         sys.path.insert(0, str(hepta))
         from tools.hia_agent_native_qualification import ToolClient, Session, scripted_loop, campaign_binding
         if args.native_source_bootstrap is not None:
-            compiler, cold_bytes, report["cold_source_binding"] = admit_native_cold_compiler(
-                hepta, args.cold_report, args.native_source_bootstrap)
+            compiler, cold_bytes, report["cold_source_binding"] = native_cold_for_profile(
+                hepta, args.cold_report, args.native_source_bootstrap, args.distribution_profile)
             report["native_execution_observations"] = admit_native_execution_observations(hepta, args, include_release=True)
-            manifest, report["native_build"] = native_release_identity(
+            manifest, report["native_build"] = native_release_for_profile(
                 hepta, args.native_source_bootstrap, args.native_release_package,
-                args.native_release_receipt, output, report["cold_source_binding"])
+                args.native_release_receipt, output, report["cold_source_binding"],
+                profile=args.distribution_profile, execution_chain=report["native_execution_observations"])
         else:
             compiler, cold_bytes, report["cold_source_binding"] = admit_cold_compiler(hepta, args.cold_report)
             from tools.build_hia_agent_identity import build
@@ -1186,6 +1228,16 @@ def main(argv=None):
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
         require(report["sources_after"] == report["sources"], "candidate source identity drifted")
+        if args.distribution_profile == "current-pinned13-v1":
+            compiler_after, cold_after, binding_after = native_cold_for_profile(
+                hepta, args.cold_report, args.native_source_bootstrap, args.distribution_profile)
+            require(compiler_after == compiler and cold_after == cold_bytes
+                and binding_after == report["cold_source_binding"],
+                "current source/cold/post inputs changed during the MCP campaign")
+            require(admit_native_execution_observations(hepta, args, include_release=True)
+                == report["native_execution_observations"],
+                "current distribution/prebuild/cold/post/release chain changed during the MCP campaign")
+            report["checks"]["current_execution_chain_preserved"] = True
         report["checks"]["fixed_candidate_source_preserved"] = True
         report["status"] = "PASS"
     except BaseException as exc:

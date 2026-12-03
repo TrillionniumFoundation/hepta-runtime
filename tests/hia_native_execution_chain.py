@@ -143,7 +143,8 @@ def admit_construction(hepta, output, sources, *, magic, recipe):
 
 def admit_chain(*, hepta, source, distribution, distribution_commit, staging, toolchain,
                 prebuild_execution, cold_report, cold_execution, post, post_execution,
-                release_execution=None, release_package=None, release_receipt=None):
+                release_execution=None, release_package=None, release_receipt=None,
+                distribution_profile="historical-add-only-v1", runtime_source=None, runtime_commit=None):
     """Select all four entries/argv from F/D and native predecessor products."""
     custody.require(all(value is not None for value in (hepta, source, distribution, distribution_commit,
                     staging, toolchain, prebuild_execution, cold_report, cold_execution, post, post_execution)),
@@ -152,8 +153,23 @@ def admit_chain(*, hepta, source, distribution, distribution_commit, staging, to
         Path(value).absolute() for value in (hepta, distribution, staging, toolchain, post))
     cold_report = Path(cold_report).absolute()
     cold = cold_report.parent
-    binding, sources = distribution_reader.admit_staged_distribution(
-        hepta, distribution, source, distribution_commit, staging)
+    custody.require(distribution_profile in {"historical-add-only-v1", "current-pinned13-v1"},
+                    "unknown native distribution profile")
+    if distribution_profile == "current-pinned13-v1":
+        custody.require(runtime_source is not None and runtime_commit is not None,
+                        "current execution chain requires its exact Runtime source identity")
+        spec = importlib.util.spec_from_file_location(
+            "current_execution_distribution", Path(__file__).with_name("hia_native_current_distribution.py"))
+        current = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(current)
+        binding, sources = current.admit_staged_current_distribution(
+            hepta, distribution, source, distribution_commit, staging,
+            runtime=runtime_source, expected_runtime=runtime_commit)
+    else:
+        custody.require(runtime_source is None and runtime_commit is None,
+                        "historical execution chain does not accept current-profile Runtime overrides")
+        binding, sources = distribution_reader.admit_staged_distribution(
+            hepta, distribution, source, distribution_commit, staging)
     source_path, roots = staging / "source", staging / "bootstrap"
     entry = staging / distribution_reader.ENTRY
     entry_pin = {key: binding["executables"][distribution_reader.ENTRY][key] for key in ("bytes", "sha256")}
