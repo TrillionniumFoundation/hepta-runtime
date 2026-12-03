@@ -98,6 +98,7 @@ class SameEndpointControls(unittest.TestCase):
             value = {"schema": "hepta.runtime.current-native-agent-loaded.v1", "status": "PASS",
                 "cleanup_errors": [], "product_runtime": RUNTIME, "product_hepta": HEPTA,
                 "observer_source": RUNTIME, "second_model_turn": False,
+                "source_admission": self.admission,
                 "parent": {"path": str(self.output / "fresh-agent/report.json"), **pin(raw)},
                 "claims": {"agent_candidate_live_loaded_memory_bytes_proved": True}}
         value = copy.deepcopy(value)
@@ -185,7 +186,7 @@ class SameEndpointControls(unittest.TestCase):
                 self.assertEqual([row["label"] for row in self.calls], ["fresh-agent"])
 
     def test_loaded_parent_or_scope_substitution_cannot_qualify(self):
-        for field in ("schema", "product_runtime", "product_hepta", "observer_source", "parent",
+        for field in ("schema", "product_runtime", "product_hepta", "observer_source", "source_admission", "parent",
                       "second_model_turn", "claims", "status", "cleanup_errors", "error"):
             with self.subTest(field=field):
                 for label in ("fresh-agent", "agent-loaded"):

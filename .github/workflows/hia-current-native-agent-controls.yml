@@ -5,6 +5,8 @@ on:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/hia_current_native_agent_loaded.py'
+      - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
       - 'tests/hia_current_native_physical.py'
       - 'tests/test_hia_current_native_physical.py'
@@ -13,6 +15,8 @@ on:
     paths:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
+      - 'tests/hia_current_native_agent_loaded.py'
+      - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
       - 'tests/hia_current_native_physical.py'
       - 'tests/test_hia_current_native_physical.py'
@@ -42,3 +46,18 @@ jobs:
         run: |
           python -I -B tests/test_hia_current_native_agent.py -v
           python -I -B tests/test_hia_current_native_physical.py -v
+      - name: Exercise loaded-observer protocol and shared cleanup controls
+        run: |
+          python -I -B - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          import unittest
+          path = Path('tests/test_hia_current_native_agent_loaded.py').resolve()
+          spec = importlib.util.spec_from_file_location('loaded_controls', path)
+          module = importlib.util.module_from_spec(spec)
+          exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
+          suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(getattr(module, name))
+              for name in ('ProtocolControls', 'RPCControls', 'CleanupBudgetControls'))
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 25 and not result.skipped and result.wasSuccessful()
+          PY

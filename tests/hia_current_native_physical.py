@@ -150,6 +150,7 @@ def run_agent_stages(args, *, runtime, source, output, sources, source_admission
             and loaded.get("product_runtime") == args.expected_runtime_source
             and loaded.get("product_hepta") == expected_hepta
             and loaded.get("observer_source") == args.expected_runtime_source
+            and loaded.get("source_admission") == source_admission
             and loaded.get("parent") == completed["fresh-agent"]
             and loaded.get("claims", {}).get("agent_candidate_live_loaded_memory_bytes_proved") is True
             and loaded.get("second_model_turn") is False,
