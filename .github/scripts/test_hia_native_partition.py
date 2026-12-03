@@ -397,7 +397,7 @@ class PipelineSourceIdentityControls(unittest.TestCase):
         value = m.identity(self.source)
         self.assertEqual(value["schema"], "hepta.runtime.native-partition-source-identity.v2")
         self.assertEqual(value["source_profile"]["pipeline_source_commit"],
-                         "79a07e678453a5168da44636e6ec4b9fa91e9d8c")
+                         "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80")
         self.assertTrue(value["source_profile"]["source_identity_only"])
         for name in ("current_pipeline_qualified", "current_workflow_qualified", "historical_pass_relabelled"):
             self.assertIs(value["source_profile"][name], False)
