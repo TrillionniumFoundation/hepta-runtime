@@ -17,10 +17,12 @@ import os
 from pathlib import Path
 import pwd
 import re
+import resource
 import signal
 import stat
 import struct
 import subprocess
+import sys
 import time
 
 
@@ -40,14 +42,19 @@ def identity(value):
 
 
 @contextmanager
-def ordinary_stream(path):
-    path = Path(path).absolute()
-    require(not any(item.is_symlink() for item in (path, *path.parents)),
-            "native execution evidence cannot contain symlinks")
-    before = path.stat(follow_symlinks=False)
+def ordinary_stream(path, *, directory_fd=None):
+    if directory_fd is None:
+        path = Path(path).absolute()
+        require(not any(item.is_symlink() for item in (path, *path.parents)),
+                "native execution evidence cannot contain symlinks")
+    else:
+        require(type(path) is str and Path(path).name == path and path not in ("", ".", ".."),
+                "held-directory evidence requires one ordinary filename")
+    before = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
     require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
             "native execution evidence must be an ordinary single-link file")
-    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         dir_fd=directory_fd)
     try:
         # fdopen can raise from a Python audit hook before taking ownership.
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
@@ -55,15 +62,15 @@ def ordinary_stream(path):
                     "native execution evidence changed while opening")
             yield stream
             require(identity(os.fstat(descriptor)) == identity(before)
-                    == identity(path.stat(follow_symlinks=False)),
+                    == identity(os.stat(path, dir_fd=directory_fd, follow_symlinks=False)),
                     "native execution evidence changed while reading")
     finally:
         os.close(descriptor)
 
 
-def pin(path):
+def pin(path, *, directory_fd=None):
     value, extent = sha256(), 0
-    with ordinary_stream(path) as stream:
+    with ordinary_stream(path, directory_fd=directory_fd) as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             value.update(block)
             extent += len(block)
@@ -108,6 +115,31 @@ def process_credentials():
                              for name in ("CapInh", "CapPrm", "CapEff", "CapAmb")}}
 
 
+def native_limits():
+    """Capture every resource limit exposed by this platform's resource module."""
+    return {name: list(resource.getrlimit(getattr(resource, name)))
+            for name in sorted(dir(resource)) if name.startswith("RLIMIT_")}
+
+
+def validate_native_limits(value):
+    expected = native_limits()
+    require(type(value) is dict and set(value) == set(expected)
+            and all(type(pair) is list and len(pair) == 2
+                    and all(type(number) is int and number >= -1 for number in pair)
+                    for pair in value.values()),
+            "privileged tracing requires the caller's complete explicit resource limits")
+    return value
+
+
+def restore_native_limits(value):
+    validate_native_limits(value)
+    before = native_limits()
+    for name, pair in value.items():
+        resource.setrlimit(getattr(resource, name), tuple(pair))
+    require(native_limits() == value, "ordinary native resource limits were not restored exactly")
+    return before
+
+
 def begin_privileged_observer(profile):
     """Only the dedicated observer/tracer retains ptrace; strace -u drops the target."""
     require(profile is not None and os.getresuid() == (0, 0, 0),
@@ -131,68 +163,88 @@ def begin_privileged_observer(profile):
     return credentials
 
 
-def finish_privileged_observer(child, *, seconds=3):
-    """Reap the detached tracer as a subreaper; never leave a root tracing orphan."""
-    deadline = time.monotonic() + seconds
+def finish_privileged_observer(child, *, started_ns):
+    """Share one absolute three-second native/tracer cleanup window."""
+    deadline_ns = started_ns + 3000000000
     reaped, termination_requests = [], []
+    def result(complete):
+        finished_ns = time.monotonic_ns()
+        remaining = [int(value) for value in
+            Path(f"/proc/self/task/{os.getpid()}/children").read_text().split()]
+        return {"reaped": reaped, "all_children_reaped": complete and not remaining,
+                "remaining_children": remaining, "cleanup_seconds": 3,
+                "started_ns": started_ns, "deadline_ns": deadline_ns, "finished_ns": finished_ns,
+                "within_budget": finished_ns <= deadline_ns,
+                "termination_requests": termination_requests}
     while True:
-        try:
-            pid, status = os.waitpid(-1, os.WNOHANG)
-        except ChildProcessError:
-            return {"reaped": reaped, "all_children_reaped": True,
-                    "remaining_children": [], "cleanup_seconds": seconds,
-                    "termination_requests": termination_requests}
-        if pid:
-            reaped.append({"pid": pid, "returncode": os.waitstatus_to_exitcode(status)})
-            continue
-        if time.monotonic() >= deadline - 1 and not termination_requests:
-            # -D keeps the tracer in the native entry's process group; -DD/-DDD
-            # would break this ownership and are not permitted command options.
+        # Popen must reap its own native entry; waitpid(-1) must not steal its status.
+        if child is None or child.poll() is not None:
+            try:
+                pid, status = os.waitpid(-1, os.WNOHANG)
+            except ChildProcessError:
+                return result(True)
+            if pid:
+                reaped.append({"pid": pid, "returncode": os.waitstatus_to_exitcode(status)})
+                continue
+        if time.monotonic_ns() >= deadline_ns - 1000000000 and not termination_requests:
+            # -D keeps the tracer in the entry's process group; no -DD/-DDD.
             if child is not None:
                 try:
                     os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
             termination_requests.append("SIGKILL")
-        if time.monotonic() >= deadline:
-            return {"reaped": reaped, "all_children_reaped": False,
-                    "remaining_children": [int(value) for value in
-                        Path(f"/proc/self/task/{os.getpid()}/children").read_text().split()],
-                    "cleanup_seconds": seconds, "termination_requests": termination_requests}
-        time.sleep(min(0.01, max(0, deadline - time.monotonic())))
+        if time.monotonic_ns() >= deadline_ns:
+            return result(False)
+        time.sleep(min(0.01, max(0, (deadline_ns - time.monotonic_ns()) / 1000000000)))
 
 
-def publish_privileged_evidence(directory, profile):
-    """Expose only this new observer's files to the original user's primary group."""
+def verify_held_directory(directory, descriptor):
+    held = os.fstat(descriptor)
+    named = os.stat(directory, follow_symlinks=False)
+    require(not any(item.is_symlink() for item in (directory, *directory.parents))
+            and stat.S_ISDIR(held.st_mode) and held.st_uid == 0
+            and (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino),
+            "privileged observer evidence directory was replaced")
+
+
+def publish_privileged_evidence(descriptor, profile):
+    """Only chmod/chown files under the original held directory; never follow a replacement."""
     for name in ("stdout", "stderr", "execution.trace", "observation.json"):
-        path = directory / name
-        if not path.exists():
-            continue
-        descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
         try:
-            value = os.fstat(descriptor)
+            file = os.open(name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=descriptor)
+        except FileNotFoundError:
+            continue
+        try:
+            value = os.fstat(file)
             require(stat.S_ISREG(value.st_mode) and value.st_nlink == 1 and value.st_uid == 0,
                     "privileged observer can only publish its own ordinary evidence files")
-            os.fchown(descriptor, 0, profile["gid"])
-            os.fchmod(descriptor, 0o640)
+            os.fchown(file, 0, profile["gid"])
+            os.fchmod(file, 0o640)
         finally:
-            os.close(descriptor)
-    os.chown(directory, 0, profile["gid"], follow_symlinks=False)
-    os.chmod(directory, 0o750, follow_symlinks=False)
+            os.close(file)
+    os.fchown(descriptor, 0, profile["gid"])
+    os.fchmod(descriptor, 0o750)
 
 
-def command(argv, directory, *, trace_user=None):
+def command(argv, directory, *, trace_user=None, observer_pid=None, evidence_directory_fd=None):
     options = [] if trace_user is None else ["-u", trace_user]
-    return [*TRACE_OPTIONS, *options, "-o", str(directory / "execution.trace"), "--", *argv]
+    output = str(directory / "execution.trace")
+    if trace_user is not None:
+        require(type(observer_pid) is int and observer_pid > 0
+                and type(evidence_directory_fd) is int and evidence_directory_fd >= 3,
+                "privileged trace requires its observer's held evidence directory")
+        output = f"/proc/{observer_pid}/fd/{evidence_directory_fd}/execution.trace"
+    return [*TRACE_OPTIONS, *options, "-o", output, "--", *argv]
 
 
-def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
+def trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory_fd=None):
     """Parse the complete original stream, including paired split syscall lines."""
     pending, terminated, executed = {}, {}, set()
     roots, calls = [], 0
     value, extent = sha256(), 0
     entry_literal = json.dumps(str(entry), ensure_ascii=True)
-    with ordinary_stream(path) as stream:
+    with ordinary_stream(path, directory_fd=directory_fd) as stream:
         for raw in stream:
             value.update(raw)
             extent += len(raw)
@@ -248,7 +300,8 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
 
 
 def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
-                    expected_result=None, owner_receipt=None, expected_trace_user=None):
+                    expected_result=None, owner_receipt=None, expected_trace_user=None,
+                    expected_trace_limits=None):
     directory = Path(directory).absolute()
     receipt = read_json(directory / "observation.json")
     argv = receipt.get("argv")
@@ -256,6 +309,9 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     require(receipt.get("trace_user") == profile,
             "native trace account differs from the independently selected observer mode")
     if profile is not None:
+        validate_native_limits(expected_trace_limits)
+        require(receipt.get("native_limits") == expected_trace_limits,
+                "native resource limits differ from the independently selected caller limits")
         credentials = receipt.get("observer_credentials") or {}
         cleanup = receipt.get("tracer_cleanup") or {}
         require(credentials.get("uid") == [0, 0, 0, 0]
@@ -263,7 +319,10 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                 and credentials["capabilities"]["CapEff"] & (1 << 19)
                 and cleanup.get("all_children_reaped") is True
                 and cleanup.get("remaining_children") == [] and cleanup.get("cleanup_seconds") == 3
-                and cleanup.get("termination_requests") == []
+                and cleanup.get("termination_requests") == [] and cleanup.get("within_budget") is True
+                and all(type(cleanup.get(name)) is int for name in ("started_ns", "deadline_ns", "finished_ns"))
+                and cleanup["deadline_ns"] == cleanup["started_ns"] + 3000000000
+                and cleanup["started_ns"] <= cleanup["finished_ns"] <= cleanup["deadline_ns"]
                 and type(cleanup.get("reaped")) is list and bool(cleanup["reaped"])
                 and all(type(row) is dict and type(row.get("pid")) is int and row["pid"] > 0
                         and type(row.get("returncode")) is int and row["returncode"] == 0
@@ -276,7 +335,8 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     require(argv == expected_argv, "native execution receipt argv differs from its trusted invocation")
     require(receipt.get("schema") == SCHEMA and receipt.get("status") == "OBSERVED_NATIVE_EXECUTION_PASS"
             and receipt.get("source_commit") == source and receipt.get("stage") == stage
-            and receipt.get("trace_argv") == command(argv, directory, trace_user=expected_trace_user)
+            and receipt.get("trace_argv") == command(argv, directory, trace_user=expected_trace_user,
+                observer_pid=receipt.get("observer_pid"), evidence_directory_fd=receipt.get("evidence_directory_fd"))
             and receipt.get("environment") == ENVIRONMENT
             and type(receipt.get("returncode")) is int and receipt["returncode"] == 0
             and type(receipt.get("pid")) is int and receipt["pid"] > 0
@@ -329,13 +389,18 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
-def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=None):
+def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=None, trace_limits=None):
     directory = Path(directory).absolute()
     require(not any(item.is_symlink() for item in (directory, *directory.parents)),
             "native execution output cannot contain symlinks")
     profile = trace_user_identity(trace_user)
     credentials = begin_privileged_observer(profile) if profile is not None else None
+    initial_limits = restore_native_limits(trace_limits) if profile is not None else None
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
+    directory_fd = None
+    if profile is not None:
+        directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        verify_held_directory(directory, directory_fd)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
     require(argv and Path(argv[0]).is_absolute(), "execution requires an absolute native entry")
     require(result is None or not Path(result).exists(), "native result must be produced by this execution")
@@ -344,7 +409,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
-           "argv": argv, "trace_argv": command(argv, directory, trace_user=trace_user), "environment": dict(ENVIRONMENT),
+           "argv": argv, "trace_argv": command(argv, directory, trace_user=trace_user,
+               observer_pid=os.getpid(), evidence_directory_fd=directory_fd), "environment": dict(ENVIRONMENT),
            "entry": pin(argv[0]), "whole_stack_native": False,
            "observer": pin(__file__),
            "observer_timeout": False, "observer_termination_requests": [],
@@ -352,14 +418,38 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
     if profile is not None:
         row["trace_user"] = profile
         row["observer_credentials"] = credentials
+        row["observer_pid"] = os.getpid()
+        row["evidence_directory_fd"] = directory_fd
+        row["observer_initial_limits"] = initial_limits
+        row["native_limits"] = native_limits()
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
+    def evidence_name(name):
+        return name if directory_fd is not None else directory / name
+    def evidence_pin(name):
+        return pin(evidence_name(name), directory_fd=directory_fd)
+    @contextmanager
+    def evidence_write(name, *, exclusive):
+        if directory_fd is None:
+            with (directory / name).open("xb" if exclusive else "wb") as stream:
+                yield stream
+        else:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW
+            flags |= os.O_EXCL if exclusive else os.O_TRUNC
+            descriptor = os.open(name, flags, 0o600, dir_fd=directory_fd)
+            try:
+                with os.fdopen(descriptor, "wb", closefd=False) as stream:
+                    yield stream
+            finally:
+                os.close(descriptor)
     def save():
-        (directory / "observation.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
-    child, started = None, time.monotonic_ns()
+        raw = (json.dumps(row, indent=2, sort_keys=True) + "\n").encode()
+        with evidence_write("observation.json", exclusive=False) as stream:
+            stream.write(raw)
+    child, started, cleanup_started_ns = None, time.monotonic_ns(), None
     save()
     try:
-        with (directory / "stdout").open("xb") as stdout, (directory / "stderr").open("xb") as stderr:
+        with evidence_write("stdout", exclusive=True) as stdout, evidence_write("stderr", exclusive=True) as stderr:
             child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
                                      stderr=stderr, env=ENVIRONMENT, start_new_session=True)
             row["pid"] = child.pid
@@ -368,6 +458,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
                 child.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 row["observer_timeout"] = True
+                if profile is not None:
+                    cleanup_started_ns = time.monotonic_ns()
                 for sig in (signal.SIGTERM, signal.SIGKILL):
                     row["observer_termination_requests"].append(sig.name)
                     try:
@@ -375,65 +467,91 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
                     except ProcessLookupError:
                         pass
                     try:
-                        child.wait(timeout=3)
+                        remaining = 3 if cleanup_started_ns is None else max(0,
+                            (cleanup_started_ns + 3000000000 - time.monotonic_ns()) / 1000000000)
+                        child.wait(timeout=remaining if sig == signal.SIGKILL or profile is None
+                                   else min(1.5, remaining))
                         break
                     except subprocess.TimeoutExpired:
                         pass
                 raise
         row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
         if profile is not None:
-            row["tracer_cleanup"] = finish_privileged_observer(child)
+            cleanup_started_ns = time.monotonic_ns()
+            row["tracer_cleanup"] = finish_privileged_observer(child, started_ns=cleanup_started_ns)
             require(row["tracer_cleanup"]["all_children_reaped"]
+                    and row["tracer_cleanup"]["within_budget"]
                     and bool(row["tracer_cleanup"]["reaped"])
                     and row["tracer_cleanup"]["termination_requests"] == []
                     and all(item["returncode"] == 0 for item in row["tracer_cleanup"]["reaped"]),
                     "detached privileged tracer did not finish successfully")
         require(child.returncode == 0, "native entry returned failure")
-        require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
+        require(evidence_pin("stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
-        row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
+        row["trace"] = trace_summary(evidence_name("execution.trace"), argv[0], expected_pid=child.pid,
+                                     directory_fd=directory_fd)
+        if directory_fd is not None:
+            verify_held_directory(directory, directory_fd)
         if result is not None:
             row["result"] = pin(result)
-            require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
+            require(row["result"] == evidence_pin("stdout"), "native stdout differs from its retained result")
         row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
     except BaseException as exc:
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
         raise
     finally:
         if profile is not None and "tracer_cleanup" not in row:
-            row["tracer_cleanup"] = finish_privileged_observer(child)
-            if not row["tracer_cleanup"]["all_children_reaped"]:
+            if cleanup_started_ns is None:
+                cleanup_started_ns = time.monotonic_ns()
+            row["tracer_cleanup"] = finish_privileged_observer(child, started_ns=cleanup_started_ns)
+            if not row["tracer_cleanup"]["all_children_reaped"] or not row["tracer_cleanup"]["within_budget"]:
                 row["status"] = "HOLD"
         row.update(elapsed_ns=time.monotonic_ns() - started,
                    returncode=None if child is None else child.poll(),
                    observed_entry_process_terminal=child is not None and child.returncode is not None)
         for name in ("stdout", "stderr", "execution.trace"):
-            if (directory / name).exists():
-                try:
-                    row["trace_raw" if name == "execution.trace" else name] = pin(directory / name)
-                except Exception as exc:
-                    row.setdefault("evidence_errors", {})[name] = str(exc)
-                    row["status"] = "HOLD"
-        save()
-        if profile is not None:
-            publish_privileged_evidence(directory, profile)
+            try:
+                row["trace_raw" if name == "execution.trace" else name] = evidence_pin(name)
+            except FileNotFoundError:
+                pass
+            except Exception as exc:
+                row.setdefault("evidence_errors", {})[name] = str(exc)
+                row["status"] = "HOLD"
+        if directory_fd is not None:
+            try:
+                verify_held_directory(directory, directory_fd)
+            except Exception as exc:
+                row["status"] = "HOLD"
+                row.setdefault("evidence_errors", {})["directory"] = str(exc)
+        try:
+            save()
+            if profile is not None:
+                publish_privileged_evidence(directory_fd, profile)
+                verify_held_directory(directory, directory_fd)
+        finally:
+            if directory_fd is not None:
+                os.close(directory_fd)
     require(row["status"] == "OBSERVED_NATIVE_EXECUTION_PASS", "native execution evidence remains incomplete")
     return row
 
 
 def main():
+    if sys.argv[1:] == ["--print-native-limits"]:
+        print(json.dumps(native_limits(), sort_keys=True))
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage", choices=("prebuild", "cold", "post", "release"), required=True)
     parser.add_argument("--result", type=Path)
     parser.add_argument("--trace-user", help="explicit ordinary target account for a root external tracer")
+    parser.add_argument("--trace-limits", type=json.loads, help="complete original caller resource limits JSON")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(args.argv and args.argv[0] == "--", "native invocation must follow --")
     row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
                   stage=args.stage, timeout=1830 if args.stage == "release" else 360,
-                  result=args.result, trace_user=args.trace_user)
+                  result=args.result, trace_user=args.trace_user, trace_limits=args.trace_limits)
     print(json.dumps({"status": row["status"], "returncode": row["returncode"],
                       "observation": str(args.output / "observation.json")}))
 
