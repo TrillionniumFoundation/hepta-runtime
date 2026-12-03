@@ -18,6 +18,9 @@ import sys
 
 CONTRACT_PATH = ".github/hia-common-source-tuple.json"
 CATALOG_PATH = "src/mcp/hia_tool_catalog.json"
+CURRENT_CANDIDATE_PATH = ".github/hia-current-native-candidate.json"
+LEGACY_PROFILE = "legacy_add_only_bootstrap_distribution"
+CURRENT_PROFILE = "committed_seven_roots_and_derived_native_frontend"
 
 
 def require(value, message):
@@ -61,10 +64,17 @@ def identity(root, expected):
 
 def contract(raw):
     value = strict_json(raw)
-    require(type(value) is dict and set(value) == {
-        "schema", "target", "current", "historical_references"}
-        and value["schema"] == "hepta.runtime.common-native-source-tuple.v1"
-        and value["target"] == "linux-x86_64", "invalid common source tuple contract")
+    require(type(value) is dict, "invalid common source tuple contract")
+    schema = value.get("schema")
+    keys = {"schema", "target", "current", "historical_references"}
+    if schema == "hepta.runtime.common-native-source-tuple.v2":
+        keys.add("profile")
+        require(value.get("profile") == CURRENT_PROFILE, "unsupported current qualification profile")
+    else:
+        require(schema == "hepta.runtime.common-native-source-tuple.v1",
+                "invalid common source tuple contract")
+    require(set(value) == keys and value["target"] == "linux-x86_64",
+            "invalid common source tuple contract")
     current = value["current"]
     require(type(current) is dict and set(current) == {"hepta_source", "bootstrap_distribution"},
             "invalid current tuple inventory")
@@ -99,6 +109,7 @@ def select_tuple(value, event, requested_source, requested_distribution):
     current = value["current"]
     source, distribution = current["hepta_source"], current["bootstrap_distribution"]
     kind = "current_candidate"
+    profile = value.get("profile", LEGACY_PROFILE)
     if event == "workflow_dispatch":
         require(pin(requested_source) and pin(requested_distribution)
                 and requested_source != requested_distribution,
@@ -111,8 +122,31 @@ def select_tuple(value, event, requested_source, requested_distribution):
                           "bootstrap_distribution_commit": requested_distribution}
             kind = ("historical_reference" if historical in value["historical_references"]
                     else "explicit_manual_tuple")
-    return {"classification": kind, "hepta_source": source,
+            profile = LEGACY_PROFILE
+    return {"classification": kind, "qualification_profile": profile, "hepta_source": source,
             "bootstrap_distribution": distribution}
+
+
+def current_candidate_contract(raw, selected):
+    require(selected["qualification_profile"] == CURRENT_PROFILE
+            and selected["classification"] == "current_candidate",
+            "current qualification requires the explicit committed candidate")
+    distribution = selected["bootstrap_distribution"]
+    expected = {"schema": "hepta.runtime.current-native-candidate.v1",
+        "profile": CURRENT_PROFILE, "target": "linux-x86_64",
+        "hepta": {"commit": distribution["commit"], "tree": distribution["tree"],
+                  "catalog_sha256": selected["hepta_source"]["catalog_sha256"]}}
+    require(strict_json(raw) == expected,
+            "common tuple and installed candidate must bind the same D, tree, catalog and profile")
+    return expected
+
+
+def current_candidate_binding(root, expected_runtime, selected):
+    raw = (root / CURRENT_CANDIDATE_PATH).read_bytes()
+    require(raw == git(root, "show", expected_runtime + ":" + CURRENT_CANDIDATE_PATH),
+            "installed candidate differs from the exact Runtime commit")
+    expected = current_candidate_contract(raw, selected)
+    return {"path": CURRENT_CANDIDATE_PATH, "sha256": sha(raw), "candidate": expected}
 
 
 def write_report(path, value):
@@ -150,12 +184,21 @@ def select(args):
         expected_catalog = selected["hepta_source"]["catalog_sha256"]
         if expected_catalog is not None and expected_catalog != report["runtime_catalog_sha256"]:
             report["blockers"].append("current_hepta_and_runtime_catalog_bytes_differ")
+        if selected["qualification_profile"] == CURRENT_PROFILE and distribution is not None:
+            report["current_candidate_binding"] = current_candidate_binding(
+                root, args.expected_runtime_source, selected)
         if not report["blockers"]:
             report["status"] = "ADMITTED"
             with Path(args.github_env).open("a", encoding="utf-8") as stream:
                 stream.write("HEPTA_SOURCE_SHA=" + selected["hepta_source"]["commit"] + "\n")
                 stream.write("HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=" + distribution["commit"] + "\n")
+            if args.github_output:
+                with Path(args.github_output).open("a", encoding="utf-8") as stream:
+                    stream.write("qualification_profile=" + selected["qualification_profile"] + "\n")
+                    stream.write("hepta_source_sha=" + selected["hepta_source"]["commit"] + "\n")
+                    stream.write("distribution_sha=" + distribution["commit"] + "\n")
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        report["status"] = "HOLD"
         report["blockers"].append(str(exc))
     write_report(args.output, report)
     if report["status"] != "ADMITTED":
@@ -187,8 +230,29 @@ def verify(args):
     require(sha(catalog) == admission["runtime_catalog_sha256"], "catalog changed after admission")
     require(expected_source["catalog_sha256"] is None
             or sha(catalog) == expected_source["catalog_sha256"], "Hepta catalog pin differs")
+    profile = selected.get("qualification_profile", LEGACY_PROFILE)
+    require(profile in {LEGACY_PROFILE, CURRENT_PROFILE}, "unknown selected qualification profile")
+    require(not admission.get("current_candidate_binding") or profile == CURRENT_PROFILE,
+            "current installed candidate cannot use a historical qualification profile")
+    current_binding = None
+    if profile == CURRENT_PROFILE:
+        root = Path(args.runtime_source)
+        raw = (root / CONTRACT_PATH).read_bytes()
+        require(raw == git(root, "show", runtime["commit"] + ":" + CONTRACT_PATH)
+                and sha(raw) == admission["tuple_contract_sha256"],
+                "current tuple changed after admission")
+        value = contract(raw)
+        require(value.get("profile") == CURRENT_PROFILE
+                and selected == select_tuple(value, "push", "", ""),
+                "current qualification selection differs from the exact Runtime tuple")
+        current_binding = current_candidate_binding(root, runtime["commit"], selected)
+        require(current_binding == admission.get("current_candidate_binding"),
+                "installed candidate binding changed after admission")
+        require((Path(args.distribution_root) / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+                == catalog, "delivered current distribution catalog differs from F and Runtime")
     write_report(args.output, {"schema": "hepta.runtime.common-native-checkout-binding.v1",
         "status": "IDENTITIES_MATCHED", "classification": selected["classification"],
+        "qualification_profile": profile, "current_candidate_binding": current_binding,
         "runtime_source": runtime, "hepta_source": source,
         "bootstrap_distribution": {**distribution, "parent": parents[0]},
         "catalog_sha256": sha(catalog), "tuple_contract_sha256": admission["tuple_contract_sha256"],
@@ -205,6 +269,7 @@ def main():
         choose.add_argument("--" + name, required=True)
     choose.add_argument("--source", default="")
     choose.add_argument("--distribution", default="")
+    choose.add_argument("--github-output", default="")
     checked = commands.add_parser("verify")
     for name in ("selection", "runtime-source", "hepta", "distribution-root", "output"):
         checked.add_argument("--" + name, required=True)
