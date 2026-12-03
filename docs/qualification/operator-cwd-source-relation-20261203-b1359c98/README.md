@@ -45,9 +45,21 @@ source transport controls also passed: **16 passed, no skips**. Durable job
 output. The exact source blobs, times, output hashes and workspace are in
 `validation.json`.
 
-The unchanged six-stage historical source workflow is running as original
-job `1a23b628f22-e37d-3f60`, with the same 600-second enclosing budget and
-owned process cleanup. Its terminal result is pending in this checkpoint.
+The unchanged six-stage historical source workflow passed as original
+job `1a23b628f22-e37d-3f60` in 346.456647 seconds, within the same
+600-second enclosing budget. The 7 writer, 9 current and all 12 original
+reference controls passed with no skips. Cleanup confirmed ECHILD with no
+remaining children or errors in 0.011155 seconds within the original
+three-second limit. All 13 result/stdout/stderr files and both complete
+control logs are preserved byte-for-byte as UTF-8 text in
+`complete-text-evidence.json`, with their original sizes and SHA-256 values.
+
+A separate agent independently reviewed the five helper/relation/test
+changes and the inherited two Rust files at implementation commit
+`4ab6bb6d10134057c512b24da5e38ed149008c97`, with no blocking finding.
+That review did not repeat the actual control executions. Completion
+evidence is published on a separate successor branch while #321's original
+CI remains active, preserving those invocations.
 An unknown earlier file-apply launch is retained without replay; read-only
 observation found no remote job directory or unit, and no source change.
 The subsequent reversible write used its own exclusive guard.
