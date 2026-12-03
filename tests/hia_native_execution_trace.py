@@ -19,6 +19,7 @@ import signal
 import stat
 import struct
 import subprocess
+import threading
 import time
 
 
@@ -213,6 +214,160 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
+
+class NativeExecutionCancelled(RuntimeError):
+    """A real external cancellation; it never admits execution evidence."""
+    def __init__(self, signum):
+        self.signum = signum
+        super().__init__("native execution observation cancelled by " + signal.Signals(signum).name)
+
+
+@contextmanager
+def observation_signals(row):
+    """Defer signals across Popen assignment and restore every caller handler."""
+    saved = {}
+    state = {"launching": False, "cleanup": False, "pending": []}
+
+    def interrupted(signum, frame):
+        name = signal.Signals(signum).name
+        if state["launching"]:
+            state["pending"].append(signum)
+            return
+        if state["cleanup"]:
+            row["observer_cancellation_signals"].append(name)
+            row["status"] = "HOLD"
+            return
+        previous = saved[signum]
+        if signum not in (signal.SIGTERM, signal.SIGHUP):
+            if previous == signal.SIG_IGN:
+                return
+            if callable(previous):
+                try:
+                    previous(signum, frame)
+                except BaseException:
+                    row["observer_cancellation_signals"].append(name)
+                    row["status"] = "HOLD"
+                    raise
+                return
+        row["observer_cancellation_signals"].append(name)
+        row["status"] = "HOLD"
+        raise NativeExecutionCancelled(signum)
+
+    def finish_launch():
+        state["launching"] = False
+        pending, state["pending"] = state["pending"], []
+        for signum in pending:
+            interrupted(signum, None)
+
+    state["finish_launch"] = finish_launch
+    try:
+        for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
+            saved[signum] = signal.getsignal(signum)
+            signal.signal(signum, interrupted)
+        yield state
+    finally:
+        for signum, handler in reversed(tuple(saved.items())):
+            signal.signal(signum, handler)
+
+
+def wait_observed_child(child, timeout):
+    """Observe exit without reaping the process-group identity used on failure."""
+    deadline = time.monotonic() + timeout
+    delay = .0005
+    while True:
+        status = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        if status is not None:
+            require(status.si_pid == child.pid, "foreign observed child status")
+            if status.si_code == os.CLD_EXITED:
+                return status.si_status
+            require(status.si_code in (os.CLD_KILLED, os.CLD_DUMPED),
+                    "nonterminal observed child status")
+            return -status.si_status
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(child.args, timeout)
+        delay = min(delay * 2, remaining, .05)
+        time.sleep(delay)
+
+
+def cleanup_observed_child(child, row):
+    """One original three-second cleanup window for this exact owned child."""
+    if row.get("observer_cleanup") is not None:
+        return
+    started = time.monotonic_ns()
+    deadline = started + 3000000000
+    cleanup = {"started_monotonic_ns": str(started),
+               "deadline_monotonic_ns": str(deadline), "budget_nanoseconds": "3000000000",
+               "signal_requests": [], "leader_reaped": False, "owned_group_absent": False,
+               "waitable_child_ownership": False, "error": None}
+    row["observer_cleanup"] = cleanup
+
+    def remaining():
+        return max(0.0, (deadline - time.monotonic_ns()) / 1000000000)
+
+    def waitable():
+        # WNOWAIT leaves a terminal leader unreaped until the last group signal.
+        # The prelaunch single-thread/default-SIGCHLD check excludes another reaper.
+        return os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+
+    def send(signum):
+        waitable()
+        require(time.monotonic_ns() < deadline, "native observation cleanup deadline exhausted")
+        row["observer_termination_requests"].append(signum.name)
+        cleanup["signal_requests"].append(
+            {"signal": signum.name, "monotonic_ns": str(time.monotonic_ns())})
+        try:
+            os.killpg(child.pid, signum)
+        except ProcessLookupError:
+            pass
+
+    def group_absent():
+        try:
+            os.killpg(child.pid, 0)
+        except ProcessLookupError:
+            return True
+        return False
+
+    try:
+        if child.returncode is None:
+            waitable()
+            cleanup["waitable_child_ownership"] = True
+            send(signal.SIGTERM)
+            grace = min(deadline, started + 1000000000)
+            while time.monotonic_ns() < grace:
+                status = waitable()
+                if status is not None:
+                    require(status.si_pid == child.pid, "foreign waitable child")
+                    break
+                time.sleep(min(.01, max(0.0, (grace - time.monotonic_ns()) / 1000000000)))
+            # Even when the leader has exited, its unreaped PID still protects the
+            # process-group identity while remaining descendants receive SIGKILL.
+            send(signal.SIGKILL)
+            require(remaining() > 0, "native observation cleanup has no reap time")
+            child.wait(timeout=remaining())
+        require(child.returncode is not None, "native observation leader was not reaped")
+        try:
+            os.waitpid(child.pid, os.WNOHANG)
+        except ChildProcessError:
+            cleanup["leader_reaped"] = True
+        require(cleanup["leader_reaped"], "native observation wait status remains unconsumed")
+        while time.monotonic_ns() < deadline:
+            if group_absent():
+                cleanup["owned_group_absent"] = True
+                break
+            time.sleep(min(.01, remaining()))
+        require(cleanup["owned_group_absent"], "native observation process group remains")
+        require(time.monotonic_ns() <= deadline, "native observation cleanup exceeded three seconds")
+    except BaseException as exc:
+        cleanup["error"] = {"type": type(exc).__name__, "message": str(exc)}
+    finally:
+        ended = time.monotonic_ns()
+        cleanup["ended_monotonic_ns"] = str(ended)
+        cleanup["elapsed_nanoseconds"] = str(ended - started)
+        cleanup["complete"] = (cleanup["error"] is None and cleanup["leader_reaped"]
+                               and cleanup["owned_group_absent"] and ended <= deadline)
+
+
 def observe(argv, *, directory, source, stage, timeout, result=None):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -228,6 +383,7 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
            "entry": pin(argv[0]), "whole_stack_native": False,
            "observer": pin(__file__),
            "observer_timeout": False, "observer_termination_requests": [],
+           "observer_cancellation_signals": [], "observer_cleanup": None,
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
@@ -235,52 +391,64 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         (directory / "observation.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
     child, started = None, time.monotonic_ns()
     save()
+    # These are ownership preconditions for group cleanup, not native admission.
     try:
-        with (directory / "stdout").open("xb") as stdout, (directory / "stderr").open("xb") as stderr:
-            child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
-                                     stderr=stderr, env=ENVIRONMENT, start_new_session=True)
-            row["pid"] = child.pid
-            save()
-            try:
-                child.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                row["observer_timeout"] = True
-                for sig in (signal.SIGTERM, signal.SIGKILL):
-                    row["observer_termination_requests"].append(sig.name)
-                    try:
-                        os.killpg(child.pid, sig)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        child.wait(timeout=3)
-                        break
-                    except subprocess.TimeoutExpired:
-                        pass
-                raise
-        row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
-        require(child.returncode == 0, "native entry returned failure")
-        require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
-        require(pin(argv[0]) == row["entry"], "native entry changed during execution")
-        row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
-        if result is not None:
-            row["result"] = pin(result)
-            require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
-        row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
+        require(threading.current_thread() is threading.main_thread()
+                and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
+                and len(list(Path("/proc/self/task").iterdir())) == 1,
+                "native observation requires the sole main thread and default SIGCHLD ownership")
     except BaseException as exc:
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
-        raise
-    finally:
-        row.update(elapsed_ns=time.monotonic_ns() - started,
-                   returncode=None if child is None else child.poll(),
-                   observed_entry_process_terminal=child is not None and child.returncode is not None)
-        for name in ("stdout", "stderr", "execution.trace"):
-            if (directory / name).exists():
-                try:
-                    row["trace_raw" if name == "execution.trace" else name] = pin(directory / name)
-                except Exception as exc:
-                    row.setdefault("evidence_errors", {})[name] = str(exc)
-                    row["status"] = "HOLD"
+        row["elapsed_ns"] = time.monotonic_ns() - started
         save()
+        raise
+    with observation_signals(row) as signals:
+        try:
+            with (directory / "stdout").open("xb") as stdout, (directory / "stderr").open("xb") as stderr:
+                signals["launching"] = True
+                try:
+                    child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
+                                             stderr=stderr, env=ENVIRONMENT, start_new_session=True)
+                    row["pid"] = child.pid
+                finally:
+                    signals["launching"] = False
+                signals["finish_launch"]()
+                save()
+                try:
+                    returncode = wait_observed_child(child, timeout)
+                except subprocess.TimeoutExpired:
+                    row["observer_timeout"] = True
+                    raise
+            row.update(returncode=returncode, observed_entry_process_terminal=True)
+            require(returncode == 0, "native entry returned failure")
+            require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
+            require(pin(argv[0]) == row["entry"], "native entry changed during execution")
+            row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
+            if result is not None:
+                row["result"] = pin(result)
+                require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
+            require(child.wait(timeout=0) == returncode, "waited native status differs from observed terminal")
+            row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
+        except BaseException as exc:
+            row["status"] = "HOLD"
+            row["error"] = {"type": type(exc).__name__, "message": str(exc)}
+            signals["cleanup"] = True
+            if child is not None:
+                cleanup_observed_child(child, row)
+            raise
+        finally:
+            signals["cleanup"] = True
+            row.update(elapsed_ns=time.monotonic_ns() - started,
+                       returncode=None if child is None else child.poll(),
+                       observed_entry_process_terminal=child is not None and child.returncode is not None)
+            for name in ("stdout", "stderr", "execution.trace"):
+                if (directory / name).exists():
+                    try:
+                        row["trace_raw" if name == "execution.trace" else name] = pin(directory / name)
+                    except Exception as exc:
+                        row.setdefault("evidence_errors", {})[name] = str(exc)
+                        row["status"] = "HOLD"
+            save()
     require(row["status"] == "OBSERVED_NATIVE_EXECUTION_PASS", "native execution evidence remains incomplete")
     return row
 
