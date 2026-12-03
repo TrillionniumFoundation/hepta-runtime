@@ -11,6 +11,9 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/hia-migration-target.yml'
+      - '.github/hia-current-migration-target.json'
+      - '.github/scripts/check_hia_current_native_target.py'
+      - '.github/scripts/test_hia_current_native_target.py'
   pull_request:
     paths:
       - 'native/migration*.json'
@@ -20,6 +23,9 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/hia-migration-target.yml'
+      - '.github/hia-current-migration-target.json'
+      - '.github/scripts/check_hia_current_native_target.py'
+      - '.github/scripts/test_hia_current_native_target.py'
   workflow_dispatch:
 
 permissions:
@@ -41,6 +47,13 @@ jobs:
             scripts
             src
             tests/hia_native
+            .github
+      - uses: actions/checkout@v4
+        with:
+          ref: d3d75c30719db966b004756f610007a7c723729e
+          path: frozen-target
+          persist-credentials: false
+          sparse-checkout: src
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -57,11 +70,15 @@ jobs:
         working-directory: candidate
         run: |
           python3 -B tests/hia_native/test_migration_target.py
-          python3 -B scripts/check_hia_native_target.py --historical-root ../historical-base --target-root ../production-target --output target-coverage.json
+          python3 -B scripts/check_hia_native_target.py --historical-root ../historical-base --target-root ../frozen-target --output frozen-target-coverage.json
+          python3 -I -B .github/scripts/test_hia_current_native_target.py -v
+          python3 -I -B .github/scripts/check_hia_current_native_target.py --historical-root ../historical-base --frozen-target-root ../frozen-target --target-root ../production-target --output target-coverage.json
       - name: Retain current target coverage
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: hia-migration-target-${{ github.run_id }}-${{ github.run_attempt }}
-          path: candidate/target-coverage.json
+          path: |
+            candidate/target-coverage.json
+            candidate/frozen-target-coverage.json
           if-no-files-found: warn

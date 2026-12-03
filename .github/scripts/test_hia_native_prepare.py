@@ -107,7 +107,8 @@ class HistoricalInputControls(unittest.TestCase):
         mapping = json.loads((ROOT / prepare.MAP).read_bytes())
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
-        for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+        cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
+        for name in [prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -494,6 +495,133 @@ class HelperProductInputControls(unittest.TestCase):
         path = evidence / "source-map.json"
         receipt = json.loads(path.read_bytes())
         receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+    def test_operator_cwd_pair_restores_exact_previous_source_without_requalifying_it(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_operator_cwd(self.source)
+        self.assertEqual(relation["source_pair"], "current-21f9ebb")
+        self.assertEqual(set(restored),
+                         {"src/mcp/runtime/config.rs", "src/mcp/runtime/config_tests.rs"})
+        output, evidence = self.base / "cwd-input", self.base / "cwd-evidence"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(receipt["operator_cwd_input_relation"], relation)
+        self.assertTrue(relation["historical_admission_only"])
+        for key in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[key])
+        for name, old in restored.items():
+            self.assertEqual((output / name).read_bytes(), old)
+            self.assertNotEqual((self.source / name).read_bytes(), old)
+        self.assertIn(b"operator_initial_cwd_allowlist_is_admitted_and_execution_enforced",
+                      (self.source / "src/mcp/runtime/config_tests.rs").read_bytes())
+
+    def test_operator_cwd_retained_pair_remains_an_exact_separate_profile(self):
+        restored, _ = prepare.historical_operator_cwd(self.source)
+        for name, old in restored.items():
+            (self.source / name).write_bytes(old)
+        again, relation = prepare.historical_operator_cwd(self.source)
+        self.assertEqual(again, restored)
+        self.assertEqual(relation["source_pair"], "retained-79cd6ac")
+        self.assertEqual(relation["current_product_source_commit"],
+                         "79cd6acdc6a412152a8fc80cc12097d1122a57f0")
+        self.assertEqual(relation["relation_current_product_source_commit"],
+                         "21f9ebb2758e807a925170317cea5ad3c9c6bf25")
+
+    def test_operator_cwd_partial_source_test_pairs_are_refused(self):
+        restored, _ = prepare.historical_operator_cwd(self.source)
+        for name, old in restored.items():
+            with self.subTest(name=name):
+                target = self.source / name
+                current = target.read_bytes()
+                target.write_bytes(old)
+                with self.assertRaisesRegex(ValueError, "operator cwd source tuple"):
+                    prepare.historical_operator_cwd(self.source)
+                target.write_bytes(current)
+
+    def test_operator_cwd_each_unknown_source_mode_and_alias_is_refused(self):
+        restored, _ = prepare.historical_operator_cwd(self.source)
+        for name in restored:
+            target = self.source / name
+            current = target.read_bytes()
+            mode = target.stat().st_mode & 0o777
+            with self.subTest(name=name, kind="bytes"):
+                target.write_bytes(current + b"\n// unknown policy\n")
+                with self.assertRaisesRegex(ValueError, "operator cwd source tuple"):
+                    prepare.historical_operator_cwd(self.source)
+                target.write_bytes(current)
+            with self.subTest(name=name, kind="mode"):
+                target.chmod(0o600)
+                with self.assertRaisesRegex(ValueError, "operator cwd source tuple"):
+                    prepare.historical_operator_cwd(self.source)
+                target.chmod(mode)
+            with self.subTest(name=name, kind="alias"):
+                alternate = self.base / "redirected-config"
+                alternate.write_bytes(current)
+                target.unlink()
+                target.symlink_to(alternate)
+                with self.assertRaisesRegex(ValueError, "ordinary source file"):
+                    prepare.historical_operator_cwd(self.source)
+                target.unlink()
+                target.write_bytes(current)
+                target.chmod(mode)
+                alternate.unlink()
+
+    def test_operator_cwd_unknown_source_and_self_described_map_cannot_change_together(self):
+        relation_path = self.source / prepare.OPERATOR_CWD_MAP
+        original = relation_path.read_bytes()
+        relation = json.loads(original)
+        name = "src/mcp/runtime/config.rs"
+        target = self.source / name
+        current = target.read_bytes()
+        changed = current + b"\n// unreviewed admission widening\n"
+        target.write_bytes(changed)
+        relation["files"][name]["current"] = {
+            **prepare.pin(changed), "mode": target.stat().st_mode & 0o777}
+        relation["files"][name]["edits"][0]["current"] += "\n// forged inverse\n"
+        relation_path.write_text(json.dumps(relation))
+        with self.assertRaisesRegex(ValueError, "complete frozen operator cwd input relation changed"):
+            prepare.historical_operator_cwd(self.source)
+        target.write_bytes(current)
+        relation_path.write_bytes(original)
+
+    def test_operator_cwd_terminal_readback_refuses_changes_after_capture(self):
+        from unittest import mock
+        original = prepare.regular
+        target = self.source / "src/mcp/runtime/config.rs"
+        current = target.read_bytes()
+        count = 0
+        def raced(root, name):
+            nonlocal count
+            result = original(root, name)
+            if str(name) == "src/mcp/runtime/config.rs":
+                count += 1
+                if count == 1:
+                    target.write_bytes(current + b"\n// terminal drift\n")
+            return result
+        try:
+            with mock.patch.object(prepare, "regular", side_effect=raced):
+                with self.assertRaisesRegex(ValueError, "operator cwd source changed at terminal readback"):
+                    prepare.historical_operator_cwd(self.source)
+        finally:
+            target.write_bytes(current)
+
+    def test_operator_cwd_receipt_relabelling_and_postcopy_drift_are_refused(self):
+        output, evidence = self.base / "cwd-input", self.base / "cwd-evidence"
+        prepare.normalize_source(self.source, output, evidence)
+        target = self.source / "src/mcp/runtime/config_tests.rs"
+        current = target.read_bytes()
+        target.write_bytes(current + b"\n// changed controls after capture\n")
+        with self.assertRaisesRegex(ValueError, "operator cwd source tuple"):
+            prepare.verify_source_map(self.source, output, evidence)
+        target.write_bytes(current)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["operator_cwd_input_relation"]["current_product_qualified"] = True
         path.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
             prepare.verify_source_map(self.source, output, evidence)
