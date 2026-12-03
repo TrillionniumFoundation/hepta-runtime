@@ -110,7 +110,7 @@ async fn strict_goal_acceptance_and_unavailability_replay_one_original_durable_r
 async fn strict_goal_transport_unknown_is_not_a_claimed_rollback_or_automatic_retry() {
 	let (_temp, scope, params) = fixture(0.5).await;
 	let done = execute_at(scope.clone(), params.clone(), (), |_, _| async {
-		Err(anyhow::anyhow!("injected strict transport failure"))
+		Err(Failure("injected strict transport failure".into()))
 	})
 	.await
 	.unwrap();
