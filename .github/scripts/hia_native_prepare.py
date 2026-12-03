@@ -188,9 +188,9 @@ def historical_workflows(source):
 
 FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
 FUSION_PRODUCT_MAP_PIN = {
-    "bytes": 858828,
-    "sha256": "3aaf3cf0ebab1fda52d7c5781606fefa8a61fc527da688a59a71f3b7042c7167",
-    "git_blob": "9deb13ad6a04ce0fab009d52850387dba59038bf"
+    "bytes": 858746,
+    "sha256": "9112e42dd0ecb4c491ce855d10421b17178fff1908edad982b4526efdbb633da",
+    "git_blob": "bd03d9421b3bafd4d14cb7bcaf3230ff87aa9db8"
 }
 FUSION_DOCS = (
     "docs/PERSISTENT_TERMINALS.md",
@@ -305,8 +305,8 @@ def fusion_projection(source):
             "complete frozen fusion relation changed")
     relation = json.loads(raw)
     require(relation["schema"] == "hepta.runtime.fusion-historical-input-relation.v1"
-            and relation["current_product_source_commit"] == "3ee51072f0538a9d9fe3c08675a8c078d5b7c857"
-            and relation["current_product_source_tree"] == "9c99c29b89a91ea80a1ec08074ed70b395138a78"
+            and relation["current_product_source_commit"] == "1c6d200bf667571241caae096b0896722e205720"
+            and relation["current_product_source_tree"] == "429876507bfb811680bcf1ca4af78f7504ab5eec"
             and relation["native_input_commit"] == "491884d89956953e6d1cc279d14c2794f6056669"
             and relation["native_input_tree"] == "8b90da0e6331d50e43175bccceff96da5ce7f915"
             and relation["historical_admission_only"] is True
@@ -378,7 +378,7 @@ def historical_products(source):
         return products, native
     return products, {
         "relation": fusion["relation"],
-        "source_pair": "fusion-3ee5107-via-native-491884" if inverse else "projected-native-members-via-original-core",
+        "source_pair": "fusion-1c6d200-via-native-491884" if inverse else "projected-native-members-via-original-core",
         "current_product_source_commit": fusion["current_product_source_commit"],
         "native_input_commit": fusion["native_input_commit"],
         "historical_input_commit": native["historical_input_commit"],
