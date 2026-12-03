@@ -1,0 +1,61 @@
+name: View fixture copy profile source controls
+on:
+  push:
+    branches:
+      - 'evidence/hia-view-fixture-copy-profile-20261203-a0c846c577cc-v1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: view-fixture-copy-profile-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /scripts/hia_native_pipeline.py
+            /scripts/qualify_hia_runtime_native.py
+            /scripts/hia_native_filesystem_public_pipeline.py
+            /scripts/hia_native_filesystem_public_build.py
+            /scripts/hia_native_filesystem_public_reference_source.py
+            /tests/hia_native/shell_process_transport.py
+            /tests/hia_native/shell_process_cases.py
+            /tests/hia_native/filesystem_sdk_oracle/strict_reference.py
+            /tests/hia_native/filesystem_sdk_oracle/source_manifest.json
+            /tests/hia_native/filesystem_public/native_capture.py
+            /tests/hia_native/filesystem_public/replay_original.py
+            /tests/hia_native/filesystem_public/strict_original.py
+            /tests/hia_native/filesystem_public/source_manifest.json
+            /tests/hia_native/test_view_search_native_evidence.py
+            /tests/hia_native/test_view_regex_search_native_evidence.py
+            /tests/hia_native/test_view_regex_search_public_evidence.py
+            /scripts/hia_native_view_search_qualification.py
+            /scripts/hia_native_view_regex_search_qualification.py
+            /scripts/hia_native_view_regex_search_public_qualification.py
+            /tests/hia_native/evidence_snapshot.py
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Run original adjacent controls and explicit fixture profile refusals
+        run: |
+          set -euo pipefail
+          umask 022
+          python3 -I -B .github/scripts/observe_view_fixture_profile_controls.py \
+            "$RUNNER_TEMP/view-fixture-source-controls"
+      - name: Retain every original stdout stderr and full source readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: view-fixture-profile-source-controls-${{ github.sha }}
+          path: ${{ runner.temp }}/view-fixture-source-controls/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

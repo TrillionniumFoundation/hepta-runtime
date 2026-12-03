@@ -1,0 +1,221 @@
+# Copyright 2026 Muvon Un Limited
+# SPDX-License-Identifier: Apache-2.0
+"""Run only source/profile controls and retain their complete original streams."""
+from __future__ import annotations
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+import traceback
+
+ROOT = Path(__file__).resolve().parents[2]
+INPUTS = [
+    ".github/scripts/hia_native_filesystem_hex_profile.py",
+    ".github/scripts/hia_native_observer_pipeline.py",
+    ".github/scripts/hia_native_prepare.py",
+    ".github/scripts/hia_native_view_fixture_profile.py",
+    ".github/scripts/hia_shell_process_observer_pipeline.py",
+    ".github/scripts/hia_shell_process_observer_profile.py",
+    ".github/scripts/test_hia_native_filesystem_hex_profile.py",
+    ".github/scripts/test_hia_native_observer_pipeline.py",
+    ".github/scripts/test_hia_native_view_fixture_profile.py",
+    ".github/scripts/test_hia_shell_process_observer_pipeline.py",
+    "scripts/hia_native_filesystem_public_build.py",
+    "scripts/hia_native_filesystem_public_pipeline.py",
+    "scripts/hia_native_filesystem_public_reference_source.py",
+    "scripts/hia_native_pipeline.py",
+    "scripts/hia_native_view_regex_search_public_qualification.py",
+    "scripts/hia_native_view_regex_search_qualification.py",
+    "scripts/hia_native_view_search_qualification.py",
+    "scripts/qualify_hia_runtime_native.py",
+    "tests/hia_native/evidence_snapshot.py",
+    "tests/hia_native/filesystem_public/native_capture.py",
+    "tests/hia_native/filesystem_public/replay_original.py",
+    "tests/hia_native/filesystem_public/source_manifest.json",
+    "tests/hia_native/filesystem_public/strict_original.py",
+    "tests/hia_native/filesystem_sdk_oracle/source_manifest.json",
+    "tests/hia_native/filesystem_sdk_oracle/strict_reference.py",
+    "tests/hia_native/shell_process_cases.py",
+    "tests/hia_native/shell_process_transport.py",
+    "tests/hia_native/test_view_regex_search_native_evidence.py",
+    "tests/hia_native/test_view_regex_search_public_evidence.py",
+    "tests/hia_native/test_view_search_native_evidence.py"
+]
+FIXED = {
+    ".github/scripts/hia_native_view_fixture_profile.py": {
+        "bytes": 28908,
+        "sha256": "978ac248a7caaa6247faeb7859ada9023674d45ef1cbe70c794bf682d954caef"
+    },
+    ".github/scripts/test_hia_native_view_fixture_profile.py": {
+        "bytes": 31868,
+        "sha256": "1e33e18ebfa28fa04d9033e592099e15292d27820e7773b6adf1a27cffa708da"
+    },
+    ".github/scripts/hia_native_observer_pipeline.py": {
+        "bytes": 28692,
+        "sha256": "8e0c54eeec2d285a222bce433908fcf10e5cc63b1fadfd9dede6296653da1c7a"
+    },
+    ".github/scripts/hia_native_filesystem_hex_profile.py": {
+        "bytes": 30053,
+        "sha256": "75ae08cf62346317603503cc50a4fc15841b27b807e6d3044275292eab71f6cf"
+    },
+    ".github/scripts/test_hia_native_observer_pipeline.py": {
+        "bytes": 26420,
+        "sha256": "2ee096d03056fb0d28877a4559d1a1505b26bdee01ea2c4f93f61706c3c7f0bf"
+    }
+}
+CASES = (
+    (".github/scripts/test_hia_native_view_fixture_profile.py", 35),
+    (".github/scripts/test_hia_native_observer_pipeline.py", 28),
+    (".github/scripts/test_hia_native_filesystem_hex_profile.py", 40),
+)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def stamp(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+def read(path):
+    require(path.resolve(strict=True) == path, "source alias refused")
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, "ordinary input required")
+        chunks = []
+        while block := os.read(fd, 1 << 20):
+            chunks.append(block)
+        raw = b"".join(chunks)
+        require(len(raw) == before.st_size and stamp(before) == stamp(os.fstat(fd))
+                == stamp(path.lstat()), "input changed during complete read")
+        return raw, {"bytes": len(raw), "sha256": digest(raw),
+                     "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                     "mode": stat.S_IMODE(before.st_mode)}
+    finally:
+        os.close(fd)
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def save(path, value):
+    raw = (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+    temporary = path.with_name(path.name + ".pending")
+    with temporary.open("wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def inputs():
+    result = {}
+    for name in INPUTS:
+        _raw, row = read(ROOT / name)
+        if name in FIXED:
+            require({key: row[key] for key in ("bytes", "sha256")} == FIXED[name],
+                    "frozen source control input differs: " + name)
+        line = subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", "HEAD", "--", name]).decode().strip()
+        fields = line.split(None, 3)
+        require(len(fields) == 4 and fields[1] == "blob" and fields[2] == row["git_blob"]
+                and fields[3] == name and fields[0] == ("100755" if row["mode"] & 0o111 else "100644"),
+                "actual Git source input bytes or mode differ: " + name)
+        result[name] = row
+    return result
+
+
+def main():
+    require(len(sys.argv) == 2, "one private output directory required")
+    output = Path(sys.argv[1]).absolute()
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    started = time.monotonic()
+    deadline = started + 300
+    report = {
+        "schema": "hepta.runtime.view-fixture-profile-source-controls.v1",
+        "status": "HOLD", "source_controls_only": True,
+        "native_or_rust_executed": False, "original_three_suites_qualified": False,
+        "whole_pipeline_qualified": False, "production_activated": False,
+        "outer_budget_seconds": 300, "each_control_module_budget_seconds": 60,
+        "pid": os.getpid(), "started_unix_ns": time.time_ns(), "stages": [],
+        "source_head": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).decode().strip(),
+        "source_tree": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD^{tree}"]).decode().strip(),
+        "python": sys.version,
+    }
+    result = 1
+    try:
+        report["inputs_before"] = inputs()
+        save(output / "report.json", report)
+        for path, expected in CASES:
+            require(time.monotonic() < deadline, "source controls outer budget exhausted")
+            name = Path(path).stem
+            began = time.monotonic()
+            process = subprocess.run([sys.executable, "-I", "-B", str(ROOT / path), "-v"],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=min(60, deadline - time.monotonic()))
+            stdout, stderr = process.stdout, process.stderr
+            (output / (name + ".stdout")).write_bytes(stdout)
+            (output / (name + ".stderr")).write_bytes(stderr)
+            text = stderr.decode("utf-8", "strict")
+            ok = re.findall(r"^(test_[^\s]+) \(([^)]+)\) \.\.\. ok$", text, re.M)
+            stage = {"path": path, "argv": [sys.executable, "-I", "-B", str(ROOT / path), "-v"],
+                     "seconds": time.monotonic() - began, "exit_code": process.returncode,
+                     "expected_tests": expected, "actual_unique_ok": len(set(ok)),
+                     "all_test_identities": ok,
+                     "stdout": {"bytes": len(stdout), "sha256": digest(stdout)},
+                     "stderr": {"bytes": len(stderr), "sha256": digest(stderr)}}
+            report["stages"].append(stage)
+            save(output / "report.json", report)
+            require(process.returncode == 0 and stdout == b"" and len(ok) == expected
+                    and len(set(ok)) == expected and re.search(
+                        r"\nRan " + str(expected) + r" tests in [0-9.]+s\n\nOK\n\Z", text),
+                    "complete original source control module failed: " + path)
+        report["inputs_after"] = inputs()
+        require(report["inputs_after"] == report["inputs_before"], "source inputs changed during controls")
+        report["status"] = "SOURCE_CONTROLS_PASS"
+        result = 0
+    except BaseException:
+        report["error"] = traceback.format_exc()
+    finally:
+        report["seconds"] = time.monotonic() - started
+        if report["seconds"] > 300:
+            report["status"] = "HOLD"
+            report["outer_budget_exhausted"] = True
+            result = 1
+        save(output / "report.json", report)
+        if time.monotonic() > deadline:
+            first = (output / "report.json").read_bytes()
+            (output / "first-report-before-late-save.json").write_bytes(first)
+            report.update(status="HOLD", outer_budget_exhausted=True,
+                          first_report={"bytes": len(first), "sha256": digest(first)},
+                          seconds=time.monotonic() - started)
+            save(output / "report.json", report)
+            result = 1
+    raw = (output / "report.json").read_bytes()
+    print(json.dumps({"status": report["status"], "report_bytes": len(raw), "report_sha256": digest(raw),
+                      "tests": sum(row["actual_unique_ok"] for row in report["stages"]),
+                      "source_controls_only": True, "native_qualified": False}, sort_keys=True), flush=True)
+    if time.monotonic() > deadline:
+        report.update(status="HOLD", outer_budget_exhausted=True,
+                      late_stdout_flush=True, seconds=time.monotonic() - started)
+        save(output / "report.json", report)
+        return 1
+    return result
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
