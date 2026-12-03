@@ -357,6 +357,7 @@ class CleanupBudgetControls(unittest.TestCase):
         marker = root / "launched.json"
         raw = ("#!" + sys.executable + "\nimport json,pathlib,sys,time\n"
                "value=json.loads(sys.stdin.buffer.read())\n"
+               "time.sleep(value.get('startup_delay',0))\n"
                "pathlib.Path(" + repr(str(marker)) + ").write_text('launched')\n"
                "time.sleep(value.get('delay'," + repr(delay) + "))\n"
                "print(json.dumps({'job_id':value['job_id'],'terminal_publication_confirmed':True}))\n").encode()
@@ -379,13 +380,21 @@ class CleanupBudgetControls(unittest.TestCase):
             started = time.monotonic()
             jobs.cleanup_deadline = started + 0.20
             with self.assertRaisesRegex(ValueError, "did not finish cleanly"):
-                jobs.control("hia-job-observation", {"job_id": "owned-fixture"}, cleanup=True)
+                jobs.control("hia-job-observation", {"job_id": "owned-fixture", "startup_delay": 0.8},
+                             cleanup=True)
             self.assertLess(time.monotonic() - started, 0.4)
-            self.assertTrue(marker.is_file())
+            # The remaining work window may end before interpreter startup or
+            # fixture initialization. Cancellation must not wait for this marker.
+            self.assertFalse(marker.exists())
             record = json.loads((root / "native-control-1/process.json").read_bytes())
             self.assertTrue(record["cleanup_confirmed"])
             self.assertTrue(record["exact_child_echild"])
             self.assertEqual(record["returncode"], -signal.SIGKILL)
+            self.assertEqual(record["group_signal"], "SIGKILL-before-reap")
+            self.assertEqual(record["shared_cleanup_deadline"], jobs.cleanup_deadline)
+            self.assertGreater(record["pid"], 0)
+            with self.assertRaises(ChildProcessError):
+                os.waitpid(record["pid"], os.WNOHANG)
             self.assertLessEqual(record["wall_limit_seconds"], 0.20)
 
     def test_exhausted_cleanup_never_launches_a_fresh_job(self):

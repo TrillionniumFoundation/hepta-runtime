@@ -1,0 +1,52 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/tmp/hia-native-cleanup-deadline-7m5pwuf8/hia-job-observation"
+      ],
+      "automatic_retry": false,
+      "cleanup_confirmed": true,
+      "cleanup_elapsed_seconds": 0.00127185600285884,
+      "cleanup_limit_seconds": 3,
+      "cwd": "/tmp/hia-native-cleanup-deadline-7m5pwuf8",
+      "error": {
+        "message": "audit child original wall deadline expired",
+        "type": "ValueError"
+      },
+      "exact_child_echild": true,
+      "files": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "group_signal": "SIGKILL-before-reap",
+      "leader_reaped": true,
+      "pid": 6,
+      "returncode": -9,
+      "shared_cleanup_deadline": 100494.845998422,
+      "status": "HOLD",
+      "stdin": {
+        "bytes": 26,
+        "sha256": "102a2074a3191a727c0992e1f089403fbd26c82265b3c1a773bf27d618c94877"
+      },
+      "streams_complete": false,
+      "wall_limit_seconds": 0.19988212299358565,
+      "work_elapsed_seconds": 0.10010170699388254
+    }
+  ],
+  "elapsed_seconds": 0.10304221800470259,
+  "expected_test_failure_reproduced": true,
+  "failures": [
+    "Traceback (most recent call last):\n  File \"/dev/shm/hia-loaded-cleanup-01993/tests/test_hia_current_native_agent_loaded.py\", line 384, in test_native_cleanup_uses_remaining_shared_time_and_reaps\n    self.assertTrue(marker.is_file())\nAssertionError: False is not true\n"
+  ],
+  "injected_fixture_startup_seconds": 0.8,
+  "product_source_changed": false,
+  "runtime_source": "f0e1b210a3ec23ce5908a80e4e522b2a71869a6e",
+  "schema": "hepta.runtime.cleanup-startup-control-reproduction.v1",
+  "test_source_sha256": "4af04ad40729d0195029cb1f5fad67a80931cc5f7deb895e10b74b5ea0a01575"
+}
