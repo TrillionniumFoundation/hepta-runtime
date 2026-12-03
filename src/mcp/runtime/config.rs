@@ -144,7 +144,9 @@ pub struct HostConfig {
 	/// Keep false on production Linux hosts; macOS requires true in v0.1.
 	#[serde(default)]
 	pub allow_detached_fallback: bool,
-	/// Optional absolute cwd allowlist. Empty means any cwd reachable by the SSH identity.
+	/// Optional initial cwd allowlist, also enforced in operator mode.
+	/// Empty means any cwd reachable by the SSH identity. This admission check
+	/// does not confine the program's later filesystem access or chdir calls.
 	#[serde(default)]
 	pub allowed_cwd_prefixes: Vec<String>,
 	/// Absolute remote read roots for inherited SFTP tools. Empty denies reads.
@@ -294,10 +296,11 @@ impl RuntimeConfig {
 				_ => bail!("checkpoint executable and SHA256 must be paired on `{name}`"),
 			}
 			if host.execution_mode == ExecutionMode::Operator {
+				// Initial-cwd admission is enforced before launch in either mode.
+				// The remaining fields would claim command/filesystem sandboxing.
 				if !host.protected_path_prefixes.is_empty()
 					|| !host.protected_argument_substrings.is_empty()
 					|| !host.denied_executables.is_empty()
-					|| !host.allowed_cwd_prefixes.is_empty()
 					|| !host.allowed_dangerous_executables.is_empty()
 				{
 					bail!(
