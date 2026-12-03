@@ -1,0 +1,75 @@
+name: Exact Runtime source transfer
+
+on:
+  push:
+    branches:
+      - 'transfer/runtime-p0-a227-20261203'
+    paths:
+      - '.github/workflows/p0-source-export.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  export-current-git-objects:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact existing review source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: a227502b1b2fb0c3880247233c1914ed31812d31
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Export only actual current source objects
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,subprocess
+          root=Path(os.environ["GITHUB_WORKSPACE"])
+          out=Path(os.environ["RUNNER_TEMP"])/"exact-runtime-source";out.mkdir(mode=0o700)
+          def git(*args,**kwargs):return subprocess.check_output(["git","--no-replace-objects","-C",str(root),*args],**kwargs)
+          head=git("rev-parse","HEAD").decode().strip()
+          tree=git("rev-parse","HEAD^{tree}").decode().strip()
+          assert head=="a227502b1b2fb0c3880247233c1914ed31812d31" and tree=="5e6ed5860b7387beaf918210f92a2505c6fc6aed"
+          assert git("status","--porcelain")==b""
+          commit=git("cat-file","commit",head)
+          assert hashlib.sha1(b"commit "+str(len(commit)).encode()+b"\0"+commit).hexdigest()==head
+          rows=[];objects={head,tree}
+          for item in git("ls-tree","-r","-t","-z",head).split(b"\0"):
+           if not item:continue
+           prefix,name=item.split(b"\t",1);mode,kind,oid=prefix.decode().split()
+           name=name.decode();assert not name.startswith("/") and ".." not in Path(name).parts
+           assert kind in ("tree","blob") and mode in ("040000","100644","100755")
+           rows.append({"path":name,"mode":mode,"type":kind,"oid":oid});objects.add(oid)
+          object_list=("\n".join(sorted(objects))+"\n").encode()
+          metadata=git("cat-file","--batch-check=%(objectname) %(objecttype) %(objectsize)",input=object_list)
+          inventory=[]
+          for line in metadata.decode().splitlines():
+           oid,kind,size=line.split();inventory.append({"oid":oid,"type":kind,"bytes":int(size)})
+          assert {row["oid"] for row in inventory}==objects
+          sizes={row["oid"]:row["bytes"] for row in inventory}
+          for row in rows:row["bytes"]=sizes[row["oid"]]
+          assert sum(row["type"]=="blob" for row in rows)==29920
+          assert sum(row["bytes"] for row in rows if row["type"]=="blob")==1184494947
+          pack=out/"source.pack"
+          with pack.open("xb") as stream:
+           subprocess.run(["git","--no-replace-objects","-C",str(root),"pack-objects","--stdout","--compression=6"],input=object_list,stdout=stream,check=True,timeout=240)
+          digest=hashlib.sha256()
+          with pack.open("rb") as stream:
+           for chunk in iter(lambda:stream.read(1<<20),b""):digest.update(chunk)
+          (out/"commit.raw").write_bytes(commit)
+          report={"schema":"hepta.runtime.exact-git-source-export.v1","source":{"repository":"TrillionniumFoundation/hepta-runtime","commit":head,"tree":tree},"history_scope":"exact original HEAD commit and all reachable current tree objects; parent commits are not exported","pack":{"path":"source.pack","bytes":pack.stat().st_size,"sha256":digest.hexdigest()},"commit":{"path":"commit.raw","bytes":len(commit),"sha256":hashlib.sha256(commit).hexdigest()},"files":rows,"objects":inventory,"model_requests":0,"builds":0,"credentials_in_export":False}
+          (out/"source.json").write_text(json.dumps(report,sort_keys=True,separators=(",",":"))+"\n")
+          print(json.dumps({"source":report["source"],"pack":report["pack"],"files":29920,"objects":len(inventory),"model_requests":0,"builds":0}),flush=True)
+          
+          PY
+      - name: Retain the complete source transfer
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-exact-source-a227502b1b2fb0c3880247233c1914ed31812d31
+          path: ${{ runner.temp }}/exact-runtime-source/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
