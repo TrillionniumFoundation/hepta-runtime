@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Complete-byte, aggregate-budget and refusal controls for bounded readers.
 use super::*;
-use std::os::unix::fs::{PermissionsExt, symlink};
+use std::os::unix::fs::{symlink, PermissionsExt};
 
 fn fixture(count: usize, payload: usize) -> (tempfile::TempDir, PathBuf, SourceProof) {
 	let owner = tempfile::tempdir().unwrap();
@@ -38,16 +38,15 @@ fn original_decoded_private_payloads_are_fully_read_in_all_partitions() {
 	let (_owner, _root, proof) = fixture(17, 192 * 1024);
 	let mut work = Validation::new(proof.names.len());
 	let slots = AtomicUsize::new(3);
-	assert!(
-		work.step_with_slots(
+	assert!(work
+		.step_with_slots(
 			&proof.directories.jobs,
 			&proof.names,
 			&proof.records,
 			&budget(InventoryLimits::default()),
 			&slots
 		)
-		.unwrap()
-	);
+		.unwrap());
 	assert_eq!(slots.load(Ordering::Acquire), 3);
 	assert!((0..PARTITIONS).all(|lane| work.next[lane] == work.count * (lane + 1) / PARTITIONS));
 }
@@ -110,16 +109,15 @@ fn zero_time_refuses_without_advancing_or_borrowing_helpers() {
 		time: Duration::ZERO,
 		..InventoryLimits::default()
 	};
-	assert!(
-		work.step_with_slots(
+	assert!(work
+		.step_with_slots(
 			&proof.directories.jobs,
 			&proof.names,
 			&proof.records,
 			&budget(limits),
 			&slots
 		)
-		.is_err()
-	);
+		.is_err());
 	assert_eq!(work.next, before);
 	assert_eq!(slots.load(Ordering::Acquire), 3);
 }
@@ -129,16 +127,15 @@ fn unavailable_helpers_never_wait_or_reset_a_work_budget() {
 	let (_owner, _root, proof) = fixture(11, 128);
 	let slots = AtomicUsize::new(0);
 	let mut work = Validation::new(proof.names.len());
-	assert!(
-		work.step_with_slots(
+	assert!(work
+		.step_with_slots(
 			&proof.directories.jobs,
 			&proof.names,
 			&proof.records,
 			&budget(InventoryLimits::default()),
 			&slots
 		)
-		.unwrap()
-	);
+		.unwrap());
 	assert_eq!(slots.load(Ordering::Acquire), 0);
 }
 
@@ -194,16 +191,15 @@ fn fifo_symlink_hardlink_and_replacement_all_refuse_with_helpers_released() {
 		let slots = AtomicUsize::new(3);
 		let mut work = Validation::new(proof.names.len());
 		let began = Instant::now();
-		assert!(
-			work.step_with_slots(
+		assert!(work
+			.step_with_slots(
 				&proof.directories.jobs,
 				&proof.names,
 				&proof.records,
 				&budget(InventoryLimits::default()),
 				&slots
 			)
-			.is_err()
-		);
+			.is_err());
 		assert!(began.elapsed() < Duration::from_secs(5));
 		assert_eq!(slots.load(Ordering::Acquire), 3);
 	}
@@ -214,27 +210,25 @@ fn partial_or_rebound_proof_cardinality_cannot_skip_a_member() {
 	let (_owner, _root, proof) = fixture(9, 128);
 	let slots = AtomicUsize::new(3);
 	let mut work = Validation::new(proof.names.len());
-	assert!(
-		work.step_with_slots(
+	assert!(work
+		.step_with_slots(
 			&proof.directories.jobs,
 			&proof.names,
 			&proof.records[..8],
 			&budget(InventoryLimits::default()),
 			&slots
 		)
-		.is_err()
-	);
+		.is_err());
 	work.next[1] = 0;
-	assert!(
-		work.step_with_slots(
+	assert!(work
+		.step_with_slots(
 			&proof.directories.jobs,
 			&proof.names,
 			&proof.records,
 			&budget(InventoryLimits::default()),
 			&slots
 		)
-		.is_err()
-	);
+		.is_err());
 	assert_eq!(slots.load(Ordering::Acquire), 3);
 }
 
@@ -244,33 +238,25 @@ fn raw_completion_still_requires_the_original_named_fence() {
 	let limits = InventoryLimits::default();
 	let mut validation =
 		Progress::<()>::begin(&root, limits, Some(&proof), 32 * 1024 * 1024, |_| Ok(())).unwrap();
-	assert!(
-		!validation
-			.validate_parallel_step(&root, limits, &proof)
-			.unwrap()
-	);
-	assert!(
-		validation
-			.validate_parallel_step(&root, limits, &proof)
-			.unwrap()
-	);
+	assert!(!validation
+		.validate_parallel_step(&root, limits, &proof)
+		.unwrap());
+	assert!(validation
+		.validate_parallel_step(&root, limits, &proof)
+		.unwrap());
 	let mut validation =
 		Progress::<()>::begin(&root, limits, Some(&proof), 32 * 1024 * 1024, |_| Ok(())).unwrap();
-	assert!(
-		!validation
-			.validate_parallel_step(&root, limits, &proof)
-			.unwrap()
-	);
+	assert!(!validation
+		.validate_parallel_step(&root, limits, &proof)
+		.unwrap());
 	std::fs::set_permissions(
 		root.join("jobs").join(&proof.names[14]),
 		std::fs::Permissions::from_mode(0o400),
 	)
 	.unwrap();
-	assert!(
-		validation
-			.validate_parallel_step(&root, limits, &proof)
-			.is_err()
-	);
+	assert!(validation
+		.validate_parallel_step(&root, limits, &proof)
+		.is_err());
 }
 
 #[test]
