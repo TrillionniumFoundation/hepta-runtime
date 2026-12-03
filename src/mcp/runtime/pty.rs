@@ -28,6 +28,25 @@ static PTY_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 static PTYS: OnceLock<Mutex<HashMap<String, PtySession>>> = OnceLock::new();
 const MAX_TRACKED_SESSIONS: usize = 256;
 
+#[path = "pty_inventory.rs"]
+mod inventory;
+pub(super) use inventory::{validate_source_identity, LaunchMetadata};
+
+/// Caller-provided provenance of the sources used by a terminal command.
+/// This is a claim, not a runtime measurement or remote-host attestation.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PtySourceIdentity {
+	/// Optional repository name or URL; do not include credentials.
+	#[serde(default)]
+	pub repository: Option<String>,
+	/// Caller-observed source revision or digest (1..128 bytes).
+	pub revision: String,
+	/// Whether the caller observed uncommitted source changes; null means unknown.
+	#[serde(default)]
+	pub dirty: Option<bool>,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PtyStartParams {
@@ -46,6 +65,10 @@ pub struct PtyStartParams {
 	pub rows: Option<u16>,
 	#[serde(default)]
 	pub cols: Option<u16>,
+	/// Optional caller-supplied source claim; never inferred or verified by the runtime.
+	/// Available only when pty_list opts into launch metadata. Bound to the start key.
+	#[serde(default)]
+	pub source_identity: Option<PtySourceIdentity>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
@@ -86,12 +109,18 @@ pub struct PtyWriteParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PtyListParams {
+	/// Continue after the last returned session ID, keeping the same host filter.
 	#[serde(default)]
 	pub after_session_id: Option<String>,
+	/// Maximum sessions per page, clamped to 1..128; the wire budget can shorten a page.
 	#[serde(default)]
 	pub limit: Option<usize>,
 	#[serde(default)]
 	pub host: Option<String>,
+	/// Opt in to original executable, argv, cwd and unverified source claims.
+	/// These may contain sensitive text. Environment values and keys are never returned.
+	#[serde(default)]
+	pub include_launch_metadata: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -189,6 +218,7 @@ struct PtySession {
 	host: String,
 	pid: u32,
 	created_unix_ms: u128,
+	launch_metadata: LaunchMetadata,
 	stdin: Arc<AsyncMutex<Option<ChildStdin>>>,
 	output: Arc<Mutex<RingBuffer>>,
 	status: Arc<Mutex<PtyStatus>>,
@@ -345,6 +375,7 @@ async fn dispatch_input<W: AsyncWrite + Unpin>(
 }
 
 pub async fn start_pty(params: PtyStartParams) -> Result<String> {
+	validate_source_identity(params.source_identity.as_ref())?;
 	let host = check_execution(
 		&params.host,
 		&params.executable,
@@ -364,6 +395,7 @@ pub async fn start_pty(params: PtyStartParams) -> Result<String> {
 	if params.idempotency_key.is_some() {
 		bail!("PTY keys require an operator host");
 	}
+	let launch_metadata = LaunchMetadata::from_params(&params)?;
 	{
 		let mut sessions = registry()
 			.lock()
@@ -414,6 +446,7 @@ pub async fn start_pty(params: PtyStartParams) -> Result<String> {
 	} else {
 		None
 	};
+	let created_unix_ms = now_ms();
 	require_pty_intent(audit(
 		"pty_start_intent",
 		&params.host,
@@ -484,7 +517,8 @@ pub async fn start_pty(params: PtyStartParams) -> Result<String> {
 		id: id.clone(),
 		host: params.host.clone(),
 		pid,
-		created_unix_ms: now_ms(),
+		created_unix_ms,
+		launch_metadata,
 		stdin,
 		output,
 		status,
@@ -546,24 +580,18 @@ pub async fn read_pty_async(params: PtyReadParams) -> Result<String> {
 }
 
 pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
+	inventory::validate_list_params(&params)?;
 	let limit = params.limit.unwrap_or(128).clamp(1, 128);
 	let (mut persisted, more) = super::terminal::list(
 		params.host.as_deref(),
 		params.after_session_id.as_deref(),
 		limit,
+		params.include_launch_metadata,
 	)
 	.await?;
-	let legacy: Value = serde_json::from_str(&list_ptys(params)?)?;
-	let mut next = persisted.last().and_then(|v| v.get("session_id")).cloned();
-	if let Some(values) = legacy.get("sessions").and_then(Value::as_array) {
-		persisted.extend(values.iter().cloned());
-	}
-	if !more {
-		next = None;
-	}
-	Ok(serde_json::to_string(
-		&json!({"sessions":persisted,"has_more":more,"next_after_session_id":next}),
-	)?)
+	let (legacy, legacy_more) = inventory::legacy_rows(&params)?;
+	persisted.extend(legacy);
+	inventory::page(persisted, more || legacy_more, limit, now_ms())
 }
 
 pub fn read_pty(params: PtyReadParams) -> Result<String> {
@@ -703,33 +731,14 @@ pub async fn close_all_ptys() {
 }
 
 pub fn list_ptys(params: PtyListParams) -> Result<String> {
-	if let Some(host) = params.host.as_deref() {
-		runtime_config()?.host(host)?;
-	}
-	let sessions: Vec<Value> = registry()
-		.lock()
-		.map_err(|_| anyhow!("PTY registry lock poisoned"))?
-		.values()
-		.filter(|session| {
-			params
-				.host
-				.as_ref()
-				.is_none_or(|host| &session.host == host)
-		})
-		.map(|session| {
-			let status = session.status.lock().ok().map(|value| value.clone());
-			json!({
-				"session_id": session.id,
-				"host": session.host,
-				"pid": session.pid,
-				"created_unix_ms": session.created_unix_ms,
-				"status": status,
-			})
-		})
-		.collect();
-	Ok(serde_json::to_string_pretty(
-		&json!({"sessions": sessions}),
-	)?)
+	inventory::validate_list_params(&params)?;
+	let (rows, more) = inventory::legacy_rows(&params)?;
+	inventory::page(
+		rows,
+		more,
+		params.limit.unwrap_or(128).clamp(1, 128),
+		now_ms(),
+	)
 }
 
 #[cfg(test)]

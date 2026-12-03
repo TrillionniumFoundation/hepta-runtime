@@ -17,6 +17,12 @@ fn active_sessions_survive_beyond_both_old_thresholds() {
 				host: "fixture".into(),
 				pid: 0,
 				created_unix_ms: 0,
+				launch_metadata: LaunchMetadata {
+					executable: "/fixture".into(),
+					args: Vec::new(),
+					cwd: None,
+					source_identity: None,
+				},
 				stdin: Arc::new(AsyncMutex::new(None)),
 				output: Arc::new(Mutex::new(RingBuffer::new())),
 				status: Arc::new(Mutex::new(PtyStatus {

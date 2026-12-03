@@ -1,0 +1,287 @@
+{
+  "actual_default_entrypoint": true,
+  "actual_network_ssh": true,
+  "business_evidence": {
+    "bytes": 179732,
+    "sha256": "97ad4dbffc601e482572d01fd900980c7c0b79fd9b2480858acd1810dd71cf77"
+  },
+  "cases": [
+    {
+      "held": {
+        "read_syscall": "0 0x0 0x7fba816bf020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffc60982ed0 0x4099fa",
+        "relay": [
+          {
+            "exe": "/usr/bin/python3.13",
+            "pid": 14,
+            "ppid": 13,
+            "start": 3898862,
+            "state": "S"
+          }
+        ],
+        "remote": [
+          {
+            "exe": "/usr/bin/bash",
+            "pid": 18,
+            "ppid": 17,
+            "start": 3898871,
+            "state": "S"
+          },
+          {
+            "exe": "/tmp/.hepta-hia-u0v2r0sK6i/h",
+            "pid": 25,
+            "ppid": 18,
+            "start": 3898921,
+            "state": "S"
+          }
+        ],
+        "ssh": [
+          {
+            "exe": "/usr/bin/ssh",
+            "pid": 13,
+            "ppid": 11,
+            "start": 3898858,
+            "state": "S"
+          }
+        ],
+        "writer": {
+          "actual_exe_sha256": "612f00e959cf895b3c1f23f5c2f00870d7e7d67029bc94f7c014acc6b79fc9f2",
+          "actual_syscall": "0 0x0 0x7fba816bf020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffc60982ed0 0x4099fa",
+          "exe": "/tmp/.hepta-hia-u0v2r0sK6i/h",
+          "pid": 25,
+          "ppid": 18,
+          "start": 3898921,
+          "state": "S"
+        }
+      },
+      "name": "notification-retains-owned-upload-and-discards-response",
+      "passed": true,
+      "returncode": 0,
+      "terminals": {
+        "relay": {
+          "adoptees": [],
+          "all_retired": true,
+          "pids": [
+            14
+          ]
+        },
+        "remote": {
+          "adoptees": [],
+          "all_retired": true,
+          "pids": [
+            18,
+            25
+          ]
+        },
+        "ssh": {
+          "adoptees": [],
+          "all_retired": true,
+          "pids": [
+            13
+          ]
+        }
+      }
+    },
+    {
+      "held": {
+        "read_syscall": "0 0x0 0x7f95e3a4a020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffd03b68be0 0x4099fa",
+        "relay": [
+          {
+            "exe": "/usr/bin/python3.13",
+            "pid": 46,
+            "ppid": 45,
+            "start": 3899007,
+            "state": "S"
+          }
+        ],
+        "remote": [
+          {
+            "exe": "/usr/bin/bash",
+            "pid": 50,
+            "ppid": 49,
+            "start": 3899016,
+            "state": "S"
+          },
+          {
+            "exe": "/tmp/.hepta-hia-gsQGoWVHRK/h",
+            "pid": 57,
+            "ppid": 50,
+            "start": 3899066,
+            "state": "S"
+          }
+        ],
+        "ssh": [
+          {
+            "exe": "/usr/bin/ssh",
+            "pid": 45,
+            "ppid": 43,
+            "start": 3899005,
+            "state": "S"
+          }
+        ],
+        "writer": {
+          "actual_exe_sha256": "612f00e959cf895b3c1f23f5c2f00870d7e7d67029bc94f7c014acc6b79fc9f2",
+          "actual_syscall": "0 0x0 0x7f95e3a4a020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffd03b68be0 0x4099fa",
+          "exe": "/tmp/.hepta-hia-gsQGoWVHRK/h",
+          "pid": 57,
+          "ppid": 50,
+          "start": 3899066,
+          "state": "S"
+        }
+      },
+      "name": "EOF-drops-owned-upload-and-reaps-helper",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 5.074542078997183,
+      "terminals": {
+        "relay": {
+          "adoptees": [
+            {
+              "fixture_reaped_already_dead_adoptee": true,
+              "pid": 46,
+              "waitstatus": 9
+            }
+          ],
+          "all_retired": true,
+          "pids": [
+            46
+          ]
+        },
+        "remote": {
+          "adoptees": [
+            {
+              "fixture_reaped_already_dead_adoptee": true,
+              "pid": 50,
+              "waitstatus": 28416
+            }
+          ],
+          "all_retired": true,
+          "pids": [
+            50,
+            57
+          ]
+        },
+        "ssh": {
+          "adoptees": [],
+          "all_retired": true,
+          "pids": [
+            45
+          ]
+        }
+      }
+    },
+    {
+      "held": {
+        "read_syscall": "0 0x0 0x7fd627600020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffcaba5a3b0 0x4099fa",
+        "relay": [
+          {
+            "exe": "/usr/bin/python3.13",
+            "pid": 64,
+            "ppid": 63,
+            "start": 3899583,
+            "state": "S"
+          }
+        ],
+        "remote": [
+          {
+            "exe": "/usr/bin/bash",
+            "pid": 68,
+            "ppid": 67,
+            "start": 3899592,
+            "state": "S"
+          },
+          {
+            "exe": "/tmp/.hepta-hia-FZRFAU6q1P/h",
+            "pid": 75,
+            "ppid": 68,
+            "start": 3899644,
+            "state": "S"
+          }
+        ],
+        "ssh": [
+          {
+            "exe": "/usr/bin/ssh",
+            "pid": 63,
+            "ppid": 61,
+            "start": 3899581,
+            "state": "S"
+          }
+        ],
+        "writer": {
+          "actual_exe_sha256": "612f00e959cf895b3c1f23f5c2f00870d7e7d67029bc94f7c014acc6b79fc9f2",
+          "actual_syscall": "0 0x0 0x7fd627600020 0xffe0 0x22 0xffffffffffffffff 0x0 0x7ffcaba5a3b0 0x4099fa",
+          "exe": "/tmp/.hepta-hia-FZRFAU6q1P/h",
+          "pid": 75,
+          "ppid": 68,
+          "start": 3899644,
+          "state": "S"
+        }
+      },
+      "name": "original-deadline-and-recovery",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 30.015020368999103,
+      "terminals": {
+        "relay": {
+          "adoptees": [
+            {
+              "fixture_reaped_already_dead_adoptee": true,
+              "pid": 64,
+              "waitstatus": 9
+            }
+          ],
+          "all_retired": true,
+          "pids": [
+            64
+          ]
+        },
+        "remote": {
+          "adoptees": [
+            {
+              "fixture_reaped_already_dead_adoptee": true,
+              "pid": 68,
+              "waitstatus": 28416
+            }
+          ],
+          "all_retired": true,
+          "pids": [
+            68,
+            75
+          ]
+        },
+        "ssh": {
+          "adoptees": [],
+          "all_retired": true,
+          "pids": [
+            63
+          ]
+        }
+      }
+    }
+  ],
+  "cases_count": 3,
+  "control_sources": {
+    "public_lifecycle.py": {
+      "bytes": 15967,
+      "sha256": "c6d3628e0f18da6d0ba2e23dc35a04fc834cb5b22bc3a2c6ec2d1599794e0c31"
+    },
+    "public_session.py": {
+      "bytes": 19800,
+      "sha256": "907974dd9ad11804711981d465476263fe5cff6a701ada218f1ee327be9bc9d6"
+    }
+  },
+  "elapsed_seconds": 37.93566203999944,
+  "elf": {
+    "bytes": 43765760,
+    "sha256": "b2a04a0bede31e26eec82c0749c02ed7e7acd400e2f40caa8121d546b272af22"
+  },
+  "full_network_lifecycle_qualified": true,
+  "manifest": {
+    "bytes": 1514326,
+    "sha256": "e52152af624bf08a599ef24f4fda25a49bb646e67a4f4a396ac4e82668a235ab"
+  },
+  "old_path_removed": false,
+  "schema": "hepta.runtime.public-binary-upload.lifecycle.v1",
+  "status": "PASS",
+  "transport": "loopback",
+  "whole_runtime_replaced": false
+}

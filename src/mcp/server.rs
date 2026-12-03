@@ -425,7 +425,8 @@ impl OctofsServer {
 	) -> Result<CallToolResult, ErrorData> {
 		self.ensure_session_workdir(context);
 		self.owner_binding
-			.resolve(context, self.search_owner.as_ref().as_deref())
+			.resolve_hia(context, self.search_owner.as_ref().as_deref())
+			.await
 			.map_err(|_| {
 				ErrorData::internal_error(
 					"HIA operator authority unavailable; dispatch refused",
@@ -3208,13 +3209,16 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state."
+		description = "List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state."
 	)]
 	async fn process_list(
 		&self,
 		Parameters(params): Parameters<runtime::jobs::ProcessListParams>,
 	) -> Result<String, String> {
-		runtime::jobs::list_jobs(params).map_err(|error| error.to_string())
+		tokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))
+			.await
+			.map_err(|_| "Durable job inventory worker unavailable".to_string())?
+			.map_err(|error| error.to_string())
 	}
 
 	#[tool(
@@ -3715,7 +3719,7 @@ impl OctofsServer {
 			idempotent_hint = false,
 			open_world_hint = true
 		),
-		description = "Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped."
+		description = "Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped."
 	)]
 	async fn pty_start(
 		&self,
@@ -3791,7 +3795,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host."
+		description = "Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash."
 	)]
 	async fn pty_list(
 		&self,
@@ -4045,6 +4049,31 @@ impl ServerHandler for OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResponse, ErrorData> {
 		use runtime::request_audit::AuditCompletion;
+		#[cfg(target_os = "linux")]
+		if super::hia_wire_candidate::selected()
+			&& hia_contract::TOOLS.contains(&request.name.as_ref())
+		{
+			let admitted =
+				if let Some(parts) = context.extensions.get::<axum::http::request::Parts>() {
+					super::hia_wire_candidate::observe_http_tool(parts, &request, &context.id)
+						.await
+						.map_err(|error| {
+							tracing::warn!(%error, "Native HIA HTTP tool wire admission refused");
+						})
+						.is_ok()
+				} else {
+					context
+						.extensions
+						.get::<super::hia_wire_candidate::Admitted>()
+						.is_some_and(|admission| admission.0)
+				};
+			if !admitted {
+				return Err(ErrorData::invalid_params(
+					"HIA native wire admission refused",
+					None,
+				));
+			}
+		}
 		let cancelled = context.ct.clone();
 		let router = Self::tool_router();
 		let enabled = runtime::config::maybe_runtime_config().is_some();
@@ -4229,6 +4258,25 @@ impl ServerHandler for OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<ListToolsResult, ErrorData> {
 		let runtime_enabled = runtime::config::maybe_runtime_config().is_some();
+		#[cfg(target_os = "linux")]
+		let native = if runtime::config::maybe_runtime_config()
+			.is_some_and(|config| config.hia_worker.is_some())
+		{
+			// RMCP signals request cancellation through the context token; it
+			// does not drop the handler. Dropping this catalog future cancels
+			// the retained helper owner without blocking this executor.
+			tokio::select! {
+				biased;
+				_ = context.ct.cancelled() => {
+					return Err(ErrorData::internal_error("HIA tool catalog request cancelled", None));
+				}
+				result = super::hia_wire_candidate::catalog() => result.map_err(|_| {
+					ErrorData::internal_error("Installed HIA tool catalog unavailable", None)
+				})?,
+			}
+		} else {
+			None
+		};
 		let tools = Self::tool_router()
 			.list_all()
 			.into_iter()
@@ -4259,7 +4307,13 @@ impl ServerHandler for OctofsServer {
 			})
 			.map(|mut tool| {
 				if hia_contract::TOOLS.contains(&tool.name.as_ref()) {
-					return tool;
+					#[cfg(target_os = "linux")]
+					if let Some(native) = native {
+						return native.get(tool.name.as_ref()).cloned().ok_or_else(|| {
+							ErrorData::internal_error("Incomplete installed HIA tool catalog", None)
+						});
+					}
+					return Ok(tool);
 				}
 				// Frozen producer schemas are contracts, including nullable variants
 				// and schema-version metadata; they are not schemars generator noise.
@@ -4272,7 +4326,7 @@ impl ServerHandler for OctofsServer {
 						| "rea_export_evidence_bundle"
 						| "rea_import_evidence_bundle"
 				) {
-					return tool;
+					return Ok(tool);
 				}
 				let mut schema = tool.input_schema.as_ref().clone();
 				for value in schema.values_mut() {
@@ -4280,9 +4334,9 @@ impl ServerHandler for OctofsServer {
 				}
 				strip_generator_noise(&mut schema);
 				tool.input_schema = Arc::new(schema);
-				tool
+				Ok(tool)
 			})
-			.collect();
+			.collect::<Result<Vec<_>, ErrorData>>()?;
 		let result = ListToolsResult::with_all_items(tools);
 		if !supports_cache_hints(&context) {
 			return Ok(result);
@@ -4329,11 +4383,46 @@ impl ServerHandler for OctofsServer {
 		if request.uri.starts_with("hia://") {
 			let scope = self
 				.owner_binding
-				.resolve(&context, self.search_owner.as_ref().as_deref())
+				.resolve_hia(&context, self.search_owner.as_ref().as_deref())
+				.await
 				.map_err(|_| {
 					ErrorData::internal_error("HIA resource authority unavailable", None)
 				})?;
-			if !hia_contract::valid_uri(&request.uri) {
+			#[cfg(target_os = "linux")]
+			if super::hia_controller_release::resource_ingress_selected() {
+				let admitted =
+					if let Some(parts) = context.extensions.get::<axum::http::request::Parts>() {
+						super::hia_wire_candidate::observe_http_resource(
+							parts,
+							&request.uri,
+							&context.id,
+						)
+						.await
+						.map_err(|error| {
+							tracing::warn!(%error, "Native HIA HTTP resource wire admission refused");
+						})
+						.is_ok()
+					} else {
+						context
+							.extensions
+							.get::<super::hia_wire_candidate::ResourceWireAdmitted>()
+							.is_some_and(|admission| admission.0)
+					};
+				if !admitted {
+					return Err(ErrorData::invalid_params(
+						"HIA resource wire admission refused",
+						None,
+					));
+				}
+			}
+			#[cfg(target_os = "linux")]
+			let uri_valid = super::hia_wire_candidate::valid_uri(&request.uri)
+				.await
+				.map_err(|_| ErrorData::internal_error("Native HIA URI policy unavailable", None))?
+				.unwrap_or_else(|| hia_contract::valid_uri(&request.uri));
+			#[cfg(not(target_os = "linux"))]
+			let uri_valid = hia_contract::valid_uri(&request.uri);
+			if !uri_valid {
 				return Err(ErrorData::invalid_params("Invalid HIA artifact URI", None));
 			}
 			let ticket = runtime::request_audit::begin_with_read(scope.owner(), "hia_read", None)

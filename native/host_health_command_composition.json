@@ -1,0 +1,107 @@
+{
+  "aliases": {
+    "clear": "f1",
+    "command": "f0",
+    "contains_nul": "f2",
+    "emit_fixed_command": "f5",
+    "emit_prefix": "f4",
+    "get": "f7",
+    "grow": "f9",
+    "load": "f6",
+    "put": "f8",
+    "utf8": "f10",
+    "valid_environment": "f3"
+  },
+  "author": {
+    "bytes": 3260,
+    "sha256": "8fd9b2b9d85bca6e69642cd0a221ca381da4c2211722e64d3f431fcc8c806af4"
+  },
+  "blocks": 89,
+  "constants": {
+    "ARGC": 21,
+    "CAPACITY": 4294967294,
+    "COMMAND": 3544408005372302152,
+    "FIXED_FRAME_BYTES": 455,
+    "INVALID": 4294967295,
+    "REQUEST": 3544386032320858184,
+    "RESULT": 3544386036867486280
+  },
+  "environment_inherited_without_utf8_requirement": true,
+  "fixed_argv_prefix": [
+    "ssh",
+    "-T",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=8",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "ForwardAgent=no",
+    "-o",
+    "ClearAllForwardings=yes",
+    "-o",
+    "PermitLocalCommand=no",
+    "-o",
+    "RemoteCommand=none",
+    "-o",
+    "RequestTTY=no",
+    "--"
+  ],
+  "fixed_command": "printf 'hepta-host-health-v1\\n'",
+  "functions": 11,
+  "import_aliases": {
+    "get": "f2",
+    "grow": "f4",
+    "load": "f1",
+    "put": "f3",
+    "utf8": "f34"
+  },
+  "imports_inverse_ast_exact": {
+    "f1": {
+      "ast_sha256": "8e315bc756bf6cd8eb3f1c0daf7019399ca3723419df40a19f36e10274782e9d",
+      "destination": "f6"
+    },
+    "f2": {
+      "ast_sha256": "1a332150313e8431b96e279d6bb022318433af78850067c4dff9a367579cddeb",
+      "destination": "f7"
+    },
+    "f3": {
+      "ast_sha256": "cd09fcbb6e2bfa35cb9261f22c62ea8252664834353217d4f0e6330b16250b3d",
+      "destination": "f8"
+    },
+    "f34": {
+      "ast_sha256": "f84739333286939db11a3892f9b0587f3f17c37a1dc90c1464f79ae47f1adaa2",
+      "destination": "f10"
+    },
+    "f4": {
+      "ast_sha256": "7bddd5c7938411f5d5d06a7539f4cc99edcb48437db9dfdffbc5aebad69760f4",
+      "destination": "f9"
+    }
+  },
+  "operations": 1221,
+  "original_health": {
+    "bytes": 4132,
+    "sha256": "5a6f8b483ac0a4f077da9aeea975baa03dee7e6f4e62369d4d31967d8bea79bf"
+  },
+  "original_helpers": {
+    "bytes": 98825,
+    "sha256": "fc8624cc760735a0fdaea46fb5c7434c09cc1fe96d8b218d510a3858fe3305bc"
+  },
+  "pseudo": {
+    "bytes": 7643,
+    "sha256": "0504b2f59496392df65bf263a625a02c035dc3522de8aea6583a35b1fe37648e"
+  },
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.host-health-command.author.v1",
+  "source": {
+    "bytes": 54187,
+    "sha256": "3024ad955f5ca422110cee5193238bb1576b6daae76508d0a2146c8c66436237"
+  },
+  "source_import": {
+    "bytes": 98825,
+    "sha256": "fc8624cc760735a0fdaea46fb5c7434c09cc1fe96d8b218d510a3858fe3305bc"
+  },
+  "stdio_flags": 42,
+  "target_only_from_installed_config": true
+}

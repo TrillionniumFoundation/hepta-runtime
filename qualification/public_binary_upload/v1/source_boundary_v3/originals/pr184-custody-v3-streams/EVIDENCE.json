@@ -1,0 +1,136 @@
+{
+  "actual_test_counts": [
+    7,
+    9,
+    12
+  ],
+  "additional_entry_processes": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/hia-pr184-custody-63dc-v3/candidate/tests/hia_native/historical_public58/materialize.py",
+        "--source",
+        "/home/qq/hia-pr184-custody-63dc-v3/candidate",
+        "--output",
+        "/home/qq/hia-pr184-custody-63dc-v3/historical58"
+      ],
+      "label": "current-materialize",
+      "limit_seconds": 180,
+      "returncode": -9,
+      "seconds": 180.01096290210262,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "complete_base_git_blob_and_mode_read": 29294,
+  "complete_candidate_git_blob_and_mode_read": 29599,
+  "complete_candidate_post_read": 29599,
+  "error": "TimeoutExpired(['/usr/bin/python3', '-I', '-B', '/home/qq/hia-pr184-custody-63dc-v3/candidate/tests/hia_native/historical_public58/materialize.py', '--source', '/home/qq/hia-pr184-custody-63dc-v3/candidate', '--output', '/home/qq/hia-pr184-custody-63dc-v3/historical58'], 180)",
+  "exact_six_workflow_commands_completed_seconds": 184.7345521664247,
+  "native_or_rust_executed": false,
+  "original_job_timeout_seconds": 600,
+  "processes": [
+    {
+      "name": "Restore exact public207, public190 and writer175 source boundaries",
+      "ordinal": 0,
+      "returncode": 0,
+      "run": "python3 -I -B tests/hia_native/historical_public58/workflow_source_projection.py \\\n  --source \"$GITHUB_WORKSPACE\" \\\n  --output \"$RUNNER_TEMP/hia-retained-writer\"\n",
+      "seconds": 94.68203001376241,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1677,
+        "sha256": "2a1c36d8ba572f5ebf5d4777134c13f3ca2d55ef6b23c9e79ee0f83c13e65374"
+      }
+    },
+    {
+      "name": "Check writer source closure and refusal controls",
+      "ordinal": 1,
+      "returncode": 0,
+      "run": "python3 -I -B \"$RUNNER_TEMP/hia-retained-writer/tests/hia_native/test_historical_writer_projection.py\" -v",
+      "seconds": 11.43785848421976,
+      "stderr": {
+        "bytes": 1337,
+        "sha256": "73fb0cb0b6db1e3d141c90c762adf7e1e6a9bdca5378f184d0494a146a090137"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "Restore the exact retained read source in an independent directory",
+      "ordinal": 2,
+      "returncode": 0,
+      "run": "python3 -I -B \"$RUNNER_TEMP/hia-retained-writer/tests/hia_native/historical_public58/writer_projection.py\" \\\n  --source \"$RUNNER_TEMP/hia-retained-writer\" \\\n  --output \"$RUNNER_TEMP/hia-retained-read\" \\\n  --project-read\n",
+      "seconds": 23.604628747794777,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 316,
+        "sha256": "30249e4c872ea0dd636d79be95fcdc0b254ad9bb11d88af4e2593ef5494ace60"
+      }
+    },
+    {
+      "name": "Check complete retained source projection and original workflow inverses",
+      "ordinal": 3,
+      "returncode": 0,
+      "run": "python3 -I -B \"$RUNNER_TEMP/hia-retained-read/tests/hia_native/test_historical_current_projection.py\" -v",
+      "seconds": 8.679263915400952,
+      "stderr": {
+        "bytes": 1795,
+        "sha256": "ca6ab079bc72df0cea28126b6694dfd37190d83a1b2ffe313fff61f4f37cdf6a"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "Restore the exact original reference inputs in an independent source directory",
+      "ordinal": 4,
+      "returncode": 0,
+      "run": "python3 -I -B \"$RUNNER_TEMP/hia-retained-read/tests/hia_native/historical_public58/current_projection.py\" \\\n  --source \"$RUNNER_TEMP/hia-retained-read\" \\\n  --output \"$RUNNER_TEMP/hia-current-profile\" \\\n  --project-only\n",
+      "seconds": 18.49142615823075,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 320,
+        "sha256": "c5fb8e4aed1fcffd7b2a8f605d0100fe761211d6b5b653976c4de402a9a26d7e"
+      }
+    },
+    {
+      "name": "Check fixed authorities, independent roots and terminal drift",
+      "ordinal": 5,
+      "returncode": 0,
+      "run": "python3 -I -B \"$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py\" -v",
+      "seconds": 15.340417339932173,
+      "stderr": {
+        "bytes": 2242,
+        "sha256": "f6578cbd6c376f1094e9ab93e2c30d7ed97d807942880a9c0fa9531e82a72f58"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "schema": "hepta.runtime.pr184.historical-custody.actual-workflow.v1",
+  "seconds": 364.7469769050367,
+  "status": "FAIL",
+  "whole_runtime_replaced": false
+}
