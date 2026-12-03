@@ -1,0 +1,57 @@
+name: HIA failed original aggregate complete custody
+
+on:
+  push:
+    branches: ['evidence/hia-cc02-aggregate-readback-20261203-a0c846c577cc-v1']
+    paths:
+      - '.github/workflows/hia-failed-native-evidence-export.yml'
+      - '.github/scripts/read_hia_failed_native_artifact.py'
+      - '.github/scripts/test_read_hia_failed_native_artifact.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-original-failure:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    # A separate read-only transport job. All original qualification budgets,
+    # failed outcomes, complete-report checks and input artifact bytes remain.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - name: Install the original pinned streaming parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-failed-readback-python"
+          "$RUNNER_TEMP/hia-failed-readback-python/bin/python" -m pip install \
+            --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+      - name: Preserve original reader controls and reject counterfeit failure custody
+        run: |
+          "$RUNNER_TEMP/hia-failed-readback-python/bin/python" -I -B .github/scripts/test_read_hia_native_artifact.py
+          "$RUNNER_TEMP/hia-failed-readback-python/bin/python" -I -B .github/scripts/test_read_hia_failed_native_artifact.py
+      - name: Read every byte of the original failed artifact and retain its complete reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-failed-readback-python/bin/python" -I -B .github/scripts/read_hia_failed_native_artifact.py \
+            --output "$RUNNER_TEMP/hia-failed-original-artifact-readback"
+      - name: Retain complete original reports and actual failure-custody outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-failed-original-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-failed-original-artifact-readback/reports/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
