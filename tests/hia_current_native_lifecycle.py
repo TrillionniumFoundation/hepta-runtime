@@ -751,6 +751,7 @@ def main(argv=None):
 
     def native_control(query, cancelling=False):
         nonlocal control_number
+        deadline_ns = time.monotonic_ns() + 15000000000
         role = "hia-job-cancel" if cancelling else "hia-job-observation"
         binary = controller / role
         require(pin(public.ordinary(binary, 2 << 20)) == binding["roles"][role], "actual native role changed")
@@ -765,7 +766,8 @@ def main(argv=None):
         label = "native-control-" + str(control_number)
         try:
             row = consumer.capture_owned([binary], output, label, cwd=private,
-                env={"PATH": "", "LANG": "C", "LC_ALL": "C"}, timeout=15, packet=packet)
+                env={"PATH": "", "LANG": "C", "LC_ALL": "C"},
+                timeout=consumer.remaining_native_control(deadline_ns), packet=packet)
         finally:
             retained = output / (label + ".command.json")
             if retained.exists():
@@ -774,6 +776,15 @@ def main(argv=None):
         require(row["stderr"]["bytes"] == 0, "actual native control emitted stderr")
         value = strict_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
         require(value.get("job_id") == query["job_id"], "native control selected another job")
+        if not cancelling:
+            def retain(projection):
+                report.setdefault("native_terminal_projections", []).append(projection)
+                report["commands"].append(projection["command"])
+                save()
+            value = consumer.capture_native_terminal(value, query["job_id"], public=public,
+                binding=binding, output=output, label=label, cwd=private,
+                env={"PATH": "", "LANG": "C", "LC_ALL": "C"}, deadline_ns=deadline_ns, retain=retain)
+        consumer.remaining_native_control(deadline_ns)
         return value
 
     def terminal(query):
