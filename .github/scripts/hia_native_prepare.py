@@ -27,6 +27,8 @@ PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c76
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
+OPERATOR_CWD_MAP = ".github/scripts/hia_runtime_operator_cwd_source_relation.json"
+OPERATOR_CWD_MAP_PIN = {'bytes': 17182, 'sha256': '09e07aed91f8016493919f6f707d90d991f96350ad9c0f0b86d16f186309d3d1', 'git_blob': 'd83844ec5acd3364ddc6d18624644183bd30bb43'}
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -280,6 +282,71 @@ def historical_products(source):
                       "historical_pass_relabelled": False, "production_activated": False}
 
 
+
+def historical_operator_cwd(source):
+    """Restore only the exact pre-admission config pair for historical readers.
+
+    Current Rust execution and its controls keep the operator cwd policy.
+    The historical relation binds both full files and replays the complete
+    inverse and forward edit; it cannot admit a partially updated pair.
+    """
+    raw, _ = regular(source, OPERATOR_CWD_MAP)
+    require(pin(raw) == OPERATOR_CWD_MAP_PIN,
+            "complete frozen operator cwd input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.operator-cwd-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "21f9ebb2758e807a925170317cea5ad3c9c6bf25"
+            and relation["historical_input_commit"] == "79cd6acdc6a412152a8fc80cc12097d1122a57f0"
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in
+                    ("current_product_qualified", "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) ==
+                    {"src/mcp/runtime/config.rs", "src/mcp/runtime/config_tests.rs"},
+            "operator cwd input relation scope changed")
+    captured = {name: regular(source, name) for name in relation["files"]}
+    actual = {name: {**pin(data), "mode": mode}
+              for name, (data, mode) in captured.items()}
+    current = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(current != retained, "operator cwd source tuple differs from complete frozen relation")
+    restored = {}
+    for name, row in relation["files"].items():
+        data, mode = captured[name]
+        previous = data
+        if current:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and edit["count"] > 0 and previous.count(after) == edit["count"],
+                        "operator cwd complete inverse differs: " + name)
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": mode} == row["historical_input"],
+                "complete historical operator cwd input differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and edit["count"] > 0 and replay.count(before) == edit["count"],
+                    "operator cwd complete forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": mode} == row["current"] and (not current or replay == data),
+                "complete current operator cwd forward replay differs: " + name)
+        restored[name] = previous
+    require(all(regular(source, name) == captured[name] for name in captured),
+            "operator cwd source changed at terminal readback")
+    return restored, {
+        "relation": pin(raw),
+        "source_pair": "current-21f9ebb" if current else "retained-79cd6ac",
+        "current_product_source_commit": relation["current_product_source_commit"] if current
+            else relation["historical_input_commit"],
+        "relation_current_product_source_commit": relation["current_product_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": actual,
+        "historical_input_files": {name: row["historical_input"]
+                                   for name, row in relation["files"].items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def historical_catalog(source):
     """Supply the exact catalog and its controls to the historical source copy.
 
@@ -338,7 +405,8 @@ def normalize_source(source, output, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    restore = {**workflows, **products, **catalogs}
+    cwd_files, cwd_relation = historical_operator_cwd(source)
+    restore = {**workflows, **products, **catalogs, **cwd_files}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -360,9 +428,11 @@ def normalize_source(source, output, evidence):
             "production input relation changed at terminal readback")
     require(historical_catalog(source) == (catalogs, catalog_relation),
             "catalog input relation changed at terminal readback")
+    require(historical_operator_cwd(source) == (cwd_files, cwd_relation),
+            "operator cwd input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v4",
+        "schema": "hepta.runtime.native-preparation-source-map.v5",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -370,6 +440,7 @@ def normalize_source(source, output, evidence):
         "historical_workflows": {name: expected[name] for name in workflows},
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
+        "operator_cwd_input_relation": cwd_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -382,7 +453,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v4"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -395,7 +466,8 @@ def verify_source_map(source, historical_input, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    restore = {**workflows, **products, **catalogs}
+    cwd_files, cwd_relation = historical_operator_cwd(source)
+    restore = {**workflows, **products, **catalogs, **cwd_files}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -405,7 +477,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["current_workflows"] == {name: current[name] for name in workflows}
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
             and receipt["product_input_relation"] == product_relation
-            and receipt["catalog_input_relation"] == catalog_relation,
+            and receipt["catalog_input_relation"] == catalog_relation
+            and receipt["operator_cwd_input_relation"] == cwd_relation,
             "source-map current identity changed")
     return receipt
 

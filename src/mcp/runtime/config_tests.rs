@@ -311,6 +311,63 @@ fn operator_allows_shell_sudo_and_signals_but_keeps_structural_checks() {
 }
 
 #[test]
+fn operator_initial_cwd_allowlist_is_admitted_and_execution_enforced() {
+	let config: RuntimeConfig = serde_json::from_value(serde_json::json!({
+		"hosts": {"test": {
+			"ssh_target": "test",
+			"remote_state_dir": "/tmp/jobs",
+			"execution_mode": "operator",
+			"allow_execute": true,
+			"allow_job_network": true,
+			"allowed_cwd_prefixes": ["/workspace"]
+		}}
+	}))
+	.unwrap();
+	assert!(config.validate().is_ok());
+	let host = config.hosts.get("test").unwrap();
+	for cwd in [Some("/workspace"), Some("/workspace/project")] {
+		assert!(validate_execution("test", host, "/bin/true", &[], cwd, false).is_ok());
+	}
+	for cwd in [
+		None,
+		Some("/outside"),
+		Some("/workspace-sibling"),
+		Some("/workspace/../outside"),
+	] {
+		assert!(validate_execution("test", host, "/bin/true", &[], cwd, false).is_err());
+	}
+}
+
+#[test]
+fn operator_initial_cwd_does_not_enable_sandbox_claims() {
+	let value = serde_json::json!({
+		"hosts": {"test": {
+			"ssh_target": "test",
+			"remote_state_dir": "/tmp/jobs",
+			"execution_mode": "operator",
+			"allow_execute": true,
+			"allow_job_network": true,
+			"allowed_cwd_prefixes": ["/workspace"]
+		}}
+	});
+	for field in [
+		"protected_path_prefixes",
+		"protected_argument_substrings",
+		"denied_executables",
+		"allowed_dangerous_executables",
+	] {
+		let mut changed = value.clone();
+		changed["hosts"]["test"][field] = serde_json::json!(["/restricted"]);
+		let config: RuntimeConfig = serde_json::from_value(changed).unwrap();
+		assert!(config.validate().is_err(), "{field}");
+	}
+	let mut changed = value;
+	changed["hosts"]["test"]["allow_job_network"] = false.into();
+	let config: RuntimeConfig = serde_json::from_value(changed).unwrap();
+	assert!(config.validate().is_err());
+}
+
+#[test]
 fn operator_config_cannot_pretend_to_be_sandboxed() {
 	let mut config: RuntimeConfig = serde_json::from_value(serde_json::json!({"hosts":{"test":{"ssh_target":"test","remote_state_dir":"/tmp/jobs","execution_mode":"operator","allow_execute":true,"allow_job_network":true}}})).unwrap();
 	assert!(config.validate().is_ok());
