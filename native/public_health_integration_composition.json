@@ -1,0 +1,428 @@
+{
+  "files": {
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "changes": [
+        [
+          "The default build includes 130 direct HIA members, the exact eight-member\nshared worker capability, and thirty-three native I/O dependency image instances plus four additional\n",
+          "The default build includes 138 direct HIA members, the exact eight-member\nshared worker capability, and thirty-eight native I/O dependency image instances plus four additional\n"
+        ],
+        [
+          "schema=\"hepta.runtime.public175-io-audit-routes.build.v1\"",
+          "schema=\"hepta.runtime.public188-health-profiles-routes.build.v1\""
+        ],
+        [
+          "len(MEMBERS) == 130 and len(EXTRA) == 83",
+          "len(MEMBERS) == 138 and len(EXTRA) == 92"
+        ],
+        [
+          "and EXTRA[73:] == [\"read_gateway\", \"read_ssh\", \"multi_read_params\", \"multi_read_plan\",\n                    \"read_result\", \"read_wire\", \"read_bootstrap\", \"read_helpers\", \"read_serde_error\", \"jobs_audit\"],",
+          "and EXTRA[73:83] == [\"read_gateway\", \"read_ssh\", \"multi_read_params\", \"multi_read_plan\",\n                    \"read_result\", \"read_wire\", \"read_bootstrap\", \"read_helpers\", \"read_serde_error\", \"jobs_audit\"]\n                and EXTRA[83:] == [\"health_gateway\", \"health_ssh\", \"health_params\", \"health_command\", \"health_result\", \"health_value\",\n                    \"weight_profiles_gateway\", \"weight_profiles_value\", \"weight_profiles_params\"],"
+        ],
+        [
+          "md[\"physical_images\"] == 133 and len(md[\"members\"]) == 130 and md[\"runtime_hia_images\"] == 175",
+          "md[\"physical_images\"] == 142 and len(md[\"members\"]) == 138 and md[\"runtime_hia_images\"] == 188"
+        ],
+        [
+          "fresh == 130 - len(reuse)",
+          "fresh == 138 - len(reuse)"
+        ],
+        [
+          "physical_images=133, runtime_hia_images=175,\n            direct_hia_members=130,",
+          "physical_images=142, runtime_hia_images=188,\n            direct_hia_members=138,"
+        ],
+        [
+          "            jobs_audit_slot=82, jobs_audit_native_integrated=True, jobs_audit_public_qualified=False,\n",
+          "            jobs_audit_slot=82, jobs_audit_native_integrated=True, jobs_audit_public_qualified=False,\n            host_health_slots=[83,84,85,86,87,88], host_health_query=13, host_health_public_qualified=False,\n            weight_profiles_slots=[89,90,91], weight_profiles_query=14, weight_profiles_public_qualified=False,\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 10430,
+        "sha256": "9f8002c8c9865cdc4ce26fef91ea2182adccd3a8d89f0a16cfceee70cf3717dc"
+      },
+      "original": {
+        "bytes": 9967,
+        "sha256": "710b1d3646c63dfa29ed44788287ce7e986cecef37549b3bae042f9f3cff39de"
+      }
+    },
+    "scripts/public_full_catalog_build.py": {
+      "changes": [
+        [
+          "\"complete_declaration_input_count\": 136, \"profile\": 11,\n        \"configured_presence_flags\": [0, 1],",
+          "\"complete_declaration_input_count\": 136, \"profile\": 136,\n        \"configured_presence_flags\": [0,1,3,5,7,9,11,13,15],"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 4634,
+        "sha256": "75feb0524895e208626b231cacd7f3070f5de5fffd0d3c849701f593b209d6ec"
+      },
+      "original": {
+        "bytes": 4617,
+        "sha256": "aeb16256267ac5479299fd233270c4991d8ad4ebfad7a3ec1e4c28f1aa84a1f6"
+      }
+    },
+    "scripts/public_nine_build.py": {
+      "changes": [
+        [
+          "from public_io_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base\n",
+          "from public_health_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base\n"
+        ],
+        [
+          "    'scripts/runtime_mcp_task_read.S',\n",
+          "    'scripts/runtime_mcp_task_read.S',\n    'scripts/runtime_mcp_task_health.S',\n    'scripts/runtime_mcp_health_bridge.S',\n    'asm/public_health_ssh.S',\n"
+        ],
+        [
+          "    ('owner', 'config_directory_owner_span', 'history.v1'),\n",
+          "    ('owner', 'config_catalog_owner_span', 'history.v1'),\n"
+        ],
+        [
+          "    ('mcp', 'public_io_frontend', 'history.v1'),\n",
+          "    ('mcp', 'public_catalog_frontend', 'history.v1'),\n"
+        ],
+        [
+          "    ('rf_owner', 'effect_owner_fence', 'standard'),\n",
+          "    ('health_gateway', 'public_health_gateway', 'history.v1'),\n    ('health_params', 'host_health_params', 'history.v1'),\n    ('health_command', 'host_health_command', 'history.v1'),\n    ('health_result', 'host_health_probe_result', 'history.v1'),\n    ('health_value', 'host_health_value', 'history.v1'),\n    ('weight_profiles_gateway', 'public_weight_profiles_gateway', 'history.v1'),\n    ('weight_profiles_value', 'weight_profiles_value', 'history.v1'),\n    ('weight_profiles_params', 'weight_profiles_params', 'history.v1'),\n    ('rf_owner', 'effect_owner_fence', 'standard'),\n"
+        ],
+        [
+          "EXTRA.append('jobs_audit')\n",
+          "EXTRA.append('jobs_audit')\nEXTRA.extend(['health_gateway','health_ssh','health_params','health_command','health_result','health_value',\n              'weight_profiles_gateway','weight_profiles_value','weight_profiles_params'])\n"
+        ],
+        [
+          "len(physical) != len(MEMBERS) + 3 or len(MEMBERS) != 130",
+          "len(physical) != len(MEMBERS) + 4 or len(MEMBERS) != 138"
+        ],
+        [
+          "'private_slots': 83, 'private_work_high': 13504, 'private_output_high': 13512,",
+          "'private_slots': 92, 'private_work_high': 14080, 'private_output_high': 14088,\n              'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,\n              'host_health_pending_node_span': [2272,2584],\n              'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,\n              'weight_profiles_slots': [89,90,91], 'weight_profiles_query': 14,\n              'weight_profiles_public_route_registered': True, 'weight_profiles_public_route_qualified': False,"
+        ],
+        [
+          "'implemented_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'workdir']",
+          "'implemented_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir']"
+        ],
+        [
+          "'source_registered_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'workdir']",
+          "'source_registered_tools': ['batch_edit', 'binary_read', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir']"
+        ],
+        [
+          "'source_registered_route_count': 17,",
+          "'source_registered_route_count': 19,"
+        ],
+        [
+          "'advertised_catalog_tools_by_presence': {'0': 10, '1': 113},",
+          "'advertised_catalog_tools_by_presence': {'0':10,'1':113,'3':124,'5':118,'7':129,'9':119,'11':130,'13':125,'15':136},\n              'installed_catalog_query': 15, 'installed_catalog_profile': 136,"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 42343,
+        "sha256": "0cfe1204c75af31040712b5334a455c7da83d51ae9a523d850dd499740528773"
+      },
+      "original": {
+        "bytes": 40853,
+        "sha256": "c6194f9943b723161a6b3e65adaf7045c4c9eed85268b071fac9eead910d5caf"
+      }
+    },
+    "scripts/runtime_mcp_extra_engine.S": {
+      "changes": [
+        [
+          ".equ RG_SLOTS, 83\n",
+          ".equ RG_SLOTS, 92\n"
+        ],
+        [
+          ".equ RG_WORK_HIGH, 13504\n.equ RG_OUTPUT_HIGH, 13512\n",
+          ".equ RG_WORK_HIGH, 14080\n.equ RG_OUTPUT_HIGH, 14088\n"
+        ],
+        [
+          "    or rax, [r15 + 488] /* The process audit cell must be detached. */\n",
+          "    or rax, [r15 + 488] /* The process audit cell must be detached. */\n    or rax, [r15 + 496] /* The process health cell must be detached. */\n"
+        ],
+        [
+          "    call runtime_read_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n",
+          "    call runtime_read_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n    call runtime_health_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n"
+        ],
+        [
+          "    cmp ebp, 82\n    je runtime_grow_jobs_audit_dispatch\n",
+          "    cmp ebp, 84\n    je runtime_grow_health_body_dispatch\n    cmp ebp, 82\n    je runtime_grow_jobs_audit_dispatch\n"
+        ],
+        [
+          "    mov edi, 4096\n    cmp ebp, 4\n",
+          "    mov edi, 8192\n    cmp ebp, 88\n    je runtime_grow_allocate_work\n    mov edi, 4096\n    cmp ebp, 4\n"
+        ],
+        [
+          "    cmp rax, 12\n    ja runtime_grow_bad\nruntime_grow_config_query_admitted:",
+          "    cmp rax, 15\n    ja runtime_grow_bad\nruntime_grow_config_query_admitted:"
+        ],
+        [
+          "    cmp ebp, 11\n    jne runtime_grow_classify_result\n",
+          "    cmp ebp, 88\n    je runtime_grow_config_output /* Pure health rendering; workspace is already 8192 bytes. */\n    cmp ebp, 11\n    jne runtime_grow_classify_result\n"
+        ],
+        [
+          "    mov rdx, [rsp]\n    cmp qword ptr [rdx + 8], 11\n",
+          "    mov rdx, [rsp]\n    cmp qword ptr [rdx + 8], 13\n    je runtime_grow_config_output\n    cmp qword ptr [rdx + 8], 14\n    je runtime_grow_config_output\n    cmp qword ptr [rdx + 8], 11\n"
+        ],
+        [
+          "runtime_grow_classify_result:\n",
+          "runtime_grow_classify_result:\n    cmp ebp, 83\n    je runtime_grow_text_gateway_result\n    cmp ebp, 89\n    je runtime_grow_text_gateway_result\n"
+        ],
+        [
+          "    cmp ebp, 71\n    je runtime_grow_binary_read_params_result\n",
+          "    cmp ebp, 85\n    je runtime_grow_host_params_result\n    cmp ebp, 91\n    je runtime_grow_host_params_result\n    cmp ebp, 71\n    je runtime_grow_binary_read_params_result\n"
+        ],
+        [
+          "    cmp ebp, 74\n    je runtime_grow_resume_read_body\n",
+          "    cmp ebp, 84\n    je runtime_grow_resume_health_body\n    cmp ebp, 74\n    je runtime_grow_resume_read_body\n"
+        ],
+        [
+          "runtime_grow_resume_read_body:\n",
+          "runtime_grow_resume_health_body:\n    cmp qword ptr [r12 + 8], 0\n    jne runtime_grow_bad_early\n    mov rdx, [rsp + 80]\n    call runtime_health_public_resume\n    jmp runtime_grow_done\n\nruntime_grow_resume_read_body:\n"
+        ],
+        [
+          "    cmp esi, 73\n    je runtime_grow_extract_chain_ok\n",
+          "    cmp esi, 73\n    je runtime_grow_extract_chain_ok\n    cmp esi, 83\n    je runtime_grow_extract_chain_ok\n"
+        ],
+        [
+          "runtime_grow_read_chain_73:\n    cmp edi, 73\n    jne runtime_grow_extract_chain_bad\n    cmp esi, 74\n    jne runtime_grow_extract_chain_bad\n",
+          "runtime_grow_read_chain_73:\n    cmp edi, 73\n    jne runtime_grow_health_chain_83\n    cmp esi, 74\n    jne runtime_grow_extract_chain_bad\n    jmp runtime_grow_extract_chain_ok\nruntime_grow_health_chain_83:\n    cmp edi, 83\n    jne runtime_grow_extract_chain_bad\n    cmp esi, 84\n    jne runtime_grow_extract_chain_bad\n"
+        ],
+        [
+          "runtime_grow_read_body_dispatch:\n",
+          "runtime_grow_health_body_dispatch:\n    call runtime_health_public_owned\n    jmp runtime_grow_done\n\nruntime_grow_read_body_dispatch:\n"
+        ],
+        [
+          "runtime_grow_target:\n",
+          "runtime_grow_target:\n    cmp edi, 83\n    je runtime_grow_target_health_gateway\n    cmp edi, 89\n    je runtime_grow_target_weight_gateway\n"
+        ],
+        [
+          "runtime_grow_target_read_gateway:\n",
+          "runtime_grow_target_health_gateway:\n    cmp rsi, 4\n    ja runtime_grow_target_invalid\n    lea rdx, [rip + runtime_grow_health_gateway_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_target_weight_gateway:\n    cmp rsi, 2\n    ja runtime_grow_target_invalid\n    lea rdx, [rip + runtime_grow_weight_gateway_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_target_read_gateway:\n"
+        ],
+        [
+          "runtime_grow_target_frontend:\n    cmp rsi, 17\n",
+          "runtime_grow_target_frontend:\n    cmp rsi, 19\n"
+        ],
+        [
+          "    .zero 72 /* 74..82 fixed I/O and audit dependencies; no caller-selected code. */\n",
+          "    .zero 72 /* 74..82 fixed I/O and audit dependencies; no caller-selected code. */\n    .ascii \"HHGWA001\" /* 83 health gateway */\n    .zero 40 /* 84..88 health actor and closed HIA leaves */\n    .ascii \"HWPGA001\" /* 89 weight profiles gateway */\n    .zero 16 /* 90 value and 91 typed params */\nruntime_grow_health_gateway_targets:\n    .byte 85, 11, 84, 87, 88\nruntime_grow_weight_gateway_targets:\n    .byte 91, 11, 90\n"
+        ],
+        [
+          "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73\n",
+          "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89\n"
+        ],
+        [
+          "/* Dynamic typed-vector result; business path count remains HIA-owned. */\n",
+          "/* The two original Host parameter projections return a 256-byte header.\n * Only kind, owned extent and requested capacity are interpreted here. */\nruntime_grow_host_params_result:\n    cmp eax,256\n    jne runtime_grow_bad\n    cmp qword ptr [rbx+40],256\n    jb runtime_grow_bad\n    mov rdx,0x3130305252504848 /* HHPRR001 */\n    cmp ebp,85\n    je runtime_grow_host_params_magic\n    mov rdx,0x3130305250505748 /* HWPPR001 */\nruntime_grow_host_params_magic:\n    cmp [r13],rdx\n    jne runtime_grow_bad\n    cmp qword ptr [r13+16],1\n    jne runtime_grow_bad\n    mov rdx,[r13+24]\n    or rdx,[r13+32]\n    or rdx,[r13+40]\n    or rdx,[r13+48]\n    or rdx,[r13+64]\n    mov ecx,88\nruntime_grow_host_params_reserved:\n    or rdx,[r13+rcx]\n    add ecx,8\n    cmp ecx,256\n    jb runtime_grow_host_params_reserved\n    test rdx,rdx\n    jnz runtime_grow_bad\n    mov rax,[r13+8]\n    cmp rax,4\n    ja runtime_grow_bad\n    test rax,rax\n    jz runtime_grow_host_params_success\n    cmp qword ptr [r13+56],0\n    jne runtime_grow_bad\n    cmp rax,1\n    je runtime_grow_host_params_error\n    cmp qword ptr [r13+72],0\n    jne runtime_grow_bad\n    cmp rax,4\n    je runtime_grow_resource\n    mov rdx,[r13+80]\n    lea rsi,[rax-1]\n    jmp runtime_grow_resize_requested\nruntime_grow_host_params_error:\n    cmp qword ptr [r13+80],0\n    jne runtime_grow_bad\n    mov rax,[r13+72]\n    add rax,256\n    jc runtime_grow_bad\n    jmp runtime_grow_extent_ready\nruntime_grow_host_params_success:\n    mov rdx,[r13+72]\n    or rdx,[r13+80]\n    jnz runtime_grow_bad\n    mov rax,[r13+56]\n    cmp ebp,85\n    je runtime_grow_host_params_extent\n    test rax,rax\n    jnz runtime_grow_bad\nruntime_grow_host_params_extent:\n    add rax,256\n    jc runtime_grow_bad\n    jmp runtime_grow_extent_ready\n\n/* Dynamic typed-vector result; business path count remains HIA-owned. */\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 72333,
+        "sha256": "76fa35866f067df50ef7f71a6111cecd43a8205e30c8955f7262d4c15ee6d3f4"
+      },
+      "original": {
+        "bytes": 68463,
+        "sha256": "d6efb06877f11b4889dc0490acb685ca697b9a9fd0308c8a122239aafe27a619"
+      }
+    },
+    "scripts/runtime_mcp_filesystem_fixture.S": {
+      "changes": [
+        [
+          "    .zero 664 /* 83 fixed slots; private extract selector64 remains a fixture alias. */\n",
+          "    .zero 736 /* 92 fixed slots; private extract selector64 remains a fixture alias. */\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 11941,
+        "sha256": "2cfc1476f06cd5270dbf9bbd9878abcd477aeea628de5142a91036e58d205f5b"
+      },
+      "original": {
+        "bytes": 11941,
+        "sha256": "24e83450c142296f1eaff6825acd12368ba50340ead8ae50fc2d66eb87382365"
+      }
+    },
+    "scripts/runtime_mcp_task_policy.S": {
+      "changes": [
+        [
+          "    cmp rax,73\n    je pump_accept_read_wait\n",
+          "    cmp rax,73\n    je pump_accept_read_wait\n    cmp rax,83\n    je pump_accept_health_wait\n"
+        ],
+        [
+          "pump_accept_read_wait:\n",
+          "pump_accept_health_wait:\n    mov qword ptr [rbp+PN_H_ACTIVE],1\n    jmp pump_accept_frontend_returned\npump_accept_read_wait:\n"
+        ],
+        [
+          "    cmp eax,3\n    je pump_handle_read_wait\n",
+          "    cmp eax,4\n    je pump_handle_health_wait\n    cmp eax,3\n    je pump_handle_read_wait\n"
+        ],
+        [
+          "pump_handle_read_wait:\n",
+          "pump_handle_health_wait:\n    mov rdi,rbp\n    call pump_health_pending\n    jmp pump_frontend_done\npump_handle_read_wait:\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 9134,
+        "sha256": "fa1af5b8b6bb059258bb5264856bcced05e28160e2b559365e818206a6296eab"
+      },
+      "original": {
+        "bytes": 8845,
+        "sha256": "4fc12163c50d0004eb2e74425e2f6d2413a2be38d71142669e70d93a9dbbc577"
+      }
+    },
+    "scripts/runtime_mcp_task_publication.S": {
+      "changes": [
+        [
+          "pump_waiting_kind:\n",
+          "pump_waiting_kind:\n    push r8\n"
+        ],
+        [
+          "    add rcx,rdx\n    add rcx,rax\n",
+          "    mov r8,[rbp+PN_H_ACTIVE]\n    cmp r8,1\n    ja public_span_fail\n    add rcx,r8\n    add rcx,rdx\n    add rcx,rax\n"
+        ],
+        [
+          "    lea rax,[rcx+rcx*2]\npp_kind_done:",
+          "    lea rax,[rcx+rcx*2]\n    test rax,rax\n    jnz pp_kind_done\n    lea rax,[r8*4]\npp_kind_done:\n    pop r8"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 18154,
+        "sha256": "4be2a90c96f360d03975c6f3c832aca3f340e7c231c3c2f8db86245c54337f77"
+      },
+      "original": {
+        "bytes": 17993,
+        "sha256": "18158340eb027bb129da190fd5658a78ead6a02119da3c630cb8265372f13763"
+      }
+    },
+    "scripts/runtime_mcp_task_send.S": {
+      "changes": [
+        [
+          "    call pump_service_read\n",
+          "    call pump_service_read\n    call pump_service_health\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 7017,
+        "sha256": "f4be796df42833d235239c2dfdc4d851fdf3084fa1865ddc95a4a14e8c663410"
+      },
+      "original": {
+        "bytes": 6988,
+        "sha256": "875032679c4f13b90ed4c3dd9f21e4f80320983a5f3a2d2f90e3f0e2c0e94787"
+      }
+    },
+    "scripts/runtime_mcp_task_storage.S": {
+      "changes": [
+        [
+          ".equ PM_JOBS_AUDIT_HUB,1224\n",
+          ".equ PM_JOBS_AUDIT_HUB,1224\n.equ PM_HEALTH_HUB,1232\n.equ PN_H_ACTIVE,2272\n.equ PN_H_DESCRIPTORS,2304\n.equ PN_H_CONTINUATIONS,2432\n.equ PN_H_CONTEXT,2560\n.equ PN_H_WORKMAP,2568\n.equ PN_H_OUTMAP,2576\n"
+        ],
+        [
+          "    call pump_read_detach\n",
+          "    call pump_read_detach\n    mov rdi,rbp\n    call pump_health_detach\n"
+        ],
+        [
+          "    call pump_read_restore\n",
+          "    call pump_read_restore\n    mov rdi,rbp\n    call pump_health_restore\n"
+        ],
+        [
+          "    call pump_read_retire\n",
+          "    call pump_read_retire\n    mov rdi,rbp\n    call pump_health_retire\n"
+        ],
+        [
+          "    cmp eax,3\n    je ps_detach_done /* Original remote reads hold no local Scope. */\n",
+          "    cmp eax,3\n    je ps_detach_done /* Original remote reads hold no local Scope. */\n    cmp eax,4\n    je ps_detach_done /* Fixed health owns no local Scope or write fence. */\n"
+        ],
+        [
+          "    cmp eax,3\n    je ps_restore_done\n",
+          "    cmp eax,3\n    je ps_restore_done\n    cmp eax,4\n    je ps_restore_done /* Fixed health owns no local Scope or write fence. */\n"
+        ],
+        [
+          "    cmp eax,3\n    je pf_detach_done /* Original remote reads hold no write fence. */\n",
+          "    cmp eax,3\n    je pf_detach_done /* Original remote reads hold no write fence. */\n    cmp eax,4\n    je pf_detach_done /* Fixed health owns no local Scope or write fence. */\n"
+        ],
+        [
+          "    cmp eax,3\n    je pf_restore_done\n",
+          "    cmp eax,3\n    je pf_restore_done\n    cmp eax,4\n    je pf_restore_done /* Fixed health owns no local Scope or write fence. */\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 27443,
+        "sha256": "881ebd70defd622dd24fe7e2971bdf2f7e64ea911d3849fcb64da2f69809b1a7"
+      },
+      "original": {
+        "bytes": 26774,
+        "sha256": "bb3441d8bdad42ae22fd3b29171b8f20911da761096c197cd5122bbccbda0768"
+      }
+    },
+    "scripts/runtime_mcp_task_teardown.S": {
+      "changes": [
+        [
+          "    call pump_read_clear_idle\n",
+          "    call pump_read_clear_idle\n    call pump_health_clear_idle\n    mov qword ptr [r15+496],0\n"
+        ],
+        [
+          "    call pump_close_read\n",
+          "    call pump_close_read\n    call pump_close_health\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 5506,
+        "sha256": "15805694d5d45b3988e42dbad1f4ffec81fd25b07871d56ee2bbf4ecc78d113b"
+      },
+      "original": {
+        "bytes": 5417,
+        "sha256": "5e4cd861ad6934366ce45e2822a7dfd970662f78726f1f356fa10cf81e57d3ce"
+      }
+    },
+    "scripts/runtime_mcp_task_worker.S": {
+      "changes": [
+        [
+          "    cmp eax,3\n    je pump_resume_read_prepare\n",
+          "    cmp eax,4\n    je pump_resume_health_prepare\n    cmp eax,3\n    je pump_resume_read_prepare\n"
+        ],
+        [
+          "pump_resume_read_prepare:\n",
+          "pump_resume_health_prepare:\n    mov rdi,rbp\n    mov rsi,r13\n    call pump_resume_health\n    PM_RETURN\npump_resume_read_prepare:\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 5063,
+        "sha256": "34ebbb26549844c29d20c82dc2d104b1fa38f0ec57b616b4fe99c74ae7e8203e"
+      },
+      "original": {
+        "bytes": 4913,
+        "sha256": "68b4e8af386e55082c8a47e88ff40498e50137eaa2b98ce9c48b42c5f7ff6cc5"
+      }
+    },
+    "scripts/runtime_mcp_transport.S": {
+      "changes": [
+        [
+          "    lea rdi, [r12 + PM_JOBS_AUDIT_HUB]\n",
+          "    lea rdi, [r12 + PM_HEALTH_HUB]\n    mov [r15 + 496], rdi\n    lea rdi, [r12 + PM_JOBS_AUDIT_HUB]\n"
+        ],
+        [
+          "    .zero 664 /* 83 fixed slots; shared I/O and process-owned audit82. */\n",
+          "    .zero 736 /* 92 fixed slots; read/write, health and profiles. */\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "current": {
+        "bytes": 13126,
+        "sha256": "d65a015324a446ffd488788dcd64c2113d4df1e1454cb0d134c82cc8c52b886f"
+      },
+      "original": {
+        "bytes": 13071,
+        "sha256": "a546f2c970e07b22b1257d4f1d8acdf0f5bcb5ccfc13d173dbaf3805d3cbf0f8"
+      }
+    }
+  },
+  "fixed_global_slots": 92,
+  "original_graph_retained": true,
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.public-health.fixed-graph-author.v1"
+}
