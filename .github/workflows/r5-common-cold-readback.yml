@@ -1,0 +1,32 @@
+name: Read complete fixed R5 common cold failure
+on:
+  push:
+    branches:
+      - 'codex/evidence-r5-common-cold-full-readback-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Read all original bytes and members within independent 300 seconds
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I -B scripts/read_r5_common_cold.py
+      - name: Preserve full inventory and original small receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: r5-common-cold-whole-readback-v1
+          path: ${{ runner.temp }}/r5-common-cold-readback/
+          if-no-files-found: error
+          compression-level: 9
