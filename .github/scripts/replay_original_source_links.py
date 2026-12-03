@@ -21,10 +21,21 @@ def in_original_selected_domain(name):
 expected_selected={name:row for name,row in packed["qualification"]["files"].items() if in_original_selected_domain(name)}
 if source_before!=expected_selected:raise ValueError("original filesystem selected source domain differs from complete source pack")
 print("ORIGINAL_SOURCE_DOMAINS "+json.dumps({"whole_transport_files":len(complete_source_before["files"]),"original_filesystem_selected_files":len(source_before),"selected_is_exact_original_domain":True}),flush=True)
+original_report=json.loads((actual/"result.json").read_bytes())
+original_checks=original_report["checks"]
+invocation={}
+for name in names:
+    matches=[row for row in original_checks if row.get("name")==name]
+    expected=[sys.executable,"-I","-B",str(source/"tests/hia_native"/name)]
+    observed=matches[0].get("command") if len(matches)==1 else None
+    print("ORIGINAL_SOURCE_LINK_ARGV "+json.dumps({"name":name,"original_matches":len(matches),"original_command":observed,"replay_command":expected,"exact_equal":observed==expected},sort_keys=True),flush=True)
+    if len(matches)!=1 or observed!=expected:
+        raise ValueError("original fixture complete argv differs before any suite execution: "+name)
+    invocation[name]=expected
 env=q.qualification_env()
 env.update({key:str(actual) for key in ("HIA_VIEW_SEARCH_QUALIFICATION_OUTPUT","HIA_VIEW_REGEX_SEARCH_QUALIFICATION_OUTPUT","HIA_VIEW_REGEX_SEARCH_PUBLIC_QUALIFICATION_OUTPUT")})
 env["PYTHONDONTWRITEBYTECODE"]="1"
-report={"schema":"hepta.runtime.original-view-source-link-causal-replay.v1","status":"HOLD","phase":"original_evidence_only","checks":[],"suites":[],"source_files":len(source_before),"new_hia_or_rust_execution":False,"whole_original_view_qualified":False,"original_failed_view_reclassified":False}
+report={"schema":"hepta.runtime.original-view-source-link-causal-replay.v3","status":"HOLD","phase":"original_evidence_only","checks":[],"suites":[],"source_files":len(source_before),"new_hia_or_rust_execution":False,"whole_original_view_qualified":False,"original_failed_view_reclassified":False}
 started=time.monotonic()
 for name in names:
     before=fs._identities(source,source_before)
@@ -35,7 +46,7 @@ for name in names:
     if original_summary["test_sha256"]!=actual_sha:raise ValueError("actual executed original test bytes differ")
     error=None
     try:
-        q.record_check(out,report,name=name,command=[sys.executable,"-I","-B",str(path)],timeout=180,env=env,report_path=out/"checks.json",record_identity=True)
+        q.record_check(out,report,name=name,command=invocation[name],timeout=180,env=env,report_path=out/"checks.json",record_identity=True)
     except BaseException as failure:
         error=type(failure).__name__+": "+str(failure)
     after=fs._identities(source,source_before);logical=fs.preparation.snapshot(source)
@@ -45,6 +56,9 @@ for name in names:
             changes.append({"path":relative,"changed_fields":[fields[i] for i in range(len(fields)) if before[relative][i]!=after[relative][i]],"before":before[relative],"after":after[relative]})
     check=report["checks"][-1] if report["checks"] else {}
     stdout=(out/(name+".stdout")).read_bytes() if (out/(name+".stdout")).exists() else b""
+    stderr=(out/(name+".stderr")).read_bytes() if (out/(name+".stderr")).exists() else b""
+    if error is not None:
+        print("ORIGINAL_SOURCE_LINK_FAILURE_STDERR "+json.dumps({"name":name,"bytes":len(stderr),"sha256":hashlib.sha256(stderr).hexdigest(),"text":stderr.decode("utf-8",errors="strict")},sort_keys=True),flush=True)
     whole_transport_unchanged=transport.tree_inventory(source)==complete_source_before
     same=logical==source_before and whole_transport_unchanged
     full=out/(name+".source-identities.json")
@@ -53,7 +67,7 @@ for name in names:
     report["suites"].append(record)
     (out/"report.json").write_text(json.dumps(report,sort_keys=True)+"\n")
     print("ORIGINAL_SOURCE_LINK_SUITE "+json.dumps(record,sort_keys=True),flush=True)
-if all(row["error"] is None and row["exit_code"]==0 and row["timed_out"] is False and row["budget_seconds"]==180 and row["complete_source_bytes_and_modes_unchanged"] and row["identity_changes"] and all(change["changed_fields"]==["st_ctime_ns"] for change in row["identity_changes"]) for row in report["suites"]):
+if len(report["suites"])==len(names) and all(row["complete_stdout_equals_original"] and row["error"] is None and row["exit_code"]==0 and row["timed_out"] is False and row["budget_seconds"]==180 and row["complete_source_bytes_and_modes_unchanged"] and row["identity_changes"] and all(change["changed_fields"]==["st_ctime_ns"] for change in row["identity_changes"]) for row in report["suites"]):
     report["status"]="ORIGINAL_FIXTURE_CTIME_EFFECT_REPRODUCED"
 report["elapsed_seconds"]=time.monotonic()-started
 (out/"report.json").write_text(json.dumps(report,sort_keys=True)+"\n")

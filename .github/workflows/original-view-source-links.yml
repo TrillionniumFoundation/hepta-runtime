@@ -48,7 +48,7 @@ jobs:
       - name: Restore retained ordinary output data
         run: python -I -B observer/.github/scripts/extract_failure_output.py
       - name: Re-run the three original evidence suites under their original 180 second budgets
-        run: python -I -B observer/.github/scripts/replay_original_source_links.py
+        run: python3 -I -B observer/.github/scripts/replay_original_source_links.py
       - name: Retain exact source and process effects
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
