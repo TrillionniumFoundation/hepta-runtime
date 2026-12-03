@@ -857,6 +857,34 @@ def close_recovery_transport(current, shutdown, records, persist):
     return row
 
 
+def capture_native_control(command, output, label, *, cwd, env, packet, consumer,
+                           shutdown, records, persist, deadline=None):
+    """Charge one original observation, including its failed capture and reap."""
+    if deadline is not None:
+        remaining = min(15, deadline - time.monotonic())
+        require(remaining > 0, "cold native-control shared deadline expired before launch")
+        folder = output / label
+        receipt_path, stdout_path = folder / "process.json", folder / "stdout.raw"
+    else:
+        receipt_path = output / (label + ".command.json")
+        stdout_path = output / (label + ".stdout")
+    try:
+        if deadline is None:
+            consumer.capture_owned(command, output, label, cwd=cwd, env=env,
+                                   timeout=15, packet=packet)
+        else:
+            shutdown.run_child(command, folder, cwd=cwd, env=env,
+                wall_seconds=remaining, input_bytes=packet, cleanup_deadline=deadline)
+    finally:
+        if receipt_path.exists():
+            row = strict_json(ordinary(receipt_path, 4 << 20))
+            records.append(row)
+            persist()
+    stderr = row["stderr"] if deadline is None else row["files"]["stderr"]
+    require(stderr["bytes"] == 0, "native job control emitted stderr")
+    return strict_json(ordinary(stdout_path, 8 << 20))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "parent-report", "output", "codex"):
@@ -913,8 +941,10 @@ def main(argv=None):
             require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
                     and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                     "common source tuple changed")
-    def native_control(role, query, cancelling=False):
+    def native_control(role, query, cancelling=False, *, deadline=None):
         nonlocal control_sequence
+        if deadline is not None:
+            require(time.monotonic() < deadline, "cold native-control shared deadline expired")
         directory = Path(binding["controller_directory"])
         executable = directory / role
         require(pin(keep(executable, 2 << 20)) == binding["roles"][role], "native control role changed")
@@ -926,14 +956,15 @@ def main(argv=None):
             frame = consumer.cancellation_frame(query, *images)
         control_sequence += 1
         label = "native-control-" + str(control_sequence)
-        row = consumer.capture_owned([executable], output, label, cwd=private,
-            env={**environment, "PATH": "", "LANG": "C", "LC_ALL": "C"}, timeout=15, packet=frame)
-        report["commands"].append(row)
-        require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
-        value = strict_json(ordinary(output / (label + ".stdout"), 8 << 20))
+        value = capture_native_control([executable], output, label, cwd=private,
+            env={**environment, "PATH": "", "LANG": "C", "LC_ALL": "C"}, packet=frame,
+            consumer=consumer, shutdown=shutdown, records=report["commands"], persist=persist,
+            deadline=deadline)
         require(value.get("job_id") == query["job_id"], "native control selected another job")
         return value
-    def jobs():
+    def jobs(*, deadline=None):
+        if deadline is not None:
+            require(time.monotonic() < deadline, "cold native inventory shared deadline expired")
         folder = Path(config["state_dir"]) / "jobs"
         if not folder.exists():
             return {}
@@ -943,30 +974,38 @@ def main(argv=None):
                 "fresh Agent job inventory is incomplete")
         rows = {}
         for path in paths:
+            if deadline is not None:
+                require(time.monotonic() < deadline, "cold native inventory shared deadline expired")
             raw = ordinary(path, 4 << 20, 0o600)
             value = strict_json(raw)
             query = consumer.job_query(value, config, installation, target)
             require(path.name == query["job_id"] + ".json", "native job filename differs")
             rows[path.name] = {"pin": pin(raw), "record": value, "query": query}
+        if deadline is not None:
+            require(time.monotonic() < deadline, "cold native inventory shared deadline expired")
         return rows
-    def reconcile(cancel):
-        rows = jobs()
+    def reconcile(cancel, *, deadline=None):
+        rows = jobs(deadline=deadline)
         for name, row in rows.items():
             try:
                 query = row["query"]
                 try:
-                    observed = native_control("hia-job-observation", query)
+                    observed = native_control("hia-job-observation", query, deadline=deadline)
                 except Exception:
                     if not cancel:
                         raise
                     observed = {}
                 if cancel and observed.get("terminal_publication_confirmed") is not True:
-                    row["cancellation"] = native_control("hia-job-cancel", query, True)
-                    deadline = time.monotonic() + 30
+                    row["cancellation"] = native_control("hia-job-cancel", query, True, deadline=deadline)
+                    terminal_deadline = time.monotonic() + 30
+                    if deadline is not None:
+                        terminal_deadline = min(terminal_deadline, deadline)
                     while observed.get("terminal_publication_confirmed") is not True:
-                        require(time.monotonic() < deadline, "original Agent job terminal remains unknown")
-                        time.sleep(0.05)
-                        observed = native_control("hia-job-observation", query)
+                        require(time.monotonic() < terminal_deadline, "original Agent job terminal remains unknown")
+                        time.sleep(min(0.05, max(0, terminal_deadline - time.monotonic())))
+                        observed = native_control("hia-job-observation", query, deadline=deadline)
+                if deadline is not None:
+                    require(time.monotonic() < deadline, "cold native reconciliation shared deadline expired")
                 public.validate_observation(observed, query["job_id"])
                 remote = Path(query["job_dir"])
                 request = strict_json(ordinary(remote / "request.json", 4 << 20, 0o600))
@@ -977,6 +1016,8 @@ def main(argv=None):
                 terminal = public.validate_witness(request, terminal_raw, witness, query["job_id"])
                 require(terminal["exit_code"] == observed["exit_code"], "witnessed terminal differs")
                 row.update(observed=observed, terminal=pin(terminal_raw), witness=witness)
+                if deadline is not None:
+                    require(time.monotonic() < deadline, "cold native reconciliation shared deadline expired")
             except BaseException as exc:
                 row["error"] = {"type": type(exc).__name__, "message": str(exc)}
                 if not cancel:
@@ -1204,7 +1245,7 @@ def main(argv=None):
                                  recovery["rpc_calls"], deadline, persist)
         response = recovered_call("hia_evaluate", evaluation_arguments)
         recovery["response"] = response
-        evaluated_jobs = reconcile(False)
+        evaluated_jobs = reconcile(False, deadline=deadline)
         operation = recovery["rpc_calls"][0].get("operation")
         recovery["native_job"] = verify_cold_job(before, evaluated_jobs, evaluation_arguments, operation)
         documents = {}
@@ -1227,7 +1268,7 @@ def main(argv=None):
                 persist()
         recovery["verification"] = verify_cold_results(task, context_arguments, evaluation_arguments,
             scenario["evaluation"], response["result"], documents)
-        final_jobs = reconcile(False)
+        final_jobs = reconcile(False, deadline=deadline)
         require(all(name in final_jobs and final_jobs[name]["pin"] == row["pin"]
                     for name, row in evaluated_jobs.items()),
                 "cold evidence reads changed an original native job")

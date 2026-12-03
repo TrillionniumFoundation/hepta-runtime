@@ -6,6 +6,7 @@ on:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
       - 'tests/test_hia_fresh_agent_shutdown.py'
+      - 'tests/test_hia_fresh_agent_native_control.py'
       - 'tests/hia_current_native_agent_loaded.py'
       - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
@@ -17,6 +18,7 @@ on:
       - 'tests/hia_current_native_agent.py'
       - 'tests/test_hia_current_native_agent.py'
       - 'tests/test_hia_fresh_agent_shutdown.py'
+      - 'tests/test_hia_fresh_agent_native_control.py'
       - 'tests/hia_current_native_agent_loaded.py'
       - 'tests/test_hia_current_native_agent_loaded.py'
       - 'tests/hia_current_native_campaign.py'
@@ -48,6 +50,7 @@ jobs:
         run: |
           python -I -B tests/test_hia_current_native_agent.py -v
           python -I -B tests/test_hia_fresh_agent_shutdown.py -v
+          python -I -B tests/test_hia_fresh_agent_native_control.py -v
           python -I -B tests/test_hia_current_native_physical.py -v
       - name: Exercise loaded-observer protocol and shared cleanup controls
         run: |
