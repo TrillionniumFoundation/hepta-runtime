@@ -91,6 +91,17 @@ def execute_original(root,output,report,rustc,record_check,completed):
 '''
 
 
+# Retain the original loader body in the tiny selected-pipeline fixture. The
+# adapter now isolates the SDK's independently loaded build function as well.
+_LOADER = next(node for node in ast.parse(ACTUAL_PIPELINE).body
+               if isinstance(node, ast.FunctionDef) and node.name == "load")
+PIPELINE += (
+    "\nimport importlib.util\nimport types\n"
+    "reference_source = types.SimpleNamespace(regular=lambda root, name: Path(root) / name)\n"
+    + ast.get_source_segment(ACTUAL_PIPELINE.decode(), _LOADER) + "\n"
+).encode()
+
+
 class Controls(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-fs-profile-control-")
@@ -573,6 +584,478 @@ class Controls(unittest.TestCase):
             self.assertIs(q.record_check, original)
             self.assertIs(sys.modules[profile.MODULE], previous)
         selected.verify()
+
+
+    def nested_reader_fixture(self):
+        """Use the exact original SDK and its separately loaded build reader."""
+        names = {
+            "bound": "tests/hia_native/filesystem_public/strict_native.py",
+            "primitive": "scripts/hia_native_runtime_mcp_evidence.py",
+            "shell": "scripts/hia_native_shell_process_evidence.py",
+            "cases": "tests/hia_native/shell_process_cases.py",
+        }
+        wanted = {
+            "bound": (9282, "402d1f76c81d52471b972e9862db8ae807720c69d9bc3377fe65ee36628d6884"),
+            "primitive": (70582, "637211611515e0813ef38371c1c0a1b836014a7ff9b9f6bf395995bb4b34c881"),
+            "shell": (84048, "87f5156ce29968944db90c891f8b5cdfcad25cf9cb69ef2714a41e0f995de3e5"),
+            "cases": (13503, "629a9aeb54520af0f4272ee19cc578185e3903776e077c02c6af617d907db1fc"),
+        }
+        sources = {}
+        for key, name in names.items():
+            raw = (SOURCE / name).read_bytes()
+            self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()), wanted[key])
+            self.write(self.source / name, raw)
+            sources[key] = raw
+        entry_names = ("producer_sources", "prepare_native", "native_evidence",
+                       "native_fixture_evidence", "original_command", "full_original",
+                       "retained_original", "execute_original")
+        nodes = ast.parse(PIPELINE)
+        for node in nodes.body:
+            if isinstance(node, ast.FunctionDef) and node.name in entry_names:
+                node.body = ast.parse("return REPLAY_CALL()").body
+        (self.source / profile.PIPELINE).write_bytes(
+            (ast.unparse(ast.fix_missing_locations(nodes)) + "\n").encode())
+        self.inventory = preparation.snapshot(self.source)
+        selection, qualification = self.select(), self.qualification()
+        scripts = str(self.private / "scripts")
+        other = str(self.base / "other-owner-scripts")
+        source_manifest = profile.encoded({
+            "schema": "hepta.runtime.public-source-closure.v2", "sources": {}})
+        controlled_primitive = (
+            "import sys\n"
+            "assert sys.path[0] == " + repr(scripts) + "\n"
+            "sys.path.insert(0, " + repr(other) + ")\n"
+            "raise RuntimeError('nested unchanged build reached original insertion')\n"
+        ).encode()
+
+        def artifact(path):
+            if path == self.private / profile.BUILD_PIPELINE:
+                return BUILD_BYTES
+            if path == self.private / "native/runtime_mcp_sources.json":
+                return source_manifest
+            if path == self.private / names["primitive"]:
+                return controlled_primitive
+            self.fail("unexpected original nested build read: " + str(path))
+
+        class Captured:
+            def json(self, name):
+                if name == "SOURCE.json":
+                    return {"builds": {"public": {"path": str(self.output / "public.json")},
+                                       "fixture": {"path": str(self.output / "private.json")}}}
+                if name == "INPUTS.json":
+                    return {}
+                raise AssertionError("unexpected captured member " + name)
+        captured = Captured()
+        captured.output = self.output
+        original = types.SimpleNamespace(
+            Binder=lambda path: captured,
+            sha=lambda raw: hashlib.sha256(raw).hexdigest(),
+            same=lambda left, right, message: profile.require(left == right, message))
+
+        def replay_from(sdk):
+            actual_graph_loader = sdk.load
+            self.assertEqual(Path(sdk.__file__), self.private / names["bound"])
+            self.assertEqual(inspect.unwrap(actual_graph_loader).__code__.co_filename,
+                             str(self.private / names["bound"]))
+            # Only unrelated capture bootstrap data is replaced by tiny fixtures.
+            # Graph loading, its complete frozen SHA, _bound, and dual_build
+            # all execute the unchanged original code and real source files.
+            def fixture_load(path, name, expected=None):
+                if Path(path).name == "strict_observations.py":
+                    return types.SimpleNamespace()
+                if Path(path).name == "strict_original.py":
+                    return types.SimpleNamespace(bootstrap=lambda path: original)
+                return actual_graph_loader(path, name, expected)
+            sdk.load = fixture_load
+
+            def replay():
+                return sdk._bound(
+                    native_capture=self.output,
+                    original_reader=self.private / "tests/hia_native/filesystem_sdk_oracle/strict_reference.py",
+                    native_source=self.private, build_reader=self.private / profile.BUILD_PIPELINE,
+                    build_primitive=self.private / names["primitive"], artifact_reader=artifact)
+            return replay
+
+        bare = types.ModuleType("_actual_original_sdk_without_adapter")
+        bare.__file__ = str(self.private / names["bound"])
+        exec(compile(sources["bound"], bare.__file__, "exec"), bare.__dict__)
+        return selection, qualification, replay_from, bare, scripts, other, names
+
+    @staticmethod
+    def selected_entry_replay(pipeline, name, replay):
+        values = inspect.getclosurevars(getattr(pipeline, name)).nonlocals
+        if "original" in values:
+            values["original"].__globals__["REPLAY_CALL"] = replay
+        else:
+            values["selected"].__dict__["REPLAY_CALL"] = replay
+
+    def test_nested_original_build_restores_before_actual_shell_reader_import(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        source_scripts = str(self.source / "scripts")
+        module_name = "hia_native_shell_process_evidence"
+        expected = {"path": str(self.source / names["cases"]), "size": 13503,
+                    "sha256": "629a9aeb54520af0f4272ee19cc578185e3903776e077c02c6af617d907db1fc"}
+        baseline = [source_scripts, *sys.path]
+        # Reproduce the exact original loader chain's namespace failure first.
+        with mock.patch.object(sys, "path", list(baseline)), mock.patch.dict(sys.modules):
+            sys.modules.pop(module_name, None)
+            with self.assertRaisesRegex(RuntimeError, "nested unchanged build reached"):
+                replay_from(bare)()
+            self.assertEqual(sys.path, [other, scripts, *baseline])
+            reader = importlib.import_module(module_name)
+            self.assertEqual(reader.CASES, self.private / names["cases"])
+            with self.assertRaisesRegex(reader.EvidenceError, "file identity differs"):
+                reader.check_pin(reader.CASES, expected)
+        for existing in (0, 2):
+            for namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete"):
+                with self.subTest(preexisting_private_entries=existing, sdk_namespace=namespace):
+                    baseline = [source_scripts, *([scripts] * existing), *sys.path]
+                    with mock.patch.object(sys, "path", list(baseline)), mock.patch.dict(sys.modules):
+                        sys.modules.pop(module_name, None)
+                        with self.bindings(selected, q) as pipeline:
+                            sdk = pipeline.load(self.private, names["bound"], namespace)
+                            replay = replay_from(sdk)
+                            def inside_selected_entry():
+                                with self.assertRaisesRegex(RuntimeError, "nested unchanged build reached"):
+                                    replay()
+                                # This import occurs before the outer selected
+                                # entry returns, so outer-finally-only fails.
+                                self.assertEqual(sys.path, [other, *baseline])
+                                reader = importlib.import_module(module_name)
+                                self.assertEqual(reader.CASES, self.source / names["cases"])
+                                self.assertEqual(reader.file_pin(reader.CASES), expected)
+                                return reader.check_pin(reader.CASES, expected)
+                            self.selected_entry_replay(pipeline, "native_evidence", inside_selected_entry)
+                            self.assertEqual(pipeline.native_evidence(
+                                self.source, self.output, self.report(), None),
+                                (SOURCE / names["cases"]).read_bytes())
+                        self.assertEqual(sys.path, [other, *baseline])
+        selected.verify()
+
+    def test_nested_graph_success_and_two_calls_clean_up_before_caller_continues(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        for namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete"):
+            with self.subTest(namespace=namespace):
+                baseline = [str(self.source / "scripts"), scripts, scripts, *sys.path]
+                with mock.patch.object(sys, "path", list(baseline)):
+                    with self.bindings(selected, q) as pipeline:
+                        sdk = pipeline.load(self.private, names["bound"], namespace)
+                        graph = sdk.load(self.private / profile.BUILD_PIPELINE,
+                                         "_fs_final_dual_build", hashlib.sha256(BUILD_BYTES).hexdigest())
+                        actual = inspect.unwrap(graph.dual_build_evidence)
+                        self.assertEqual(actual.__code__.co_code, self.original_build.dual_build_evidence.__code__.co_code)
+                        # The preceding control executes the original graph.
+                        # Here exercise this same scoped wrapper's success path.
+                        seen = []
+                        def complete(*args, **kwargs):
+                            scripts_path = str(self.private / "scripts")
+                            sys.path.insert(0, scripts_path)
+                            sys.path.insert(0, other)
+                            seen.append(tuple(sys.path))
+                            return "completed-nested-control"
+                        # Reuse the exact product wrapper code with only its
+                        # closed-over build callable replaced in this control.
+                        cell = (lambda value: lambda: value)(complete).__closure__[0]
+                        closure = tuple(cell if name == "function" else value
+                                        for name, value in zip(graph.dual_build_evidence.__code__.co_freevars,
+                                                               graph.dual_build_evidence.__closure__))
+                        success = types.FunctionType(graph.dual_build_evidence.__code__,
+                            graph.dual_build_evidence.__globals__, closure=closure)
+                        for count in (1, 2):
+                            self.assertEqual(success(), "completed-nested-control")
+                            self.assertEqual(sys.path, [other] * count + baseline)
+                        self.assertEqual(len(seen), 2)
+                    self.assertEqual(sys.path, [other, other, *baseline])
+        selected.verify()
+
+    def test_nested_graph_cancellation_preserves_other_owner_and_existing_paths(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        class ControlledCancellation(BaseException):
+            pass
+        baseline = [str(self.source / "scripts"), scripts, scripts, *sys.path]
+        with mock.patch.object(sys, "path", list(baseline)):
+            with self.bindings(selected, q) as pipeline:
+                sdk = pipeline.load(self.private, names["bound"], "_hia_filesystem_public_complete")
+                graph = sdk.load(self.private / profile.BUILD_PIPELINE,
+                                 "_fs_final_dual_build", hashlib.sha256(BUILD_BYTES).hexdigest())
+                def cancelled(*args, **kwargs):
+                    sys.path.insert(0, scripts)
+                    sys.path.insert(0, other)
+                    raise ControlledCancellation()
+                cell = (lambda value: lambda: value)(cancelled).__closure__[0]
+                closure = tuple(cell if name == "function" else value
+                                for name, value in zip(graph.dual_build_evidence.__code__.co_freevars,
+                                                       graph.dual_build_evidence.__closure__))
+                call = types.FunctionType(graph.dual_build_evidence.__code__,
+                    graph.dual_build_evidence.__globals__, closure=closure)
+                with self.assertRaises(ControlledCancellation):
+                    call()
+                self.assertEqual(sys.path, [other, *baseline])
+            self.assertEqual(sys.path, [other, *baseline])
+        selected.verify()
+
+    def test_nested_sdk_and_graph_identity_mismatch_are_rejected(self):
+        selected, q, replay_from, bare, scripts, other, names = self.nested_reader_fixture()
+        with self.bindings(selected, q) as pipeline:
+            with self.assertRaisesRegex(ValueError, "SDK loader identity"):
+                pipeline.load(self.source, names["bound"], "_hia_filesystem_public_native")
+            with self.assertRaisesRegex(ValueError, "SDK loader identity"):
+                pipeline.load(self.private, names["bound"], "_unregistered_namespace")
+            sdk = pipeline.load(self.private, names["bound"], "_hia_filesystem_public_complete")
+            with self.assertRaisesRegex(ValueError, "nested build reader identity"):
+                sdk.load(self.private / profile.BUILD_PIPELINE, "_unregistered_graph",
+                         hashlib.sha256(BUILD_BYTES).hexdigest())
+            with self.assertRaisesRegex(ValueError, "frozen reader changed"):
+                sdk.load(self.private / profile.BUILD_PIPELINE, "_fs_final_dual_build", "0" * 64)
+        selected.verify()
+
+
+class IdentityTraversalControls(unittest.TestCase):
+    """Exercise actual filesystem substitutions and descriptor ownership."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-identity-traversal-")
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "source"
+        self.root.mkdir()
+        self.names = ("Cargo.toml", "scripts/a.txt", "scripts/deep/b.txt",
+                      "scripts/deep/level/c.txt", "tests/z.txt")
+        for index, name in enumerate(self.names):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((str(index) + ": complete original bytes\n").encode())
+            path.chmod(0o755 if index == 3 else 0o644)
+        self.outside = self.base / "outside"
+        self.outside.mkdir(mode=0o751)
+        (self.outside / "sentinel").write_bytes(b"outside remains unchanged\n")
+        self.raw_open, self.raw_close = os.open, os.close
+        self.raw_fstat = os.fstat
+        self.caller = self.raw_open(self.outside / "sentinel", os.O_RDONLY)
+        self.addCleanup(self.raw_close, self.caller)
+        self.caller_identity = profile._stamp(self.raw_fstat(self.caller))
+        self.outside_bytes = (self.outside / "sentinel").read_bytes()
+        self.outside_mode = stat.S_IMODE(self.outside.stat().st_mode)
+
+    def baseline(self, names):
+        result = {}
+        for name in sorted(names):
+            with profile._held_file(self.root, name) as (_descriptor, info):
+                result[name] = profile._stamp(info)
+        return result
+
+    @contextmanager
+    def calls(self, *, change=None, at="c.txt", error=None):
+        owned, opened, closed, leaves = set(), [], [], []
+        fired = []
+        def opened_file(path, flags, *args, **kwargs):
+            if error is not None and os.fspath(path) == at:
+                raise error
+            fd = self.raw_open(path, flags, *args, **kwargs)
+            self.assertNotIn(fd, owned)
+            owned.add(fd)
+            opened.append((fd, os.fspath(path), flags))
+            if not flags & os.O_DIRECTORY:
+                leaves.append((os.fspath(path), flags))
+            return fd
+        def observed(fd):
+            value = self.raw_fstat(fd)
+            if change is not None and fd in owned and not fired:
+                path = next(path for number, path, _flags in reversed(opened) if number == fd)
+                if path == at and stat.S_ISREG(value.st_mode):
+                    fired.append(True)
+                    change()
+            return value
+        def closed_file(fd):
+            self.assertNotEqual(fd, self.caller, "must not close the existing caller descriptor")
+            self.assertIn(fd, owned, "must only close a descriptor owned by this traversal")
+            self.raw_close(fd)
+            owned.remove(fd)
+            closed.append(fd)
+        with mock.patch.object(os, "open", opened_file), mock.patch.object(os, "fstat", observed), \
+                mock.patch.object(os, "close", closed_file):
+            try:
+                yield dict(owned=owned, opened=opened, closed=closed, leaves=leaves, fired=fired)
+            finally:
+                self.assertFalse(owned, "all owned descriptors must close on success or failure")
+                self.assertEqual(len(opened), len(closed))
+                self.assertEqual(profile._stamp(self.raw_fstat(self.caller)), self.caller_identity)
+        self.assertEqual((self.outside / "sentinel").read_bytes(), self.outside_bytes)
+        self.assertEqual(stat.S_IMODE(self.outside.stat().st_mode), self.outside_mode)
+
+    def changed(self, operation, *, at="c.txt", reason=ValueError):
+        with self.calls(change=operation, at=at) as calls:
+            with self.assertRaises(reason):
+                profile._identities(self.root, self.names)
+            self.assertTrue(calls["fired"])
+
+    def test_complete_eight_field_identities_equal_original_and_sorted(self):
+        expected = self.baseline(self.names)
+        with self.calls() as calls:
+            result = profile._identities(self.root, reversed(self.names))
+        self.assertEqual(result, expected)
+        self.assertEqual(list(result), sorted(self.names))
+        self.assertTrue(all(len(value) == 8 for value in result.values()))
+        self.assertEqual(len(calls["leaves"]), len(self.names))
+
+    def test_each_round_reopens_every_leaf_and_retains_no_descriptor(self):
+        with self.calls() as calls:
+            first = profile._identities(self.root, self.names)
+            self.assertFalse(calls["owned"])
+            second = profile._identities(self.root, self.names)
+        self.assertEqual(first, second)
+        self.assertEqual(len(calls["leaves"]), len(self.names) * 2)
+        for _name, flags in calls["leaves"]:
+            self.assertEqual(flags & (os.O_NOFOLLOW | os.O_NONBLOCK), os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    def test_parent_rename_and_symlink_swap_cannot_follow_outside(self):
+        def replace():
+            parent = self.root / "scripts/deep"
+            parent.rename(self.base / "old-deep")
+            parent.symlink_to(self.outside, target_is_directory=True)
+        self.changed(replace)
+
+    def test_same_bytes_parent_replacement_fails_named_reachability(self):
+        def replace():
+            parent = self.root / "scripts/deep"
+            parent.rename(self.base / "old-deep")
+            parent.mkdir()
+            for path in (self.base / "old-deep").rglob("*"):
+                target = parent / path.relative_to(self.base / "old-deep")
+                if path.is_dir():
+                    target.mkdir()
+                else:
+                    target.write_bytes(path.read_bytes())
+                    target.chmod(stat.S_IMODE(path.stat().st_mode))
+        self.changed(replace)
+
+    def test_root_rename_and_symlink_swap_is_refused(self):
+        def replace():
+            self.root.rename(self.base / "old-source")
+            self.root.symlink_to(self.outside, target_is_directory=True)
+        self.changed(replace)
+
+    def test_two_child_directories_exchanged_during_read_are_refused(self):
+        spare = self.root / "scripts/spare"
+        spare.mkdir()
+        (spare / "c.txt").write_bytes((self.root / "scripts/deep/level/c.txt").read_bytes())
+        def exchange():
+            child = self.root / "scripts/deep/level"
+            temporary = self.root / "scripts/exchanging"
+            child.rename(temporary)
+            spare.rename(child)
+            temporary.rename(spare)
+        self.changed(exchange)
+
+    def test_ancestor_chmod_and_restore_is_still_refused(self):
+        def changed():
+            parent = self.root / "scripts"
+            mode = stat.S_IMODE(parent.stat().st_mode)
+            parent.chmod(mode ^ 0o100)
+            parent.chmod(mode)
+        self.changed(changed)
+
+    def test_same_bytes_leaf_inode_replacement_is_refused(self):
+        def replace():
+            path = self.root / "scripts/deep/level/c.txt"
+            raw, mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+            path.rename(self.base / "old-leaf")
+            path.write_bytes(raw)
+            path.chmod(mode)
+        self.changed(replace)
+
+    def test_leaf_symlink_swap_during_held_read_is_refused(self):
+        def replace():
+            path = self.root / "scripts/deep/level/c.txt"
+            path.unlink()
+            path.symlink_to(self.outside / "sentinel")
+        self.changed(replace)
+
+    def test_leaf_mode_change_during_held_read_is_refused(self):
+        self.changed(lambda: (self.root / "scripts/deep/level/c.txt").chmod(0o644))
+
+    def test_same_length_content_change_during_held_read_is_refused(self):
+        path = self.root / "scripts/deep/level/c.txt"
+        def change():
+            raw = path.read_bytes()
+            path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+        self.changed(change)
+
+    def test_hardlinked_leaf_is_refused(self):
+        os.link(self.root / "scripts/deep/level/c.txt", self.base / "hardlink")
+        with self.calls():
+            with self.assertRaisesRegex(ValueError, "unique ordinary"):
+                profile._identities(self.root, self.names)
+
+    def test_fifo_leaf_is_rejected_without_waiting_for_a_writer(self):
+        path = self.root / "scripts/deep/level/c.txt"
+        path.unlink()
+        os.mkfifo(path, 0o600)
+        def expired(_signum, _frame):
+            raise AssertionError("FIFO open blocked instead of immediate ordinary-file refusal")
+        previous = signal.signal(signal.SIGALRM, expired)
+        signal.setitimer(signal.ITIMER_REAL, 1)
+        started = time.monotonic()
+        try:
+            with self.calls():
+                with self.assertRaisesRegex(ValueError, "unique ordinary"):
+                    profile._identities(self.root, self.names)
+            self.assertLess(time.monotonic() - started, 1)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+
+    def test_missing_deep_leaf_closes_owned_descriptors_only(self):
+        (self.root / "scripts/deep/level/c.txt").unlink()
+        with self.calls():
+            with self.assertRaises(FileNotFoundError):
+                profile._identities(self.root, self.names)
+
+    def test_deep_open_failure_closes_owned_descriptors_only(self):
+        with self.calls(error=PermissionError("controlled deep leaf refusal")):
+            with self.assertRaisesRegex(PermissionError, "controlled deep leaf"):
+                profile._identities(self.root, self.names)
+
+    def test_deep_cancellation_closes_owned_descriptors_only(self):
+        class ControlledCancellation(BaseException):
+            pass
+        def cancelled():
+            raise ControlledCancellation()
+        self.changed(cancelled, reason=ControlledCancellation)
+
+    def test_empty_domain_preserves_original_no_open_behavior(self):
+        with self.calls() as calls:
+            self.assertEqual(profile._identities(self.base / "absent", ()), {})
+        self.assertEqual(calls["opened"], [])
+
+    def test_full_snapshot_still_rehashes_changed_bytes_between_rounds(self):
+        first = preparation.snapshot(self.root)
+        identities = profile._identities(self.root, self.names)
+        path = self.root / "scripts/a.txt"
+        before, raw = path.stat(), path.read_bytes()
+        path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        second = preparation.snapshot(self.root)
+        self.assertEqual(first["scripts/a.txt"]["bytes"], second["scripts/a.txt"]["bytes"])
+        self.assertNotEqual(first["scripts/a.txt"]["sha256"], second["scripts/a.txt"]["sha256"])
+        self.assertNotEqual(identities, profile._identities(self.root, self.names))
+
+    def test_original_source_aliases_and_noncanonical_names_are_refused(self):
+        alias = self.base / "source-alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            profile._identities(alias, self.names)
+        for names in (("../outside/sentinel",), ("scripts//a.txt",), ("./Cargo.toml",)):
+            with self.subTest(names=names):
+                with self.assertRaises(ValueError):
+                    profile._identities(self.root, names)
+
+    def test_nonselected_namespace_addition_remains_visible_to_full_snapshot(self):
+        before = preparation.snapshot(self.root)
+        (self.root / "scripts/added.txt").write_bytes(b"new member")
+        after = preparation.snapshot(self.root)
+        self.assertNotEqual(before, after)
+        self.assertIn("scripts/added.txt", after)
 
 
 if __name__ == "__main__":

@@ -278,11 +278,76 @@ def _copy(source, private, name, expected, replacement):
 
 
 def _identities(root, names):
+    """Fresh leaf identities with retained, named-verified directory ancestors.
+
+    Only directory traversal is shared within this call. Every selected leaf
+    is independently opened and checked against both its held and named
+    identity. Callers still perform each original complete-byte snapshot.
+    """
+    ordered = sorted(names)
+    if not ordered:
+        return {}
+    tree = {}
+    for name in ordered:
+        parts = _relative(name)
+        node = tree
+        for part in parts[:-1]:
+            child = node.setdefault(part, {})
+            require(type(child) is dict, "source file/directory member conflict")
+            node = child
+        leaves = node.setdefault(parts[-1], [])
+        require(type(leaves) is list, "source file/directory member conflict")
+        leaves.append(name)
+
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
     result = {}
-    for name in sorted(names):
-        with _held_file(root, name) as (_descriptor, info):
-            result[name] = _stamp(info)
-    return result
+
+    def leaf_identity(parent, leaf, name):
+        descriptor = os.open(leaf, flags | os.O_NONBLOCK, dir_fd=parent)
+        try:
+            before = os.fstat(descriptor)
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+                    "unique ordinary source member required: " + name)
+            result[name] = _stamp(before)
+            require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                    == _stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)),
+                    "source member changed or replaced: " + name)
+        finally:
+            os.close(descriptor)
+
+    def walk(parent, entries, prefix):
+        for leaf, child in sorted(entries.items()):
+            name = prefix + "/" + leaf if prefix else leaf
+            if type(child) is list:
+                for selected in child:
+                    leaf_identity(parent, leaf, selected)
+                continue
+            descriptor = os.open(leaf, flags | os.O_DIRECTORY, dir_fd=parent)
+            try:
+                before = os.fstat(descriptor)
+                try:
+                    walk(descriptor, child, name)
+                finally:
+                    require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                            == _stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)),
+                            "source ancestor changed or redirected: " + name)
+            finally:
+                os.close(descriptor)
+
+    root = Path(root).absolute()
+    require(root.resolve(strict=True) == root, "source root alias refused")
+    descriptor = os.open(root, flags | os.O_DIRECTORY)
+    try:
+        before = os.fstat(descriptor)
+        try:
+            walk(descriptor, tree, "")
+        finally:
+            require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                    == _stamp(os.stat(root, follow_symlinks=False)),
+                    "source ancestor changed or redirected: " + str(root))
+    finally:
+        os.close(descriptor)
+    return dict(sorted(result.items()))
 
 
 def _namespace(root):
@@ -493,20 +558,49 @@ class Selection:
         build = types.ModuleType("_explicit_filesystem_even_hex_build_v1")
         build.__file__ = str(self.private / BUILD_PIPELINE)
         exec(compile(build_raw, build.__file__, "exec"), build.__dict__)
-        def scoped_build(*args, **kwargs):
-            # The unchanged build reader inserts its scripts directory before
-            # dynamically importing its dependencies. Remove only this call's
-            # additional entries before any later non-filesystem reader runs.
-            scripts = str(self.private / "scripts")
-            previous_count = sys.path.count(scripts)
-            try:
-                return build.dual_build_evidence(*args, **kwargs)
-            finally:
-                for _ in range(max(0, sys.path.count(scripts) - previous_count)):
-                    sys.path.remove(scripts)
+        def scoped_build_for(function):
+            def call(*args, **kwargs):
+                # Each unchanged build reader adds a private scripts path. End
+                # that effect at this call, before its caller imports anything.
+                scripts = str(self.private / "scripts")
+                previous_count = sys.path.count(scripts)
+                try:
+                    return function(*args, **kwargs)
+                finally:
+                    for _ in range(max(0, sys.path.count(scripts) - previous_count)):
+                        sys.path.remove(scripts)
+            call.__wrapped__ = function
+            return call
 
-        scoped_build.__wrapped__ = build.dual_build_evidence
-        selected.dual_build_evidence = scoped_build
+        selected.dual_build_evidence = scoped_build_for(build.dual_build_evidence)
+        original_load = selected.load
+
+        def selected_load(root, name, namespace):
+            loaded = original_load(root, name, namespace)
+            if name != "tests/hia_native/filesystem_public/strict_native.py":
+                return loaded
+            require(Path(root).absolute() == self.private
+                    and namespace in ("_hia_filesystem_public_native", "_hia_filesystem_public_complete")
+                    and Path(loaded.__file__) == self.private / name,
+                    "selected filesystem SDK loader identity differs")
+            original_sdk_load = loaded.load
+
+            def selected_sdk_load(path, name, expected=None):
+                graph = original_sdk_load(path, name, expected)
+                if Path(path).absolute() == self.private / BUILD_PIPELINE:
+                    require(name == "_fs_final_dual_build"
+                            and expected == self.expected[BUILD_PIPELINE]["sha256"]
+                            and Path(graph.__file__) == self.private / BUILD_PIPELINE,
+                            "selected nested build reader identity differs")
+                    graph.dual_build_evidence = scoped_build_for(graph.dual_build_evidence)
+                return graph
+
+            selected_sdk_load.__wrapped__ = original_sdk_load
+            loaded.load = selected_sdk_load
+            return loaded
+
+        selected_load.__wrapped__ = original_load
+        selected.load = selected_load
         adapter = types.ModuleType(MODULE)
         adapter.__dict__.update(selected.__dict__)
         adapter.__name__ = MODULE
