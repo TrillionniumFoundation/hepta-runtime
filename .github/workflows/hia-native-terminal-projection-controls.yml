@@ -1,0 +1,58 @@
+name: HIA native terminal projection controls
+
+on:
+  push:
+    branches:
+      - 'codex/hia-native-terminal-projection-*'
+      - 'codex/hia-common-rust-native-qualified-*'
+    paths:
+      - 'tests/hia_current_native_acceptance.py'
+      - 'tests/hia_current_native_lifecycle.py'
+      - 'tests/test_hia_current_native_acceptance.py'
+      - 'tests/test_hia_current_native_lifecycle.py'
+      - '.github/workflows/hia-native-terminal-projection-controls.yml'
+  pull_request:
+    paths:
+      - 'tests/hia_current_native_acceptance.py'
+      - 'tests/hia_current_native_lifecycle.py'
+      - 'tests/test_hia_current_native_acceptance.py'
+      - 'tests/test_hia_current_native_lifecycle.py'
+      - '.github/workflows/hia-native-terminal-projection-controls.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-native-terminal-projection-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  observer-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12.14'
+      - name: Run original acceptance and lifecycle controls with terminal framing refusals
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir "$RUNNER_TEMP/hia-native-terminal-controls"
+          for name in test_hia_current_native_acceptance test_hia_current_native_lifecycle; do
+            python -I -B "tests/$name.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-native-terminal-controls/$name.log"
+          done
+      - name: Retain complete original control outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-native-terminal-projection-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-terminal-controls/
+          if-no-files-found: error
+          retention-days: 14

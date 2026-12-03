@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 PATH = Path(__file__).with_name("hia_current_native_acceptance.py")
@@ -221,6 +222,282 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(header[:5], (b"HIAJCQ02", 1000000000, 107, 107, 0))
         self.assertEqual(cancel[-278:-214], b"".join(bytes.fromhex(consumer.digest(raw)) for raw in images))
         self.assertEqual(cancel[-214:], b"".join(images))
+
+
+class NativeTerminalProjectionControls(unittest.TestCase):
+    """Observer framing controls; callback fixtures do not qualify native owners."""
+
+    def envelope(self):
+        receipt = {"job_id": "original-1", "launch_nonce": "a" * 32,
+                   "terminal_publication_protocol": 1, "exit_code": 0,
+                   "output_complete": True, "output_durable": True,
+                   "timed_out": False, "cancelled": False}
+        raw = (json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n").encode()
+        return {"job_id": "original-1", "_hia_terminal": {
+            "receipt": receipt, "confirmed": False, "witness": {
+                "protocol": [1, 1, 1], "job": "original-1", "request_nonce": "a" * 32,
+                "nonce": "a" * 32, "digest": consumer.digest(raw), "raw": raw.hex()}}}
+
+    def project(self, value=None, *, witness=0, terminal=5):
+        value = self.envelope() if value is None else value
+        self.calls = []
+        def invoke(role, packet):
+            self.calls.append((role, packet))
+            return (struct.pack("<8sQ", b"HIAJWR01", witness) if role == "hia-worker-prepare"
+                    else struct.pack("<Q8sQ", 16, b"HIAJTV01", terminal))
+        return consumer.project_native_terminal(value, "original-1", invoke)
+
+    def test_both_complete_native_frames_are_required_in_order(self):
+        value = self.envelope()
+        result = self.project(value)
+        self.assertEqual([role for role, _ in self.calls],
+                         ["hia-worker-prepare", "hia-agent-job-terminal-receipt"])
+        packet = self.calls[0][1]
+        header = struct.unpack_from("<8s11Q", packet)
+        self.assertEqual(header[:4], (b"HIAJWC01", 1, 1, 1))
+        parts, offset = [], 96
+        for size in header[4:]:
+            parts.append(packet[offset:offset + size]); offset += size
+        raw = bytes.fromhex(value["_hia_terminal"]["witness"]["raw"])
+        self.assertEqual(offset, len(packet))
+        self.assertEqual(parts, [b"original-1"] * 3 + [b"a" * 32] * 3
+                         + [consumer.digest(raw).encode(), raw])
+        self.assertEqual(self.calls[1][1], raw)
+        self.assertEqual(result, {**value["_hia_terminal"]["receipt"], "state": "succeeded",
+                         "terminal_publication_confirmed": True, "automatic_retry": False})
+        self.assertIs(value["_hia_terminal"]["confirmed"], False)
+
+    def test_native_witness_rejections_never_reach_receipt_owner(self):
+        for code in range(1, 5):
+            with self.subTest(code=code):
+                result = self.project(witness=code)
+                self.assertEqual(len(self.calls), 1)
+                self.assertEqual((result["state"], result["outcome"]), ("finalizing", "unknown"))
+                self.assertIs(result["terminal_publication_confirmed"], False)
+                self.assertIs(result["automatic_retry"], False)
+                self.assertNotIn("exit_code", result)
+
+    def test_terminal_states_come_from_the_native_receipt_owner(self):
+        for code, state in enumerate(("finalizing", "effect_unknown", "timed_out", "cancelled", "failed", "succeeded")):
+            with self.subTest(code=code):
+                result = self.project(terminal=code)
+                self.assertEqual(result["state"], state)
+                self.assertEqual(len(self.calls), 2)
+                self.assertIs(result["terminal_publication_confirmed"], code != 0)
+                self.assertIs(result["automatic_retry"], False)
+
+    def test_receipt_identity_and_json_types_cannot_be_relabelled(self):
+        for field, replacement in (("job_id", "other"), ("launch_nonce", "b" * 32),
+                                   ("exit_code", False), ("exit_code", 0.0),
+                                   ("output_complete", 1)):
+            value = self.envelope()
+            value["_hia_terminal"]["receipt"][field] = replacement
+            with self.subTest(field=field, replacement=replacement), self.assertRaises(ValueError):
+                self.project(value)
+            self.assertEqual(self.calls, [])
+
+    def test_invalid_witness_shape_and_nonexact_protocols_are_refused(self):
+        changes = (("protocol", [True, 1, 1]), ("protocol", [1, -1, 1]),
+                   ("protocol", [1, 4, 1]), ("protocol", [1, 1]),
+                   ("raw", "0"), ("raw", "GG"), ("raw", "{}"))
+        for field, replacement in changes:
+            value = self.envelope(); value["_hia_terminal"]["witness"][field] = replacement
+            with self.subTest(field=field, replacement=replacement), self.assertRaises(ValueError):
+                self.project(value)
+            self.assertEqual(self.calls, [])
+        value = self.envelope(); value["_hia_terminal"]["witness"]["extra"] = True
+        with self.assertRaises(ValueError):
+            self.project(value)
+
+    def test_preconfirmed_legacy_extra_and_other_job_envelopes_are_refused(self):
+        changes = []
+        value = self.envelope(); value["_hia_terminal"]["confirmed"] = True; changes.append(value)
+        value = self.envelope(); value["extra"] = 1; changes.append(value)
+        value = self.envelope(); value["job_id"] = "other"; changes.append(value)
+        value = self.envelope(); value["_hia_terminal"]["facts"] = [1] * 6; changes.append(value)
+        value = self.envelope(); del value["_hia_terminal"]["witness"]; changes.append(value)
+        changes.append({"job_id": "original-1", "terminal_publication_confirmed": True,
+                        "automatic_retry": False, "state": "succeeded", "exit_code": 0})
+        for value in changes:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.project(value)
+            self.assertEqual(self.calls, [])
+
+    def test_lifecycle_unknown_stays_unconfirmed_without_authority_calls(self):
+        value = {"job_id": "original-1", "_hia_lifecycle": {"observations": {}, "systemd": {}}}
+        self.assertIs(self.project(value), value)
+        self.assertEqual(self.calls, [])
+        self.assertNotIn("terminal_publication_confirmed", value)
+
+    def test_malformed_witness_authority_frames_are_refused(self):
+        for answer in (b"", b"HIAJWR01", struct.pack("<8sQ", b"HIAJWR00", 0),
+                       struct.pack("<8sQ", b"HIAJWR01", 5), struct.pack("<8sQ", b"HIAJWR01", 0) + b"x"):
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                consumer.project_native_terminal(self.envelope(), "original-1", lambda role, packet: answer)
+
+    def test_malformed_receipt_authority_frames_are_refused(self):
+        for answer in (b"", struct.pack("<Q", 16), struct.pack("<Q8sQ", 17, b"HIAJTV01", 5),
+                       struct.pack("<Q8sQ", 16, b"HIAJTV00", 5),
+                       struct.pack("<Q8sQ", 16, b"HIAJTV01", 6),
+                       struct.pack("<Q8sQ", 16, b"HIAJTV01", 5) + b"x"):
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                consumer.project_native_terminal(self.envelope(), "original-1",
+                    lambda role, packet: struct.pack("<8sQ", b"HIAJWR01", 0)
+                    if role == "hia-worker-prepare" else answer)
+
+    def test_native_receipt_refusal_remains_unknown(self):
+        for code in (0xfffffff0, 0xfffffffc, 0xfffffffd, 0xfffffffe, 0xffffffff):
+            value = consumer.project_native_terminal(self.envelope(), "original-1",
+                lambda role, packet: struct.pack("<8sQ", b"HIAJWR01", 0)
+                if role == "hia-worker-prepare" else struct.pack("<Q", code))
+            self.assertIs(value["terminal_publication_confirmed"], False)
+            self.assertEqual(value["outcome"], "unknown")
+
+    def test_all_filters_share_the_original_absolute_control_deadline(self):
+        with mock.patch.object(consumer.time, "monotonic_ns", return_value=1000000000):
+            self.assertEqual(consumer.remaining_native_control(16000000000), 15)
+            self.assertEqual(consumer.remaining_native_control(16000000000, 5), 5)
+            self.assertEqual(consumer.remaining_native_control(2000000000, 5), 1)
+            with self.assertRaises(ValueError):
+                consumer.remaining_native_control(1000000000)
+            with self.assertRaises(ValueError):
+                consumer.remaining_native_control(999999999)
+
+    def test_witness_oversized_strings_keep_the_native_empty_field_refusal_path(self):
+        value = self.envelope(); value["_hia_terminal"]["witness"]["request_nonce"] = "z" * 129
+        self.project(value, witness=2)
+        header = struct.unpack_from("<8s11Q", self.calls[0][1])
+        self.assertEqual(header[7], 0)
+        self.assertEqual(len(self.calls), 1)
+
+
+class NativeProjectionCaptureControls(unittest.TestCase):
+    """Physical capture fixtures exercise custody without claiming HIA execution."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-terminal-capture-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.directory = self.root / "controller"; self.directory.mkdir()
+        self.output = self.root / "output"; self.output.mkdir()
+        self.roles = ("hia-worker-prepare", "hia-agent-job-terminal-receipt")
+        self.binding = {"controller_directory": str(self.directory), "roles": {}}
+        for name in self.roles:
+            raw = ("explicit non-executable authority fixture " + name).encode()
+            path = self.directory / name; path.write_bytes(raw); path.chmod(0o500)
+            self.binding["roles"][name] = consumer.pin(raw)
+        public_path = PATH.with_name("hia_installed_public_jobs_integration.py")
+        spec = importlib.util.spec_from_file_location("terminal_capture_public", public_path)
+        self.public = importlib.util.module_from_spec(spec)
+        exec(compile(public_path.read_bytes(), str(public_path), "exec"), self.public.__dict__)
+        self.clock = 0
+        self.commands, self.retained = [], []
+        self.after = lambda role: None
+
+    def capture(self, command, output, label, *, cwd, env, timeout, packet=None, native_filter_image=None):
+        role = Path(command[0]).name
+        self.assertEqual(consumer.pin(native_filter_image), self.binding["roles"][role])
+        self.commands.append({"role": role, "timeout": timeout, "packet": packet})
+        answer = (struct.pack("<8sQ", b"HIAJWR01", 0) if role == self.roles[0]
+                  else struct.pack("<Q8sQ", 16, b"HIAJTV01", 5))
+        (output / (label + ".stdin")).write_bytes(packet)
+        (output / (label + ".stdout")).write_bytes(answer)
+        (output / (label + ".stderr")).write_bytes(b"")
+        row = {"argv": list(map(str, command)), "timeout_seconds": timeout,
+               "exit_code": 0, "automatic_retry": False, "stdin": consumer.pin(packet),
+               "stdout": consumer.pin(answer), "stderr": consumer.pin(b"")}
+        (output / (label + ".command.json")).write_text(json.dumps(row))
+        self.after(role)
+        return row
+
+    def execute(self):
+        with mock.patch.object(consumer, "capture_owned", side_effect=self.capture), \
+                mock.patch.object(consumer.time, "monotonic_ns", side_effect=lambda: self.clock):
+            return consumer.capture_native_terminal(NativeTerminalProjectionControls().envelope(), "original-1",
+                public=self.public, binding=self.binding, output=self.output, label="original-control",
+                cwd=self.root, env={"PATH": "", "LANG": "C", "LC_ALL": "C"},
+                deadline_ns=15000000000, retain=self.retained.append)
+
+    def test_complete_authority_and_capture_bytes_are_retained(self):
+        result = self.execute()
+        self.assertIs(result["terminal_publication_confirmed"], True)
+        self.assertEqual([row["role"] for row in self.commands], list(self.roles))
+        self.assertEqual([row["timeout"] for row in self.commands], [5, 5])
+        self.assertEqual(len(self.retained), 2)
+        for row in self.retained:
+            self.assertEqual(row["authority"], self.binding["roles"][row["role"]])
+            stem = self.output / ("original-control-" + row["role"])
+            self.assertEqual(consumer.pin(stem.with_name(stem.name + ".stdin").read_bytes()), row["command"]["stdin"])
+            self.assertIs(row["command"]["automatic_retry"], False)
+
+    def test_mismatched_authority_is_refused_before_capture(self):
+        self.binding["roles"][self.roles[0]] = consumer.pin(b"another complete role")
+        with self.assertRaises(ValueError):
+            self.execute()
+        self.assertEqual(self.commands, [])
+
+    def test_authority_mode_change_is_refused_before_capture(self):
+        (self.directory / self.roles[0]).chmod(0o400)
+        with self.assertRaises(RuntimeError):
+            self.execute()
+        self.assertEqual(self.commands, [])
+
+    def test_authority_change_after_capture_keeps_raw_failure_evidence(self):
+        def change(role):
+            path = self.directory / role; path.chmod(0o600)
+            path.write_bytes(b"changed role after use"); path.chmod(0o500)
+        self.after = change
+        with self.assertRaises(ValueError):
+            self.execute()
+        self.assertEqual(len(self.commands), 1)
+        self.assertEqual(len(self.retained), 1)
+        self.assertTrue((self.output / "original-control-hia-worker-prepare.stdout").exists())
+
+    def test_late_authority_return_cannot_reset_the_original_control_window(self):
+        def late(role):
+            self.clock = 15000000001
+        self.after = late
+        with self.assertRaises(ValueError):
+            self.execute()
+        self.assertEqual(len(self.commands), 1)
+        self.assertEqual(len(self.retained), 1)
+
+
+class NativeSealedInputControls(unittest.TestCase):
+    def test_non_linux_never_falls_back_to_an_unsealed_transport(self):
+        with mock.patch.object(consumer.sys, "platform", "darwin"), self.assertRaisesRegex(ValueError, "Linux"):
+            consumer.sealed_native_bytes("unsupported-platform", b"original", 0o400)
+
+    def test_complete_input_is_rewound_immutable_and_still_fully_readable(self):
+        raw = b"original complete input\n" * 17
+        fd, initial = consumer.sealed_native_bytes("test-original-native-input", raw, 0o400)
+        try:
+            self.assertEqual(os.lseek(fd, 0, os.SEEK_CUR), 0)
+            self.assertEqual(os.read(fd, len(raw) + 1), raw)
+            self.assertEqual(consumer.native_sealed_identity(fd, raw, 0o400), initial)
+            with self.assertRaises(OSError):
+                os.pwrite(fd, b"changed", 0)
+            with self.assertRaises(OSError):
+                os.ftruncate(fd, len(raw) - 1)
+            with self.assertRaises(OSError):
+                os.ftruncate(fd, len(raw) + 1)
+            with self.assertRaises(ValueError):
+                consumer.native_sealed_identity(fd, raw + b"x", 0o400)
+        finally:
+            os.close(fd)
+
+    def test_complete_image_has_read_execute_mode_and_full_terminal_identity(self):
+        raw = b"explicit image-byte fixture, not an executed native program"
+        fd, initial = consumer.sealed_native_bytes("test-original-native-image", raw, 0o500)
+        try:
+            self.assertEqual(initial["mode"], 0o500)
+            self.assertEqual(initial["sha256"], consumer.digest(raw))
+            self.assertEqual(os.lseek(fd, 0, os.SEEK_CUR), 0)
+            self.assertEqual(consumer.native_sealed_identity(fd, raw, 0o500), initial)
+            with self.assertRaises(ValueError):
+                consumer.native_sealed_identity(fd, raw, 0o400)
+        finally:
+            os.close(fd)
 
 
 if __name__ == "__main__":

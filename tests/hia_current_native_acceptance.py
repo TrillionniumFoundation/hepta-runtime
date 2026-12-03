@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -31,6 +32,12 @@ NATIVE_STAGES = (("bootstrap", 360), ("cold", 360), ("post-bootstrap", 360),
                  ("installed-rebuild", 1830), ("wheel", 3600))
 AUDIT_TOOLS = {"request_history", "request_archive", "usage_stats"}
 HOST = "public_native"
+# Some supported Python builds omit the names for these unchanged Linux ABI
+# operations. The current native profile and the kernel operations remain Linux-only.
+NATIVE_F_ADD_SEALS = getattr(fcntl, "F_ADD_SEALS", 1033)
+NATIVE_F_GET_SEALS = getattr(fcntl, "F_GET_SEALS", 1034)
+NATIVE_SEALS = (getattr(fcntl, "F_SEAL_SEAL", 1) | getattr(fcntl, "F_SEAL_SHRINK", 2)
+                | getattr(fcntl, "F_SEAL_GROW", 4) | getattr(fcntl, "F_SEAL_WRITE", 8))
 
 
 def require(condition, message):
@@ -122,7 +129,178 @@ def cancellation_frame(query, authority, writer):
             + bytes.fromhex(digest(authority)) + bytes.fromhex(digest(writer)) + authority + writer)
 
 
-def capture_owned(command, output, label, *, cwd, env, timeout, packet=None):
+def same_json_value(left, right):
+    """Keep JSON booleans, integers and floating values distinct, as serde does."""
+    if type(left) is not type(right):
+        return False
+    if type(left) is dict:
+        return (left.keys() == right.keys()
+                and all(same_json_value(value, right[name]) for name, value in left.items()))
+    if type(left) is list:
+        return len(left) == len(right) and all(map(lambda pair: same_json_value(*pair), zip(left, right)))
+    if type(left) is float:
+        return left == right and abs(left) != float("inf")
+    return type(left) in (str, int, bool, type(None)) and left == right
+
+
+def project_native_terminal(value, job_id, run_filter):
+    """Project the current native envelope through both installed HIA owners.
+
+    This is the witness-required, raw-receipt branch of Runtime jobs.rs.
+    Python checks framing and transports complete bytes; the existing Worker
+    prepare and terminal-receipt programs decide witness and terminal state.
+    Neither a raw receipt nor a pre-populated public status is an authority.
+    """
+    require(type(value) is dict and value.get("job_id") == job_id,
+            "native observation selected another job")
+    if "_hia_terminal" not in value:
+        require(value.get("terminal_publication_confirmed") is not True,
+                "native observation bypassed its terminal witness envelope")
+        return value
+    envelope = value["_hia_terminal"]
+    require(set(value) == {"_hia_terminal", "job_id"} and type(envelope) is dict
+            and set(envelope) == {"receipt", "confirmed", "witness"}
+            and envelope["confirmed"] is False and type(envelope["receipt"]) is dict,
+            "native terminal envelope is not the current unconfirmed witnessed form")
+    receipt, witness = envelope["receipt"], envelope["witness"]
+    require(type(witness) is dict
+            and set(witness) == {"protocol", "raw", "job", "request_nonce", "nonce", "digest"},
+            "native terminal witness fields differ")
+    protocols = witness["protocol"]
+    require(type(protocols) is list and len(protocols) == 3
+            and all(type(version) is int and 0 <= version <= 3 for version in protocols),
+            "native terminal witness protocols are not exact bounded integers")
+    encoded = witness["raw"]
+    require(type(encoded) is str and len(encoded) <= 2 << 20 and len(encoded) % 2 == 0
+            and re.fullmatch(r"[0-9a-f]*", encoded) is not None,
+            "native terminal witness omitted its complete lowercase receipt bytes")
+    raw = bytes.fromhex(encoded)
+    require(same_json_value(read_json(raw), receipt),
+            "native terminal receipt differs from its complete witnessed JSON value")
+
+    def field(part):
+        # Keep the production Rust fallback for non-string/oversized fields.
+        return part.encode() if type(part) is str and len(part.encode()) <= 128 else b""
+
+    parts = [job_id.encode(), field(receipt.get("job_id")), field(witness["job"]),
+             field(witness["request_nonce"]), field(receipt.get("launch_nonce")),
+             field(witness["nonce"]), field(witness["digest"]), raw]
+    require(len(parts[0]) <= 128 and len(raw) <= 1 << 20,
+            "native terminal witness frame exceeds its original complete bounds")
+    packet = (struct.pack("<8s11Q", b"HIAJWC01", *protocols, *map(len, parts))
+              + b"".join(parts))
+    answer = run_filter("hia-worker-prepare", packet)
+    require(type(answer) is bytes and len(answer) == 16 and answer[:8] == b"HIAJWR01",
+            "installed witness owner returned an invalid complete frame")
+    decision = struct.unpack_from("<Q", answer, 8)[0]
+    reasons = (None, "terminal publication protocol is missing or unsupported",
+               "terminal receipt identity does not match the original request",
+               "terminal publication witness does not match the original receipt",
+               "terminal publication witness or receipt is unavailable or invalid")
+    require(decision < len(reasons), "installed witness owner returned an unknown decision")
+
+    def pending(reason):
+        return {"job_id": job_id, "state": "finalizing", "outcome": "unknown", "reason": reason,
+                "terminal_publication_confirmed": False, "status_authoritative": False,
+                "automatic_retry": False}
+
+    if decision:
+        return pending(reasons[decision])
+    require(2 <= len(raw) <= 1 << 20, "witnessed receipt exceeds its original classifier bounds")
+    answer = run_filter("hia-agent-job-terminal-receipt", raw)
+    require(type(answer) is bytes and len(answer) >= 8,
+            "installed receipt owner omitted its extent")
+    extent = struct.unpack_from("<Q", answer)[0]
+    if len(answer) == 8 and (extent == 0xfffffff0 or 0xfffffffc <= extent <= 0xffffffff):
+        return pending(reasons[4])
+    require(len(answer) == 24 and extent == 16 and answer[8:16] == b"HIAJTV01",
+            "installed receipt owner returned an invalid complete frame")
+    code = struct.unpack_from("<Q", answer, 16)[0]
+    states = (None, "effect_unknown", "timed_out", "cancelled", "failed", "succeeded")
+    require(code < len(states), "installed receipt owner returned an unknown terminal state")
+    if code == 0:
+        return pending(reasons[4])
+    return {**receipt, "state": states[code], "job_id": job_id,
+            "terminal_publication_confirmed": True, "automatic_retry": False}
+
+
+def remaining_native_control(deadline_ns, maximum=15):
+    remaining = (deadline_ns - time.monotonic_ns()) / 1000000000
+    require(remaining > 0, "native control exceeded its original fifteen-second deadline")
+    return min(maximum, remaining)
+
+
+def capture_native_terminal(value, job_id, *, public, binding, output, label, cwd, env,
+                            deadline_ns, retain):
+    """Keep raw input/output for each bound owner inside the same control window."""
+    directory = Path(binding["controller_directory"])
+
+    def run_filter(role, packet):
+        require(role in {"hia-worker-prepare", "hia-agent-job-terminal-receipt"},
+                "unexpected terminal projection authority")
+        binary = directory / role
+        raw = public.ordinary(binary, 1 << 20, mode=0o500)
+        require(pin(raw) == binding["roles"][role], "native terminal projection role changed before use")
+        selected = label + "-" + role
+        try:
+            row = capture_owned([binary], output, selected, cwd=cwd, env=env,
+                timeout=remaining_native_control(deadline_ns, 5), packet=packet, native_filter_image=raw)
+        finally:
+            path = output / (selected + ".command.json")
+            if path.exists():
+                retain({"role": role, "job_id": job_id, "authority": pin(raw),
+                        "command": read_json(public.ordinary(path, 1 << 20))})
+        require(row["stderr"]["bytes"] == 0, "native terminal projection emitted stderr")
+        answer = public.ordinary(output / (selected + ".stdout"), 24)
+        require(pin(answer) == row["stdout"]
+                and public.ordinary(output / (selected + ".stderr"), 1) == b"",
+                "native terminal projection capture changed")
+        require(public.ordinary(binary, 1 << 20, mode=0o500) == raw,
+                "native terminal projection role changed after use")
+        remaining_native_control(deadline_ns)
+        return answer
+
+    result = project_native_terminal(value, job_id, run_filter)
+    remaining_native_control(deadline_ns)
+    return result
+
+
+def native_sealed_identity(fd, raw, mode):
+    require(sys.platform == "linux", "native filter sealing requires the original Linux kernel profile")
+    seals = fcntl.fcntl(fd, NATIVE_F_GET_SEALS)
+    current = os.fstat(fd)
+    require(seals & NATIVE_SEALS == NATIVE_SEALS and current.st_mode & 0o7777 == mode
+            and current.st_size == len(raw) and os.pread(fd, len(raw) + 1, 0) == raw,
+            "actual native filter memfd lost its complete sealed bytes or mode")
+    return {**pin(raw), "mode": mode, "seals": seals,
+            "physical": [getattr(current, key) for key in ("st_dev", "st_ino", "st_mode", "st_uid",
+                         "st_gid", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")]}
+
+
+def sealed_native_bytes(name, raw, mode):
+    """Use the original hia_helper_process image/stdin custody contract."""
+    require(sys.platform == "linux" and hasattr(os, "memfd_create"),
+            "native filter sealing requires the original Linux kernel profile")
+    require(type(raw) is bytes and 0 < len(raw) <= 8 << 20 and mode in (0o400, 0o500),
+            "native filter memfd input is outside its complete bound")
+    fd = os.memfd_create(name, os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    try:
+        offset = 0
+        while offset < len(raw):
+            count = os.write(fd, raw[offset:])
+            require(count > 0, "native filter memfd write was incomplete")
+            offset += count
+        os.fchmod(fd, mode)
+        fcntl.fcntl(fd, NATIVE_F_ADD_SEALS, NATIVE_SEALS)
+        identity = native_sealed_identity(fd, raw, mode)
+        require(os.lseek(fd, 0, os.SEEK_SET) == 0, "native filter input was not rewound")
+        return fd, identity
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, native_filter_image=None):
     """Keep a single invocation and reap it on timeout or interruption."""
     row = {"argv": list(map(str, command)), "timeout_seconds": timeout,
            "automatic_retry": False, "timed_out": False}
@@ -130,16 +308,42 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None):
     out, err = output / (label + ".stdout"), output / (label + ".stderr")
     child = None
     caught = None
+    sealed = []
     try:
         with out.open("xb") as stdout, err.open("xb") as stderr:
             if packet is not None:
                 (output / (label + ".stdin")).write_bytes(packet)
                 row["stdin"] = pin(packet)
+            selected_stdin = subprocess.PIPE if packet is not None else subprocess.DEVNULL
+            invocation = {}
+            if native_filter_image is not None:
+                require(len(row["argv"]) == 1 and type(packet) is bytes
+                        and type(native_filter_image) is bytes and len(native_filter_image) >= 64
+                        and native_filter_image[:7] == b"\x7fELF\x02\x01\x01",
+                        "native filter execution requires a complete admitted ELF and frame")
+                image_fd, image_identity = sealed_native_bytes("hia-native-projection-image", native_filter_image, 0o500)
+                sealed.append(("image", image_fd, native_filter_image, 0o500, image_identity))
+                input_fd, input_identity = sealed_native_bytes("hia-native-projection-input", packet, 0o400)
+                sealed.append(("input", input_fd, packet, 0o400, input_identity))
+                selected_stdin = input_fd
+                invocation = {"executable": "/proc/self/fd/" + str(image_fd), "pass_fds": (image_fd,)}
+                row["native_filter"] = {"executable": invocation["executable"],
+                    "image": image_identity, "input": input_identity,
+                    "initial_input_offset": os.lseek(input_fd, 0, os.SEEK_CUR),
+                    "deadline_ns": started + int(timeout * 1000000000)}
+                require(row["native_filter"]["initial_input_offset"] == 0,
+                        "native filter did not receive the original frame at offset zero")
             child = subprocess.Popen(row["argv"], cwd=cwd, env=env,
-                stdin=subprocess.PIPE if packet is not None else subprocess.DEVNULL,
-                stdout=stdout, stderr=stderr, start_new_session=True)
+                stdin=selected_stdin, stdout=stdout, stderr=stderr, start_new_session=True, **invocation)
             row["pid"] = child.pid
-            child.communicate(packet, timeout=timeout)
+            remaining = timeout
+            if native_filter_image is not None:
+                remaining = (row["native_filter"]["deadline_ns"] - time.monotonic_ns()) / 1000000000
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(row["argv"], timeout)
+            child.communicate(packet if native_filter_image is None else None, timeout=remaining)
+            if native_filter_image is not None and time.monotonic_ns() >= row["native_filter"]["deadline_ns"]:
+                raise subprocess.TimeoutExpired(row["argv"], timeout)
     except BaseException as exc:
         caught = exc
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
@@ -162,6 +366,18 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None):
             if child.stdin is not None and not child.stdin.closed:
                 child.stdin.close()
             row["exit_code"] = child.returncode
+        for name, fd, raw, mode, identity in sealed:
+            try:
+                current = native_sealed_identity(fd, raw, mode)
+                require(current == identity, "actual native filter memfd physical custody changed")
+                row.setdefault("native_filter_terminal", {})[name] = current
+                if name == "input":
+                    row["native_filter_terminal"]["final_input_offset"] = os.lseek(fd, 0, os.SEEK_CUR)
+            except BaseException as exc:
+                row.setdefault("native_filter_custody_errors", []).append(str(exc))
+                caught = caught or exc
+            finally:
+                os.close(fd)
         row["elapsed_ns"] = time.monotonic_ns() - started
         for name, path in (("stdout", out), ("stderr", err)):
             if path.exists():
@@ -395,6 +611,7 @@ def main(argv=None):
 
     def native_control(role, query, *, cancelling=False):
         nonlocal native_control_sequence
+        deadline_ns = time.monotonic_ns() + 15000000000
         directory = Path(binding["controller_directory"])
         binary = directory / role
         raw = public.ordinary(binary, 2 << 20)
@@ -409,13 +626,22 @@ def main(argv=None):
             packet = cancellation_frame(query, *images)
         native_control_sequence += 1
         label = "native-control-" + str(native_control_sequence)
+        selected_env = {**environment, "PATH": "", "LANG": "C", "LC_ALL": "C"}
         row = capture_owned([binary], output, label, cwd=private,
-            env={**environment, "PATH": "", "LANG": "C", "LC_ALL": "C"}, timeout=15, packet=packet)
+            env=selected_env, timeout=remaining_native_control(deadline_ns), packet=packet)
         report.setdefault("native_job_controls", []).append({"role": role, "query": query, "command": row})
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = read_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
         require(value.get("job_id") == query["job_id"], "native job control observed another identity")
         save()
+        if not cancelling:
+            def retain(projection):
+                report.setdefault("native_terminal_projections", []).append(projection)
+                save()
+            value = capture_native_terminal(value, query["job_id"], public=public, binding=binding,
+                output=output, label=label, cwd=private, env=selected_env,
+                deadline_ns=deadline_ns, retain=retain)
+        remaining_native_control(deadline_ns)
         return value
 
     def job_records():
