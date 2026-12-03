@@ -1,0 +1,68 @@
+{
+  "after": {
+    "bytes": 21069,
+    "git_blob": "4e0f2c0a26348a5160672c50f8545035b97f8f2e",
+    "sha256": "6d962447730135bf28b48879e4d2d4259a546b00f6bad23da541b96394ca0be5"
+  },
+  "baseline": "609417c61240343eea39b2a96f82eb2a77113962",
+  "before": {
+    "bytes": 20890,
+    "git_blob": "9540ee7a313db8b53f34a6a95d0814615eb4e234",
+    "sha256": "82a25abb07f286619357d152584aed827ad92dbaf2a97563f861239020031eef"
+  },
+  "caller_before_git": "9540ee7a313db8b53f34a6a95d0814615eb4e234",
+  "dependencies": [
+    {
+      "git_blob": "ee522549da23c4d80d4b419b59da7143ec5ef2c1",
+      "path": "tests/hia_native/filesystem_public/strict_native.py"
+    },
+    {
+      "git_blob": "3f9be6e64e0ebb7dbb314a0cadca69c1ef6c7fa5",
+      "path": "scripts/hia_native_runtime_mcp_evidence.py"
+    },
+    {
+      "git_blob": "195b06e7506d30f3369ca7adabc3c852f999b928",
+      "path": "scripts/hia_native_shell_process_evidence.py"
+    }
+  ],
+  "exact_edits": [
+    {
+      "after": "            /scripts/hia_native_filesystem_public_reference_source.py\n            /scripts/hia_native_runtime_mcp_evidence.py\n            /scripts/hia_native_shell_process_evidence.py\n",
+      "before": "            /scripts/hia_native_filesystem_public_reference_source.py\n"
+    },
+    {
+      "after": "            /tests/hia_native/filesystem_public/strict_original.py\n            /tests/hia_native/filesystem_public/strict_native.py\n",
+      "before": "            /tests/hia_native/filesystem_public/strict_original.py\n"
+    }
+  ],
+  "extra_paths": [
+    "scripts/hia_native_runtime_mcp_evidence.py",
+    "scripts/hia_native_shell_process_evidence.py",
+    "tests/hia_native/filesystem_public/strict_native.py"
+  ],
+  "fixture_dependency_closure": {
+    "already_available": [
+      "tests/hia_native/shell_process_cases.py",
+      "scripts/hia_native_filesystem_public_build.py"
+    ],
+    "primitive_actual_source_executed": false,
+    "primitive_controlled_substitution": "original fixture artifact() explicitly returns tiny fixed controlled_primitive only after full original primitive byte pin and copy; no new monkeypatch",
+    "read_bytes": [
+      "tests/hia_native/filesystem_public/strict_native.py",
+      "scripts/hia_native_runtime_mcp_evidence.py",
+      "scripts/hia_native_shell_process_evidence.py",
+      "tests/hia_native/shell_process_cases.py"
+    ],
+    "shell_top_level_imports": "stdlib only; ROOT/CASES derived from actual __file__; no neighboring file opened at module import",
+    "source_files_modified": [],
+    "strict_sdk_actual_execution": "complete original module executes; unrelated strict_observations/strict_original bootstrap fixture substitutions unchanged"
+  },
+  "inverse_full_bytes_equal": true,
+  "original_failure_custody": "e7ead9291de70c44769510179481e984ba060f83",
+  "repo": "TrillionniumFoundation/hepta-runtime",
+  "schema": "hepta.runtime.r6-source-control-sparse-dependency-fix.v1",
+  "scope": "Exact initial source-control checkout availability only; product readers, test bodies, guards, budgets and existing workflow commands unchanged.",
+  "status": "SOURCE_CANDIDATE_NOT_EXECUTED",
+  "unchanged_original_test_git": "58f4c9d7419ea071f9e1dc9ca4df3f3efae7f39a",
+  "unchanged_test_bodies": true
+}

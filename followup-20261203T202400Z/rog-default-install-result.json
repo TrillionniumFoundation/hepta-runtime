@@ -1,0 +1,32 @@
+{
+  "cases": [],
+  "error": "Traceback (most recent call last):\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py\", line 314, in build_defaults\n    installed = capture(case, \"ordinary-native-install\",\n                        [installer, \"install\", depot, package_pin[\"sha256\"]],\n                        input_path=package, native=True, timeout=60)\n  File \"/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py\", line 67, in capture\n    child.wait(timeout=timeout)\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 1279, in wait\n    return self._wait(timeout=timeout)\n           ~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 2076, in _wait\n    raise TimeoutExpired(self.args, timeout)\nsubprocess.TimeoutExpired: Command '['/usr/bin/strace', '-f', '-qq', '-s', '512', '-e', 'trace=execve,execveat', '-o', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/ordinary-native-install.exec.trace', '--', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/work-0/release/source-bootstrap/hia-release-set', 'install', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/ordinary-depot', 'c70aacf050a88149b961dfeec800a99915eb6d34ef7388ec12cf51d1e8f3fe8c']' timed out after 60 seconds\n",
+  "passed": false,
+  "schema": "hepta.hia.native-default-pep517-install-qualification.v1",
+  "scope": "ACTUAL_PUBLIC_PEP517_DEFAULT_AND_FALSE_NATIVE_BUILDS",
+  "source_head": "93dc38752bc4300664d57aee58086a7c6d92fda8",
+  "source_inputs": {
+    "tools/build_hia_native_command_wheel.py": {
+      "bytes": 22050,
+      "sha256": "9a2e787f70018d023c0d64ac670981f269a2c744613df238a09d16720cd4cd1a"
+    },
+    "tools/build_hia_native_distribution.py": {
+      "bytes": 42626,
+      "sha256": "3dd26364d3ffddf3e1675754d3d352827707329679d9e6e234ad4da2cd8f6844"
+    },
+    "tools/hia_native_sdist.py": {
+      "bytes": 32487,
+      "sha256": "a8882b8c633db8ca3be820b20d8d6ff9f8cbf5b349b6c4a1135d67391cad76c1"
+    },
+    "tools/hia_wheel_backend.py": {
+      "bytes": 7681,
+      "sha256": "7ba327fb309efe0cb20a1779789512e83b80dbf6abb48f9b9f06610814d37212"
+    },
+    "tools/qualify_hia_native_default_distribution.py": {
+      "bytes": 21674,
+      "sha256": "1c860e072c6ba03a0fce000cd2d082ae96ddd486e5469e08c296bccefbe44486"
+    }
+  },
+  "whole_native_delivery_qualified": false,
+  "worker_business_qualified": false
+}

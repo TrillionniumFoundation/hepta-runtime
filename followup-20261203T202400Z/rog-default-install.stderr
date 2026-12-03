@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "<string>", line 13, in <module>
+    runpy.run_module(module, run_name='__main__', alter_sys=True)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py", line 385, in <module>
+    main()
+    ~~~~^^
+  File "/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py", line 372, in main
+    result = build_defaults(source, output, reuse_cold_for_false=args.reuse_cold_for_false)
+  File "/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py", line 314, in build_defaults
+    installed = capture(case, "ordinary-native-install",
+                        [installer, "install", depot, package_pin["sha256"]],
+                        input_path=package, native=True, timeout=60)
+  File "/var/tmp/hia-prepare-perf-a0c846c577cc/source-D93dc-exact-git-v4/source/tools/qualify_hia_native_default_distribution.py", line 67, in capture
+    child.wait(timeout=timeout)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1279, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 2076, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/usr/bin/strace', '-f', '-qq', '-s', '512', '-e', 'trace=execve,execveat', '-o', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/ordinary-native-install.exec.trace', '--', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/work-0/release/source-bootstrap/hia-release-set', 'install', '/var/tmp/hia-prepare-perf-a0c846c577cc/current-native-consumer-D93dc-R24dd-v1/default-distribution/omitted/ordinary-depot', 'c70aacf050a88149b961dfeec800a99915eb6d34ef7388ec12cf51d1e8f3fe8c']' timed out after 60 seconds
