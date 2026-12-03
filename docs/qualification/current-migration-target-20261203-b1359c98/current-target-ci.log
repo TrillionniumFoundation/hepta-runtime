@@ -1,0 +1,1329 @@
+﻿2026-12-03T10:55:12.2351724Z Current runner version: '2.338.2'
+2026-12-03T10:55:12.2378628Z ##[group]Runner Image Provisioner
+2026-12-03T10:55:12.2379506Z Hosted Compute Agent
+2026-12-03T10:55:12.2380266Z Version: 20261111.635
+2026-12-03T10:55:12.2381213Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T10:55:12.2382102Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T10:55:12.2382892Z Worker ID: {ce5a30d9-cee1-4216-a920-f08433ca92d0}
+2026-12-03T10:55:12.2383678Z Region: northcentralus
+2026-12-03T10:55:12.2384345Z Cloud: Azure
+2026-12-03T10:55:12.2384939Z ##[endgroup]
+2026-12-03T10:55:12.2386381Z ##[group]Operating System
+2026-12-03T10:55:12.2387168Z Ubuntu
+2026-12-03T10:55:12.2387731Z 24.04.5
+2026-12-03T10:55:12.2388329Z LTS
+2026-12-03T10:55:12.2388915Z ##[endgroup]
+2026-12-03T10:55:12.2389652Z ##[group]Runner Image
+2026-12-03T10:55:12.2390487Z Image: ubuntu-24.04
+2026-12-03T10:55:12.2391600Z Version: 20261122.23.1
+2026-12-03T10:55:12.2393032Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T10:55:12.2394620Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-03T10:55:12.2395717Z ##[endgroup]
+2026-12-03T10:55:12.2396898Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T10:55:12.2399273Z Contents: read
+2026-12-03T10:55:12.2399919Z Metadata: read
+2026-12-03T10:55:12.2400582Z ##[endgroup]
+2026-12-03T10:55:12.2403129Z Secret source: Actions
+2026-12-03T10:55:12.2404217Z Cache mode: write
+2026-12-03T10:55:12.2405013Z Prepare workflow directory
+2026-12-03T10:55:12.2758822Z Prepare all required actions
+2026-12-03T10:55:12.2829921Z Getting action download info
+2026-12-03T10:55:12.6626785Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T10:55:12.9147076Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-03T10:55:13.2280261Z Complete job name: Compare migration scope with independent current main
+2026-12-03T10:55:13.3183620Z ##[group]Run actions/checkout@v4
+2026-12-03T10:55:13.3184439Z with:
+2026-12-03T10:55:13.3184923Z   ref: f737e28f5dafa862b5993f246074e224c87b61d1
+2026-12-03T10:55:13.3185518Z   path: candidate
+2026-12-03T10:55:13.3185980Z   persist-credentials: false
+2026-12-03T10:55:13.3186627Z   sparse-checkout: native
+scripts
+src
+tests/hia_native
+.github
+
+2026-12-03T10:55:13.3187390Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:13.3191862Z   token: ***
+2026-12-03T10:55:13.3192313Z   ssh-strict: true
+2026-12-03T10:55:13.3192759Z   ssh-user: git
+2026-12-03T10:55:13.3193177Z   clean: true
+2026-12-03T10:55:13.3193617Z   sparse-checkout-cone-mode: true
+2026-12-03T10:55:13.3194137Z   fetch-depth: 1
+2026-12-03T10:55:13.3194568Z   fetch-tags: false
+2026-12-03T10:55:13.3195006Z   show-progress: true
+2026-12-03T10:55:13.3195448Z   lfs: false
+2026-12-03T10:55:13.3195860Z   submodules: false
+2026-12-03T10:55:13.3196307Z   set-safe-directory: true
+2026-12-03T10:55:13.3196868Z   allow-unsafe-pr-checkout: false
+2026-12-03T10:55:13.3197646Z ##[endgroup]
+2026-12-03T10:55:14.0613747Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:14.0617236Z ##[group]Getting Git version info
+2026-12-03T10:55:14.0618771Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime/candidate'
+2026-12-03T10:55:14.0621123Z [command]/usr/bin/git version
+2026-12-03T10:55:14.0993818Z git version 2.56.1
+2026-12-03T10:55:14.1016932Z ##[endgroup]
+2026-12-03T10:55:14.1032486Z Temporarily overriding HOME='/home/runner/work/_temp/3a260d16-b12a-4b86-9669-31cdbb9b462c' before making global git config changes
+2026-12-03T10:55:14.1035113Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:14.1038127Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/candidate
+2026-12-03T10:55:14.1097533Z ##[group]Initializing the repository
+2026-12-03T10:55:14.1103286Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime/candidate
+2026-12-03T10:55:14.1658885Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T10:55:14.1660404Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T10:55:14.1661689Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T10:55:14.1662592Z hint: call:
+2026-12-03T10:55:14.1663141Z hint:
+2026-12-03T10:55:14.1664087Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T10:55:14.1664941Z hint:
+2026-12-03T10:55:14.1665733Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T10:55:14.1666803Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T10:55:14.1667650Z hint:
+2026-12-03T10:55:14.1668164Z hint: 	git branch -m <name>
+2026-12-03T10:55:14.1668794Z hint:
+2026-12-03T10:55:14.1759243Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T10:55:14.1761620Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/candidate/.git/
+2026-12-03T10:55:14.1764239Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:14.1766386Z ##[endgroup]
+2026-12-03T10:55:14.1767334Z ##[group]Disabling automatic garbage collection
+2026-12-03T10:55:14.1768095Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T10:55:14.1806683Z ##[endgroup]
+2026-12-03T10:55:14.1807659Z ##[group]Setting up auth
+2026-12-03T10:55:14.1814417Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:14.2067653Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:14.2801778Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:14.2862152Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:14.3176259Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:14.3228439Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:14.3503300Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T10:55:14.3558005Z ##[endgroup]
+2026-12-03T10:55:14.3559139Z ##[group]Fetching the repository
+2026-12-03T10:55:14.3572524Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin f737e28f5dafa862b5993f246074e224c87b61d1
+2026-12-03T10:55:14.7089211Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:14.7092034Z  * branch            f737e28f5dafa862b5993f246074e224c87b61d1 -> FETCH_HEAD
+2026-12-03T10:55:14.7096979Z ##[endgroup]
+2026-12-03T10:55:14.7098717Z ##[group]Determining the checkout info
+2026-12-03T10:55:14.7100721Z ##[endgroup]
+2026-12-03T10:55:14.7102426Z ##[group]Setting up sparse checkout
+2026-12-03T10:55:14.7104721Z [command]/usr/bin/git sparse-checkout set native scripts src tests/hia_native .github
+2026-12-03T10:55:14.7179080Z ##[endgroup]
+2026-12-03T10:55:14.7180472Z ##[group]Checking out the ref
+2026-12-03T10:55:14.7184297Z [command]/usr/bin/git checkout --progress --force f737e28f5dafa862b5993f246074e224c87b61d1
+2026-12-03T10:55:20.4720749Z Updating files:   0% (1/12928)
+2026-12-03T10:55:20.4780088Z Updating files:   1% (130/12928)
+2026-12-03T10:55:20.4843313Z Updating files:   2% (259/12928)
+2026-12-03T10:55:20.5151670Z Updating files:   3% (388/12928)
+2026-12-03T10:55:20.5654453Z Updating files:   4% (518/12928)
+2026-12-03T10:55:20.6007872Z Updating files:   5% (647/12928)
+2026-12-03T10:55:20.6243177Z Updating files:   6% (776/12928)
+2026-12-03T10:55:20.6481441Z Updating files:   7% (905/12928)
+2026-12-03T10:55:20.6696979Z Updating files:   8% (1035/12928)
+2026-12-03T10:55:20.6897929Z Updating files:   9% (1164/12928)
+2026-12-03T10:55:20.7056562Z Updating files:  10% (1293/12928)
+2026-12-03T10:55:20.7228560Z Updating files:  11% (1423/12928)
+2026-12-03T10:55:20.7349507Z Updating files:  12% (1552/12928)
+2026-12-03T10:55:20.7501083Z Updating files:  13% (1681/12928)
+2026-12-03T10:55:20.7518655Z Updating files:  13% (1798/12928)
+2026-12-03T10:55:20.7660073Z Updating files:  14% (1810/12928)
+2026-12-03T10:55:20.7815210Z Updating files:  15% (1940/12928)
+2026-12-03T10:55:20.7931842Z Updating files:  16% (2069/12928)
+2026-12-03T10:55:20.8093708Z Updating files:  17% (2198/12928)
+2026-12-03T10:55:20.8221517Z Updating files:  18% (2328/12928)
+2026-12-03T10:55:20.8289891Z Updating files:  19% (2457/12928)
+2026-12-03T10:55:20.8387453Z Updating files:  20% (2586/12928)
+2026-12-03T10:55:20.8513296Z Updating files:  21% (2715/12928)
+2026-12-03T10:55:20.8713912Z Updating files:  22% (2845/12928)
+2026-12-03T10:55:20.8941939Z Updating files:  23% (2974/12928)
+2026-12-03T10:55:20.9207385Z Updating files:  24% (3103/12928)
+2026-12-03T10:55:20.9399348Z Updating files:  25% (3232/12928)
+2026-12-03T10:55:20.9784363Z Updating files:  26% (3362/12928)
+2026-12-03T10:55:20.9914269Z Updating files:  27% (3491/12928)
+2026-12-03T10:55:21.0266019Z Updating files:  28% (3620/12928)
+2026-12-03T10:55:21.0542203Z Updating files:  29% (3750/12928)
+2026-12-03T10:55:21.0781945Z Updating files:  30% (3879/12928)
+2026-12-03T10:55:21.1057885Z Updating files:  31% (4008/12928)
+2026-12-03T10:55:21.1159462Z Updating files:  32% (4137/12928)
+2026-12-03T10:55:21.1491498Z Updating files:  33% (4267/12928)
+2026-12-03T10:55:21.1681092Z Updating files:  34% (4396/12928)
+2026-12-03T10:55:21.2015949Z Updating files:  35% (4525/12928)
+2026-12-03T10:55:21.2183245Z Updating files:  36% (4655/12928)
+2026-12-03T10:55:21.2288143Z Updating files:  37% (4784/12928)
+2026-12-03T10:55:21.2463160Z Updating files:  38% (4913/12928)
+2026-12-03T10:55:21.2563903Z Updating files:  39% (5042/12928)
+2026-12-03T10:55:21.2750652Z Updating files:  40% (5172/12928)
+2026-12-03T10:55:21.2886417Z Updating files:  41% (5301/12928)
+2026-12-03T10:55:21.2991633Z Updating files:  42% (5430/12928)
+2026-12-03T10:55:21.3109971Z Updating files:  43% (5560/12928)
+2026-12-03T10:55:21.3222274Z Updating files:  44% (5689/12928)
+2026-12-03T10:55:21.4321484Z Updating files:  45% (5818/12928)
+2026-12-03T10:55:21.4452040Z Updating files:  46% (5947/12928)
+2026-12-03T10:55:21.4538334Z Updating files:  47% (6077/12928)
+2026-12-03T10:55:21.4662767Z Updating files:  48% (6206/12928)
+2026-12-03T10:55:21.4916719Z Updating files:  49% (6335/12928)
+2026-12-03T10:55:21.5136037Z Updating files:  50% (6464/12928)
+2026-12-03T10:55:21.5259370Z Updating files:  51% (6594/12928)
+2026-12-03T10:55:21.5346672Z Updating files:  52% (6723/12928)
+2026-12-03T10:55:21.5412027Z Updating files:  53% (6852/12928)
+2026-12-03T10:55:21.5515520Z Updating files:  54% (6982/12928)
+2026-12-03T10:55:21.5624872Z Updating files:  55% (7111/12928)
+2026-12-03T10:55:21.5701692Z Updating files:  56% (7240/12928)
+2026-12-03T10:55:21.5774411Z Updating files:  57% (7369/12928)
+2026-12-03T10:55:21.5858621Z Updating files:  58% (7499/12928)
+2026-12-03T10:55:21.5993921Z Updating files:  59% (7628/12928)
+2026-12-03T10:55:21.6104550Z Updating files:  60% (7757/12928)
+2026-12-03T10:55:21.6422903Z Updating files:  61% (7887/12928)
+2026-12-03T10:55:21.6560711Z Updating files:  62% (8016/12928)
+2026-12-03T10:55:21.6826858Z Updating files:  63% (8145/12928)
+2026-12-03T10:55:21.7004659Z Updating files:  64% (8274/12928)
+2026-12-03T10:55:21.7317599Z Updating files:  65% (8404/12928)
+2026-12-03T10:55:21.7509578Z Updating files:  66% (8533/12928)
+2026-12-03T10:55:21.7531247Z Updating files:  66% (8645/12928)
+2026-12-03T10:55:21.7836302Z Updating files:  67% (8662/12928)
+2026-12-03T10:55:21.8053881Z Updating files:  68% (8792/12928)
+2026-12-03T10:55:21.8358452Z Updating files:  69% (8921/12928)
+2026-12-03T10:55:21.8471479Z Updating files:  70% (9050/12928)
+2026-12-03T10:55:21.8590270Z Updating files:  71% (9179/12928)
+2026-12-03T10:55:21.8883652Z Updating files:  72% (9309/12928)
+2026-12-03T10:55:21.9046454Z Updating files:  73% (9438/12928)
+2026-12-03T10:55:21.9171121Z Updating files:  74% (9567/12928)
+2026-12-03T10:55:21.9470512Z Updating files:  75% (9696/12928)
+2026-12-03T10:55:21.9647447Z Updating files:  76% (9826/12928)
+2026-12-03T10:55:21.9991728Z Updating files:  77% (9955/12928)
+2026-12-03T10:55:22.0202908Z Updating files:  78% (10084/12928)
+2026-12-03T10:55:22.0466335Z Updating files:  79% (10214/12928)
+2026-12-03T10:55:22.0737786Z Updating files:  80% (10343/12928)
+2026-12-03T10:55:22.0918559Z Updating files:  81% (10472/12928)
+2026-12-03T10:55:22.1233099Z Updating files:  82% (10601/12928)
+2026-12-03T10:55:22.1375802Z Updating files:  83% (10731/12928)
+2026-12-03T10:55:22.1503287Z Updating files:  84% (10860/12928)
+2026-12-03T10:55:22.1598431Z Updating files:  85% (10989/12928)
+2026-12-03T10:55:22.1786074Z Updating files:  86% (11119/12928)
+2026-12-03T10:55:22.1973397Z Updating files:  87% (11248/12928)
+2026-12-03T10:55:22.2268313Z Updating files:  88% (11377/12928)
+2026-12-03T10:55:22.2406109Z Updating files:  89% (11506/12928)
+2026-12-03T10:55:22.2533037Z Updating files:  90% (11636/12928)
+2026-12-03T10:55:22.2654927Z Updating files:  91% (11765/12928)
+2026-12-03T10:55:22.2907074Z Updating files:  92% (11894/12928)
+2026-12-03T10:55:22.3102998Z Updating files:  93% (12024/12928)
+2026-12-03T10:55:22.3223108Z Updating files:  94% (12153/12928)
+2026-12-03T10:55:22.3352045Z Updating files:  95% (12282/12928)
+2026-12-03T10:55:22.3494785Z Updating files:  96% (12411/12928)
+2026-12-03T10:55:22.3599065Z Updating files:  97% (12541/12928)
+2026-12-03T10:55:22.3711612Z Updating files:  98% (12670/12928)
+2026-12-03T10:55:22.3827523Z Updating files:  99% (12799/12928)
+2026-12-03T10:55:22.3828294Z Updating files: 100% (12928/12928)
+2026-12-03T10:55:22.3829037Z Updating files: 100% (12928/12928), done.
+2026-12-03T10:55:22.4156109Z Note: switching to 'f737e28f5dafa862b5993f246074e224c87b61d1'.
+2026-12-03T10:55:22.4156554Z 
+2026-12-03T10:55:22.4156868Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T10:55:22.4157553Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T10:55:22.4158195Z state without impacting any branches by switching back to a branch.
+2026-12-03T10:55:22.4158584Z 
+2026-12-03T10:55:22.4158857Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T10:55:22.4159528Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T10:55:22.4159813Z 
+2026-12-03T10:55:22.4159928Z   git switch -c <new-branch-name>
+2026-12-03T10:55:22.4160111Z 
+2026-12-03T10:55:22.4160220Z Or undo this operation with:
+2026-12-03T10:55:22.4160377Z 
+2026-12-03T10:55:22.4160469Z   git switch -
+2026-12-03T10:55:22.4160594Z 
+2026-12-03T10:55:22.4160835Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T10:55:22.4161404Z 
+2026-12-03T10:55:22.4161621Z HEAD is now at f737e28 fix(ci): accept ordinary relative target checkout roots
+2026-12-03T10:55:22.4231259Z ##[endgroup]
+2026-12-03T10:55:22.4290695Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T10:55:22.4328899Z f737e28f5dafa862b5993f246074e224c87b61d1
+2026-12-03T10:55:22.4339876Z ##[group]Removing auth
+2026-12-03T10:55:22.4344334Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:22.4390093Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:22.4715451Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:22.4758740Z http.https://github.com/.extraheader
+2026-12-03T10:55:22.4767622Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T10:55:22.4815688Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:22.5145415Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:22.5195311Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:22.5516092Z ##[endgroup]
+2026-12-03T10:55:22.5800772Z ##[group]Run actions/checkout@v4
+2026-12-03T10:55:22.5801308Z with:
+2026-12-03T10:55:22.5801555Z   ref: d3d75c30719db966b004756f610007a7c723729e
+2026-12-03T10:55:22.5801860Z   path: frozen-target
+2026-12-03T10:55:22.5802098Z   persist-credentials: false
+2026-12-03T10:55:22.5802346Z   sparse-checkout: src
+2026-12-03T10:55:22.5802616Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:22.5805388Z   token: ***
+2026-12-03T10:55:22.5805598Z   ssh-strict: true
+2026-12-03T10:55:22.5805809Z   ssh-user: git
+2026-12-03T10:55:22.5806007Z   clean: true
+2026-12-03T10:55:22.5806223Z   sparse-checkout-cone-mode: true
+2026-12-03T10:55:22.5806481Z   fetch-depth: 1
+2026-12-03T10:55:22.5806685Z   fetch-tags: false
+2026-12-03T10:55:22.5806900Z   show-progress: true
+2026-12-03T10:55:22.5807111Z   lfs: false
+2026-12-03T10:55:22.5807312Z   submodules: false
+2026-12-03T10:55:22.5807532Z   set-safe-directory: true
+2026-12-03T10:55:22.5807779Z   allow-unsafe-pr-checkout: false
+2026-12-03T10:55:22.5808081Z ##[endgroup]
+2026-12-03T10:55:22.6745138Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:22.6747115Z ##[group]Getting Git version info
+2026-12-03T10:55:22.6748284Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime/frozen-target'
+2026-12-03T10:55:22.6781231Z [command]/usr/bin/git version
+2026-12-03T10:55:22.6863786Z git version 2.56.1
+2026-12-03T10:55:22.6885913Z ##[endgroup]
+2026-12-03T10:55:22.6902089Z Temporarily overriding HOME='/home/runner/work/_temp/a5f3c789-7eea-49f6-b2f2-69d891868945' before making global git config changes
+2026-12-03T10:55:22.6903820Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:22.6908048Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/frozen-target
+2026-12-03T10:55:22.6952054Z ##[group]Initializing the repository
+2026-12-03T10:55:22.6957843Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime/frozen-target
+2026-12-03T10:55:22.7008795Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T10:55:22.7009864Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T10:55:22.7011216Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T10:55:22.7011960Z hint: call:
+2026-12-03T10:55:22.7012322Z hint:
+2026-12-03T10:55:22.7012736Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T10:55:22.7013155Z hint:
+2026-12-03T10:55:22.7013675Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T10:55:22.7014589Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T10:55:22.7015360Z hint:
+2026-12-03T10:55:22.7015733Z hint: 	git branch -m <name>
+2026-12-03T10:55:22.7016088Z hint:
+2026-12-03T10:55:22.7016521Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T10:55:22.7017294Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/frozen-target/.git/
+2026-12-03T10:55:22.7022061Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:22.7062852Z ##[endgroup]
+2026-12-03T10:55:22.7063277Z ##[group]Disabling automatic garbage collection
+2026-12-03T10:55:22.7081768Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T10:55:22.7136271Z ##[endgroup]
+2026-12-03T10:55:22.7136676Z ##[group]Setting up auth
+2026-12-03T10:55:22.7137220Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:22.7186946Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:22.7512996Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:22.7562128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:22.7878706Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:22.7942295Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:22.8242876Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T10:55:22.8307709Z ##[endgroup]
+2026-12-03T10:55:22.8308306Z ##[group]Fetching the repository
+2026-12-03T10:55:22.8322951Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin d3d75c30719db966b004756f610007a7c723729e
+2026-12-03T10:55:23.1575536Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:23.1576396Z  * branch            d3d75c30719db966b004756f610007a7c723729e -> FETCH_HEAD
+2026-12-03T10:55:23.1582237Z ##[endgroup]
+2026-12-03T10:55:23.1582989Z ##[group]Determining the checkout info
+2026-12-03T10:55:23.1585396Z ##[endgroup]
+2026-12-03T10:55:23.1586120Z ##[group]Setting up sparse checkout
+2026-12-03T10:55:23.1593489Z [command]/usr/bin/git sparse-checkout set src
+2026-12-03T10:55:23.1650576Z ##[endgroup]
+2026-12-03T10:55:23.1651346Z ##[group]Checking out the ref
+2026-12-03T10:55:23.1655897Z [command]/usr/bin/git checkout --progress --force d3d75c30719db966b004756f610007a7c723729e
+2026-12-03T10:55:24.0178947Z Note: switching to 'd3d75c30719db966b004756f610007a7c723729e'.
+2026-12-03T10:55:24.0179429Z 
+2026-12-03T10:55:24.0179830Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T10:55:24.0180814Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T10:55:24.0181693Z state without impacting any branches by switching back to a branch.
+2026-12-03T10:55:24.0182129Z 
+2026-12-03T10:55:24.0182422Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T10:55:24.0183088Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T10:55:24.0183481Z 
+2026-12-03T10:55:24.0183632Z   git switch -c <new-branch-name>
+2026-12-03T10:55:24.0183884Z 
+2026-12-03T10:55:24.0184012Z Or undo this operation with:
+2026-12-03T10:55:24.0184223Z 
+2026-12-03T10:55:24.0184358Z   git switch -
+2026-12-03T10:55:24.0184544Z 
+2026-12-03T10:55:24.0184887Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T10:55:24.0185358Z 
+2026-12-03T10:55:24.0185757Z HEAD is now at d3d75c3 Merge PR #131: finish repository cleanup and fix GNOME packaging
+2026-12-03T10:55:24.0194497Z ##[endgroup]
+2026-12-03T10:55:24.0265275Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T10:55:24.0313377Z d3d75c30719db966b004756f610007a7c723729e
+2026-12-03T10:55:24.0324749Z ##[group]Removing auth
+2026-12-03T10:55:24.0330400Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:24.0387048Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:24.0682313Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:24.0721999Z http.https://github.com/.extraheader
+2026-12-03T10:55:24.0731731Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T10:55:24.0778557Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:24.1058464Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:24.1105034Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:24.1376838Z ##[endgroup]
+2026-12-03T10:55:24.1596238Z ##[group]Run actions/checkout@v4
+2026-12-03T10:55:24.1596510Z with:
+2026-12-03T10:55:24.1596724Z   ref: main
+2026-12-03T10:55:24.1596940Z   path: production-target
+2026-12-03T10:55:24.1597190Z   persist-credentials: false
+2026-12-03T10:55:24.1597428Z   sparse-checkout: src
+2026-12-03T10:55:24.1597713Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:24.1600458Z   token: ***
+2026-12-03T10:55:24.1600668Z   ssh-strict: true
+2026-12-03T10:55:24.1601060Z   ssh-user: git
+2026-12-03T10:55:24.1601272Z   clean: true
+2026-12-03T10:55:24.1601491Z   sparse-checkout-cone-mode: true
+2026-12-03T10:55:24.1601753Z   fetch-depth: 1
+2026-12-03T10:55:24.1601951Z   fetch-tags: false
+2026-12-03T10:55:24.1602161Z   show-progress: true
+2026-12-03T10:55:24.1627153Z   lfs: false
+2026-12-03T10:55:24.1627437Z   submodules: false
+2026-12-03T10:55:24.1627743Z   set-safe-directory: true
+2026-12-03T10:55:24.1628081Z   allow-unsafe-pr-checkout: false
+2026-12-03T10:55:24.1628430Z ##[endgroup]
+2026-12-03T10:55:24.2555525Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:24.2563498Z ##[group]Getting Git version info
+2026-12-03T10:55:24.2564512Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime/production-target'
+2026-12-03T10:55:24.2606606Z [command]/usr/bin/git version
+2026-12-03T10:55:24.2655251Z git version 2.56.1
+2026-12-03T10:55:24.2678279Z ##[endgroup]
+2026-12-03T10:55:24.2693646Z Temporarily overriding HOME='/home/runner/work/_temp/a628ba30-db2a-486c-bf92-8473d946ce03' before making global git config changes
+2026-12-03T10:55:24.2694579Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:24.2699890Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/production-target
+2026-12-03T10:55:24.2744599Z ##[group]Initializing the repository
+2026-12-03T10:55:24.2751074Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime/production-target
+2026-12-03T10:55:24.2800261Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T10:55:24.2801420Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T10:55:24.2802184Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T10:55:24.2802773Z hint: call:
+2026-12-03T10:55:24.2803052Z hint:
+2026-12-03T10:55:24.2803426Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T10:55:24.2803857Z hint:
+2026-12-03T10:55:24.2804280Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T10:55:24.2804998Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T10:55:24.2805551Z hint:
+2026-12-03T10:55:24.2805832Z hint: 	git branch -m <name>
+2026-12-03T10:55:24.2806151Z hint:
+2026-12-03T10:55:24.2806602Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T10:55:24.2807557Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/production-target/.git/
+2026-12-03T10:55:24.2821248Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:24.2864077Z ##[endgroup]
+2026-12-03T10:55:24.2869546Z ##[group]Disabling automatic garbage collection
+2026-12-03T10:55:24.2870177Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T10:55:24.2907040Z ##[endgroup]
+2026-12-03T10:55:24.2907602Z ##[group]Setting up auth
+2026-12-03T10:55:24.2915619Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:24.2962353Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:24.3337234Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:24.3372795Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:24.3832094Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:24.3900028Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:24.4175329Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T10:55:24.4232016Z ##[endgroup]
+2026-12-03T10:55:24.4232625Z ##[group]Fetching the repository
+2026-12-03T10:55:24.4246234Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+2026-12-03T10:55:24.7957684Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:24.7958358Z  * [new branch]      main       -> origin/main
+2026-12-03T10:55:24.7964059Z ##[endgroup]
+2026-12-03T10:55:24.7964614Z ##[group]Determining the checkout info
+2026-12-03T10:55:24.7973255Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-03T10:55:24.8015527Z   origin/main
+2026-12-03T10:55:24.8020276Z ##[endgroup]
+2026-12-03T10:55:24.8020811Z ##[group]Setting up sparse checkout
+2026-12-03T10:55:24.8025218Z [command]/usr/bin/git sparse-checkout set src
+2026-12-03T10:55:24.8075396Z ##[endgroup]
+2026-12-03T10:55:24.8075912Z ##[group]Checking out the ref
+2026-12-03T10:55:24.8081297Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-03T10:55:25.6395904Z Switched to a new branch 'main'
+2026-12-03T10:55:25.6402929Z branch 'main' set up to track 'origin/main'.
+2026-12-03T10:55:25.6406672Z ##[endgroup]
+2026-12-03T10:55:25.6464217Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T10:55:25.6503227Z 0d6496483b0119bc8a55ee08779ac4e4d4ec0366
+2026-12-03T10:55:25.6513340Z ##[group]Removing auth
+2026-12-03T10:55:25.6517330Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:25.6561791Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:25.6836276Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:25.6874248Z http.https://github.com/.extraheader
+2026-12-03T10:55:25.6883366Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T10:55:25.6929544Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:25.7206634Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:25.7255035Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:25.7529841Z ##[endgroup]
+2026-12-03T10:55:25.7716452Z ##[group]Run actions/checkout@v4
+2026-12-03T10:55:25.7716717Z with:
+2026-12-03T10:55:25.7717199Z   ref: a0dcdda1991ec536d5e2d252c006a778993fa566
+2026-12-03T10:55:25.7717497Z   path: historical-base
+2026-12-03T10:55:25.7717736Z   persist-credentials: false
+2026-12-03T10:55:25.7717986Z   sparse-checkout: src
+2026-12-03T10:55:25.7718252Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:25.7721145Z   token: ***
+2026-12-03T10:55:25.7721392Z   ssh-strict: true
+2026-12-03T10:55:25.7721602Z   ssh-user: git
+2026-12-03T10:55:25.7721802Z   clean: true
+2026-12-03T10:55:25.7722017Z   sparse-checkout-cone-mode: true
+2026-12-03T10:55:25.7722286Z   fetch-depth: 1
+2026-12-03T10:55:25.7722498Z   fetch-tags: false
+2026-12-03T10:55:25.7722715Z   show-progress: true
+2026-12-03T10:55:25.7722932Z   lfs: false
+2026-12-03T10:55:25.7723123Z   submodules: false
+2026-12-03T10:55:25.7723337Z   set-safe-directory: true
+2026-12-03T10:55:25.7723589Z   allow-unsafe-pr-checkout: false
+2026-12-03T10:55:25.7723893Z ##[endgroup]
+2026-12-03T10:55:25.8659482Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:25.8661857Z ##[group]Getting Git version info
+2026-12-03T10:55:25.8662977Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime/historical-base'
+2026-12-03T10:55:25.8709781Z [command]/usr/bin/git version
+2026-12-03T10:55:25.8758592Z git version 2.56.1
+2026-12-03T10:55:25.8778897Z ##[endgroup]
+2026-12-03T10:55:25.8794612Z Temporarily overriding HOME='/home/runner/work/_temp/9044bede-9d83-467f-9c47-392bf24f0b27' before making global git config changes
+2026-12-03T10:55:25.8795937Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:25.8800035Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/historical-base
+2026-12-03T10:55:25.8845124Z ##[group]Initializing the repository
+2026-12-03T10:55:25.8849837Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime/historical-base
+2026-12-03T10:55:25.8900480Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T10:55:25.8901695Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T10:55:25.8903680Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T10:55:25.8904454Z hint: call:
+2026-12-03T10:55:25.8904870Z hint:
+2026-12-03T10:55:25.8905501Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T10:55:25.8905989Z hint:
+2026-12-03T10:55:25.8906460Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T10:55:25.8907235Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T10:55:25.8907800Z hint:
+2026-12-03T10:55:25.8908112Z hint: 	git branch -m <name>
+2026-12-03T10:55:25.8908468Z hint:
+2026-12-03T10:55:25.8908955Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T10:55:25.8909919Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/historical-base/.git/
+2026-12-03T10:55:25.8915534Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:25.8958917Z ##[endgroup]
+2026-12-03T10:55:25.8959504Z ##[group]Disabling automatic garbage collection
+2026-12-03T10:55:25.8964790Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T10:55:25.9001995Z ##[endgroup]
+2026-12-03T10:55:25.9002530Z ##[group]Setting up auth
+2026-12-03T10:55:25.9010005Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:25.9057252Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:25.9365878Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:25.9411449Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:25.9771396Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:25.9834501Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:26.0146407Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T10:55:26.0240074Z ##[endgroup]
+2026-12-03T10:55:26.0241703Z ##[group]Fetching the repository
+2026-12-03T10:55:26.0260506Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin a0dcdda1991ec536d5e2d252c006a778993fa566
+2026-12-03T10:55:26.4131797Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-03T10:55:26.4132558Z  * branch            a0dcdda1991ec536d5e2d252c006a778993fa566 -> FETCH_HEAD
+2026-12-03T10:55:26.4137553Z ##[endgroup]
+2026-12-03T10:55:26.4138168Z ##[group]Determining the checkout info
+2026-12-03T10:55:26.4140004Z ##[endgroup]
+2026-12-03T10:55:26.4140369Z ##[group]Setting up sparse checkout
+2026-12-03T10:55:26.4146754Z [command]/usr/bin/git sparse-checkout set src
+2026-12-03T10:55:26.4199079Z ##[endgroup]
+2026-12-03T10:55:26.4199616Z ##[group]Checking out the ref
+2026-12-03T10:55:26.4203606Z [command]/usr/bin/git checkout --progress --force a0dcdda1991ec536d5e2d252c006a778993fa566
+2026-12-03T10:55:27.3051458Z Note: switching to 'a0dcdda1991ec536d5e2d252c006a778993fa566'.
+2026-12-03T10:55:27.3052025Z 
+2026-12-03T10:55:27.3052576Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T10:55:27.3053387Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T10:55:27.3054194Z state without impacting any branches by switching back to a branch.
+2026-12-03T10:55:27.3054718Z 
+2026-12-03T10:55:27.3055175Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T10:55:27.3055870Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T10:55:27.3056265Z 
+2026-12-03T10:55:27.3056411Z   git switch -c <new-branch-name>
+2026-12-03T10:55:27.3056663Z 
+2026-12-03T10:55:27.3056823Z Or undo this operation with:
+2026-12-03T10:55:27.3057062Z 
+2026-12-03T10:55:27.3057196Z   git switch -
+2026-12-03T10:55:27.3057374Z 
+2026-12-03T10:55:27.3057709Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T10:55:27.3058188Z 
+2026-12-03T10:55:27.3058580Z HEAD is now at a0dcdda Retain hidden source-contract files in joint qualification archives
+2026-12-03T10:55:27.3064214Z ##[endgroup]
+2026-12-03T10:55:27.3118084Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T10:55:27.3157168Z a0dcdda1991ec536d5e2d252c006a778993fa566
+2026-12-03T10:55:27.3168522Z ##[group]Removing auth
+2026-12-03T10:55:27.3173937Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:27.3219396Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:27.3502392Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:27.3537584Z http.https://github.com/.extraheader
+2026-12-03T10:55:27.3546136Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-03T10:55:27.3590762Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:27.3874992Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:27.3921421Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:27.4210089Z ##[endgroup]
+2026-12-03T10:55:27.4364495Z ##[group]Run python3 -B tests/hia_native/test_migration_target.py
+2026-12-03T10:55:27.4365191Z [36;1mpython3 -B tests/hia_native/test_migration_target.py[0m
+2026-12-03T10:55:27.4365963Z [36;1mpython3 -B scripts/check_hia_native_target.py --historical-root ../historical-base --target-root ../frozen-target --output frozen-target-coverage.json[0m
+2026-12-03T10:55:27.4366745Z [36;1mpython3 -I -B .github/scripts/test_hia_current_native_target.py -v[0m
+2026-12-03T10:55:27.4367674Z [36;1mpython3 -I -B .github/scripts/check_hia_current_native_target.py --historical-root ../historical-base --frozen-target-root ../frozen-target --target-root ../production-target --output target-coverage.json[0m
+2026-12-03T10:55:27.4421814Z shell: /usr/bin/bash -e {0}
+2026-12-03T10:55:27.4422104Z ##[endgroup]
+2026-12-03T10:55:27.8574736Z ......................
+2026-12-03T10:55:27.8575284Z ----------------------------------------------------------------------
+2026-12-03T10:55:27.8576043Z Ran 22 tests in 0.327s
+2026-12-03T10:55:27.8576244Z 
+2026-12-03T10:55:27.8576358Z OK
+2026-12-03T10:55:28.1318702Z {
+2026-12-03T10:55:28.1319127Z   "candidate_source_drift": {
+2026-12-03T10:55:28.1319538Z     "candidate_only": [
+2026-12-03T10:55:28.1319926Z       "src/mcp/hia_controller_native_jobs_tests.rs",
+2026-12-03T10:55:28.1320283Z       "src/mcp/hia_controller_release.rs",
+2026-12-03T10:55:28.1320645Z       "src/mcp/hia_controller_release_tests.rs",
+2026-12-03T10:55:28.1321257Z       "src/mcp/hia_helper_process.rs",
+2026-12-03T10:55:28.1321674Z       "src/mcp/hia_helper_process_tests.rs",
+2026-12-03T10:55:28.1322148Z       "src/mcp/hia_job_receipt.rs",
+2026-12-03T10:55:28.1322541Z       "src/mcp/hia_request_prepare.rs",
+2026-12-03T10:55:28.1322966Z       "src/mcp/hia_request_prepare_tests.rs",
+2026-12-03T10:55:28.1323403Z       "src/mcp/hia_wire_candidate.rs",
+2026-12-03T10:55:28.1323811Z       "src/mcp/hia_wire_candidate_tests.rs",
+2026-12-03T10:55:28.1324258Z       "src/mcp/rea_structured_wire_native_tests.rs",
+2026-12-03T10:55:28.1324826Z       "src/mcp/runtime/jobs_native_executable_tests.rs",
+2026-12-03T10:55:28.1325333Z       "src/mcp/runtime/jobs_native_profile_tests.rs",
+2026-12-03T10:55:28.1325762Z       "src/mcp/runtime/native_jobs.rs",
+2026-12-03T10:55:28.1326168Z       "src/mcp/runtime/native_jobs_tests.rs",
+2026-12-03T10:55:28.1326614Z       "src/mcp/runtime/pty_inventory.rs",
+2026-12-03T10:55:28.1327069Z       "src/mcp/runtime/pty_inventory_tests.rs",
+2026-12-03T10:55:28.1327515Z       "src/mcp/server_hia_helper_tests.rs",
+2026-12-03T10:55:28.1327962Z       "src/mcp/server_runtime_inventory_tests.rs"
+2026-12-03T10:55:28.1328379Z     ],
+2026-12-03T10:55:28.1328656Z     "changed": [
+2026-12-03T10:55:28.1328941Z       "Cargo.lock",
+2026-12-03T10:55:28.1329226Z       "Cargo.toml",
+2026-12-03T10:55:28.1329504Z       "src/cli.rs",
+2026-12-03T10:55:28.1329782Z       "src/main.rs",
+2026-12-03T10:55:28.1330093Z       "src/main_http_tests.rs",
+2026-12-03T10:55:28.1330464Z       "src/mcp/hia_contract_tests.rs",
+2026-12-03T10:55:28.1331041Z       "src/mcp/hia_provider.rs",
+2026-12-03T10:55:28.1331419Z       "src/mcp/hia_provider_tests.rs",
+2026-12-03T10:55:28.1331809Z       "src/mcp/hia_tool_catalog.json",
+2026-12-03T10:55:28.1332174Z       "src/mcp/mod.rs",
+2026-12-03T10:55:28.1332559Z       "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:28.1333035Z       "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:28.1333424Z       "src/mcp/rea_mcp_transport.rs",
+2026-12-03T10:55:28.1333822Z       "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:28.1334236Z       "src/mcp/rea_response_frame.rs",
+2026-12-03T10:55:28.1334633Z       "src/mcp/rea_structured_wire.rs",
+2026-12-03T10:55:28.1335037Z       "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:28.1335439Z       "src/mcp/runtime/config.rs",
+2026-12-03T10:55:28.1335825Z       "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:28.1336267Z       "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:28.1337025Z       "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:28.1337693Z       "src/mcp/runtime/jobs_inventory_streaming_tests.rs",
+2026-12-03T10:55:28.1338056Z       "src/mcp/runtime/jobs_output_durability_tests.rs",
+2026-12-03T10:55:28.1338357Z       "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:28.1338614Z       "src/mcp/runtime/mod.rs",
+2026-12-03T10:55:28.1338872Z       "src/mcp/runtime/operator.rs",
+2026-12-03T10:55:28.1339140Z       "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:28.1339409Z       "src/mcp/runtime/pty_operator_tests.rs",
+2026-12-03T10:55:28.1339705Z       "src/mcp/runtime/pty_tests.rs",
+2026-12-03T10:55:28.1339953Z       "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:28.1340238Z       "src/mcp/runtime/ssh_file_observation_pool_tests.rs",
+2026-12-03T10:55:28.1340607Z       "src/mcp/runtime/ssh_observation_agent_timeout_tests.rs",
+2026-12-03T10:55:28.1341363Z       "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:28.1341728Z       "src/mcp/runtime/ssh_observation_pool.rs",
+2026-12-03T10:55:28.1342065Z       "src/mcp/runtime/ssh_observation_pool_tests.rs",
+2026-12-03T10:55:28.1342401Z       "src/mcp/runtime/ssh_observation_transport_tests.rs",
+2026-12-03T10:55:28.1342714Z       "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:28.1342977Z       "src/mcp/runtime/terminal.rs",
+2026-12-03T10:55:28.1343240Z       "src/mcp/runtime/terminal_tests.rs",
+2026-12-03T10:55:28.1343501Z       "src/mcp/server.rs",
+2026-12-03T10:55:28.1343741Z       "src/mcp/server_tests.rs",
+2026-12-03T10:55:28.1344023Z       "src/mcp/weight_artifact_cohort_tests.rs"
+2026-12-03T10:55:28.1344413Z     ],
+2026-12-03T10:55:28.1344601Z     "target_only": []
+2026-12-03T10:55:28.1344809Z   },
+2026-12-03T10:55:28.1345003Z   "candidate_source_file_count": 495,
+2026-12-03T10:55:28.1345428Z   "historical_checkout_verified": true,
+2026-12-03T10:55:28.1346024Z   "historical_comparison_base": "a0dcdda1991ec536d5e2d252c006a778993fa566",
+2026-12-03T10:55:28.1346676Z   "historical_handler_count": 125,
+2026-12-03T10:55:28.1347146Z   "historical_handlers_absent_from_target": [],
+2026-12-03T10:55:28.1347591Z   "historical_source_file_count": 427,
+2026-12-03T10:55:28.1348059Z   "native_production_handler_count": 0,
+2026-12-03T10:55:28.1348509Z   "old_stack_removal_qualified": false,
+2026-12-03T10:55:28.1348999Z   "production_activated": false,
+2026-12-03T10:55:28.1349411Z   "remaining_target_families": {
+2026-12-03T10:55:28.1349787Z     "documents": 9,
+2026-12-03T10:55:28.1363057Z     "durable_requests": 10,
+2026-12-03T10:55:28.1363452Z     "filesystem_and_control": 28,
+2026-12-03T10:55:28.1363788Z     "hia_agent": 11,
+2026-12-03T10:55:28.1364139Z     "hosts_and_processes": 24,
+2026-12-03T10:55:28.1364486Z     "reverse_engineering": 37,
+2026-12-03T10:55:28.1364793Z     "weights": 17
+2026-12-03T10:55:28.1365050Z   },
+2026-12-03T10:55:28.1365291Z   "schema": "hepta.runtime.hia-target-coverage.v1",
+2026-12-03T10:55:28.1365614Z   "source_drift": {
+2026-12-03T10:55:28.1365813Z     "changed": [
+2026-12-03T10:55:28.1366015Z       "Cargo.lock",
+2026-12-03T10:55:28.1366224Z       "Cargo.toml",
+2026-12-03T10:55:28.1366416Z       "src/cli.rs",
+2026-12-03T10:55:28.1366608Z       "src/main.rs",
+2026-12-03T10:55:28.1366821Z       "src/mcp/fs/core.rs",
+2026-12-03T10:55:28.1367055Z       "src/mcp/fs/file_ops.rs",
+2026-12-03T10:55:28.1367300Z       "src/mcp/fs/remote.rs",
+2026-12-03T10:55:28.1367532Z       "src/mcp/mod.rs",
+2026-12-03T10:55:28.1367758Z       "src/mcp/rea.rs",
+2026-12-03T10:55:28.1367990Z       "src/mcp/rea_analysis_view.rs",
+2026-12-03T10:55:28.1368270Z       "src/mcp/rea_analysis_view_tests.rs",
+2026-12-03T10:55:28.1368552Z       "src/mcp/rea_contract.rs",
+2026-12-03T10:55:28.1368816Z       "src/mcp/rea_contract_tests.rs",
+2026-12-03T10:55:28.1369082Z       "src/mcp/rea_engine_profile.rs",
+2026-12-03T10:55:28.1369336Z       "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:28.1369607Z       "src/mcp/rea_evidence_file_tests.rs",
+2026-12-03T10:55:28.1369888Z       "src/mcp/rea_evidence_import.rs",
+2026-12-03T10:55:28.1370172Z       "src/mcp/rea_evidence_import_tests.rs",
+2026-12-03T10:55:28.1371045Z       "src/mcp/rea_evidence_session.rs",
+2026-12-03T10:55:28.1371405Z       "src/mcp/rea_evidence_source_length.rs",
+2026-12-03T10:55:28.1371698Z       "src/mcp/rea_ghidra_contract.rs",
+2026-12-03T10:55:28.1371985Z       "src/mcp/rea_ghidra_contract_tests.rs",
+2026-12-03T10:55:28.1372275Z       "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:28.1372554Z       "src/mcp/rea_model_parser.rs",
+2026-12-03T10:55:28.1372814Z       "src/mcp/rea_provider.rs",
+2026-12-03T10:55:28.1373093Z       "src/mcp/rea_provider_tests.rs",
+2026-12-03T10:55:28.1373365Z       "src/mcp/rea_residual_unknown.rs",
+2026-12-03T10:55:28.1373628Z       "src/mcp/rea_response_order.rs",
+2026-12-03T10:55:28.1373894Z       "src/mcp/rea_source_map.rs",
+2026-12-03T10:55:28.1374153Z       "src/mcp/rea_source_map_parser.rs",
+2026-12-03T10:55:28.1374424Z       "src/mcp/rea_source_map_tests.rs",
+2026-12-03T10:55:28.1374676Z       "src/mcp/rea_static_summary.rs",
+2026-12-03T10:55:28.1374957Z       "src/mcp/rea_static_summary_tests.rs",
+2026-12-03T10:55:28.1375241Z       "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:28.1375506Z       "src/mcp/runtime/config.rs",
+2026-12-03T10:55:28.1375761Z       "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:28.1376022Z       "src/mcp/runtime/documents.rs",
+2026-12-03T10:55:28.1376299Z       "src/mcp/runtime/effect_owner_fence.rs",
+2026-12-03T10:55:28.1376620Z       "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:28.1376931Z       "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:28.1377199Z       "src/mcp/runtime/jobs_inventory_cache.rs",
+2026-12-03T10:55:28.1377513Z       "src/mcp/runtime/jobs_inventory_cache_tests.rs",
+2026-12-03T10:55:28.1377826Z       "src/mcp/runtime/jobs_inventory_source.rs",
+2026-12-03T10:55:28.1378117Z       "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:28.1378379Z       "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:28.1378617Z       "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:28.1378906Z       "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:28.1379239Z       "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:28.1379492Z       "src/mcp/server.rs",
+2026-12-03T10:55:28.1379732Z       "src/mcp/server_tests.rs",
+2026-12-03T10:55:28.1379985Z       "src/mcp/weight_artifact.rs",
+2026-12-03T10:55:28.1380245Z       "src/mcp/weight_forward.rs"
+2026-12-03T10:55:28.1380483Z     ],
+2026-12-03T10:55:28.1380720Z     "historical_only": [],
+2026-12-03T10:55:28.1381123Z     "target_only": [
+2026-12-03T10:55:28.1381357Z       "src/cli_config_receipt_tests.rs",
+2026-12-03T10:55:28.1381628Z       "src/main_http_tests.rs",
+2026-12-03T10:55:28.1381884Z       "src/mcp/fs/file_ops_tests.rs",
+2026-12-03T10:55:28.1382161Z       "src/mcp/rea_contract_failure_tests.rs",
+2026-12-03T10:55:28.1382458Z       "src/mcp/rea_contract_overflow_tests.rs",
+2026-12-03T10:55:28.1382755Z       "src/mcp/rea_evidence_checkpoint.rs",
+2026-12-03T10:55:28.1383057Z       "src/mcp/rea_evidence_checkpoint_linux.rs",
+2026-12-03T10:55:28.1383378Z       "src/mcp/rea_evidence_checkpoint_order.rs",
+2026-12-03T10:55:28.1383688Z       "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:28.1383999Z       "src/mcp/rea_evidence_checkpoint_state.rs",
+2026-12-03T10:55:28.1384312Z       "src/mcp/rea_evidence_checkpoint_store.rs",
+2026-12-03T10:55:28.1384605Z       "src/mcp/rea_evidence_checkpoint_tests.rs",
+2026-12-03T10:55:28.1384898Z       "src/mcp/rea_evidence_root_string_tests.rs",
+2026-12-03T10:55:28.1385189Z       "src/mcp/rea_failure_order.rs",
+2026-12-03T10:55:28.1385454Z       "src/mcp/rea_ghidra_instructions.rs",
+2026-12-03T10:55:28.1385750Z       "src/mcp/rea_ghidra_instructions_bridge.java",
+2026-12-03T10:55:28.1386061Z       "src/mcp/rea_ghidra_instructions_tests.rs",
+2026-12-03T10:55:28.1386350Z       "src/mcp/rea_overflow_order.rs",
+2026-12-03T10:55:28.1386617Z       "src/mcp/rea_source_map_content.rs",
+2026-12-03T10:55:28.1386902Z       "src/mcp/rea_source_map_content_tests.rs",
+2026-12-03T10:55:28.1387190Z       "src/mcp/runtime/config_identity.rs",
+2026-12-03T10:55:28.1387894Z       "src/mcp/runtime/config_identity_tests.rs",
+2026-12-03T10:55:28.1388202Z       "src/mcp/runtime/jobs_inventory_pending.rs",
+2026-12-03T10:55:28.1388521Z       "src/mcp/runtime/jobs_inventory_pending_tests.rs",
+2026-12-03T10:55:28.1388848Z       "src/mcp/runtime/jobs_inventory_progress.rs",
+2026-12-03T10:55:28.1389152Z       "src/mcp/weight_artifact_cohort.rs",
+2026-12-03T10:55:28.1389567Z       "src/mcp/weight_artifact_cohort_tests.rs",
+2026-12-03T10:55:28.1389953Z       "src/mcp/weight_bellman.rs",
+2026-12-03T10:55:28.1390310Z       "src/mcp/weight_bellman_tests.rs",
+2026-12-03T10:55:28.1390696Z       "src/mcp/weight_certificate.rs",
+2026-12-03T10:55:28.1391246Z       "src/mcp/weight_certificate_exact.rs",
+2026-12-03T10:55:28.1391649Z       "src/mcp/weight_certificate_tests.rs",
+2026-12-03T10:55:28.1392107Z       "src/mcp/weight_guard.rs",
+2026-12-03T10:55:28.1392642Z       "src/mcp/weight_guard_journal.rs",
+2026-12-03T10:55:28.1393147Z       "src/mcp/weight_guard_journal_tests.rs",
+2026-12-03T10:55:28.1393454Z       "src/mcp/weight_guard_tests.rs",
+2026-12-03T10:55:28.1393718Z       "src/mcp/weight_norm.rs",
+2026-12-03T10:55:28.1393977Z       "src/mcp/weight_norm_tests.rs",
+2026-12-03T10:55:28.1394238Z       "src/mcp/weight_ridge.rs",
+2026-12-03T10:55:28.1394484Z       "src/mcp/weight_ridge_tests.rs",
+2026-12-03T10:55:28.1394741Z       "src/mcp/weight_semantic.rs",
+2026-12-03T10:55:28.1395000Z       "src/mcp/weight_semantic/lib.rs",
+2026-12-03T10:55:28.1395276Z       "src/mcp/weight_semantic/lib_tests.rs",
+2026-12-03T10:55:28.1395591Z       "src/mcp/weight_semantic/target_contract.json",
+2026-12-03T10:55:28.1395910Z       "src/mcp/weight_semantic_certificate.rs",
+2026-12-03T10:55:28.1396221Z       "src/mcp/weight_semantic_certificate_tests.rs",
+2026-12-03T10:55:28.1396519Z       "src/mcp/weight_semantic_tests.rs",
+2026-12-03T10:55:28.1396794Z       "src/mcp/weight_trust_region.rs",
+2026-12-03T10:55:28.1397080Z       "src/mcp/weight_trust_region_tests.rs"
+2026-12-03T10:55:28.1397339Z     ]
+2026-12-03T10:55:28.1397521Z   },
+2026-12-03T10:55:28.1397720Z   "target_behavior_qualified": false,
+2026-12-03T10:55:28.1397995Z   "target_checkout_verified": true,
+2026-12-03T10:55:28.1398308Z   "target_commit": "d3d75c30719db966b004756f610007a7c723729e",
+2026-12-03T10:55:28.1398727Z   "target_handler_count": 136,
+2026-12-03T10:55:28.1399021Z   "target_handlers_missing_from_historical_inventory": [
+2026-12-03T10:55:28.1399340Z     "rea_evidence_session_checkpoint",
+2026-12-03T10:55:28.1399601Z     "rea_evidence_session_list",
+2026-12-03T10:55:28.1399849Z     "rea_evidence_session_resume",
+2026-12-03T10:55:28.1400104Z     "weight_bellman_plan",
+2026-12-03T10:55:28.1400340Z     "weight_cohort_patch",
+2026-12-03T10:55:28.1400564Z     "weight_cohort_restore",
+2026-12-03T10:55:28.1400816Z     "weight_continuation_certificate",
+2026-12-03T10:55:28.1401283Z     "weight_guarded_linear_patch",
+2026-12-03T10:55:28.1401540Z     "weight_linear_ridge_plan",
+2026-12-03T10:55:28.1401788Z     "weight_semantic_certificate",
+2026-12-03T10:55:28.1402033Z     "weight_semantic_replay"
+2026-12-03T10:55:28.1402246Z   ],
+2026-12-03T10:55:28.1402440Z   "target_source_file_count": 476,
+2026-12-03T10:55:28.1402751Z   "target_src_tree": "9dfb8f0bba9c9334964b93ad1c3b89f586f67e8f",
+2026-12-03T10:55:28.1403126Z   "target_tree": "612e145513961556ac8844b5cc978f9b5175e4d4",
+2026-12-03T10:55:28.1403437Z   "whole_runtime_replaced": false
+2026-12-03T10:55:28.1403674Z }
+2026-12-03T10:55:28.2959218Z test_all_three_checkouts_are_required_and_must_be_independent (__main__.CurrentTargetControls.test_all_three_checkouts_are_required_and_must_be_independent) ... ok
+2026-12-03T10:55:28.3861263Z test_complete_current_source_is_rechecked_at_terminal_readback (__main__.CurrentTargetControls.test_complete_current_source_is_rechecked_at_terminal_readback) ... ok
+2026-12-03T10:55:28.4943541Z test_current_and_frozen_checkouts_are_both_verified_without_relabelling_parity (__main__.CurrentTargetControls.test_current_and_frozen_checkouts_are_both_verified_without_relabelling_parity) ... ok
+2026-12-03T10:55:28.6461597Z test_current_bytes_and_both_dependency_declarations_are_read (__main__.CurrentTargetControls.test_current_bytes_and_both_dependency_declarations_are_read) ... ok
+2026-12-03T10:55:28.7288403Z test_current_commit_must_match_even_when_the_entire_tree_is_identical (__main__.CurrentTargetControls.test_current_commit_must_match_even_when_the_entire_tree_is_identical) ... ok
+2026-12-03T10:55:28.8743138Z test_current_source_closure_rejects_added_missing_and_mode_changed_files (__main__.CurrentTargetControls.test_current_source_closure_rejects_added_missing_and_mode_changed_files) ... ok
+2026-12-03T10:55:28.9535176Z test_current_tree_cannot_be_resealed_independently_of_the_actual_commit (__main__.CurrentTargetControls.test_current_tree_cannot_be_resealed_independently_of_the_actual_commit) ... ok
+2026-12-03T10:55:29.0091118Z test_duplicate_profile_json_and_qualification_claims_remain_invalid_when_resealed (__main__.CurrentTargetControls.test_duplicate_profile_json_and_qualification_claims_remain_invalid_when_resealed) ... ok
+2026-12-03T10:55:29.0982347Z test_frozen_target_working_bytes_and_git_identity_are_required (__main__.CurrentTargetControls.test_frozen_target_working_bytes_and_git_identity_are_required) ... ok
+2026-12-03T10:55:29.3136635Z test_historical_working_bytes_and_git_identity_are_required (__main__.CurrentTargetControls.test_historical_working_bytes_and_git_identity_are_required) ... ok
+2026-12-03T10:55:29.5595431Z test_invalid_paths_duplicate_entries_and_non_integer_sizes_are_rejected (__main__.CurrentTargetControls.test_invalid_paths_duplicate_entries_and_non_integer_sizes_are_rejected) ... ok
+2026-12-03T10:55:29.7758111Z test_lexical_parent_normalization_does_not_admit_a_redirected_root (__main__.CurrentTargetControls.test_lexical_parent_normalization_does_not_admit_a_redirected_root) ... ok
+2026-12-03T10:55:30.0364640Z test_original_handler_admission_is_still_enforced (__main__.CurrentTargetControls.test_original_handler_admission_is_still_enforced) ... ok
+2026-12-03T10:55:30.2033925Z test_original_snapshot_and_reader_and_controls_cannot_be_replaced (__main__.CurrentTargetControls.test_original_snapshot_and_reader_and_controls_cannot_be_replaced) ... ok
+2026-12-03T10:55:30.2695541Z test_production_profile_retains_original_authorities_and_exact_current_drift (__main__.CurrentTargetControls.test_production_profile_retains_original_authorities_and_exact_current_drift) ... ok
+2026-12-03T10:55:30.3215339Z test_profile_cannot_self_describe_a_new_target_or_change_its_own_bytes (__main__.CurrentTargetControls.test_profile_cannot_self_describe_a_new_target_or_change_its_own_bytes) ... ok
+2026-12-03T10:55:30.4288130Z test_profile_is_rechecked_after_all_source_reads (__main__.CurrentTargetControls.test_profile_is_rechecked_after_all_source_reads) ... ok
+2026-12-03T10:55:30.5477757Z test_replacement_objects_cannot_rebind_current_git_identity (__main__.CurrentTargetControls.test_replacement_objects_cannot_rebind_current_git_identity) ... ok
+2026-12-03T10:55:30.6562495Z test_require_complete_still_returns_two_for_verified_current_and_frozen_targets (__main__.CurrentTargetControls.test_require_complete_still_returns_two_for_verified_current_and_frozen_targets) ... ok
+2026-12-03T10:55:30.7410717Z test_resealed_current_rows_still_require_the_actual_complete_git_tree (__main__.CurrentTargetControls.test_resealed_current_rows_still_require_the_actual_complete_git_tree) ... ok
+2026-12-03T10:55:30.8256226Z test_resealed_handler_list_must_still_match_the_current_server (__main__.CurrentTargetControls.test_resealed_handler_list_must_still_match_the_current_server) ... ok
+2026-12-03T10:55:30.9407522Z test_symlink_and_special_file_do_not_count_as_current_custody (__main__.CurrentTargetControls.test_symlink_and_special_file_do_not_count_as_current_custody) ... ok
+2026-12-03T10:55:31.0496887Z test_workflow_relative_checkout_arguments_preserve_full_real_gate (__main__.CurrentTargetControls.test_workflow_relative_checkout_arguments_preserve_full_real_gate) ... ok
+2026-12-03T10:55:31.0498568Z 
+2026-12-03T10:55:31.0498803Z ----------------------------------------------------------------------
+2026-12-03T10:55:31.0499326Z Ran 23 tests in 2.808s
+2026-12-03T10:55:31.0499546Z 
+2026-12-03T10:55:31.0499663Z OK
+2026-12-03T10:55:31.9630315Z {
+2026-12-03T10:55:31.9630771Z   "candidate_source_drift": {
+2026-12-03T10:55:31.9631537Z     "candidate_only": [
+2026-12-03T10:55:31.9631914Z       "src/mcp/hia_controller_native_jobs_tests.rs",
+2026-12-03T10:55:31.9632384Z       "src/mcp/hia_controller_release.rs",
+2026-12-03T10:55:31.9632802Z       "src/mcp/hia_controller_release_tests.rs",
+2026-12-03T10:55:31.9633215Z       "src/mcp/hia_helper_process.rs",
+2026-12-03T10:55:31.9633651Z       "src/mcp/hia_helper_process_tests.rs",
+2026-12-03T10:55:31.9634070Z       "src/mcp/hia_job_receipt.rs",
+2026-12-03T10:55:31.9634451Z       "src/mcp/hia_request_prepare.rs",
+2026-12-03T10:55:31.9634848Z       "src/mcp/hia_request_prepare_tests.rs",
+2026-12-03T10:55:31.9635242Z       "src/mcp/hia_wire_candidate.rs",
+2026-12-03T10:55:31.9635679Z       "src/mcp/hia_wire_candidate_tests.rs",
+2026-12-03T10:55:31.9636104Z       "src/mcp/rea_structured_wire_native_tests.rs",
+2026-12-03T10:55:31.9636567Z       "src/mcp/runtime/jobs_native_executable_tests.rs",
+2026-12-03T10:55:31.9637037Z       "src/mcp/runtime/jobs_native_profile_tests.rs",
+2026-12-03T10:55:31.9637450Z       "src/mcp/runtime/native_jobs.rs",
+2026-12-03T10:55:31.9637830Z       "src/mcp/runtime/native_jobs_tests.rs",
+2026-12-03T10:55:31.9638230Z       "src/mcp/runtime/pty_inventory.rs",
+2026-12-03T10:55:31.9638636Z       "src/mcp/runtime/pty_inventory_tests.rs",
+2026-12-03T10:55:31.9639031Z       "src/mcp/server_hia_helper_tests.rs",
+2026-12-03T10:55:31.9639422Z       "src/mcp/server_runtime_inventory_tests.rs"
+2026-12-03T10:55:31.9639798Z     ],
+2026-12-03T10:55:31.9640053Z     "changed": [
+2026-12-03T10:55:31.9640317Z       "Cargo.lock",
+2026-12-03T10:55:31.9640574Z       "Cargo.toml",
+2026-12-03T10:55:31.9640824Z       "src/cli.rs",
+2026-12-03T10:55:31.9641288Z       "src/main.rs",
+2026-12-03T10:55:31.9641579Z       "src/main_http_tests.rs",
+2026-12-03T10:55:31.9641914Z       "src/mcp/hia_contract_tests.rs",
+2026-12-03T10:55:31.9642284Z       "src/mcp/hia_provider.rs",
+2026-12-03T10:55:31.9642621Z       "src/mcp/hia_provider_tests.rs",
+2026-12-03T10:55:31.9643019Z       "src/mcp/hia_scoped_proof_fixture.json",
+2026-12-03T10:55:31.9643407Z       "src/mcp/hia_tool_catalog.json",
+2026-12-03T10:55:31.9643735Z       "src/mcp/mod.rs",
+2026-12-03T10:55:31.9644082Z       "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:31.9644497Z       "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:31.9644877Z       "src/mcp/rea_mcp_transport.rs",
+2026-12-03T10:55:31.9645275Z       "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:31.9645676Z       "src/mcp/rea_response_frame.rs",
+2026-12-03T10:55:31.9646071Z       "src/mcp/rea_structured_wire.rs",
+2026-12-03T10:55:31.9646452Z       "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:31.9646867Z       "src/mcp/runtime/config.rs",
+2026-12-03T10:55:31.9647229Z       "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:31.9647631Z       "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:31.9648045Z       "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:31.9648490Z       "src/mcp/runtime/jobs_inventory_streaming_tests.rs",
+2026-12-03T10:55:31.9648965Z       "src/mcp/runtime/jobs_output_durability_tests.rs",
+2026-12-03T10:55:31.9649401Z       "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:31.9649750Z       "src/mcp/runtime/mod.rs",
+2026-12-03T10:55:31.9650096Z       "src/mcp/runtime/operator.rs",
+2026-12-03T10:55:31.9650443Z       "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:31.9650799Z       "src/mcp/runtime/pty_operator_tests.rs",
+2026-12-03T10:55:31.9651370Z       "src/mcp/runtime/pty_tests.rs",
+2026-12-03T10:55:31.9651714Z       "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:31.9652101Z       "src/mcp/runtime/ssh_file_observation_pool_tests.rs",
+2026-12-03T10:55:31.9652986Z       "src/mcp/runtime/ssh_observation_agent_timeout_tests.rs",
+2026-12-03T10:55:31.9653727Z       "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:31.9654191Z       "src/mcp/runtime/ssh_observation_pool.rs",
+2026-12-03T10:55:31.9654626Z       "src/mcp/runtime/ssh_observation_pool_tests.rs",
+2026-12-03T10:55:31.9655096Z       "src/mcp/runtime/ssh_observation_transport_tests.rs",
+2026-12-03T10:55:31.9655530Z       "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:31.9655893Z       "src/mcp/runtime/terminal.rs",
+2026-12-03T10:55:31.9656273Z       "src/mcp/runtime/terminal_tests.rs",
+2026-12-03T10:55:31.9656669Z       "src/mcp/server.rs",
+2026-12-03T10:55:31.9657002Z       "src/mcp/server_tests.rs",
+2026-12-03T10:55:31.9657382Z       "src/mcp/weight_artifact_cohort_tests.rs"
+2026-12-03T10:55:31.9657767Z     ],
+2026-12-03T10:55:31.9658022Z     "target_only": []
+2026-12-03T10:55:31.9658290Z   },
+2026-12-03T10:55:31.9658548Z   "candidate_source_file_count": 495,
+2026-12-03T10:55:31.9658906Z   "complete_terminal_readback": true,
+2026-12-03T10:55:31.9659345Z   "frozen_target_checkout_verified": true,
+2026-12-03T10:55:31.9659747Z   "frozen_target_coverage": {
+2026-12-03T10:55:31.9660091Z     "candidate_source_drift": {
+2026-12-03T10:55:31.9660454Z       "candidate_only": [
+2026-12-03T10:55:31.9660857Z         "src/mcp/hia_controller_native_jobs_tests.rs",
+2026-12-03T10:55:31.9661554Z         "src/mcp/hia_controller_release.rs",
+2026-12-03T10:55:31.9661999Z         "src/mcp/hia_controller_release_tests.rs",
+2026-12-03T10:55:31.9662485Z         "src/mcp/hia_helper_process.rs",
+2026-12-03T10:55:31.9662887Z         "src/mcp/hia_helper_process_tests.rs",
+2026-12-03T10:55:31.9663297Z         "src/mcp/hia_job_receipt.rs",
+2026-12-03T10:55:31.9663675Z         "src/mcp/hia_request_prepare.rs",
+2026-12-03T10:55:31.9664082Z         "src/mcp/hia_request_prepare_tests.rs",
+2026-12-03T10:55:31.9664481Z         "src/mcp/hia_wire_candidate.rs",
+2026-12-03T10:55:31.9664857Z         "src/mcp/hia_wire_candidate_tests.rs",
+2026-12-03T10:55:31.9665313Z         "src/mcp/rea_structured_wire_native_tests.rs",
+2026-12-03T10:55:31.9665792Z         "src/mcp/runtime/jobs_native_executable_tests.rs",
+2026-12-03T10:55:31.9666269Z         "src/mcp/runtime/jobs_native_profile_tests.rs",
+2026-12-03T10:55:31.9666720Z         "src/mcp/runtime/native_jobs.rs",
+2026-12-03T10:55:31.9667139Z         "src/mcp/runtime/native_jobs_tests.rs",
+2026-12-03T10:55:31.9667577Z         "src/mcp/runtime/pty_inventory.rs",
+2026-12-03T10:55:31.9668065Z         "src/mcp/runtime/pty_inventory_tests.rs",
+2026-12-03T10:55:31.9668547Z         "src/mcp/server_hia_helper_tests.rs",
+2026-12-03T10:55:31.9669016Z         "src/mcp/server_runtime_inventory_tests.rs"
+2026-12-03T10:55:31.9669453Z       ],
+2026-12-03T10:55:31.9669723Z       "changed": [
+2026-12-03T10:55:31.9670033Z         "Cargo.lock",
+2026-12-03T10:55:31.9670352Z         "Cargo.toml",
+2026-12-03T10:55:31.9670661Z         "src/cli.rs",
+2026-12-03T10:55:31.9671111Z         "src/main.rs",
+2026-12-03T10:55:31.9671430Z         "src/main_http_tests.rs",
+2026-12-03T10:55:31.9671821Z         "src/mcp/hia_contract_tests.rs",
+2026-12-03T10:55:31.9672230Z         "src/mcp/hia_provider.rs",
+2026-12-03T10:55:31.9672570Z         "src/mcp/hia_provider_tests.rs",
+2026-12-03T10:55:31.9672948Z         "src/mcp/hia_tool_catalog.json",
+2026-12-03T10:55:31.9673355Z         "src/mcp/mod.rs",
+2026-12-03T10:55:31.9673803Z         "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:31.9674271Z         "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:31.9674694Z         "src/mcp/rea_mcp_transport.rs",
+2026-12-03T10:55:31.9675123Z         "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:31.9675576Z         "src/mcp/rea_response_frame.rs",
+2026-12-03T10:55:31.9676004Z         "src/mcp/rea_structured_wire.rs",
+2026-12-03T10:55:31.9676433Z         "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:31.9676810Z         "src/mcp/runtime/config.rs",
+2026-12-03T10:55:31.9677188Z         "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:31.9678085Z         "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:31.9678529Z         "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:31.9678968Z         "src/mcp/runtime/jobs_inventory_streaming_tests.rs",
+2026-12-03T10:55:31.9679500Z         "src/mcp/runtime/jobs_output_durability_tests.rs",
+2026-12-03T10:55:31.9679967Z         "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:31.9680355Z         "src/mcp/runtime/mod.rs",
+2026-12-03T10:55:31.9680734Z         "src/mcp/runtime/operator.rs",
+2026-12-03T10:55:31.9681274Z         "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:31.9681668Z         "src/mcp/runtime/pty_operator_tests.rs",
+2026-12-03T10:55:31.9682109Z         "src/mcp/runtime/pty_tests.rs",
+2026-12-03T10:55:31.9682501Z         "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:31.9682968Z         "src/mcp/runtime/ssh_file_observation_pool_tests.rs",
+2026-12-03T10:55:31.9683549Z         "src/mcp/runtime/ssh_observation_agent_timeout_tests.rs",
+2026-12-03T10:55:31.9684142Z         "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:31.9684656Z         "src/mcp/runtime/ssh_observation_pool.rs",
+2026-12-03T10:55:31.9685136Z         "src/mcp/runtime/ssh_observation_pool_tests.rs",
+2026-12-03T10:55:31.9685665Z         "src/mcp/runtime/ssh_observation_transport_tests.rs",
+2026-12-03T10:55:31.9686142Z         "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:31.9686538Z         "src/mcp/runtime/terminal.rs",
+2026-12-03T10:55:31.9686931Z         "src/mcp/runtime/terminal_tests.rs",
+2026-12-03T10:55:31.9687345Z         "src/mcp/server.rs",
+2026-12-03T10:55:31.9687706Z         "src/mcp/server_tests.rs",
+2026-12-03T10:55:31.9688127Z         "src/mcp/weight_artifact_cohort_tests.rs"
+2026-12-03T10:55:31.9688544Z       ],
+2026-12-03T10:55:31.9688811Z       "target_only": []
+2026-12-03T10:55:31.9689111Z     },
+2026-12-03T10:55:31.9689393Z     "candidate_source_file_count": 495,
+2026-12-03T10:55:31.9689804Z     "historical_checkout_verified": true,
+2026-12-03T10:55:31.9690411Z     "historical_comparison_base": "a0dcdda1991ec536d5e2d252c006a778993fa566",
+2026-12-03T10:55:31.9691203Z     "historical_handler_count": 125,
+2026-12-03T10:55:31.9691634Z     "historical_handlers_absent_from_target": [],
+2026-12-03T10:55:31.9692104Z     "historical_source_file_count": 427,
+2026-12-03T10:55:31.9692553Z     "native_production_handler_count": 0,
+2026-12-03T10:55:31.9692991Z     "old_stack_removal_qualified": false,
+2026-12-03T10:55:31.9693417Z     "production_activated": false,
+2026-12-03T10:55:31.9693819Z     "remaining_target_families": {
+2026-12-03T10:55:31.9694206Z       "documents": 9,
+2026-12-03T10:55:31.9694554Z       "durable_requests": 10,
+2026-12-03T10:55:31.9694935Z       "filesystem_and_control": 28,
+2026-12-03T10:55:31.9695309Z       "hia_agent": 11,
+2026-12-03T10:55:31.9695647Z       "hosts_and_processes": 24,
+2026-12-03T10:55:31.9695988Z       "reverse_engineering": 37,
+2026-12-03T10:55:31.9696371Z       "weights": 17
+2026-12-03T10:55:31.9696682Z     },
+2026-12-03T10:55:31.9697065Z     "schema": "hepta.runtime.hia-target-coverage.v1",
+2026-12-03T10:55:31.9697520Z     "source_drift": {
+2026-12-03T10:55:31.9697820Z       "changed": [
+2026-12-03T10:55:31.9698114Z         "Cargo.lock",
+2026-12-03T10:55:31.9698427Z         "Cargo.toml",
+2026-12-03T10:55:31.9698723Z         "src/cli.rs",
+2026-12-03T10:55:31.9699026Z         "src/main.rs",
+2026-12-03T10:55:31.9699349Z         "src/mcp/fs/core.rs",
+2026-12-03T10:55:31.9699688Z         "src/mcp/fs/file_ops.rs",
+2026-12-03T10:55:31.9700085Z         "src/mcp/fs/remote.rs",
+2026-12-03T10:55:31.9700461Z         "src/mcp/mod.rs",
+2026-12-03T10:55:31.9700813Z         "src/mcp/rea.rs",
+2026-12-03T10:55:31.9701350Z         "src/mcp/rea_analysis_view.rs",
+2026-12-03T10:55:31.9701782Z         "src/mcp/rea_analysis_view_tests.rs",
+2026-12-03T10:55:31.9702205Z         "src/mcp/rea_contract.rs",
+2026-12-03T10:55:31.9702598Z         "src/mcp/rea_contract_tests.rs",
+2026-12-03T10:55:31.9703027Z         "src/mcp/rea_engine_profile.rs",
+2026-12-03T10:55:31.9703413Z         "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:31.9704459Z         "src/mcp/rea_evidence_file_tests.rs",
+2026-12-03T10:55:31.9704890Z         "src/mcp/rea_evidence_import.rs",
+2026-12-03T10:55:31.9705354Z         "src/mcp/rea_evidence_import_tests.rs",
+2026-12-03T10:55:31.9705789Z         "src/mcp/rea_evidence_session.rs",
+2026-12-03T10:55:31.9706217Z         "src/mcp/rea_evidence_source_length.rs",
+2026-12-03T10:55:31.9706656Z         "src/mcp/rea_ghidra_contract.rs",
+2026-12-03T10:55:31.9707079Z         "src/mcp/rea_ghidra_contract_tests.rs",
+2026-12-03T10:55:31.9707501Z         "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:31.9707908Z         "src/mcp/rea_model_parser.rs",
+2026-12-03T10:55:31.9708302Z         "src/mcp/rea_provider.rs",
+2026-12-03T10:55:31.9708681Z         "src/mcp/rea_provider_tests.rs",
+2026-12-03T10:55:31.9709098Z         "src/mcp/rea_residual_unknown.rs",
+2026-12-03T10:55:31.9709493Z         "src/mcp/rea_response_order.rs",
+2026-12-03T10:55:31.9709892Z         "src/mcp/rea_source_map.rs",
+2026-12-03T10:55:31.9710319Z         "src/mcp/rea_source_map_parser.rs",
+2026-12-03T10:55:31.9710703Z         "src/mcp/rea_source_map_tests.rs",
+2026-12-03T10:55:31.9711242Z         "src/mcp/rea_static_summary.rs",
+2026-12-03T10:55:31.9711620Z         "src/mcp/rea_static_summary_tests.rs",
+2026-12-03T10:55:31.9712022Z         "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:31.9712375Z         "src/mcp/runtime/config.rs",
+2026-12-03T10:55:31.9712788Z         "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:31.9713170Z         "src/mcp/runtime/documents.rs",
+2026-12-03T10:55:31.9713632Z         "src/mcp/runtime/effect_owner_fence.rs",
+2026-12-03T10:55:31.9714114Z         "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:31.9714504Z         "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:31.9714882Z         "src/mcp/runtime/jobs_inventory_cache.rs",
+2026-12-03T10:55:31.9715378Z         "src/mcp/runtime/jobs_inventory_cache_tests.rs",
+2026-12-03T10:55:31.9715898Z         "src/mcp/runtime/jobs_inventory_source.rs",
+2026-12-03T10:55:31.9716301Z         "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:31.9716686Z         "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:31.9717004Z         "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:31.9717407Z         "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:31.9717895Z         "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:31.9718267Z         "src/mcp/server.rs",
+2026-12-03T10:55:31.9718597Z         "src/mcp/server_tests.rs",
+2026-12-03T10:55:31.9718962Z         "src/mcp/weight_artifact.rs",
+2026-12-03T10:55:31.9719347Z         "src/mcp/weight_forward.rs"
+2026-12-03T10:55:31.9719699Z       ],
+2026-12-03T10:55:31.9719966Z       "historical_only": [],
+2026-12-03T10:55:31.9720297Z       "target_only": [
+2026-12-03T10:55:31.9720628Z         "src/cli_config_receipt_tests.rs",
+2026-12-03T10:55:31.9721190Z         "src/main_http_tests.rs",
+2026-12-03T10:55:31.9721568Z         "src/mcp/fs/file_ops_tests.rs",
+2026-12-03T10:55:31.9721995Z         "src/mcp/rea_contract_failure_tests.rs",
+2026-12-03T10:55:31.9722451Z         "src/mcp/rea_contract_overflow_tests.rs",
+2026-12-03T10:55:31.9722913Z         "src/mcp/rea_evidence_checkpoint.rs",
+2026-12-03T10:55:31.9723367Z         "src/mcp/rea_evidence_checkpoint_linux.rs",
+2026-12-03T10:55:31.9723839Z         "src/mcp/rea_evidence_checkpoint_order.rs",
+2026-12-03T10:55:31.9724327Z         "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:31.9724825Z         "src/mcp/rea_evidence_checkpoint_state.rs",
+2026-12-03T10:55:31.9725278Z         "src/mcp/rea_evidence_checkpoint_store.rs",
+2026-12-03T10:55:31.9725734Z         "src/mcp/rea_evidence_checkpoint_tests.rs",
+2026-12-03T10:55:31.9726202Z         "src/mcp/rea_evidence_root_string_tests.rs",
+2026-12-03T10:55:31.9726643Z         "src/mcp/rea_failure_order.rs",
+2026-12-03T10:55:31.9727048Z         "src/mcp/rea_ghidra_instructions.rs",
+2026-12-03T10:55:31.9727503Z         "src/mcp/rea_ghidra_instructions_bridge.java",
+2026-12-03T10:55:31.9728360Z         "src/mcp/rea_ghidra_instructions_tests.rs",
+2026-12-03T10:55:31.9728791Z         "src/mcp/rea_overflow_order.rs",
+2026-12-03T10:55:31.9729205Z         "src/mcp/rea_source_map_content.rs",
+2026-12-03T10:55:31.9729600Z         "src/mcp/rea_source_map_content_tests.rs",
+2026-12-03T10:55:31.9730008Z         "src/mcp/runtime/config_identity.rs",
+2026-12-03T10:55:31.9730471Z         "src/mcp/runtime/config_identity_tests.rs",
+2026-12-03T10:55:31.9731117Z         "src/mcp/runtime/jobs_inventory_pending.rs",
+2026-12-03T10:55:31.9731649Z         "src/mcp/runtime/jobs_inventory_pending_tests.rs",
+2026-12-03T10:55:31.9732179Z         "src/mcp/runtime/jobs_inventory_progress.rs",
+2026-12-03T10:55:31.9732659Z         "src/mcp/weight_artifact_cohort.rs",
+2026-12-03T10:55:31.9733120Z         "src/mcp/weight_artifact_cohort_tests.rs",
+2026-12-03T10:55:31.9733575Z         "src/mcp/weight_bellman.rs",
+2026-12-03T10:55:31.9733987Z         "src/mcp/weight_bellman_tests.rs",
+2026-12-03T10:55:31.9734430Z         "src/mcp/weight_certificate.rs",
+2026-12-03T10:55:31.9734871Z         "src/mcp/weight_certificate_exact.rs",
+2026-12-03T10:55:31.9735329Z         "src/mcp/weight_certificate_tests.rs",
+2026-12-03T10:55:31.9735755Z         "src/mcp/weight_guard.rs",
+2026-12-03T10:55:31.9736152Z         "src/mcp/weight_guard_journal.rs",
+2026-12-03T10:55:31.9736598Z         "src/mcp/weight_guard_journal_tests.rs",
+2026-12-03T10:55:31.9737030Z         "src/mcp/weight_guard_tests.rs",
+2026-12-03T10:55:31.9737373Z         "src/mcp/weight_norm.rs",
+2026-12-03T10:55:31.9737699Z         "src/mcp/weight_norm_tests.rs",
+2026-12-03T10:55:31.9738075Z         "src/mcp/weight_ridge.rs",
+2026-12-03T10:55:31.9738396Z         "src/mcp/weight_ridge_tests.rs",
+2026-12-03T10:55:31.9738671Z         "src/mcp/weight_semantic.rs",
+2026-12-03T10:55:31.9738940Z         "src/mcp/weight_semantic/lib.rs",
+2026-12-03T10:55:31.9739221Z         "src/mcp/weight_semantic/lib_tests.rs",
+2026-12-03T10:55:31.9739551Z         "src/mcp/weight_semantic/target_contract.json",
+2026-12-03T10:55:31.9739884Z         "src/mcp/weight_semantic_certificate.rs",
+2026-12-03T10:55:31.9740203Z         "src/mcp/weight_semantic_certificate_tests.rs",
+2026-12-03T10:55:31.9740505Z         "src/mcp/weight_semantic_tests.rs",
+2026-12-03T10:55:31.9740780Z         "src/mcp/weight_trust_region.rs",
+2026-12-03T10:55:31.9741295Z         "src/mcp/weight_trust_region_tests.rs"
+2026-12-03T10:55:31.9741555Z       ]
+2026-12-03T10:55:31.9741809Z     },
+2026-12-03T10:55:31.9742090Z     "target_behavior_qualified": false,
+2026-12-03T10:55:31.9742503Z     "target_checkout_verified": true,
+2026-12-03T10:55:31.9742964Z     "target_commit": "d3d75c30719db966b004756f610007a7c723729e",
+2026-12-03T10:55:31.9743455Z     "target_handler_count": 136,
+2026-12-03T10:55:31.9743854Z     "target_handlers_missing_from_historical_inventory": [
+2026-12-03T10:55:31.9744359Z       "rea_evidence_session_checkpoint",
+2026-12-03T10:55:31.9744771Z       "rea_evidence_session_list",
+2026-12-03T10:55:31.9745079Z       "rea_evidence_session_resume",
+2026-12-03T10:55:31.9745357Z       "weight_bellman_plan",
+2026-12-03T10:55:31.9745597Z       "weight_cohort_patch",
+2026-12-03T10:55:31.9745839Z       "weight_cohort_restore",
+2026-12-03T10:55:31.9746091Z       "weight_continuation_certificate",
+2026-12-03T10:55:31.9746361Z       "weight_guarded_linear_patch",
+2026-12-03T10:55:31.9746617Z       "weight_linear_ridge_plan",
+2026-12-03T10:55:31.9746863Z       "weight_semantic_certificate",
+2026-12-03T10:55:31.9747114Z       "weight_semantic_replay"
+2026-12-03T10:55:31.9747343Z     ],
+2026-12-03T10:55:31.9747534Z     "target_source_file_count": 476,
+2026-12-03T10:55:31.9747850Z     "target_src_tree": "9dfb8f0bba9c9334964b93ad1c3b89f586f67e8f",
+2026-12-03T10:55:31.9748231Z     "target_tree": "612e145513961556ac8844b5cc978f9b5175e4d4",
+2026-12-03T10:55:31.9748562Z     "whole_runtime_replaced": false
+2026-12-03T10:55:31.9748829Z   },
+2026-12-03T10:55:31.9749022Z   "frozen_target_source_drift": {
+2026-12-03T10:55:31.9749269Z     "changed": [
+2026-12-03T10:55:31.9749778Z       "src/mcp/hia_provider.rs",
+2026-12-03T10:55:31.9750043Z       "src/mcp/hia_provider_tests.rs",
+2026-12-03T10:55:31.9750327Z       "src/mcp/hia_scoped_proof_fixture.json"
+2026-12-03T10:55:31.9750592Z     ],
+2026-12-03T10:55:31.9750790Z     "frozen_target_only": [],
+2026-12-03T10:55:31.9751222Z     "target_only": []
+2026-12-03T10:55:31.9751429Z   },
+2026-12-03T10:55:31.9751635Z   "historical_checkout_verified": true,
+2026-12-03T10:55:31.9752018Z   "historical_comparison_base": "a0dcdda1991ec536d5e2d252c006a778993fa566",
+2026-12-03T10:55:31.9752398Z   "historical_handler_count": 125,
+2026-12-03T10:55:31.9752682Z   "historical_handlers_absent_from_target": [],
+2026-12-03T10:55:31.9752978Z   "historical_source_file_count": 427,
+2026-12-03T10:55:31.9753250Z   "native_production_handler_count": 0,
+2026-12-03T10:55:31.9753513Z   "old_stack_removal_qualified": false,
+2026-12-03T10:55:31.9753771Z   "production_activated": false,
+2026-12-03T10:55:31.9754009Z   "profile": {
+2026-12-03T10:55:31.9754220Z     "bytes": 87109,
+2026-12-03T10:55:31.9754486Z     "git_blob": "63a13c9fddc16bf62bf951e3ea75db5a220ddb39",
+2026-12-03T10:55:31.9754859Z     "path": ".github/hia-current-migration-target.json",
+2026-12-03T10:55:31.9755294Z     "sha256": "c788a3c67076a17f2cdf853832d08c758b0ec056a040de02e2d59a856f9857d6"
+2026-12-03T10:55:31.9755675Z   },
+2026-12-03T10:55:31.9755875Z   "remaining_target_families": {
+2026-12-03T10:55:31.9756117Z     "documents": 9,
+2026-12-03T10:55:31.9756334Z     "durable_requests": 10,
+2026-12-03T10:55:31.9756572Z     "filesystem_and_control": 28,
+2026-12-03T10:55:31.9756811Z     "hia_agent": 11,
+2026-12-03T10:55:31.9757028Z     "hosts_and_processes": 24,
+2026-12-03T10:55:31.9757268Z     "reverse_engineering": 37,
+2026-12-03T10:55:31.9757497Z     "weights": 17
+2026-12-03T10:55:31.9757701Z   },
+2026-12-03T10:55:31.9757952Z   "schema": "hepta.runtime.current-target-coverage.v1",
+2026-12-03T10:55:31.9758260Z   "source_drift": {
+2026-12-03T10:55:31.9758455Z     "changed": [
+2026-12-03T10:55:31.9758659Z       "Cargo.lock",
+2026-12-03T10:55:31.9758854Z       "Cargo.toml",
+2026-12-03T10:55:31.9759042Z       "src/cli.rs",
+2026-12-03T10:55:31.9759236Z       "src/main.rs",
+2026-12-03T10:55:31.9759457Z       "src/mcp/fs/core.rs",
+2026-12-03T10:55:31.9759690Z       "src/mcp/fs/file_ops.rs",
+2026-12-03T10:55:31.9759931Z       "src/mcp/fs/remote.rs",
+2026-12-03T10:55:31.9760170Z       "src/mcp/hia_provider.rs",
+2026-12-03T10:55:31.9760432Z       "src/mcp/hia_provider_tests.rs",
+2026-12-03T10:55:31.9760716Z       "src/mcp/hia_scoped_proof_fixture.json",
+2026-12-03T10:55:31.9761163Z       "src/mcp/mod.rs",
+2026-12-03T10:55:31.9761383Z       "src/mcp/rea.rs",
+2026-12-03T10:55:31.9761604Z       "src/mcp/rea_analysis_view.rs",
+2026-12-03T10:55:31.9761880Z       "src/mcp/rea_analysis_view_tests.rs",
+2026-12-03T10:55:31.9762155Z       "src/mcp/rea_contract.rs",
+2026-12-03T10:55:31.9762411Z       "src/mcp/rea_contract_tests.rs",
+2026-12-03T10:55:31.9762684Z       "src/mcp/rea_engine_profile.rs",
+2026-12-03T10:55:31.9762958Z       "src/mcp/rea_evidence_file.rs",
+2026-12-03T10:55:31.9763240Z       "src/mcp/rea_evidence_file_tests.rs",
+2026-12-03T10:55:31.9763524Z       "src/mcp/rea_evidence_import.rs",
+2026-12-03T10:55:31.9763804Z       "src/mcp/rea_evidence_import_tests.rs",
+2026-12-03T10:55:31.9764090Z       "src/mcp/rea_evidence_session.rs",
+2026-12-03T10:55:31.9764376Z       "src/mcp/rea_evidence_source_length.rs",
+2026-12-03T10:55:31.9764664Z       "src/mcp/rea_ghidra_contract.rs",
+2026-12-03T10:55:31.9764933Z       "src/mcp/rea_ghidra_contract_tests.rs",
+2026-12-03T10:55:31.9765213Z       "src/mcp/rea_mcp_transport_tests.rs",
+2026-12-03T10:55:31.9765500Z       "src/mcp/rea_model_parser.rs",
+2026-12-03T10:55:31.9765835Z       "src/mcp/rea_provider.rs",
+2026-12-03T10:55:31.9766094Z       "src/mcp/rea_provider_tests.rs",
+2026-12-03T10:55:31.9766359Z       "src/mcp/rea_residual_unknown.rs",
+2026-12-03T10:55:31.9766624Z       "src/mcp/rea_response_order.rs",
+2026-12-03T10:55:31.9766881Z       "src/mcp/rea_source_map.rs",
+2026-12-03T10:55:31.9767403Z       "src/mcp/rea_source_map_parser.rs",
+2026-12-03T10:55:31.9767680Z       "src/mcp/rea_source_map_tests.rs",
+2026-12-03T10:55:31.9767939Z       "src/mcp/rea_static_summary.rs",
+2026-12-03T10:55:31.9768202Z       "src/mcp/rea_static_summary_tests.rs",
+2026-12-03T10:55:31.9768487Z       "src/mcp/runtime/caller_scope.rs",
+2026-12-03T10:55:31.9768744Z       "src/mcp/runtime/config.rs",
+2026-12-03T10:55:31.9769000Z       "src/mcp/runtime/config_tests.rs",
+2026-12-03T10:55:31.9769261Z       "src/mcp/runtime/documents.rs",
+2026-12-03T10:55:31.9769530Z       "src/mcp/runtime/effect_owner_fence.rs",
+2026-12-03T10:55:31.9769839Z       "src/mcp/runtime/effect_owner_fence_tests.rs",
+2026-12-03T10:55:31.9770140Z       "src/mcp/runtime/jobs.rs",
+2026-12-03T10:55:31.9770405Z       "src/mcp/runtime/jobs_inventory_cache.rs",
+2026-12-03T10:55:31.9770725Z       "src/mcp/runtime/jobs_inventory_cache_tests.rs",
+2026-12-03T10:55:31.9771276Z       "src/mcp/runtime/jobs_inventory_source.rs",
+2026-12-03T10:55:31.9771593Z       "src/mcp/runtime/jobs_tests.rs",
+2026-12-03T10:55:31.9771847Z       "src/mcp/runtime/pty.rs",
+2026-12-03T10:55:31.9772093Z       "src/mcp/runtime/ssh.rs",
+2026-12-03T10:55:31.9772382Z       "src/mcp/runtime/ssh_observation_maintenance_tests.rs",
+2026-12-03T10:55:31.9772713Z       "src/mcp/runtime/ssh_tests.rs",
+2026-12-03T10:55:31.9772964Z       "src/mcp/server.rs",
+2026-12-03T10:55:31.9773194Z       "src/mcp/server_tests.rs",
+2026-12-03T10:55:31.9773440Z       "src/mcp/weight_artifact.rs",
+2026-12-03T10:55:31.9773699Z       "src/mcp/weight_forward.rs"
+2026-12-03T10:55:31.9773934Z     ],
+2026-12-03T10:55:31.9774130Z     "historical_only": [],
+2026-12-03T10:55:31.9774353Z     "target_only": [
+2026-12-03T10:55:31.9774575Z       "src/cli_config_receipt_tests.rs",
+2026-12-03T10:55:31.9774833Z       "src/main_http_tests.rs",
+2026-12-03T10:55:31.9775073Z       "src/mcp/fs/file_ops_tests.rs",
+2026-12-03T10:55:31.9775342Z       "src/mcp/rea_contract_failure_tests.rs",
+2026-12-03T10:55:31.9775644Z       "src/mcp/rea_contract_overflow_tests.rs",
+2026-12-03T10:55:31.9775938Z       "src/mcp/rea_evidence_checkpoint.rs",
+2026-12-03T10:55:31.9776235Z       "src/mcp/rea_evidence_checkpoint_linux.rs",
+2026-12-03T10:55:31.9776535Z       "src/mcp/rea_evidence_checkpoint_order.rs",
+2026-12-03T10:55:31.9776854Z       "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+2026-12-03T10:55:31.9777169Z       "src/mcp/rea_evidence_checkpoint_state.rs",
+2026-12-03T10:55:31.9777458Z       "src/mcp/rea_evidence_checkpoint_store.rs",
+2026-12-03T10:55:31.9777744Z       "src/mcp/rea_evidence_checkpoint_tests.rs",
+2026-12-03T10:55:31.9778043Z       "src/mcp/rea_evidence_root_string_tests.rs",
+2026-12-03T10:55:31.9778333Z       "src/mcp/rea_failure_order.rs",
+2026-12-03T10:55:31.9778596Z       "src/mcp/rea_ghidra_instructions.rs",
+2026-12-03T10:55:31.9778894Z       "src/mcp/rea_ghidra_instructions_bridge.java",
+2026-12-03T10:55:31.9779203Z       "src/mcp/rea_ghidra_instructions_tests.rs",
+2026-12-03T10:55:31.9779493Z       "src/mcp/rea_overflow_order.rs",
+2026-12-03T10:55:31.9779766Z       "src/mcp/rea_source_map_content.rs",
+2026-12-03T10:55:31.9780055Z       "src/mcp/rea_source_map_content_tests.rs",
+2026-12-03T10:55:31.9780347Z       "src/mcp/runtime/config_identity.rs",
+2026-12-03T10:55:31.9780624Z       "src/mcp/runtime/config_identity_tests.rs",
+2026-12-03T10:55:31.9781112Z       "src/mcp/runtime/jobs_inventory_pending.rs",
+2026-12-03T10:55:31.9781447Z       "src/mcp/runtime/jobs_inventory_pending_tests.rs",
+2026-12-03T10:55:31.9781777Z       "src/mcp/runtime/jobs_inventory_progress.rs",
+2026-12-03T10:55:31.9782082Z       "src/mcp/weight_artifact_cohort.rs",
+2026-12-03T10:55:31.9782362Z       "src/mcp/weight_artifact_cohort_tests.rs",
+2026-12-03T10:55:31.9782644Z       "src/mcp/weight_bellman.rs",
+2026-12-03T10:55:31.9782910Z       "src/mcp/weight_bellman_tests.rs",
+2026-12-03T10:55:31.9783174Z       "src/mcp/weight_certificate.rs",
+2026-12-03T10:55:31.9783441Z       "src/mcp/weight_certificate_exact.rs",
+2026-12-03T10:55:31.9783988Z       "src/mcp/weight_certificate_tests.rs",
+2026-12-03T10:55:31.9784256Z       "src/mcp/weight_guard.rs",
+2026-12-03T10:55:31.9784523Z       "src/mcp/weight_guard_journal.rs",
+2026-12-03T10:55:31.9784808Z       "src/mcp/weight_guard_journal_tests.rs",
+2026-12-03T10:55:31.9785100Z       "src/mcp/weight_guard_tests.rs",
+2026-12-03T10:55:31.9785367Z       "src/mcp/weight_norm.rs",
+2026-12-03T10:55:31.9785618Z       "src/mcp/weight_norm_tests.rs",
+2026-12-03T10:55:31.9785885Z       "src/mcp/weight_ridge.rs",
+2026-12-03T10:55:31.9786141Z       "src/mcp/weight_ridge_tests.rs",
+2026-12-03T10:55:31.9786401Z       "src/mcp/weight_semantic.rs",
+2026-12-03T10:55:31.9786661Z       "src/mcp/weight_semantic/lib.rs",
+2026-12-03T10:55:31.9786945Z       "src/mcp/weight_semantic/lib_tests.rs",
+2026-12-03T10:55:31.9787256Z       "src/mcp/weight_semantic/target_contract.json",
+2026-12-03T10:55:31.9787574Z       "src/mcp/weight_semantic_certificate.rs",
+2026-12-03T10:55:31.9787888Z       "src/mcp/weight_semantic_certificate_tests.rs",
+2026-12-03T10:55:31.9788188Z       "src/mcp/weight_semantic_tests.rs",
+2026-12-03T10:55:31.9788458Z       "src/mcp/weight_trust_region.rs",
+2026-12-03T10:55:31.9788733Z       "src/mcp/weight_trust_region_tests.rs"
+2026-12-03T10:55:31.9788988Z     ]
+2026-12-03T10:55:31.9789164Z   },
+2026-12-03T10:55:31.9789360Z   "target_behavior_qualified": false,
+2026-12-03T10:55:31.9789624Z   "target_checkout_verified": true,
+2026-12-03T10:55:31.9789941Z   "target_commit": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+2026-12-03T10:55:31.9790269Z   "target_git_identity_verified": true,
+2026-12-03T10:55:31.9790537Z   "target_handler_count": 136,
+2026-12-03T10:55:31.9790829Z   "target_handlers_missing_from_historical_inventory": [
+2026-12-03T10:55:31.9791365Z     "rea_evidence_session_checkpoint",
+2026-12-03T10:55:31.9791625Z     "rea_evidence_session_list",
+2026-12-03T10:55:31.9791888Z     "rea_evidence_session_resume",
+2026-12-03T10:55:31.9792142Z     "weight_bellman_plan",
+2026-12-03T10:55:31.9792386Z     "weight_cohort_patch",
+2026-12-03T10:55:31.9792614Z     "weight_cohort_restore",
+2026-12-03T10:55:31.9792865Z     "weight_continuation_certificate",
+2026-12-03T10:55:31.9793128Z     "weight_guarded_linear_patch",
+2026-12-03T10:55:31.9793378Z     "weight_linear_ridge_plan",
+2026-12-03T10:55:31.9793619Z     "weight_semantic_certificate",
+2026-12-03T10:55:31.9793862Z     "weight_semantic_replay"
+2026-12-03T10:55:31.9794077Z   ],
+2026-12-03T10:55:31.9794265Z   "target_source_file_count": 476,
+2026-12-03T10:55:31.9794582Z   "target_src_tree": "b78acd008c93ff70b05896ea963c31ffa1f77529",
+2026-12-03T10:55:31.9794951Z   "target_tree": "d6b9a47719781b41a9660420ba44b2311b9ef63f",
+2026-12-03T10:55:31.9795262Z   "whole_runtime_replaced": false
+2026-12-03T10:55:31.9795509Z }
+2026-12-03T10:55:31.9898845Z ##[group]Run actions/upload-artifact@v4
+2026-12-03T10:55:31.9899150Z with:
+2026-12-03T10:55:31.9899376Z   name: hia-migration-target-47090816884-1
+2026-12-03T10:55:31.9899786Z   path: candidate/target-coverage.json
+candidate/frozen-target-coverage.json
+
+2026-12-03T10:55:31.9900207Z   if-no-files-found: warn
+2026-12-03T10:55:31.9900451Z   compression-level: 6
+2026-12-03T10:55:31.9900674Z   overwrite: false
+2026-12-03T10:55:31.9901179Z   include-hidden-files: false
+2026-12-03T10:55:31.9901455Z ##[endgroup]
+2026-12-03T10:55:32.1766082Z (node:4077) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T10:55:32.1766803Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T10:55:32.1842498Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-03T10:55:32.1852769Z The least common ancestor is /home/runner/work/hepta-runtime/hepta-runtime/candidate. This will be the root directory of the artifact
+2026-12-03T10:55:32.1855408Z With the provided path, there will be 2 files uploaded
+2026-12-03T10:55:32.1856741Z Artifact name is valid!
+2026-12-03T10:55:32.1857087Z Root directory input is valid!
+2026-12-03T10:55:32.5089540Z Beginning upload of artifact content to blob storage
+2026-12-03T10:55:32.5338445Z (node:4077) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-03T10:55:32.6630590Z Uploaded bytes 4376
+2026-12-03T10:55:32.7076024Z Finished uploading artifact content to blob storage!
+2026-12-03T10:55:32.7077018Z SHA256 digest of uploaded artifact zip is ffdee6fdd8468b7741a3f15f2cfef610582b47c621fb89f865e3fe5e5c0948d2
+2026-12-03T10:55:32.7078202Z Finalizing artifact upload
+2026-12-03T10:55:33.0869488Z Artifact hia-migration-target-47090816884-1.zip successfully finalized. Artifact ID 15709109462
+2026-12-03T10:55:33.0870466Z Artifact hia-migration-target-47090816884-1 has been successfully uploaded! Final size is 4376 bytes. Artifact ID is 15709109462
+2026-12-03T10:55:33.0876659Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47090816884/artifacts/15709109462
+2026-12-03T10:55:33.1094061Z Post job cleanup.
+2026-12-03T10:55:33.2030109Z [command]/usr/bin/git version
+2026-12-03T10:55:33.2076926Z git version 2.56.1
+2026-12-03T10:55:33.2121639Z Temporarily overriding HOME='/home/runner/work/_temp/4547094b-144b-43e4-9398-a7412b2e69b1' before making global git config changes
+2026-12-03T10:55:33.2122586Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:33.2128123Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/historical-base
+2026-12-03T10:55:33.2181363Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:33.2225251Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:33.2581440Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:33.2627473Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:33.2972798Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:33.3022501Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:33.3559991Z Post job cleanup.
+2026-12-03T10:55:33.4620505Z [command]/usr/bin/git version
+2026-12-03T10:55:33.4701285Z git version 2.56.1
+2026-12-03T10:55:33.4743633Z Temporarily overriding HOME='/home/runner/work/_temp/f9704eee-ab50-4caf-bce5-74ad84ad7ffa' before making global git config changes
+2026-12-03T10:55:33.4744961Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:33.4747735Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/production-target
+2026-12-03T10:55:33.4799606Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:33.4844710Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:33.5166193Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:33.5213269Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:33.5561843Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:33.5610379Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:33.6094153Z Post job cleanup.
+2026-12-03T10:55:33.7177885Z [command]/usr/bin/git version
+2026-12-03T10:55:33.7263582Z git version 2.56.1
+2026-12-03T10:55:33.7323828Z Temporarily overriding HOME='/home/runner/work/_temp/441ec8c4-cc5b-4838-aa21-b6c61a9e7593' before making global git config changes
+2026-12-03T10:55:33.7328933Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:33.7333939Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/frozen-target
+2026-12-03T10:55:33.7387884Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:33.7436395Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:33.7808501Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:33.7870106Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:33.8217240Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:33.8276299Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:33.8740515Z Post job cleanup.
+2026-12-03T10:55:33.9736026Z [command]/usr/bin/git version
+2026-12-03T10:55:33.9787566Z git version 2.56.1
+2026-12-03T10:55:33.9828414Z Temporarily overriding HOME='/home/runner/work/_temp/12aaae57-4909-4e92-8226-9fd1270a5c3b' before making global git config changes
+2026-12-03T10:55:33.9829869Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T10:55:33.9834978Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/candidate
+2026-12-03T10:55:33.9890569Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T10:55:33.9939077Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T10:55:34.0356023Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T10:55:34.0407852Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T10:55:34.0776700Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T10:55:34.0829936Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T10:55:34.1342381Z Cleaning up orphan processes
+2026-12-03T10:55:34.1783355Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
