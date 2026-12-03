@@ -1,0 +1,78 @@
+name: HIA non-dumpable native trace controls
+
+on:
+  push:
+    branches:
+      - 'codex/native-nondumpable-trace-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external-observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact observer source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Install external tracing control prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y gcc strace
+          mkdir "$RUNNER_TEMP/hia-nondumpable-trace-controls"
+          git rev-parse HEAD > "$RUNNER_TEMP/hia-nondumpable-trace-controls/source-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-nondumpable-trace-controls/source-tree.txt"
+          /usr/bin/strace --version > "$RUNNER_TEMP/hia-nondumpable-trace-controls/strace-version.txt"
+          python --version > "$RUNNER_TEMP/hia-nondumpable-trace-controls/python-version.txt"
+      - name: Preserve every original reader and real observer control
+        id: original
+        env:
+          HIA_NATIVE_EXECUTION_CONTROL_EVIDENCE: ${{ runner.temp }}/hia-nondumpable-trace-controls/original
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_execution_trace.py -v 2>&1 | tee "$RUNNER_TEMP/hia-nondumpable-trace-controls/original.log"
+      - name: Trace original non-dumpable ordinary users with explicit external privilege
+        id: nondumpable
+        env:
+          HIA_NONDUMPABLE_TRACE_CONTROL_EVIDENCE: ${{ runner.temp }}/hia-nondumpable-trace-controls/nondumpable
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_nondumpable_trace.py -v 2>&1 | tee "$RUNNER_TEMP/hia-nondumpable-trace-controls/nondumpable.log"
+      - name: Retain exact control scope and original outcomes
+        if: always()
+        env:
+          ORIGINAL_OUTCOME: ${{ steps.original.outcome }}
+          NONDUMPABLE_OUTCOME: ${{ steps.nondumpable.outcome }}
+        run: |
+          python -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-nondumpable-trace-controls"
+          root.mkdir(exist_ok=True)
+          (root / "outcomes.json").write_text(json.dumps({
+              "schema": "hepta.runtime.native-nondumpable-trace-controls.v1",
+              "original_controls": os.environ["ORIGINAL_OUTCOME"],
+              "nondumpable_controls": os.environ["NONDUMPABLE_OUTCOME"],
+              "whole_stack_native": False, "product_qualification": False,
+              "native_budget_changed": False, "system_ptrace_policy_changed": False,
+              "scope": "compiled non-HIA external observer controls only"
+          }, indent=2, sort_keys=True) + "\n")
+          PY
+      - name: Retain all original control evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nondumpable-trace-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nondumpable-trace-controls/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

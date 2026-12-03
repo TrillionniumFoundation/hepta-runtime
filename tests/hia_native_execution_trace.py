@@ -9,11 +9,13 @@ native deadline, or turns execution evidence into whole-stack qualification.
 from __future__ import annotations
 
 import argparse
+import ctypes
 from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import signal
 import stat
@@ -83,8 +85,105 @@ def read_json(path):
         return json.load(stream, object_pairs_hook=unique, parse_constant=invalid)
 
 
-def command(argv, directory):
-    return [*TRACE_OPTIONS, "-o", str(directory / "execution.trace"), "--", *argv]
+def trace_user_identity(user):
+    """Resolve an explicitly selected non-root account, never a receipt field."""
+    if user is None:
+        return None
+    require(type(user) is str and re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.-]*", user),
+            "native trace user must be an explicit account name")
+    account = pwd.getpwnam(user)
+    require(account.pw_name == user and account.pw_uid > 0 and account.pw_gid > 0,
+            "native trace user must remain a non-root account")
+    return {"name": user, "uid": account.pw_uid, "gid": account.pw_gid,
+            "groups": sorted(set(os.getgrouplist(user, account.pw_gid)))}
+
+
+def process_credentials():
+    fields = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines()
+                  if ":" in line)
+    return {"uid": [int(value) for value in fields["Uid"].split()],
+            "gid": [int(value) for value in fields["Gid"].split()],
+            "groups": sorted(int(value) for value in fields["Groups"].split()),
+            "capabilities": {name: int(fields[name].strip(), 16)
+                             for name in ("CapInh", "CapPrm", "CapEff", "CapAmb")}}
+
+
+def begin_privileged_observer(profile):
+    """Only the dedicated observer/tracer retains ptrace; strace -u drops the target."""
+    require(profile is not None and os.getresuid() == (0, 0, 0),
+            "explicit trace user requires a root external observer")
+    credentials = process_credentials()
+    require(credentials["capabilities"]["CapEff"] & (1 << 19),
+            "external observer lacks CAP_SYS_PTRACE for non-dumpable descendants")
+    require(os.environ.get("SUDO_USER") == profile["name"]
+            and os.environ.get("SUDO_UID") == str(profile["uid"])
+            and os.environ.get("SUDO_GID") == str(profile["gid"]),
+            "trace account must be the invoking ordinary sudo user")
+    task = Path("/proc/self/task")
+    require(len(list(task.iterdir())) == 1
+            and not (task / str(os.getpid()) / "children").read_text().split(),
+            "privileged tracing requires a dedicated observer without existing children")
+    libc = ctypes.CDLL(None, use_errno=True)
+    previous = ctypes.c_int()
+    require(libc.prctl(37, ctypes.byref(previous), 0, 0, 0) == 0 and previous.value == 0
+            and libc.prctl(36, 1, 0, 0, 0) == 0,
+            "cannot retain detached tracer ownership in the dedicated observer")
+    return credentials
+
+
+def finish_privileged_observer(child, *, seconds=3):
+    """Reap the detached tracer as a subreaper; never leave a root tracing orphan."""
+    deadline = time.monotonic() + seconds
+    reaped, termination_requests = [], []
+    while True:
+        try:
+            pid, status = os.waitpid(-1, os.WNOHANG)
+        except ChildProcessError:
+            return {"reaped": reaped, "all_children_reaped": True,
+                    "remaining_children": [], "cleanup_seconds": seconds,
+                    "termination_requests": termination_requests}
+        if pid:
+            reaped.append({"pid": pid, "returncode": os.waitstatus_to_exitcode(status)})
+            continue
+        if time.monotonic() >= deadline - 1 and not termination_requests:
+            # -D keeps the tracer in the native entry's process group; -DD/-DDD
+            # would break this ownership and are not permitted command options.
+            if child is not None:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            termination_requests.append("SIGKILL")
+        if time.monotonic() >= deadline:
+            return {"reaped": reaped, "all_children_reaped": False,
+                    "remaining_children": [int(value) for value in
+                        Path(f"/proc/self/task/{os.getpid()}/children").read_text().split()],
+                    "cleanup_seconds": seconds, "termination_requests": termination_requests}
+        time.sleep(min(0.01, max(0, deadline - time.monotonic())))
+
+
+def publish_privileged_evidence(directory, profile):
+    """Expose only this new observer's files to the original user's primary group."""
+    for name in ("stdout", "stderr", "execution.trace", "observation.json"):
+        path = directory / name
+        if not path.exists():
+            continue
+        descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            value = os.fstat(descriptor)
+            require(stat.S_ISREG(value.st_mode) and value.st_nlink == 1 and value.st_uid == 0,
+                    "privileged observer can only publish its own ordinary evidence files")
+            os.fchown(descriptor, 0, profile["gid"])
+            os.fchmod(descriptor, 0o640)
+        finally:
+            os.close(descriptor)
+    os.chown(directory, 0, profile["gid"], follow_symlinks=False)
+    os.chmod(directory, 0o750, follow_symlinks=False)
+
+
+def command(argv, directory, *, trace_user=None):
+    options = [] if trace_user is None else ["-u", trace_user]
+    return [*TRACE_OPTIONS, *options, "-o", str(directory / "execution.trace"), "--", *argv]
 
 
 def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
@@ -149,10 +248,27 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
 
 
 def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
-                    expected_result=None, owner_receipt=None):
+                    expected_result=None, owner_receipt=None, expected_trace_user=None):
     directory = Path(directory).absolute()
     receipt = read_json(directory / "observation.json")
     argv = receipt.get("argv")
+    profile = trace_user_identity(expected_trace_user)
+    require(receipt.get("trace_user") == profile,
+            "native trace account differs from the independently selected observer mode")
+    if profile is not None:
+        credentials = receipt.get("observer_credentials") or {}
+        cleanup = receipt.get("tracer_cleanup") or {}
+        require(credentials.get("uid") == [0, 0, 0, 0]
+                and type((credentials.get("capabilities") or {}).get("CapEff")) is int
+                and credentials["capabilities"]["CapEff"] & (1 << 19)
+                and cleanup.get("all_children_reaped") is True
+                and cleanup.get("remaining_children") == [] and cleanup.get("cleanup_seconds") == 3
+                and cleanup.get("termination_requests") == []
+                and type(cleanup.get("reaped")) is list and bool(cleanup["reaped"])
+                and all(type(row) is dict and type(row.get("pid")) is int and row["pid"] > 0
+                        and type(row.get("returncode")) is int and row["returncode"] == 0
+                        for row in cleanup["reaped"]),
+                "privileged trace lacks its observer identity or complete detached-tracer cleanup")
     require(type(expected_argv) is list and bool(expected_argv)
             and all(type(item) is str for item in expected_argv) and Path(expected_argv[0]).is_absolute()
             and type(expected_entry) is dict and set(expected_entry) == {"bytes", "sha256"},
@@ -160,7 +276,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     require(argv == expected_argv, "native execution receipt argv differs from its trusted invocation")
     require(receipt.get("schema") == SCHEMA and receipt.get("status") == "OBSERVED_NATIVE_EXECUTION_PASS"
             and receipt.get("source_commit") == source and receipt.get("stage") == stage
-            and receipt.get("trace_argv") == command(argv, directory)
+            and receipt.get("trace_argv") == command(argv, directory, trace_user=expected_trace_user)
             and receipt.get("environment") == ENVIRONMENT
             and type(receipt.get("returncode")) is int and receipt["returncode"] == 0
             and type(receipt.get("pid")) is int and receipt["pid"] > 0
@@ -213,8 +329,12 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
-def observe(argv, *, directory, source, stage, timeout, result=None):
+def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=None):
     directory = Path(directory).absolute()
+    require(not any(item.is_symlink() for item in (directory, *directory.parents)),
+            "native execution output cannot contain symlinks")
+    profile = trace_user_identity(trace_user)
+    credentials = begin_privileged_observer(profile) if profile is not None else None
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
     require(argv and Path(argv[0]).is_absolute(), "execution requires an absolute native entry")
@@ -224,11 +344,14 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
-           "argv": argv, "trace_argv": command(argv, directory), "environment": dict(ENVIRONMENT),
+           "argv": argv, "trace_argv": command(argv, directory, trace_user=trace_user), "environment": dict(ENVIRONMENT),
            "entry": pin(argv[0]), "whole_stack_native": False,
            "observer": pin(__file__),
            "observer_timeout": False, "observer_termination_requests": [],
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
+    if profile is not None:
+        row["trace_user"] = profile
+        row["observer_credentials"] = credentials
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
     def save():
@@ -258,6 +381,13 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
                         pass
                 raise
         row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
+        if profile is not None:
+            row["tracer_cleanup"] = finish_privileged_observer(child)
+            require(row["tracer_cleanup"]["all_children_reaped"]
+                    and bool(row["tracer_cleanup"]["reaped"])
+                    and row["tracer_cleanup"]["termination_requests"] == []
+                    and all(item["returncode"] == 0 for item in row["tracer_cleanup"]["reaped"]),
+                    "detached privileged tracer did not finish successfully")
         require(child.returncode == 0, "native entry returned failure")
         require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
@@ -270,6 +400,10 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
         raise
     finally:
+        if profile is not None and "tracer_cleanup" not in row:
+            row["tracer_cleanup"] = finish_privileged_observer(child)
+            if not row["tracer_cleanup"]["all_children_reaped"]:
+                row["status"] = "HOLD"
         row.update(elapsed_ns=time.monotonic_ns() - started,
                    returncode=None if child is None else child.poll(),
                    observed_entry_process_terminal=child is not None and child.returncode is not None)
@@ -281,6 +415,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
                     row.setdefault("evidence_errors", {})[name] = str(exc)
                     row["status"] = "HOLD"
         save()
+        if profile is not None:
+            publish_privileged_evidence(directory, profile)
     require(row["status"] == "OBSERVED_NATIVE_EXECUTION_PASS", "native execution evidence remains incomplete")
     return row
 
@@ -291,12 +427,13 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage", choices=("prebuild", "cold", "post", "release"), required=True)
     parser.add_argument("--result", type=Path)
+    parser.add_argument("--trace-user", help="explicit ordinary target account for a root external tracer")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(args.argv and args.argv[0] == "--", "native invocation must follow --")
     row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
                   stage=args.stage, timeout=1830 if args.stage == "release" else 360,
-                  result=args.result)
+                  result=args.result, trace_user=args.trace_user)
     print(json.dumps({"status": row["status"], "returncode": row["returncode"],
                       "observation": str(args.output / "observation.json")}))
 
