@@ -138,7 +138,7 @@ def main(argv=None):
             and all(value.get(key) == val for key, val in identities.items()),
             "native Worker report binding differs")
         jsonschema.Draft202012Validator(tool[0]["outputSchema"]).validate(value["response"])
-        m.require(value["response"].get("status") == "ok", "native describe was rejected")
+        m.require(value["response"].get("status") == "completed", "native describe was rejected")
         root = state.lstat()
         m.require(stat.S_ISDIR(root.st_mode) and stat.S_IMODE(root.st_mode) == 0o700
                   and root.st_uid == os.geteuid(), "Worker did not create an owned 0700 root")
