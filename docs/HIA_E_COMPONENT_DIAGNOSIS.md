@@ -60,3 +60,28 @@ Run the observer using Python -I -B and every required explicit source/report
 identity flag shown by --help. A new output directory is required. There is no
 retry or install option. The original strict receipt refusal is recorded
 before any native service launch.
+
+## Actual component outcome
+
+The first actual ROG component invocation stopped after 7.615608826 seconds at
+native MCP initialize, with no business call and no native job. A separate
+same-argv startup capture established native exit 65 in 1.175590011 seconds,
+with empty stdout/stderr. Both failures are retained. Original source, config,
+service, manifest and parent report remained byte-identical.
+
+A source-bound pure diagnostic extracted the original 334,760-byte configuration
+kernel from that actual service ELF. It used sealed-fd RX memory and complete
+before/after readback. The original E configuration returned refusal 4294967280;
+a memory-only counterfactual with an empty initial-cwd array returned a valid
+3,869-byte context. That counterfactual was never applied to a service. Both
+R6 and D6 explicitly refuse nonempty operator cwd configuration; the launcher
+already enforces the supplied roots. The repair is being developed separately
+while retaining the original nonempty configuration and the failed parent.
+
+## Retained actual execution records
+
+The 17 observer controls also passed on ROG before component execution.
+The source-bound native configuration diagnosis is retained as its exact 1,511-byte
+original file, SHA256 `43b9bbfef53a1e913a5de3d071ea9bec34b4971517ff44832991087c4e128772`, rather than a reconstructed receipt.
+No original report or configuration was repaired. The corrective initial-cwd
+policy change is separate in Runtime #319 and its paired Hepta source patch.
