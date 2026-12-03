@@ -5,19 +5,24 @@
   "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
   "upstream_file_count": 5389,
   "original_lib_blob": "1d1a4c8c6e566a57116f9ee3fd28f2f0c7fbd2be",
-  "profile": "experimental-durable-http-budget-components-no-cli-admission",
+  "profile": "experimental-durable-concrete-http-budget-no-cli-admission",
   "model": "gpt-6.1-sol",
   "reasoning_effort": "high",
   "tokens_per_cell": 125000,
   "cells": 16,
   "full_tokens_ceiling": 2000000,
   "request_bound": "complete input_tokens + 2 * max_output_tokens",
-  "new_module_controls": 52,
+  "new_module_controls": 62,
   "files": [
     {
+      "path": "codex-rs/Cargo.lock",
+      "sha256": "3e1588323284356881cc454122e1e4fd256226ae112351b0303d1ef115626e24",
+      "bytes": 364361
+    },
+    {
       "path": "codex-rs/codex-api/src/lib.rs",
-      "sha256": "68e51614b10fc196bc1897dbba807f9d66fd9ea95244bd7d8a3a59e73b76d2b4",
-      "bytes": 4741
+      "sha256": "636ee39efce1be90aab878807d48205277db29889edcc9a5ac58dd4fb91a20d6",
+      "bytes": 4796
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
@@ -31,13 +36,13 @@
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_http_tests.rs",
-      "sha256": "f612f5c31b76628cdfa324fdc3ccd727195a4c7a0423dd5ea525e00c51c3d3e4",
-      "bytes": 28167
+      "sha256": "aa7edb1c54029cf521d56719366bae074a410a7654199e5e86f2108843511a63",
+      "bytes": 29091
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_http.rs",
-      "sha256": "939a8f79a96d0dba69fa1a3b364835aa61f2c474c60b0cf887dd53c1e5ef31f7",
-      "bytes": 17800
+      "sha256": "5226d572520fcf9dbe363326c0ed0ee5c41f235e75c41d06f0f91e128f69e70b",
+      "bytes": 18304
     },
     {
       "path": "codex-rs/codex-api/src/maintenance_journal_tests.rs",
@@ -48,6 +53,16 @@
       "path": "codex-rs/codex-api/src/maintenance_journal.rs",
       "sha256": "3be65e6b6e77debf0c6879b49d98111f7fb78868b901c383473c700f92c83bac",
       "bytes": 15080
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_transport_tests.rs",
+      "sha256": "40d73712db69e13fa0ebd330cfa50def1b0b2822f6f00c5c1137e163e0604061",
+      "bytes": 11712
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_transport.rs",
+      "sha256": "70e276c20e7c536993a2a52330efe1499f2cf486d18aec4dbca655fda19ce23f",
+      "bytes": 8293
     }
   ],
   "actual_provider_admitted": false,
@@ -58,16 +73,26 @@
     "cargo_nextest": "0.9.137",
     "uv": "0.9.26"
   },
-  "revision": 3,
+  "revision": 4,
   "accounting_controls": 16,
-  "http_stream_controls": 23,
-  "actual_project_controls": 188,
+  "http_stream_controls": 24,
+  "actual_project_controls": 198,
   "provider_admission_blockers": [
-    "official AuthMode and full CLI call-site wiring",
+    "official typed AuthMode and full CLI call-site wiring",
     "preregistered single campaign directory and all sixteen source-bound cell identities",
-    "concrete no-redirect/no-retry transport and all alternate inference paths",
+    "all alternate inference paths must be covered or refused",
     "raw-wire and complete cost-ledger integration in the real model driver",
     "an existing provider that serves the frozen model and exact count/cap/usage contract"
   ],
-  "durable_journal_controls": 13
+  "durable_journal_controls": 13,
+  "concrete_transport_controls": 9,
+  "native_lock_reconciliation": {
+    "original_git_blob": "023c5dfaa366b63eaad13a93134f9b7c1740322d",
+    "original_sha256": "175793a40a3147db1fee08fd9db0acc59312c344b3513dd7ee316f5446d8119e",
+    "native_generated_git_blob": "173a27efa835799dabde317aacbaf1b91ee43ff7",
+    "workspace_version_replacements": 132,
+    "external_dependency_changes": 0,
+    "from": "0.0.0",
+    "to": "0.144.1"
+  }
 }

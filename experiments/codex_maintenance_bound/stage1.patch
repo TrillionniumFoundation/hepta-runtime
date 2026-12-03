@@ -1,7 +1,1183 @@
+diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
+index 023c5df..173a27e 100644
+--- a/codex-rs/Cargo.lock
++++ b/codex-rs/Cargo.lock
+@@ -394,7 +394,7 @@ checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
+ 
+ [[package]]
+ name = "app_test_support"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -1868,7 +1868,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-agent-graph-store"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+  "codex-state",
+@@ -1882,7 +1882,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-agent-identity"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -1901,7 +1901,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-analytics"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-app-server-protocol",
+  "codex-git-utils",
+@@ -1922,7 +1922,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-ansi-escape"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "ansi-to-tui",
+  "ratatui",
+@@ -1931,7 +1931,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-api"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "assert_matches",
+@@ -1966,7 +1966,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "app_test_support",
+@@ -2060,7 +2060,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-app-server",
+  "codex-app-server-protocol",
+@@ -2087,7 +2087,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server-daemon"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-app-server-protocol",
+@@ -2108,7 +2108,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server-protocol"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -2137,7 +2137,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server-test-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -2159,7 +2159,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-app-server-transport"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "axum",
+@@ -2201,7 +2201,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-apply-patch"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "assert_cmd",
+@@ -2221,7 +2221,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-arg0"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-apply-patch",
+@@ -2241,7 +2241,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-async-utils"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+  "tokio",
+@@ -2250,7 +2250,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-aws-auth"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "aws-config",
+  "aws-credential-types",
+@@ -2265,7 +2265,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-backend-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-api",
+@@ -2282,7 +2282,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-backend-openapi-models"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "serde",
+  "serde_json",
+@@ -2291,7 +2291,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-bwrap"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "cc",
+  "libc",
+@@ -2300,7 +2300,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-chatgpt"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -2321,7 +2321,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-cli"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "app_test_support",
+@@ -2398,7 +2398,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-http-client",
+  "eventsource-stream",
+@@ -2410,7 +2410,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-cloud-config"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "chrono",
+@@ -2434,7 +2434,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-cloud-tasks"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -2465,7 +2465,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-cloud-tasks-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -2479,7 +2479,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-cloud-tasks-mock-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "chrono",
+  "codex-cloud-tasks-client",
+@@ -2488,7 +2488,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-code-mode"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-code-mode-protocol",
+  "codex-protocol",
+@@ -2504,7 +2504,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-code-mode-host"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-code-mode",
+@@ -2520,7 +2520,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-code-mode-protocol"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+  "pretty_assertions",
+@@ -2532,11 +2532,11 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-collaboration-mode-templates"
+-version = "0.0.0"
++version = "0.144.1"
+ 
+ [[package]]
+ name = "codex-config"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -2584,7 +2584,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-connectors"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-config",
+@@ -2602,7 +2602,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-connectors-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-connectors",
+  "codex-core-plugins",
+@@ -2614,7 +2614,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-context-fragments"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+  "codex-utils-string",
+@@ -2622,7 +2622,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-core"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "arc-swap",
+@@ -2749,7 +2749,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-core-api"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-analytics",
+  "codex-app-server-protocol",
+@@ -2770,7 +2770,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-core-plugins"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -2818,7 +2818,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-core-skills"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-analytics",
+@@ -2852,7 +2852,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-exec"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "assert_cmd",
+@@ -2898,7 +2898,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-exec-server"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "arc-swap",
+@@ -2950,7 +2950,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-exec-server-protocol"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "codex-file-system",
+@@ -2965,7 +2965,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-execpolicy"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -2982,7 +2982,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-execpolicy-legacy"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "allocative",
+  "anyhow",
+@@ -3002,7 +3002,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-experimental-api-macros"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -3011,7 +3011,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-extension-api"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-config",
+  "codex-context-fragments",
+@@ -3025,7 +3025,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-extension-items"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-utils-absolute-path",
+  "pretty_assertions",
+@@ -3037,7 +3037,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-external-agent-migration"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-hooks",
+  "pretty_assertions",
+@@ -3049,7 +3049,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-external-agent-sessions"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "chrono",
+  "codex-app-server-protocol",
+@@ -3063,7 +3063,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-features"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-otel",
+  "codex-protocol",
+@@ -3076,7 +3076,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-feedback"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-login",
+@@ -3090,7 +3090,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-file-search"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -3106,7 +3106,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-file-system"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "bytes",
+  "codex-protocol",
+@@ -3118,7 +3118,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-file-watcher"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "notify",
+  "pretty_assertions",
+@@ -3129,7 +3129,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-git-utils"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -3154,7 +3154,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-goal-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -3176,7 +3176,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-guardian"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core",
+  "codex-extension-api",
+@@ -3185,7 +3185,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-home"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-extension-api",
+  "codex-utils-absolute-path",
+@@ -3196,7 +3196,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-hooks"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -3219,7 +3219,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-http-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "bytes",
+  "codex-utils-cargo-bin",
+@@ -3250,7 +3250,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-image-generation-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "codex-api",
+@@ -3277,7 +3277,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-install-context"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-utils-absolute-path",
+  "codex-utils-home-dir",
+@@ -3287,7 +3287,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-keyring-store"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "keyring",
+  "tracing",
+@@ -3295,7 +3295,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-linux-sandbox"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "clap",
+  "codex-core",
+@@ -3320,7 +3320,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-lmstudio"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core",
+  "codex-model-provider-info",
+@@ -3334,7 +3334,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-login"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -3375,7 +3375,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-mcp"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "arc-swap",
+@@ -3410,7 +3410,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-mcp-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-config",
+  "codex-connectors-extension",
+@@ -3435,7 +3435,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-mcp-server"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-arg0",
+@@ -3469,7 +3469,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-memories-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core",
+  "codex-extension-api",
+@@ -3490,7 +3490,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-memories-read"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+  "codex-shell-command",
+@@ -3500,7 +3500,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-memories-write"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -3537,7 +3537,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-message-history"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-config",
+  "memchr",
+@@ -3551,7 +3551,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-model-provider"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-agent-identity",
+  "codex-api",
+@@ -3574,7 +3574,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-model-provider-info"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-api",
+  "codex-protocol",
+@@ -3590,7 +3590,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-models-manager"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "chrono",
+  "codex-collaboration-mode-templates",
+@@ -3610,7 +3610,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-network-proxy"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -3646,7 +3646,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-ollama"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "assert_matches",
+  "async-stream",
+@@ -3666,7 +3666,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-otel"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "chrono",
+  "codex-api",
+@@ -3697,7 +3697,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-plugin"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-config",
+  "codex-protocol",
+@@ -3710,7 +3710,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-process-hardening"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "libc",
+  "pretty_assertions",
+@@ -3718,7 +3718,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-prompts"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-context-fragments",
+@@ -3732,7 +3732,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-protocol"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chardetng",
+@@ -3774,7 +3774,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-realtime-webrtc"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "libwebrtc",
+  "thiserror 2.0.18",
+@@ -3783,7 +3783,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-response-debug-context"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "codex-api",
+@@ -3794,7 +3794,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-responses-api-proxy"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -3811,7 +3811,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-rmcp-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "axum",
+@@ -3852,7 +3852,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-rollout"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -3876,7 +3876,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-rollout-trace"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-code-mode",
+@@ -3892,7 +3892,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-sandboxing"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-network-proxy",
+@@ -3915,7 +3915,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-secrets"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "age",
+  "anyhow",
+@@ -3936,7 +3936,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-shell-command"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -3957,7 +3957,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-shell-escalation"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -3977,7 +3977,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-skills"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-utils-absolute-path",
+  "include_dir",
+@@ -3986,7 +3986,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-skills-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core-skills",
+  "codex-exec-server",
+@@ -4008,7 +4008,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-state"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "chrono",
+@@ -4032,7 +4032,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-stdio-to-uds"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-uds",
+@@ -4044,7 +4044,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-terminal-detection"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+  "tracing",
+@@ -4052,7 +4052,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-test-binary-support"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-arg0",
+  "tempfile",
+@@ -4060,7 +4060,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-thread-manager-sample"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -4071,7 +4071,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-thread-store"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "chrono",
+  "codex-git-utils",
+@@ -4093,7 +4093,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-tools"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-code-mode",
+  "codex-connectors",
+@@ -4118,7 +4118,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-tui"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "app_test_support",
+@@ -4228,7 +4228,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-uds"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "async-io",
+  "pretty_assertions",
+@@ -4240,7 +4240,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-absolute-path"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "dirs",
+  "dunce",
+@@ -4254,14 +4254,14 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-approval-presets"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+ ]
+ 
+ [[package]]
+ name = "codex-utils-cache"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "lru 0.16.3",
+  "sha1 0.10.6",
+@@ -4270,7 +4270,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-cargo-bin"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "assert_cmd",
+  "runfiles",
+@@ -4279,7 +4279,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-cli"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "clap",
+  "codex-protocol",
+@@ -4291,15 +4291,15 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-elapsed"
+-version = "0.0.0"
++version = "0.144.1"
+ 
+ [[package]]
+ name = "codex-utils-fuzzy-match"
+-version = "0.0.0"
++version = "0.144.1"
+ 
+ [[package]]
+ name = "codex-utils-home-dir"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-utils-absolute-path",
+  "dirs",
+@@ -4309,7 +4309,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-image"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "codex-utils-cache",
+@@ -4322,7 +4322,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-json-to-toml"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+  "serde_json",
+@@ -4331,7 +4331,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-oss"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core",
+  "codex-lmstudio",
+@@ -4341,7 +4341,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-output-truncation"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-protocol",
+  "codex-utils-string",
+@@ -4350,7 +4350,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-path"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-utils-absolute-path",
+  "dunce",
+@@ -4360,7 +4360,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-path-uri"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "base64 0.22.1",
+  "codex-utils-absolute-path",
+@@ -4376,7 +4376,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-plugins"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-exec-server",
+  "codex-utils-absolute-path",
+@@ -4389,7 +4389,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-pty"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "filedescriptor",
+@@ -4405,7 +4405,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-readiness"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "assert_matches",
+  "thiserror 2.0.18",
+@@ -4415,14 +4415,14 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-rustls-provider"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "rustls",
+ ]
+ 
+ [[package]]
+ name = "codex-utils-sandbox-summary"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-core",
+  "codex-model-provider-info",
+@@ -4433,7 +4433,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-sleep-inhibitor"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "core-foundation 0.9.4",
+  "libc",
+@@ -4443,14 +4443,14 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-stream-parser"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+ ]
+ 
+ [[package]]
+ name = "codex-utils-string"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+  "regex-lite",
+@@ -4460,14 +4460,14 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-utils-template"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+ ]
+ 
+ [[package]]
+ name = "codex-v8-poc"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "pretty_assertions",
+  "v8",
+@@ -4475,7 +4475,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-web-search-extension"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-api",
+  "codex-core",
+@@ -4495,7 +4495,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-websocket-client"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "codex-http-client",
+  "codex-utils-rustls-provider",
+@@ -4511,7 +4511,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "codex-windows-sandbox"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "base64 0.22.1",
+@@ -4768,7 +4768,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "core_test_support"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "assert_cmd",
+@@ -9154,7 +9154,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "mcp_test_support"
+-version = "0.0.0"
++version = "0.144.1"
+ dependencies = [
+  "anyhow",
+  "codex-login",
 diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 --- a/codex-rs/codex-api/src/lib.rs
 +++ b/codex-rs/codex-api/src/lib.rs
-@@ -1,115 +1,120 @@
+@@ -1,115 +1,122 @@
 -pub(crate) mod api_bridge;
 -pub(crate) mod auth;
 -pub(crate) mod common;
@@ -129,6 +1305,8 @@ diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
 +mod maintenance_http;
 +#[cfg(target_os = "linux")]
 +mod maintenance_journal;
++#[cfg(target_os = "linux")]
++mod maintenance_transport;
 +pub(crate) mod provider;
 +pub(crate) mod rate_limits;
 +pub(crate) mod requests;
@@ -988,7 +2166,7 @@ diff --git a/codex-rs/codex-api/src/maintenance_http_tests.rs b/codex-rs/codex-a
 new file mode 100644
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http_tests.rs
-@@ -0,0 +1,835 @@
+@@ -0,0 +1,863 @@
 +use super::*;
 +use crate::auth::AuthProvider;
 +use crate::auth::AuthProviderFuture;
@@ -1824,11 +3002,39 @@ new file mode 100644
 +    assert!(transport.requests().is_empty());
 +    assert_eq!(client.held_or_charged(), 0);
 +}
++
++#[tokio::test]
++async fn concrete_factory_does_not_relax_provider_or_auth_admission() {
++    let server = wiremock::MockServer::start().await;
++    let mut nonstandard = provider();
++    nonstandard.base_url = format!("{}/v1", server.uri());
++    assert!(matches!(
++        BoundedResponses::new_concrete(
++            nonstandard,
++            FakeAuth::new(Mutation::None),
++            AuthKind::StandardApiKey,
++            journal(),
++            Instant::now() + Duration::from_secs(10)
++        ),
++        Err(HttpBoundError::UnsupportedProvider)
++    ));
++    assert!(matches!(
++        BoundedResponses::new_concrete(
++            provider(),
++            FakeAuth::new(Mutation::None),
++            AuthKind::ChatGpt,
++            journal(),
++            Instant::now() + Duration::from_secs(10)
++        ),
++        Err(HttpBoundError::UnsupportedProvider)
++    ));
++    assert!(server.received_requests().await.unwrap().is_empty());
++}
 diff --git a/codex-rs/codex-api/src/maintenance_http.rs b/codex-rs/codex-api/src/maintenance_http.rs
 new file mode 100644
 --- /dev/null
 +++ b/codex-rs/codex-api/src/maintenance_http.rs
-@@ -0,0 +1,485 @@
+@@ -0,0 +1,499 @@
 +//! Experimental authenticated HTTP admission for the frozen maintenance cells.
 +//!
 +//! This is intentionally private and not connected to the CLI. Only the public
@@ -1921,6 +3127,20 @@ new file mode 100644
 +    journal: CellJournal,
 +    deadline: Instant,
 +    evidence: Evidence,
++}
++
++impl BoundedResponses<crate::maintenance_transport::BoundTransport> {
++    pub(crate) fn new_concrete(
++        provider: Provider,
++        auth: SharedAuthProvider,
++        auth_kind: AuthKind,
++        journal: CellJournal,
++        deadline: Instant,
++    ) -> Result<Self, HttpBoundError> {
++        let transport = crate::maintenance_transport::BoundTransport::new()
++            .map_err(|_| HttpBoundError::Transport)?;
++        Self::new(transport, provider, auth, auth_kind, journal, deadline)
++    }
 +}
 +
 +impl<T: HttpTransport> BoundedResponses<T> {
@@ -3173,3 +4393,550 @@ new file mode 100644
 +#[cfg(test)]
 +#[path = "maintenance_journal_tests.rs"]
 +pub(crate) mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_transport_tests.rs b/codex-rs/codex-api/src/maintenance_transport_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_transport_tests.rs
+@@ -0,0 +1,304 @@
++use super::*;
++use crate::maintenance_bound::CellBudget;
++use http::HeaderValue;
++use pretty_assertions::assert_eq;
++use serde_json::json;
++use std::io::Read;
++use std::net::Shutdown;
++use std::sync::Arc;
++use std::sync::atomic::AtomicBool;
++use std::sync::atomic::AtomicUsize;
++use std::sync::atomic::Ordering;
++use wiremock::Mock;
++use wiremock::MockServer;
++use wiremock::ResponseTemplate;
++use wiremock::matchers::method;
++use wiremock::matchers::path;
++
++const PLACEHOLDER: &str = "Bearer offline-wire-placeholder-not-a-credential";
++
++fn original() -> Value {
++    json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
++        "input":[{"role":"user","content":"Count all explicit input: 维护。"}]})
++}
++
++fn request(origin: &str, generation: bool) -> Request {
++    let counted = CountRequest::new(original()).unwrap();
++    let body = if generation {
++        let mut budget = CellBudget::default();
++        budget
++            .reserve(
++                counted,
++                &json!({"object":"response.input_tokens","input_tokens":1000}),
++                2000,
++            )
++            .unwrap()
++            .wire_body()
++            .clone()
++    } else {
++        counted.count_body().clone()
++    };
++    let endpoint = if generation {
++        "responses"
++    } else {
++        "responses/input_tokens"
++    };
++    let mut request = Request::new(Method::POST, format!("{origin}/{endpoint}")).with_json(&body);
++    request
++        .headers
++        .insert(AUTHORIZATION, HeaderValue::from_static(PLACEHOLDER));
++    request.timeout = Some(Duration::from_secs(2));
++    request.into_prepared().unwrap()
++}
++
++fn origin(server: &MockServer) -> String {
++    format!("{}/v1", server.uri())
++}
++
++#[tokio::test]
++async fn real_loopback_count_sends_exact_json_and_auth_scope_once() {
++    let server = MockServer::start().await;
++    Mock::given(method("POST"))
++        .and(path("/v1/responses/input_tokens"))
++        .respond_with(
++            ResponseTemplate::new(200)
++                .set_body_json(json!({"object":"response.input_tokens","input_tokens":1000})),
++        )
++        .mount(&server)
++        .await;
++    let transport = BoundTransport::loopback(origin(&server));
++    let input = request(&transport.origin, false);
++    let expected = input.prepare_body_for_send().unwrap().body_bytes();
++    let response = transport.execute(input).await.unwrap();
++    assert_eq!(
++        serde_json::from_slice::<Value>(&response.body).unwrap()["input_tokens"],
++        1000
++    );
++    let seen = server.received_requests().await.unwrap();
++    assert_eq!(seen.len(), 1);
++    assert_eq!(seen[0].body, expected.to_vec());
++    assert_eq!(seen[0].headers.get(AUTHORIZATION).unwrap(), PLACEHOLDER);
++    assert!(!seen[0].headers.contains_key("traceparent"));
++    assert!(!seen[0].headers.contains_key("cookie"));
++}
++
++#[tokio::test]
++async fn real_loopback_generation_preserves_the_original_stream_bytes() {
++    let server = MockServer::start().await;
++    let raw = "event: response.created\ndata: {\"type\":\"response.created\"}\n\n";
++    Mock::given(method("POST"))
++        .and(path("/v1/responses"))
++        .respond_with(
++            ResponseTemplate::new(200)
++                .insert_header("content-type", "text/event-stream")
++                .set_body_string(raw),
++        )
++        .mount(&server)
++        .await;
++    let transport = BoundTransport::loopback(origin(&server));
++    let mut response = transport
++        .stream(request(&transport.origin, true))
++        .await
++        .unwrap();
++    let mut observed = Vec::new();
++    while let Some(chunk) = response.bytes.next().await {
++        observed.extend_from_slice(&chunk.unwrap());
++    }
++    assert_eq!(observed, raw.as_bytes());
++    assert_eq!(server.received_requests().await.unwrap().len(), 1);
++}
++
++#[tokio::test]
++async fn real_307_response_never_reaches_the_redirect_destination() {
++    let first = MockServer::start().await;
++    let second = MockServer::start().await;
++    Mock::given(method("POST"))
++        .respond_with(
++            ResponseTemplate::new(307)
++                .insert_header("location", format!("{}/v1/responses", second.uri())),
++        )
++        .mount(&first)
++        .await;
++    let transport = BoundTransport::loopback(origin(&first));
++    assert!(
++        matches!(transport.execute(request(&transport.origin,false)).await,
++        Err(TransportError::Http{status,..}) if status.as_u16()==307)
++    );
++    assert!(
++        matches!(transport.stream(request(&transport.origin,true)).await,
++        Err(TransportError::Http{status,..}) if status.as_u16()==307)
++    );
++    assert_eq!(first.received_requests().await.unwrap().len(), 2);
++    assert!(second.received_requests().await.unwrap().is_empty());
++}
++
++#[tokio::test]
++async fn real_auth_rate_and_server_errors_are_single_attempts_without_raw_secret_echo() {
++    for status in [401, 429, 503] {
++        let server = MockServer::start().await;
++        Mock::given(method("POST"))
++            .respond_with(
++                ResponseTemplate::new(status)
++                    .insert_header("x-private-echo", "offline-placeholder")
++                    .set_body_string("offline-server-echo-must-not-enter-errors"),
++            )
++            .mount(&server)
++            .await;
++        let transport = BoundTransport::loopback(origin(&server));
++        for generation in [false, true] {
++            let input = request(&transport.origin, generation);
++            let error = if generation {
++                transport.stream(input).await.err().unwrap()
++            } else {
++                transport.execute(input).await.err().unwrap()
++            };
++            assert!(matches!(
++                error,
++                TransportError::Http {
++                    headers: None,
++                    body: None,
++                    url: None,
++                    ..
++                }
++            ));
++            assert!(!format!("{error:?}").contains("offline-server-echo"));
++        }
++        assert_eq!(server.received_requests().await.unwrap().len(), 2);
++    }
++}
++
++#[tokio::test]
++async fn alternate_routes_headers_methods_caps_and_timeouts_are_refused_before_wire() {
++    let server = MockServer::start().await;
++    let transport = BoundTransport::loopback(origin(&server));
++    for index in 0..8 {
++        let mut input = request(&transport.origin, false);
++        match index {
++            0 => input.url.push_str("?override=true"),
++            1 => input.url = format!("{}/responses/compact", transport.origin),
++            2 => input.method = Method::GET,
++            3 => {
++                input
++                    .headers
++                    .insert("x-route-override", HeaderValue::from_static("other"));
++            }
++            4 => input.timeout = None,
++            5 => input.timeout = Some(Duration::ZERO),
++            6 => input.timeout = Some(Duration::from_secs(1801)),
++            _ => input.compression = RequestCompression::Zstd,
++        }
++        assert!(transport.execute(input).await.is_err());
++    }
++    let mut input = request(&transport.origin, true);
++    let mut body =
++        serde_json::from_slice::<Value>(&input.prepare_body_for_send().unwrap().body_bytes())
++            .unwrap();
++    body["max_output_tokens"] = json!(62500);
++    input = input.with_json(&body);
++    assert!(transport.stream(input).await.is_err());
++    assert!(server.received_requests().await.unwrap().is_empty());
++}
++
++#[tokio::test]
++async fn duplicate_or_noncanonical_json_is_refused_at_final_send() {
++    let server = MockServer::start().await;
++    let transport = BoundTransport::loopback(origin(&server));
++    let mut input = request(&transport.origin, false);
++    let body = input.prepare_body_for_send().unwrap().body_bytes();
++    let mut duplicated = br#"{"model":"wrong","#.to_vec();
++    duplicated.extend_from_slice(&body[1..]);
++    input = input.with_raw_body(duplicated);
++    assert!(transport.execute(input).await.is_err());
++    assert!(server.received_requests().await.unwrap().is_empty());
++}
++
++#[tokio::test]
++async fn production_client_requires_https_and_cannot_target_loopback() {
++    let server = MockServer::start().await;
++    let transport = BoundTransport::new().unwrap();
++    assert!(
++        transport
++            .execute(request(&origin(&server), false))
++            .await
++            .is_err()
++    );
++    assert!(transport.client.post(server.uri()).send().await.is_err());
++    assert!(server.received_requests().await.unwrap().is_empty());
++}
++
++#[tokio::test]
++async fn oversized_count_response_is_bounded_without_retry() {
++    let server = MockServer::start().await;
++    Mock::given(method("POST"))
++        .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![b'x'; 65_537]))
++        .mount(&server)
++        .await;
++    let transport = BoundTransport::loopback(origin(&server));
++    assert!(
++        transport
++            .execute(request(&transport.origin, false))
++            .await
++            .is_err()
++    );
++    assert_eq!(server.received_requests().await.unwrap().len(), 1);
++}
++
++#[tokio::test]
++async fn accepted_then_closed_connection_is_not_replayed() {
++    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
++    listener.set_nonblocking(true).unwrap();
++    let address = listener.local_addr().unwrap();
++    let stopped = Arc::new(AtomicBool::new(false));
++    let calls = Arc::new(AtomicUsize::new(0));
++    let thread_stop = stopped.clone();
++    let thread_calls = calls.clone();
++    let server = std::thread::spawn(move || {
++        let deadline = std::time::Instant::now() + Duration::from_secs(4);
++        while !thread_stop.load(Ordering::SeqCst) && std::time::Instant::now() < deadline {
++            match listener.accept() {
++                Ok((mut socket, _)) => {
++                    socket
++                        .set_read_timeout(Some(Duration::from_secs(1)))
++                        .unwrap();
++                    let mut bytes = Vec::new();
++                    let mut chunk = [0; 4096];
++                    loop {
++                        let read = socket.read(&mut chunk).unwrap();
++                        if read == 0 {
++                            break;
++                        }
++                        bytes.extend_from_slice(&chunk[..read]);
++                        if let Some(header_end) =
++                            bytes.windows(4).position(|part| part == b"\r\n\r\n")
++                        {
++                            let headers =
++                                String::from_utf8_lossy(&bytes[..header_end]).to_lowercase();
++                            let length = headers
++                                .lines()
++                                .find_map(|line| line.strip_prefix("content-length:"))
++                                .unwrap()
++                                .trim()
++                                .parse::<usize>()
++                                .unwrap();
++                            if bytes.len() >= header_end + 4 + length {
++                                break;
++                            }
++                        }
++                    }
++                    thread_calls.fetch_add(1, Ordering::SeqCst);
++                    socket.shutdown(Shutdown::Both).unwrap();
++                }
++                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
++                    std::thread::sleep(Duration::from_millis(5))
++                }
++                Err(error) => panic!("offline loopback listener failed: {error}"),
++            }
++        }
++    });
++    let transport = BoundTransport::loopback(format!("http://{address}/v1"));
++    let result = transport.stream(request(&transport.origin, true)).await;
++    stopped.store(true, Ordering::SeqCst);
++    server.join().unwrap();
++    assert!(result.is_err());
++    assert_eq!(calls.load(Ordering::SeqCst), 1);
++}
+diff --git a/codex-rs/codex-api/src/maintenance_transport.rs b/codex-rs/codex-api/src/maintenance_transport.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_transport.rs
+@@ -0,0 +1,233 @@
++//! Concrete HTTP transport for the experimental maintenance profile.
++//!
++//! This client has no credential store, redirects, automatic retries, cookies,
++//! pooled idle connections or tracing-header injector. Authentication remains
++//! in the official AuthProvider, followed by the final request guard here.
++
++use crate::maintenance_bound::CountRequest;
++use bytes::Bytes;
++use codex_client::HttpTransport;
++use codex_client::Request;
++use codex_client::RequestCompression;
++use codex_client::Response;
++use codex_client::StreamResponse;
++use codex_client::TransportError;
++use futures::StreamExt;
++use http::Method;
++use http::header::AUTHORIZATION;
++use http::header::CONTENT_TYPE;
++use serde_json::Value;
++use std::time::Duration;
++
++const PUBLIC_ORIGIN: &str = "https://api.openai.com/v1";
++const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
++const MAX_COUNT_BYTES: usize = 65_536;
++
++pub(crate) struct BoundTransport {
++    client: reqwest::Client,
++    origin: String,
++}
++
++fn build_client(https_only: bool) -> Result<reqwest::Client, TransportError> {
++    codex_utils_rustls_provider::ensure_rustls_crypto_provider();
++    reqwest::Client::builder()
++        .default_headers(http::HeaderMap::new())
++        .no_gzip()
++        .no_brotli()
++        .no_deflate()
++        .no_zstd()
++        .redirect(reqwest::redirect::Policy::none())
++        .retry(reqwest::retry::never())
++        .referer(false)
++        .https_only(https_only)
++        .http1_only()
++        .pool_max_idle_per_host(0)
++        .build()
++        .map_err(|_| refused("maintenance concrete HTTP client could not initialize"))
++}
++
++fn refused(message: &'static str) -> TransportError {
++    TransportError::Build(message.to_string())
++}
++
++impl BoundTransport {
++    pub(crate) fn new() -> Result<Self, TransportError> {
++        Ok(Self {
++            client: build_client(true)?,
++            origin: PUBLIC_ORIGIN.to_string(),
++        })
++    }
++
++    #[cfg(test)]
++    fn loopback(origin: String) -> Self {
++        let url = url::Url::parse(&origin).unwrap();
++        assert_eq!(url.scheme(), "http");
++        assert_eq!(url.host_str(), Some("127.0.0.1"));
++        Self {
++            client: build_client(false).unwrap(),
++            origin,
++        }
++    }
++
++    fn prepare(
++        &self,
++        request: Request,
++        generation: bool,
++    ) -> Result<reqwest::RequestBuilder, TransportError> {
++        let path = if generation {
++            "responses"
++        } else {
++            "responses/input_tokens"
++        };
++        if request.method != Method::POST
++            || request.url != format!("{}/{path}", self.origin)
++            || request.compression != RequestCompression::None
++            || request
++                .timeout
++                .is_none_or(|value| value == Duration::ZERO || value > Duration::from_secs(1800))
++            || request.headers.keys().any(|name| {
++                !matches!(
++                    name.as_str(),
++                    "authorization" | "openai-organization" | "openai-project" | "content-type"
++                )
++            })
++            || request
++                .headers
++                .keys()
++                .any(|name| request.headers.get_all(name).iter().count() != 1)
++            || request
++                .headers
++                .get(AUTHORIZATION)
++                .and_then(|v| v.to_str().ok())
++                .and_then(|v| v.strip_prefix("Bearer "))
++                .is_none_or(|v| v.trim().is_empty())
++        {
++            return Err(refused("maintenance final request scope differs"));
++        }
++        let prepared = request
++            .prepare_body_for_send()
++            .map_err(|_| refused("maintenance body preparation failed"))?;
++        let bytes = prepared.body_bytes();
++        if bytes.len() > MAX_REQUEST_BYTES
++            || prepared
++                .headers
++                .get(CONTENT_TYPE)
++                .and_then(|v| v.to_str().ok())
++                != Some("application/json")
++        {
++            return Err(refused("maintenance final JSON envelope differs"));
++        }
++        let body: Value = serde_json::from_slice(&bytes)
++            .map_err(|_| refused("maintenance final body is not JSON"))?;
++        if serde_json::to_vec(&body)
++            .map_err(|_| refused("maintenance JSON encoding failed"))?
++            .as_slice()
++            != bytes.as_ref()
++        {
++            return Err(refused("maintenance final JSON bytes are not canonical"));
++        }
++        let mut original = body.clone();
++        let fields = original
++            .as_object_mut()
++            .ok_or_else(|| refused("maintenance final body is not an object"))?;
++        if fields.remove("truncation") != Some(Value::String("disabled".to_string())) {
++            return Err(refused("maintenance final truncation differs"));
++        }
++        if generation {
++            if fields
++                .remove("max_output_tokens")
++                .and_then(|v| v.as_u64())
++                .is_none_or(|v| v < 16 || v > 62_499)
++            {
++                return Err(refused(
++                    "maintenance final output cap is absent or exceeds the cell",
++                ));
++            }
++        } else {
++            fields.insert("store".to_string(), Value::Bool(false));
++            fields.insert("stream".to_string(), Value::Bool(true));
++        }
++        let counted = CountRequest::new(original)
++            .map_err(|_| refused("maintenance final model inputs differ"))?;
++        if !generation && counted.count_body() != &body {
++            return Err(refused(
++                "maintenance count request includes uncounted fields",
++            ));
++        }
++        // No HttpClient wrapper is used here: its send() injects trace headers
++        // after authentication. The fresh reqwest client adds only HTTP framing.
++        Ok(self
++            .client
++            .request(request.method, request.url)
++            .headers(prepared.headers)
++            .body(bytes)
++            .timeout(request.timeout.expect("validated timeout")))
++    }
++
++    async fn send(
++        &self,
++        request: Request,
++        generation: bool,
++    ) -> Result<reqwest::Response, TransportError> {
++        let response = self
++            .prepare(request, generation)?
++            .send()
++            .await
++            .map_err(|_| {
++                TransportError::Network("maintenance single HTTP attempt failed".to_string())
++            })?;
++        if !response.status().is_success() {
++            // A server's error body or headers can echo auth material. Preserve
++            // the status, never copy those values into the model/cost evidence.
++            return Err(TransportError::Http {
++                status: response.status(),
++                url: None,
++                headers: None,
++                body: None,
++            });
++        }
++        Ok(response)
++    }
++}
++
++impl HttpTransport for BoundTransport {
++    async fn execute(&self, request: Request) -> Result<Response, TransportError> {
++        let response = self.send(request, false).await?;
++        let status = response.status();
++        let headers = response.headers().clone();
++        let mut stream = response.bytes_stream();
++        let mut body = Vec::new();
++        while let Some(chunk) = stream.next().await {
++            let chunk = chunk.map_err(|_| {
++                TransportError::Network("maintenance count body interrupted".to_string())
++            })?;
++            if chunk.len() > MAX_COUNT_BYTES.saturating_sub(body.len()) {
++                return Err(refused("maintenance count response byte limit"));
++            }
++            body.extend_from_slice(&chunk);
++        }
++        Ok(Response {
++            status,
++            headers,
++            body: Bytes::from(body),
++        })
++    }
++
++    async fn stream(&self, request: Request) -> Result<StreamResponse, TransportError> {
++        let response = self.send(request, true).await?;
++        let status = response.status();
++        let headers = response.headers().clone();
++        let stream = response.bytes_stream().map(|chunk| {
++            chunk.map_err(|_| TransportError::Network("maintenance stream interrupted".to_string()))
++        });
++        Ok(StreamResponse {
++            status,
++            headers,
++            bytes: Box::pin(stream),
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "maintenance_transport_tests.rs"]
++mod tests;

@@ -7,9 +7,9 @@ It has **no provider admission and no qualified derived CLI**. The existing
 maintenance MCP continues to refuse provider-origin trials. No model request
 was made while developing or testing these components.
 
-The retained filename `stage1.patch` now contains accounting, HTTP and durable journal
-components. `apply.py` verifies every one of the 5,389 upstream files, modes
-and Git blobs, rejects missing/extra files, checks the exact seven-path patch,
+The retained filename `stage1.patch` now contains accounting, HTTP, durable journal and concrete transport
+components, plus the actual native Cargo lock reconciliation. `apply.py` verifies every one of the 5,389 upstream files, modes
+and Git blobs, rejects missing/extra files, checks the exact ten-path patch,
 and verifies every resulting byte against `manifest.json`.
 
 ## Frozen experiment
@@ -81,6 +81,45 @@ sixteen-cell authority**. Merely presenting an arbitrary new directory is not
 an experiment identity. This module is a component of that future admission
 path, and its local fixtures are explicitly offline.
 
+## Concrete final HTTP send
+
+A concrete `BoundTransport` is now wired to the controller factory. It uses a
+fresh reqwest client with HTTPS required, redirects and retry policy disabled,
+HTTP/1 only, no idle connection pool, no automatic response decompression and
+no tracing-header injection after authentication. It does not read credentials.
+The last send boundary verifies the registered endpoint/method, exact canonical
+JSON, model/effort, output cap, disabled truncation, auth scope and remaining
+timeout. Counting responses and streamed evidence remain byte-bounded.
+
+Nine controls use actual loopback HTTP/TCP servers. They prove that a 307
+does not reach its destination, 401/429/503 are single attempts, a fully
+received request followed by disconnect is not replayed, canonical JSON/auth
+scope and original SSE bytes survive the real transport, oversized count
+responses stop, and a production client refuses HTTP/loopback. These servers
+contain no model and use only explicit fake credential placeholders.
+
+### Native lock reconciliation and source closure
+
+The first whole-source check after testing correctly held: native Cargo had
+changed `codex-rs/Cargo.lock`. The frozen release source's lock still names
+132 local workspace packages as 0.0.0, while its workspace version is 0.144.1.
+The complete native Git diff changes **only those 132 version lines**. No
+external crate version, Git source, checksum or dependency edge changes.
+
+This native-generated lock is now the tenth explicitly registered path:
+364,361 bytes, SHA256
+`3e1588323284356881cc454122e1e4fd256226ae112351b0303d1ef115626e24`,
+Git blob `173a27efa835799dabde317aacbaf1b91ee43ff7`.
+The original lock and the first HOLD remain separately identified. The patch
+uses the actual native Git diff, not a reconstructed dependency resolution.
+
+The new gate verifies all 5,389 upstream members and all registered new source
+members, runs the original `just test -p codex-api --locked`, then verifies
+every source byte again. Both source reports are byte-identical. CI applies
+the same checks after formatting and after tests. Earlier hosted control
+passes remain control results; they did not yet have this end-of-run source
+closure gate.
+
 ## Actual controls and retained failures
 
 | Gate | Actual result |
@@ -90,6 +129,8 @@ path, and its local fixtures are explicitly offline.
 | Desktop accounting + HTTP full codex-api project, job 1a23a4f6c3d-e37d-287a | 172 passed, zero skipped; 18.867 seconds including incremental compilation |
 | Initial HTTP controls within that full project | 20 passed: auth mutation, identity changes, count refusal, single attempts, cancellation, drop, raw usage, response binding, stream failures and deadline |
 | Desktop durable journal + HTTP full project, job 1a23a5f7336-e37d-298b | 188 passed, zero skipped; 16.860 seconds including compilation; 16 accounting + 23 HTTP/integration + 13 journal controls |
+| Desktop concrete transport full project, job 1a23a6cce65-e37d-2a70 | 198 passed, zero skipped; 75.471 seconds including compilation |
+| Desktop full-source → locked tests → full-source, job 1a23a79d35b-e37d-2b6c | All three gates passed in one execution; 198 tests, zero skipped, 9.743-second test command; identical before/after source receipts |
 | First hosted complete formatter | Failed because the Bazel/Starlark group lacked DotSlash |
 | Next hosted original formatter and full project, run 47041531191 / job 144030797397 | Entire job passed; actual DotSlash + uv installation, all formatter groups and 172 project tests passed |
 | Desktop complete formatter | Failed because the Python groups lacked uv; Rust/just/Bazel groups completed |
@@ -121,9 +162,9 @@ These private modules are not an end-to-end budget claim. Before a real cell:
 2. Bind the implemented durable journal to one preregistered campaign directory
    and all sixteen complete cell identities. Recovery remains read-only and
    must never create a substitute trial directory.
-3. Construct and verify the concrete HTTP client with no redirects or hidden
-   retries, and cover or prohibit WebSocket, auth-recovery, compaction, memory
-   and every alternate inference path.
+3. Wire the verified concrete client through the original complete model loop,
+   and cover or prohibit WebSocket, auth-recovery, compaction, memory and every
+   alternate inference path.
 4. Connect complete raw evidence and actual costs to the maintenance ledger,
    freeze a distinct executable hash/profile for both arms and test the
    original rejection controls.
@@ -147,9 +188,10 @@ From a clean checkout of the frozen upstream source:
 python experiments/codex_maintenance_bound/apply.py --source /path/to/codex --output /path/to/evidence
 cd /path/to/codex/codex-rs
 just fmt
-just test -p codex-api
+just test -p codex-api --locked
 ```
 
-Use the exact tool versions in the manifest. This is the original project's
+Run the applier with `--verify-applied` into fresh evidence directories after
+formatting and after tests, as the workflow does. Use the exact tool versions in the manifest. This is the original project's
 formatter and test runner. Fake auth/transport fixtures contain only explicit
 offline placeholders, make no provider request and do not read credentials.

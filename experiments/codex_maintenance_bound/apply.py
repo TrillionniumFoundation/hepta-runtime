@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = {"codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_http.rs","codex-rs/codex-api/src/maintenance_journal_tests.rs","codex-rs/codex-api/src/maintenance_journal.rs"}
+EXPECTED = {"codex-rs/Cargo.lock","codex-rs/codex-api/src/lib.rs","codex-rs/codex-api/src/maintenance_bound_tests.rs","codex-rs/codex-api/src/maintenance_bound.rs","codex-rs/codex-api/src/maintenance_http_tests.rs","codex-rs/codex-api/src/maintenance_http.rs","codex-rs/codex-api/src/maintenance_journal_tests.rs","codex-rs/codex-api/src/maintenance_journal.rs","codex-rs/codex-api/src/maintenance_transport_tests.rs","codex-rs/codex-api/src/maintenance_transport.rs"}
 
 def require(value, reason):
     if not value:
@@ -28,6 +28,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--verify-applied", action="store_true")
     args = p.parse_args()
     source = args.source.resolve(strict=True)
     output = args.output.resolve()
@@ -35,7 +36,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False, mode=0o700)
     manifest = json.loads((HERE / "manifest.json").read_bytes())
     report = {"schema": "hepta.runtime.codex-bound-patch-application.v1",
-              "model_requests": 0, "provider_admitted": False, "status": "HOLD"}
+              "model_requests": 0, "provider_admitted": False, "status": "HOLD",
+              "verification_only": args.verify_applied}
     try:
         require(set(item["path"] for item in manifest["files"]) == EXPECTED, "patch scope changed")
         tree = git(source, "rev-parse", "HEAD^{tree}").decode().strip()
@@ -51,17 +53,30 @@ def main():
                     "unregistered upstream member kind")
             rows.append((path, mode, blob))
         require(len(rows) == manifest["upstream_file_count"], "incomplete upstream tree")
+        original_paths = {path for path, _mode, _blob in rows}
+        expected_files = {item["path"]: item for item in manifest["files"]}
         observed = set()
-        for directory, dirs, names in os.walk(source, followlinks=False):
-            parent = Path(directory)
-            if parent == source:
-                dirs[:] = [name for name in dirs if name != ".git"]
-                names = [name for name in names if name != ".git"]
-            for name in list(dirs):
-                if (parent / name).is_symlink():
-                    names.append(name); dirs.remove(name)
-            observed.update(str((parent / name).relative_to(source)) for name in names)
-        require(observed == {path for path, _mode, _blob in rows}, "source has missing or extra files")
+        if args.verify_applied:
+            # Formatter-created ignored virtualenv/cache files are not Rust
+            # source inputs. Every indexed upstream member and every allowed
+            # untracked patch member is still checked byte-for-byte below.
+            untracked = {item.decode("utf-8") for item in
+                         git(source, "ls-files", "--others", "--exclude-standard", "-z").split(bytes([0]))
+                         if item}
+            require(untracked == EXPECTED - original_paths,
+                    "unregistered untracked source after formatter")
+            rows.extend((path, "100644", None) for path in sorted(EXPECTED - original_paths))
+        else:
+            for directory, dirs, names in os.walk(source, followlinks=False):
+                parent = Path(directory)
+                if parent == source:
+                    dirs[:] = [name for name in dirs if name != ".git"]
+                    names = [name for name in names if name != ".git"]
+                for name in list(dirs):
+                    if (parent / name).is_symlink():
+                        names.append(name); dirs.remove(name)
+                observed.update(str((parent / name).relative_to(source)) for name in names)
+            require(observed == {path for path, _mode, _blob in rows}, "source has missing or extra files")
         for path, mode, expected in rows:
             member = source / path
             state = member.lstat()
@@ -75,15 +90,22 @@ def main():
                 require(bool(state.st_mode & 0o111) == (mode == "100755"), "source executable mode changed")
                 raw = member.read_bytes()
             actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest()
-            require(actual == expected, "source blob differs: " + path)
+            if args.verify_applied and path in expected_files:
+                item = expected_files[path]
+                require(len(raw) == item["bytes"] and sha(raw) == item["sha256"],
+                        "formatted patch member differs: " + path)
+            else:
+                require(actual == expected, "source blob differs: " + path)
         patch = HERE / "stage1.patch"
-        git(source, "apply", "--check", "--whitespace=error-all", str(patch))
-        git(source, "apply", "--whitespace=error-all", str(patch))
+        if not args.verify_applied:
+            git(source, "apply", "--check", "--whitespace=error-all", str(patch))
+            git(source, "apply", "--whitespace=error-all", str(patch))
         for item in manifest["files"]:
             raw = (source / item["path"]).read_bytes()
             require(len(raw) == item["bytes"] and sha(raw) == item["sha256"], "applied source differs")
-        report.update(status="APPLIED", upstream_commit_observed=git(source, "rev-parse", "HEAD").decode().strip(),
-                      upstream_tree=tree, verified_upstream_files=len(rows),
+        report.update(status="APPLIED_VERIFIED" if args.verify_applied else "APPLIED",
+                      upstream_commit_observed=git(source, "rev-parse", "HEAD").decode().strip(),
+                      upstream_tree=tree, verified_upstream_files=len(original_paths), verified_registered_files=len(rows),
                       patch_sha256=sha(patch.read_bytes()), files=manifest["files"])
     except BaseException as error:
         report["error"] = {"type": type(error).__name__, "message": str(error)}
