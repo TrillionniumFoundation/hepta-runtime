@@ -1,0 +1,5 @@
+This isolated diagnostic executes four compiled control fixtures and the ten unchanged original execution-observer controls. It executes no HIA product and reruns no original cold or installation gate.
+
+The ordinary-user baseline retains the strict empty-path parser. A second profile gives only the external tracer CAP_SYS_PTRACE; the fixture verifies the tracee UID and effective, permitted and inheritable capabilities remain unchanged at zero, and keeps PR_SET_DUMPABLE=0 before descriptor execution. The tracer binary bytes stay fixed, and the temporary file capability is removed on completion and in an always cleanup step after interruption.
+
+Success requires all actual fixture processes to terminate, all ten original controls to pass without skips, and final persistence within one 300-second deadline. An unexpected outer SIGALRM still relies on the isolated 10-minute CI job supervisor for child cleanup; this diagnostic does not qualify the original observer's all-exception three-second cleanup. The original R5 failure remains a failure.

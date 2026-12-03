@@ -1,0 +1,47 @@
+{
+  "schema": "hia.independent-protected-trace-source-review.v1",
+  "decision": "SOURCE_GO_WITH_EXPLICIT_DIAGNOSTIC_SCOPE",
+  "native_executed_by_reviewer": false,
+  "inputs": [
+    {
+      "git_blob": "087173e1af97649cf17a3f61c6bd27d46e7198f0",
+      "bytes": 3303,
+      "sha256": "34f0e386507f76691a6a77f7224c13afaf4ac7cc2dad4816d7d53e071b49df97"
+    },
+    {
+      "git_blob": "93930b4c4fd819b4963b72b24b8c5ddbc2c5db7c",
+      "bytes": 9923,
+      "sha256": "96d38a041f47a91fab7ef7faa2c18464cb55e4f42301fcfb36e0b48ad63ba94b"
+    },
+    {
+      "git_blob": "fd56ce871b7bd4aeac9854216c1447f5b7739e3c",
+      "bytes": 1797,
+      "sha256": "70b9ee1a72044bcb7280af7810f58e5e9281a578b0a8ebb3878ae888257e6dfb"
+    }
+  ],
+  "original_trace_parser": {
+    "path": "tests/hia_native_execution_trace.py",
+    "bytes": 16024,
+    "sha256": "f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90",
+    "unchanged": true
+  },
+  "checks": [
+    "Fixture four argv values stay the same for parent and exec child; child reruns UID/EUID and effective/permitted/inheritable capget-zero before returning.",
+    "Image is copied to a fresh memfd, fchmod0500, sealed against write/grow/shrink/additional seals, duplicated descriptor>=25, and only empty-path AT_EMPTY_PATH execveat occurs.",
+    "Protected variant checks PR_SET_DUMPABLE0 immediately before exec. Does not claim nondumpability remains after normal executable transition.",
+    "Only tracer file receives cap_sys_ptrace=ep. Traced fixture UID/EUID remain original ordinary user and reported all-three capability sets zero. No capability is intentionally given to HIA or fixture.",
+    "Two baseline and two capable cases use identical fixture image and unchanged original observe/strict admission. Protected baseline requires exact prior undecodable-pointer refusal; capable-protected must satisfy unchanged exact empty-string parser and two executed/two terminal processes.",
+    "Cap intent exists and cap_added is set before mutation; whole inverse equals original observer except this one ordering/marker change. Finally plus always step require exact expected capability before removing it; original tracer bytes checked.",
+    "Original ten controls remain mandatory with zero skips. Successful diagnostic requires all actual terminal descendants, source before/after, durable report/flush within original300.",
+    "Known original observe cancellation gap retained: external SIGALRM/non-TimeoutExpired path does not itself prove owned-group three-second cleanup. Failure child containment belongs to isolated CI job supervisor with10min envelope. Experiment does not close product observer cleanup gate."
+  ],
+  "scope": {
+    "work_budget_seconds": 300,
+    "isolated_job_minutes": 10,
+    "source_only_review": true,
+    "actual_experiment_not_yet_observed": true,
+    "original_HIA_or_cold_executed": false,
+    "product_cleanup_gap_closed": false,
+    "root_explicit_failure_supervision_scope_accepted": true
+  }
+}

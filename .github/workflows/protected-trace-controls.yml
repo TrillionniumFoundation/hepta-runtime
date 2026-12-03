@@ -1,0 +1,47 @@
+name: Real unprivileged protected image trace controls
+on:
+  push:
+    branches:
+      - 'codex/evidence-r5-undumpable-trace-control-20261203-a0c846c577cc-v1'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install external trace observer and capability inspection tools
+        run: |
+          sudo -n apt-get update -qq
+          sudo -n apt-get install --no-install-recommends -y strace libcap2-bin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Four real protected image observations and ten unchanged controls
+        run: python -I -B scripts/check_protected_trace.py
+      - name: Restore temporary external observer capability after interruption
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          marker="$RUNNER_TEMP/r5-protected-trace-control/cap-change-intent"
+          if test -f "$marker"; then
+            test "$(cat "$marker")" = 'cap_sys_ptrace=ep'
+            present="$(/usr/sbin/getcap -n /usr/bin/strace)"
+            if test -n "$present"; then
+              test "$present" = '/usr/bin/strace cap_sys_ptrace=ep'
+              sudo -n /usr/sbin/setcap -r /usr/bin/strace
+            fi
+            test -z "$(/usr/sbin/getcap -n /usr/bin/strace)"
+          fi
+      - name: Preserve all exact traces and original observer receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: r5-real-protected-trace-controls-v1
+          path: ${{ runner.temp }}/r5-protected-trace-control/
+          if-no-files-found: error
+          compression-level: 9
