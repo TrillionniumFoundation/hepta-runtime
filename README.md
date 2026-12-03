@@ -1,0 +1,1 @@
+Complete read-only custody of the original fixed materializer A/B artifact. No product or materializer rerun. The complete member index, six relation maps, preimages, final source inventories, original stdout/stderr and process owners are verified. This does not qualify native prepare or installed runtime.
