@@ -1,0 +1,197 @@
+{
+  "call": {
+    "argv": [
+      "/usr/bin/strace",
+      "-f",
+      "-ttt",
+      "-T",
+      "-s",
+      "256",
+      "-e",
+      "trace=execve,clone,clone3,wait4,waitid,connect,sendto,sendmsg,recvfrom,recvmsg,write,writev",
+      "-o",
+      "/home/qian-qi/HeptaRuntimeTasks/dot-p1-resume-http-only-diagnostic-be1f6ba90635/process.trace",
+      "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9",
+      "--exact",
+      "suite::resume::exec_resume_last_respects_cwd_filter_and_all_flag",
+      "--nocapture"
+    ],
+    "child_system_ns": 6210485000,
+    "child_user_ns": 5615205000,
+    "cleanup_s": 3,
+    "cleanup_wall_ns": 2068563,
+    "cwd": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-hermetic-cli-fixture-be1f6ba90635/gate-combined-v1/source/codex-rs",
+    "end_monotonic_ns": 1658072317944367,
+    "files": {
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-resume-http-only-diagnostic-be1f6ba90635/original-test/stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 191,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-resume-http-only-diagnostic-be1f6ba90635/original-test/stdout",
+        "sha256": "5fc23a45357cfd3e2dc356fee99ccdc501b0dd981ca9dd7e9a1e5790a833a974"
+      }
+    },
+    "money": null,
+    "owned_descendants": {
+      "complete": true,
+      "errors": [],
+      "killed": [
+        {
+          "pid": 2553017,
+          "ppid": 2552012,
+          "start_ticks": 165803593
+        },
+        {
+          "pid": 2553563,
+          "ppid": 2552012,
+          "start_ticks": 165804477
+        },
+        {
+          "pid": 2554167,
+          "ppid": 2552012,
+          "start_ticks": 165805476
+        },
+        {
+          "pid": 2554614,
+          "ppid": 2552012,
+          "start_ticks": 165805748
+        },
+        {
+          "pid": 2554866,
+          "ppid": 2552012,
+          "start_ticks": 165805994
+        },
+        {
+          "pid": 2555107,
+          "ppid": 2552012,
+          "start_ticks": 165806134
+        }
+      ],
+      "reaped": [
+        {
+          "pid": 2553017,
+          "wait_status": 0
+        },
+        {
+          "pid": 2553563,
+          "wait_status": 13
+        },
+        {
+          "pid": 2554167,
+          "wait_status": 13
+        },
+        {
+          "pid": 2554614,
+          "wait_status": 13
+        },
+        {
+          "pid": 2554866,
+          "wait_status": 13
+        },
+        {
+          "pid": 2555107,
+          "wait_status": 13
+        }
+      ],
+      "remaining_pids": []
+    },
+    "pid": 2553017,
+    "returncode": 0,
+    "schema": "hepta.runtime.maintenance-owned-call.v1",
+    "start_monotonic_ns": 1658035929287053,
+    "status": "RETURNED",
+    "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "termination_confirmed": true,
+    "timeout_s": 60,
+    "wall_ns": 36388657314,
+    "work_end_monotonic_ns": 1658072315875804
+  },
+  "fixture_wrapper_sha256": "856268a519c9fc1e33699db201c717966f1d82b53c7d28058db00c228d18ae20",
+  "http_requests": [
+    {
+      "line_prefix": "2553264 1796307950.065722 writev(",
+      "method": "POST",
+      "path": "/v1/responses"
+    },
+    {
+      "line_prefix": "2554136 1796307952.711648 writev(",
+      "method": "POST",
+      "path": "/v1/responses"
+    },
+    {
+      "line_prefix": "2554587 1796307955.292485 writev(",
+      "method": "POST",
+      "path": "/v1/responses"
+    },
+    {
+      "line_prefix": "2554840 1796307957.789061 writev(",
+      "method": "POST",
+      "path": "/v1/responses"
+    },
+    {
+      "line_prefix": "2555043 1796307959.163349 writev(",
+      "method": "POST",
+      "path": "/v1/responses"
+    }
+  ],
+  "images_after": {
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/codex-exec": {
+      "bytes": 1110818312,
+      "sha256": "a571d7a26d6ce5319d12678485ab3be2afe80968f204f2c35bb36c41ba4c3168"
+    },
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9": {
+      "bytes": 808912584,
+      "sha256": "4ac256a1d5686772356e3aad7ea0618b96c517805792f1b8f5da5d2496ce3a87"
+    }
+  },
+  "images_before": {
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/codex-exec": {
+      "bytes": 1110818312,
+      "sha256": "a571d7a26d6ce5319d12678485ab3be2afe80968f204f2c35bb36c41ba4c3168"
+    },
+    "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/cargo-target/debug/deps/all-e85a334a32ab75e9": {
+      "bytes": 808912584,
+      "sha256": "4ac256a1d5686772356e3aad7ea0618b96c517805792f1b8f5da5d2496ce3a87"
+    }
+  },
+  "images_unchanged": true,
+  "input_count_requests": 0,
+  "maintenance_trials": 0,
+  "model_requests": 0,
+  "provider_admitted": false,
+  "retained_combined_gate": "1a23c2a0931-e37d-5163",
+  "schema": "hepta.runtime.explicit-http-fixture-diagnostic.v1",
+  "stderr": "",
+  "stdout": "\nrunning 1 test\ntest suite::resume::exec_resume_last_respects_cwd_filter_and_all_flag ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 25.44s\n\n",
+  "trace": {
+    "bytes": 1346976,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/dot-p1-resume-http-only-diagnostic-be1f6ba90635/process.trace",
+    "sha256": "549f9a4fb475b845072be07334723c4193eec98f9860b1b3d1fb9e5531bec2d9"
+  },
+  "unresolved_original_transport_observation": "1a23c464b86-e37d-527d",
+  "websocket_markers": [
+    {
+      "line_prefix": "2553111 1796307934.582850 execve(",
+      "websocket_marker": true
+    },
+    {
+      "line_prefix": "2554089 1796307951.185408 execve(",
+      "websocket_marker": true
+    },
+    {
+      "line_prefix": "2554501 1796307954.107375 execve(",
+      "websocket_marker": true
+    },
+    {
+      "line_prefix": "2554790 1796307956.611315 execve(",
+      "websocket_marker": true
+    },
+    {
+      "line_prefix": "2554994 1796307958.008386 execve(",
+      "websocket_marker": true
+    }
+  ]
+}
