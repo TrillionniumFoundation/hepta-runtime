@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 import copy
+import json
 import os
 from pathlib import Path
 import shutil
@@ -439,6 +440,20 @@ class PartitionDispatch(unittest.TestCase):
             self.assertTrue(identity["original_owner_and_schedule_unchanged"])
             self.assertFalse(identity["whole_pipeline_qualified"])
         self.assertEqual(self.module.identity(self.source), original)
+
+    def test_complete_selected_owner_identity_survives_the_actual_json_receipt_roundtrip(self):
+        for selected in (False, True):
+            with self.subTest(view_fixture_profile=selected):
+                with dispatcher.PartitionBinding(self.module, self.source, self.args,
+                        {"control": True}, view_fixture_profile=selected):
+                    expected = self.module.identity(self.source)
+                    recovered = json.loads(json.dumps(expected, sort_keys=True, allow_nan=False))
+                    self.assertEqual(recovered, expected)
+                    for value in expected["implementations"].values():
+                        self.assertIs(type(value), list)
+                        self.assertEqual(len(value), 2)
+                        self.assertIs(type(value[0]), int)
+                        self.assertIs(type(value[1]), str)
 
     def test_original_owner_scheduler_worker_and_whole_verifier_functions_are_never_replaced(self):
         names = ("worker", "supervise", "scheduled_checks", "verify_owners", "plan", "Checks", "main")
