@@ -1,0 +1,43 @@
+name: Retained directory packer resource observations
+
+on:
+  push:
+    branches:
+      - research/hia-directory-pack-resource-diagnostic-20261203-b1359c98
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  observe:
+    name: Four finite original-budget packer observations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            native
+            .github/diagnostics
+      - name: Read the exact original failed invocation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15755115388/zip > "$RUNNER_TEMP/original-bb-native.zip"
+      - name: Observe serial, parallel, serial under original limits
+        run: |
+          python3 -I -B .github/diagnostics/observe_directory_pack_resources.py \
+            --source "$GITHUB_WORKSPACE" \
+            --archive "$RUNNER_TEMP/original-bb-native.zip" \
+            --output "$RUNNER_TEMP/directory-pack-resource-observation"
+      - name: Retain every original-budget observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: directory-pack-resource-observation-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/directory-pack-resource-observation/
+          if-no-files-found: error
+          retention-days: 14
