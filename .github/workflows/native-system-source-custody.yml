@@ -1,0 +1,104 @@
+name: Read-only source custody for the unchanged failed system partition
+on:
+  push:
+    branches: ['research/native-system-custody-20261203-b1359c98']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the independent observation source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+      - name: Checkout the exact original failed partition source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: bb357197685bf5fab1f1896342a104aac2f12a0d
+          persist-credentials: false
+      - name: Checkout the unchanged compiler at its original path
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+      - name: Install the original pinned Python references and trace observer
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y strace
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r runtime/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Download the completed original source transport
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15746480810
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+          merge-multiple: true
+          run-id: 47143199766
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Admit every original source byte and historical reader
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47143199766-1" \
+            --expected-sha256 "2945d60488b6779ab491f8e389ae0e22026e3ae1972a15b32ae69d5f2bdb69e5" \
+            --prepared-sha256 "9583e008c9e239401015e607d0c88a10973ea9277afc2444d959ffe72983d4a8"
+      - name: Download the original complete assembler packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15745269940
+          path: ${{ runner.temp }}/hia-native-toolchain/
+          merge-multiple: true
+          run-id: 47143199766
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore every original assembler tool byte
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47143199766-1" \
+            --expected-sha256 "e34505f560f3850dde9c3c0318da5a575a9ed6a755888e2c6eb06cfb58474e16"
+      - name: Download the complete successfully prepared native build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: 15746290840
+          path: ${{ runner.temp }}/hia-runtime-native/
+          merge-multiple: true
+          run-id: 47143199766
+          repository: TrillionniumFoundation/hepta-runtime
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Observe unchanged system tests and original owner without source edits
+        run: |
+          python3 -I -B observer/.github/scripts/observe_native_system_source_custody.py \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --source "$RUNNER_TEMP/hia-historical-public58" \
+            --compiler "$GITHUB_WORKSPACE/compiler" \
+            --build "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-system-source-custody"
+      - name: Retain exact original result and read-only source observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-system-source-custody-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hia-native-system-source-custody/source-custody.json
+            ${{ runner.temp }}/hia-native-system-source-custody/system.stdout
+            ${{ runner.temp }}/hia-native-system-source-custody/system.stderr
+            ${{ runner.temp }}/hia-native-system-source-custody/partition-owner/
+            ${{ runner.temp }}/hia-runtime-native/result.json
+            ${{ runner.temp }}/hia-runtime-native/native_shard-failure.txt
+          retention-days: 14
+          if-no-files-found: warn
+          compression-level: 1
