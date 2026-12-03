@@ -67,6 +67,14 @@ These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
 
+The post-cold language and MCP consumers derive their exact installed tool
+inventory from the selected source's cold-source-bootstrap recipe and its full
+source authority. The additional `hia-release-set` publication is therefore
+admitted only when that frozen recipe declares it. The build receipt must bind
+the exact recipe stage count, tool inventory, file sizes, digests and published
+modes; a self-consistent output manifest cannot choose extra or missing roles.
+The required consumer roles and original native budgets remain enforced.
+
 The cold observer explicitly selects the original ordinary runner account and
 captures all of that caller's resource limits before invoking the external
 observer through sudo. Only that observer and its detached strace process retain
