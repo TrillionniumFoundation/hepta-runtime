@@ -810,5 +810,253 @@ class Controls(unittest.TestCase):
         selected.verify()
 
 
+class IdentityTraversalControls(unittest.TestCase):
+    """Exercise actual filesystem substitutions and descriptor ownership."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-identity-traversal-")
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "source"
+        self.root.mkdir()
+        self.names = ("Cargo.toml", "scripts/a.txt", "scripts/deep/b.txt",
+                      "scripts/deep/level/c.txt", "tests/z.txt")
+        for index, name in enumerate(self.names):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((str(index) + ": complete original bytes\n").encode())
+            path.chmod(0o755 if index == 3 else 0o644)
+        self.outside = self.base / "outside"
+        self.outside.mkdir(mode=0o751)
+        (self.outside / "sentinel").write_bytes(b"outside remains unchanged\n")
+        self.raw_open, self.raw_close = os.open, os.close
+        self.raw_fstat = os.fstat
+        self.caller = self.raw_open(self.outside / "sentinel", os.O_RDONLY)
+        self.addCleanup(self.raw_close, self.caller)
+        self.caller_identity = profile._stamp(self.raw_fstat(self.caller))
+        self.outside_bytes = (self.outside / "sentinel").read_bytes()
+        self.outside_mode = stat.S_IMODE(self.outside.stat().st_mode)
+
+    def baseline(self, names):
+        result = {}
+        for name in sorted(names):
+            with profile._held_file(self.root, name) as (_descriptor, info):
+                result[name] = profile._stamp(info)
+        return result
+
+    @contextmanager
+    def calls(self, *, change=None, at="c.txt", error=None):
+        owned, opened, closed, leaves = set(), [], [], []
+        fired = []
+        def opened_file(path, flags, *args, **kwargs):
+            if error is not None and os.fspath(path) == at:
+                raise error
+            fd = self.raw_open(path, flags, *args, **kwargs)
+            self.assertNotIn(fd, owned)
+            owned.add(fd)
+            opened.append((fd, os.fspath(path), flags))
+            if not flags & os.O_DIRECTORY:
+                leaves.append((os.fspath(path), flags))
+            return fd
+        def observed(fd):
+            value = self.raw_fstat(fd)
+            if change is not None and fd in owned and not fired:
+                path = next(path for number, path, _flags in reversed(opened) if number == fd)
+                if path == at and stat.S_ISREG(value.st_mode):
+                    fired.append(True)
+                    change()
+            return value
+        def closed_file(fd):
+            self.assertNotEqual(fd, self.caller, "must not close the existing caller descriptor")
+            self.assertIn(fd, owned, "must only close a descriptor owned by this traversal")
+            self.raw_close(fd)
+            owned.remove(fd)
+            closed.append(fd)
+        with mock.patch.object(os, "open", opened_file), mock.patch.object(os, "fstat", observed), \
+                mock.patch.object(os, "close", closed_file):
+            try:
+                yield dict(owned=owned, opened=opened, closed=closed, leaves=leaves, fired=fired)
+            finally:
+                self.assertFalse(owned, "all owned descriptors must close on success or failure")
+                self.assertEqual(len(opened), len(closed))
+                self.assertEqual(profile._stamp(self.raw_fstat(self.caller)), self.caller_identity)
+        self.assertEqual((self.outside / "sentinel").read_bytes(), self.outside_bytes)
+        self.assertEqual(stat.S_IMODE(self.outside.stat().st_mode), self.outside_mode)
+
+    def changed(self, operation, *, at="c.txt", reason=ValueError):
+        with self.calls(change=operation, at=at) as calls:
+            with self.assertRaises(reason):
+                profile._identities(self.root, self.names)
+            self.assertTrue(calls["fired"])
+
+    def test_complete_eight_field_identities_equal_original_and_sorted(self):
+        expected = self.baseline(self.names)
+        with self.calls() as calls:
+            result = profile._identities(self.root, reversed(self.names))
+        self.assertEqual(result, expected)
+        self.assertEqual(list(result), sorted(self.names))
+        self.assertTrue(all(len(value) == 8 for value in result.values()))
+        self.assertEqual(len(calls["leaves"]), len(self.names))
+
+    def test_each_round_reopens_every_leaf_and_retains_no_descriptor(self):
+        with self.calls() as calls:
+            first = profile._identities(self.root, self.names)
+            self.assertFalse(calls["owned"])
+            second = profile._identities(self.root, self.names)
+        self.assertEqual(first, second)
+        self.assertEqual(len(calls["leaves"]), len(self.names) * 2)
+        for _name, flags in calls["leaves"]:
+            self.assertEqual(flags & (os.O_NOFOLLOW | os.O_NONBLOCK), os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    def test_parent_rename_and_symlink_swap_cannot_follow_outside(self):
+        def replace():
+            parent = self.root / "scripts/deep"
+            parent.rename(self.base / "old-deep")
+            parent.symlink_to(self.outside, target_is_directory=True)
+        self.changed(replace)
+
+    def test_same_bytes_parent_replacement_fails_named_reachability(self):
+        def replace():
+            parent = self.root / "scripts/deep"
+            parent.rename(self.base / "old-deep")
+            parent.mkdir()
+            for path in (self.base / "old-deep").rglob("*"):
+                target = parent / path.relative_to(self.base / "old-deep")
+                if path.is_dir():
+                    target.mkdir()
+                else:
+                    target.write_bytes(path.read_bytes())
+                    target.chmod(stat.S_IMODE(path.stat().st_mode))
+        self.changed(replace)
+
+    def test_root_rename_and_symlink_swap_is_refused(self):
+        def replace():
+            self.root.rename(self.base / "old-source")
+            self.root.symlink_to(self.outside, target_is_directory=True)
+        self.changed(replace)
+
+    def test_two_child_directories_exchanged_during_read_are_refused(self):
+        spare = self.root / "scripts/spare"
+        spare.mkdir()
+        (spare / "c.txt").write_bytes((self.root / "scripts/deep/level/c.txt").read_bytes())
+        def exchange():
+            child = self.root / "scripts/deep/level"
+            temporary = self.root / "scripts/exchanging"
+            child.rename(temporary)
+            spare.rename(child)
+            temporary.rename(spare)
+        self.changed(exchange)
+
+    def test_ancestor_chmod_and_restore_is_still_refused(self):
+        def changed():
+            parent = self.root / "scripts"
+            mode = stat.S_IMODE(parent.stat().st_mode)
+            parent.chmod(mode ^ 0o100)
+            parent.chmod(mode)
+        self.changed(changed)
+
+    def test_same_bytes_leaf_inode_replacement_is_refused(self):
+        def replace():
+            path = self.root / "scripts/deep/level/c.txt"
+            raw, mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+            path.rename(self.base / "old-leaf")
+            path.write_bytes(raw)
+            path.chmod(mode)
+        self.changed(replace)
+
+    def test_leaf_symlink_swap_during_held_read_is_refused(self):
+        def replace():
+            path = self.root / "scripts/deep/level/c.txt"
+            path.unlink()
+            path.symlink_to(self.outside / "sentinel")
+        self.changed(replace)
+
+    def test_leaf_mode_change_during_held_read_is_refused(self):
+        self.changed(lambda: (self.root / "scripts/deep/level/c.txt").chmod(0o644))
+
+    def test_same_length_content_change_during_held_read_is_refused(self):
+        path = self.root / "scripts/deep/level/c.txt"
+        def change():
+            raw = path.read_bytes()
+            path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+        self.changed(change)
+
+    def test_hardlinked_leaf_is_refused(self):
+        os.link(self.root / "scripts/deep/level/c.txt", self.base / "hardlink")
+        with self.calls():
+            with self.assertRaisesRegex(ValueError, "unique ordinary"):
+                profile._identities(self.root, self.names)
+
+    def test_fifo_leaf_is_rejected_without_waiting_for_a_writer(self):
+        path = self.root / "scripts/deep/level/c.txt"
+        path.unlink()
+        os.mkfifo(path, 0o600)
+        def expired(_signum, _frame):
+            raise AssertionError("FIFO open blocked instead of immediate ordinary-file refusal")
+        previous = signal.signal(signal.SIGALRM, expired)
+        signal.setitimer(signal.ITIMER_REAL, 1)
+        started = time.monotonic()
+        try:
+            with self.calls():
+                with self.assertRaisesRegex(ValueError, "unique ordinary"):
+                    profile._identities(self.root, self.names)
+            self.assertLess(time.monotonic() - started, 1)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+
+    def test_missing_deep_leaf_closes_owned_descriptors_only(self):
+        (self.root / "scripts/deep/level/c.txt").unlink()
+        with self.calls():
+            with self.assertRaises(FileNotFoundError):
+                profile._identities(self.root, self.names)
+
+    def test_deep_open_failure_closes_owned_descriptors_only(self):
+        with self.calls(error=PermissionError("controlled deep leaf refusal")):
+            with self.assertRaisesRegex(PermissionError, "controlled deep leaf"):
+                profile._identities(self.root, self.names)
+
+    def test_deep_cancellation_closes_owned_descriptors_only(self):
+        class ControlledCancellation(BaseException):
+            pass
+        def cancelled():
+            raise ControlledCancellation()
+        self.changed(cancelled, reason=ControlledCancellation)
+
+    def test_empty_domain_preserves_original_no_open_behavior(self):
+        with self.calls() as calls:
+            self.assertEqual(profile._identities(self.base / "absent", ()), {})
+        self.assertEqual(calls["opened"], [])
+
+    def test_full_snapshot_still_rehashes_changed_bytes_between_rounds(self):
+        first = preparation.snapshot(self.root)
+        identities = profile._identities(self.root, self.names)
+        path = self.root / "scripts/a.txt"
+        before, raw = path.stat(), path.read_bytes()
+        path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        second = preparation.snapshot(self.root)
+        self.assertEqual(first["scripts/a.txt"]["bytes"], second["scripts/a.txt"]["bytes"])
+        self.assertNotEqual(first["scripts/a.txt"]["sha256"], second["scripts/a.txt"]["sha256"])
+        self.assertNotEqual(identities, profile._identities(self.root, self.names))
+
+    def test_original_source_aliases_and_noncanonical_names_are_refused(self):
+        alias = self.base / "source-alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            profile._identities(alias, self.names)
+        for names in (("../outside/sentinel",), ("scripts//a.txt",), ("./Cargo.toml",)):
+            with self.subTest(names=names):
+                with self.assertRaises(ValueError):
+                    profile._identities(self.root, names)
+
+    def test_nonselected_namespace_addition_remains_visible_to_full_snapshot(self):
+        before = preparation.snapshot(self.root)
+        (self.root / "scripts/added.txt").write_bytes(b"new member")
+        after = preparation.snapshot(self.root)
+        self.assertNotEqual(before, after)
+        self.assertIn("scripts/added.txt", after)
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0], *UNIT_ARGS], verbosity=2)

@@ -278,11 +278,76 @@ def _copy(source, private, name, expected, replacement):
 
 
 def _identities(root, names):
+    """Fresh leaf identities with retained, named-verified directory ancestors.
+
+    Only directory traversal is shared within this call. Every selected leaf
+    is independently opened and checked against both its held and named
+    identity. Callers still perform each original complete-byte snapshot.
+    """
+    ordered = sorted(names)
+    if not ordered:
+        return {}
+    tree = {}
+    for name in ordered:
+        parts = _relative(name)
+        node = tree
+        for part in parts[:-1]:
+            child = node.setdefault(part, {})
+            require(type(child) is dict, "source file/directory member conflict")
+            node = child
+        leaves = node.setdefault(parts[-1], [])
+        require(type(leaves) is list, "source file/directory member conflict")
+        leaves.append(name)
+
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
     result = {}
-    for name in sorted(names):
-        with _held_file(root, name) as (_descriptor, info):
-            result[name] = _stamp(info)
-    return result
+
+    def leaf_identity(parent, leaf, name):
+        descriptor = os.open(leaf, flags | os.O_NONBLOCK, dir_fd=parent)
+        try:
+            before = os.fstat(descriptor)
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+                    "unique ordinary source member required: " + name)
+            result[name] = _stamp(before)
+            require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                    == _stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)),
+                    "source member changed or replaced: " + name)
+        finally:
+            os.close(descriptor)
+
+    def walk(parent, entries, prefix):
+        for leaf, child in sorted(entries.items()):
+            name = prefix + "/" + leaf if prefix else leaf
+            if type(child) is list:
+                for selected in child:
+                    leaf_identity(parent, leaf, selected)
+                continue
+            descriptor = os.open(leaf, flags | os.O_DIRECTORY, dir_fd=parent)
+            try:
+                before = os.fstat(descriptor)
+                try:
+                    walk(descriptor, child, name)
+                finally:
+                    require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                            == _stamp(os.stat(leaf, dir_fd=parent, follow_symlinks=False)),
+                            "source ancestor changed or redirected: " + name)
+            finally:
+                os.close(descriptor)
+
+    root = Path(root).absolute()
+    require(root.resolve(strict=True) == root, "source root alias refused")
+    descriptor = os.open(root, flags | os.O_DIRECTORY)
+    try:
+        before = os.fstat(descriptor)
+        try:
+            walk(descriptor, tree, "")
+        finally:
+            require(_stamp(os.fstat(descriptor)) == _stamp(before)
+                    == _stamp(os.stat(root, follow_symlinks=False)),
+                    "source ancestor changed or redirected: " + str(root))
+    finally:
+        os.close(descriptor)
+    return dict(sorted(result.items()))
 
 
 def _namespace(root):
