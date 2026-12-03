@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run only source/profile controls and retain their complete original streams."""
 from __future__ import annotations
+import base64
 import hashlib
+import math
 import json
 import os
 from pathlib import Path
@@ -139,6 +141,90 @@ def inputs():
     return result
 
 
+
+TRACE_TEST = "test_original_scheduler_private_receipt_and_collect_execute_unchanged"
+
+
+def successful_tests(text):
+    """Accept one exact original scheduler diagnostic between its name and ok."""
+    pattern = re.compile(r"^(" + TRACE_TEST
+        + r") \(([^)\n]+)\) \.\.\. HIA_NATIVE_SCHEDULE ([^\n]+)\n"
+          r"HIA_NATIVE_SCHEDULE ([^\n]+)\nok$", re.M)
+    matches = list(pattern.finditer(text))
+    require(len(matches) <= 1, "duplicate original scheduler diagnostic")
+
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "duplicate scheduler JSON field")
+            value[key] = item
+        return value
+
+    def decoded(raw):
+        return json.loads(raw, object_pairs_hook=pairs,
+            parse_constant=lambda value: (_ for _ in ()).throw(ValueError("nonfinite scheduler JSON")))
+
+    for match in matches:
+        name, identity, began, ended = match.groups()
+        require(identity.endswith("." + name), "original test identity suffix differs")
+        first, last = decoded(began), decoded(ended)
+        require(type(first) is dict and set(first) == {"event", "name", "timeout_seconds"}
+                and first["event"] == "started" and first["name"] == "test_filesystem_public.py"
+                and type(first["timeout_seconds"]) is int and first["timeout_seconds"] == 180,
+                "original scheduler start diagnostic differs")
+        require(type(last) is dict and set(last) == {"elapsed_seconds", "event", "exit_code", "name", "timed_out"}
+                and last["event"] == "finished" and last["name"] == first["name"]
+                and type(last["exit_code"]) is int and last["exit_code"] == 0
+                and last["timed_out"] is False and type(last["elapsed_seconds"]) in (int, float)
+                and math.isfinite(last["elapsed_seconds"]) and 0 <= last["elapsed_seconds"] <= 180,
+                "original scheduler completion diagnostic differs")
+    normalized = pattern.sub(lambda match: match[1] + " (" + match[2] + ") ... ok", text)
+    require("HIA_NATIVE_SCHEDULE" not in normalized, "unbound scheduler diagnostic")
+    ok = re.findall(r"^(test_[^\s]+) \(([^)]+)\) \.\.\. ok$", normalized, re.M)
+    require(all(identity.endswith("." + name) for name, identity in ok)
+            and len(ok) == len(re.findall(r"^test_", normalized, re.M)),
+            "incomplete or ambiguous original test result")
+    return ok
+
+
+def parser_controls():
+    name = TRACE_TEST
+    start = {"event": "started", "name": "test_filesystem_public.py", "timeout_seconds": 180}
+    finish = {"elapsed_seconds": 0.02, "event": "finished", "exit_code": 0,
+              "name": "test_filesystem_public.py", "timed_out": False}
+    def sample(first=start, last=finish):
+        return (name + " (__main__.Controls." + name + ") ... HIA_NATIVE_SCHEDULE "
+                + json.dumps(first) + "\nHIA_NATIVE_SCHEDULE " + json.dumps(last) + "\nok\n")
+    normal = "test_other (__main__.Controls.test_other) ... ok\n"
+    actual = sample()
+    require(successful_tests(normal) == [("test_other", "__main__.Controls.test_other")],
+            "single-line parser positive control")
+    require(successful_tests(actual) == [(name, "__main__.Controls." + name)],
+            "original multiline parser positive control")
+    refused = {
+        "duplicate_trace": actual + actual,
+        "other_case": actual.replace(name, "test_unknown_case"),
+        "wrong_child": sample(last={**finish, "name": "other.py"}),
+        "boolean_exit": sample(last={**finish, "exit_code": False}),
+        "late_elapsed": sample(last={**finish, "elapsed_seconds": 180.001}),
+        "boolean_elapsed": sample(last={**finish, "elapsed_seconds": False}),
+        "boolean_budget": sample(first={**start, "timeout_seconds": True}),
+        "timed_out": sample(last={**finish, "timed_out": True}),
+        "missing_ok": actual.removesuffix("ok\n"),
+        "failed_instead_of_ok": actual.removesuffix("ok\n") + "FAIL\n",
+        "extra_diagnostic": actual.replace("\nok\n", "\nHIA_NATIVE_SCHEDULE {}\nok\n"),
+        "duplicate_json_field": actual.replace('"event": "started"', '"event": "started", "event": "started"'),
+        "nonfinite_elapsed": actual.replace('"elapsed_seconds": 0.02', '"elapsed_seconds": NaN'),
+        "wrong_identity_suffix": actual.replace("__main__.Controls." + name, "__main__.Controls.other"),
+    }
+    for label, value in refused.items():
+        try:
+            successful_tests(value)
+        except (ValueError, TypeError):
+            continue
+        raise ValueError("observer parser accepted negative control: " + label)
+    return {"positive": 2, "refusals": sorted(refused), "status": "PASS"}
+
 def main():
     require(len(sys.argv) == 2, "one private output directory required")
     output = Path(sys.argv[1]).absolute()
@@ -158,6 +244,7 @@ def main():
     }
     result = 1
     try:
+        report["parser_controls"] = parser_controls()
         report["inputs_before"] = inputs()
         save(output / "report.json", report)
         for path, expected in CASES:
@@ -171,7 +258,7 @@ def main():
             (output / (name + ".stdout")).write_bytes(stdout)
             (output / (name + ".stderr")).write_bytes(stderr)
             text = stderr.decode("utf-8", "strict")
-            ok = re.findall(r"^(test_[^\s]+) \(([^)]+)\) \.\.\. ok$", text, re.M)
+            ok = successful_tests(text)
             stage = {"path": path, "argv": [sys.executable, "-I", "-B", str(ROOT / path), "-v"],
                      "seconds": time.monotonic() - began, "exit_code": process.returncode,
                      "expected_tests": expected, "actual_unique_ok": len(set(ok)),
@@ -209,6 +296,10 @@ def main():
     print(json.dumps({"status": report["status"], "report_bytes": len(raw), "report_sha256": digest(raw),
                       "tests": sum(row["actual_unique_ok"] for row in report["stages"]),
                       "source_controls_only": True, "native_qualified": False}, sort_keys=True), flush=True)
+    packet = {"report": report, "original_streams": {path.name: path.read_text(encoding="utf-8")
+        for path in sorted(output.iterdir()) if path.suffix in {".stdout", ".stderr"}}}
+    print("VIEW_FIXTURE_CONTROL_PACKET_BASE64 " + base64.b64encode(
+        json.dumps(packet, sort_keys=True, allow_nan=False).encode()).decode(), flush=True)
     if time.monotonic() > deadline:
         report.update(status="HOLD", outer_budget_exhausted=True,
                       late_stdout_flush=True, seconds=time.monotonic() - started)
