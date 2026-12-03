@@ -292,7 +292,7 @@ jobs:
         run: |
           if [[ "$HIA_NATIVE_GROUP" == view || "$HIA_NATIVE_GROUP" == system ]]; then
             python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-              --profile hepta.runtime.current-source-observers.v2 \
+              --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
               --source "$HIA_QUALIFICATION_SOURCE" --entry partition -- \
               "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_native_partition.py" run \
               --source "$HIA_QUALIFICATION_SOURCE" \
@@ -305,7 +305,7 @@ jobs:
               --evidence "$RUNNER_TEMP/hia-native-partition-owner"
           elif [[ "$HIA_NATIVE_GROUP" == shell ]]; then
             python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-              --profile hepta.runtime.current-source-observers.v2 \
+              --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
               --source "$HIA_QUALIFICATION_SOURCE" --entry native -- \
               "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py shard \
               --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -476,7 +476,7 @@ jobs:
       - name: Admit current scheduling and actual wait before historical collection
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-            --profile hepta.runtime.current-source-observers.v2 \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry partition -- \
             "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_native_partition.py" verify \
             --source "$HIA_QUALIFICATION_SOURCE" \
@@ -488,7 +488,7 @@ jobs:
       - name: Verify complete source-bound native evidence
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-            --profile hepta.runtime.current-source-observers.v2 \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry native -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_pipeline.py collect \
             --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -502,7 +502,7 @@ jobs:
         id: original_inputs
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-            --profile hepta.runtime.current-source-observers.v2 \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py prepare \
             --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -814,7 +814,7 @@ jobs:
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
-            --profile hepta.runtime.current-source-observers.v2 \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
             --hepta "$GITHUB_WORKSPACE/compiler" \

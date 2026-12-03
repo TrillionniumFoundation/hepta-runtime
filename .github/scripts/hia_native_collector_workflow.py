@@ -90,6 +90,16 @@ for _kind, _changes in MATERIALIZER_CHANGES.items():
     CHANGES[_kind] += _changes
 
 
+# The original 38-case observer has a distinct explicit ESRCH source profile.
+# This selection does not change a native case, argument tail or process budget.
+REAL_OS_CHANGES = {
+    'runtime': (('--profile hepta.runtime.current-source-observers.v2 \\\n', '--profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \\\n', 6),),
+    'shard': (('--profile hepta.runtime.current-source-observers.v2 \\\n', '--profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \\\n', 1),),
+}
+for _kind, _changes in REAL_OS_CHANGES.items():
+    CHANGES[_kind] += _changes
+
+
 def transform(kind, raw, *, inverse=False):
     if type(raw) is not bytes or kind not in BASE_SHA256:
         raise ValueError("invalid exact workflow transport source")

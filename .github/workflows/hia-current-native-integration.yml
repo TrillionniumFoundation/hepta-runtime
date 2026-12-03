@@ -14,6 +14,8 @@ on:
       - '.github/scripts/hia_native_observer_pipeline.py'
       - '.github/scripts/hia_shell_process_observer*.py'
       - '.github/scripts/hia_native_filesystem_hex_profile.py'
+      - '.github/scripts/hia_native_shell_real_os*.py'
+      - '.github/scripts/test_hia_native_shell_real_os*.py'
       - '.github/scripts/hia_native_view_fixture_profile.py'
       - '.github/scripts/test_hia_native_view_fixture_profile.py'
       - '.github/scripts/test_hia_*observer*.py'
@@ -92,8 +94,10 @@ jobs:
             /scripts/hia_native_filesystem_public_reference_source.py
             /scripts/hia_native_runtime_mcp_evidence.py
             /scripts/hia_native_shell_process_evidence.py
+            /scripts/hia_native_shell_process_qualification.py
             /tests/hia_native/shell_process_transport.py
             /tests/hia_native/shell_process_cases.py
+            /tests/hia_native/shell_process_evidence_controls.py
             /tests/hia_native/filesystem_sdk_oracle/strict_reference.py
             /tests/hia_native/filesystem_sdk_oracle/source_manifest.json
             /tests/hia_native/filesystem_public/native_capture.py
@@ -131,6 +135,13 @@ jobs:
           python3 -I -B control/.github/scripts/test_hia_shell_process_observer_pipeline.py -v \
             > "$RUNNER_TEMP/hia-current-source/shell-profile-transport-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/shell-profile-transport-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_shell_real_os_profile.py --original-source control \
+            > "$RUNNER_TEMP/hia-current-source/shell-real-os-source-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/shell-real-os-source-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_shell_real_os_pipeline.py \
+            --original-source control --original-pipeline control/scripts/hia_native_pipeline.py \
+            > "$RUNNER_TEMP/hia-current-source/shell-real-os-pipeline-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/shell-real-os-pipeline-controls.stderr"
           python3 -I -B control/.github/scripts/test_hia_native_filesystem_hex_profile.py -v \
             > "$RUNNER_TEMP/hia-current-source/filesystem-source-profile-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/filesystem-source-profile-controls.stderr"
