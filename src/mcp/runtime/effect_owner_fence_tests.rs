@@ -240,6 +240,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_cohort_patch",
 		"weight_cohort_restore",
 		"weight_guarded_linear_patch",
+		"weight_program_execute",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -401,7 +402,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 55);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -1062,4 +1063,54 @@ mod isolated_pty_replay_tests {
 			}
 		}
 	}
+}
+
+#[test]
+fn native_weight_program_transfers_verified_new_effect_authority_to_retained_owner() {
+	let server = include_str!("../server.rs");
+	let entry = compact_owner_body(server, "weight_program_execute(");
+	let authority = entry
+		.find("if!scope.authenticated()")
+		.expect("verified operator required");
+	let admission = entry
+		.find("runtime::effect_owner_fence::admit_new_effect().await")
+		.expect("new native program must obtain existing Runtime fence admission");
+	let dispatch = entry
+		.find("weight_program::execute(params,scope.owner(),context.ct.clone(),admission)")
+		.expect("the same admitted Arc must be transferred to the actual owner");
+	assert!(authority < admission && admission < dispatch);
+	assert_eq!(
+		entry
+			.matches("effect_owner_fence::admit_new_effect")
+			.count(),
+		1
+	);
+	for name in ["weight_program_query(", "weight_program_read("] {
+		let read = compact_owner_body(server, name);
+		assert!(read.contains("if!scope.authenticated()"));
+		assert!(!read.contains("effect_owner_fence::admit_new_effect"));
+	}
+	let native = include_str!("../weight_program.rs");
+	let owner = compact_owner_body(native, "execute(");
+	let retain = owner
+		.find("admission:admission.clone()")
+		.expect("retained permit");
+	let task = owner
+		.find("tokio::spawn(asyncmove")
+		.expect("retained task owner");
+	let clone = owner
+		.find("letworker_admission=guards.admission.clone()")
+		.expect("same retained permit");
+	let worker = owner
+		.find("invoke(header,bytes,cancel,worker_admission)")
+		.expect("actual worker transfer");
+	assert!(retain < task && task < clone && clone < worker);
+	assert!(owner.contains("execute_at(scope,params,guards,"));
+	let invoke = compact_owner_body(native, "invoke(");
+	assert!(invoke.contains("rea_worker_transport::inspect_frame("));
+	assert!(invoke.contains("\"weight-program-worker\",header,bytes,&cancel,admission,"));
+	let publication = compact_owner_body(native, "execute_at");
+	assert!(publication.contains("letlease=store::lock(&root,owner).await?"));
+	assert!(publication.contains("store::publish(&stage,&dest,lease.clone()).await?"));
+	assert!(publication.contains("store::publish(&stage,&dest.join(\"terminal\"),lease).await?"));
 }

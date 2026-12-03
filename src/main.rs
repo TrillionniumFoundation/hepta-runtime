@@ -24,6 +24,13 @@ use cli::{Cli, Commands};
 
 fn main() -> Result<()> {
 	let cli = Cli::parse();
+	if matches!(&cli.command, Commands::WeightProgramWorker) {
+		let code = mcp::weight_program_worker::run_worker()?;
+		if code != 0 {
+			std::process::exit(code);
+		}
+		return Ok(());
+	}
 	if matches!(&cli.command, Commands::ReaRecordedCoreWorker) {
 		let code = mcp::rea_recorded_core_worker::run_worker()?;
 		if code != 0 {
@@ -166,6 +173,9 @@ async fn run(cli: Cli) -> Result<()> {
 		}
 		Commands::ReaBrowserCapture(_) => {
 			anyhow::bail!("browser capture must run before Tokio initialization");
+		}
+		Commands::WeightProgramWorker => {
+			anyhow::bail!("native weight worker must run before Tokio initialization");
 		}
 		Commands::ReaRecordedCoreWorker => {
 			anyhow::bail!("recorded-core worker must run before Tokio initialization");
