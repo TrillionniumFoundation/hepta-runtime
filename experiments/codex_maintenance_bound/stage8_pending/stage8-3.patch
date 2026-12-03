@@ -1,0 +1,280 @@
+diff --git a/codex-rs/core/src/tools/spec_plan.rs b/codex-rs/core/src/tools/spec_plan.rs
+--- a/codex-rs/core/src/tools/spec_plan.rs
++++ b/codex-rs/core/src/tools/spec_plan.rs
+@@ -98,6 +98,10 @@
+ const IMAGE_GEN_NAMESPACE: &str = "image_gen";
+ const IMAGEGEN_TOOL_NAME: &str = "imagegen";
+ 
++#[cfg(target_os = "linux")]
++#[path = "spec_plan_maintenance.rs"]
++mod maintenance;
++
+ type PlannedRuntime = Arc<dyn CoreToolRuntime>;
+ 
+ #[derive(Default)]
+@@ -172,6 +176,10 @@
+     params: ToolRouterParams<'_>,
+     tool_search_handler_cache: &ToolSearchHandlerCache,
+ ) -> (Vec<ToolSpec>, ToolRegistry) {
++    #[cfg(target_os = "linux")]
++    if codex_api::maintenance_scope_active() {
++        return maintenance::build(params.mcp_tools);
++    }
+     let turn_context = step_context.turn.as_ref();
+     let ToolRouterParams {
+         mcp_tools,
+diff --git a/codex-rs/core/src/tools/handlers/mcp.rs b/codex-rs/core/src/tools/handlers/mcp.rs
+--- a/codex-rs/core/src/tools/handlers/mcp.rs
++++ b/codex-rs/core/src/tools/handlers/mcp.rs
+@@ -38,6 +38,26 @@
+     pub fn new(tool_info: ToolInfo) -> Result<Self, serde_json::Error> {
+         let spec = create_tool_spec(&tool_info)?;
+         Ok(Self { tool_info, spec })
++    }
++
++    #[cfg(target_os = "linux")]
++    pub(crate) fn new_exact(tool_info: ToolInfo) -> Result<Self, serde_json::Error> {
++        let parameters = codex_tools::parse_tool_input_schema_exact(&Value::Object(
++            tool_info.tool.input_schema.as_ref().clone(),
++        ))?;
++        let mut handler = Self::new(tool_info)?;
++        let ToolSpec::Namespace(namespace) = &mut handler.spec else {
++            return Err(<serde_json::Error as serde::de::Error>::custom(
++                "MCP namespace missing",
++            ));
++        };
++        let [ResponsesApiNamespaceTool::Function(tool)] = namespace.tools.as_mut_slice() else {
++            return Err(<serde_json::Error as serde::de::Error>::custom(
++                "MCP function missing",
++            ));
++        };
++        tool.parameters = parameters;
++        Ok(handler)
+     }
+ 
+     fn hook_tool_name(&self) -> HookToolName {
+diff --git a/codex-rs/core/src/tools/spec_plan_maintenance.rs b/codex-rs/core/src/tools/spec_plan_maintenance.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/core/src/tools/spec_plan_maintenance.rs
+@@ -0,0 +1,61 @@
++//! Private inspection scope. Ordinary tool planning never enters this module.
++//! Keep McpHandler's existing approval, hook, dispatch and MCP routing behavior.
++
++use super::PlannedTools;
++use super::merge_into_namespaces;
++use crate::tools::handlers::McpHandler;
++use crate::tools::registry::ToolRegistry;
++use codex_api::MAINTENANCE_MCP_NAMESPACE;
++use codex_api::MAINTENANCE_MCP_SERVER;
++use codex_api::maintenance_mcp_catalog_matches;
++use codex_api::maintenance_request_tools_match;
++use codex_mcp::ToolInfo;
++use codex_tools::ToolSpec;
++use serde_json::Value;
++
++pub(super) fn build(tools: Option<Vec<ToolInfo>>) -> (Vec<ToolSpec>, ToolRegistry) {
++    let admitted = (|| {
++        let tools = tools?;
++        if tools.iter().any(|info| {
++            info.server_name != MAINTENANCE_MCP_SERVER
++                || info.callable_namespace != MAINTENANCE_MCP_NAMESPACE
++                || info.callable_name.as_str() != info.tool.name.as_ref()
++                || info.supports_parallel_tool_calls
++                || info
++                    .namespace_description
++                    .as_deref()
++                    .is_some_and(|text| !text.is_empty())
++                || info.connector_id.is_some()
++                || info.connector_name.is_some()
++                || !info.plugin_display_names.is_empty()
++        }) {
++            return None;
++        }
++        let catalog = tools
++            .iter()
++            .map(|info| serde_json::to_value(&info.tool))
++            .collect::<Result<Vec<_>, _>>()
++            .ok()?;
++        if !maintenance_mcp_catalog_matches(&Value::Array(catalog)) {
++            return None;
++        }
++        let mut planned = PlannedTools::default();
++        for info in tools {
++            planned.add(McpHandler::new_exact(info).ok()?);
++        }
++        let specs =
++            merge_into_namespaces(planned.runtimes.iter().map(|tool| tool.spec()).collect());
++        if !maintenance_request_tools_match(&serde_json::to_value(&specs).ok()?) {
++            return None;
++        }
++        Some((specs, ToolRegistry::from_tools(planned.runtimes)))
++    })();
++    admitted.unwrap_or_else(|| {
++        tracing::warn!("frozen maintenance tool scope refused; no tool handlers are registered");
++        (Vec::new(), ToolRegistry::from_tools(Vec::new()))
++    })
++}
++
++#[cfg(test)]
++#[path = "spec_plan_maintenance_tests.rs"]
++mod tests;
+diff --git a/codex-rs/core/src/tools/spec_plan_maintenance_tests.rs b/codex-rs/core/src/tools/spec_plan_maintenance_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/core/src/tools/spec_plan_maintenance_tests.rs
+@@ -0,0 +1,148 @@
++use super::*;
++use crate::function_tool::FunctionCallError;
++use crate::session::step_context::StepContext;
++use crate::session::tests::make_session_and_context;
++use crate::tools::context::ToolPayload;
++use crate::tools::router::ToolCall;
++use crate::tools::router::ToolCallSource;
++use crate::tools::router::ToolRouter;
++use crate::turn_diff_tracker::TurnDiffTracker;
++use codex_tools::ToolName;
++use pretty_assertions::assert_eq;
++use serde_json::json;
++use std::sync::Arc;
++use tokio_util::sync::CancellationToken;
++
++fn tools() -> Vec<ToolInfo> {
++    let catalog: Vec<Value> =
++        serde_json::from_str(include_str!("maintenance_tool_catalog_test.json")).unwrap();
++    catalog
++        .into_iter()
++        .map(|tool| ToolInfo {
++            server_name: MAINTENANCE_MCP_SERVER.to_string(),
++            supports_parallel_tool_calls: false,
++            server_origin: None,
++            callable_name: tool["name"].as_str().unwrap().to_string(),
++            callable_namespace: MAINTENANCE_MCP_NAMESPACE.to_string(),
++            namespace_description: None,
++            tool: serde_json::from_value(tool).unwrap(),
++            connector_id: None,
++            connector_name: None,
++            plugin_display_names: Vec::new(),
++        })
++        .collect()
++}
++
++#[test]
++fn actual_registry_and_wire_preserve_exactly_the_frozen_eight_tools() {
++    let original = tools();
++    let (specs, registry) = build(Some(original.clone()));
++    let router = ToolRouter::from_parts(registry, specs.clone());
++    let mut expected_names = original
++        .iter()
++        .map(ToolInfo::canonical_tool_name)
++        .collect::<Vec<_>>();
++    expected_names.sort();
++    assert_eq!(router.registered_tool_names_for_test(), expected_names);
++    let mut expected_members = original.iter().map(|info| json!({
++        "type":"function","name":info.callable_name,
++        "description":info.tool.description,"parameters":info.tool.input_schema,"strict":false
++    })).collect::<Vec<_>>();
++    expected_members.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
++    let expected = json!([{"type":"namespace","name":MAINTENANCE_MCP_NAMESPACE,
++        "description":format!("Tools in the {MAINTENANCE_MCP_NAMESPACE} namespace."),
++        "tools":expected_members}]);
++    assert_eq!(serde_json::to_value(specs).unwrap(), expected);
++    assert!(maintenance_request_tools_match(&expected));
++}
++
++#[test]
++fn any_changed_mcp_authority_refuses_the_entire_registry() {
++    for kind in 0..9 {
++        let mut changed = tools();
++        match kind {
++            0 => {
++                changed.pop();
++            }
++            1 => {
++                changed[1] = changed[0].clone();
++            }
++            2 => {
++                changed[0].server_name = "foreign".to_string();
++            }
++            3 => {
++                changed[0].callable_namespace = "mcp__foreign".to_string();
++            }
++            4 => {
++                changed[0].namespace_description = Some("unregistered instructions".to_string());
++            }
++            5 => {
++                changed[0].supports_parallel_tool_calls = true;
++            }
++            6 => {
++                changed[0].plugin_display_names.push("foreign".to_string());
++            }
++            7 => {
++                changed[0].callable_name = "exec_command".to_string();
++            }
++            8 => {
++                Arc::make_mut(&mut changed[0].tool.input_schema)
++                    .get_mut("properties")
++                    .unwrap()["idempotency_key"]
++                    .as_object_mut()
++                    .unwrap()
++                    .remove("maxLength");
++            }
++            _ => unreachable!(),
++        }
++        let (specs, registry) = build(Some(changed));
++        let router = ToolRouter::from_parts(registry, specs);
++        assert_eq!(router.model_visible_specs(), Vec::<ToolSpec>::new());
++        assert_eq!(
++            router.registered_tool_names_for_test(),
++            Vec::<ToolName>::new()
++        );
++    }
++    let (specs, registry) = build(None);
++    assert_eq!(specs, Vec::<ToolSpec>::new());
++    assert_eq!(registry.tool_names_for_test(), Vec::<ToolName>::new());
++}
++
++#[tokio::test]
++async fn fabricated_builtin_hosted_and_unqualified_calls_cannot_dispatch() {
++    let (session, turn) = make_session_and_context().await;
++    let session = Arc::new(session);
++    let step = StepContext::for_test(Arc::new(turn));
++    let (specs, registry) = build(Some(tools()));
++    let router = ToolRouter::from_parts(registry, specs);
++    for (index, name) in [
++        ToolName::plain("exec_command"),
++        ToolName::plain("update_plan"),
++        ToolName::plain("request_user_input"),
++        ToolName::plain("web_search"),
++        ToolName::plain("maintenance_read"),
++        ToolName::namespaced(MAINTENANCE_MCP_NAMESPACE, "unknown"),
++        ToolName::namespaced("mcp__foreign", "maintenance_read"),
++    ]
++    .into_iter()
++    .enumerate()
++    {
++        let result = router
++            .dispatch_tool_call_with_code_mode_result(
++                Arc::clone(&session),
++                Arc::clone(&step),
++                CancellationToken::new(),
++                Arc::new(tokio::sync::Mutex::new(TurnDiffTracker::new())),
++                ToolCall {
++                    tool_name: name,
++                    call_id: format!("forbidden-{index}"),
++                    payload: ToolPayload::Function {
++                        arguments: "{}".to_string(),
++                    },
++                },
++                ToolCallSource::Direct,
++            )
++            .await;
++        assert!(matches!(result, Err(FunctionCallError::RespondToModel(_))));
++    }
++}
+diff --git a/codex-rs/core/src/tools/maintenance_tool_catalog_test.json b/codex-rs/core/src/tools/maintenance_tool_catalog_test.json
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/core/src/tools/maintenance_tool_catalog_test.json
+@@ -0,0 +1 @@
++[{"description":"Propose full UTF-8 replacements against the retained active parent's exact preimages. Only the selected propose action may run.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"patches":{"items":{"additionalProperties":false,"properties":{"before_sha256":{"type":"string"},"path":{"type":"string"},"utf8":{"type":"string"}},"required":["path","before_sha256","utf8"],"type":"object"},"maxItems":3,"minItems":1,"type":"array"}},"required":["context","idempotency_key","patches"],"type":"object"},"name":"maintenance_candidate"},{"description":"Execute the registered public checks after a check plan. Hidden qualification is withheld until the irrevocable terminal decision.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"}},"required":["context","idempotency_key"],"type":"object"},"name":"maintenance_check"},{"description":"Read this frozen requirement, current source identity and public checks. No hidden oracle is disclosed.","inputSchema":{"additionalProperties":false,"properties":{"idempotency_key":{"type":"string"}},"required":["idempotency_key"],"type":"object"},"name":"maintenance_describe"},{"description":"Record the selected adopt/keep decision once, or HOLD. Independent qualification/use/restart/rollback stay private and never become another feedback round.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"decision":{"enum":["adopt","keep","hold"],"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"reason":{"type":"string"}},"required":["context","idempotency_key","decision","reason"],"type":"object"},"name":"maintenance_finish"},{"description":"One of four adaptive decision rounds. Supply the same bounded plans, preferred choice and stop forecast to either controller.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"plans":{"items":{"additionalProperties":false,"properties":{"action":{"enum":["inspect","propose","check","adopt","keep","stop"],"type":"string"},"forecast_model_tokens":{"minimum":0,"type":"integer"},"forecast_remaining_ns":{"minimum":0,"type":"integer"},"id":{"type":"string"},"rationale":{"type":"string"},"uncertainty_ns":{"minimum":0,"type":"integer"}},"required":["id","action","forecast_remaining_ns","uncertainty_ns","forecast_model_tokens","rationale"],"type":"object"},"maxItems":16,"minItems":1,"type":"array"},"preferred":{"type":"string"},"stop_forecast_ns":{"minimum":0,"type":"integer"},"version":{"type":"string"}},"required":["context","idempotency_key","version","plans","preferred","stop_forecast_ns"],"type":"object"},"name":"maintenance_plan"},{"description":"Execute one model-authored bounded input on the full actual module after an inspect plan. This observation cannot authorize adoption.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"input":{"type":"object"}},"required":["context","idempotency_key","input"],"type":"object"},"name":"maintenance_probe"},{"description":"Read exact captured source lines; never Git history or private oracle files.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"line_count":{"maximum":240,"minimum":1,"type":"integer"},"path":{"type":"string"},"start_line":{"minimum":1,"type":"integer"},"version":{"type":"string"}},"required":["context","idempotency_key","version","path","start_line","line_count"],"type":"object"},"name":"maintenance_read"},{"description":"Read remaining original time, observed usage and pending public action. Does not renew the deadline or expose final hidden results.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"}},"required":["context","idempotency_key"],"type":"object"},"name":"maintenance_status"}]

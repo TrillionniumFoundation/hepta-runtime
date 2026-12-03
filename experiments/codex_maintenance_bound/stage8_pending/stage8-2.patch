@@ -1,0 +1,334 @@
+diff --git a/codex-rs/codex-api/src/lib.rs b/codex-rs/codex-api/src/lib.rs
+--- a/codex-rs/codex-api/src/lib.rs
++++ b/codex-rs/codex-api/src/lib.rs
+@@ -10,6 +10,18 @@
+ mod maintenance_cli;
+ #[cfg(target_os = "linux")]
+ pub use maintenance_cli::activate_maintenance_inspection;
++#[cfg(target_os = "linux")]
++pub use maintenance_cli::active as maintenance_scope_active;
++#[cfg(target_os = "linux")]
++mod maintenance_scope;
++#[cfg(target_os = "linux")]
++pub use maintenance_scope::MAINTENANCE_MCP_NAMESPACE;
++#[cfg(target_os = "linux")]
++pub use maintenance_scope::MAINTENANCE_MCP_SERVER;
++#[cfg(target_os = "linux")]
++pub use maintenance_scope::maintenance_mcp_catalog_matches;
++#[cfg(target_os = "linux")]
++pub use maintenance_scope::maintenance_request_tools_match;
+ #[cfg(target_os = "linux")]
+ mod maintenance_http;
+ #[cfg(target_os = "linux")]
+diff --git a/codex-rs/codex-api/src/maintenance_cli.rs b/codex-rs/codex-api/src/maintenance_cli.rs
+--- a/codex-rs/codex-api/src/maintenance_cli.rs
++++ b/codex-rs/codex-api/src/maintenance_cli.rs
+@@ -243,7 +243,8 @@
+     Ok(())
+ }
+ 
+-pub(crate) fn active() -> bool {
++/// Failed activation also keeps the private scope closed for this process.
++pub fn active() -> bool {
+     ATTEMPTED.load(Ordering::SeqCst)
+ }
+ 
+@@ -310,8 +311,11 @@
+         .filter(|key| fields.remove(*key).is_some())
+         .collect::<Vec<_>>();
+     let tools = serde_json::to_vec(&adapted["tools"]).map_err(|_| refuse())?;
+-    let counted = CountRequest::new(adapted.clone());
+-    if counted.is_ok() {
++    let frozen_tool_scope_admissible =
++        crate::maintenance_scope::maintenance_request_tools_match(&adapted["tools"]);
++    let count_request_admissible =
++        frozen_tool_scope_admissible && CountRequest::new(adapted.clone()).is_ok();
++    if count_request_admissible {
+         state.journal.begin(1, &adapted).map_err(|_| refuse())?;
+     }
+     state.journal.halt().map_err(|_| refuse())?;
+@@ -329,7 +333,8 @@
+         "typed_auth_kind":format!("{:?}", auth.maintenance_auth_kind()),
+         "provider_name":provider.name,
+         "original_compression":format!("{:?}", request.compression),
+-        "count_request_admissible":counted.is_ok(),
++        "count_request_admissible":count_request_admissible,
++        "frozen_tool_scope_admissible":frozen_tool_scope_admissible,
+         "original_loop":"codex_exec::run_main -> InProcessAppServerClient",
+         "start_monotonic_ns":state.started_ns,
+         "end_monotonic_ns":custody::monotonic_ns()?,
+diff --git a/codex-rs/codex-api/src/maintenance_cli_tests.rs b/codex-rs/codex-api/src/maintenance_cli_tests.rs
+--- a/codex-rs/codex-api/src/maintenance_cli_tests.rs
++++ b/codex-rs/codex-api/src/maintenance_cli_tests.rs
+@@ -73,7 +73,7 @@
+ fn request() -> Value {
+     json!({"model":"gpt-6.1-sol","reasoning":{"effort":"high"},"store":false,"stream":true,
+         "input":[{"role":"user","content":"Complete frozen public request."}],
+-        "tools":[{"type":"function","name":"maintenance_read","parameters":{"type":"object"}}],
++        "tools":crate::maintenance_scope::tests::wire_tools(),
+         "client_metadata":{"offline":"retained in original"},
+         "stream_options":{"include_usage":true}})
+ }
+@@ -125,6 +125,7 @@
+     let record_raw = fs::read(root.join("task-00-ordinary.ingress-receipt.json")).unwrap();
+     let record: Value = serde_json::from_slice(&record_raw).unwrap();
+     assert_eq!(record["count_request_admissible"], true);
++    assert_eq!(record["frozen_tool_scope_admissible"], true);
+     assert_eq!(record["complete_usage"], Value::Null);
+     assert_eq!(record["original_request_sha256"], digest(&raw));
+     let mut adapted = original.clone();
+@@ -317,3 +318,45 @@
+     assert!(after >= before);
+     assert!(before > 0);
+ }
++
++#[tokio::test]
++async fn changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport() {
++    if !child_case("changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport") {
++        return;
++    }
++    let root = install_capture();
++    let calls = Arc::new(AtomicUsize::new(0));
++    let client = ResponsesClient::new(
++        CountTransport(calls.clone()),
++        provider("https://api.openai.com/v1".to_string()),
++        Arc::new(CountAuth(calls.clone())),
++    );
++    let mut original = request();
++    original["tools"][0]["tools"][0]["parameters"]["properties"]["idempotency_key"]
++        .as_object_mut()
++        .unwrap()
++        .remove("maxLength");
++    assert!(
++        client
++            .stream(original.clone(), HeaderMap::new(), Compression::None, None)
++            .await
++            .is_err()
++    );
++    let captured: Value = serde_json::from_slice(
++        &fs::read(root.join("task-00-ordinary.original-request.json")).unwrap(),
++    )
++    .unwrap();
++    let receipt: Value = serde_json::from_slice(
++        &fs::read(root.join("task-00-ordinary.ingress-receipt.json")).unwrap(),
++    )
++    .unwrap();
++    assert_eq!(captured, original);
++    assert_eq!(receipt["frozen_tool_scope_admissible"], false);
++    assert_eq!(receipt["count_request_admissible"], false);
++    assert_eq!(calls.load(Ordering::SeqCst), 0);
++    assert!(
++        !CellJournal::recover(&root, &identity())
++            .unwrap()
++            .generation_admitted
++    );
++}
+diff --git a/codex-rs/codex-api/BUILD.bazel b/codex-rs/codex-api/BUILD.bazel
+--- a/codex-rs/codex-api/BUILD.bazel
++++ b/codex-rs/codex-api/BUILD.bazel
+@@ -2,5 +2,6 @@
+ 
+ codex_rust_crate(
+     name = "codex-api",
++    compile_data = ["src/maintenance_tool_catalog_test.json"],
+     crate_name = "codex_api",
+ )
+diff --git a/codex-rs/codex-api/src/maintenance_scope.rs b/codex-rs/codex-api/src/maintenance_scope.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_scope.rs
+@@ -0,0 +1,80 @@
++//! Frozen maintenance capability authority for the private inspection profile.
++//! It grants no provider, filesystem, approval or tool execution permission.
++
++use serde_json::Value;
++use serde_json::json;
++use sha2::Digest;
++use sha2::Sha256;
++
++pub const MAINTENANCE_MCP_SERVER: &str = "hia_maintenance";
++pub const MAINTENANCE_MCP_NAMESPACE: &str = "mcp__hia_maintenance";
++const CATALOG_SHA256: &str = "63dfce5dd077dda88a6b4cc2e47bf7719c5df9a9218d55cde913ccf1c8fa243f";
++
++/// Bind complete original MCP definitions to the eight pre-registered tools.
++/// Ordering is canonicalized only for comparison; the caller's bytes are kept.
++pub fn maintenance_mcp_catalog_matches(value: &Value) -> bool {
++    let Some(tools) = value.as_array().filter(|tools| tools.len() == 8) else {
++        return false;
++    };
++    let mut tools = tools.clone();
++    tools.sort_by(|left, right| left["name"].as_str().cmp(&right["name"].as_str()));
++    let mut canonical = Value::Array(tools);
++    canonical.sort_all_objects();
++    serde_json::to_vec(&canonical).is_ok_and(|raw| {
++        raw.len() <= 8192 && format!("{:x}", Sha256::digest(&raw)) == CATALOG_SHA256
++    })
++}
++
++/// Check the actual serialized wire namespace, including every schema bound.
++pub fn maintenance_request_tools_match(value: &Value) -> bool {
++    let Some(tools) = value.as_array() else {
++        return false;
++    };
++    let [namespace] = tools.as_slice() else {
++        return false;
++    };
++    let Some(fields) = namespace.as_object() else {
++        return false;
++    };
++    if fields.len() != 4
++        || fields.get("type") != Some(&json!("namespace"))
++        || fields.get("name") != Some(&json!(MAINTENANCE_MCP_NAMESPACE))
++        || fields.get("description")
++            != Some(&json!(format!(
++                "Tools in the {MAINTENANCE_MCP_NAMESPACE} namespace."
++            )))
++    {
++        return false;
++    }
++    let Some(members) = fields
++        .get("tools")
++        .and_then(Value::as_array)
++        .filter(|tools| tools.len() == 8)
++    else {
++        return false;
++    };
++    let mut catalog = Vec::with_capacity(members.len());
++    for member in members {
++        let Some(fields) = member.as_object() else {
++            return false;
++        };
++        if fields.len() != 5
++            || fields.get("type") != Some(&json!("function"))
++            || fields.get("strict") != Some(&json!(false))
++            || !fields.get("name").is_some_and(Value::is_string)
++            || !fields.get("description").is_some_and(Value::is_string)
++            || !fields.get("parameters").is_some_and(Value::is_object)
++        {
++            return false;
++        }
++        catalog.push(
++            json!({"name":member["name"],"description":member["description"],
++            "inputSchema":member["parameters"]}),
++        );
++    }
++    maintenance_mcp_catalog_matches(&Value::Array(catalog))
++}
++
++#[cfg(test)]
++#[path = "maintenance_scope_tests.rs"]
++pub(crate) mod tests;
+diff --git a/codex-rs/codex-api/src/maintenance_scope_tests.rs b/codex-rs/codex-api/src/maintenance_scope_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_scope_tests.rs
+@@ -0,0 +1,103 @@
++use super::*;
++use pretty_assertions::assert_eq;
++
++fn catalog() -> Value {
++    serde_json::from_str(include_str!("maintenance_tool_catalog_test.json")).unwrap()
++}
++
++pub(crate) fn wire_tools() -> Value {
++    let members = catalog()
++        .as_array()
++        .unwrap()
++        .iter()
++        .map(|tool| {
++            json!({"type":"function","name":tool["name"],"description":tool["description"],
++            "parameters":tool["inputSchema"],"strict":false})
++        })
++        .collect::<Vec<_>>();
++    json!([{"type":"namespace","name":MAINTENANCE_MCP_NAMESPACE,
++        "description":format!("Tools in the {MAINTENANCE_MCP_NAMESPACE} namespace."),
++        "tools":members}])
++}
++
++#[test]
++fn exact_original_and_wire_catalogs_are_admitted_without_mutation() {
++    let original = catalog();
++    let before = original.clone();
++    assert!(maintenance_mcp_catalog_matches(&original));
++    assert_eq!(original, before);
++    let wire = wire_tools();
++    let before = wire.clone();
++    assert!(maintenance_request_tools_match(&wire));
++    assert_eq!(wire, before);
++}
++
++#[test]
++fn missing_duplicate_extra_and_changed_original_contracts_are_refused() {
++    for kind in 0..6 {
++        let mut changed = catalog();
++        let tools = changed.as_array_mut().unwrap();
++        match kind {
++            0 => {
++                tools.pop();
++            }
++            1 => {
++                tools[1] = tools[0].clone();
++            }
++            2 => {
++                tools.push(tools[0].clone());
++            }
++            3 => {
++                tools[0]["description"] = json!("changed authority");
++            }
++            4 => {
++                tools[0]["inputSchema"]["properties"]["idempotency_key"]
++                    .as_object_mut()
++                    .unwrap()
++                    .remove("maxLength");
++            }
++            5 => {
++                tools[0]["annotations"] = json!({"readOnlyHint":true});
++            }
++            _ => unreachable!(),
++        }
++        assert!(!maintenance_mcp_catalog_matches(&changed), "{changed}");
++    }
++}
++
++#[test]
++fn hosted_tools_unbound_metadata_and_schema_coercion_are_refused_on_wire() {
++    for kind in 0..7 {
++        let mut wire = wire_tools();
++        match kind {
++            0 => {
++                wire.as_array_mut()
++                    .unwrap()
++                    .push(json!({"type":"web_search"}));
++            }
++            1 => {
++                wire[0]["tools"][0]["defer_loading"] = json!(true);
++            }
++            2 => {
++                wire[0]["tools"][0]["strict"] = json!(true);
++            }
++            3 => {
++                wire[0]["name"] = json!("mcp__foreign");
++            }
++            4 => {
++                wire[0]["description"] = json!("unregistered instructions");
++            }
++            5 => {
++                wire[0]["tools"][0]["parameters"]["properties"]["idempotency_key"]
++                    .as_object_mut()
++                    .unwrap()
++                    .remove("minLength");
++            }
++            6 => {
++                wire[0]["tools"][5]["parameters"]["properties"]["input"]["properties"] = json!({});
++            }
++            _ => unreachable!(),
++        }
++        assert!(!maintenance_request_tools_match(&wire), "{wire}");
++    }
++}
+diff --git a/codex-rs/codex-api/src/maintenance_tool_catalog_test.json b/codex-rs/codex-api/src/maintenance_tool_catalog_test.json
+new file mode 100644
+--- /dev/null
++++ b/codex-rs/codex-api/src/maintenance_tool_catalog_test.json
+@@ -0,0 +1 @@
++[{"description":"Propose full UTF-8 replacements against the retained active parent's exact preimages. Only the selected propose action may run.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"patches":{"items":{"additionalProperties":false,"properties":{"before_sha256":{"type":"string"},"path":{"type":"string"},"utf8":{"type":"string"}},"required":["path","before_sha256","utf8"],"type":"object"},"maxItems":3,"minItems":1,"type":"array"}},"required":["context","idempotency_key","patches"],"type":"object"},"name":"maintenance_candidate"},{"description":"Execute the registered public checks after a check plan. Hidden qualification is withheld until the irrevocable terminal decision.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"}},"required":["context","idempotency_key"],"type":"object"},"name":"maintenance_check"},{"description":"Read this frozen requirement, current source identity and public checks. No hidden oracle is disclosed.","inputSchema":{"additionalProperties":false,"properties":{"idempotency_key":{"type":"string"}},"required":["idempotency_key"],"type":"object"},"name":"maintenance_describe"},{"description":"Record the selected adopt/keep decision once, or HOLD. Independent qualification/use/restart/rollback stay private and never become another feedback round.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"decision":{"enum":["adopt","keep","hold"],"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"reason":{"type":"string"}},"required":["context","idempotency_key","decision","reason"],"type":"object"},"name":"maintenance_finish"},{"description":"One of four adaptive decision rounds. Supply the same bounded plans, preferred choice and stop forecast to either controller.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"plans":{"items":{"additionalProperties":false,"properties":{"action":{"enum":["inspect","propose","check","adopt","keep","stop"],"type":"string"},"forecast_model_tokens":{"minimum":0,"type":"integer"},"forecast_remaining_ns":{"minimum":0,"type":"integer"},"id":{"type":"string"},"rationale":{"type":"string"},"uncertainty_ns":{"minimum":0,"type":"integer"}},"required":["id","action","forecast_remaining_ns","uncertainty_ns","forecast_model_tokens","rationale"],"type":"object"},"maxItems":16,"minItems":1,"type":"array"},"preferred":{"type":"string"},"stop_forecast_ns":{"minimum":0,"type":"integer"},"version":{"type":"string"}},"required":["context","idempotency_key","version","plans","preferred","stop_forecast_ns"],"type":"object"},"name":"maintenance_plan"},{"description":"Execute one model-authored bounded input on the full actual module after an inspect plan. This observation cannot authorize adoption.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"input":{"type":"object"}},"required":["context","idempotency_key","input"],"type":"object"},"name":"maintenance_probe"},{"description":"Read exact captured source lines; never Git history or private oracle files.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"},"line_count":{"maximum":240,"minimum":1,"type":"integer"},"path":{"type":"string"},"start_line":{"minimum":1,"type":"integer"},"version":{"type":"string"}},"required":["context","idempotency_key","version","path","start_line","line_count"],"type":"object"},"name":"maintenance_read"},{"description":"Read remaining original time, observed usage and pending public action. Does not renew the deadline or expose final hidden results.","inputSchema":{"additionalProperties":false,"properties":{"context":{"type":"string"},"idempotency_key":{"maxLength":160,"minLength":1,"type":"string"}},"required":["context","idempotency_key"],"type":"object"},"name":"maintenance_status"}]
