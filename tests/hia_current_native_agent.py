@@ -1182,7 +1182,7 @@ def fresh_namespace(output, runtime_head, hepta_head):
     return value
 
 
-def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, workspace, output):
+def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, workspace, output, *, proxy_command=None):
     require(type(model) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", model),
             "one explicit bounded model selector is required")
     command = [str(binary), "exec", "--json", "--ephemeral", "--ignore-user-config",
@@ -1198,8 +1198,11 @@ def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, worksp
                  "browser_use", "browser_use_external", "in_app_browser", "computer_use",
                  "image_generation", "code_mode", "code_mode_host"):
         settings["features." + name] = "false"
-    server = {"command": sys.executable,
-              "args": ["-I", "-B", str(proxy), "--stdio-proxy", str(descriptor_path), descriptor_sha256],
+    launch = ([sys.executable, "-I", "-B", str(proxy), "--stdio-proxy", str(descriptor_path), descriptor_sha256]
+              if proxy_command is None else list(proxy_command))
+    require(launch and all(type(item) is str and "\x00" not in item for item in launch)
+            and Path(launch[0]).is_absolute(), "explicit original proxy command required")
+    server = {"command": launch[0], "args": launch[1:],
               "cwd": str(workspace), "required": True, "startup_timeout_sec": 30,
               "tool_timeout_sec": 180, "enabled_tools": sorted(TOOLS)}
     settings["mcp_servers." + SERVER] = "{ " + ", ".join(
@@ -1227,7 +1230,11 @@ def main(argv=None):
     for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256", "model",
                  "checker-release-sha256"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--actor-config", type=Path)
+    parser.add_argument("--actor-config-sha256")
     args = parser.parse_args(argv)
+    require((args.actor_config is None) == (args.actor_config_sha256 is None),
+            "remote actor selection requires its complete private file pin")
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
             "fresh native Agent requires the selected non-root Linux x86-64 machine")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
@@ -1261,7 +1268,7 @@ def main(argv=None):
               "commands": [], "transport_sessions": []}
     captured = {}
     archive_links = set()
-    common = consumer = public = campaign = lifecycle = None
+    common = consumer = public = campaign = lifecycle = remote_actor = actor_selection = None
     config = binding = installation = target = transport = None
     control_sequence = 0
     started = time.monotonic_ns()
@@ -1473,14 +1480,33 @@ def main(argv=None):
         report["descriptor"] = public_descriptor(descriptor)
         report["installed_binding"] = binding
         report["checks"]["same_source_original_cold_package_and_installed_roles"] = True
-        binary = args.codex.resolve(strict=True)
-        require(os.access(binary, os.X_OK) and keep(binary, 512 << 20)[:4] == b"\x7fELF",
-                "select the actual native Codex executable, not an unbound launcher")
-        version = subprocess.check_output([binary, "--version"], timeout=15).decode().strip()
-        require(version == "codex-cli 0.144.1", "CLI event parser requires the observed exact 0.144.1 client")
-        report["provider"] = {"executable": identity(binary), "version": version, "requested_model": args.model,
-                              "reasoning_effort": "medium", "model_wall_seconds": MODEL_WALL_SECONDS,
-                              "observed_token_limit": MODEL_TOKEN_LIMIT,
+        import socket
+        service_identity = {"hostname": socket.gethostname(), "uid": os.geteuid(), "machine": os.uname().machine}
+        if args.actor_config is None:
+            binary = args.codex.resolve(strict=True)
+            require(os.access(binary, os.X_OK) and keep(binary, 512 << 20)[:4] == b"\x7fELF",
+                    "select the actual native Codex executable, not an unbound launcher")
+            version = subprocess.check_output([binary, "--version"], timeout=15).decode().strip()
+            require(version == "codex-cli 0.144.1", "CLI event parser requires the observed exact 0.144.1 client")
+            executable = identity(binary)
+            placement = {"actor_host": service_identity["hostname"], "service_host": service_identity["hostname"],
+                         "checker_host": service_identity["hostname"], "service_identity": service_identity}
+        else:
+            selection_raw = keep(args.actor_config.resolve(strict=True), 1 << 20, 0o600)
+            require(pin(selection_raw)["sha256"] == args.actor_config_sha256, "remote actor selection pin differs")
+            remote_actor = load_runtime(runtime, "hia_current_native_actor.py", args.expected_runtime_source)
+            actor_selection = remote_actor.selection(strict_json(selection_raw))
+            require(str(args.codex) == actor_selection["codex"]["path"],
+                    "selected remote CLI path differs from its frozen image")
+            binary, version, executable = args.codex, None, actor_selection["codex"]
+            placement = {key: actor_selection[key] for key in ("actor_host", "service_host", "checker_host")}
+            placement["service_identity"] = service_identity
+            report["actor_selection"] = {"path": str(args.actor_config), **pin(selection_raw)}
+        descriptor["placement"] = placement
+        report["placement"] = placement
+        report["provider"] = {"executable": executable, "version": version, "requested_model": args.model,
+                              "host": placement["actor_host"], "reasoning_effort": "medium",
+                              "model_wall_seconds": MODEL_WALL_SECONDS, "observed_token_limit": MODEL_TOKEN_LIMIT,
                               "provider_hard_generation_cap_attested": False,
                               "weight_identity_attested": False, "monetary_cost": None}
         task = {"schema": "hepta.runtime.fresh-agent-functional-task.v1",
@@ -1577,13 +1603,32 @@ def main(argv=None):
         prompt = instruction.encode() + encoded(task) + b"\n"
         report["task"] = pin(keep(task_path))
         events = AgentEvents()
-        cli = cli_command(binary, args.model, own, descriptor_path, pin(descriptor_raw)["sha256"],
-                          workspace, output)
         unchanged()
-        process = run_owned(cli, workspace, output / "agent-transport", input_bytes=prompt,
-            wall_seconds=MODEL_WALL_SECONDS, on_line=events.line,
-            transport_limits={"stdout_limit_bytes": 32 << 20, "stderr_limit_bytes": 4 << 20,
-                              "max_jsonl_line_bytes": 4 << 20})
+        if remote_actor is None:
+            cli = cli_command(binary, args.model, own, descriptor_path, pin(descriptor_raw)["sha256"],
+                              workspace, output)
+            process = run_owned(cli, workspace, output / "agent-transport", input_bytes=prompt,
+                wall_seconds=MODEL_WALL_SECONDS, on_line=events.line,
+                transport_limits={"stdout_limit_bytes": 32 << 20, "stderr_limit_bytes": 4 << 20,
+                                  "max_jsonl_line_bytes": 4 << 20})
+        else:
+            helper_raw = keep(runtime / "tests/hia_current_native_actor.py", 4 << 20)
+            owner_raw = keep(source / "tools/hia_agent_codex_transport.py", 4 << 20)
+            proxy = {"python": str(Path(sys.executable).resolve(strict=True)),
+                     "source": str(own), "source_pin": pin(keep(own, 4 << 20)),
+                     "descriptor": str(descriptor_path), "descriptor_sha256": pin(descriptor_raw)["sha256"],
+                     "service_identity": service_identity}
+            actor_result = remote_actor.controller_run(actor_selection, helper_raw,
+                keep(own, 4 << 20), owner_raw, report["sources"], namespace["target_slot"],
+                proxy, args.model, prompt, output / "remote-actor", run_owned, events)
+            report["remote_actor"] = actor_result
+            persist()
+            require(actor_result.get("status") == "PASS",
+                    "original remote actor, event stream or owned cleanup remains unqualified")
+            process = actor_result["model_process"]
+            prepared = actor_result["prepared"]["value"]
+            report["provider"].update(executable=prepared["cli"], version=prepared["version"],
+                                      actor_identity=prepared["host"])
         report["provider_process"] = process
         require(process.get("status") == "exited" and process.get("returncode") == 0
                 and all(process.get(key) is True for key in
