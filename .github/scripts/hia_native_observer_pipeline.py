@@ -371,7 +371,7 @@ class FilesystemBinding:
 
 def implementation_identity():
     root = Path(__file__).resolve().parent
-    return {name: shell_profile.pin(shell_profile.ordinary(root, name)) for name in IMPLEMENTATIONS}
+    return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in IMPLEMENTATIONS}
 
 
 class PartitionBinding:
