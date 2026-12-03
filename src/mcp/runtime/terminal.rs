@@ -4,8 +4,8 @@
 //! Target-owned operator PTYs with durable controller references and full archives.
 use super::config::{runtime_config, ExecutionMode};
 use super::pty::{
-	require_pty_intent, retain_pty_after_audit, unknown_pty_outcome, PtyReadParams, PtyRefParams,
-	PtyStartParams, PtyWriteParams,
+	require_pty_intent, retain_pty_after_audit, unknown_pty_outcome, validate_source_identity,
+	LaunchMetadata, PtyReadParams, PtyRefParams, PtySourceIdentity, PtyStartParams, PtyWriteParams,
 };
 use super::ssh::run_python_json;
 use anyhow::{bail, Context, Result};
@@ -61,6 +61,12 @@ struct TerminalRecord {
 	remote_state_dir: String,
 	job_dir: String,
 	request: Value,
+	// Old receipts have neither field. Absence is unknown, not an inferred
+	// launch time from an administrator copying or restoring a file.
+	#[serde(default)]
+	created_unix_ms: Option<u128>,
+	#[serde(default)]
+	source_identity: Option<PtySourceIdentity>,
 }
 
 fn directory() -> Result<PathBuf> {
@@ -201,6 +207,7 @@ async fn dispatch_operation(
 }
 
 pub async fn start(params: &PtyStartParams) -> Result<String> {
+	validate_source_identity(params.source_identity.as_ref())?;
 	let host = runtime_config()?.host(&params.host)?;
 	if host.execution_mode != ExecutionMode::Operator {
 		bail!("persistent terminal requires an operator host");
@@ -237,9 +244,7 @@ pub async fn start(params: &PtyStartParams) -> Result<String> {
 		let record = load(&params.host, &id).await?;
 		let mut compare = request.clone();
 		compare["session_id"] = json!(id);
-		if compare != record.request {
-			bail!("terminal key is already bound to a different request");
-		}
+		validate_start_retry(&record, &compare, &params.source_identity)?;
 		return dispatch_operation(
 			&record,
 			"start",
@@ -258,6 +263,8 @@ pub async fn start(params: &PtyStartParams) -> Result<String> {
 		remote_state_dir: host.remote_state_dir.clone(),
 		job_dir: format!("{}/terminals/{id}", host.remote_state_dir),
 		request: req,
+		created_unix_ms: Some(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()),
+		source_identity: params.source_identity.clone(),
 	};
 	// Durable intent precedes remote effects. A transport failure can be reconciled
 	// using the same key rather than creating a second terminal.
@@ -282,6 +289,17 @@ pub async fn start(params: &PtyStartParams) -> Result<String> {
 		None,
 	)
 	.await
+}
+
+fn validate_start_retry(
+	record: &TerminalRecord,
+	request: &Value,
+	source_identity: &Option<PtySourceIdentity>,
+) -> Result<()> {
+	if *request != record.request || *source_identity != record.source_identity {
+		bail!("terminal key is already bound to a different request or source identity");
+	}
+	Ok(())
 }
 
 pub async fn read(params: &PtyReadParams) -> Result<String> {
@@ -325,6 +343,7 @@ pub async fn list(
 	host_name: Option<&str>,
 	after: Option<&str>,
 	limit: usize,
+	include_launch_metadata: bool,
 ) -> Result<(Vec<Value>, bool)> {
 	if !tokio::fs::try_exists(directory()?).await? {
 		return Ok((Vec::new(), false));
@@ -350,13 +369,40 @@ pub async fn list(
 		if values.len() == limit {
 			return Ok((values, true));
 		}
-		// Discovery is local and bounded: disconnected hosts cannot stall listing.
-		values.push(
-			json!({"session_id":id,"host":record.host,"persistent_across_runtime_restart":true,
-            "status":{"state":"inspect_with_pty_read"}}),
-		);
+		if record.session_id != id {
+			bail!("persistent terminal inventory identity does not match its record");
+		}
+		// Discovery stays local: disconnected hosts cannot stall listing.
+		values.push(inventory_row(&record, include_launch_metadata)?);
 	}
 	Ok((values, false))
+}
+
+fn inventory_row(record: &TerminalRecord, include_launch_metadata: bool) -> Result<Value> {
+	let mut row = json!({
+		"session_id": record.session_id, "host": record.host,
+		"created_unix_ms": record.created_unix_ms,
+		"created_time_basis": record.created_unix_ms.map(|_| "controller_launch_intent"),
+		"persistent_across_runtime_restart": true,
+		"status": {"state": "inspect_with_pty_read"},
+	});
+	if include_launch_metadata {
+		// Project named fields: the request also holds environment secrets, and
+		// private target paths must never be returned with command metadata.
+		let metadata = LaunchMetadata {
+			executable: record.request["executable"]
+				.as_str()
+				.context("persistent terminal executable unavailable")?
+				.to_owned(),
+			args: serde_json::from_value(record.request["args"].clone())
+				.context("persistent terminal arguments unavailable")?,
+			cwd: serde_json::from_value(record.request["cwd"].clone())
+				.context("persistent terminal cwd unavailable")?,
+			source_identity: record.source_identity.clone(),
+		};
+		row["launch_metadata"] = metadata.projection();
+	}
+	Ok(row)
 }
 
 #[cfg(test)]

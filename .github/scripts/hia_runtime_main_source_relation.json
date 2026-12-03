@@ -1,0 +1,133 @@
+{
+  "schema": "hepta.runtime.main-proof-selection-historical-input-relation.v1",
+  "current_product_source_commit": "b304384adc70cfd61b542732d1d5f886f573deef",
+  "historical_input_commit": "bb0737776df39df6348e33ae2ed18a8bd6f16c16",
+  "main_source_commit": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+  "historical_admission_only": true,
+  "current_product_qualified": false,
+  "current_workflow_qualified": false,
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "files": {
+    "src/mcp/hia_provider.rs": {
+      "current": {
+        "bytes": 32077,
+        "sha256": "a758a36772a8661addfc3c5b7da2ae6757ca9a341468faae823d591bdf342e88",
+        "git_blob": "fc6b0052733e59e4096df518a6a8673f2511ea40",
+        "mode": 420
+      },
+      "historical_input": {
+        "bytes": 31548,
+        "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5",
+        "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "\t\tif let Some(digest) = &profile.native_helpers_sha256 {\n\t\t\tinstallation[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\tfor check in checks {\n\t\t\tfor (field, value) in subject {\n\t\t\t\tif check[\"subject\"][field] != *value {\n",
+          "current": "\t\tif let Some(digest) = &profile.native_helpers_sha256 {\n\t\t\tinstallation[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\t// Bind the proof selection to the admitted bundle, including its absence.\n\t\t// A valid digest string alone does not identify the configured checker.\n\t\tlet native_selection_sha256 = sha256(&canonical(&json!({\n\t\t\t\"schema\":\"hepta.hia.agent.proof-native-selection.v1\",\n\t\t\t\"native_helpers_sha256\":profile.native_helpers_sha256\n\t\t}))?);\n\t\tfor check in checks {\n\t\t\tfor (field, value) in subject {\n\t\t\t\tif check[\"subject\"][field] != *value {\n",
+          "count": 1
+        },
+        {
+          "historical": "\t\t\t}\n\t\t\tif check[\"checker\"][\"installation\"] != installation {\n\t\t\t\tbail!(\"HIA proof checker differs from the admitted installation\");\n\t\t\t}\n\t\t}\n\t}\n",
+          "current": "\t\t\t}\n\t\t\tif check[\"checker\"][\"installation\"] != installation {\n\t\t\t\tbail!(\"HIA proof checker differs from the admitted installation\");\n\t\t\t}\n\t\t\tif check[\"checker\"][\"native_selection_sha256\"].as_str()\n\t\t\t\t!= Some(native_selection_sha256.as_str())\n\t\t\t{\n\t\t\t\tbail!(\"HIA proof native selection differs from the admitted installation\");\n\t\t\t}\n\t\t}\n\t}\n",
+          "count": 1
+        }
+      ]
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "current": {
+        "bytes": 28732,
+        "sha256": "511a076ef7cb535ab246bb09444714d23a0b2d6627e5a815fbe96512757c6ea9",
+        "git_blob": "1cac4f06259140f1e21066fed162f7b4fc58e0b2",
+        "mode": 420
+      },
+      "historical_input": {
+        "bytes": 26723,
+        "sha256": "d7dc65b866d90db4fef1974e9fc004ad5a3da5ab938baac53ba85ec79f2190c9",
+        "git_blob": "4b54ca1e872823b258bb5d462d3b63f6bf48477b",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "\treport[\"response\"] = old_report[\"response\"].clone();\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"][\"native_helpers_sha256\"] =\n\t\tjson!(\"e\".repeat(64));\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\n\tlet mut unbound = report.clone();\n",
+          "current": "\treport[\"response\"] = old_report[\"response\"].clone();\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"][\"native_helpers_sha256\"] =\n\t\tjson!(\"e\".repeat(64));\n\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\tjson!(\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\");\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\n\tlet mut unbound = report.clone();\n",
+          "count": 1
+        },
+        {
+          "historical": "\t\t.remove(\"native_selection_sha256\");\n\tassert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());\n}\n",
+          "current": "\t\t.remove(\"native_selection_sha256\");\n\tassert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());\n}\n\n#[test]\nfn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {\n\tlet (legacy, original) = scoped_verification_report();\n\tvalidate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();\n\tlet selected = prepare_request(\n\t\t&native_config(),\n\t\t\"hia_verify\",\n\t\tlegacy.worker.arguments.clone(),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\t// These expected values use the Python producer's canonical UTF-8 JSON.\n\tfor (request, expected, other) in [\n\t\t(\n\t\t\tlegacy,\n\t\t\t\"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n\t\t\t\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\",\n\t\t),\n\t\t(\n\t\t\tselected,\n\t\t\t\"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0\",\n\t\t\t\"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n\t\t),\n\t] {\n\t\tlet mut report = rejected_report(&request);\n\t\treport[\"response\"] = original[\"response\"].clone();\n\t\tif let Some(digest) = &request.profile.native_helpers_sha256 {\n\t\t\treport[\"native_helpers_sha256\"] = json!(digest);\n\t\t\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"installation\"]\n\t\t\t\t[\"native_helpers_sha256\"] = json!(digest);\n\t\t}\n\t\treport[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\t\tjson!(expected);\n\t\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\t\tfor foreign in [\n\t\t\tother,\n\t\t\t\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\n\t\t] {\n\t\t\tlet mut changed = report.clone();\n\t\t\tchanged[\"response\"][\"result\"][\"checks\"][0][\"checker\"][\"native_selection_sha256\"] =\n\t\t\t\tjson!(foreign);\n\t\t\thia_contract::validate_output(\"hia_verify\", &changed[\"response\"]).unwrap();\n\t\t\tlet error =\n\t\t\t\tvalidate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();\n\t\t\tassert!(error.to_string().contains(\"proof native selection differs\"));\n\t\t}\n\t}\n}\n",
+          "count": 1
+        }
+      ]
+    },
+    "src/mcp/hia_scoped_proof_fixture.json": {
+      "current": {
+        "bytes": 3594,
+        "sha256": "50594b03d27e87c4522204684cfa7a160fa387f614b1fdab5555174b03f33804",
+        "git_blob": "31c1c352b0880a51203d04706daf3b6cadbb0c2d",
+        "mode": 420
+      },
+      "historical_input": {
+        "bytes": 3594,
+        "sha256": "657ae06838077ac6d89f9573ec969b7a5de7d21259fa28bed11996d27c524f2d",
+        "git_blob": "fbf14dfa9d3860c9a95849a3da4afa08c65d3df5",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "          },\n          \"method\": \"core_admission\",\n          \"name\": \"hepta.hia_program.verify_program\",\n          \"native_selection_sha256\": \"0549a8ca7484e32ad928ee48e60d06434b680d3eb77147adb3e4643bfc9e56e1\",\n          \"python\": {\n            \"implementation\": \"CPython\",\n            \"version\": \"3.12.0\"\n",
+          "current": "          },\n          \"method\": \"core_admission\",\n          \"name\": \"hepta.hia_program.verify_program\",\n          \"native_selection_sha256\": \"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6\",\n          \"python\": {\n            \"implementation\": \"CPython\",\n            \"version\": \"3.12.0\"\n",
+          "count": 1
+        }
+      ]
+    },
+    "tests/hia_native_helper_mcp_integration.py": {
+      "current": {
+        "bytes": 70715,
+        "sha256": "776672041617fc64198997cad7ff0d269a3cbd694051afc4be31025acdf13dc7",
+        "git_blob": "2620cd95b456420af1fc532733b0a12763741351",
+        "mode": 420
+      },
+      "historical_input": {
+        "bytes": 66595,
+        "sha256": "c67dc8218a3e583bb76febf76273d677a43bbd9a626e4743139c31c7133a0c9c",
+        "git_blob": "5fb4f7744e06855f9f2a6def3eba54f5ac6ab4bb",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "    raise RuntimeError(\"owner tool returned no complete JSON observation\")\n\n\ndef job_ids(transport, journal):\n    result = generic_call(transport, \"process_list\", {\"host\": \"loopback\"}, journal)\n    require(result.get(\"inventory_complete\") is True, \"job inventory was incomplete\")\n",
+          "current": "    raise RuntimeError(\"owner tool returned no complete JSON observation\")\n\n\nFAILED_WORKER_CAPTURE_BYTES = 512 * 1024\n\n\ndef retain_failed_worker_output(transport, job_id, output, journal):\n    \"\"\"Read the existing operation only; retain binary bytes and original cursors.\"\"\"\n    require(type(job_id) is str and re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}\", job_id),\n            \"failed worker has an invalid original job identity\")\n    directory = output / \"failed-worker-output\"\n    directory.mkdir(mode=0o700, exist_ok=True)\n    captured = {name: bytearray() for name in (\"stdout\", \"stderr\")}\n    observed = {name: None for name in captured}\n    receipt = {\"job_id\": job_id, \"host\": \"loopback\", \"status\": \"HOLD\",\n               \"limit_per_stream\": FAILED_WORKER_CAPTURE_BYTES, \"read_calls\": 0}\n    try:\n        for _ in range(FAILED_WORKER_CAPTURE_BYTES // 16384):\n            offsets = {name: len(raw) for name, raw in captured.items()}\n            reply = generic_call(transport, \"process_read\",\n                {\"host\": \"loopback\", \"job_id\": job_id, \"limit\": 16384,\n                 \"stdout_offset\": offsets[\"stdout\"], \"stderr_offset\": offsets[\"stderr\"]}, journal)\n            receipt[\"read_calls\"] += 1\n            require(reply.get(\"job_id\") == job_id, \"failed worker read changed its original job\")\n            progressed = False\n            for name in captured:\n                row = reply.get(name)\n                require(type(row) is dict and type(row.get(\"bytes_hex\")) is str\n                        and len(row[\"bytes_hex\"]) <= 32768,\n                        \"failed worker read omitted complete binary stream bytes\")\n                raw = bytes.fromhex(row[\"bytes_hex\"])\n                require(len(raw) <= 16384 and type(row.get(\"offset\")) is int\n                        and row[\"offset\"] == offsets[name]\n                        and type(row.get(\"next_offset\")) is int\n                        and row[\"next_offset\"] == offsets[name] + len(raw)\n                        and type(row.get(\"size\")) is int and row[\"size\"] >= row[\"next_offset\"]\n                        and type(row.get(\"eof\")) is bool\n                        and (not row[\"eof\"] or row[\"size\"] == row[\"next_offset\"]),\n                        \"failed worker read changed its lossless stream cursor\")\n                captured[name].extend(raw)\n                observed[name] = {key: row[key] for key in (\"next_offset\", \"size\", \"eof\")}\n                progressed = progressed or bool(raw)\n            if all(row[\"eof\"] for row in observed.values()):\n                receipt[\"status\"] = \"COMPLETE\"\n                break\n            require(progressed, \"failed worker stream made no progress before EOF\")\n        else:\n            receipt[\"status\"] = \"BOUNDED_PREFIX\"\n    except Exception as exc:\n        receipt[\"error\"] = {\"type\": type(exc).__name__, \"message\": str(exc)}\n        raise\n    finally:\n        receipt[\"streams\"] = {}\n        for name, raw in captured.items():\n            path = directory / (job_id + \".\" + name)\n            with path.open(\"xb\") as stream:\n                stream.write(raw)\n            receipt[\"streams\"][name] = {\"path\": path.name, \"retained_bytes\": len(raw),\n                \"sha256\": sha256(raw).hexdigest(), \"observation\": observed[name]}\n        write_json(directory / (job_id + \".json\"), receipt)\n    return receipt\n\n\ndef job_ids(transport, journal):\n    result = generic_call(transport, \"process_list\", {\"host\": \"loopback\"}, journal)\n    require(result.get(\"inventory_complete\") is True, \"job inventory was incomplete\")\n",
+          "count": 1
+        },
+        {
+          "historical": "                        if observed.get(\"terminal_publication_confirmed\") is not True:\n                            cleanup_errors.append(\"original job termination unconfirmed: \" + job_id)\n                report[\"cleanup_original_job_ids\"] = cleanup_jobs\n            except Exception as exc:\n                cleanup_errors.append(\"original job reconciliation: \" + str(exc))\n        if consumer is not None:\n",
+          "current": "                        if observed.get(\"terminal_publication_confirmed\") is not True:\n                            cleanup_errors.append(\"original job termination unconfirmed: \" + job_id)\n                report[\"cleanup_original_job_ids\"] = cleanup_jobs\n\n                failed_jobs = {\n                    row[\"response\"][\"operation\"][\"job_id\"]\n                    for row in (client.records if client is not None else [])\n                    if row.get(\"response\", {}).get(\"status\") == \"unknown\"\n                    and isinstance(row.get(\"response\", {}).get(\"operation\"), dict)\n                    and row[\"response\"][\"operation\"].get(\"host\") == \"loopback\"\n                    and isinstance(row[\"response\"][\"operation\"].get(\"job_id\"), str)\n                }\n                report[\"failed_worker_outputs\"] = []\n                for job_id in sorted(failed_jobs):\n                    require(job_id in cleanup_jobs, \"failed report named a foreign owner operation\")\n                    report[\"failed_worker_outputs\"].append(\n                        retain_failed_worker_output(transport, job_id, output, journal))\n            except Exception as exc:\n                cleanup_errors.append(\"original job reconciliation: \" + str(exc))\n        if consumer is not None:\n",
+          "count": 1
+        }
+      ]
+    },
+    "tests/test_hia_native_helper_mcp_integration.py": {
+      "current": {
+        "bytes": 44416,
+        "sha256": "a1504331e49b93d3e9f9754a40a704413f0b3b143db4095bbc492356520800a4",
+        "git_blob": "77f13097fc60e4c4cdf186e53e0fb51671583224",
+        "mode": 420
+      },
+      "historical_input": {
+        "bytes": 40322,
+        "sha256": "3628a024f4eb8f79c99215664115395f5cb885098b6100075945d12d3cd8a95d",
+        "git_blob": "e73eca1c4011bccba65273ffe1fe46ff543ca378",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "        self.assertFalse((self.root / \"private-cache\").exists())\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+          "current": "        self.assertFalse((self.root / \"private-cache\").exists())\n\n\n\nclass FailedWorkerOutputControls(unittest.TestCase):\n    def test_complete_binary_output_is_retained_from_the_same_original_job(self):\n        stdout, stderr = bytes((0, 255)) * 9000, b\"diagnostic\" + bytes((0,))\n        calls = []\n        def read(_transport, tool, arguments, _journal):\n            self.assertEqual(tool, \"process_read\")\n            self.assertEqual(arguments[\"job_id\"], \"original-1\")\n            self.assertEqual(arguments[\"host\"], \"loopback\")\n            calls.append(arguments)\n            reply = {\"job_id\": \"original-1\"}\n            for name, source in ((\"stdout\", stdout), (\"stderr\", stderr)):\n                offset = arguments[name + \"_offset\"]\n                raw = source[offset:offset + arguments[\"limit\"]]\n                reply[name] = {\"bytes_hex\": raw.hex(), \"offset\": offset,\n                    \"next_offset\": offset + len(raw), \"size\": len(source),\n                    \"eof\": offset + len(raw) == len(source)}\n            return reply\n        with tempfile.TemporaryDirectory() as temporary:\n            root = Path(temporary)\n            with mock.patch.object(integration, \"generic_call\", side_effect=read):\n                receipt = integration.retain_failed_worker_output(None, \"original-1\", root, None)\n            self.assertEqual(receipt[\"status\"], \"COMPLETE\")\n            self.assertEqual(len(calls), 2)\n            for name, expected in ((\"stdout\", stdout), (\"stderr\", stderr)):\n                self.assertEqual((root / \"failed-worker-output\" / (\"original-1.\" + name)).read_bytes(), expected)\n                self.assertEqual(receipt[\"streams\"][name][\"sha256\"], sha256(expected).hexdigest())\n            self.assertEqual(calls[1][\"stdout_offset\"], 16384)\n            self.assertEqual(calls[1][\"stderr_offset\"], len(stderr))\n\n    def test_foreign_job_and_changed_or_stalled_cursors_cannot_claim_complete(self):\n        original = {\"job_id\": \"original-1\", **{\n            name: {\"bytes_hex\": \"\", \"offset\": 0, \"next_offset\": 0, \"size\": 0, \"eof\": True}\n            for name in (\"stdout\", \"stderr\")}}\n        for kind in (\"job\", \"offset\", \"next_offset\", \"stall\"):\n            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:\n                reply = copy.deepcopy(original)\n                if kind == \"job\":\n                    reply[\"job_id\"] = \"foreign-1\"\n                elif kind == \"stall\":\n                    reply[\"stdout\"].update(size=1, eof=False)\n                else:\n                    reply[\"stdout\"][kind] = 1\n                with mock.patch.object(integration, \"generic_call\", return_value=reply):\n                    with self.assertRaises(RuntimeError):\n                        integration.retain_failed_worker_output(None, \"original-1\", Path(temporary), None)\n                receipt = json.loads((Path(temporary) / \"failed-worker-output/original-1.json\").read_bytes())\n                self.assertEqual(receipt[\"status\"], \"HOLD\")\n                self.assertIn(\"error\", receipt)\n\n    def test_oversized_output_is_an_explicit_bounded_prefix(self):\n        def read(_transport, _tool, arguments, _journal):\n            offset = arguments[\"stdout_offset\"]\n            return {\"job_id\": \"original-1\", \"stdout\": {\n                \"bytes_hex\": (b\"x\" * 16384).hex(), \"offset\": offset,\n                \"next_offset\": offset + 16384, \"size\": integration.FAILED_WORKER_CAPTURE_BYTES + 1,\n                \"eof\": False}, \"stderr\": {\n                \"bytes_hex\": \"\", \"offset\": 0, \"next_offset\": 0, \"size\": 0, \"eof\": True}}\n        with tempfile.TemporaryDirectory() as temporary:\n            with mock.patch.object(integration, \"generic_call\", side_effect=read):\n                receipt = integration.retain_failed_worker_output(None, \"original-1\", Path(temporary), None)\n            self.assertEqual(receipt[\"status\"], \"BOUNDED_PREFIX\")\n            self.assertEqual(receipt[\"read_calls\"], 32)\n            self.assertEqual(receipt[\"streams\"][\"stdout\"][\"retained_bytes\"],\n                             integration.FAILED_WORKER_CAPTURE_BYTES)\n            self.assertFalse(receipt[\"streams\"][\"stdout\"][\"observation\"][\"eof\"])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

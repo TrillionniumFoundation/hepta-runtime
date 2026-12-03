@@ -38,6 +38,49 @@ before creating writable service state and reports actual installed hashes.
 This binds the installed Python source. It does not attest the Python executable,
 OS, linker, system libraries or hardware firmware.
 
+### Controller-side native helper lifetime
+
+When a pinned controller release or explicit `HIA_LOCAL_MCP_*` selection enables
+native HIA framing, schema, catalog or identity helpers, the controller retains
+the admitted executable bytes in a fully sealed file descriptor. Replacing the
+installation path after admission cannot change those retained bytes. Input is
+also fully sealed and rewound before becoming the helper's stdin; the write
+cursor must not be inherited at EOF.
+
+Each invocation has an independent owner thread for the original child, pipes,
+process group and actual wait/reap. Dropping a tool future or the async runtime
+requests cancellation without discarding that original owner. Output readers
+use nonblocking pipes and check the remaining byte allowance before extending a
+buffer. Wire helpers retain their protocol-specific stdout bounds and refuse
+the first stderr byte; identity filters preserve their previous discarded-stderr
+contract. Admission refuses nonregular executable and catalog sources, including
+FIFOs, before waiting for a writer.
+
+Existing wire, schema, URI, negotiation and terminal helpers keep their original
+three-second execution deadline. Identity/request filters keep five seconds.
+Reply rendering and catalog projection previously had no execution deadline;
+they now have an explicit new three-second deadline. First-image admission for
+the wire adapters and catalog data reads run on blocking workers. Native
+execution is awaited without running `Command::output` inside an async writer
+poll or holding a synchronous initialization lock across the child lifetime.
+
+Cancellation, timeout or output overflow requests group termination before
+reaping the original child. Cleanup has its own three-second observation window.
+If actual reap remains unconfirmed at that point, the caller receives an explicit
+incomplete-cleanup error and the original owner remains retained; success is
+never inferred from a signal or deadline alone. Controller shutdown freezes new
+helper admission, cancels active helpers and reports unconfirmed cleanup. A lost
+original-child wait relationship is an error and prevents further numeric group
+signals. These ownership checks do not sandbox arbitrary native syscalls or
+establish that hostile code cannot escape its process group.
+
+The SDK reply writer retains an accepted frame across a cancelled flush, waits
+for its native projection before accepting the next frame, and emits it once.
+Dropping that writer cancels its helper. A selected native helper failure remains
+an error; the original unvalidated frame and a Python implementation are not used
+as a fallback. This local transport lifecycle is separate from the configured
+worker's durable job/recovery qualification below.
+
 The state root belongs to the configured operator authority and persists across
 its sessions. It is not per-ChatGPT-user isolation. HTTP credentials and native
 session admission remain the existing runtime's responsibility. Returned artifact

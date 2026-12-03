@@ -1,0 +1,13 @@
+def validate_ghidra(s:readbuf,w:mutbuf,profile:u64) -> u64:
+    engine=field(s,profile,16)
+    if present(s,engine):
+        revision=field(s,engine,1)
+        if present(s,revision):
+            value=number(s,revision)
+            if value==3 or value==4:
+                operation=first(s,field(s,profile,10))
+                while operation!=0:
+                    if number(s,operation)==12:
+                        return GHIDRA_PROFILE
+                    operation=next(s,operation)
+    return retained_validate_ghidra(s,w,profile)
