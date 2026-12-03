@@ -1,0 +1,26 @@
+name: HIA maintenance original CLI inspection controls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hia-real-maintenance-ndu-20261203-2c4ada]
+    paths:
+      - experiments/codex_maintenance_bound/inspection/**
+      - .github/workflows/hia-maintenance-cli-inspection-controls.yml
+
+permissions:
+  contents: read
+
+jobs:
+  no-model-reader-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.14"
+      - name: Original CLI inspection reader controls with no provider
+        run: python -I -B experiments/codex_maintenance_bound/inspection/test_hia_maintenance_cli_inspect.py
