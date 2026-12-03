@@ -145,15 +145,28 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
 
     def run_pin_gate(self, event, requested_source, requested_distribution,
                      frozen_source="1" * 40, frozen_distribution="2" * 40,
-                     catalog_sha=None, expected_runtime=None):
+                     catalog_sha=None, expected_runtime=None, profile=None,
+                     installed_candidate=None):
         with tempfile.TemporaryDirectory(prefix="hia-candidate-pins-") as temporary:
             root = Path(temporary)
             (root / ".github/scripts").mkdir(parents=True)
             (root / "src/mcp").mkdir(parents=True)
             (root / "src/mcp/hia_tool_catalog.json").write_bytes(b"catalog")
             (root / ".github/scripts/hia_common_candidate.py").write_bytes(COMMON_SELECTOR.read_bytes())
-            (root / ".github/hia-common-source-tuple.json").write_text(json.dumps(
-                self.tuple_contract(frozen_source, frozen_distribution, catalog_sha)), encoding="utf-8")
+            document = self.tuple_contract(frozen_source, frozen_distribution, catalog_sha)
+            if profile is not None:
+                document["schema"] = "hepta.runtime.common-native-source-tuple.v2"
+                document["profile"] = profile
+                if installed_candidate is None:
+                    installed_candidate = {"schema": "hepta.runtime.current-native-candidate.v1",
+                        "profile": self.selector.CURRENT_PROFILE, "target": "linux-x86_64",
+                        "hepta": {"commit": frozen_distribution, "tree": "4" * 40,
+                            "catalog_sha256": document["current"]["hepta_source"]["catalog_sha256"]}}
+                if installed_candidate is not False:
+                    (root / self.selector.CURRENT_CANDIDATE_PATH).write_text(
+                        json.dumps(installed_candidate), encoding="utf-8")
+            (root / ".github/hia-common-source-tuple.json").write_text(
+                json.dumps(document), encoding="utf-8")
             def git(*args):
                 return subprocess.check_output(("git", "-C", str(root), *args), stderr=subprocess.PIPE)
             git("init", "--quiet")
@@ -163,17 +176,20 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
             runtime = git("rev-parse", "HEAD").decode().strip()
             (root / "hia-common-stage").mkdir()
             output = root / "github-env"
+            route_output = root / "github-output"
             env = dict(os.environ, HIA_TRIGGER_EVENT=event,
                        REQUESTED_SOURCE_SHA=requested_source,
                        REQUESTED_DISTRIBUTION_SHA=requested_distribution,
                        RUNTIME_SOURCE_SHA=expected_runtime or runtime,
-                       GITHUB_WORKSPACE=str(root), RUNNER_TEMP=str(root), GITHUB_ENV=str(output))
+                       GITHUB_WORKSPACE=str(root), RUNNER_TEMP=str(root), GITHUB_ENV=str(output),
+                       GITHUB_OUTPUT=str(route_output))
             result = subprocess.run(("/bin/bash", "--noprofile", "--norc", "-c", self.pin_script),
                                     cwd=root, env=env, capture_output=True, text=True,
                                     timeout=5, check=False)
             self.assertFalse((root / "unexpected-execution").exists())
             self.admission = json.loads((root / "hia-common-stage/source-tuple-admission.json").read_bytes())
             written = output.read_text(encoding="utf-8") if output.exists() else ""
+            self.route_output = route_output.read_text() if route_output.exists() else ""
             return result, written
 
     def test_unified_and_source_integration_pushes_reach_common_qualification(self):
@@ -364,6 +380,212 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
         ):
             self.assertIn(required, self.source)
         self.assertNotIn("continue-on-error: true", self.source)
+
+
+    def test_explicit_current_profile_requires_the_matching_installed_definition(self):
+        profile = self.selector.CURRENT_PROFILE
+        for event in ("push", "pull_request", "workflow_dispatch"):
+            with self.subTest(event=event):
+                result, written = self.run_pin_gate(event, "1" * 40, "2" * 40, profile=profile)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.admission["selection"]["qualification_profile"], profile)
+                self.assertIn("qualification_profile=" + profile + "\n", self.route_output)
+                self.assertIn("HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=" + "2" * 40, written)
+                self.assertEqual(self.admission["current_candidate_binding"]["candidate"]["hepta"],
+                    {"commit": "2" * 40, "tree": "4" * 40,
+                     "catalog_sha256": hashlib.sha256(b"catalog").hexdigest()})
+                self.assertFalse(self.admission["qualification_executed"])
+
+    def test_current_profile_rejects_missing_or_inconsistent_installed_candidate(self):
+        base = {"schema": "hepta.runtime.current-native-candidate.v1",
+            "profile": self.selector.CURRENT_PROFILE, "target": "linux-x86_64",
+            "hepta": {"commit": "2" * 40, "tree": "4" * 40,
+                "catalog_sha256": hashlib.sha256(b"catalog").hexdigest()}}
+        result, written = self.run_pin_gate("push", "", "", frozen_distribution=None,
+            profile=self.selector.CURRENT_PROFILE, installed_candidate=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(written, "")
+        self.assertEqual(self.route_output, "")
+        self.assertIn("current_source_has_no_published_bootstrap_distribution", self.admission["blockers"])
+        bad = [("missing", False)]
+        for field in ("commit", "tree", "catalog_sha256"):
+            document = json.loads(json.dumps(base))
+            document["hepta"][field] = "9" * (64 if field == "catalog_sha256" else 40)
+            bad.append((field, document))
+        for field in ("schema", "profile", "target"):
+            document = json.loads(json.dumps(base))
+            document[field] = "unreviewed"
+            bad.append((field, document))
+        document = json.loads(json.dumps(base))
+        document["extra"] = "unreviewed"
+        bad.append(("extra", document))
+        for name, document in bad:
+            with self.subTest(field=name):
+                result, written = self.run_pin_gate("push", "", "",
+                    profile=self.selector.CURRENT_PROFILE, installed_candidate=document)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(written, "")
+                self.assertEqual(self.route_output, "")
+                self.assertEqual(self.admission["status"], "HOLD")
+
+    def test_current_profile_cannot_relabel_historical_or_unlisted_manual_pairs(self):
+        for source, distribution, expected_kind in (
+                ("5" * 40, "6" * 40, "historical_reference"),
+                ("a" * 40, "b" * 40, "explicit_manual_tuple")):
+            with self.subTest(classification=expected_kind):
+                result, _ = self.run_pin_gate("workflow_dispatch", source, distribution,
+                    profile=self.selector.CURRENT_PROFILE, installed_candidate=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.admission["selection"]["classification"], expected_kind)
+                self.assertEqual(self.admission["selection"]["qualification_profile"],
+                                 self.selector.LEGACY_PROFILE)
+                self.assertNotIn("current_candidate_binding", self.admission)
+                self.assertIn("qualification_profile=" + self.selector.LEGACY_PROFILE,
+                              self.route_output)
+
+    def test_unknown_or_implicit_current_profile_is_not_admitted(self):
+        document = self.tuple_contract()
+        document["schema"] = "hepta.runtime.common-native-source-tuple.v2"
+        for profile in (None, self.selector.LEGACY_PROFILE, "current", True):
+            with self.subTest(profile=profile):
+                if profile is None:
+                    document.pop("profile", None)
+                else:
+                    document["profile"] = profile
+                with self.assertRaises(ValueError):
+                    self.selector.contract(json.dumps(document))
+        document["schema"] = "hepta.runtime.common-native-source-tuple.v1"
+        document["profile"] = self.selector.CURRENT_PROFILE
+        with self.assertRaises(ValueError):
+            self.selector.contract(json.dumps(document))
+
+    def test_current_route_keeps_the_original_campaign_and_separate_legacy_budgets(self):
+        jobs = {}
+        for name in ("select-profile", "common-native", "common-current"):
+            match = re.search(rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                              self.source, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(match)
+            jobs[name] = match.group(1)
+        self.assertIn("timeout-minutes: 90", jobs["common-native"])
+        self.assertIn("qualification_profile == '" + self.selector.LEGACY_PROFILE + "'",
+                      jobs["common-native"])
+        self.assertIn("tests/hia_native_bootstrap_distribution.py", jobs["common-native"])
+        self.assertIn("qualification_profile == '" + self.selector.CURRENT_PROFILE + "'",
+                      jobs["common-current"])
+        self.assertNotIn("tests/hia_native_bootstrap_distribution.py", jobs["common-current"])
+        for required in ("timeout-minutes: 360", "timeout-minutes: 330",
+                         "tests/hia_current_native_campaign.py",
+                         "test_hia_current_native_acceptance", "test_hia_current_native_lifecycle",
+                         "test_hia_native_complete_transport.py", "source-tuple-checkouts.json",
+                         '--expected-hepta-source "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA"',
+                         '--hepta "$GITHUB_WORKSPACE/hia-source"'):
+            self.assertIn(required, jobs["common-current"])
+        self.assertIn('--github-output "${GITHUB_OUTPUT:-}"', jobs["select-profile"])
+        self.assertNotIn("continue-on-error:", self.source)
+
+    def test_current_checkout_binding_rereads_both_definitions_and_actual_delivery_catalog(self):
+        with tempfile.TemporaryDirectory(prefix="hia-current-tuple-checkouts-") as temporary:
+            root = Path(temporary)
+            runtime, source, distribution = (root / name for name in ("runtime", "source", "distribution"))
+            def git(where, *args):
+                return subprocess.check_output(("git", "-C", str(where),
+                    "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args),
+                    stderr=subprocess.PIPE).decode().strip()
+            catalog_path = "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+            (distribution / catalog_path).parent.mkdir(parents=True)
+            (distribution / catalog_path).write_bytes(b"catalog")
+            git(distribution, "init", "--quiet")
+            git(distribution, "add", ".")
+            git(distribution, "commit", "--quiet", "--message", "Current F")
+            source_sha = git(distribution, "rev-parse", "HEAD")
+            git(distribution, "worktree", "add", "--quiet", "--detach", str(source), source_sha)
+            (distribution / "derived-native-frontend").write_bytes(b"derived")
+            git(distribution, "add", ".")
+            git(distribution, "commit", "--quiet", "--message", "Actual sole-parent D")
+            distribution_sha = git(distribution, "rev-parse", "HEAD")
+            source_id = self.selector.identity(source, source_sha)
+            distribution_id = self.selector.identity(distribution, distribution_sha)
+            catalog_sha = hashlib.sha256(b"catalog").hexdigest()
+            document = {"schema": "hepta.runtime.common-native-source-tuple.v2",
+                "profile": self.selector.CURRENT_PROFILE, "target": "linux-x86_64",
+                "current": {"hepta_source": {**source_id, "catalog_sha256": catalog_sha},
+                    "bootstrap_distribution": {**distribution_id, "parent": source_sha}},
+                "historical_references": []}
+            installed = {"schema": "hepta.runtime.current-native-candidate.v1",
+                "profile": self.selector.CURRENT_PROFILE, "target": "linux-x86_64",
+                "hepta": {**distribution_id, "catalog_sha256": catalog_sha}}
+            (runtime / "src/mcp").mkdir(parents=True)
+            (runtime / ".github").mkdir()
+            (runtime / self.selector.CATALOG_PATH).write_bytes(b"catalog")
+            (runtime / self.selector.CONTRACT_PATH).write_text(json.dumps(document))
+            (runtime / self.selector.CURRENT_CANDIDATE_PATH).write_text(json.dumps(installed))
+            git(runtime, "init", "--quiet")
+            git(runtime, "add", ".")
+            git(runtime, "commit", "--quiet", "--message", "Both current definitions")
+            runtime_sha = git(runtime, "rev-parse", "HEAD")
+            selected_path = root / "selection.json"
+            choose = SimpleNamespace(runtime_source=runtime, expected_runtime_source=runtime_sha,
+                event="push", source="", distribution="", github_env=root / "env",
+                github_output=root / "outputs", output=selected_path)
+            self.assertEqual(self.selector.select(choose), 0)
+            admission = json.loads(selected_path.read_bytes())
+            args = SimpleNamespace(selection=selected_path, runtime_source=runtime,
+                hepta=source, distribution_root=distribution, output=root / "verified.json")
+            self.assertEqual(self.selector.verify(args), 0)
+            checked = json.loads(args.output.read_bytes())
+            self.assertEqual(checked["qualification_profile"], self.selector.CURRENT_PROFILE)
+            self.assertEqual(checked["bootstrap_distribution"]["parent"], source_sha)
+            self.assertFalse(checked["qualification_executed"])
+            for kind in ("profile", "legacy_profile", "classification", "tuple_digest", "candidate_digest",
+                         "candidate_source", "distribution_catalog"):
+                with self.subTest(kind=kind):
+                    changed = json.loads(json.dumps(admission))
+                    if kind == "profile":
+                        changed["selection"]["qualification_profile"] = "unreviewed"
+                    elif kind == "legacy_profile":
+                        changed["selection"]["qualification_profile"] = self.selector.LEGACY_PROFILE
+                    elif kind == "classification":
+                        changed["selection"]["classification"] = "historical_reference"
+                    elif kind == "tuple_digest":
+                        changed["tuple_contract_sha256"] = "9" * 64
+                    elif kind == "candidate_digest":
+                        changed["current_candidate_binding"]["sha256"] = "9" * 64
+                    elif kind == "candidate_source":
+                        (runtime / self.selector.CURRENT_CANDIDATE_PATH).write_text("{}")
+                    else:
+                        (distribution / catalog_path).write_bytes(b"foreign")
+                    selected_path.write_text(json.dumps(changed))
+                    args.output = root / (kind + ".json")
+                    with self.assertRaises(ValueError):
+                        self.selector.verify(args)
+                    self.assertFalse(args.output.exists())
+                    if kind == "candidate_source":
+                        git(runtime, "restore", "--", self.selector.CURRENT_CANDIDATE_PATH)
+                    elif kind == "distribution_catalog":
+                        git(distribution, "restore", "--", catalog_path)
+
+            # A committed foreign catalog with coherent D pins must still fail
+            # after identity and sole-parent checks have both succeeded.
+            git(distribution, "checkout", "--quiet", "--detach", source_sha)
+            (distribution / catalog_path).write_bytes(b"foreign committed catalog")
+            git(distribution, "add", ".")
+            git(distribution, "commit", "--quiet", "--message", "Foreign catalog sole child")
+            foreign_sha = git(distribution, "rev-parse", "HEAD")
+            foreign_id = self.selector.identity(distribution, foreign_sha)
+            document["current"]["bootstrap_distribution"] = {**foreign_id, "parent": source_sha}
+            installed["hepta"] = {**foreign_id, "catalog_sha256": catalog_sha}
+            (runtime / self.selector.CONTRACT_PATH).write_text(json.dumps(document))
+            (runtime / self.selector.CURRENT_CANDIDATE_PATH).write_text(json.dumps(installed))
+            git(runtime, "add", ".")
+            git(runtime, "commit", "--quiet", "--message", "Coherent pins for rejected foreign D")
+            choose.expected_runtime_source = git(runtime, "rev-parse", "HEAD")
+            choose.output = root / "foreign-selection.json"
+            self.assertEqual(self.selector.select(choose), 0)
+            args.selection = choose.output
+            args.output = root / "foreign-verified.json"
+            with self.assertRaisesRegex(ValueError, "delivered current distribution catalog differs"):
+                self.selector.verify(args)
+            self.assertFalse(args.output.exists())
 
 
 if __name__ == "__main__":
