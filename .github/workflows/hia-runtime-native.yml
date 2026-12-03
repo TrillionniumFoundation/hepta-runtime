@@ -56,6 +56,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_inputs.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/hia_native_complete_transport.py'
       - '.github/scripts/test_hia_native_complete_transport.py'
@@ -176,6 +177,7 @@ on:
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/scripts/hia_native_prepare*'
       - '.github/scripts/test_hia_native_prepare.py'
+      - '.github/scripts/test_hia_native_prepare_inputs.py'
       - '.github/scripts/hia_native_archive.py'
       - '.github/scripts/hia_native_complete_transport.py'
       - '.github/scripts/test_hia_native_complete_transport.py'
@@ -290,6 +292,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py
           python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
           python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_inputs.py
           python3 -I -B runtime/tests/hia_native/test_native_build_lanes.py
           python3 -I -B runtime/tests/hia_native/test_native_build_source.py
           python3 -I -B runtime/.github/scripts/test_hia_native_build_partition.py
@@ -331,9 +334,20 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
 
-      - name: Materialize explicit historical public58 qualification source
+      - name: Prepare complete source and exact packages with owned unprivileged overlap
+        id: toolchain
+        env:
+          EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_inputs.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --expected-head "$EXPECTED_RUNTIME_SHA" \
+            --qualification-source "$RUNNER_TEMP/hia-historical-public58" \
+            --packages "$RUNNER_TEMP/hia-native-toolchain" \
+            --evidence "$RUNNER_TEMP/hia-native-inputs" \
+            --profile-output "$RUNNER_TEMP/hia-historical-public58-profile.json" \
+            --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
+            --github-output "$GITHUB_OUTPUT"
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -356,14 +370,13 @@ jobs:
           EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
 
-      - name: Freeze exact binutils packages for every original strong reader
-        id: toolchain
+      - name: Reverify full producer packages and actual assembler bytes before cold
         run: |
-          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py pack \
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py verify-producer \
             --source "$GITHUB_WORKSPACE/runtime" \
             --output "$RUNNER_TEMP/hia-native-toolchain" \
             --invocation "${{ github.run_id }}-${{ github.run_attempt }}" \
-            --github-output "$GITHUB_OUTPUT"
+            --expected-sha256 "${{ steps.toolchain.outputs.toolchain_sha256 }}"
 
       # The original 180+3 cold owner runs alone. Only after its complete
       # PASS receipt and ECHILD may the six unchanged source controls overlap
@@ -421,6 +434,7 @@ jobs:
           path: |
             ${{ runner.temp }}/hia-runtime-native-preparation/
             ${{ runner.temp }}/hia-historical-public58.preparation-evidence/
+            ${{ runner.temp }}/hia-native-inputs/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

@@ -107,7 +107,15 @@ def read_json(raw):
         return result
     return json.loads(raw, object_pairs_hook=pairs)
 
-def pack(source, output, invocation):
+def directory_stamp(path):
+    info = path.lstat()
+    require(stat.S_ISDIR(info.st_mode) and path.resolve(strict=True) == path,
+            "ordinary producer package directory required")
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid, info.st_nlink,
+            info.st_mtime_ns, info.st_ctime_ns, tuple(sorted(item.name for item in path.iterdir())))
+
+def prepare_pack(source, output, invocation):
+    """Complete the original privileged refresh before any owned overlap."""
     ephemeral_runner()
     output = output.absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
@@ -123,8 +131,22 @@ def pack(source, output, invocation):
                     *sorted(packages)], check=True)
     packages, tools_before = installed_packages(), tool_identities()
     output.mkdir(mode=0o755)
-    subprocess.run(["apt-get", "download", *[name + ":" + row["architecture"] + "=" + row["version"]
-                    for name, row in sorted(packages.items())]], cwd=output, check=True)
+    return {"source": source, "output": output, "invocation": invocation,
+            "identity": identity, "packages": packages, "tools_before": tools_before,
+            "output_identity": directory_stamp(output)[:6]}
+
+
+def download_command(capture):
+    return ["apt-get", "download", *[name + ":" + row["architecture"] + "=" + row["version"]
+            for name, row in sorted(capture["packages"].items())]]
+
+
+def finish_pack(capture):
+    """Run every original package, tool and source check before writing v1."""
+    source, output, invocation = (capture[key] for key in ("source", "output", "invocation"))
+    identity, packages, tools_before = (capture[key] for key in ("identity", "packages", "tools_before"))
+    downloaded = directory_stamp(output)
+    require(downloaded[:6] == capture["output_identity"], "producer package directory changed during download")
     records = {}
     for path in sorted(output.iterdir()):
         raw, fields = ordinary(path), package_fields(path)
@@ -136,12 +158,20 @@ def pack(source, output, invocation):
     require(set(records) == set(packages) and tool_identities() == tools_before
             and installed_packages() == packages and source_identity(source) == identity,
             "producer package or source changed during capture")
+    require(directory_stamp(output) == downloaded,
+            "downloaded package directory or complete names changed during verification")
     value = {"schema": SCHEMA, "invocation": invocation, "source": identity,
              "packages": records, "tools": tools_before, "source_or_behavior_qualified": False}
     raw = json_bytes(value)
     with (output / "manifest.json").open("xb") as stream:
         stream.write(raw)
     return pin(raw)["sha256"]
+
+
+def pack(source, output, invocation):
+    capture = prepare_pack(source, output, invocation)
+    subprocess.run(download_command(capture), cwd=capture["output"], check=True)
+    return finish_pack(capture)
 
 def verify(source, output, invocation, expected_sha256):
     output = output.absolute()
@@ -191,11 +221,23 @@ def install(source, output, invocation, expected_sha256):
             "installed assembler bytes differ from the fresh producer")
     return value
 
+
+def verify_producer(source, output, invocation, expected_sha256):
+    """Recheck actual producer versions and ELF bytes immediately before cold."""
+    value = verify(source, output, invocation, expected_sha256)
+    expected = {name: {key: row[key] for key in ("version", "architecture")}
+                for name, row in value["packages"].items()}
+    require(installed_packages() == expected and tool_identities() == value["tools"],
+            "producer assembler bytes differ from the complete frozen packages")
+    require(verify(source, output, invocation, expected_sha256) == value,
+            "producer package changed at terminal readback")
+    return value
+
 def main():
     require(sys.flags.isolated == 1 and sys.flags.optimize == 0 and sys.dont_write_bytecode,
             "toolchain owner requires -I -B and enabled assertions")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("pack", "install", "verify"))
+    parser.add_argument("action", choices=("pack", "install", "verify", "verify-producer"))
     for name in ("source", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--invocation", required=True)
@@ -210,7 +252,8 @@ def main():
             stream.write("toolchain_sha256=" + digest + "\n")
     else:
         require(args.github_output is None, "consumer cannot replace producer output")
-        (install if args.action == "install" else verify)(args.source, args.output, args.invocation, args.expected_sha256)
+        action = {"install": install, "verify": verify, "verify-producer": verify_producer}[args.action]
+        action(args.source, args.output, args.invocation, args.expected_sha256)
         digest = args.expected_sha256
     print(json.dumps({"status": "EXACT_INVOCATION_BINUTILS_VERIFIED", "invocation": args.invocation,
                       "manifest_sha256": digest, "source_or_behavior_qualified": False}, sort_keys=True))
