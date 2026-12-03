@@ -113,6 +113,109 @@ def observation_frame(query):
     return struct.pack("<8s9Q", b"HIAJOBQ1", 1, 0, 0, 16384, *map(len, parts), 63) + b"".join(parts)
 
 
+def project_native_terminal_observation(observed, query, request_raw, terminal_raw,
+                                        witness_raw, streams, public):
+    """Independently verify one deferred native terminal; never relaunch it.
+
+    The installed observation image emits a hash witness for its caller to
+    check. This is an acceptance-reader projection, not a claim that the raw
+    native response already contained the public confirmed status.
+    """
+    require(type(query) is dict
+            and set(query) == {"job_dir", "job_id", "unit", "request_digest"}
+            and all(type(value) is str for value in query.values())
+            and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", query["job_id"])
+            and query["unit"] == "hepta-runtime-job-" + query["job_id"]
+            and re.fullmatch(r"[0-9a-f]{64}", query["request_digest"])
+            and Path(query["job_dir"]).is_absolute(), "invalid original native observation query")
+    require(type(observed) is dict and set(observed) == {"_hia_terminal", "job_id"}
+            and observed["job_id"] == query["job_id"], "native terminal envelope has another identity or fields")
+    envelope = observed["_hia_terminal"]
+    require(type(envelope) is dict and set(envelope) == {"receipt", "confirmed", "witness"}
+            and envelope["confirmed"] is False and type(envelope["receipt"]) is dict,
+            "native terminal envelope is not a deferred modern receipt")
+    deferred = envelope["witness"]
+    require(type(deferred) is dict
+            and set(deferred) == {"protocol", "request_nonce", "job", "nonce", "digest", "raw"},
+            "native terminal witness fields changed")
+    versions = deferred["protocol"]
+    require(type(versions) is list and len(versions) == 3
+            and all(type(version) is int and version == 1 for version in versions),
+            "native terminal witness protocol is missing or unsupported")
+    encoded = deferred["raw"]
+    require(type(encoded) is str and 0 < len(encoded) <= 2 << 20
+            and len(encoded) % 2 == 0 and re.fullmatch(r"[0-9a-f]+", encoded),
+            "native terminal witness is not bounded complete lowercase hex")
+    raw = bytes.fromhex(encoded)
+    require(type(terminal_raw) is bytes and raw == terminal_raw,
+            "native terminal witness differs from the actual original terminal bytes")
+    terminal = read_json(raw)
+    require(type(terminal) is dict, "native terminal receipt must be an object")
+    def exact_json(value):
+        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    require(exact_json(terminal) == exact_json(envelope["receipt"]),
+            "native terminal parsed receipt differs from its witnessed raw bytes")
+    request, witness = read_json(request_raw), read_json(witness_raw)
+    require(type(request) is dict
+            and all(type(request.get(key)) is str and request[key] == value
+                    for key, value in query.items()),
+            "native remote request differs from the original durable binding")
+    require(type(witness) is dict
+            and set(witness) == {"terminal_publication_protocol", "job_id", "launch_nonce", "exit_sha256"},
+            "native terminal disk witness fields changed")
+    terminal = public.validate_witness(request, terminal_raw, witness, query["job_id"])
+    require(deferred["request_nonce"] == request["launch_nonce"]
+            and deferred["job"] == query["job_id"] and deferred["nonce"] == request["launch_nonce"]
+            and type(deferred["digest"]) is str and re.fullmatch(r"[0-9a-f]{64}", deferred["digest"])
+            and deferred["digest"] == witness["exit_sha256"] == digest(raw),
+            "native deferred witness is not bound to the original request and disk witness")
+    require(type(streams) is dict and set(streams) == {"stdout", "stderr"}
+            and all(type(value) is bytes for value in streams.values()),
+            "native terminal must include both complete original output streams")
+    public.validate_output_counts(terminal, streams)
+    for field, expected in (("log_synced", True), ("log_truncated", False), ("log_errors", None)):
+        values = terminal.get(field)
+        require(type(values) is dict and set(values) == {"stdout", "stderr"}
+                and all(value is expected for value in values.values()),
+                "native terminal has incomplete, truncated or unsynced output: " + field)
+    require(type(terminal.get("timed_out")) is bool and type(terminal.get("cancelled")) is bool,
+            "native terminal timeout or cancellation is not typed")
+    # These facts classify the independently read terminal; no native operation
+    # is retried and no nonzero exit is converted to success.
+    state = ("effect_unknown" if terminal.get("effect_outcome") == "unknown" else
+             "timed_out" if terminal["timed_out"] else
+             "cancelled" if terminal["cancelled"] else
+             "succeeded" if terminal["exit_code"] == 0 else "failed")
+    projected = {**terminal, "state": state, "terminal_publication_confirmed": True,
+                 "automatic_retry": False}
+    public.validate_observation(projected, query["job_id"])
+    return projected, {
+        "schema": "hepta.runtime.independent-native-terminal-verification.v1",
+        "origin": "deferred-native-observation",
+        "verification": "source-bound-acceptance-reader",
+        "job_id": query["job_id"], "request": pin(request_raw), "terminal": pin(terminal_raw),
+        "witness": pin(witness_raw), "streams": {name: pin(raw) for name, raw in streams.items()},
+        "exit_code": terminal["exit_code"], "state": state, "automatic_retry": False,
+    }
+
+
+def verify_native_terminal_observation(observed, query, public):
+    """Read only this original job's immutable terminal evidence, if deferred."""
+    require(type(observed) is dict and observed.get("job_id") == query["job_id"],
+            "native job control observed another identity")
+    if "_hia_terminal" not in observed:
+        return observed, None
+    remote = Path(query["job_dir"])
+    request_raw = public.ordinary(remote / "request.json", 4 << 20, mode=0o600)
+    terminal_raw = public.ordinary(remote / "exit.json", 1 << 20, mode=0o600)
+    witness_raw = public.ordinary(remote / "exit.witness.json", 4096, mode=0o600)
+    # Same retained-output bounds as the native owner HIAJOB01 frame (+88/+96).
+    streams = {name: public.ordinary(remote / (name + ".log"), limit, mode=0o600)
+               for name, limit in (("stdout", 64 << 20), ("stderr", 16 << 20))}
+    return project_native_terminal_observation(
+        observed, query, request_raw, terminal_raw, witness_raw, streams, public)
+
+
 def cancellation_frame(query, authority, writer):
     require(all(64 <= len(raw) <= 1048576 and raw[:7] == b"\x7fELF\x02\x01\x01"
                 for raw in (authority, writer)), "native cancel requires the complete bound role images")
@@ -414,7 +517,9 @@ def main(argv=None):
         report.setdefault("native_job_controls", []).append({"role": role, "query": query, "command": row})
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = read_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
-        require(value.get("job_id") == query["job_id"], "native job control observed another identity")
+        value, verification = verify_native_terminal_observation(value, query, public)
+        if verification is not None:
+            report["native_job_controls"][-1]["independent_terminal_verification"] = verification
         save()
         return value
 

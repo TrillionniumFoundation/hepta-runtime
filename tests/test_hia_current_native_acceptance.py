@@ -223,5 +223,278 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(cancel[-214:], b"".join(images))
 
 
+
+PUBLIC_PATH = Path(__file__).with_name("hia_installed_public_jobs_integration.py")
+PUBLIC_SPEC = importlib.util.spec_from_file_location("current_native_public_witness", PUBLIC_PATH)
+public = importlib.util.module_from_spec(PUBLIC_SPEC)
+PUBLIC_SPEC.loader.exec_module(public)
+
+
+def terminal_fixture(root="/original/jobs/original-1", exit_code=4):
+    query = {"job_dir": str(root), "job_id": "original-1",
+             "unit": "hepta-runtime-job-original-1", "request_digest": "a" * 64}
+    nonce = "b" * 32
+    request = {**query, "launch_nonce": nonce, "terminal_publication_protocol": 1}
+    streams = {"stdout": b"", "stderr": b"native launcher refused\n"}
+    terminal = {"job_id": query["job_id"], "launch_nonce": nonce, "terminal_publication_protocol": 1,
+        "exit_code": exit_code, "timed_out": False, "cancelled": False,
+        "output_complete": True, "output_durable": True,
+        "log_bytes": {name: {"seen": len(raw), "stored": len(raw)} for name, raw in streams.items()},
+        "log_eof": {"stdout": True, "stderr": True}, "log_synced": {"stdout": True, "stderr": True},
+        "log_truncated": {"stdout": False, "stderr": False}, "log_errors": {"stdout": None, "stderr": None}}
+    raw = json.dumps(terminal, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+    witness = {"job_id": query["job_id"], "launch_nonce": nonce,
+               "terminal_publication_protocol": 1, "exit_sha256": consumer.digest(raw)}
+    observed = {"job_id": query["job_id"], "_hia_terminal": {"receipt": copy.deepcopy(terminal),
+        "confirmed": False, "witness": {"protocol": [1, 1, 1], "request_nonce": nonce,
+        "job": query["job_id"], "nonce": nonce, "digest": consumer.digest(raw), "raw": raw.hex()}}}
+    return {"observed": observed, "query": query, "request_raw": json.dumps(request).encode(),
+            "terminal_raw": raw, "witness_raw": json.dumps(witness).encode(), "streams": streams}
+
+
+def rebind_terminal(fixture, terminal=None, raw=None):
+    if raw is None:
+        raw = json.dumps(terminal, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+    fixture["terminal_raw"] = raw
+    envelope = fixture["observed"]["_hia_terminal"]
+    if terminal is not None:
+        envelope["receipt"] = copy.deepcopy(terminal)
+    envelope["witness"]["raw"] = raw.hex()
+    envelope["witness"]["digest"] = consumer.digest(raw)
+    witness = json.loads(fixture["witness_raw"])
+    witness["exit_sha256"] = consumer.digest(raw)
+    fixture["witness_raw"] = json.dumps(witness).encode()
+
+
+class DeferredTerminalControls(unittest.TestCase):
+    def project(self, fixture):
+        return consumer.project_native_terminal_observation(**fixture, public=public)
+
+    def refused(self, fixture):
+        with self.assertRaises((ValueError, RuntimeError)):
+            self.project(fixture)
+
+    def test_actual_original_exit_four_is_confirmed_without_success_or_replay(self):
+        root = Path(__file__).parent / "data/hia_current_native_terminal/v1"
+        request_raw = (root / "request.json").read_bytes()
+        request = consumer.read_json(request_raw)
+        fixture = {"observed": consumer.read_json((root / "observation.json").read_bytes()),
+            "query": {name: request[name] for name in ("job_dir", "job_id", "unit", "request_digest")},
+            "request_raw": request_raw, "terminal_raw": (root / "exit.json").read_bytes(),
+            "witness_raw": (root / "exit.witness.json").read_bytes(),
+            "streams": {name: (root / (name + ".log")).read_bytes() for name in ("stdout", "stderr")}}
+        original = copy.deepcopy(fixture)
+        projected, evidence = self.project(fixture)
+        self.assertEqual(fixture, original)
+        self.assertEqual((projected["exit_code"], projected["state"]), (4, "failed"))
+        self.assertTrue(projected["terminal_publication_confirmed"])
+        self.assertFalse(projected["automatic_retry"])
+        self.assertEqual(evidence["terminal"]["sha256"],
+            "f96be6314925de27c668827b95370245079d2f6304a97a427c8acc0a6c320f54")
+        self.assertEqual(evidence["verification"], "source-bound-acceptance-reader")
+
+    def test_zero_nonzero_timeout_cancel_and_unknown_effect_remain_distinct(self):
+        for exit_code, field, value, state in (
+                (0, None, None, "succeeded"), (4, None, None, "failed"),
+                (-15, None, None, "failed"), (0, "timed_out", True, "timed_out"),
+                (0, "cancelled", True, "cancelled"), (0, "effect_outcome", "unknown", "effect_unknown")):
+            fixture = terminal_fixture(exit_code=exit_code)
+            terminal = json.loads(fixture["terminal_raw"])
+            if field:
+                terminal[field] = value
+                rebind_terminal(fixture, terminal)
+            with self.subTest(exit_code=exit_code, field=field):
+                projected, _ = self.project(fixture)
+                self.assertEqual((projected["exit_code"], projected["state"]), (exit_code, state))
+                self.assertFalse(projected["automatic_retry"])
+
+    def test_extra_envelope_fields_and_claimed_confirmation_are_refused(self):
+        for where in ("top", "envelope", "witness", "confirmed"):
+            fixture = terminal_fixture()
+            envelope = fixture["observed"]["_hia_terminal"]
+            if where == "top":
+                fixture["observed"]["terminal_publication_confirmed"] = True
+            elif where == "envelope":
+                envelope["facts"] = [0] * 6
+            elif where == "witness":
+                envelope["witness"]["extra"] = "unbound"
+            else:
+                envelope["confirmed"] = True
+            with self.subTest(where=where):
+                self.refused(fixture)
+
+    def test_missing_boolean_unsupported_or_partial_protocols_are_refused(self):
+        for protocols in ([], [1, 1], [1, 1, 1, 1], [True, 1, 1], [1, 0, 1],
+                          [1, 1, 2], [1, 1, 3], "1,1,1"):
+            fixture = terminal_fixture()
+            fixture["observed"]["_hia_terminal"]["witness"]["protocol"] = protocols
+            with self.subTest(protocols=protocols):
+                self.refused(fixture)
+
+    def test_other_job_nonce_digest_and_request_nonce_are_refused(self):
+        for field, value in (("job", "other-1"), ("nonce", "c" * 32),
+                             ("request_nonce", "c" * 32), ("digest", "0" * 64)):
+            fixture = terminal_fixture()
+            fixture["observed"]["_hia_terminal"]["witness"][field] = value
+            with self.subTest(field=field):
+                self.refused(fixture)
+        fixture = terminal_fixture()
+        fixture["observed"]["job_id"] = "other-1"
+        self.refused(fixture)
+
+    def test_hex_encoding_is_lowercase_complete_and_bounded(self):
+        fixture = terminal_fixture()
+        raw = fixture["observed"]["_hia_terminal"]["witness"]["raw"]
+        for value in ("", raw[:-1], raw.upper(), raw + " ", "gg", "0" * ((2 << 20) + 2)):
+            changed = copy.deepcopy(fixture)
+            changed["observed"]["_hia_terminal"]["witness"]["raw"] = value
+            with self.subTest(length=len(value)):
+                self.refused(changed)
+
+    def test_receipt_value_and_json_number_type_must_match_raw_bytes(self):
+        for field, value in (("exit_code", 0), ("exit_code", 4.0),
+                             ("terminal_publication_protocol", True), ("cancelled", 0)):
+            fixture = terminal_fixture()
+            fixture["observed"]["_hia_terminal"]["receipt"][field] = value
+            with self.subTest(field=field, value=value):
+                self.refused(fixture)
+
+    def test_duplicate_and_nonfinite_raw_terminal_json_are_refused(self):
+        for raw in (b'{"job_id":"original-1","job_id":"other"}', b'{"value":NaN}'):
+            fixture = terminal_fixture()
+            rebind_terminal(fixture, raw=raw)
+            self.refused(fixture)
+
+    def test_reencoded_equal_terminal_cannot_replace_original_raw_bytes(self):
+        fixture = terminal_fixture()
+        fixture["terminal_raw"] = json.dumps(json.loads(fixture["terminal_raw"]), indent=2).encode()
+        self.refused(fixture)
+
+    def test_original_durable_query_must_match_all_remote_request_fields(self):
+        for field in ("job_dir", "job_id", "unit", "request_digest"):
+            fixture = terminal_fixture()
+            request = json.loads(fixture["request_raw"])
+            request[field] = "other"
+            fixture["request_raw"] = json.dumps(request).encode()
+            with self.subTest(field=field):
+                self.refused(fixture)
+
+    def test_disk_witness_hash_nonce_protocol_and_shape_are_not_delegated(self):
+        for field, value in (("exit_sha256", "0" * 64), ("launch_nonce", "c" * 32),
+                             ("job_id", "other"), ("terminal_publication_protocol", True),
+                             ("extra", "unbound")):
+            fixture = terminal_fixture()
+            witness = json.loads(fixture["witness_raw"])
+            witness[field] = value
+            fixture["witness_raw"] = json.dumps(witness).encode()
+            with self.subTest(field=field):
+                self.refused(fixture)
+
+    def test_typed_noncomplete_terminal_is_refused_even_with_recomputed_hashes(self):
+        for field, value in (("exit_code", True), ("terminal_publication_protocol", True),
+                             ("output_complete", False), ("output_durable", False),
+                             ("timed_out", 0), ("cancelled", 0)):
+            fixture = terminal_fixture()
+            terminal = json.loads(fixture["terminal_raw"])
+            terminal[field] = value
+            rebind_terminal(fixture, terminal)
+            with self.subTest(field=field):
+                self.refused(fixture)
+
+    def test_both_full_streams_and_exact_integer_counts_and_eof_are_required(self):
+        fixture = terminal_fixture()
+        del fixture["streams"]["stdout"]
+        self.refused(fixture)
+        fixture = terminal_fixture()
+        fixture["streams"]["stderr"] = b"partial"
+        self.refused(fixture)
+        for field in ("seen", "stored", "eof"):
+            fixture = terminal_fixture()
+            terminal = json.loads(fixture["terminal_raw"])
+            if field == "eof":
+                terminal["log_eof"]["stderr"] = False
+            else:
+                terminal["log_bytes"]["stdout"][field] = False
+            rebind_terminal(fixture, terminal)
+            with self.subTest(field=field):
+                self.refused(fixture)
+
+    def test_synced_truncated_error_and_extra_stream_metadata_are_checked(self):
+        for field, value in (("log_synced", False), ("log_truncated", True), ("log_errors", "I/O")):
+            fixture = terminal_fixture()
+            terminal = json.loads(fixture["terminal_raw"])
+            terminal[field]["stderr"] = value
+            rebind_terminal(fixture, terminal)
+            with self.subTest(field=field):
+                self.refused(fixture)
+        fixture = terminal_fixture()
+        terminal = json.loads(fixture["terminal_raw"])
+        terminal["log_synced"]["unbound"] = True
+        rebind_terminal(fixture, terminal)
+        self.refused(fixture)
+
+    def test_filesystem_reader_requires_owned_regular_private_original_files(self):
+        with tempfile.TemporaryDirectory(prefix="hia-native-terminal-") as directory:
+            root = Path(directory).resolve()
+            fixture = terminal_fixture(root=root)
+            files = {"request.json": fixture["request_raw"], "exit.json": fixture["terminal_raw"],
+                     "exit.witness.json": fixture["witness_raw"], "stdout.log": fixture["streams"]["stdout"],
+                     "stderr.log": fixture["streams"]["stderr"]}
+            for name, raw in files.items():
+                (root / name).write_bytes(raw)
+                (root / name).chmod(0o600)
+            result = consumer.verify_native_terminal_observation(fixture["observed"], fixture["query"], public)
+            self.assertEqual(result[0]["exit_code"], 4)
+            path = root / "exit.witness.json"
+            path.chmod(0o644)
+            with self.assertRaises(RuntimeError):
+                consumer.verify_native_terminal_observation(fixture["observed"], fixture["query"], public)
+            path.chmod(0o600)
+            link = root / "witness-hardlink"
+            os.link(path, link)
+            with self.assertRaises(RuntimeError):
+                consumer.verify_native_terminal_observation(fixture["observed"], fixture["query"], public)
+            link.unlink()
+            path.rename(link)
+            path.symlink_to(link)
+            with self.assertRaises(OSError):
+                consumer.verify_native_terminal_observation(fixture["observed"], fixture["query"], public)
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                consumer.verify_native_terminal_observation(fixture["observed"], fixture["query"], public)
+
+    def test_reader_does_not_shrink_the_original_native_stdout_budget(self):
+        with tempfile.TemporaryDirectory(prefix="hia-native-large-terminal-") as directory:
+            root = Path(directory).resolve()
+            fixture = terminal_fixture(root=root)
+            fixture["streams"]["stdout"] = b"x" * (9 << 20)
+            terminal = json.loads(fixture["terminal_raw"])
+            terminal["log_bytes"]["stdout"] = {"seen": 9 << 20, "stored": 9 << 20}
+            rebind_terminal(fixture, terminal)
+            files = {"request.json": fixture["request_raw"], "exit.json": fixture["terminal_raw"],
+                     "exit.witness.json": fixture["witness_raw"], "stdout.log": fixture["streams"]["stdout"],
+                     "stderr.log": fixture["streams"]["stderr"]}
+            for name, raw in files.items():
+                path = root / name
+                path.write_bytes(raw)
+                path.chmod(0o600)
+            projected, evidence = consumer.verify_native_terminal_observation(
+                fixture["observed"], fixture["query"], public)
+            self.assertEqual(projected["exit_code"], 4)
+            self.assertEqual(evidence["streams"]["stdout"], consumer.pin(fixture["streams"]["stdout"]))
+
+    def test_nonterminal_status_is_not_promoted_or_read_as_a_terminal(self):
+        query = terminal_fixture()["query"]
+        value = {"job_id": query["job_id"], "state": "running", "automatic_retry": False}
+        class NoTerminalReads:
+            def ordinary(self, *args, **kwargs):
+                raise AssertionError("nonterminal observation must not read terminal files")
+        result, evidence = consumer.verify_native_terminal_observation(value, query, NoTerminalReads())
+        self.assertIs(result, value)
+        self.assertIsNone(evidence)
+        with self.assertRaises(RuntimeError):
+            public.validate_observation(result, query["job_id"])
+
+
 if __name__ == "__main__":
     unittest.main()
