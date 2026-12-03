@@ -1,0 +1,122 @@
+{
+  "schema": "hia.P0.R11-O2-three-host-source-preparation.v1",
+  "product_runtime": {
+    "commit": "aa5f85ab73fe7600fec96846876a9ef5a5878b1f",
+    "tree": "6428ce8f410bc0189269a4d96c41c4ae3fed3cb1",
+    "files": 29860,
+    "logical_bytes": 1183869982,
+    "manifest": {
+      "bytes": 8851511,
+      "sha256": "7ddd24abfd69b8632dee8a22cb4d63fce183f6c4f5e787a5df2a98b80cd9b24f"
+    },
+    "hosts": [
+      {
+        "host": "rog",
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-R11-runtime-source-20261203-2c4ada-v1/runtime",
+        "report": "R11-rog-complete-source.json",
+        "report_pin": {
+          "bytes": 28026,
+          "sha256": "8050627eb32e27ab4847490a6469a5c9f92b766ec3080b3443d9ceef960a8f3e"
+        }
+      },
+      {
+        "host": "ai395",
+        "path": "/home/qq/HeptaRuntimeTasks/hia-common-R11-runtime-source-ai395-20261203-2c4ada-v1/runtime",
+        "report": "R11-ai395-complete-source.json",
+        "report_pin": {
+          "bytes": 114256,
+          "sha256": "738961508a523da8d3210b778856d50bf61a192d97fce5774a7ebc92e635f53c"
+        }
+      },
+      {
+        "host": "desktop",
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-R11-runtime-source-desktop-20261203-2c4ada-v1/runtime",
+        "report": "R11-desktop-complete-source.json",
+        "report_pin": {
+          "bytes": 86189,
+          "sha256": "b725a05e0fdc78cbb68495436ba9ff7162630ed425b6f3893be10db5836ed689"
+        }
+      }
+    ]
+  },
+  "independent_observer": {
+    "commit": "a3b954e633763e427f2d326ed63062a5b94d83c3",
+    "tree": "ee52c41b6bc5d546a6259d266a17a19cf97d4fea",
+    "files": 29855,
+    "logical_bytes": 1183987383,
+    "manifest": {
+      "bytes": 8850147,
+      "sha256": "39578149c1d562a2f1bdf2d364cdd4fab02bfe083b79e35457a86981222a9a2a"
+    },
+    "ai395": {
+      "path": "/home/qq/HeptaRuntimeTasks/hia-remote-agent-frozen-observer-o2-ai395-20261203-2c4ada-v1/observer",
+      "report": "O2-ai395-complete-source.json",
+      "report_pin": {
+        "bytes": 41422,
+        "sha256": "6d9b7f4bd5dde6b9980e312552787d0f4209ffea35faf1c25da70b53a89e6715"
+      }
+    },
+    "prior_ROG_Desktop_evidence_commit": "2f351c990651a085bc9d0d204eb658bca2f232a4",
+    "prior_ROG_report": {
+      "bytes": 23555,
+      "sha256": "6c1d1933446952fcbb5dd5e87a1b29cd0eeaac7c76c89e6373bef4e2302e2907"
+    },
+    "prior_Desktop_report": {
+      "bytes": 10134,
+      "sha256": "3d0a0f180d3f4e3bd87e640930353f8c12ee47b230eec1d02caf46799b9252d8"
+    }
+  },
+  "source_checks": {
+    "complete_file_bytes_against_actual_Git_blobs": true,
+    "all_file_modes_uid_and_single_link": true,
+    "full_git_fsck": true,
+    "clean": true,
+    "no_alternates_or_promisor": true,
+    "donors_unchanged": true,
+    "actual_original_Git_objects_not_reconstructed_commits": true,
+    "history_shallow": true,
+    "entire_history_claimed": false,
+    "cache_ancestry_claimed": false
+  },
+  "transport": {
+    "Desktop_to_AI": {
+      "existing_alias": "ai395",
+      "strict_host_key_checking": true,
+      "original_probe_returncode": 0,
+      "configuration_changed": false,
+      "report_pin": {
+        "bytes": 517,
+        "sha256": "16e62fff0c044438529a3930080e7273fd1565790670d526b6bfa60a9ad19de8"
+      }
+    },
+    "AI_loopback": {
+      "alias": "hia-common-ai395-loopback-v1",
+      "same_uid": 1000,
+      "new_task_local_key": true,
+      "from_only_loopback": true,
+      "restrict": true,
+      "private_key_exported": false,
+      "agent_forwarding": false,
+      "sshd_policy_changed": false,
+      "report_pin": {
+        "bytes": 1647,
+        "sha256": "86a4ac6665848e5ffd7fa07d7bda281205078009ec68d3ebe054a4d584710329"
+      }
+    }
+  },
+  "claims": {
+    "common_parent_qualified": false,
+    "installed_package_qualified": false,
+    "new_native_product_execution": false,
+    "new_model_or_count_call": false,
+    "real_fresh_agent": false,
+    "loaded_machine_bytes_proved": false,
+    "production_activated": false
+  },
+  "limitations": [
+    "Source preparation does not upgrade the retained R11 native cold deadline failures.",
+    "The complete original manifests stay on the named hosts; this checkpoint retains complete original materialization reports and their manifest pins.",
+    "The private keys, authorized_keys contents, SSH config contents and their private backups are deliberately excluded.",
+    "The AI loopback setup's generic local wrapper printed a read-only status label; its original actual report records the own-account SSH mutations explicitly."
+  ]
+}
