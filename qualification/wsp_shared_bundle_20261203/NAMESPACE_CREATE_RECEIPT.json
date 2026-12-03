@@ -1,0 +1,10 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-c\",\n      \"/usr/bin/python3 -B - <<'PY'\\nfrom pathlib import Path\\nimport json,resource,time\\nstart=time.monotonic()\\np=Path('/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-actual-v1')\\np.mkdir(exist_ok=False)\\nr=resource.getrusage(resource.RUSAGE_SELF)\\nprint(json.dumps({'created':str(p),'whole_process_cpu':r.ru_utime+r.ru_stime,'main_wall':time.monotonic()-start,'science_calls':0}))\\nPY\"\n    ],\n    \"created_unix_ms\": 1796296618475,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/bin/sh\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"ai395\",\n    \"id\": \"1a23b9f31eb-e37d-4577\",\n    \"idempotency_key\": \"wsp-20a6-shared-bundle-actual-v1-create-namespace\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a23b9f31eb-e37d-4577\",\n    \"request_digest\": \"1cb761d8d551fcc63a7688060fc226acc68e8045fdf7806e3452dc00d2bcadcd\",\n    \"request_fingerprint\": 2069230137719782598,\n    \"ssh_target\": \"ai395-lan\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a23b9f31eb-e37d-4577\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a23b9f31eb-e37d-4577\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}

@@ -1,0 +1,363 @@
+{
+  "actual_checkpoint_calls": 0,
+  "actual_graph_qualification_calls": 0,
+  "additional_executable_identities": [
+    {
+      "bytes": 42185192,
+      "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    {
+      "bytes": 21347088,
+      "path": "/home/qq/.cargo/bin/rustup",
+      "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+    }
+  ],
+  "aggregate_child_cpu_seconds": 60.948077,
+  "aggregate_wall_seconds": 67.68790767714381,
+  "automatic_retry": false,
+  "binaries": [
+    {
+      "bytes": 2090992,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v4/shared_bundle_native_v4",
+      "sha256": "3076ad710dfd8cbcb6e47d42a62d4b2c1eabc31bd92d61412d667d56345cfe33"
+    },
+    {
+      "bytes": 1890600,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v4/shared_bundle_owner_checker_v4",
+      "sha256": "2407036705adca07973e1e12a3ba398b28c09b18914ebb17b60377074f83781f"
+    }
+  ],
+  "cleanup_incomplete": false,
+  "combined_cpu_seconds": 61.240652999999995,
+  "commands": [
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/rustfmt",
+        "+1.95.0",
+        "--edition",
+        "2021",
+        "--config-path",
+        "../../rustfmt.toml",
+        "--check",
+        "weight_program.rs",
+        "weight_program_worker.rs",
+        "owner_bundle_qualification.rs",
+        "owner_bundle_qualification_worker.rs"
+      ],
+      "child_cpu_seconds": 0.115762,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "src/mcp",
+      "exit_code": 0,
+      "index": 0,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 0,
+        "path": "00.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "00.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 0.41586526297032833
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "shared_numerical_pplus_cannot_replace_original_p_or_change_the_least_upward_rhs"
+      ],
+      "child_cpu_seconds": 8.920107,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_bundle",
+      "exact_filtered_test_count_verified": 34,
+      "exact_test_count_verified": 1,
+      "exit_code": 0,
+      "index": 1,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1549,
+        "path": "01.stderr",
+        "sha256": "bbf88c94285f86a5edc88c01a571457a6f7dfc5c0212eb390c1325bf1cf10075"
+      },
+      "stdout": {
+        "bytes": 333,
+        "path": "01.stdout",
+        "sha256": "6a253b0bb42e7abfa86637c5007fcd82d14277d268ae93cd3212e6dbcfa9ab91"
+      },
+      "timed_out": false,
+      "wall_seconds": 9.835383343044668
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 8.058261,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 2,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1885,
+        "path": "02.stderr",
+        "sha256": "60bda0d6770e274360a1b94e4582094cfdd39eef815cc62a2a48a80b71d3d45a"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "02.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 10.631246317178011
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 3.791511,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_bundle",
+      "exit_code": 0,
+      "index": 3,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1200,
+        "path": "03.stderr",
+        "sha256": "7c280b65744215200823c8d9cadb9f3db3c00fa58039fef782356b7ec335fb88"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "03.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 3.9213813580572605
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "child_cpu_seconds": 23.598951999999997,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "crates/weight-program-native",
+      "exit_code": 0,
+      "index": 4,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 2031,
+        "path": "04.stderr",
+        "sha256": "38269a65926da38fbe2a61ee10e5d65bda796a1081e5980ae4b9daa12fdf5d6a"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "04.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 24.95461769774556
+    },
+    {
+      "adopted_children_reaped": [],
+      "argv": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "child_cpu_seconds": 16.463484,
+      "child_reaped": true,
+      "cleanup_incomplete": false,
+      "cost_partial": false,
+      "cwd": "qualification/owner_bundle",
+      "exit_code": 0,
+      "index": 5,
+      "live_children_after_cleanup": [],
+      "stderr": {
+        "bytes": 1191,
+        "path": "05.stderr",
+        "sha256": "a096cae9793fcdd1394189cd8dcf9f8d71b5b6c0274c5e5377137293a0993319"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "05.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_seconds": 16.550951244775206
+    }
+  ],
+  "cost_partial": false,
+  "cumulative_round_cpu_seconds": 139.04505842599997,
+  "dependency_recovery_result_sha256": "10bc99977f1bbee3a767f15428df6251f8452131cc0b3e846fdaa41f0ac6d31a",
+  "final_adopted_children": [],
+  "final_aggregate_budget_gate_passed": true,
+  "full_owner_cpu_seconds": 0.292576,
+  "full_runtime_build_claimed": false,
+  "live_children_after_final_cleanup": [],
+  "measurement_scope": "Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. All three prior failed builds and the two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.",
+  "native_named_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
+  "original_pre_Cargo_cache_failure_retained": {
+    "bytes": 7732,
+    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v3/build_v3/RESULT.json",
+    "sha256": "137f3ac8fd84a6649702ef03956246b4d23473fdb523102557e291a0d3a63af9"
+  },
+  "owned_registry_45_and_all_extracted_archive_sources_reverified_after_build": true,
+  "plan_sha256": "50ccf9a4fd18fcc742d2ad947b19b37f5e4ac5407747cb5445a40d5c9c469e95",
+  "previous_round_cpu_seconds": 77.80440542599999,
+  "python": {
+    "executable": "/usr/bin/python3",
+    "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+    "realpath": "/usr/bin/python3.14",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "receipt_reserve_allocated_bytes": 1048576,
+  "receipt_reserve_bytes": 1048576,
+  "receipt_reserve_fsync_and_complete_readback_verified": true,
+  "receipt_reserve_released_before_final_cost_snapshot": true,
+  "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+  "reused_native_gates": {
+    "complete_new_source_all_tests_rerun_claimed": false,
+    "native_format_passed": true,
+    "native_tests": 172,
+    "original_result_sha256": "898022e7bc35d919dc9cc9ebe0c68b7ae1a6b8d2506ef2068daf96f7617f2d51",
+    "owner_tests_reused": false,
+    "source_binding": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e"
+  },
+  "reused_owner_tests": {
+    "full_35_current_manifest_rerun_claimed": false,
+    "one_affected_test_rerun_under_current_source": true,
+    "original_failed_result_sha256": "f3484d2ea4a76c0ab6cdd3d17a067fd2a7ac98e721975d00bfc843a5c333aec8",
+    "reused_test_count": 34,
+    "unchanged_passed_tests": [
+      "bump_floor_tests::bump_floor_available_and_empty_are_read_only_certificates",
+      "bump_floor_tests::bump_floor_rechecks_exact_z_and_action_subtraction_not_only_signs",
+      "bump_floor_tests::bump_floor_rejects_forged_empty_coverage_witness_and_no_go",
+      "bump_floor_tests::bump_floor_rejects_hidden_extent_bias_and_terminal_tie_corruption",
+      "bump_floor_tests::bump_floor_rejects_input_teacher_profile_and_partial_capture",
+      "bump_floor_tests::bump_floor_rejects_rehashed_report_detached_from_original_request",
+      "bump_floor_tests::bump_floor_rejects_source_pin_and_incomplete_cli_envelope",
+      "bump_floor_tests::bump_floor_rejects_teacher_candidate_scope_and_profile_injection",
+      "bump_floor_tests::bump_floor_signed_zero_is_equal_arithmetic_but_distinct_bound_bytes",
+      "bump_floor_tests::bump_floor_supports_4096_without_reusing_512_gpi_limit",
+      "bundle::tests::shared_aggregate_cannot_accept_one_gate_or_two_different_candidates",
+      "bundle::tests::shared_candidate_storage_and_original_ball_are_verified_from_captured_words",
+      "bundle::tests::shared_operation_has_no_legacy_planner_or_production_authority",
+      "bundle::tests::shared_owner_checks_one_candidate_complete_acceptance_and_bounded_abstention",
+      "bundle::tests::shared_registry_semantics_are_checked_even_after_its_digest_is_repaired",
+      "bundle::tests::shared_request_preserves_order_original_bytes_and_refuses_teachers_or_profile_aliases",
+      "bundle::tests::shared_union_preserves_all_original_rows_memberships_and_first_occurrence_maps",
+      "composed::tests::accepted_and_restored_compositions_preserve_the_complete_original_bindings",
+      "composed::tests::captured_graph_problem_feature_and_teacher_changes_are_rejected",
+      "composed::tests::exact_root_margin_and_negative_state_partition_are_checked_without_new_dp",
+      "composed::tests::legacy_planner_only_intent_rejects_a_reprofiled_report_with_the_same_request_identity",
+      "composed::tests::negative_state_ids_must_be_the_captured_ordered_graph_ids",
+      "composed::tests::original_profile_checks_captured_b49_and_complete_final_trunk_bits",
+      "composed::tests::planning_abstention_is_parent_retention_not_a_claimed_transaction_rollback",
+      "composed::tests::program_candidate_parent_and_objective_substitution_is_rejected",
+      "composed::tests::scope_inflation_missing_join_or_multiple_transaction_claims_are_rejected",
+      "strict::tests::captured_strict_target_graph_norm_and_teacher_refusals_are_explicit",
+      "strict::tests::legacy_conditional_composition_cannot_import_the_private_strict_numerical_profile",
+      "strict::tests::legacy_planner_only_intent_never_accepts_the_strict_transaction_schema",
+      "strict::tests::strict_accepted_unavailable_and_budget_abstention_preserve_original_request_binding",
+      "strict::tests::strict_actual_policy_and_stored_delta_markers_cannot_be_substituted",
+      "strict::tests::strict_clearance_checks_the_least_upward_rhs_and_coefficient_bytes_before_certificate_hash",
+      "strict::tests::strict_clearance_rejects_changed_profile_solver_problem_and_original_source_commitment",
+      "strict::tests::strict_terminal_ties_ordinary_freedom_and_complete_memberships_are_checked"
+    ]
+  },
+  "reused_private_registry": {
+    "all_present_extracted_package_members_match_their_official_archives": true,
+    "bytes": 4147461,
+    "checksum_verified_archives_not_yet_extracted": [
+      "libc-0.2.191"
+    ],
+    "extracted_archive_bytes_checked": 8352569,
+    "extracted_archive_members_checked": 727,
+    "files": 45,
+    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2/registry",
+    "registry_downloads": 0,
+    "reused_only_owned_terminal_build_home": true,
+    "source_snapshot_written": false
+  },
+  "rustc_executable": {
+    "bytes": 644784,
+    "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+  },
+  "schema": "hepta.wsp.shared-bundle-offline-build-result.v4",
+  "source_manifest_sha256": "68eb241136dd3f1a780395ad0fd76f6025151ac4544632ec5b734f683ed1e016",
+  "source_only_extraction": {
+    "async_auth_durable_seccomp_executed_here": false,
+    "extraction_sha256": "f905e10d69bbb2912a34310211aa2c6cf1395c369d1bf18cefd77e8786f1376e",
+    "shipping_logic_byte_identical": true,
+    "worker_fragment_only_one_final_blank_line_removed": true
+  },
+  "status": "PASS_OFFLINE_BUILD_AND_MANUFACTURED_UNIT_GATES",
+  "synthetic_unit_arithmetic_is_nonzero": true,
+  "test_evidence_reused_from_other_native_source_bindings": false,
+  "toolchain_environment": {
+    "PATH": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/home/qq/.cargo/bin:/usr/bin:/bin",
+    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc"
+  },
+  "volumes": [
+    {
+      "device": 66306,
+      "free_bytes": 207672823808,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v4",
+      "role": "source_and_output"
+    },
+    {
+      "device": 66306,
+      "free_bytes": 207672823808,
+      "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-hidden-reuse/target",
+      "role": "cargo_target"
+    }
+  ]
+}

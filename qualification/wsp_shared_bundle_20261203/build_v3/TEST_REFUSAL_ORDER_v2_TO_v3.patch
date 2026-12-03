@@ -1,0 +1,40 @@
+--- v2/src/mcp/weight_program_bundle_tests.rs
++++ v3/src/mcp/weight_program_bundle_tests.rs
+@@ -157,7 +157,7 @@
+ }
+ 
+ #[test]
+-fn shared_numerical_Pplus_cannot_replace_original_P_or_change_the_least_upward_rhs() {
++fn shared_numerical_pplus_cannot_replace_original_p_or_change_the_least_upward_rhs() {
+ 	let (r, _, intent, limits) = evidence(1., 0.75);
+ 	for change_rhs in [true, false] {
+ 		let mut altered = r.clone();
+@@ -178,7 +178,27 @@
+ 		n["numerical_problem_sha256"] = json!(encoding::sha(&raw));
+ 		n["relation_rows"][0]["numerical_row_sha256"] =
+ 			json!(encoding::sha(&raw[16..16 + 148 * 8]));
+-		let error = checked(&altered, &limits, &intent).unwrap_err().to_string();
++		// The full owner first checks the complete numerical source commitment.
++		assert_eq!(
++			checked(&altered, &limits, &intent).unwrap_err().to_string(),
++			"bundle exact ordered source reference differs"
++		);
++		// Exercise the same shipping clearance projection separately, without
++		// relabeling this deeper refusal as the first full-owner error.
++		let mut view = projection(&altered, 0);
++		view["goal_evidence_sha256"] = altered["ordered_goal_evidence_sha256"].clone();
++		view["compiled_halfspaces"] = altered["semantic_union"].clone();
++		for key in [
++			"numerical_profile",
++			"numerical_planning",
++			"numerical_planning_sha256",
++			"generated_summary",
++		] {
++			view[key] = altered[key].clone();
++		}
++		let error = strict::check_numerical_projection(&view)
++			.unwrap_err()
++			.to_string();
+ 		assert!(
+ 			error.contains(if change_rhs {
+ 				"least finite F64"

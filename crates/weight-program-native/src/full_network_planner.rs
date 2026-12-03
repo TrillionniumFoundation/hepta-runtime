@@ -171,7 +171,7 @@ fn word(value: f64) -> String {
 	format!("{:016x}", value.to_bits())
 }
 
-fn program(point: &[f64], fixed_b: &[u64], profile: &str) -> Value {
+pub(super) fn program(point: &[f64], fixed_b: &[u64], profile: &str) -> Value {
 	if profile == ORIGINAL_TRUNK_PROFILE {
 		return json!([
 			{"target":"readout","rect":[0,3,0,49],"operation":{"opcode":"add","alpha_word":word(1.),"delta_words":point.iter().map(|&x|word(x)).collect::<Vec<_>>()}}
@@ -190,7 +190,11 @@ fn program(point: &[f64], fixed_b: &[u64], profile: &str) -> Value {
 /// between actual stored candidate and anchor words (not a rounded subtraction).
 /// |delta| <= 16384, |A| <= 4 and n=147 imply |A delta-b| < 2^24.
 /// The common coefficient scale 2^-2148 therefore needs fewer than 2173 bits.
-fn exact_slacks(problem: &solver::Problem, anchor: &[u64], candidate: &[u64]) -> Result<Value> {
+pub(super) fn exact_slacks(
+	problem: &solver::Problem,
+	anchor: &[u64],
+	candidate: &[u64],
+) -> Result<Value> {
 	ensure!(
 		anchor.len() == 196 && candidate.len() == 196,
 		"complete readout words required"
@@ -242,7 +246,7 @@ fn exact_slacks(problem: &solver::Problem, anchor: &[u64], candidate: &[u64]) ->
 	}))
 }
 
-fn solver_report(outcome: &solver::Outcome, wall_seconds: f64) -> Value {
+pub(super) fn solver_report(outcome: &solver::Outcome, wall_seconds: f64) -> Value {
 	json!({
 		"algorithm":"bounded two-pass QR dual active-set proposal",
 		"numerical_kkt_met":outcome.numerical_kkt_met,

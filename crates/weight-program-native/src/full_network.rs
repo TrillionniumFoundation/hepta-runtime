@@ -36,6 +36,9 @@ pub mod diagnostic;
 #[path = "full_network_bump_floor.rs"]
 pub mod bump_floor;
 
+#[path = "full_network_bundle.rs"]
+pub mod bundle;
+
 #[path = "full_network_gpi.rs"]
 pub mod gpi;
 

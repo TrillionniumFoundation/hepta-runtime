@@ -26,10 +26,10 @@ pub(super) const SCORE_ERROR: f64 = f64::from_bits(0x3d70_0000_0000_0000); // 2^
 pub(super) const TIE_MARGIN: f64 = f64::from_bits(0x3db0_0000_0000_0000); // 2^-36
 const ROW_SCALE: usize = 2148;
 
-pub(super) struct CompiledRows {
-	pub(super) wire: Option<Vec<u8>>,
-	pub(super) report: Value,
-	pub(super) binding: String,
+pub(in crate::full_network) struct CompiledRows {
+	pub(in crate::full_network) wire: Option<Vec<u8>>,
+	pub(in crate::full_network) report: Value,
+	pub(in crate::full_network) binding: String,
 }
 
 /// Correct directed rounding by ordered finite-word search. All comparisons are
@@ -180,7 +180,7 @@ fn row(
 	))
 }
 
-pub(super) fn compile(
+pub(in crate::full_network) fn compile(
 	image: &FullImage,
 	prepared: &gate::PreparedParent,
 	goal: &SafeImprovement,

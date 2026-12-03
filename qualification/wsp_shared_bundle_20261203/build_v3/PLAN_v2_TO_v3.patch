@@ -1,0 +1,148 @@
+--- v2/BUILD_PLAN_v2.json
++++ v3/BUILD_PLAN_v3.json
+@@ -11,17 +11,17 @@
+       "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+     }
+   ],
+-  "aggregate_child_cpu_limit": 92.301036574,
+-  "aggregate_wall_limit": 240.0,
++  "aggregate_child_cpu_limit": 67.333394574,
++  "aggregate_wall_limit": 200.0,
+   "automatic_retry": false,
+   "binaries": [
+     [
+       "hepta-weight-program-native",
+-      "shared_bundle_native_v2"
++      "shared_bundle_native_v3"
+     ],
+     [
+       "hepta-owner-bundle-qualification",
+-      "shared_bundle_owner_checker_v2"
++      "shared_bundle_owner_checker_v3"
+     ]
+   ],
+   "budget_basis": {
+@@ -29,15 +29,17 @@
+     "estimate_is_not_completion_guarantee": true,
+     "estimated_extra_bundle_and_owner_compilation_cpu": 30.0,
+     "new_feature_build_budget_not_a_reset_of_prior_failed_scientific_attempts": true,
+-    "original_failed_build_cpu_including_formatter": 52.698963426,
++    "new_wall_bound_plus_prior_wall_below_300": true,
++    "original_failed_build_cpu_including_formatter": 77.66660542599999,
+     "preceding_qualified_six_build_gates_combined_cpu": 100.8482,
+     "prior_Pplus_builds_and_dependency_combined_cpu_separately_retained": 101.472256,
++    "prior_combined_wall_seconds": 81.39713041996583,
+     "prior_science_not_repeated": true,
+-    "remaining_budget_headroom_cpu": 92.301036574
++    "remaining_budget_headroom_cpu": 67.333394574
+   },
+   "child_address_space_limit": 4294967296,
+   "cleanup_scope": "Only this fresh owner after initial no-children admission; subreaper. Bounded 5s cleanup, unfinished children imply cost_partial and failure.",
+-  "combined_cpu_limit": 92.301036574,
++  "combined_cpu_limit": 67.333394574,
+   "commands": [
+     {
+       "argv": [
+@@ -62,10 +64,12 @@
+         "test",
+         "--locked",
+         "--offline",
+-        "--all-targets"
++        "--all-targets",
++        "shared_numerical_pplus_cannot_replace_original_p_or_change_the_least_upward_rhs"
+       ],
+       "cwd": "qualification/owner_bundle",
+-      "expected_tests": 35
++      "expected_filtered_tests": 34,
++      "expected_tests": 1
+     },
+     {
+       "argv": [
+@@ -139,18 +143,21 @@
+     "full_async_durable_auth_seccomp": false,
+     "native_workspace_all_targets": "172 reused under identical native binding; not rerun",
+     "new_async_controls_reserved_for_full_Runtime_CI": 2,
+-    "pure_owner_all_targets": 35
+-  },
+-  "h_outer_timeout_seconds": 270,
++    "pure_owner_all_targets": "34 unchanged passing tests reused; one repaired test rerun, 34 filtered"
++  },
++  "h_outer_timeout_seconds": 230,
+   "measurement_scope": "Whole owner CPU and waited child CPU; wall from same-process launcher start, including extraction. Final small receipt serialization excluded; all bulk hashes/readbacks precede cost snapshot.",
+   "minimum_volume_free_bytes": 2147483648,
+   "native_named_manifest_sha256": "413c22c111d0429348232bfa75715afa24bd788465ced6c6bad7edce6b5d3f6e",
++  "native_success_evidence_cumulative_cpu": 52.698963426,
+   "only_changed_source_files": [
+     "qualification/owner_bundle/EXTRACTION.json",
+     "src/mcp/owner_bundle_qualification.rs",
+-    "src/mcp/weight_program_bundle.rs"
+-  ],
+-  "output_directory": "build_v2",
++    "src/mcp/weight_program_bundle.rs",
++    "src/mcp/weight_program_bundle_tests.rs"
++  ],
++  "output_directory": "build_v3",
++  "owned_completed_prior_CARGO_HOME": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/cargo_home_v2",
+   "owner_cpu_limit": 10,
+   "previous_formatter_costs": [
+     {
+@@ -164,7 +171,7 @@
+       "scope": "24 new/changed Rust files, formatter only"
+     }
+   ],
+-  "previous_round_cpu_seconds": 52.698963426,
++  "previous_round_cpu_seconds": 77.66660542599999,
+   "prior_failed_build": {
+     "native_named_source_binding_unchanged": true,
+     "original_failed_status_preserved": true,
+@@ -191,6 +198,12 @@
+     "sha256": "898022e7bc35d919dc9cc9ebe0c68b7ae1a6b8d2506ef2068daf96f7617f2d51",
+     "source_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v1/source"
+   },
++  "prior_owner_failed_build": {
++    "failed_test_name": "bundle::tests::shared_numerical_Pplus_cannot_replace_original_P_or_change_the_least_upward_rhs",
++    "path": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/build_v2/RESULT.json",
++    "sha256": "f3484d2ea4a76c0ab6cdd3d17a067fd2a7ac98e721975d00bfc843a5c333aec8",
++    "source_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2/source"
++  },
+   "python_identity": {
+     "executable": "/usr/bin/python3",
+     "executable_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+@@ -200,27 +213,27 @@
+   "receipt_reserve_bytes": 1048576,
+   "receipt_reserve_contents": "Fixed SHAKE256 stream from hepta.strict-build.receipt-reserve.v1; full write/fsync/readback plus st_blocks >=1MiB. No scientific RNG.",
+   "receipt_reserve_sha256": "8a113378489654e550e9729d05d1b1d49695f2ae60d2755dcfd19d7007a72915",
+-  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v2",
+-  "reuse_scope": "Reuse native 172 tests and native format from the original failed build with the same native source binding and independently pinned logs. New isolated source/private Cargo home; existing exclusively owned warm target. No network or shared registry mutation.",
++  "remote_root": "/home/qq/.local/state/hepta-compute/wsp-20a6-shared-bundle-build-v3",
++  "reuse_scope": "Reuse identical-native 172 tests and native format from v1; 34 unchanged owner tests from the explicitly FAILED v2. New isolated source/output, exclusively owned target and terminal-v2 private Cargo home; archives/index plus every extracted official archive member are verified before/after. No new download, source mutation or budget increase.",
+   "round_combined_cpu_limit": 145.0,
+-  "runner_sha256": "927946bc820d2d172cabce2e782e80dba7bdbbd3f93631def58b72add0beea37",
++  "runner_sha256": "9766dad3b495adbd2730432e10e65212414aee4978e99f603dfdf44930cadb70",
+   "rustc_executable": {
+     "bytes": 644784,
+     "path": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+     "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+   },
+-  "schema": "hepta.wsp.shared-bundle-offline-build-plan.v2",
++  "schema": "hepta.wsp.shared-bundle-offline-build-plan.v3",
+   "scientific_qualification_authorized_here": false,
+-  "scope": "Mechanical compilation repair: remove mistakenly extracted async-only guard type; construct captured anchor JSON from its same two existing fields. Owner format plus five unfinished gates; native 172 tests and native format reused with identical native bytes. No shared scientific request, QR, new target, or threshold change.",
++  "scope": "Test-only repair of exact rejection ordering plus snake_case. Entire bundle must first reject changed source reference; same shipping projection separately tests the deeper upward-RHS/coefficient rejection. Owner format, one affected test, two Clippy and two release gates. All production/native bytes unchanged from v2; no actual graph science.",
+   "source_archive": {
+-    "bytes": 459797,
+-    "complete_uncompressed_bytes": 1346193,
+-    "filename": "SHARED_BUNDLE_SOURCE_v2.zip",
++    "bytes": 460031,
++    "complete_uncompressed_bytes": 1346915,
++    "filename": "SHARED_BUNDLE_SOURCE_v3.zip",
+     "members": 138,
+-    "sha256": "aba308dbc2ff01eb3ee8e2bfad8cd5720b08188e6eb4849e79e6404548b41d33"
++    "sha256": "e24a0dd4a7218174f7a2414f4b66d0d8ffa805e646eb334a72ee6e6f5fe88ff3"
+   },
+   "source_base_commit": "ac368109dd8d3c178bccc53b4c2dff202ef70277",
+-  "source_manifest_sha256": "5f8079ad0ec8b19e16445e5a2750d30de72d9332ef9d34f3267eda82399c26a4",
++  "source_manifest_sha256": "68eb241136dd3f1a780395ad0fd76f6025151ac4544632ec5b734f683ed1e016",
+   "source_only_extraction": {
+     "async_auth_durable_seccomp_executed_here": false,
+     "extraction_sha256": "f905e10d69bbb2912a34310211aa2c6cf1395c369d1bf18cefd77e8786f1376e",

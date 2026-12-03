@@ -1,0 +1,80 @@
+--- v1/qualify_build_v1.py
++++ v2/qualify_build_v2.py
+@@ -114,14 +114,14 @@
+     wall_start = float(sys.argv[2])
+     assert math.isfinite(wall_start) and 0 <= time.monotonic()-wall_start < 330
+     root = Path(sys.argv[1]).resolve(strict=True)
+-    raw_plan = (root / 'BUILD_PLAN_v1.json').read_bytes()
++    raw_plan = (root / 'BUILD_PLAN_v2.json').read_bytes()
+     plan = json.loads(raw_plan)
+-    assert plan['schema'] == 'hepta.wsp.shared-bundle-offline-build-plan.v1'
++    assert plan['schema'] == 'hepta.wsp.shared-bundle-offline-build-plan.v2'
+     assert sha(Path(__file__).read_bytes()) == plan['runner_sha256']
+     assert plan['status'] == 'FROZEN_AFTER_INDEPENDENT_REVIEW'
+     output = root / plan['output_directory']
+     output.mkdir(exist_ok=False)
+-    result = dict(schema='hepta.wsp.shared-bundle-offline-build-result.v1', status='RUNNING',
++    result = dict(schema='hepta.wsp.shared-bundle-offline-build-result.v2', status='RUNNING',
+                   plan_sha256=sha(raw_plan), commands=[], actual_checkpoint_calls=0,
+                   actual_graph_qualification_calls=0, full_runtime_build_claimed=False,
+                   synthetic_unit_arithmetic_is_nonzero=True, cost_partial=False,
+@@ -185,9 +185,38 @@
+             assert len(data) == pin['bytes'] and sha(data) == pin['sha256'], 'native named source mismatch: '+relative
+         expected_files = set(manifest['files']) | {'SOURCE_FILES.json'}
+         assert {str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()} == expected_files, 'unexpected initial source file'
+-        # Current source is a complete implementation change, not an equivalent
+-        # replacement of the earlier strict binding. All listed gates execute
+-        # once; historical tests are not relabeled under this source identity.
++        # Only the owner request-view construction and pure extraction changed.
++        # Reuse the original successful native gates under identical named bytes.
++        prior_pin = plan['prior_failed_build']
++        prior_raw = Path(prior_pin['path']).read_bytes()
++        assert sha(prior_raw) == prior_pin['sha256']
++        prior = json.loads(prior_raw)
++        assert prior['status'] == 'FAILED_PRESERVED_NO_RETRY'
++        assert prior['cost_partial'] is False and prior['cleanup_incomplete'] is False
++        assert prior['cumulative_round_cpu_seconds'] == plan['previous_round_cpu_seconds']
++        assert prior['native_named_manifest_sha256'] == plan['native_named_manifest_sha256']
++        prior_root = Path(prior_pin['source_root'])
++        prior_manifest = json.loads((prior_root/'SOURCE_FILES.json').read_bytes())
++        changed = [relative for relative, pin in manifest['files'].items()
++                   if pin != prior_manifest['files'][relative]]
++        assert sorted(changed) == plan['only_changed_source_files']
++        for relative, pin in native_manifest['files'].items():
++            assert (prior_root/'crates/weight-program-native'/relative).read_bytes() == (source/'crates/weight-program-native'/relative).read_bytes()
++        for index, count in [(0, None), (2, 172)]:
++            row = prior['commands'][index]
++            assert row['exit_code'] == 0 and row['child_reaped'] is True
++            assert not row['timed_out'] and not row['cost_partial'] and not row['cleanup_incomplete']
++            assert not row['adopted_children_reaped'] and not row['live_children_after_cleanup']
++            assert row['argv'] == prior_pin['reused_argv'][str(index)]
++            if count is not None:
++                assert row['exact_test_count_verified'] == count and row['exact_filtered_test_count_verified'] == 0
++            for stream in ('stdout', 'stderr'):
++                data = (Path(prior_pin['path']).parent/row[stream]['path']).read_bytes()
++                assert len(data) == row[stream]['bytes'] and sha(data) == row[stream]['sha256']
++        result['reused_native_gates'] = {'source_binding': plan['native_named_manifest_sha256'],
++            'original_result_sha256': prior_pin['sha256'], 'native_tests': 172,
++            'native_format_passed': True, 'owner_tests_reused': False,
++            'complete_new_source_all_tests_rerun_claimed': False}
+         extraction_raw = (source/'qualification/owner_bundle/EXTRACTION.json').read_bytes()
+         assert sha(extraction_raw) == plan['source_only_extraction']['extraction_sha256']
+         extraction = json.loads(extraction_raw)
+@@ -209,7 +238,7 @@
+                 assert segment['only_trailing_blank_space_removed'] and fragment.endswith(b'\n\n')
+                 assert fragment[:-1] in target
+         result['source_only_extraction'] = plan['source_only_extraction']
+-        result['test_evidence_reused_from_other_source_bindings'] = False
++        result['test_evidence_reused_from_other_native_source_bindings'] = False
+         admit_locked_registry(plan, result, source)
+         environment = os.environ.copy()
+         environment.update(plan['environment'])
+@@ -329,7 +358,7 @@
+         result['final_aggregate_budget_gate_passed'] = within
+         if result['status'].startswith('PASS_') and not within:
+             result['status'] = 'FAILED_FINAL_AGGREGATE_BUDGET'
+-        result['measurement_scope'] = 'Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. Prior two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.'
++        result['measurement_scope'] = 'Full waited children and whole owner process CPU including imports; wall begins at the same-process launcher first statement after imports. Source extraction, registry copy/verification, commands, logs, binary fsync/readback and reserve release included. Prior failed build and its two formatter costs are added once; older scientific/build failures retain their separate original ledger. Startup before the launcher first statement and final small receipt serialization/output excluded from wall. Per-process CPU rlimit is not a process-tree meter; complete aggregate acceptance is separate.'
+         write(output/'RESULT.json', result)
+         print(json.dumps({key:value for key,value in result.items() if key!='commands'}), flush=True)
+         if not result['status'].startswith('PASS_'):

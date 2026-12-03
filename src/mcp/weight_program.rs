@@ -31,6 +31,8 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_util::sync::CancellationToken;
 
+#[path = "weight_program_bundle.rs"]
+mod bundle;
 #[path = "weight_program_composed.rs"]
 mod composed;
 #[path = "weight_program_strict.rs"]
@@ -860,6 +862,14 @@ fn checked_reply_for_request(
 		strict::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
 		summary["captured_request_binding_verified"] = json!(true);
 	}
+	if reply["ok"] == true && reply["operation_report"]["schema"] == bundle::SCHEMA {
+		ensure!(
+			request.len() == intent.request.bytes,
+			"captured shared bundle request extent differs"
+		);
+		bundle::check_request(&reply["operation_report"], request, &intent.request.sha256)?;
+		summary["captured_request_binding_verified"] = json!(true);
+	}
 	Ok((status, summary, final_bytes))
 }
 
@@ -967,6 +977,9 @@ fn checked_operation(
 	}
 	if schema == strict::SCHEMA {
 		return strict::checked(r, limits, intent);
+	}
+	if schema == bundle::SCHEMA {
+		return bundle::checked(r, limits, intent);
 	}
 	if schema == "hepta.weight.native-plan.v1" {
 		use hepta_weight_program_native::full_network::planner::{
@@ -1666,3 +1679,7 @@ mod composed_owner_tests;
 #[cfg(test)]
 #[path = "weight_program_strict_owner_tests.rs"]
 mod strict_owner_tests;
+
+#[cfg(test)]
+#[path = "weight_program_bundle_owner_tests.rs"]
+mod bundle_owner_tests;
