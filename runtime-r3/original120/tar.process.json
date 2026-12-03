@@ -1,0 +1,197 @@
+{
+  "archive": {
+    "bytes": 5159705090,
+    "path": "failure-evidence.tar.zst",
+    "sha256": "c96f99572d2d7258156a095ade95b5fafdeb0064a51a5c1bdfcbb9f73a4bb90b"
+  },
+  "archive_format": "pax tar in a lossless zstd frame",
+  "argv": [
+    "/usr/bin/tar",
+    "--format=pax",
+    "--blocking-factor=2048",
+    "--create",
+    "--file",
+    "-",
+    "--directory",
+    "/home/runner/work/_temp/hia-runtime-native",
+    "--",
+    "."
+  ],
+  "complete": true,
+  "compressor_argv": [
+    "/usr/bin/zstd",
+    "--quiet",
+    "--compress",
+    "--stdout",
+    "--threads=2",
+    "--fast=1",
+    "--check"
+  ],
+  "compressor_exit_code": 0,
+  "compressor_pid": 3766,
+  "compressor_stderr": {
+    "bytes": 0,
+    "path": "compression.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "compressor_tool": {
+    "bytes": 1022760,
+    "path": "/usr/bin/zstd",
+    "sha256": "7c5468b370f7c47eda07281e3437fafc568f95d10420051e3aa522709f9342c5"
+  },
+  "compressor_tool_after": {
+    "bytes": 1022760,
+    "path": "/usr/bin/zstd",
+    "sha256": "7c5468b370f7c47eda07281e3437fafc568f95d10420051e3aa522709f9342c5"
+  },
+  "cwd": "/home/runner/work/_temp/hia-native-complete-evidence",
+  "deadline_seconds": 120,
+  "duration_ns": 104105214991,
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": "/usr/bin:/bin",
+    "TZ": "UTC"
+  },
+  "error": null,
+  "exit_code": 0,
+  "fifo_members": 0,
+  "finished_unix_ns": 1796306149746730283,
+  "fixture_permissions_changed": false,
+  "hardlink_members": 0,
+  "interrupted_signal": null,
+  "pid": 3765,
+  "pipeline_duration_ns": 84416173646,
+  "readback": {
+    "argv": [
+      "/usr/bin/zstd",
+      "--quiet",
+      "--decompress",
+      "--stdout"
+    ],
+    "complete": true,
+    "duration_ns": 84227736399,
+    "error": null,
+    "exit_code": 0,
+    "fifo_members": 0,
+    "hardlink_members": 0,
+    "input": "retained compressed stream",
+    "member_listing": {
+      "bytes": 24300398,
+      "path": "archive-members.stdout",
+      "sha256": "7e4b85632155c9686d44bf12eff121e8b0959f6c223e8222af22e90de9f2f0f1"
+    },
+    "pid": 3768,
+    "reader_argv": [
+      "/usr/bin/tar",
+      "--list",
+      "--verbose",
+      "--numeric-owner",
+      "--full-time",
+      "--quoting-style=c",
+      "--ignore-zeros",
+      "--file=-"
+    ],
+    "reader_exit_code": 0,
+    "reader_pid": 3773,
+    "reader_stderr": {
+      "bytes": 0,
+      "path": "archive-members.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "regular_logical_bytes": 27480538168,
+    "regular_members": 153708,
+    "stderr": {
+      "bytes": 0,
+      "path": "archive-readback.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "symlink_members": 0,
+    "tar_members": 180540,
+    "timed_out": false
+  },
+  "regular_logical_bytes": 27480538168,
+  "regular_members": 153708,
+  "retained_archive_matches_decoded_stream": true,
+  "source_links_dereferenced": false,
+  "started_unix_ns": 1796306045641517766,
+  "stderr": {
+    "bytes": 0,
+    "path": "tar.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "consumer": "compressor",
+    "kind": "pipe",
+    "retained_path": "failure-evidence.tar.zst"
+  },
+  "stream_copy": {
+    "receipt": {
+      "bytes": 251,
+      "path": "archive-stream-copy.json",
+      "sha256": "e319ee1d346707096d1b8505deade2697851f7bb54ca767417ffa5dc1b71e51c"
+    },
+    "record": {
+      "archive": "failure-evidence.tar.zst",
+      "bytes": 5159705090,
+      "complete": true,
+      "error": null,
+      "pid": 3767,
+      "schema": "hepta.runtime.archive-stream-copy.v1",
+      "sha256": "c96f99572d2d7258156a095ade95b5fafdeb0064a51a5c1bdfcbb9f73a4bb90b"
+    }
+  },
+  "stream_copy_argv": [
+    "/usr/bin/python3.12",
+    "-I",
+    "-B",
+    "/home/runner/work/hepta-runtime/hepta-runtime/runtime/scripts/hia_native_failure_evidence.py",
+    "--copy-archive-stream",
+    "--output",
+    "/home/runner/work/_temp/hia-native-complete-evidence"
+  ],
+  "stream_copy_exit_code": 0,
+  "stream_copy_pid": 3767,
+  "stream_copy_stderr": {
+    "bytes": 0,
+    "path": "archive-stream-copy.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stream_copy_tool": {
+    "python": {
+      "bytes": 8020928,
+      "path": "/usr/bin/python3.12",
+      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "script": {
+      "bytes": 26144,
+      "path": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/scripts/hia_native_failure_evidence.py",
+      "sha256": "fc61408a1faa21f223bec2037ef98082fe898aa94b19693e3dc87b8e40180c6a"
+    }
+  },
+  "stream_copy_tool_after": {
+    "python": {
+      "bytes": 8020928,
+      "path": "/usr/bin/python3.12",
+      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "script": {
+      "bytes": 26144,
+      "path": "/home/runner/work/hepta-runtime/hepta-runtime/runtime/scripts/hia_native_failure_evidence.py",
+      "sha256": "fc61408a1faa21f223bec2037ef98082fe898aa94b19693e3dc87b8e40180c6a"
+    }
+  },
+  "symlink_members": 0,
+  "tar_members": 180540,
+  "timed_out": false,
+  "tool": {
+    "bytes": 440264,
+    "path": "/usr/bin/tar",
+    "sha256": "3ee2c3c0b4dd9aacebfd2f0fbae44bad36348203acff78a44888dd58c05f811c"
+  },
+  "tool_after": {
+    "bytes": 440264,
+    "path": "/usr/bin/tar",
+    "sha256": "3ee2c3c0b4dd9aacebfd2f0fbae44bad36348203acff78a44888dd58c05f811c"
+  }
+}

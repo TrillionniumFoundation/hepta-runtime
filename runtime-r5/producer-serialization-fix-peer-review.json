@@ -1,0 +1,51 @@
+{
+  "schema": "hepta.runtime.partition-identity-json-independent-review.v1",
+  "decision": "SOURCE_GO",
+  "scope": "One producer serialization correction. Original owner, scheduler, wait/cleanup and collector predicates stay unchanged; old R4 failure is preserved.",
+  "source": {
+    "git_blob": "b174470e5305c6d2a05d09820be54fc17b2aeb76",
+    "bytes": 28698,
+    "sha256": "6210a2ffeaf614f71573a324351d566af235962554c7cf242a3bbc9b77da3049"
+  },
+  "test": {
+    "git_blob": "b43c55b44d2bfc2148604f75ac9d0ef1229201ce",
+    "bytes": 27314,
+    "sha256": "00cf78230beff1afb3b8e2714e4ced9d7b6095f93e54c6e8dc359fd47cda13b9"
+  },
+  "full_production_inverse_to_original": true,
+  "production_exact_edits": [
+    {
+      "before": "return {name: shell_profile.pin(shell_profile.ordinary(root, name)) for name in IMPLEMENTATIONS}",
+      "after": "return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in IMPLEMENTATIONS}"
+    }
+  ],
+  "full_tests_inverse_by_removing_import_and_one_method": true,
+  "original28_methods_unchanged": true,
+  "new_control": "Real PartitionBinding identity is JSON serialized/deserialized for both explicit view-profile choices; expected implementation values must be two-item lists with integer length and string SHA.",
+  "reasoning": [
+    "shell_profile.pin returns a fixed (length,SHA) tuple. Persisted JSON always decodes it as a list. Applying list() at identity construction makes producer, terminal reread and collector expected identity use the same representation.",
+    "The conversion preserves all names, integer lengths, SHA strings, exact ordinary-file reads, implementation before/after check and every original owner predicate.",
+    "All other 28692-byte dispatcher content is recovered exactly by reversing this single expression; neither old receipt nor verifier is edited.",
+    "The new regression is isolated to the representation boundary. Removing import json and that complete method recovers the entire original 26420-byte test file exactly."
+  ],
+  "actual_evidence": {
+    "report_git": "79bfd36eae6a0a935563f5c1badfb861af2b9223",
+    "bytes": 18694,
+    "sha256": "602913522f63e906fb6d136cd3db0efa9d42d7db7049e767a184183442b1eef4",
+    "original_receipts_git": "1019a62cc85491848f1978a5ae38cedbb84a5a44",
+    "groups": [
+      "system",
+      "view"
+    ],
+    "both_old_tuple_refused": true,
+    "both_original_predicates_accept_list": true,
+    "total_negative_cases": 256,
+    "negative_cases_all_listed": true,
+    "candidate_original_plus_regression_exit0": true,
+    "reported_whole_gate_qualified": false,
+    "reported_type_scope": "candidate identity function executed against exact original R4 files; this is not admission of old receipts under a new product source"
+  },
+  "controls_reexecuted_by_this_review": false,
+  "original_failure_reclassified": false,
+  "whole_current_native_qualified": false
+}

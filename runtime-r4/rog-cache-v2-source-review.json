@@ -1,0 +1,108 @@
+{
+  "schema": "hia.runtime.R4-shared-index-source-successor-review.v1",
+  "scope": "Private dependency-cache seed repair only; no budget, dependency, source, owner, compiler or configuration behavior change",
+  "old_failure": {
+    "report_git": "d16ec4537c8f8d6b357684b7ab803c3a2c983d8a",
+    "custody_git": "d19b07402b391be96b19434208784327e7800ab6",
+    "original_key_preserved": true,
+    "reason": "old R0 private seed directory no longer exists",
+    "no_config_started": true
+  },
+  "config": {
+    "before_git": "e957b1ec9e5df4c4f88976e81c991b58bb9b4004",
+    "after_git": "1ece59e21f997c1116fa0369d0d51cd56109503b",
+    "bytes": 19648,
+    "sha256": "c10d6b7353856a777405127ec66b12ae993172deb1d38e698b98edcbe55e264a",
+    "edits": [
+      [
+        "OUTPUT = ROOT / 'runtime-Re0a7-config-build-v1'",
+        "OUTPUT = ROOT / 'runtime-Re0a7-config-build-v2'"
+      ],
+      [
+        "CARGO_HOME = ROOT / 'runtime-Re0a7-cargo-cache-v1/cargo-home'",
+        "CARGO_HOME = ROOT / 'runtime-Re0a7-cargo-cache-v2/cargo-home'"
+      ]
+    ]
+  },
+  "cache": {
+    "before_git": "609cd263e1e86652eaa023f60a80f29f940766bd",
+    "after_git": "956e178d65e9ff43241eae1579f30b61400bb49a",
+    "bytes": 29637,
+    "sha256": "eb7f10ec89b91933c2808411582491b3179ef966e158ac230c6afc1333213817",
+    "edits": [
+      [
+        "OUTPUT = ROOT / 'runtime-Re0a7-cargo-cache-v1'",
+        "OUTPUT = ROOT / 'runtime-Re0a7-cargo-cache-v2'"
+      ],
+      [
+        "CONFIG = ROOT / 'rog_build_Re0a7_config_v1.py'",
+        "CONFIG = ROOT / 'rog_build_Re0a7_config_v2.py'"
+      ],
+      [
+        "CONFIG_SHA = 'c23aeb40def1548774258f63fd2e789e4c43bd5df6c284701d60d84c7f0fbd4c'",
+        "CONFIG_SHA = 'c10d6b7353856a777405127ec66b12ae993172deb1d38e698b98edcbe55e264a'"
+      ],
+      [
+        "PREVIOUS_HOME = ROOT / 'runtime-R0f72-cargo-cache-repair-v3/cargo-home'",
+        "PREVIOUS_HOME = Path('/home/qian-qi/.cargo')"
+      ]
+    ]
+  },
+  "actual_fixed_seed_evidence": {
+    "config_file_info": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"metadata\":{\"acl_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"gid\":1000,\"link_count\":1,\"metadata_platform\":\"linux\",\"mode\":436,\"uid\":1000,\"xattr_names\":[],\"xattr_sha256\":{}},\"mode\":436,\"path\":\"/home/qian-qi/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/config.json\",\"sha256\":\"5b943a2c6f7eb743f7308aba07bdbb47d9ae44aafecd832d7f15df186afbafb3\",\"size\":76,\"version\":\"66306:27658870:76:1796288748002877752:1796288748002877752\"}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    "full76_byte_same_version_read": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"chunk_sha256\":\"5b943a2c6f7eb743f7308aba07bdbb47d9ae44aafecd832d7f15df186afbafb3\",\"data_base64\":\"ewogICJkbCI6ICJodHRwczovL3N0YXRpYy5jcmF0ZXMuaW8vY3JhdGVzIiwKICAiYXBpIjogImh0dHBzOi8vY3JhdGVzLmlvIgp9Cg==\",\"eof\":true,\"next_offset\":76,\"offset\":0,\"path\":\"/home/qian-qi/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/config.json\",\"size\":76,\"version\":\"66306:27658870:76:1796288748002877752:1796288748002877752\"}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "one_missing_archive_probe": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "remote helper on rog-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'adler2-2.0.1.crate'"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      }
+    }
+  },
+  "controls": {
+    "config_inverse_exact": true,
+    "cache_inverse_exact": true,
+    "original_600_450_offline30_cleanup3_unchanged": true,
+    "config_1200_4x15_Rust195_locked_offline_unchanged": true,
+    "original_360_lock_archive_set_and_all_copied_index_checks_unchanged": true,
+    "original_optional_official_download_profile_unchanged": true,
+    "shared_cache_read_only": true,
+    "new_private_output_create_only": true,
+    "new_complete_cache_receipt_required": true,
+    "source_actual_R4_unchanged": true
+  },
+  "notes": [
+    "The fixed shared official registry config is present, complete and equals the original required 76B SHA256. The old absent seed is not recreated or treated as evidence.",
+    "A probe found adler2-2.0.1.crate absent from the shared cache; the original bounded official-download fallback remains necessary. No new source, URL, package, retry or time bound is introduced.",
+    "All package index entries and archive checks remain part of the actual new 600-second run, not inferred from the config probe. Config must wait for successful actual new receipt and terminal."
+  ]
+}
