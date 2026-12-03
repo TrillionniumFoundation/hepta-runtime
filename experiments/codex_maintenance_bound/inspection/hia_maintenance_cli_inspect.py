@@ -33,6 +33,8 @@ FEATURES = ("shell_tool", "apps", "plugins", "memories", "multi_agent",
 TOOLS = ("maintenance_describe", "maintenance_read", "maintenance_plan",
     "maintenance_candidate", "maintenance_probe", "maintenance_check",
     "maintenance_finish", "maintenance_status")
+PERSISTENCE = {"sqlite": "per-cell-persistent", "logs": "per-cell-persistent",
+    "authentication_home": "unchanged", "output_cap_bytes": 16 << 20}
 
 
 def require(value, reason):
@@ -139,8 +141,23 @@ def public_prompt(task):
         + encoded(public).decode())
 
 
+def cli_state_paths(config):
+    config = Path(config)
+    require(config.is_absolute() and ".." not in config.parts, "absolute frozen cell config required")
+    return {"sqlite_home": config.parent / "cli-state", "log_dir": config.parent / "cli-logs"}
+
+
+def prepare_cli_state(config):
+    paths = cli_state_paths(config)
+    for path in paths.values():
+        path.mkdir(mode=0o700)
+    return paths
+
+
 def arguments(python, mcp, config, config_sha256, neutral, prompt, native):
     overrides = ['model_reasoning_effort="high"', 'approval_policy="never"']
+    overrides.extend(name + "=" + json.dumps(str(path))
+        for name, path in cli_state_paths(config).items())
     overrides.extend("features." + name + "=false" for name in FEATURES)
     server = "mcp_servers.hia_maintenance."
     mcp_args = ["-I", "-B", str(mcp), "--cell-config", str(config),
@@ -217,7 +234,7 @@ def freeze(args):
         "tools": str(args.tools.resolve(strict=True)), "mcp_sha256": MCP,
         "registration": campaign["registration"], "registration_sha256": COHORT,
         "python": registered["python"], "python_sha256": module.reg.PYTHON_SHA256,
-        "runtime_commit": args.runtime_commit, "native": native,
+        "runtime_commit": args.runtime_commit, "native": native, "cli_persistence": PERSISTENCE,
         "slots": [{"task_index": index, "task_id": task["task_id"], "arm": arm}
             for index, task in enumerate(registered["tasks"]) for arm in ("ordinary", "ndu")],
         "provider_admitted": False, "real_model_comparison_qualified": False}
@@ -231,7 +248,8 @@ def inspect(args):
     require(digest(authority_raw) == args.expected_authority_sha256, "inspection authority changed")
     authority = strict_json(authority_raw)
     require(authority["schema"] == "hepta.runtime.codex-maintenance-inspection-authority.v1"
-        and authority["provider_admitted"] is False, "only the no-model inspection profile is admitted")
+        and authority["provider_admitted"] is False and authority["cli_persistence"] == PERSISTENCE,
+        "only the no-model inspection and persistent-state profile is admitted")
     require(0 <= args.task_index < 8 and args.arm in ("ordinary", "ndu"), "unregistered cell")
     module, registered = registered_mcp(authority["tools"], authority["registration"])
     campaign_raw = regular(authority["campaign"], 1 << 20)
@@ -251,6 +269,8 @@ def inspect(args):
     prepared = module.prepare_cell(authority["registration"], COHORT, task["task_id"],
         args.arm, cell, origin="control")
     config = strict_json(regular(prepared["config"], 1 << 20))
+    require(Path(prepared["config"]).parent == cell, "cell storage authority changed")
+    state_paths = prepare_cli_state(prepared["config"])
     prompt = public_prompt(task)
     original = arguments(authority["python"], Path(authority["tools"]) / "hia_maintenance_mcp.py",
         prepared["config"], prepared["config_sha256"], root / "neutral-cwd", prompt, authority["native"])
@@ -281,6 +301,11 @@ def inspect(args):
         "status": "HOLD", "invocation_sha256": invocation_sha,
         "campaign_sha256": authority["campaign_sha256"], "task_index": args.task_index,
         "arm": args.arm, "original_cli_call_receipt_sha256": receipt_sha,
+        "cli_persistence": PERSISTENCE,
+        "state_directories": {name: {"path": str(path),
+            "entries": [{"name": item.name, "bytes": item.stat().st_size}
+                for item in sorted(path.iterdir()) if item.is_file()]}
+            for name, path in state_paths.items()},
         "real_model_comparison_qualified": False, "provider_admitted": False,
         "model_tokens": None, "money": None, "ledger": ledger.assessment()}
     try:

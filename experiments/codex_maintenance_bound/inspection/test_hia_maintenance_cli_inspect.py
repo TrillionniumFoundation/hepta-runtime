@@ -134,5 +134,44 @@ class ObserverControls(unittest.TestCase):
             self.assertFalse(marker.exists())
 
 
+    def test_private_state_paths_are_bound_to_the_cell_and_keep_auth_home_untouched(self):
+        for cell in ("/owned/task-00-ordinary", "/owned/task-00-ndu"):
+            argv = m.arguments("/python", "/mcp.py", cell + "/cell-config.json", "a" * 64,
+                "/same-neutral-cwd", "public request",
+                {"binary": "/native", "receipt": "/receipt", "source": "/source"})
+            for key, name in (("sqlite_home", "cli-state"), ("log_dir", "cli-logs")):
+                values = [v for v in argv if v.startswith(key + "=")]
+                self.assertEqual(len(values), 1)
+                self.assertEqual(json.loads(values[0].split("=", 1)[1]), cell + "/" + name)
+            self.assertFalse(any("CODEX_HOME" in value or value.startswith("codex_home=")
+                for value in argv))
+
+    def test_private_state_storage_persists_and_cannot_be_replaced_or_reclaimed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "cell-config.json"
+            paths = m.prepare_cli_state(config)
+            for path in paths.values():
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o700)
+                (path / "existing").write_text("retained")
+            with self.assertRaises(FileExistsError):
+                m.prepare_cli_state(config)
+            self.assertEqual([(p / "existing").read_text() for p in paths.values()],
+                ["retained", "retained"])
+
+    def test_private_state_rejects_symlinks_relative_paths_and_parent_traversal(self):
+        for config in ("relative/cell.json", "/owned/../foreign/cell.json"):
+            with self.assertRaises(ValueError):
+                m.cli_state_paths(config)
+        with tempfile.TemporaryDirectory() as directory:
+            cell = Path(directory) / "cell"
+            target = Path(directory) / "other"
+            cell.mkdir()
+            target.mkdir()
+            (cell / "cli-state").symlink_to(target, target_is_directory=True)
+            with self.assertRaises(FileExistsError):
+                m.prepare_cli_state(cell / "cell-config.json")
+            self.assertEqual(list(target.iterdir()), [])
+
+
 if __name__ == "__main__":
     unittest.main()

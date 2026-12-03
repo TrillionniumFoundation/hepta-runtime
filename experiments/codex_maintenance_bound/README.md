@@ -225,9 +225,10 @@ was corrected without modifying any product, model-cell, child or wall budget.
 
 The two original `just bazel-lock-update` attempts remain HOLD: one reached the
 original 1,800-second limit and one could not connect to its daemon in 120 seconds.
-A separately recorded native Bazel 9.0.0 `--batch` run uses the same lock
-calculation without the failed daemon startup; it has not passed at this checkpoint.
-No hand-generated MODULE lock is substituted.
+A separately recorded native Bazel 9.0.0 `--batch` run then passed the same lock
+calculation in 607.592 seconds with complete owned cleanup. The actual lock bytes
+were unchanged (SHA256 e2fd8f0428ddfb915fad7decbed3d99e9d1298763572299a2cf52384b8933baa),
+so no synthetic lock edit is added. The two original daemon attempts remain HOLD.
 
 The [official ChatGPT contract audit](../../docs/HIA_MAINTENANCE_CHATGPT_BOUND_AUDIT_20261203.md)
 distinguishes the public plan API's documented unsupported cap/truncation fields
@@ -275,3 +276,9 @@ Run the applier with `--verify-applied` into fresh evidence directories after
 formatting and after tests, as the workflow does. Use the exact tool versions in the manifest. This is the original project's
 formatter and test runner. Fake auth/transport fixtures contain only explicit
 offline placeholders, make no provider request and do not read credentials.
+
+The first actual original CLI inspection returned SIGXFSZ before ingress;
+its empty stdout/stderr, durable claim and original 76.695-second call remain
+recorded as HOLD. The independent reader now uses official per-cell persistent
+SQLite/log directories under the same limits. Its fourteen controls pass; a
+new actual capture must still pass, and all paid model cells remain disabled.
