@@ -1,0 +1,40 @@
+name: HIA R483 failure stage details
+on:
+  push:
+    branches: ['evidence/hia-r483-filesystem-failure-detail-20261203-a0c846c577cc-v1']
+    paths:
+      - '.github/workflows/hia-r483-filesystem-failure-detail.yml'
+      - '.github/scripts/read_hia_filesystem_failure_detail.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-fixed-observer-details:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Install unchanged pinned parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-detail-python"
+          "$RUNNER_TEMP/hia-detail-python/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson==3.6.0 --hash=sha256:c14d568d31a322e8ed7e9735f6e355608a23cc6ff4b5da843515089dae4cbf5f
+          REQUIREMENTS
+      - name: Read every member and emit exact original failure-stage reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-detail-python/bin/python" -I -B .github/scripts/read_hia_filesystem_failure_detail.py --output "$RUNNER_TEMP/hia-r483-failure-detail"
+      - name: Retain complete detail outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r483-failure-detail-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hia-r483-failure-detail/*.json
+          if-no-files-found: error
+          retention-days: 14
