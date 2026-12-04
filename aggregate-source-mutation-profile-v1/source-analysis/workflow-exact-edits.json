@@ -1,0 +1,102 @@
+{
+  "changes": {
+    ".github/scripts/hia_current_native_ci.py": {
+      "after": {
+        "bytes": 23956,
+        "git_blob": "c09313809167597661b2ed59a634f4e3bca4e46f",
+        "sha256": "692e1dd7ffa96c8fe1c741c2beefbb3be5e873ae1d651a4702e3b24f43001a51"
+      },
+      "before": {
+        "bytes": 23956,
+        "git_blob": "ee9a6318803cb383650edb3782f147d4c6cff6a9",
+        "sha256": "a8c3dc78cff3e2bbbfe763e10e147547053fdad54d491afd1253443ef0314a61"
+      },
+      "exact_edits": [
+        {
+          "after": "TRANSPORT_DERIVATION_SHA256 = '491837c44ef348033d4972c4b6e8b8f183782fa48bb0b3584fdccde688ce9bbe'",
+          "before": "TRANSPORT_DERIVATION_SHA256 = '25925c630f8a2a1193ea86e40b2ebfad624f38b6fb062aa725498d3285d6f5aa'",
+          "count": 1
+        }
+      ],
+      "whole_forward_inverse": true
+    },
+    ".github/scripts/hia_native_collector_workflow.py": {
+      "after": {
+        "bytes": 24461,
+        "git_blob": "8c210d27ccfc28d9cf641849b7609dd75990abd7",
+        "sha256": "491837c44ef348033d4972c4b6e8b8f183782fa48bb0b3584fdccde688ce9bbe"
+      },
+      "before": {
+        "bytes": 23720,
+        "git_blob": "8ce06a796393d7b101f550409bc5b7d1a7e3e500",
+        "sha256": "25925c630f8a2a1193ea86e40b2ebfad624f38b6fb062aa725498d3285d6f5aa"
+      },
+      "exact_edits": [
+        {
+          "after": "# Three original aggregate controls retain their original paths and writes.\n# Only their explicit successful physical-source time epochs are admitted.\nAGGREGATE_MUTATION_CHANGES = {\n    'runtime': (('            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n            \"$HIA_QUALIFICATION_SOURCE\"/scripts/hia_native_rust_pipeline.py collect \\\\\\n', '            --aggregate-mutation-profile hepta.runtime.aggregate-source-mutation-epochs.v1 \\\\\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n            \"$HIA_QUALIFICATION_SOURCE\"/scripts/hia_native_rust_pipeline.py collect \\\\\\n', 1),),\n    'shard': (),\n}\nfor _kind, _changes in AGGREGATE_MUTATION_CHANGES.items():\n    CHANGES[_kind] += _changes\n\n\n# The regular pipeline selects the already reviewed materializer explicitly.\n",
+          "before": "# The regular pipeline selects the already reviewed materializer explicitly.\n",
+          "count": 1
+        }
+      ],
+      "whole_forward_inverse": true
+    },
+    ".github/workflows/hia-current-native-integration.yml": {
+      "after": {
+        "bytes": 23638,
+        "git_blob": "dd9c929fb3fe94fcc63ffdcc2f40c7a4b17b6f08",
+        "sha256": "c1f2debd6231dcd8451a6c38f42c845d834f603e19dc033e41b9fab99fd90a07"
+      },
+      "before": {
+        "bytes": 22634,
+        "git_blob": "0c9a73e37587c9afa708e982183e12fd594a66b8",
+        "sha256": "f11cb142c36ef17bb96157397af4f2efb39f52e1c91604a4a458f73a36b2433e"
+      },
+      "exact_edits": [
+        {
+          "after": "      - '.github/scripts/hia_native_batch_fixture_copy_profile.py'\n      - '.github/scripts/hia_native_aggregate_mutation_profile.py'\n      - '.github/scripts/test_hia_native_aggregate_mutation_profile.py'\n",
+          "before": "      - '.github/scripts/hia_native_batch_fixture_copy_profile.py'\n",
+          "count": 1
+        },
+        {
+          "after": "            /tests/check_hia_operator_acceptance_config.py\n            /scripts/compare_hia_runtime_rust.py\n            /scripts/hia_native_rust_pipeline.py\n            /tests/hia_native/check_result_value_evidence.py\n            /tests/hia_native/check_public_registry_evidence.py\n            /scripts/check_result_storage_evidence.py\n            /scripts/hia_native_result_storage_pipeline.py\n            /scripts/result_value_registry.py\n            /tests/hia_native/result_reference/request_result.rs\n            /native/public_tool_dispatch.hepta\n            /native/request_storage_json.hepta\n",
+          "before": "            /tests/check_hia_operator_acceptance_config.py\n",
+          "count": 1
+        },
+        {
+          "after": "          timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/test_hia_native_aggregate_mutation_profile.py -v \\\n            > \"$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stdout\" \\\n            2> \"$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stderr\"\n      - name: Select only this event head and the checked-in current F/D\n",
+          "before": "      - name: Select only this event head and the checked-in current F/D\n",
+          "count": 1
+        }
+      ],
+      "whole_forward_inverse": true
+    },
+    ".github/workflows/hia-current-native-original-runtime.yml": {
+      "after": {
+        "bytes": 44139,
+        "git_blob": "39e4a9323e1a2ac9a5b96572ab8394344aa99a2a",
+        "sha256": "5eb907eb5f314efe6663b1a8a6549d343552ab7fea822a6761cd09f2d89b9fa7"
+      },
+      "before": {
+        "bytes": 44046,
+        "git_blob": "23de7b1c331fd64e1761fd9fa6d39387cb00618e",
+        "sha256": "65aac6f56c1f80d7b414b467c68d8bcf6a2cec4e7ba6def5233181d17acb214a"
+      },
+      "exact_edits": [
+        {
+          "after": "            --aggregate-mutation-profile hepta.runtime.aggregate-source-mutation-epochs.v1 \\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n            \"$HIA_QUALIFICATION_SOURCE\"/scripts/hia_native_rust_pipeline.py collect \\\n",
+          "before": "            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n            \"$HIA_QUALIFICATION_SOURCE\"/scripts/hia_native_rust_pipeline.py collect \\\n",
+          "count": 1
+        }
+      ],
+      "full_original_inverse_sha256": "0365bba29a1274281b69eeaff3f1f154e9d04062401c1fecbe1324f916ba59d3",
+      "whole_forward_inverse": true
+    }
+  },
+  "installed_original_outputs_unchanged": true,
+  "native_shard_workflow_unchanged": true,
+  "original_admission_functions_unchanged": true,
+  "original_budgets_and_commands_preserved": true,
+  "original_derivation_functions_unchanged": true,
+  "profile_selected_only_for_original_collect": true,
+  "schema": "hia.aggregate-mutation-workflow-successor.v1"
+}

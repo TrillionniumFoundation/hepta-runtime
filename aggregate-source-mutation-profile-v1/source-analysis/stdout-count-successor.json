@@ -1,0 +1,51 @@
+{
+  "actual_one_control_packet": {
+    "bytes": 59261,
+    "git_blob": "bab0b797a65e202a3d4ef16ca58534f5f2976ec2",
+    "sha256": "ef194510dbea529770e67340fe840c1ecc2254f27121f13d2d1dd29d5f927d6c"
+  },
+  "changes": [
+    {
+      "after": {
+        "bytes": 48225,
+        "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+        "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+      },
+      "before": {
+        "bytes": 48219,
+        "git_blob": "b76413a2a1e0360757b114363742660ff7fe5791",
+        "sha256": "c41b3ba88c90e963d95fece5d331ca5a8a660c837c1b5a3ee14be881b2ccbddb"
+      },
+      "edit": {
+        "after": "        require(type(written) is int and written == len(text), \"original stdout publication was truncated\")",
+        "before": "        require(written is None or written == len(text), \"original stdout publication was truncated\")",
+        "count": 1
+      },
+      "path": ".github/scripts/hia_native_aggregate_mutation_profile.py",
+      "whole_forward_inverse": true
+    },
+    {
+      "after": {
+        "bytes": 42619,
+        "git_blob": "17003dfce899a95e7cd0a84b83cb5eeac9ca0d2f",
+        "sha256": "bd13cdd61326eae4d209feb954d8e59397d28cde1fb06c15b73ecaf37a4667c9"
+      },
+      "before": {
+        "bytes": 42239,
+        "git_blob": "12fd302bb72216f314e20256d35b84e760849ccc",
+        "sha256": "4e3eb59eae2a7470d96057a9d83b52168daf3d7ac5ff550462f6d79ed9c724dd"
+      },
+      "edit": {
+        "after": "        self.assertFalse(binding.published)\n        class Noop(io.StringIO):\n            def write(self, text):\n                return None\n        noop = Noop()\n        binding.original_stdout = noop\n        with contextlib.redirect_stdout(noop), self.assertRaisesRegex(ValueError, \"truncated\"):\n            binding.publish_stdout()\n        self.assertEqual(noop.getvalue(), \"\")\n        self.assertFalse(binding.published)\n\n    def test_first_error_and_cause_preserved_through_outer_guard",
+        "before": "        self.assertFalse(binding.published)\n\n    def test_first_error_and_cause_preserved_through_outer_guard",
+        "count": 1
+      },
+      "path": ".github/scripts/test_hia_native_aggregate_mutation_profile.py",
+      "whole_forward_inverse": true
+    }
+  ],
+  "only_one_existing_control_executed_for_this_delta": true,
+  "original_total_source_control_count": 48,
+  "other_47_test_methods_complete_text_equal": true,
+  "schema": "hia.aggregate-complete-stdout-count-successor.v1"
+}

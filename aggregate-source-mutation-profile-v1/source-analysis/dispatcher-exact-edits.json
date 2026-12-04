@@ -1,0 +1,46 @@
+[
+  {
+    "before": "VIEW_PUBLIC_PROFILE = \"hepta.runtime.view-public-pipeline-fixture.v1\"\n",
+    "after": "VIEW_PUBLIC_PROFILE = \"hepta.runtime.view-public-pipeline-fixture.v1\"\nAGGREGATE_MUTATION_PROFILE = \"hepta.runtime.aggregate-source-mutation-epochs.v1\"\nAGGREGATE_MUTATION_IMPLEMENTATIONS = (\"hia_native_aggregate_mutation_profile.py\",)\n"
+  },
+  {
+    "before": "def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):",
+    "after": "def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False, aggregate_mutation_profile=False):"
+  },
+  {
+    "before": "             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))",
+    "after": "             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ())\n             + (AGGREGATE_MUTATION_IMPLEMENTATIONS if aggregate_mutation_profile else ()))"
+  },
+  {
+    "before": "    parser.add_argument(\"--view-public-profile\", choices=(VIEW_PUBLIC_PROFILE,))\n",
+    "after": "    parser.add_argument(\"--view-public-profile\", choices=(VIEW_PUBLIC_PROFILE,))\n    parser.add_argument(\"--aggregate-mutation-profile\", choices=(AGGREGATE_MUTATION_PROFILE,))\n"
+  },
+  {
+    "before": "    arguments = selected_arguments(args.entry, source, supplied)\n",
+    "after": "    arguments = selected_arguments(args.entry, source, supplied)\n    require(not args.aggregate_mutation_profile or (args.entry == \"original\" and arguments[0] == \"collect\"\n            and args.batch_fixture_profile and args.view_public_profile),\n            \"aggregate mutation epochs require the explicit original collect and held fixture profiles\")\n"
+  },
+  {
+    "before": "        batch_fixture_profile=bool(args.batch_fixture_profile))\n    saved_path",
+    "after": "        batch_fixture_profile=bool(args.batch_fixture_profile),\n        **({\"aggregate_mutation_profile\": True} if args.aggregate_mutation_profile else {}))\n    aggregate_binding, aggregate_complete = None, False\n    saved_path"
+  },
+  {
+    "before": "                        required.append(contexts.enter_context(batch_fixtures.Binding(\n                            entry, source, output, before, arguments)))\n",
+    "after": "                        batch_binding = contexts.enter_context(batch_fixtures.Binding(\n                            entry, source, output, before, arguments))\n                        required.append(batch_binding)\n"
+  },
+  {
+    "before": "                        contexts.enter_context(real_os_binding.selection.bind_original(entry.r))\n                else:\n",
+    "after": "                        contexts.enter_context(real_os_binding.selection.bind_original(entry.r))\n                    if args.aggregate_mutation_profile:\n                        import hia_native_aggregate_mutation_profile as mutation_epochs\n                        aggregate_binding = contexts.enter_context(mutation_epochs.Binding(\n                            entry, source, output, before, arguments,\n                            (fs_binding.selection, fs_binding.view_selection, batch_binding.selection)))\n                        required.append(aggregate_binding)\n                else:\n"
+  },
+  {
+    "before": "            result = entry.main()\n",
+    "after": "            result = entry.main() if aggregate_binding is None else aggregate_binding.capture_main()\n"
+  },
+  {
+    "before": "                \"complete original source changed during explicit profile execution\")\n        return result\n",
+    "after": "                \"complete original source changed during explicit profile execution\")\n        aggregate_complete = True\n        return result\n"
+  },
+  {
+    "before": "        require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)\n                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,\n                \"original source or explicit observer implementation changed\")\n",
+    "after": "        if aggregate_binding is None:\n            require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)\n                    and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                        batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,\n                    \"original source or explicit observer implementation changed\")\n        else:\n            def original_guard():\n                require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)\n                        and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                            batch_fixture_profile=bool(args.batch_fixture_profile),\n                            aggregate_mutation_profile=True) == initial_implementation,\n                        \"original source or explicit observer implementation changed\")\n            aggregate_binding.final_source_guard(sys.exc_info()[1], original_guard)\n            if aggregate_complete:\n                aggregate_binding.publish_stdout()\n"
+  }
+]
