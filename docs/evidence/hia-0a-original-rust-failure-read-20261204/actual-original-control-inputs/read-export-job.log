@@ -1,0 +1,163 @@
+﻿2026-12-04T16:52:53.4788705Z Current runner version: '2.338.2'
+2026-12-04T16:52:53.4824487Z ##[group]Runner Image Provisioner
+2026-12-04T16:52:53.4826250Z Hosted Compute Agent
+2026-12-04T16:52:53.4827303Z Version: 20261111.635
+2026-12-04T16:52:53.4828314Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T16:52:53.4830235Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T16:52:53.4831390Z Worker ID: {3a508ece-d2cd-4ecf-8a56-13d91bd9fc11}
+2026-12-04T16:52:53.4832741Z Region: eastus
+2026-12-04T16:52:53.4833700Z Cloud: Azure
+2026-12-04T16:52:53.4834542Z ##[endgroup]
+2026-12-04T16:52:53.4837352Z ##[group]Operating System
+2026-12-04T16:52:53.4838438Z Ubuntu
+2026-12-04T16:52:53.4839385Z 24.04.5
+2026-12-04T16:52:53.4840299Z LTS
+2026-12-04T16:52:53.4841139Z ##[endgroup]
+2026-12-04T16:52:53.4842169Z ##[group]Runner Image
+2026-12-04T16:52:53.4843218Z Image: ubuntu-24.04
+2026-12-04T16:52:53.4844374Z Version: 20261129.29.1
+2026-12-04T16:52:53.4846756Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T16:52:53.4849628Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T16:52:53.4851760Z ##[endgroup]
+2026-12-04T16:52:53.4853858Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T16:52:53.4857152Z Actions: read
+2026-12-04T16:52:53.4858375Z Contents: read
+2026-12-04T16:52:53.4859367Z Metadata: read
+2026-12-04T16:52:53.4860439Z ##[endgroup]
+2026-12-04T16:52:53.4863495Z Secret source: Actions
+2026-12-04T16:52:53.4865089Z Cache mode: write
+2026-12-04T16:52:53.4866874Z Prepare workflow directory
+2026-12-04T16:52:53.5348375Z Prepare all required actions
+2026-12-04T16:52:53.5451099Z Getting action download info
+2026-12-04T16:52:53.7584578Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-04T16:52:54.0327102Z Complete job name: read-original
+2026-12-04T16:52:54.1318247Z ##[group]Run gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 > "$RUNNER_TEMP/original-artifact.json"
+2026-12-04T16:52:54.1320064Z [36;1mgh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 > "$RUNNER_TEMP/original-artifact.json"[0m
+2026-12-04T16:52:54.1321711Z [36;1mgh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852/zip > "$RUNNER_TEMP/original-artifact.zip"[0m
+2026-12-04T16:52:54.1368533Z shell: /usr/bin/bash -e {0}
+2026-12-04T16:52:54.1369344Z env:
+2026-12-04T16:52:54.1373271Z   GH_TOKEN: ***
+2026-12-04T16:52:54.1373725Z ##[endgroup]
+2026-12-04T16:53:18.1788055Z ##[group]Run python3 -I -S -B - <<'PY'
+2026-12-04T16:53:18.1788590Z [36;1mpython3 -I -S -B - <<'PY'[0m
+2026-12-04T16:53:18.1788995Z [36;1mfrom pathlib import Path, PurePosixPath[0m
+2026-12-04T16:53:18.1789422Z [36;1mimport hashlib,json,os,stat,time,zipfile[0m
+2026-12-04T16:53:18.1789807Z [36;1mstart=time.monotonic_ns()[0m
+2026-12-04T16:53:18.1790157Z [36;1mroot=Path(os.environ['RUNNER_TEMP'])[0m
+2026-12-04T16:53:18.1790559Z [36;1marchive=root/'original-artifact.zip'[0m
+2026-12-04T16:53:18.1791006Z [36;1mmetadata_raw=(root/'original-artifact.json').read_bytes()[0m
+2026-12-04T16:53:18.1791459Z [36;1mmetadata=json.loads(metadata_raw)[0m
+2026-12-04T16:53:18.1791811Z [36;1mexpected_bytes=3013470386[0m
+2026-12-04T16:53:18.1792308Z [36;1mexpected_sha='63acacaca4ccc34015141e8eaaf940503d960c6c0845ff6d1bfa3cb8b8c81160'[0m
+2026-12-04T16:53:18.1792898Z [36;1mexpected_head='0a7727ea05da105dc13269b87c437d8f38c682f3'[0m
+2026-12-04T16:53:18.1793344Z [36;1massert metadata['id']==15857842852[0m
+2026-12-04T16:53:18.1793821Z [36;1massert metadata['name']=='hia-current-rust-native-'+expected_head+'-1'[0m
+2026-12-04T16:53:18.1794351Z [36;1massert metadata['workflow_run']['id']==47337595887[0m
+2026-12-04T16:53:18.1794833Z [36;1massert metadata['workflow_run']['head_sha']==expected_head[0m
+2026-12-04T16:53:18.1795260Z [36;1massert metadata['expired'] is False[0m
+2026-12-04T16:53:18.1795881Z [36;1massert metadata['size_in_bytes']==archive.stat().st_size==expected_bytes[0m
+2026-12-04T16:53:18.1796661Z [36;1massert metadata['digest']=='sha256:'+expected_sha[0m
+2026-12-04T16:53:18.1797050Z [36;1mbefore=archive.stat()[0m
+2026-12-04T16:53:18.1797378Z [36;1mwith archive.open('rb') as stream:[0m
+2026-12-04T16:53:18.1797857Z [36;1m    assert hashlib.file_digest(stream,'sha256').hexdigest()==expected_sha[0m
+2026-12-04T16:53:18.1798357Z [36;1mout=root/'original-control-inputs-readback'[0m
+2026-12-04T16:53:18.1798727Z [36;1mout.mkdir(mode=0o700)[0m
+2026-12-04T16:53:18.1799115Z [36;1m(out/'original-artifact.json').write_bytes(metadata_raw)[0m
+2026-12-04T16:53:18.1799537Z [36;1mselected={}[0m
+2026-12-04T16:53:18.1799817Z [36;1minventory={}[0m
+2026-12-04T16:53:18.1800088Z [36;1mexported=0[0m
+2026-12-04T16:53:18.1800355Z [36;1mlimit=256<<20[0m
+2026-12-04T16:53:18.1800653Z [36;1mexpected_records={[0m
+2026-12-04T16:53:18.1801381Z [36;1m    'hia-current-rust-native/native/acceptance/native-control-1.stdin':(310,'b35dd2c7134650396a165bf9ea9c386ccf7cfc9c081a7f83459f308296b931f0'),[0m
+2026-12-04T16:53:18.1802503Z [36;1m    'hia-current-rust-native/native/acceptance/native-control-2.stdin':(508989,'169081c308474b233742cadf7c2da255411dba7871880114e2e012675a5031c4')}[0m
+2026-12-04T16:53:18.1803261Z [36;1mwith zipfile.ZipFile(archive) as zipped:[0m
+2026-12-04T16:53:18.1803768Z [36;1m    for item in zipped.infolist():[0m
+2026-12-04T16:53:18.1804114Z [36;1m        name=item.filename[0m
+2026-12-04T16:53:18.1804444Z [36;1m        path=PurePosixPath(name)[0m
+2026-12-04T16:53:18.1804820Z [36;1m        assert name and name not in inventory[0m
+2026-12-04T16:53:18.1805319Z [36;1m        assert not path.is_absolute() and '..' not in path.parts and '\\' not in name[0m
+2026-12-04T16:53:18.1806002Z [36;1m        assert path.as_posix()==name.rstrip('/')[0m
+2026-12-04T16:53:18.1806389Z [36;1m        mode=item.external_attr>>16[0m
+2026-12-04T16:53:18.1806732Z [36;1m        kind=stat.S_IFMT(mode)[0m
+2026-12-04T16:53:18.1807106Z [36;1m        assert kind in (0,stat.S_IFREG,stat.S_IFDIR)[0m
+2026-12-04T16:53:18.1807491Z [36;1m        assert not item.flag_bits&1[0m
+2026-12-04T16:53:18.1807970Z [36;1m        inventory[name]={'bytes':item.file_size,'compressed_bytes':item.compress_size,[0m
+2026-12-04T16:53:18.1808549Z [36;1m                         'crc32':item.CRC,'mode':mode,'directory':item.is_dir(),[0m
+2026-12-04T16:53:18.1809005Z [36;1m                         'member_bytes_read':False}[0m
+2026-12-04T16:53:18.1809606Z [36;1m        wanted=not item.is_dir() and name in expected_records[0m
+2026-12-04T16:53:18.1810017Z [36;1m        if not wanted:[0m
+2026-12-04T16:53:18.1810310Z [36;1m            continue[0m
+2026-12-04T16:53:18.1810615Z [36;1m        assert item.file_size<=64<<20[0m
+2026-12-04T16:53:18.1810989Z [36;1m        assert exported+item.file_size<=limit[0m
+2026-12-04T16:53:18.1811383Z [36;1m        destination=out/'original-files'/path[0m
+2026-12-04T16:53:18.1811827Z [36;1m        destination.parent.mkdir(parents=True,exist_ok=True)[0m
+2026-12-04T16:53:18.1812256Z [36;1m        digest=hashlib.sha256()[0m
+2026-12-04T16:53:18.1812673Z [36;1m        git=hashlib.sha1(b'blob '+str(item.file_size).encode()+b'\0')[0m
+2026-12-04T16:53:18.1813086Z [36;1m        count=0[0m
+2026-12-04T16:53:18.1813482Z [36;1m        with zipped.open(item) as source, destination.open('xb') as target:[0m
+2026-12-04T16:53:18.1813948Z [36;1m            while raw:=source.read(1<<20):[0m
+2026-12-04T16:53:18.1814286Z [36;1m                count+=len(raw)[0m
+2026-12-04T16:53:18.1814625Z [36;1m                assert count<=item.file_size[0m
+2026-12-04T16:53:18.1814990Z [36;1m                digest.update(raw)[0m
+2026-12-04T16:53:18.1815340Z [36;1m                git.update(raw)[0m
+2026-12-04T16:53:18.1815985Z [36;1m                target.write(raw)[0m
+2026-12-04T16:53:18.1816403Z [36;1m        assert count==item.file_size[0m
+2026-12-04T16:53:18.1816792Z [36;1m        with destination.open('rb') as stream:[0m
+2026-12-04T16:53:18.1817505Z [36;1m            assert hashlib.file_digest(stream,'sha256').hexdigest()==digest.hexdigest()[0m
+2026-12-04T16:53:18.1818081Z [36;1m        selected[name]={'bytes':count,'sha256':digest.hexdigest(),[0m
+2026-12-04T16:53:18.1818588Z [36;1m                        'git_blob':git.hexdigest(),'zip_crc32_checked':True}[0m
+2026-12-04T16:53:18.1819050Z [36;1m        inventory[name]['member_bytes_read']=True[0m
+2026-12-04T16:53:18.1819417Z [36;1m        exported+=count[0m
+2026-12-04T16:53:18.1819770Z [36;1massert set(selected)==set(expected_records)[0m
+2026-12-04T16:53:18.1820192Z [36;1mfor name,(size,digest) in expected_records.items():[0m
+2026-12-04T16:53:18.1820695Z [36;1m    assert selected[name]['bytes']==size and selected[name]['sha256']==digest[0m
+2026-12-04T16:53:18.1821158Z [36;1mafter=archive.stat()[0m
+2026-12-04T16:53:18.1821556Z [36;1mfields=('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')[0m
+2026-12-04T16:53:18.1822091Z [36;1massert all(getattr(before,k)==getattr(after,k) for k in fields)[0m
+2026-12-04T16:53:18.1822638Z [36;1massert (root/'original-artifact.json').read_bytes()==metadata_raw[0m
+2026-12-04T16:53:18.1823253Z [36;1m(out/'ZIP-DIRECTORY.json').write_text(json.dumps(inventory,sort_keys=True,indent=2)+'\n')[0m
+2026-12-04T16:53:18.1823904Z [36;1mproof={'schema':'hia.original-rust-campaign.control-input-readback.v1',[0m
+2026-12-04T16:53:18.1824518Z [36;1m       'status':'COMPLETE_ORIGINAL_ARCHIVE_HASH_AND_TWO_CONTROL_INPUT_READBACK',[0m
+2026-12-04T16:53:18.1825056Z [36;1m       'original_run':47337595887,'original_job':145072906649,[0m
+2026-12-04T16:53:18.1825543Z [36;1m       'original_artifact':15857842852,'original_head':expected_head,[0m
+2026-12-04T16:53:18.1826291Z [36;1m       'archive':{'bytes':expected_bytes,'sha256':expected_sha},[0m
+2026-12-04T16:53:18.1826826Z [36;1m       'all_zip_directory_entries':len(inventory),'selected_files':selected,[0m
+2026-12-04T16:53:18.1827344Z [36;1m       'selected_bytes':exported,'archive_unchanged':True,[0m
+2026-12-04T16:53:18.1827784Z [36;1m       'all_archive_members_decompressed':False,[0m
+2026-12-04T16:53:18.1828579Z [36;1m       'scope':'Only the two exact original native-control stdin records are opened as inert data; source, executable, and all other member bytes are not opened.',[0m
+2026-12-04T16:53:18.1829412Z [36;1m       'native_executions':0,'mcp_calls':0,'source_modified':False,[0m
+2026-12-04T16:53:18.1829992Z [36;1m       'original_campaign_rerun':False,'original_failure_reclassified_as_pass':False,[0m
+2026-12-04T16:53:18.1830667Z [36;1m       'elapsed_ns':time.monotonic_ns()-start}[0m
+2026-12-04T16:53:18.1831190Z [36;1m(out/'READBACK.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')[0m
+2026-12-04T16:53:18.1831824Z [36;1mprint(json.dumps({'status':proof['status'],'files':len(selected),'bytes':exported,[0m
+2026-12-04T16:53:18.1832391Z [36;1m                  'original_artifact':15857842852,'native_executions':0}))[0m
+2026-12-04T16:53:18.1832807Z [36;1mPY[0m
+2026-12-04T16:53:18.1877376Z shell: /usr/bin/bash -e {0}
+2026-12-04T16:53:18.1877706Z ##[endgroup]
+2026-12-04T16:53:21.4095542Z {"status": "COMPLETE_ORIGINAL_ARCHIVE_HASH_AND_TWO_CONTROL_INPUT_READBACK", "files": 2, "bytes": 509299, "original_artifact": 15857842852, "native_executions": 0}
+2026-12-04T16:53:21.4300315Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-04T16:53:21.4300905Z with:
+2026-12-04T16:53:21.4301276Z   name: hia-0a-original-control-inputs-readback-20261204-b1359
+2026-12-04T16:53:21.4301779Z   path: /home/runner/work/_temp/original-control-inputs-readback/
+2026-12-04T16:53:21.4302201Z   compression-level: 6
+2026-12-04T16:53:21.4302481Z   retention-days: 14
+2026-12-04T16:53:21.4302750Z   if-no-files-found: error
+2026-12-04T16:53:21.4303071Z   overwrite: false
+2026-12-04T16:53:21.4303329Z   include-hidden-files: false
+2026-12-04T16:53:21.4303622Z ##[endgroup]
+2026-12-04T16:53:21.7795950Z (node:2222) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T16:53:21.7797227Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T16:53:21.7907108Z With the provided path, there will be 5 files uploaded
+2026-12-04T16:53:21.7914228Z Artifact name is valid!
+2026-12-04T16:53:21.7915288Z Root directory input is valid!
+2026-12-04T16:53:22.0055390Z Beginning upload of artifact content to blob storage
+2026-12-04T16:53:22.0894745Z (node:2222) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-04T16:53:22.1346240Z Uploaded bytes 304847
+2026-12-04T16:53:22.1524625Z Finished uploading artifact content to blob storage!
+2026-12-04T16:53:22.1526828Z SHA256 digest of uploaded artifact zip is 487c74d664cf3c8fb5c4bbf0a45a230e4afc2caa5726d23690041a694a3d0c0d
+2026-12-04T16:53:22.1528343Z Finalizing artifact upload
+2026-12-04T16:53:22.5618807Z Artifact hia-0a-original-control-inputs-readback-20261204-b1359.zip successfully finalized. Artifact ID 15863377598
+2026-12-04T16:53:22.5620445Z Artifact hia-0a-original-control-inputs-readback-20261204-b1359 has been successfully uploaded! Final size is 304847 bytes. Artifact ID is 15863377598
+2026-12-04T16:53:22.5625332Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47377545801/artifacts/15863377598
+2026-12-04T16:53:22.5828206Z Cleaning up orphan processes
+2026-12-04T16:53:22.6311894Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
