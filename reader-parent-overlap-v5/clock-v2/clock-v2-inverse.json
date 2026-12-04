@@ -1,0 +1,149 @@
+{
+  "active_prior_watchdog": "fail closed before HTTP; no handler/timer replacement, whether earlier or later",
+  "original900_executed": false,
+  "r9_owner_qualified": false,
+  "request_work": "single monotonic sent+15 includes opener/open/read/close; BaseException deadline is not retryable network OSError",
+  "requests_actually_sent": 0,
+  "schema": "runtime.original900-clock-request-deadline-successor.v1",
+  "sources": {
+    "gate_contract.py": {
+      "after": {
+        "bytes": 15870,
+        "git_blob": "72d35327d72151b2b7a4e324dead310f5797a560",
+        "sha256": "25cf7a7ded66ba1f9daf0360bfd8789b8fa67975941486b9ab05f5c3a469a509"
+      },
+      "before": {
+        "bytes": 13962,
+        "git_blob": "058942584bc309c8c2339535d6adf3cf5b3091e6",
+        "sha256": "984e8a32a8c2434dd0555b742be0e6db95f7f3e33955861c49c310ad41bb3ab7"
+      },
+      "edits": [
+        {
+          "after": "from contextlib import contextmanager\n",
+          "before": "",
+          "new_lines": [
+            10,
+            11
+          ],
+          "old_lines": [
+            10,
+            10
+          ]
+        },
+        {
+          "after": "import signal\n",
+          "before": "",
+          "new_lines": [
+            19,
+            20
+          ],
+          "old_lines": [
+            18,
+            18
+          ]
+        },
+        {
+          "after": "import threading\n",
+          "before": "",
+          "new_lines": [
+            21,
+            22
+          ],
+          "old_lines": [
+            19,
+            19
+          ]
+        },
+        {
+          "after": "class RequestDeadlineExpired(BaseException):\n    \"\"\"A wall deadline must not be caught as a retryable network OSError.\"\"\"\n\n\n@contextmanager\ndef request_walltime(sent):\n    \"\"\"Cover open, every response chunk and close with one absolute deadline.\n\n    This bootstrap is called before the reader's Owner is installed. An\n    existing caller watchdog is refused without touching its handler or timer;\n    it is never replaced, lengthened or repurposed as a new request allowance.\n    \"\"\"\n    require(threading.current_thread() is threading.main_thread(),\n            \"the clock request watchdog requires the caller's main thread\")\n    require(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0),\n            \"an active caller watchdog must remain untouched\")\n    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, set())\n    require(signal.SIGALRM not in blocked and signal.SIGALRM not in signal.sigpending(),\n            \"a blocked or pending caller alarm cannot be replaced\")\n    deadline = sent + REQUEST_SECONDS\n    require(time.monotonic() < deadline, \"request deadline was already exhausted before open\")\n    previous = signal.getsignal(signal.SIGALRM)\n    def expired(signum, frame):\n        raise RequestDeadlineExpired(\"the complete Actions request exhausted its single absolute deadline\")\n    signal.signal(signal.SIGALRM, expired)\n    try:\n        left = deadline - time.monotonic()\n        require(left > 0, \"request deadline was exhausted while installing its watchdog\")\n        signal.setitimer(signal.ITIMER_REAL, left)\n        yield\n        require(time.monotonic() < deadline, \"the complete Actions request returned after its absolute deadline\")\n    finally:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        signal.signal(signal.SIGALRM, previous)\n\n\n",
+          "before": "",
+          "new_lines": [
+            155,
+            191
+          ],
+          "old_lines": [
+            152,
+            152
+          ]
+        },
+        {
+          "after": "    with request_walltime(sent):\n        opener = urllib.request.build_opener(ExactActionsResponse())\n        with opener.open(request, timeout=REQUEST_SECONDS) as response:\n            require(response.status == 200 and response.geturl() == url,\n                    \"only the exact authenticated Actions response is admitted\")\n            raw = response.read(MAX_API_BYTES + 1)\n            require(len(response.headers.get_all(\"Date\", [])) == 1\n                    and len(response.headers.get_all(\"Age\", [])) <= 1,\n                    \"the Actions clock requires one unambiguous server Date\")\n            date, age = response.headers.get(\"Date\"), response.headers.get(\"Age\")\n",
+          "before": "    opener = urllib.request.build_opener(ExactActionsResponse())\n    with opener.open(request, timeout=REQUEST_SECONDS) as response:\n        require(response.status == 200 and response.geturl() == url,\n                \"only the exact authenticated Actions response is admitted\")\n        raw = response.read(MAX_API_BYTES + 1)\n        require(len(response.headers.get_all(\"Date\", [])) == 1\n                and len(response.headers.get_all(\"Age\", [])) <= 1,\n                \"the Actions clock requires one unambiguous server Date\")\n        date, age = response.headers.get(\"Date\"), response.headers.get(\"Age\")\n",
+          "new_lines": [
+            203,
+            213
+          ],
+          "old_lines": [
+            164,
+            173
+          ]
+        }
+      ],
+      "full_forward_inverse_equal": true
+    },
+    "test_gate_contract.py": {
+      "after": {
+        "bytes": 11976,
+        "git_blob": "5d609662726c7c18a32f8ed1fca1db27a6816e0d",
+        "sha256": "9afa796981f1edb1934575c42e4935de9250dc5912217e7a55f6a575f9e4504d"
+      },
+      "before": {
+        "bytes": 7363,
+        "git_blob": "8b41d92341d4f8c175aab97f1ac040d7180974b1",
+        "sha256": "1f2c1948e5827bf69c56480bbf6d1b0ed42135c474bf156ac5ab7af8d158d1e0"
+      },
+      "edits": [
+        {
+          "after": "from contextlib import nullcontext\n",
+          "before": "",
+          "new_lines": [
+            2,
+            3
+          ],
+          "old_lines": [
+            2,
+            2
+          ]
+        },
+        {
+          "after": "import signal\nimport time\n",
+          "before": "",
+          "new_lines": [
+            10,
+            12
+          ],
+          "old_lines": [
+            9,
+            9
+          ]
+        },
+        {
+          "after": "            with patch.object(m, \"request_walltime\", side_effect=lambda sent: nullcontext()) as budget:\n                with patch.object(m.time, \"monotonic\", side_effect=(1000.0, 1000.25)):\n                    record, raw = m.capture_job_clock(self.environment)\n            budget.assert_called_once_with(1000.0)\n",
+          "before": "            with patch.object(m.time, \"monotonic\", side_effect=(1000.0, 1000.25)):\n                record, raw = m.capture_job_clock(self.environment)\n",
+          "new_lines": [
+            125,
+            129
+          ],
+          "old_lines": [
+            122,
+            124
+          ]
+        },
+        {
+          "after": "    def response(self, *, slow_read=False, slow_close=False):\n        test = self\n        state = {\"read_chunks\": 0, \"close_entered\": False}\n        headers = Message(); headers[\"Date\"] = self.date\n        class Response:\n            status = 200\n            def __enter__(self): return self\n            def __exit__(self, *args):\n                state[\"close_entered\"] = True\n                if slow_close: time.sleep(0.5)\n                return False\n            def geturl(self):\n                return (\"https://api.github.com/repos/\" + m.REPOSITORY\n                        + \"/actions/runs/47250918343/attempts/1/jobs?per_page=100\")\n            def read(self, limit):\n                if slow_read:\n                    for _ in range(100):\n                        time.sleep(0.02)\n                        state[\"read_chunks\"] += 1\n                return test.raw\n        response = Response(); response.headers = headers\n        return types.SimpleNamespace(open=lambda *args, **kwargs: response), state\n\n    def test_slow_chunks_cannot_restart_the_request_wall_deadline(self):\n        opener, state = self.response(slow_read=True)\n        previous = signal.getsignal(signal.SIGALRM)\n        start = time.monotonic()\n        with patch.object(m, \"REQUEST_SECONDS\", 0.09), patch.object(m.urllib.request, \"build_opener\", return_value=opener):\n            with self.assertRaises(m.RequestDeadlineExpired):\n                m.capture_job_clock(self.environment)\n        self.assertLess(time.monotonic() - start, 0.5)\n        self.assertGreater(state[\"read_chunks\"], 1)\n        self.assertLess(state[\"read_chunks\"], 100)\n        self.assertTrue(state[\"close_entered\"])\n        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0.0, 0.0))\n        self.assertIs(signal.getsignal(signal.SIGALRM), previous)\n\n    def test_response_close_is_inside_the_same_wall_deadline(self):\n        opener, state = self.response(slow_close=True)\n        previous = signal.getsignal(signal.SIGALRM)\n        start = time.monotonic()\n        with patch.object(m, \"REQUEST_SECONDS\", 0.09), patch.object(m.urllib.request, \"build_opener\", return_value=opener):\n            with self.assertRaises(m.RequestDeadlineExpired):\n                m.capture_job_clock(self.environment)\n        self.assertLess(time.monotonic() - start, 0.5)\n        self.assertTrue(state[\"close_entered\"])\n        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0.0, 0.0))\n        self.assertIs(signal.getsignal(signal.SIGALRM), previous)\n\n    def test_any_active_caller_watchdog_is_untouched_and_request_is_refused(self):\n        previous = signal.getsignal(signal.SIGALRM)\n        def caller_deadline(*args):\n            raise AssertionError(\"the original caller watchdog must not be borrowed\")\n        signal.signal(signal.SIGALRM, caller_deadline)\n        try:\n            for delay, interval in ((0.3, 0), (20, 0), (20, 1)):\n                with self.subTest(delay=delay, interval=interval):\n                    signal.setitimer(signal.ITIMER_REAL, delay, interval)\n                    before = signal.getitimer(signal.ITIMER_REAL)\n                    with patch.object(m.urllib.request, \"build_opener\") as factory:\n                        with self.assertRaisesRegex(ValueError, \"active caller watchdog\"):\n                            m.capture_job_clock(self.environment)\n                        factory.assert_not_called()\n                    after = signal.getitimer(signal.ITIMER_REAL)\n                    self.assertGreater(after[0], 0)\n                    self.assertLessEqual(after[0], before[0])\n                    self.assertEqual(after[1], before[1])\n                    self.assertIs(signal.getsignal(signal.SIGALRM), caller_deadline)\n        finally:\n            signal.setitimer(signal.ITIMER_REAL, 0)\n            signal.signal(signal.SIGALRM, previous)\n\n    def test_request_walltime_uses_original_sent_origin_without_fresh_allowance(self):\n        previous = signal.getsignal(signal.SIGALRM)\n        with patch.object(m, \"REQUEST_SECONDS\", 0.01):\n            with self.assertRaisesRegex(ValueError, \"already exhausted\"):\n                with m.request_walltime(time.monotonic() - 1):\n                    self.fail(\"late request must never enter its network body\")\n        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0.0, 0.0))\n        self.assertIs(signal.getsignal(signal.SIGALRM), previous)\n\n",
+          "before": "",
+          "new_lines": [
+            133,
+            214
+          ],
+          "old_lines": [
+            128,
+            128
+          ]
+        }
+      ],
+      "full_forward_inverse_equal": true
+    }
+  },
+  "status": "DATA_CONTROLS_ONLY_NOT_INTEGRATED"
+}
