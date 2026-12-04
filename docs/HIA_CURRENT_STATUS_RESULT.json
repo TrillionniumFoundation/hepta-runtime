@@ -1,8 +1,8 @@
 {
   "schema": "hepta.hia.current-status.v1",
-  "observed_at": "2026-12-04T14:45:37Z",
-  "input_sha256": "4078c6631a9ce3c1475f8f4776a2758293390a48479539547e9562fffe66cf44",
-  "frozen_sha256": "ef83d0fb49092192a4895c565062e710cb522c398f3c9ea8b487fb7395432a4f",
+  "observed_at": "2026-12-04T18:07:29Z",
+  "input_sha256": "69c093ddffac375688520ee6fcb606dafc48fdd9c08c80d6c74571c6691778ac",
+  "frozen_sha256": "5b76db2cbf2a303bafb00207c7dd3355bd9eac75bf71e179cae9d1db493a16c7",
   "identity_complete": false,
   "all_blockers_closed": false,
   "requirements": [
@@ -37,34 +37,38 @@
       ],
       "blockers": {
         "elf_fixture": [
+          "unknown",
           "different or unbound candidate",
-          "frozen artifact identity incomplete"
+          "frozen artifact identity incomplete",
+          "full gate incomplete"
         ],
         "native_cold": [
-          "unknown",
+          "failure",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
           "original elapsed budget not met"
         ],
         "runtime_prepare": [
+          "unknown",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original elapsed budget not met"
         ],
         "runtime_collect": [
-          "cancelled",
+          "failure",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original elapsed budget not met"
         ],
         "manifest": [
+          "unknown",
           "different or unbound candidate",
-          "frozen artifact identity incomplete"
+          "frozen artifact identity incomplete",
+          "full gate incomplete",
+          "original elapsed budget not met"
         ]
       }
     },
@@ -90,11 +94,10 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ],
         "combined_cold": [
-          "unknown",
+          "failure",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
@@ -105,7 +108,6 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ]
       }
@@ -126,15 +128,13 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ],
         "public_tool_calls": [
-          "unknown",
+          "in_progress",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ],
         "cancel_restart": [
@@ -148,8 +148,7 @@
           "unknown",
           "different or unbound candidate",
           "frozen artifact identity incomplete",
-          "full gate incomplete",
-          "original evidence digest missing"
+          "full gate incomplete"
         ]
       }
     },
@@ -195,7 +194,6 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original elapsed budget not met"
         ],
         "pty_metadata": [
@@ -203,7 +201,6 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ],
         "dispatch_read": [
@@ -211,7 +208,6 @@
           "different or unbound candidate",
           "frozen artifact identity incomplete",
           "full gate incomplete",
-          "original evidence digest missing",
           "original budget unspecified"
         ]
       }
@@ -401,11 +397,10 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original budget unspecified"
     ],
     "combined_cold": [
-      "unknown",
+      "failure",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
@@ -416,7 +411,6 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original budget unspecified"
     ],
     "combined_interfaces": [
@@ -424,7 +418,6 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original budget unspecified"
     ],
     "dispatch_read": [
@@ -432,19 +425,19 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original budget unspecified"
     ],
     "elf_fixture": [
+      "unknown",
       "different or unbound candidate",
-      "frozen artifact identity incomplete"
+      "frozen artifact identity incomplete",
+      "full gate incomplete"
     ],
     "installed_source_rebuild": [
       "unknown",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
-      "full gate incomplete",
-      "original evidence digest missing"
+      "full gate incomplete"
     ],
     "isa_elf_abi_loaded_bytes": [
       "in_progress",
@@ -454,8 +447,11 @@
       "original budget unspecified"
     ],
     "manifest": [
+      "unknown",
       "different or unbound candidate",
-      "frozen artifact identity incomplete"
+      "frozen artifact identity incomplete",
+      "full gate incomplete",
+      "original elapsed budget not met"
     ],
     "matched_cold_hot_incremental": [
       "not_run",
@@ -476,7 +472,7 @@
       "original budget unspecified"
     ],
     "native_cold": [
-      "unknown",
+      "failure",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
@@ -534,7 +530,6 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original elapsed budget not met"
     ],
     "pty_metadata": [
@@ -542,30 +537,27 @@
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
       "original budget unspecified"
     ],
     "public_tool_calls": [
+      "in_progress",
+      "different or unbound candidate",
+      "frozen artifact identity incomplete",
+      "full gate incomplete",
+      "original budget unspecified"
+    ],
+    "runtime_collect": [
+      "failure",
+      "different or unbound candidate",
+      "frozen artifact identity incomplete",
+      "full gate incomplete",
+      "original elapsed budget not met"
+    ],
+    "runtime_prepare": [
       "unknown",
       "different or unbound candidate",
       "frozen artifact identity incomplete",
       "full gate incomplete",
-      "original evidence digest missing",
-      "original budget unspecified"
-    ],
-    "runtime_collect": [
-      "cancelled",
-      "different or unbound candidate",
-      "frozen artifact identity incomplete",
-      "full gate incomplete",
-      "original evidence digest missing",
-      "original elapsed budget not met"
-    ],
-    "runtime_prepare": [
-      "different or unbound candidate",
-      "frozen artifact identity incomplete",
-      "full gate incomplete",
-      "original evidence digest missing",
       "original elapsed budget not met"
     ],
     "source_bindings": [
