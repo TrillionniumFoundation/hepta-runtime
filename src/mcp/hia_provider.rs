@@ -578,6 +578,40 @@ fn observation_unavailable(
 	)
 }
 
+fn pending_from_observation(
+	prepared: &PreparedRequest,
+	operation: Value,
+	raw: &Value,
+) -> Result<Value> {
+	// A durable identity can precede any remote job directory. The owner records
+	// a lost launch acknowledgement as `launch_unknown`, not `unknown`; no
+	// `status` field is present in that first response. Only a confirmed launch
+	// may be described as accepted while its terminal report is still pending.
+	let uncertain =
+		raw["job"]["launch_state"] != "launched"
+			|| raw["launch"]["outcome"] == "unknown"
+			|| raw["status"]["effect_outcome"] == "unknown"
+			|| raw["status"]["outcome"] == "unknown"
+			|| raw["status"]["status_authoritative"] == false
+			|| matches!(
+				raw["status"]["state"].as_str(),
+				Some(
+					"unknown"
+						| "owner_unknown" | "status_unavailable"
+						| "completed_unknown"
+						| "effect_unknown" | "launch_unknown"
+				)
+			);
+	pending(
+		prepared,
+		operation,
+		uncertain.then_some((
+			"HIA_OPERATION_UNKNOWN",
+			"The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.",
+		)),
+	)
+}
+
 fn admission_failure(
 	tool: &str,
 	arguments: &Value,
@@ -642,12 +676,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 				Err(_) => pending(&prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
-		Ok(None) => {
-			let uncertain = raw["status"]["effect_outcome"] == "unknown"
-				|| raw["status"]["outcome"] == "unknown"
-				|| raw["job"]["launch_state"] == "unknown";
-			pending(&prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
-		}
+		Ok(None) => pending_from_observation(&prepared, original_operation, &raw),
 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
 	}
 }
