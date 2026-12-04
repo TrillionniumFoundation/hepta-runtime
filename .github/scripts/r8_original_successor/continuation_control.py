@@ -18,7 +18,8 @@ SCHEMA = "hepta.runtime.original-continuation-deployment.v1"
 RUNTIME = "6f91f697f1025281f428267b1a871d46bc71fdec"
 IMPLEMENTATIONS = ("continuation_control.py", "continuation_identity.py", "batch_continuation_profile.py",
     "hia_native_original_continuation.py", "hia_native_observer_pipeline.py",
-    "hia_native_view_public_pipeline_profile.py", "hia_native_installed_continuation.py", "authority.json")
+    "hia_native_view_public_pipeline_profile.py", "hia_native_installed_continuation.py", "authority.json",
+    "hia_native_batch_fixture_copy_profile.py")
 SUPPORT = ("hia_native_prepare.py", "hia_shell_process_observer_profile.py",
     "hia_shell_process_observer_pipeline.py", "hia_native_filesystem_hex_profile.py",
     "hia_native_view_fixture_profile.py", "hia_native_shell_real_os_profile.py",

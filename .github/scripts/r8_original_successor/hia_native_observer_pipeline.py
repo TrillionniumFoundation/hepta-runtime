@@ -31,6 +31,8 @@ FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
 REAL_OS_PROFILE = "hepta.runtime.shell-real-os-esrch.v1"
 CONTINUATION_PROFILE = "hepta.runtime.original-continuation.v1"
 REAL_OS_IMPLEMENTATIONS = ("hia_native_shell_real_os_profile.py", "hia_native_shell_real_os_pipeline.py")
+BATCH_FIXTURE_PROFILE = "hepta.runtime.batch-fixture-copy.v1"
+BATCH_FIXTURE_IMPLEMENTATIONS = ("hia_native_batch_fixture_copy_profile.py",)
 IMPLEMENTATIONS = (
     "hia_native_observer_pipeline.py",
     "hia_shell_process_observer_profile.py",
@@ -434,9 +436,10 @@ class FilesystemBinding:
         return False
 
 
-def implementation_identity(*, shell_real_os_profile=False):
+def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):
     root = Path(__file__).resolve().parent
-    names = IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
+    names = (IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
+             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))
     return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in names}
 
 
@@ -545,6 +548,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=(PROFILE,), required=True)
     parser.add_argument("--shell-real-os-profile", choices=(REAL_OS_PROFILE,))
+    parser.add_argument("--batch-fixture-profile", choices=(BATCH_FIXTURE_PROFILE,))
     parser.add_argument("--original-continuation-profile", choices=(CONTINUATION_PROFILE,))
     parser.add_argument("--continuation-proof-root", type=Path)
     parser.add_argument("--continuation-job-name")
@@ -553,6 +557,8 @@ def main():
     parser.add_argument("--entry", choices=("native", "partition", "original"), required=True)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    require(not args.batch_fixture_profile or args.entry == "original",
+            "batch fixture profile requires an explicit original entry")
     continuation_values = (args.continuation_proof_root, args.continuation_job_name, args.continuation_checkout)
     require((bool(args.original_continuation_profile) and all(continuation_values))
             or (not args.original_continuation_profile and not any(continuation_values)),
@@ -566,8 +572,9 @@ def main():
     before = preparation.snapshot(source)
     require(all(before.get(name, {}).get("sha256") == pin for name, pin in shell.HISTORICAL.items()),
             "original pipeline or qualification source changed")
-    initial_implementation = (implementation_identity(shell_real_os_profile=True)
-                              if args.shell_real_os_profile else implementation_identity())
+    initial_implementation = implementation_identity(
+        shell_real_os_profile=bool(args.shell_real_os_profile),
+        batch_fixture_profile=bool(args.batch_fixture_profile))
     saved_path, saved_argv = sys.path[:], sys.argv[:]
     sys.path.insert(0, str(source / "scripts"))
     try:
@@ -619,6 +626,10 @@ def main():
                     observed_checkout=args.continuation_checkout,
                     token=os.environ.get("CONTINUATION_ACTIONS_TOKEN", "")))
                 required.append(chosen)
+            if args.batch_fixture_profile:
+                import hia_native_batch_fixture_copy_profile as batch_fixtures
+                required.append(contexts.enter_context(batch_fixtures.Binding(
+                    entry, source, output, before, arguments)))
             sys.argv = [entry.__file__, *arguments]
             result = entry.main()
             require(result == 0, "original selected pipeline entry failed")
@@ -630,8 +641,8 @@ def main():
     finally:
         sys.path[:], sys.argv[:] = saved_path, saved_argv
         require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
-                and (implementation_identity(shell_real_os_profile=True)
-                     if args.shell_real_os_profile else implementation_identity()) == initial_implementation,
+                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),
+                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,
                 "original source or explicit observer implementation changed")
 
 

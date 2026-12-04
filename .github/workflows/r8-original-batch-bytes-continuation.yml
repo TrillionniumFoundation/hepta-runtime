@@ -3,7 +3,7 @@ name: R8 original batch and bytes continuation with strict installed provenance
 on:
   push:
     branches:
-      - evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v2
+      - evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v3
 
 permissions:
   contents: read
@@ -15,7 +15,8 @@ concurrency:
 
 # The completed collector remains run 47315807199, job 144983929823, 877/900.
 # Its earlier native producer remains 47239181793-1 with retained cancelled API labels.
-# Only failed batch/bytes and their previously skipped aggregate/installed gates execute.
+# Batch and bytes both execute on this exact implementation; aggregate/installed follow.
+# Prior bytes success is retained separately and supplies no cross-implementation exemption.
 # Six successful original groups are transported as exact data and re-read in aggregate.
 # R8/historical d3e2 and current R8/F16/D16 installed scope remain distinct.
 jobs:
@@ -290,14 +291,15 @@ jobs:
         run: |
           test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
           printf '%s\n' \
-            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            '8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9  observer/.github/scripts/r8_original_successor/hia_native_batch_fixture_copy_profile.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
             '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
+            --manifest-sha256 59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -320,6 +322,7 @@ jobs:
             --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
             --continuation-job-name "Complete original batch group with explicit continuation" \
             --continuation-checkout "$GITHUB_SHA" \
+            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
             --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -511,14 +514,15 @@ jobs:
         run: |
           test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
           printf '%s\n' \
-            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            '8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9  observer/.github/scripts/r8_original_successor/hia_native_batch_fixture_copy_profile.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
             '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
+            --manifest-sha256 59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -541,6 +545,7 @@ jobs:
             --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
             --continuation-job-name "Complete original bytes group with explicit continuation" \
             --continuation-checkout "$GITHUB_SHA" \
+            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
             --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -734,14 +739,15 @@ jobs:
         run: |
           test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
           printf '%s\n' \
-            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            '8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9  observer/.github/scripts/r8_original_successor/hia_native_batch_fixture_copy_profile.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
             '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
+            --manifest-sha256 59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -764,6 +770,7 @@ jobs:
             --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
             --continuation-job-name "Complete original aggregate with explicit continuation profiles" \
             --continuation-checkout "$GITHUB_SHA" \
+            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \
             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
             --hepta "$GITHUB_WORKSPACE/compiler" \
@@ -985,14 +992,15 @@ jobs:
         run: |
           test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
           printf '%s\n' \
-            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            '8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9  observer/.github/scripts/r8_original_successor/hia_native_batch_fixture_copy_profile.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
             '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
+            --manifest-sha256 59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
