@@ -1,0 +1,64 @@
+   Compiling hepta-ridge-qr-qualification v0.0.0 (/home/qian-qi/work/wsp-runtime-qr-20261204-v1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
+     Running unittests src/main.rs (target/debug/deps/hepta_ridge_qr_qualification-cf1663ddd6489808)
+    Checking hepta-ridge-qr-qualification v0.0.0 (/home/qian-qi/work/wsp-runtime-qr-20261204-v1)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s
+   Compiling hepta-ridge-qr-qualification v0.0.0 (/home/qian-qi/work/wsp-runtime-qr-20261204-v1)
+warning: function `check_edits` is never used
+   --> src/mcp/weight_norm.rs:231:15
+    |
+231 | pub(super) fn check_edits(edits: &[ExactElementEdit], radius: f64) -> Result<F32UpdateBudget> {
+    |               ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `PatchTensorParams` is never constructed
+  --> src/mcp/weight_tensor.rs:25:12
+   |
+25 | pub struct PatchTensorParams {
+   |            ^^^^^^^^^^^^^^^^^
+
+warning: struct `ByteChange` is never constructed
+  --> src/mcp/weight_tensor.rs:37:19
+   |
+37 | pub(super) struct ByteChange {
+   |                   ^^^^^^^^^^
+
+warning: struct `TensorPatch` is never constructed
+  --> src/mcp/weight_tensor.rs:46:19
+   |
+46 | pub(super) struct TensorPatch {
+   |                   ^^^^^^^^^^^
+
+warning: function `unhex` is never used
+  --> src/mcp/weight_tensor.rs:55:15
+   |
+55 | pub(super) fn unhex(text: &str) -> Result<Vec<u8>> {
+   |               ^^^^^
+
+warning: function `width` is never used
+  --> src/mcp/weight_tensor.rs:74:4
+   |
+74 | fn width(dtype: &str) -> Result<u64> {
+   |    ^^^^^
+
+warning: function `finite` is never used
+  --> src/mcp/weight_tensor.rs:82:4
+   |
+82 | fn finite(dtype: &str, bytes: &[u8]) -> Result<bool> {
+   |    ^^^^^^
+
+warning: function `prepare` is never used
+  --> src/mcp/weight_tensor.rs:91:15
+   |
+91 | pub(super) fn prepare(params: &PatchTensorParams, report: &Value) -> Result<TensorPatch> {
+   |               ^^^^^^^
+
+warning: function `valid_sha256` is never used
+ --> src/mcp.rs:8:16
+  |
+8 |     pub(super) fn valid_sha256(digest: &str) -> bool {
+  |                   ^^^^^^^^^^^^
+
+warning: `hepta-ridge-qr-qualification` (bin "hepta-ridge-qr-qualification") generated 9 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
