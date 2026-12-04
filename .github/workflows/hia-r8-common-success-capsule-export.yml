@@ -1,0 +1,28 @@
+name: R8 successful common original capsule custody
+on:
+  push:
+    branches:
+      - evidence/hia-r8-common-pr-success-capsule-export-20261204-a0c846c577cc-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  original-custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Full read of fixed small observer artifact and create-only data custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I -B observer/export_common_capsule.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hia-r8-common-success-custody-receipts
+          path: ${{ runner.temp }}/hia-r8-common-pr-success-capsule-export/
+          retention-days: 30
+          if-no-files-found: error
