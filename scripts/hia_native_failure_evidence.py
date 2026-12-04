@@ -371,6 +371,9 @@ def archive(source, output):
             # and hash the complete actual file and require an exact match.
             result["readback"] = inspect_archive(target, output, environment, deadline,
                                                 input_stream=writer.stdout)
+            if result["interrupted_signal"] is not None:
+                raise InterruptedError("complete evidence archive interrupted by signal "
+                                       + str(result["interrupted_signal"]))
             for child in (process, compressor, writer):
                 child.wait(timeout=remaining(deadline))
         result["pipeline_duration_ns"] = time.monotonic_ns() - started

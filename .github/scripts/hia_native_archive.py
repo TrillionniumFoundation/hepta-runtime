@@ -31,7 +31,7 @@ TAR = Path("/usr/bin/tar")
 SELF = Path(__file__).resolve()
 ROOT = SELF.parents[2]
 CURRENT_ARCHIVE = "scripts/hia_native_failure_evidence.py"
-CURRENT_ARCHIVE_PIN = {'bytes': 26144, 'sha256': 'fc61408a1faa21f223bec2037ef98082fe898aa94b19693e3dc87b8e40180c6a'}
+CURRENT_ARCHIVE_PIN = {'bytes': 26367, 'sha256': '1c5b3dfc7d434008e9472f427de0ae3b0e8b488980ba7d5528b4d502d6ba437a'}
 
 
 def load_current(root=None):
