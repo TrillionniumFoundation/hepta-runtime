@@ -646,6 +646,10 @@ fn consume_observation(
 			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
 		retire(&mut state, pending);
 	}
+	#[cfg(test)]
+	if output.is_ok() {
+		claim_cleanup_tests::before_cleanup(&pending.root);
+	}
 	output
 }
 

@@ -24,10 +24,10 @@ fn queued_dispatch_times_out_before_the_blocking_worker_can_start() {
 		let _ = wait_finished.recv_timeout(Duration::from_secs(2));
 		release.send(()).unwrap();
 	});
-	let request = InventoryRequestStart {
-		started: std::time::Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_millis(100),
-		unix_ms: now_ms().try_into().unwrap(),
-	};
+	let request = InventoryRequestStart::at(
+		std::time::Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_millis(100),
+		now_ms().try_into().unwrap(),
+	);
 	let began = std::time::Instant::now();
 	let result = runtime.block_on(dispatch_jobs_page_started(
 		ProcessListPageParams::default(),

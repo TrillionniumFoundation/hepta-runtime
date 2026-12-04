@@ -6482,6 +6482,11 @@ impl InventoryRequestStart {
 		Ok(Self { started, unix_ms })
 	}
 
+	#[cfg(test)]
+	fn at(started: std::time::Instant, unix_ms: u64) -> Self {
+		Self { started, unix_ms }
+	}
+
 	pub(crate) fn deadline(self) -> std::time::Instant {
 		self.started + INVENTORY_REQUEST_LIMIT
 	}
