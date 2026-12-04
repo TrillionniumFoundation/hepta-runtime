@@ -313,6 +313,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
 	"weight_reset_scalar_certificate",
+	"weight_reset_scalar_roundtrip",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -2982,6 +2983,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_reset::ResetCertificateParams>,
 	) -> Result<String, String> {
 		weight_reset::verify(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Edit, Prove and Restore a Fixed Reset Scalar",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Run one fixed unitless Reset scalar roundtrip in the existing native artifact and durable guard-journal owners. Explicitly patch the original 76-byte reset_r:F32[1] fixture, read actual owner bytes for the exact proof, and mandatorily publish and authenticate the inverse on success or ordinary proof failure. One retained Reset worker and effect-owner fence span all phases, including caller cancellation. Preserve every parameter for same-request reconciliation; incomplete prior intent is always rejected and restored, never promoted by a later passing proof. Completed output must be reauthenticated and missing completed artifacts are not silently regenerated. The proof has one 30-second cooperative budget; a separate 360-second owner readback budget does not renew it or cancel an in-flight publication/inverse. No hard process-kill or background-recovery claim. Linux only, at most 256 KiB certificate, 1 MiB canonical journal intent and 256 KiB result. Accepted means only the fixed mathematical proof plus verified immutable inverse; no active model pointer, original-source overwrite, incumbent adoption, market-law authentication or production authority."
+	)]
+	async fn weight_reset_scalar_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_reset::roundtrip::Params>,
+	) -> Result<String, String> {
+		weight_reset::roundtrip::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

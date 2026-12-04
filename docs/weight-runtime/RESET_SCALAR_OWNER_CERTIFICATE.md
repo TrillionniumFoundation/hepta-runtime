@@ -11,6 +11,10 @@ and `incumbent_adoption=false`. Restoration remains the existing explicit
 `weight_artifact_restore` operation. A failed proof does not delete a candidate;
 it remains an immutable research artifact.
 
+For the separate native edit/proof/inverse lifecycle with durable same-request
+recovery, see [the fixed Reset roundtrip](RESET_SCALAR_ROUNDTRIP.md). That new
+tool does not change this read-only tool's contract.
+
 ## Supported contract
 
 Only `hepta.reset-linear-reward.scalar-envelope.v1` is accepted. The declared
