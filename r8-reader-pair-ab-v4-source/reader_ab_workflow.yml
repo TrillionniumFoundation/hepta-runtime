@@ -1,0 +1,100 @@
+name: Compare complete R8 reader groups on fixed original data
+on:
+  push:
+    branches: ['evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v4']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fixed-data-reader-pair:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Capture the original Ubuntu Python and create its unchanged absolute venv
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12); print(sys.executable); print(sys.version)'
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: observer
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          path: runtime
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          path: compiler
+          persist-credentials: false
+      - name: Exercise the exact source hook, process ownership, and refusal controls
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/r8_reader_ab/run_controls_all.py controls-ci
+          cat observer/.github/scripts/r8_reader_ab/controls-ci/stderr
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.10'
+      - name: Install the unchanged exact parser only for the independent archive reader
+        run: |
+          python -m venv "$RUNNER_TEMP/hia-r8-restorer-python"
+          "$RUNNER_TEMP/hia-r8-restorer-python/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+          ijson @ https://files.pythonhosted.org/packages/2b/36/0e3b638a5fc3d663c098e7900b38f61982f96b875251bd0f4cf092146293/ijson-3.6.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl --hash=sha256:09ab289fc2faf66575c4a1c626cddd413843f5508829fb4c2370fe584624d396
+          REQUIREMENTS
+      - name: Restore every fixed original byte and mode without following archive links
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/hia-r8-restorer-python/bin/python" -I -B observer/.github/scripts/restore_hia_r8_seal_probe.py --output "$RUNNER_TEMP/hia-r8-seal-restore"
+      - name: Use the unchanged original prepared-source receiver
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-r8-seal-restore/source" \
+            --invocation 47239181793-1 \
+            --expected-sha256 5845dbf1f45382cbb368bb3d7c112dbb692197ea07caa0316768b1198404d9df \
+            --prepared-sha256 2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+      - name: Install original pinned Python references and exact original assembler packages
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$RUNNER_TEMP/hia-historical-public58/tests/hia_native/python-reference-requirements.txt"
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-r8-seal-restore/toolchain" \
+            --invocation 47239181793-1 \
+            --expected-sha256 81cdf7a629ef29bfa6e3f2510a82c052d82be386ef4042a1362feb0fa8beec58
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+      - name: Execute every frozen reader serially on the fully restored original corpus
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/r8_reader_ab/observe_ab.py \
+            --mode serial --evidence "$RUNNER_TEMP/hia-r8-reader-serial" \
+            --manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d
+      - name: Execute the same complete readers in two owned groups and compare every full value
+        run: |
+          "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/r8_reader_ab/observe_ab.py \
+            --mode parallel --evidence "$RUNNER_TEMP/hia-r8-reader-parallel" \
+            --serial-evidence "$RUNNER_TEMP/hia-r8-reader-serial" \
+            --manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d
+      - name: Retain complete values, owner receipts, streams, and exact restoration receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r8-reader-pair-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            observer/.github/scripts/r8_reader_ab/controls-ci/
+            ${{ runner.temp }}/hia-r8-reader-serial/
+            ${{ runner.temp }}/hia-r8-reader-parallel/
+            ${{ runner.temp }}/hia-r8-seal-restore/restoration.json
+            ${{ runner.temp }}/hia-r8-seal-restore/terminal-hold.json
+            ${{ runner.temp }}/hia-historical-public58.transport.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1

@@ -1,0 +1,114 @@
+{
+  "schema": "runtime.r8-reader-fixed-corpus-ab.publication-request.v4",
+  "status": "PREPARED_NOT_PUBLISHED_PENDING_ROOT_SOURCE_REVIEW",
+  "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+  "branch": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v4",
+  "create_only_base": "39effd0fd8b58ecf5f84ab4e13d95fd79d1ab266",
+  "expected_sha_for_single_normal_ff": "39effd0fd8b58ecf5f84ab4e13d95fd79d1ab266",
+  "candidate": "2ed60e86a4b3c8c3808422c76d9bcfd10cfede7f",
+  "tree": "3b90c84ce83c06bf82793ae9bf5a576193d0d799",
+  "force": false,
+  "workflow_path": ".github/workflows/hia-r8-reader-pair-ab.yml",
+  "whole_source_review": "734ff89a1def6b4838ac335291d9453713be51df",
+  "source_control_report": "a3d9fbc9c4db031b3efa5236b6f830711ee78719",
+  "old_actual_failure_data": "915e12fce5a0d6aec3330a8830db17eea2d87a89",
+  "old_actual_failure_index": "b4c407ec94a72ef8e8081157a6b9496d505726e5",
+  "budgets": {
+    "serial_seconds": 600,
+    "parallel_seconds": 600,
+    "one_cleanup_seconds": 3,
+    "each_json_bytes": 67108864,
+    "all_json_bytes": 134217728,
+    "workflow_minutes": 45,
+    "original_collector_wholejob_seconds": 900
+  },
+  "original900_status": "CANCELLED_NOT_RERUN_OPEN",
+  "R9_owner_qualified": false,
+  "prepublication_correction": {
+    "commit": "cc3378cdfee9e0612a27f060ca5316192ba61b2b",
+    "tree": "05a61c586ef3e261950cd41d0818268562c8c891",
+    "issue": "wrong workflow destination path was added; no ref or run created",
+    "actualOriginalWorkflow": ".github/workflows/hia-r8-reader-pair-ab.yml"
+  },
+  "exact_paths": [
+    {
+      "path": ".github/scripts/r8_reader_ab/parallel_reader.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cce015c2c8c5a3b6d0b2e7a686328ae019e83f78"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/test_parallel_reader.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4cfd8a548983b3bb90916736ea1638e2b22d3600"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/run_controls_all.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15bbd5c21433ac9353c7a5fbe37efdfef79b26e0"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/ab-manifest.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f78862db2e76531f5975a3136c98d2de65313c19"
+    },
+    {
+      "path": ".github/workflows/hia-r8-reader-pair-ab.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "113db57dd9df24e2ade0c70a2cf404d31a05e24e"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/plan.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fe70609007ce198d24ba023a87e72f9f96fb04d8"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/derive_plan_v3.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f7cfa23ee13d5fd5fd9669e254d38fa3c75dd1a7"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/plan-parent-materialization-v2.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c96a9ed0ffbed0fb3ac3a23d57eaa4ad5d4b075"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/frozen_hia_native_build.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "690b545c8f2a277612a646af215f90bc17ef6631"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/frozen_hia_native_service_pipeline.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba674729134f523694ade82ba43c7a589523d474"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/frozen_hia_native_directory_service_build.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96a63b06e63be0d0c3faa9c9e5184ffd076ae241"
+    },
+    {
+      "path": ".github/scripts/r8_reader_ab/frozen_hia_native_workdir_service_build.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "63d96252aea7965aaf71b8db2f061817a01d6a25"
+    }
+  ],
+  "conditions": [
+    "fresh ref must be absent, or already at the exact persisted base/candidate; do not overwrite any other head",
+    "create-only branch at base, fresh read, one non-force expected_sha fast-forward to candidate, fresh exact head",
+    "no extra alias, commit, rerun, or workflow dispatch for missing initial run metadata",
+    "parallel only after actual serial success; unchanged raw values and two original seals must compare completely",
+    "a failure retains all original ZIP and owner/worker logs before another source-only review"
+  ]
+}

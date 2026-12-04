@@ -1,0 +1,489 @@
+{
+  "actual_fixed_corpus_v3_failure": "6edae22381e7d23d6343c41fbc9ed40b8776ace0",
+  "actual_v3_data_head": "915e12fce5a0d6aec3330a8830db17eea2d87a89",
+  "additional_edges": [
+    {
+      "consumer": 120,
+      "name": "write_chain_pipeline",
+      "producer": 119
+    }
+  ],
+  "classifications": [
+    {
+      "calls": [
+        "inspect_bundle",
+        "directory/workdir.verify_bundle",
+        "NativeBuild.__init__",
+        "mkdir(parents=True, exist_ok=True, mode=0700)"
+      ],
+      "choice": "Execute each entire original statement in parent; no exemption, replacement, precomputed result or hoisted constructor.",
+      "path": "original output/build",
+      "statements": [
+        120,
+        134
+      ]
+    },
+    {
+      "calls": [
+        "NativeBuild.bootstrap"
+      ],
+      "choice": "Original full dependency/image/receipt branches and assertions remain byte-for-byte; no result is cached by the candidate. Tiny controls stop at an explicit bootstrap sentinel and do not qualify this path.",
+      "path": "original output/build/bootstrap",
+      "statements": [
+        120,
+        134
+      ]
+    },
+    {
+      "guard": "q.result_storage_evidence defaults create=False and forwards it to native_evidence; path.open(xb)/stream.write remain under if create.",
+      "path": "original output/result-storage-native/native-evidence.json",
+      "statements": [
+        124
+      ]
+    },
+    {
+      "guard": "public registry native_evidence defaults/explicitly retains create=False; write_bytes remains guarded. The worker audit will still reject any unexpected actual write.",
+      "statements": [
+        131,
+        132,
+        133
+      ]
+    },
+    {
+      "guard": "canonical_case replace operations transform in-memory bytes. No admission constructor is resolved in these exact retained functions.",
+      "statements": [
+        121,
+        122
+      ]
+    },
+    {
+      "guard": "Whole frozen source functions and resolved calls were read; this static graph records no additional NativeBuild constructor. Dynamic targets remain a stated limitation; no generic proof or weakened runtime audit is asserted.",
+      "statements": [
+        123,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        135,
+        136,
+        137,
+        138
+      ]
+    }
+  ],
+  "fixed_corpus_ab_status": "NOT_RUN",
+  "groups": {
+    "readers_a": [
+      50,
+      51,
+      52,
+      54,
+      55,
+      62,
+      65,
+      66,
+      67,
+      68,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      136
+    ],
+    "readers_b": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      53,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      135,
+      137,
+      138
+    ],
+    "serial_admission": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "serial_final": [
+      139,
+      140,
+      141,
+      142,
+      143
+    ],
+    "serial_materialization": [
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      63,
+      64,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      119,
+      120,
+      134
+    ]
+  },
+  "limitations": [
+    "static Python alias analysis is conservative and not complete",
+    "observed V3 worker success covers only its 90 completed statements and concrete branches",
+    "no actual original service/collector gate is claimed from tiny constructor controls",
+    "whole statement event ordering changes; every original dependency edge is retained",
+    "future R9 Owner/source pin is not qualified"
+  ],
+  "new_parent_closure": [
+    119,
+    120,
+    134
+  ],
+  "original900_qualified": false,
+  "original_complete_source_index": {
+    "bytes": 63227,
+    "git_blob": "40434839001168bb1a578641187fd016b916c49b",
+    "sha256": "e2e324ed4f2ae5ec5dbd6e69f32420476e3055aae10a1b92045d9a391cc157dd"
+  },
+  "original_reader_bodies_modified": false,
+  "owner_methods_modified": false,
+  "read_only_audit_modified": false,
+  "reader_result_cache": false,
+  "resolved_constructor_statements": [
+    120,
+    134
+  ],
+  "schema": "runtime.reader-service-constructor.plan-boundary.v4",
+  "source_functions": [
+    {
+      "body": "def __init__(self, hepta_root: str | Path, build_root: str | Path):\n        self.hepta = Path(hepta_root).resolve(strict=True)\n        self.root = Path(build_root).resolve()\n        self.identity = check_dependency(self.hepta)\n        for name, module in tuple(sys.modules.items()):\n            if name == \"hepta\" or name.startswith(\"hepta.\") or name == \"tools\" or name.startswith(\"tools.\"):\n                location = getattr(module, \"__file__\", None)\n                if location and not Path(location).resolve().is_relative_to(self.hepta):\n                    raise ValueError(\"a different Hepta/tool package was already imported\")\n        sys.dont_write_bytecode = True\n        sys.path.insert(0, str(self.hepta))\n        from tools.hia_selfhost_contract import validate_contract\n        self.contract = validate_contract()\n        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)\n        self.compiler = None\n        self.compiler_sha256 = None",
+      "body_pin": {
+        "bytes": 956,
+        "git_blob": "105888b61187284eb32879f6d713a7e0397eb5d4",
+        "sha256": "8f4c208bef44cbf92ffc575a0931074eb15d7c1457a2623e1e54f2974510744c"
+      },
+      "complete_file": {
+        "bytes": 16476,
+        "git_blob": "690b545c8f2a277612a646af215f90bc17ef6631",
+        "sha256": "02cc0f23764d3a2bc6c1325e2ed5beb7986a6b64b22827c6ddcb10d2799de7d1"
+      },
+      "first_line": 110,
+      "function": "NativeBuild.__init__",
+      "last_line": 125,
+      "path": "scripts/hia_native_build.py"
+    },
+    {
+      "body": "def bootstrap(self) -> Path:\n        \"\"\"Build once, or verify all bytes in an existing completed workspace.\"\"\"\n        if self.compiler is not None:\n            if digest(self.compiler.read_bytes()) != self.compiler_sha256:\n                raise ValueError(\"admitted native compiler image changed\")\n            return self.compiler\n        folder = self.root / \"bootstrap\"\n        receipt = folder / \"bootstrap.json\"\n        if receipt.exists():\n            data = json.loads(receipt.read_bytes())\n            if data.get(\"schema\") != \"hepta.runtime.native-bootstrap.v1\" or data.get(\"dependency\") != self.identity:\n                raise ValueError(\"cached bootstrap compiler identity differs\")\n            expected = data.get(\"generation_sha256\")\n            if not isinstance(expected, str) or not re.fullmatch(\"[0-9a-f]{64}\", expected):\n                raise ValueError(\"cached bootstrap has no exact generation identity\")\n            for label in (\"B1\", \"B2\", \"B3\"):\n                if digest((folder / (label + \".image.bin\")).read_bytes()) != expected:\n                    raise ValueError(\"cached compiler generation changed\")\n            if data.get(\"qualification\") != \"development_fixed_point\":\n                raise ValueError(\"unknown compiler qualification scope\")\n            self.compiler = folder / \"B3.image.bin\"\n            self.compiler_sha256 = expected\n            return self.compiler\n        folder.mkdir(mode=0o700)\n        from tools.qualify_hia_selfhost import build_seed, compile_stage\n        source = (self.hepta / \"examples/hia_bootstrap/selfhost.hepta\").read_bytes()\n        seed, seed_receipt = build_seed(folder)\n        previous = seed\n        generations = []\n        records = []\n        for label in (\"B1\", \"B2\", \"B3\"):\n            previous, row = compile_stage(folder, label, previous, source,\n                image_format=\"seed-shared\" if label == \"B1\" else \"flat-x86-64\")\n            generations.append(previous.read_bytes())\n            records.append(row)\n        if not generations[0] == generations[1] == generations[2]:\n            raise ValueError(\"native HIA compiler fixed point differs\")\n        self._recheck()\n        write_new(receipt, json_bytes({\"schema\": \"hepta.runtime.native-bootstrap.v1\",\n            \"dependency\": self.identity, \"compiler_source_sha256\": digest(source),\n            \"generation_sha256\": digest(generations[2]), \"qualification\": \"development_fixed_point\",\n            \"matching_source_cold_qualified\": False, \"seed_receipt\": seed_receipt,\n            \"generation_receipts\": records}))\n        self.compiler = previous\n        self.compiler_sha256 = digest(generations[2])\n        return previous",
+      "body_pin": {
+        "bytes": 2668,
+        "git_blob": "2b3acbfeda4b35c4b28a08d8c9c6a041ffc18265",
+        "sha256": "e5e0504480f852c77f4b42113099e7fcfd6663540d0a702ff46ac03a6539ac20"
+      },
+      "complete_file": {
+        "bytes": 16476,
+        "git_blob": "690b545c8f2a277612a646af215f90bc17ef6631",
+        "sha256": "02cc0f23764d3a2bc6c1325e2ed5beb7986a6b64b22827c6ddcb10d2799de7d1"
+      },
+      "first_line": 134,
+      "function": "NativeBuild.bootstrap",
+      "last_line": 179,
+      "path": "scripts/hia_native_build.py"
+    },
+    {
+      "body": "def inspect_bundle(root, output, report, key):\n    root, output = Path(root), Path(output)\n    manifest = bundle(output, report, key)\n    module = directory.native if key == \"directory_service\" else workdir.native\n    selected = module.verify_bundle(manifest, Path(report[\"compiler_checkout\"]), output / \"build\", source_root=root)\n    return manifest, selected",
+      "body_pin": {
+        "bytes": 360,
+        "git_blob": "7c5493429d9936bac5d87534e5a1880ceb493bc4",
+        "sha256": "5f774a50c5ad7dca78dbe44f9b7c3fdcdc860b66a340b2adc6f0d250220e4bfc"
+      },
+      "complete_file": {
+        "bytes": 28043,
+        "git_blob": "ba674729134f523694ade82ba43c7a589523d474",
+        "sha256": "f6fd17115f9d9df6106f8a24c2d453b5e28d3bd6088bd395c239045bde61ff47"
+      },
+      "first_line": 181,
+      "function": "inspect_bundle",
+      "last_line": 186,
+      "path": "scripts/hia_native_service_pipeline.py"
+    },
+    {
+      "body": "def native_evidence(root, output, report, completed, key):\n    root, output = Path(root), Path(output)\n    pins = sources(root)\n    require(all(report[\"source_sha256\"].get(name) == value for name, value in pins.items()),\n            \"service source closure omitted from aggregate\")\n    manifest, selected = inspect_bundle(root, output, report, key)\n    commands = test_commands(root, output, report)\n    processes, results = {}, {}\n    if key == \"directory_service\":\n        folder = output / \"directory-native\"\n        inspectors = dict(functional=directory.functional_evidence, faults=directory.faults_evidence,\n            transport=directory.transport_evidence, builder=directory.builder_evidence, regex=directory.regex_evidence)\n        for script, name in DIRECTORY_TESTS.items():\n            process, summary = completed_process(output, report, completed, script, commands[script])\n            inner = directory.process_evidence(folder, name, root)\n            require(inner[\"argv\"] == directory_child_command(root, folder, manifest,\n                    Path(report[\"compiler_checkout\"]), output / \"build\", script)\n                    and workdir.native.file(folder, name + \".stdout\").read_bytes()\n                        == workdir.native.file(output, script + \".stdout\").read_bytes(),\n                    \"directory wrapper and actual child invocation differ\")\n            processes[script] = process\n            results[name] = inspectors[name](folder / name, root)\n        fixtures = ()\n        counts = dict(native_processes=74, native_suite_groups=18, completed_native_suites=5)\n    else:\n        require(key == \"workdir_service\", \"unknown service profile\")\n        folder = output / \"workdir-native\"\n        results = dict(parameters=workdir.inspect_parameters(folder / \"parameters\",\n            root / \"tests/hia_native/workdir_parameter_cases.json\", selected),\n            caller=workdir.inspect_caller(folder / \"caller\", selected),\n            regex=workdir.inspect_regex(folder / \"regex\", root, selected, sha(manifest.read_bytes())))\n        omitted = dict(parameters={\"cases\", \"controls\", \"modules\"}, caller={\"controls\", \"modules\"}, regex={\"cases\"})\n        for script, name in WORKDIR_TESTS.items():\n            process, summary = completed_process(output, report, completed, script, commands[script])\n            require(summary == {k: v for k, v in results[name].items() if k not in omitted[name]},\n                    \"workdir complete suite summary differs\")\n            processes[script] = process\n        fixtures = (\"workdir-native/regex/fixture\",)\n        counts = dict(native_parameters=680, native_parameter_entries=1416, explicit_caller_controls=193,\n            native_caller_entries=1995, native_regex_processes=18, native_regex_requests=36,\n            completed_native_suites=3)\n    artifacts = retained_files(output, manifest.parent)\n    corpus = retained_files(output, folder, fixtures)\n    for name in processes:\n        for suffix in (\"stdout\", \"stderr\"):\n            path = output / (name + \".\" + suffix)\n            corpus[path.relative_to(output).as_posix()] = sha(path.read_bytes())\n    require(sources(root) == pins, \"service source changed during admission\")\n    return dict(schema=\"hepta.runtime.service-completed-evidence.v1\", status=\"PASS\", component=key,\n        source_sha256=pins, manifest_sha256=sha(manifest.read_bytes()), results=results,\n        completed_processes=processes, artifact_sha256=artifacts, corpus_sha256=corpus,\n        transient_fixture_directories=list(fixtures), **counts,\n        production_activated=False, whole_runtime_replaced=False, old_stack_removal_qualified=False)",
+      "body_pin": {
+        "bytes": 3645,
+        "git_blob": "edf58cada95a346a557ff8d838a81fb2de7df7bc",
+        "sha256": "ba5c7e35b39cbad5d5730b728b9d01f69080cb5e6ba98b85b0668b79cc25567d"
+      },
+      "complete_file": {
+        "bytes": 28043,
+        "git_blob": "ba674729134f523694ade82ba43c7a589523d474",
+        "sha256": "f6fd17115f9d9df6106f8a24c2d453b5e28d3bd6088bd395c239045bde61ff47"
+      },
+      "first_line": 189,
+      "function": "native_evidence",
+      "last_line": 241,
+      "path": "scripts/hia_native_service_pipeline.py"
+    },
+    {
+      "body": "def retained_original(root, output, report, rustc, completed, key):\n    root, output, rustc = Path(root), Path(output), Path(rustc)\n    command = original_command(root, output, report, rustc, key)\n    check, summary = completed_process(output, report, completed, original_check(key), command)\n    if key == \"sdk_connection\":\n        value = connection.original_evidence(root, output, report, completed)\n        result = workdir.obj(output / \"connection-original/result.json\")\n        require(result[\"cargo\"] == str(rustc.with_name(\"cargo\")) and result[\"rustc\"] == str(rustc),\n                \"connection original selected toolchain differs\")\n        return value\n    manifest, selected = inspect_bundle(root, output, report, key)\n    if key == \"workdir_service\":\n        folder = output / WORKDIR_ORIGINAL\n        result = workdir.inspect_original(folder, root, selected, sha(manifest.read_bytes()))\n        require(summary == {k: v for k, v in result.items() if k not in\n                {\"checks\", \"sdk_files\", \"original_project_files\"}}, \"workdir original stdout differs\")\n        require(result[\"checks\"][0][\"command\"] == [str(rustc), \"-vV\"], \"workdir original selected rustc differs\")\n        require(result[\"sdk_files\"] == sdk_sources(root), \"workdir complete actual SDK source inventory differs\")\n        fixtures = WORKDIR_ORIGINAL_FIXTURES\n        counts = dict(original_parameters=680, public_requests_per_side=1537,\n            public_processes_per_side=74, regex_requests_per_side=36, regex_processes_per_side=18)\n    else:\n        folder = output / \"directory-original\"\n        result = workdir.obj(folder / \"phase.json\")\n        expected = dict(schema=\"hepta.directory.actual-original-phase.v1\", status=\"PASS\",\n            expected_processes=8, completed_processes=8, current_original_replay=True, native_processes=40,\n            original_processes=40, original_functional_requests=67, original_regex_requests=18,\n            paired_kernel_cases=6, production_activated=False, whole_runtime_replaced=False)\n        require(all(result.get(k) == v for k, v in expected.items())\n                and result.get(\"source_inventory\") == directory.source_inventory(root)\n                and result.get(\"original_source\") == directory.original_source(root, root)\n                and result.get(\"rust_version\", \"\").startswith(\"rustc 1.95.0 \"),\n                \"directory complete original phase differs\")\n        require(summary == {k: result[k] for k in (\"schema\", \"status\", \"completed_processes\",\n                \"original_processes\", \"native_processes\", \"original_functional_requests\", \"paired_kernel_cases\")},\n                \"directory complete original stdout differs\")\n        binary_sha = sha((folder / \"original-reference.elf\").read_bytes())\n        require(result[\"original_binary\"] == directory.record(folder / \"original-reference.elf\"),\n                \"directory original executable changed\")\n        expected_files = workdir.obj(root / directory.REFERENCE_MANIFEST)[\"files\"]\n        require({name: directory.record(workdir.native.file(folder / \"project\", name))\n                for name in expected_files} == expected_files, \"directory compiled source changed\")\n        sdk = result.get(\"sdk_installed_files\", {})\n        require(sdk == sdk_sources(root) and result.get(\"sdk_crate_sha256\")\n                == \"5b6317cd8c13e3ec9033cf2aa5aa92cd743f0f4f8a93cddc42ea0ae6ce3b8898\",\n                \"directory complete actual SDK inventory differs\")\n        processes = {name: directory.process_evidence(folder, name, root) for name in\n            (\"rust-version\", \"format-check\", \"metadata\", \"build\", \"functional\", \"kernel\", \"regex\", \"evidence-controls\")}\n        require(processes[\"rust-version\"][\"argv\"] == [str(rustc.parent.resolve(strict=True) / \"rustc\"), \"-vV\"],\n                \"directory selected Rust invocation differs\")\n        tool, project = rustc.parent.resolve(strict=True), folder / \"project\"\n        reference, tests = folder / \"original-reference.elf\", root / \"tests/hia_native\"\n        exact_commands = {\n            \"format-check\": [tool / \"rustfmt\", \"--check\", \"--edition\", \"2021\", \"--config\",\n                \"hard_tabs=true,skip_children=true\", project / \"owner/oracle_directory_service.rs\"],\n            \"metadata\": [tool / \"cargo\", \"metadata\", \"--locked\", \"--format-version\", \"1\",\n                \"--manifest-path\", project / \"Cargo.toml\"],\n            \"build\": [tool / \"cargo\", \"build\", \"--release\", \"--locked\", \"--manifest-path\",\n                project / \"Cargo.toml\", \"--bin\", \"hia-directory-service-reference\"],\n            \"functional\": [sys.executable, \"-I\", \"-B\", tests / \"test_directory_service.py\",\n                \"--manifest\", manifest, \"--output\", folder / \"functional\", \"--reference\", reference,\n                \"--reference-sha256\", binary_sha],\n            \"kernel\": [sys.executable, \"-I\", \"-B\", tests / \"directory_service_kernel.py\",\n                \"--native\", manifest.parent / selected[\"executable\"], \"--native-sha256\", selected[\"elf_sha256\"],\n                \"--original\", reference, \"--original-sha256\", binary_sha, \"--output\", folder / \"kernel\"],\n            \"regex\": [sys.executable, \"-I\", \"-B\", tests / \"test_directory_service_regex.py\",\n                \"--manifest\", manifest, \"--output\", folder / \"regex\", \"--reference\", reference,\n                \"--reference-sha256\", binary_sha],\n            \"evidence-controls\": [sys.executable, \"-I\", \"-B\", tests / \"test_directory_service_evidence.py\",\n                \"--native-results\", output / \"directory-native\", \"--original-results\", folder,\n                \"--output\", folder / \"evidence-controls\"],\n        }\n        require(all(processes[name][\"argv\"] == list(map(str, argv)) for name, argv in exact_commands.items()),\n                \"directory actual original command domain differs\")\n        require((folder / \"rust-version.stdout\").read_text() == result[\"rust_version\"],\n                \"directory retained actual compiler version differs\")\n        require(result[\"functional\"] == directory.functional_evidence(folder / \"functional\", root, binary_sha)\n                and result[\"kernel\"] == directory.kernel_evidence(folder / \"kernel\", root, binary_sha)\n                and result[\"regex\"] == directory.regex_evidence(folder / \"regex\", root, binary_sha),\n                \"directory actual original/native complete domains differ\")\n        controls = workdir.obj(folder / \"evidence-controls/report.json\")\n        directory.strict_summary(controls, 6)\n        require(len(controls[\"accepted\"]) == 10 and len(controls[\"refused\"]) == 31\n                and result[\"evidence_controls\"] == dict(accepted=10, refused=31, groups=6, semantic_cases_added=0),\n                \"directory actual evidence controls differ\")\n        fixtures = ()\n        counts = dict(original_processes=40, native_processes=40, functional_requests_per_side=67,\n            regex_requests_per_side=18, paired_kernel_cases=6, evidence_refusals=31)\n    omitted = fixtures + ((WORKDIR_ORIGINAL + \"/target\",) if key == \"workdir_service\" else ())\n    corpus = retained_files(output, folder, omitted)\n    if key == \"workdir_service\":\n        path = folder / \"target/release/hia-workdir-reference\"\n        corpus[path.relative_to(output).as_posix()] = sha(path.read_bytes())\n    return dict(schema=\"hepta.runtime.service-original-evidence.v1\", status=\"PASS\", component=key,\n        completed_process=check, retained=result, compiled_by_qualification_recipe=True,\n        corpus_sha256=corpus, transient_fixture_directories=list(fixtures),\n        **counts, production_activated=False, whole_runtime_replaced=False, old_stack_removal_qualified=False)",
+      "body_pin": {
+        "bytes": 7627,
+        "git_blob": "2d7c765e2de624ca51f22aae835621209f0dbf4e",
+        "sha256": "6b48e6597a5bc3cbf28a3c44f36acd483b0484fd875479abb6d380009ccfbcfd"
+      },
+      "complete_file": {
+        "bytes": 28043,
+        "git_blob": "ba674729134f523694ade82ba43c7a589523d474",
+        "sha256": "f6fd17115f9d9df6106f8a24c2d453b5e28d3bd6088bd395c239045bde61ff47"
+      },
+      "first_line": 267,
+      "function": "retained_original",
+      "last_line": 363,
+      "path": "scripts/hia_native_service_pipeline.py"
+    },
+    {
+      "body": "def original_fixture_transport(root, output, report, rustc, completed, *, create=False):\n    \"\"\"Retire only closed, fully observed fixtures after original admission.\"\"\"\n    output = Path(output)\n    receipts = {}\n    for key, folder in ((\"workdir_service\", WORKDIR_ORIGINAL), (\"write_chain\", \"write-chain-original\")):\n        evidence = (write_chain.retained_original(root, output, report, rustc, completed)\n                    if key == \"write_chain\" else retained_original(root, output, report, rustc, completed, key))\n        require(evidence == report[\"original_rust_comparisons\"][key],\n                \"service original evidence changed before fixture retirement\")\n        fixtures = write_fixtures(output, folder) if key == \"write_chain\" else WORKDIR_ORIGINAL_FIXTURES\n        receipts[key] = retire_fixtures(output, fixtures, output / folder / \"retired-fixtures.json\", evidence, create=create)\n        after = (write_chain.retained_original(root, output, report, rustc, completed)\n                 if key == \"write_chain\" else retained_original(root, output, report, rustc, completed, key))\n        require(after == evidence, \"service fixture retirement changed retained process evidence\")\n    return receipts",
+      "body_pin": {
+        "bytes": 1216,
+        "git_blob": "5da13fbdcb7f0f40fcad3b00728f30ce65e74c57",
+        "sha256": "1be147cfd17dbbfa50576a3e2160b560fa5ed0ad8552dd20150e025859a736e9"
+      },
+      "complete_file": {
+        "bytes": 28043,
+        "git_blob": "ba674729134f523694ade82ba43c7a589523d474",
+        "sha256": "f6fd17115f9d9df6106f8a24c2d453b5e28d3bd6088bd395c239045bde61ff47"
+      },
+      "first_line": 440,
+      "function": "original_fixture_transport",
+      "last_line": 454,
+      "path": "scripts/hia_native_service_pipeline.py"
+    },
+    {
+      "body": "def retire_fixtures(output, fixtures, receipt, evidence, *, create=False):\n    output, receipt = Path(output), Path(receipt)\n    expected = dict(schema=\"hepta.runtime.service-fixture-retirement.v1\", status=\"PASS\",\n        fixture_directories=list(fixtures), complete_evidence_sha256=sha(encoded(evidence)), semantic_invocations_added=0)\n    if receipt.exists():\n        require(not receipt.is_symlink() and workdir.obj(receipt) == expected,\n                \"service fixture retirement evidence differs\")\n    else:\n        require(create and output.resolve(strict=True) == output and not output.is_symlink()\n                and shutil.rmtree.avoids_symlink_attacks, \"service fixture retirement is not admitted\")\n        paths = []\n        for name in fixtures:\n            p = Path(name)\n            require(not p.is_absolute() and \"..\" not in p.parts and p.name == \"fixture\",\n                    \"service fixture retirement path escaped\")\n            path = output / p\n            info = path.lstat()\n            require(path.resolve() == path and stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid(),\n                    \"service fixture retirement target is not an owned directory\")\n            paths.append(path)\n        for path in paths:\n            path.chmod(0o700)\n            for base, dirs, _ in os.walk(path, followlinks=False):\n                for name in dirs:\n                    child = Path(base) / name\n                    info = child.lstat()\n                    if stat.S_ISDIR(info.st_mode):\n                        require(info.st_uid == os.getuid(), \"service fixture contains an unowned directory\")\n                        child.chmod(0o700, follow_symlinks=False)\n            shutil.rmtree(path)\n        with receipt.open(\"xb\") as stream:\n            stream.write(encoded(expected))\n    require(not any((output / name).exists() or (output / name).is_symlink() for name in fixtures),\n            \"retired service fixture reappeared\")\n    return expected",
+      "body_pin": {
+        "bytes": 1980,
+        "git_blob": "67d4a0f60a17882271e2ccac9754ce91ce21f80c",
+        "sha256": "3309cc674018a75e8ea03a1c0072519623189397458f2aa1482e4a6f0a7d9b6d"
+      },
+      "complete_file": {
+        "bytes": 28043,
+        "git_blob": "ba674729134f523694ade82ba43c7a589523d474",
+        "sha256": "f6fd17115f9d9df6106f8a24c2d453b5e28d3bd6088bd395c239045bde61ff47"
+      },
+      "first_line": 391,
+      "function": "retire_fixtures",
+      "last_line": 425,
+      "path": "scripts/hia_native_service_pipeline.py"
+    },
+    {
+      "body": "def verify_bundle(manifest_path, hepta, build_root, *, source_root=ROOT, build=None):\n    path = Path(manifest_path).resolve(strict=True)\n    root, profile, fence, sources, roles = load_sources(source_root)\n    if build is None:\n        build = NativeBuild(hepta, build_root)\n        build.bootstrap()\n    require(build.identity[\"commit\"] == COMPILER and build.compiler_sha256 == B3,\n            \"directory exact compiler fixed point differs\")\n    build._recheck()\n    data = json.loads(path.read_bytes())\n    destination = path.parent\n    inventory = {name: dict(bytes=len(raw), sha256=sha(raw)) for name, raw in sources.items()}\n    expected = dict(schema=\"hepta.runtime.directory-service-native.v2\", target=\"linux-x86_64\",\n        compiler_commit=COMPILER, compiler_sha256=B3, profile_sha256=PROFILE_SHA256,\n        fence_profile_sha256=FENCE_PROFILE_SHA256, executable=\"directory-service.elf\",\n        elf_sha256=ELF, elf_bytes=profile[\"elf_bytes\"], source_inventory=inventory,\n        runtime_python_required=False, runtime_libc_required=False, assembler_required=False,\n        qualification_transport=True, public_mcp_transport_complete=False,\n        one_shared_fence_process=True, fresh_cold_qualified=False,\n        production_activated=False, whole_runtime_replaced=False)\n    require(all(data.get(k) == v for k, v in expected.items()), \"directory completed bundle contract differs\")\n    require(file(destination, \"profile.json\").read_bytes() == sources[PROFILE]\n            and file(destination, \"fence-profile.json\").read_bytes() == sources[FENCE_PROFILE]\n            and len(data.get(\"compiled\", [])) == len(roles), \"directory retained profile differs\")\n    actual = {}\n    for record, (role, name, buffer, source_sha, image_sha) in zip(data[\"compiled\"], roles, strict=True):\n        module_path = file(destination, role + \"/manifest.json\")\n        require(record.get(\"role\") == role and record.get(\"source\") == name\n                and record.get(\"manifest\") == role + \"/manifest.json\"\n                and record.get(\"manifest_sha256\") == sha(module_path.read_bytes()),\n                \"directory compiled member manifest differs\")\n        metadata, image, files = module_evidence(module_path, sources[name], build, buffer)\n        require(record.get(\"compile_files\") == files and record.get(\"source_sha256\") == source_sha\n                and record.get(\"image_sha256\") == sha(image)\n                and (image_sha is None or image_sha == sha(image)),\n                \"directory compiled member actual evidence differs\")\n        actual[role] = (metadata, image, record)\n    codec = sources[\"native/binary_codec.hepta\"]\n    verify_sha_import(sources[profile[\"packer_source\"]], codec, profile)\n    for label in (\"production\", \"queue_fixture\"):\n        verify_sha_import(sources[fence[\"profiles\"][label][\"packer_source\"]], codec, fence[\"profiles\"][label])\n    prefix = file(destination, \"prefix.bin\").read_bytes()\n    prefix_receipt = run_evidence(destination, \"prefix-run\", b\"\", actual[\"prefix\"][1], prefix, build, root)\n    require(data.get(\"prefix_receipt\") == prefix_receipt\n            and sha(prefix) == profile[\"prefix_sha256\"] and len(prefix) == profile[\"prefix_bytes\"],\n            \"directory native prefix receipt differs\")\n    fence_images = [actual[\"fence-member\" + str(i)][1] for i in range(5)]\n    fence_frame = b\"HFFPACK2\" + b\"\".join(struct.pack(\"<Q\", len(x)) for x in fence_images) + bytes(16) + b\"\".join(fence_images)\n    fences = {}\n    from tools.qualify_hia_selfhost_cli import inspect_executable\n    for label in (\"production\", \"queue_fixture\"):\n        selected = fence[\"profiles\"][label]\n        fm = json.loads(file(destination, \"fence-\" + label + \".json\").read_bytes())\n        blob = file(destination, \"fence-\" + label + \".elf\").read_bytes()\n        result = run_evidence(destination, \"fence-\" + label + \"-pack\", fence_frame,\n            actual[\"fence-\" + label + \"-packer\"][1], blob, build, root)\n        inspect_embedded(blob, fence_images, fence, selected)\n        require(fm.get(\"schema\") == \"hepta.runtime.directory-fence-probe.v2\"\n                and fm.get(\"compiler_commit\") == COMPILER and fm.get(\"compiler_sha256\") == B3\n                and fm.get(\"worker_limit\") == selected[\"worker_limit\"]\n                and fm.get(\"executable\") == \"fence-\" + label + \".elf\"\n                and fm.get(\"elf_sha256\") == sha(blob) and fm.get(\"pack_receipt\") == result\n                and fm.get(\"members\") == [actual[\"fence-member\" + str(i)][2] for i in range(5)]\n                and fm.get(\"inspection\") == inspect_executable(blob),\n                \"directory shared-fence bundle differs\")\n        require(data.get(\"fences\", {}).get(label) == dict(manifest=\"fence-\" + label + \".json\",\n                manifest_sha256=sha(file(destination, \"fence-\" + label + \".json\").read_bytes()),\n                elf_sha256=sha(blob)), \"directory fence manifest binding differs\")\n        fences[label] = blob\n    images = [actual[\"member\" + str(i)][1] for i in range(MEMBER_COUNT)]\n    pieces = [prefix, *images, fences[\"production\"]]\n    frame = FRAME_MAGIC + b\"\".join(struct.pack(\"<Q\", len(x)) for x in pieces) + bytes(24) + b\"\".join(pieces)\n    elf = file(destination, \"directory-service.elf\").read_bytes()\n    require(stat.S_IMODE(file(destination, \"directory-service.elf\").stat().st_mode) == 0o500,\n            \"directory executable mode differs\")\n    result = run_evidence(destination, \"service-pack\", frame, actual[\"packer\"][1], elf, build, root)\n    inspect_service(elf, images, fences[\"production\"], prefix, profile)\n    require(data.get(\"pack_receipt\") == result and data.get(\"pack_input_sha256\") == sha(frame)\n            and data.get(\"inspection\") == inspect_executable(elf)\n            and data.get(\"members\") == [actual[\"member\" + str(i)][2] for i in range(MEMBER_COUNT)],\n            \"directory actual final packing evidence differs\")\n    require(all(file(root, name).read_bytes() == raw for name, raw in sources.items()),\n            \"directory source changed during verification\")\n    build._recheck()\n    return data",
+      "body_pin": {
+        "bytes": 6053,
+        "git_blob": "4e3cbc4d1264bd876e9e92ab7f158dccfde560e9",
+        "sha256": "04a25083787b80da00751e6ced7a8798290ddc93be0c025dd60baab998d05fe6"
+      },
+      "complete_file": {
+        "bytes": 31917,
+        "git_blob": "96a63b06e63be0d0c3faa9c9e5184ffd076ae241",
+        "sha256": "dc9e4236888da7d2798ffd2b47de835af3d0b672a2803c0e87f63e437704b29a"
+      },
+      "first_line": 313,
+      "function": "verify_bundle",
+      "last_line": 397,
+      "path": "scripts/hia_native_directory_service_build.py"
+    },
+    {
+      "body": "def verify_bundle(manifest_path, hepta, build_root, *, source_root=ROOT, build=None):\n    path = Path(manifest_path).resolve(strict=True)\n    root, profile, sources, roles = load_sources(source_root)\n    if build is None:\n        build = NativeBuild(hepta, build_root)\n        build.bootstrap()\n    require(build.identity[\"commit\"] == COMPILER and build.compiler_sha256 == B3,\n            \"workdir compiler fixed point differs\")\n    build._recheck()\n    data = json.loads(path.read_bytes())\n    destination = path.parent\n    require(all(data.get(k) == v for k, v in manifest_contract(profile, sources).items()),\n            \"workdir completed bundle contract differs\")\n    require(file(destination, \"profile.json\").read_bytes() == sources[PROFILE]\n            and len(data.get(\"compiled\", [])) == len(roles), \"workdir retained profile differs\")\n    actual = {}\n    for record, (role, name, buffer, source_sha, image_sha) in zip(data[\"compiled\"], roles, strict=True):\n        module_path = file(destination, role + \"/manifest.json\")\n        require(record.get(\"role\") == role and record.get(\"source\") == name\n                and record.get(\"manifest\") == role + \"/manifest.json\"\n                and record.get(\"manifest_sha256\") == sha(module_path.read_bytes()),\n                \"workdir compiled manifest differs\")\n        metadata, image, files = module_evidence(module_path, sources[name], build, buffer)\n        require(record.get(\"compile_files\") == files and record.get(\"source_sha256\") == source_sha\n                and record.get(\"image_sha256\") == sha(image)\n                and record.get(\"buffer_profile\") == buffer\n                and (image_sha is None or image_sha == sha(image)), \"workdir actual compile evidence differs\")\n        if role.startswith(\"member\"):\n            member = profile[\"members\"][int(role.removeprefix(\"member\"))]\n            require(all(record.get(k) == v for k, v in member.items()), \"workdir actual member differs\")\n        actual[role] = (metadata, image, record)\n    verify_sha_import(sources[profile[\"packer_source\"]], sources[\"native/binary_codec.hepta\"], profile)\n    prefix = file(destination, \"prefix.bin\").read_bytes()\n    prefix_receipt = run_evidence(destination, \"prefix-run\", b\"\", actual[\"prefix\"][1], prefix, build, root)\n    require(data.get(\"prefix_receipt\") == prefix_receipt, \"workdir native prefix receipt differs\")\n    images = [actual[\"member\" + str(i)][1] for i in range(MEMBER_COUNT)]\n    pieces = [prefix, *images]\n    frame = FRAME_MAGIC + b\"\".join(struct.pack(\"<Q\", len(x)) for x in pieces) + bytes(24) + b\"\".join(pieces)\n    elf = file(destination, \"workdir-service.elf\").read_bytes()\n    require(stat.S_IMODE(file(destination, \"workdir-service.elf\").stat().st_mode) == 0o500,\n            \"workdir executable mode differs\")\n    result = run_evidence(destination, \"service-pack\", frame, actual[\"packer\"][1], elf, build, root)\n    inspect_service(elf, images, prefix, profile)\n    from tools.qualify_hia_selfhost_cli import inspect_executable\n    require(data.get(\"pack_receipt\") == result\n            and data.get(\"pack_input_sha256\") == sha(frame) == profile[\"pack_input_sha256\"]\n            and len(frame) == profile[\"pack_input_bytes\"]\n            and data.get(\"inspection\") == inspect_executable(elf)\n            and data.get(\"members\") == [actual[\"member\" + str(i)][2] for i in range(MEMBER_COUNT)],\n            \"workdir final packing evidence differs\")\n    require(all(file(root, name).read_bytes() == raw for name, raw in sources.items()),\n            \"workdir source changed during verification\")\n    build._recheck()\n    return data",
+      "body_pin": {
+        "bytes": 3604,
+        "git_blob": "805740f337114656465dbcf5331922a9ec099eb7",
+        "sha256": "df252795fa51dac1fa7479aa11d541dcb813b0a671d5cddba5cf1b7169675c6d"
+      },
+      "complete_file": {
+        "bytes": 25769,
+        "git_blob": "63d96252aea7965aaf71b8db2f061817a01d6a25",
+        "sha256": "368d5417c63ee7f8a6e3e725d24c6f0f87e4fbede0a5031588824d1dca45bc98"
+      },
+      "first_line": 286,
+      "function": "verify_bundle",
+      "last_line": 339,
+      "path": "scripts/hia_native_workdir_service_build.py"
+    },
+    {
+      "body": "def native_evidence(root, output, report, completed, *, create=False):\n    output = Path(output).resolve(strict=True)\n    bundle = bundle_for(root, output, report);build = bundle.parent\n    compiled = q.build_evidence(root, build, hepta=Path(report['compiler_checkout']))\n    commands = test_commands(root, output, report);processes = {};receipts = {}\n    for domain, name in NAMES.items():\n        receipts[name], _ = completed_process(root, output, report, name, commands[name], completed)\n        processes[domain] = str(process_folder(output, name))\n    observed = q.native_evidence(root, build, output / NATIVE, processes)\n    path = output / NATIVE / 'native-evidence.json'\n    if create:\n        with path.open('xb') as stream:\n            stream.write(encoded(observed))\n    require(q.object_at(path) == observed, 'complete storage native evidence changed')\n    corpus = [path for path in (output / NATIVE).rglob('*') if path.is_file()]\n    corpus.extend(output / (name + suffix) for name in TESTS for suffix in ('.stdout', '.stderr'))\n    return {'schema': 'hepta.runtime.result-storage-native.v1', 'status': 'PASS',\n        'native_evidence': q.pin(path), 'completed_processes': receipts,\n        'artifact_sha256': retained(output, [build / name for name in compiled['artifact_pins']]),\n        'corpus_sha256': retained(output, corpus), 'complete_native_domains': 13,\n        'new_native_executions_by_admission': 0, 'new_original_executions_by_admission': 0,\n        'production_activated': False, 'result_storage_closed': False}",
+      "body_pin": {
+        "bytes": 1542,
+        "git_blob": "198cc38f8258158dd3bb222db758986e67f4498c",
+        "sha256": "3977d4a100824edfbca95f1908fc2356752bb11f19ddc2f53d1bdd35b5b8073b"
+      },
+      "complete_file": {
+        "bytes": 20764,
+        "git_blob": "e3ac5e4351ce6f3d7624e6e08bf9063cbeaed2e0",
+        "sha256": "9628fb42ea88466cbc758a318d3aef59d7a2b980ebe7da0b645408bfab394b27"
+      },
+      "first_line": 186,
+      "function": "native_evidence",
+      "last_line": 207,
+      "path": "scripts/hia_native_result_storage_pipeline.py"
+    },
+    {
+      "body": "def result_storage_evidence(output: Path, report: dict, *, create: bool = False) -> dict:\n    return storage_pipeline.native_evidence(ROOT, output, report, completed_test_summary, create=create)",
+      "body_pin": {
+        "bytes": 194,
+        "git_blob": "3a8a3a37ba7823e459d134d7e1457db0d538fc6b",
+        "sha256": "01881e9b8dcbfc58285c0e2f742c0b73090e0bef226c61b0d88b2c3f337e0070"
+      },
+      "complete_file": {
+        "bytes": 250617,
+        "git_blob": "5a5a1ec9e479a125c55df99abfb7e08cc267cf4d",
+        "sha256": "12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f"
+      },
+      "first_line": 1895,
+      "function": "result_storage_evidence",
+      "last_line": 1896,
+      "path": "scripts/qualify_hia_runtime_native.py"
+    },
+    {
+      "body": "def public_registry_evidence(output: Path, report: dict, *, create=False) -> dict:\n    return public_registry_qualification.native_evidence(ROOT, output, report, completed_test_summary, create=create)",
+      "body_pin": {
+        "bytes": 200,
+        "git_blob": "648659b4f485179252ce10208a00fc19e9d52b4e",
+        "sha256": "813fbb8d8d0577bb311988ccaa31bde462599acad4d9570578fd95965c3c14c3"
+      },
+      "complete_file": {
+        "bytes": 250617,
+        "git_blob": "5a5a1ec9e479a125c55df99abfb7e08cc267cf4d",
+        "sha256": "12c0841eff3743cb8b3a5527e1d5a7a3815fe894bbb21a587a5a36cb6cb3220f"
+      },
+      "first_line": 1903,
+      "function": "public_registry_evidence",
+      "last_line": 1904,
+      "path": "scripts/qualify_hia_runtime_native.py"
+    },
+    {
+      "body": "def native_evidence(root, output, report, completed_test_summary, create=False):\n    root, output = Path(root).resolve(strict=True), Path(output).resolve(strict=True)\n    built = build_evidence(root, output, report)\n    bundle = object_at(output / \"build/public-registry-build.json\")\n    manifest = Path(bundle[\"executable\"][\"path\"])\n    graph = profile(root)\n    artifacts, corpus, summaries, records = dict(built[\"artifact_sha256\"]), {}, {}, []\n    commands = test_commands(root, output, report)\n    for name, folder_name in zip(TESTS, FOLDERS, strict=True):\n        folder = output / \"public-registry-native\" / folder_name\n        row, summary = completed_test_summary(output, report, name)\n        out, _ = completed(output, name, row, commands[name], root, 180, aggregate=True)\n        require(json.loads(out) == summary == object_at(folder / \"result.json\") and summary.get(\"status\") == \"PASS\",\n            \"actual public native test completion/result differs\")\n        for path in (folder / \"result.json\", output / (name + \".stdout\"), output / (name + \".stderr\")):\n            keep(output, artifacts, path)\n        records.append({\"name\": name, **{k: row[k] for k in (\"command\", \"exit_code\", \"timed_out\", \"timeout_seconds\", \"stdout_sha256\", \"stderr_sha256\")}})\n        summaries[folder_name] = summary\n        if folder_name == \"cases\":\n            verify_cases(root, folder, graph[\"elf_sha256\"], \"native\")\n            for item in (\"cases.json\", \"output.jsonl\", \"processes.jsonl\"):\n                raw = keep(output, artifacts, folder / item)\n                corpus[(folder / item).relative_to(output).as_posix()] = sha(raw)\n        elif folder_name == \"controls\":\n            require(summary.get(\"groups\") == CONTROL_GROUPS and summary.get(\"elf_sha256\") == graph[\"elf_sha256\"]\n                and all(summary.get(k) == v for k, v in CONTROL_COUNTS.items()), \"actual private receipt/control domain changed\")\n        else:\n            require(summary.get(\"groups\") == 5 and summary.get(\"counts\") == ELF_COUNTS\n                and summary.get(\"manifest_sha256\") == bundle[\"executable\"][\"sha256\"]\n                and summary.get(\"test_source_sha256\") == built[\"sources\"][\"tests/hia_native/\" + name]\n                and summary.get(\"source_unchanged\") is True and summary.get(\"kernel_loaded_static_elf\") is True\n                and summary.get(\"synthetic_child_completions\") is False and summary.get(\"original_rust_executed_here\") is False\n                and summary.get(\"public_audit_result_lifecycle_closed\") is False,\n                \"actual ELF authority/framing domain differs\")\n            packed = keep(output, artifacts, folder / \"transcript.jsonl.gz\")\n            require((len(packed), sha(packed)) == (summary.get(\"transcript_bytes\"), summary.get(\"transcript_sha256\")),\n                \"complete ELF transcript changed\")\n            rows = list(map(json.loads, gzip.decompress(packed).splitlines()))\n            require(len(rows) == 34 and collections.Counter(row[\"kind\"] for row in rows)\n                == {\"request\": 31, \"eof-frame\": 1, \"overlong-frame\": 1, \"startup-refusal\": 1},\n                \"complete ELF transcript inventory changed\")\n            for observed in rows:\n                request, response = bytes.fromhex(observed[\"request_hex\"]), bytes.fromhex(observed[\"response_hex\"])\n                if observed[\"kind\"] == \"request\":\n                    require(json.loads(request)[\"id\"] == json.loads(response)[\"id\"], \"actual ELF reply ID differs\")\n                elif observed[\"kind\"] == \"startup-refusal\":\n                    require(request == b\"\" and response == b\"host `h` privileged action `inspect` has invalid argument regex\\n\",\n                        \"actual regex startup order differs\")\n                else:\n                    require(len(request) > 8388608 and len(response.splitlines()) == (2 if observed[\"kind\"] == \"eof-frame\" else 1),\n                        \"actual frame bound/partial output observation differs\")\n            corpus[(folder / \"transcript.jsonl.gz\").relative_to(output).as_posix()] = sha(packed)\n    compatibility = {\"schema\": \"hepta.public-registry.native-result.v1\", \"status\": \"PASS\", \"sources\": built[\"sources\"],\n        \"build\": str(output / \"build/public-registry-build.json\"), \"build_sha256\": built[\"bundle_sha256\"],\n        \"records\": records, \"summaries\": summaries, \"artifact_sha256\": artifacts, \"corpus_sha256\": corpus,\n        \"actual_elf_processes\": 164, \"actual_elf_responses\": 1070, \"explicit_fixture_router_calls\": 119,\n        \"public_audit_result_lifecycle_closed\": False}\n    path = output / \"public-registry-native/result.json\"\n    raw = encoded(compatibility)\n    if create:\n        require(not path.exists(), \"native aggregate result is create-only\")\n        path.write_bytes(raw)\n    else:\n        require(read(path) == raw, \"native aggregate result is not derived from the complete actual tests\")\n    keep(output, artifacts, path)\n    return {\"schema\": \"hepta.public-registry.native-evidence.v1\", \"sources\": built[\"sources\"],\n        \"artifact_sha256\": artifacts, \"corpus_sha256\": corpus, \"native_result_sha256\": sha(raw),\n        \"actual_elf_processes\": 164, \"actual_elf_responses\": 1070,\n        \"native_calls_added_by_evidence_admission\": 0, \"public_audit_result_lifecycle_closed\": False}",
+      "body_pin": {
+        "bytes": 5276,
+        "git_blob": "814c525f7fc2816e888e33ec6c19e42c22f83191",
+        "sha256": "c1ea532c7f281691691ee57793771dfd545e2a3876d1f5ff795aebac912c4b2c"
+      },
+      "complete_file": {
+        "bytes": 35212,
+        "git_blob": "de7ec437e6470a643c4307bc8d421b3655508078",
+        "sha256": "4c62a92e86b4146fb65dcaee66237b4476fd5229ab0af476ae50a66e6e275f77"
+      },
+      "first_line": 332,
+      "function": "native_evidence",
+      "last_line": 400,
+      "path": "scripts/hia_native_public_registry_qualification.py"
+    }
+  ],
+  "static_audit": {
+    "bytes": 493117,
+    "git_blob": "b2d707f2e64961ec3424e60234356fede6e04f2a",
+    "sha256": "804c765f700e13b8807022b598f7950b6cede19c2617183a96096ea37ebc33b8"
+  },
+  "status": "SOURCE_AND_TINY_CONTROLS_ONLY"
+}
