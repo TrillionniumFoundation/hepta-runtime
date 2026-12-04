@@ -1,7 +1,7 @@
-# Native status and terminal archive reader for cooperative streams
+# Native status and archive reader for cooperative streams
 
-This Linux x86-64 capsule reads `stream_handoff_status` and the terminal
-branch of `stream_handoff_read` from the original controller state. The
+This Linux x86-64 capsule reads `stream_handoff_status` and
+`stream_handoff_read` from the original controller state. The
 original broker still owns and transports the stream.
 The capsule cannot prepare, adopt, write to, stop or close an application.
 
@@ -24,6 +24,10 @@ EOF must follow the frame.
   A caller representing an omitted limit sends 16,384; an explicit zero is
   clamped to 1 and larger requests to 16,384. An unfinalized request exits
   3 with no body; fd 4 is never used.
+- `HIHALQ01` takes the same archive request but can also read a running
+  session. It prefers an admitted final record. Otherwise it reads the
+  persisted state, observes the request's application identities in procfs,
+  and checks both archive extents. It never connects to the broker or uses fd 4.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
 reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
@@ -64,6 +68,15 @@ zero; genuine EOF still requires the selected terminal stream flag. The
 existing native HIA SHA-256 source computes the chunk digest. Base64,
 numbers, EOF, and the original sorted JSON response are rendered in HIA.
 
+Live archives use persisted flags, not the broker's in-memory status
+response. For each application, the real UID, four procfs UIDs, boot ID
+and two non-zombie start-tick samples must agree before reporting it
+alive. An absent state file before the broker starts still means waiting
+for the owner. A change to the admitted request, persisted state, or
+archive records during observation refuses instead of returning a mixed
+snapshot. If a final is published in flight, the reader discards the live
+snapshot and starts over with the independently admitted final.
+
 ## Build and qualify
 
 Run `author.py --hepta HEPTA --output SOURCES`, compile
@@ -82,10 +95,10 @@ For the original broker and native reader's focused Linux qualification:
 `strace`, and a fixture application with real child processes. It does not use
 the deployed service, the user systemd manager or a provider.
 
-The terminal archive qualifier uses the same arguments with
+The live and terminal archive qualifier uses the same arguments with
 `tests/hia_native/stream_status/qualify_archive.py`.
 
 This does not register an MCP route or change the existing broker. Controller
-fd admission, public status routing, native descriptor ownership, and native
-live archive read, write, list, prepare and close still need separate
+fd admission, public status and archive routing, native descriptor ownership,
+and native write, list, prepare and close still need separate
 qualification.

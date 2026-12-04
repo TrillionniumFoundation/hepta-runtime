@@ -1,0 +1,74 @@
+# Decode only observations of the already-bound request's application PIDs.
+# Two stat samples bracket the four-UID observation. PID reuse, zombies,
+# unreadable samples and a boot change do not count as liveness.
+def proc_decimal(w:mutbuf,at:u64,end:u64) -> u64:
+    value=0
+    first=at
+    while at<end:
+        digit=byte(w,at)
+        if digit<48 or digit>57:
+            if at==first:
+                return BAD_NUMBER
+            return value
+        digit=digit-48
+        if value>1844674407370955161 or (value==1844674407370955161 and digit>5):
+            return BAD_NUMBER
+        value=value*10+digit
+        at=at+1
+    if at==first:
+        return BAD_NUMBER
+    return value
+
+def decimal_end(w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        c=byte(w,at)
+        if c<48 or c>57:
+            return at
+        at=at+1
+    return at
+
+def stat_identity(w:mutbuf,at:u64,count:u64,pid:u64,ticks:u64) -> bool:
+    end=at+count
+    if count<32 or count>=4096 or proc_decimal(w,at,end)!=pid:
+        return False
+    close=end-1
+    while close>at and byte(w,close)!=41:
+        close=close-1
+    if close==at or close+4>=end or byte(w,close+1)!=32 or byte(w,close+2)==90 or byte(w,close+3)!=32:
+        return False
+    field=4
+    cursor=close+4
+    while cursor<end and field<22:
+        if byte(w,cursor)==32:
+            field=field+1
+        cursor=cursor+1
+    stop=decimal_end(w,cursor,end)
+    return field==22 and stop<end and byte(w,stop)==32 and proc_decimal(w,cursor,stop)==ticks
+
+def same_uids(w:mutbuf,count:u64,uid:u64) -> bool:
+    end=PROC_STATUS+count
+    at=PROC_STATUS
+    while at+4<end:
+        if get(w,at)&4294967295==PROC_UID:
+            at=at+4
+            seen=0
+            while seen<4:
+                while at<end and (byte(w,at)==9 or byte(w,at)==32):
+                    at=at+1
+                stop=decimal_end(w,at,end)
+                if stop==at or stop==end or proc_decimal(w,at,stop)!=uid:
+                    return False
+                at=stop
+                seen=seen+1
+            return byte(w,at)==10
+        while at<end and byte(w,at)!=10:
+            at=at+1
+        at=at+1
+    return False
+
+def process_alive(w:mutbuf,result:u64) -> bool:
+    if result!=0:
+        return False
+    pid=get(w,M_PID)
+    ticks=get(w,M_TICKS)
+    return stat_identity(w,PROC_STAT_A,get(w,M_STAT_A_LEN),pid,ticks) and same_uids(w,get(w,M_STATUS_LEN),get(w,16)) and stat_identity(w,PROC_STAT_B,get(w,M_STAT_B_LEN),pid,ticks)

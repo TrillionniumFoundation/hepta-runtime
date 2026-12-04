@@ -5,7 +5,7 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if length(s)<80 or length(o)!=64 or length(w)!=WORK:
         return 2
     magic=read64(s,0)
-    if magic==ARCHIVE_REQUEST:
+    if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
         if length(s)!=104:
             return 2
     elif length(s)!=80 or (magic!=REQUEST and magic!=LIVE_REQUEST):
@@ -21,9 +21,12 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
             if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
                 return reply(o,2,1,0)
             i=i+1
-        if magic==ARCHIVE_REQUEST:
+        if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
             if archive_request(s,w)==False:
                 return reply(o,2,14,0)
+            if magic==LIVE_ARCHIVE_REQUEST:
+                put(w,M_ENABLED,1)
+                state_name(w,STATE_NAME)
         put(w,72,choose(magic==LIVE_REQUEST,1,0))
         copy_range(w,s,SESSION,8,72)
         dir_name(w,BASE)
@@ -71,6 +74,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==7:
         if result==MISSING:
             if get(w,40)==FINAL:
+                if get(w,M_ENABLED)==1:
+                    return open_live_archive_state(o,w)
                 if get(w,72)==0:
                     return reply(o,3,4,0)
                 reason=get(w,80)
@@ -81,6 +86,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
                 return action(o,w,20,2,4,POST,0,0)
             if get(w,40)==READY_NAME:
                 return recheck_final(o,w,10)
+            if get(w,40)==STATE_NAME and get(w,M_ACTIVE)==1:
+                return live_archive_base(o,w,1)
             return reply(o,2,3,0)
         if bad_fd(result):
             return reject_record(o,w,5)
@@ -132,10 +139,14 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
                 return reject_record(o,w,8)
             if get(w,72)==1:
                 remember_live_contract(w,body,end)
+            if get(w,M_ENABLED)==1 and save_archive_identities(w,body,end)==False:
+                return reply(o,2,8,0)
             put(w,40,FINAL)
             return open_record(o,w)
         if get(w,40)==READY_NAME:
             return bind_ready(o,w,body,end)
+        if get(w,40)==STATE_NAME and get(w,M_ACTIVE)==1:
+            return live_archive_base(o,w,0)
         field=top_field(w,body,end,STATE_KEY,0,0,5)
         if field==0 or field+8>=end or get(w,field)!=EXITED:
             return reject_record(o,w,8)
@@ -153,6 +164,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
             return reply(o,2,7,0)
         if get(w,88)==1:
             return reply(o,0,0,get(w,VALUE+16))
+        if get(w,M_ACTIVE)==1:
+            return report_archive_live_end(o,w)
         return action(o,w,16,5,get(w,32),FINAL,POST,0)
     if phase==16:
         if result!=0 or same_record(w,STAT,POST)==False:
@@ -160,6 +173,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         if get(w,168)==1:
             return archive_begin(o,w)
         return reply(o,0,0,get(w,VALUE+16))
+    if phase>=50:
+        return live_archive(o,w,phase,result)
     if phase>=40:
         return archive_read(o,w,phase,result)
     return live_status(o,w,phase,result)

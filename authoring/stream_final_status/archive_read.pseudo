@@ -1,5 +1,5 @@
-# Terminal archive reads reuse the authenticated request and final. They never
-# connect to the live broker or synthesize EOF from a missing final record.
+# Both archive frames share bounded reads and the wire response. EOF comes
+# from a checked final or persisted state, never from the live socket.
 def archive_request(s:readbuf,w:mutbuf) -> bool:
     stream=read64(s,80)
     if stream>1:
@@ -22,6 +22,8 @@ def archive_begin(o:mutbuf,w:mutbuf) -> u32:
 def archive_read(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
     if phase==40:
         if result==MISSING:
+            if get(w,M_ACTIVE)==1 and get(w,archive_live_slot(w)+16)!=0:
+                return reply(o,2,7,0)
             if get(w,192)!=0:
                 return reply(o,2,15,0)
             put(w,240,1)
@@ -31,9 +33,11 @@ def archive_read(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
         put(w,184,result)
         return action(o,w,41,2,result,ARCHIVE_STAT,0,0)
     if phase==41:
-        if result!=0 or private_file(w,ARCHIVE_STAT,32768)==False or get(w,ARCHIVE_STAT+16)!=1:
+        if result!=0 or archive_log_stat(w,ARCHIVE_STAT)==False:
             return reply(o,2,16,0)
         size=get(w,ARCHIVE_STAT+48)
+        if get(w,M_ACTIVE)==1 and same_record(w,ARCHIVE_STAT,archive_live_slot(w))==False:
+            return reply(o,2,7,0)
         cursor=get(w,192)
         if size>MAX_OFFSET or cursor>size:
             return reply(o,2,15,0)
@@ -74,6 +78,9 @@ def archive_read(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
             return reply(o,2,7,0)
         return archive_response(o,w)
     return reply(o,2,9,0)
+
+def archive_live_slot(w:mutbuf) -> u64:
+    return choose(get(w,176)==0,LIVE_STDOUT_STAT,LIVE_STDERR_STAT)
 
 def read_archive_bytes(o:mutbuf,w:mutbuf) -> u32:
     count=get(w,224)

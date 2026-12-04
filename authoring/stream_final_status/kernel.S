@@ -6,10 +6,15 @@
 .equ FRAME,80
 .equ ARCHIVE_FRAME,104
 .equ ARCHIVE_MAGIC,0x3130515241484948
+.equ LIVE_ARCHIVE_MAGIC,0x3130514c41484948
 .equ MAX,262144
 .equ RAW,4096
 .equ VALUE,RAW+MAX
-.equ WORK,VALUE+32+MAX+MAX
+.equ PROC_STAT_A,VALUE+32+MAX+MAX
+.equ PROC_STAT_B,PROC_STAT_A+4096
+.equ PROC_STATUS,PROC_STAT_B+4096
+.equ PROC_BOOT,PROC_STATUS+4096
+.equ WORK,PROC_BOOT+64+16384
 .equ PACKET,128*1024
 .equ JSON_WORK,64*1024*1024
 .equ BASE,256
@@ -37,6 +42,13 @@
 .equ DIGEST,2288
 .equ ARCHIVE_CAP,16*1024
 .equ SHA_WORK,1088
+.equ STATE_NAME,2320
+.equ PROC_PATH,2512
+.equ M_ENABLED,2560
+.equ M_ACTIVE,2568
+.equ M_STAT_A_LEN,2680
+.equ M_STAT_B_LEN,2688
+.equ M_STATUS_LEN,2696
 .text
 .global _start
 _start:
@@ -66,7 +78,11 @@ read_frame:
     jne read_eof
     movabs rax, ARCHIVE_MAGIC
     cmp [r12], rax
+    je archive_frame
+    movabs rax, LIVE_ARCHIVE_MAGIC
+    cmp [r12], rax
     jne read_eof
+archive_frame:
     mov ebx, ARCHIVE_FRAME
     jmp read_frame
 read_eof:
@@ -133,6 +149,10 @@ effect:
     je read_archive
     cmp qword ptr [r14], 18
     je hash_archive
+    cmp qword ptr [r14], 19
+    je open_proc_boot
+    cmp qword ptr [r14], 20
+    je probe_process
     cmp qword ptr [r14], 11
     jae socket_effect
     cmp rdi, 3
@@ -221,6 +241,8 @@ record_path:
     je record_ready
     cmp rsi, FINAL
     je record_ready
+    cmp rsi, STATE_NAME
+    je archive_state
     cmp rsi, STDOUT_NAME
     je archive_name
     cmp rsi, STDERR_NAME
@@ -237,6 +259,10 @@ archive_name:
     cmp rsi, [r15 + 248]
     jne invalid
     ret
+archive_state:
+    cmp qword ptr [r15 + M_ACTIVE], 1
+    jne invalid
+    ret
 name_stat:
     cmp rsi, CONTROL_NAME
     jne state_name
@@ -250,6 +276,17 @@ state_name:
     je named_directory
     cmp rsi, BASE
     je named_directory
+    cmp qword ptr [r15 + M_ACTIVE], 1
+    jne named_record
+    cmp rsi, STDOUT_NAME
+    je live_log_name
+    cmp rsi, STDERR_NAME
+    jne named_record
+live_log_name:
+    cmp rdi, [r15 + 32]
+    jne invalid
+    jmp named_buffer
+named_record:
     call record_path
     jmp named_buffer
 named_directory:
@@ -329,6 +366,149 @@ hash_archive:
     mov r9d, SHA_WORK
     call sha_image
     jmp effect_result
+open_proc_boot:
+    cmp qword ptr [r15 + M_ENABLED], 1
+    jne invalid
+    cmp qword ptr [r15 + M_ACTIVE], 1
+    jne invalid
+    mov edi, -100                  /* AT_FDCWD; only the fixed procfs root */
+    lea rsi, [rip + proc_root_name]
+    mov edx, 720896
+    xor r10d, r10d
+    mov eax, 257
+    syscall
+    test rax, rax
+    js effect_result
+    mov [rip + proc_root_fd], eax
+    mov edi, eax
+    lea rsi, [r15 + POST]
+    mov eax, 138                   /* fstatfs; refuse a substitute filesystem */
+    syscall
+    test rax, rax
+    js drop_proc_root
+    cmp qword ptr [r15 + POST], 0x9fa0
+    jne drop_proc_root
+    mov edi, [rip + proc_root_fd]
+    lea rsi, [rip + proc_boot_name]
+    lea rdx, [r15 + PROC_BOOT]
+    mov r10d, 64
+    call proc_read
+    jmp effect_result
+drop_proc_root:
+    mov edi, [rip + proc_root_fd]
+    mov eax, 3
+    syscall
+    mov dword ptr [rip + proc_root_fd], -1
+    mov rax, -22
+    jmp effect_result
+probe_process:
+    cmp qword ptr [r15 + M_ACTIVE], 1
+    jne invalid
+    mov edi, [rip + proc_root_fd]
+    cmp edi, 3
+    jb invalid
+    lea rsi, [r15 + PROC_PATH]
+    mov ecx, 0
+check_pid_path:
+    mov al, [rsi + rcx]
+    test al, al
+    jz numeric_pid_path
+    cmp ecx, 10
+    jae invalid
+    cmp al, '0'
+    jb invalid
+    cmp al, '9'
+    ja invalid
+    inc ecx
+    jmp check_pid_path
+numeric_pid_path:
+    test ecx, ecx
+    jz invalid
+    mov edx, 720896
+    xor r10d, r10d
+    mov eax, 257
+    syscall
+    test rax, rax
+    js effect_result
+    mov [rip + pid_fd], eax
+    mov edi, eax
+    lea rsi, [r15 + POST]
+    mov eax, 5
+    syscall
+    test rax, rax
+    js drop_pid
+    mov eax, [r15 + 16]
+    cmp dword ptr [r15 + POST + 28], eax
+    jne drop_pid
+    mov edi, [rip + pid_fd]
+    lea rsi, [rip + proc_stat_name]
+    lea rdx, [r15 + PROC_STAT_A]
+    mov r10d, 4096
+    call proc_read
+    test rax, rax
+    jle drop_pid
+    mov [r15 + M_STAT_A_LEN], rax
+    mov edi, [rip + pid_fd]
+    lea rsi, [rip + proc_status_name]
+    lea rdx, [r15 + PROC_STATUS]
+    mov r10d, 4096
+    call proc_read
+    test rax, rax
+    jle drop_pid
+    mov [r15 + M_STATUS_LEN], rax
+    mov edi, [rip + pid_fd]
+    lea rsi, [rip + proc_stat_name]
+    lea rdx, [r15 + PROC_STAT_B]
+    mov r10d, 4096
+    call proc_read
+    test rax, rax
+    jle drop_pid
+    mov [r15 + M_STAT_B_LEN], rax
+    xor r8d, r8d
+    jmp close_pid
+drop_pid:
+    mov r8, -3
+close_pid:
+    mov edi, [rip + pid_fd]
+    mov eax, 3
+    syscall
+    mov rax, r8
+    jmp effect_result
+proc_read:
+    /* rdi = owned proc dirfd, rsi = fixed name, rdx = buffer, r10 = cap. */
+    push rdx
+    push r10
+    mov eax, 257
+    mov edx, 657408
+    xor r10d, r10d
+    syscall
+    pop rdx
+    pop rsi
+    test rax, rax
+    js proc_return
+    mov edi, eax
+    xor r8d, r8d
+proc_read_bytes:
+    xor eax, eax
+    syscall
+    cmp rax, -4
+    je proc_read_bytes
+    test rax, rax
+    js proc_read_error
+    jz proc_read_close
+    add r8, rax
+    add rsi, rax
+    sub rdx, rax
+    jnz proc_read_bytes
+    jmp proc_read_close
+proc_read_error:
+    mov r8, rax
+proc_read_close:
+    mov eax, 3
+    syscall
+    mov rax, r8
+proc_return:
+    ret
 socket_link:
     cmp qword ptr [r15 + 72], 1
     jne invalid
@@ -479,6 +659,10 @@ fixed_address:
 fixed_address_end:
 wire_status: .ascii "{\"op\": \"status\"}"
 wire_status_end:
+proc_root_name: .asciz "/proc"
+proc_boot_name: .asciz "sys/kernel/random/boot_id"
+proc_stat_name: .asciz "stat"
+proc_status_name: .asciz "status"
 
 .section .text.status,"ax",@progbits
 .p2align 4
@@ -503,4 +687,7 @@ work: .skip WORK
 json_work: .skip JSON_WORK
 .p2align 4
 sha_work: .skip SHA_WORK
+.p2align 2
+proc_root_fd: .skip 4
+pid_fd: .skip 4
 .section .note.GNU-stack,"",@progbits

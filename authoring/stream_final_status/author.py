@@ -39,6 +39,8 @@ def derive(hepta, output):
         "policy": HERE / "status.pseudo",
         "live_policy": HERE / "live_status.pseudo",
         "archive_policy": HERE / "archive_read.pseudo",
+        "live_archive_policy": HERE / "live_archive.pseudo",
+        "process_identity": HERE / "process_identity.pseudo",
         "boundary": HERE / "kernel.S",
     }
     inputs = {key: path.read_bytes() for key, path in paths.items()}
@@ -58,6 +60,9 @@ def derive(hepta, output):
                     and b"MAX_READ=16*1024" in inputs["writer"]
                     and b"base64.b64encode(data).decode()" in inputs["writer"]
                     and b"hashlib.sha256(data).hexdigest()" in inputs["writer"]
+                    and b"state=load(job/'state.json') or {'state':'waiting_for_owner'}" in inputs["writer"]
+                    and b"uids!=[os.getuid()]*4 or parts[0]=='Z'" in inputs["writer"]
+                    and b"int(parts[19])" in inputs["writer"]
                     and b'const MAX_RESULT_BYTES: usize = 256 * 1024;' in inputs["authority"],
                     "Original retained-stream contract differs")
     code = inputs["buffer"].decode()
@@ -71,9 +76,15 @@ def derive(hepta, output):
         "archive_stream": b',"stream":', "archive_stdout": b'"stdout"}', "archive_stderr": b'"stderr"}',
         "archive_true": b'true', "archive_false": b'false',
         "stdout_name": b"stdout.log\0", "stderr_name": b"stderr.log\0",
+        "state_name": b"state.json\0", "archive_waiting": b'{"state":"waiting_for_owner"}',
+        "archive_live_begin": b'{"application_status":[',
+        "archive_process_row": b'{"alive":', "archive_identity": b',"identity":',
+        "archive_live_all": b'],"all_applications_alive":',
+        "archive_live_stdout": b',"stdout_available":', "archive_live_stderr": b',"stderr_available":',
     }
     pseudo = "\n\n".join((
         inputs["policy"].decode(), inputs["live_policy"].decode(), inputs["archive_policy"].decode(),
+        inputs["live_archive_policy"].decode(), inputs["process_identity"].decode(),
         pieces["read64"], pieces["read64"].replace("def read64", "def get"),
         pieces["put"], literals.literal("dir_name", b"stream_handoffs\0"),
         literals.literal("request_name", b"request.json\0"), literals.literal("final_name", b"final.json\0"),
@@ -92,14 +103,33 @@ def derive(hepta, output):
     stderr_eof = words(b"stderr_eof")
     stdout_eof = words(b"stdout_eof")
     complete = words(b"output_complete")
+    proc = applications + maximum
     constants = {
-        "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": applications + maximum,
+        "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": proc + 12352 + 16384,
         "APPLICATIONS": applications, "PACKET": 128 * 1024,
         "BASE": 256, "SESSION": 288, "RECORD": 368, "FINAL": 392,
         "STAT": 512, "POST": 656, "JOB_STAT": 800, "BASE_STAT": 944, "REQUEST_STAT": 1088,
         "READY_STAT": 1232, "SOCK_DIR_STAT": 1376, "SOCK_STAT": 1520,
         "ARCHIVE_STAT": 2064, "STDOUT_NAME": 2240, "STDERR_NAME": 2256, "DIGEST": 2288,
         "ARCHIVE_REQUEST": support.WORD("HIHARQ01"), "ARCHIVE_CAP": 16 * 1024,
+        "LIVE_ARCHIVE_REQUEST": support.WORD("HIHALQ01"), "STATE_NAME": 2320,
+        "ARCHIVE_STATE_STAT": 2368, "PROC_PATH": 2512, "BAD_NUMBER": (1 << 64) - 1,
+        "LIVE_STDOUT_STAT": 2720, "LIVE_STDERR_STAT": 2864,
+        "PROC_STAT_A": proc, "PROC_STAT_B": proc + 4096, "PROC_STATUS": proc + 8192,
+        "PROC_BOOT": proc + 12288, "ARCHIVE_IDS": proc + 12352,
+        "PROC_UID": words(b"Uid:")[0], "ARCHIVE_UID_KEY": words(b"uid")[0],
+        "ARCHIVE_BOOT_KEY": words(b"boot_id")[0],
+        **{f"ARCHIVE_TICKS_{i}": n for i, n in enumerate(words(b"start_ticks"))},
+        **{f"ALL_KEY_{i}": n for i, n in enumerate(words(b"all_applications_alive"))},
+        **{f"APP_STATUS_KEY_{i}": n for i, n in enumerate(words(b"application_status"))},
+        "OUT_AVAIL_KEY_0": words(b"stdout_available")[0],
+        "ERR_AVAIL_KEY_0": words(b"stderr_available")[0],
+        "AVAIL_KEY_1": words(b"stdout_available")[1],
+        **{f"M_{name}": 2560 + i * 8 for i, name in enumerate((
+            "ENABLED", "ACTIVE", "STATE_MISSING", "ID_AT", "ID_END", "RENDER", "ALL", "BOOT_OK",
+            "ROW_START", "ROW_END", "ROW_COUNT", "STDOUT", "STDERR", "PID", "TICKS",
+            "STAT_A_LEN", "STAT_B_LEN", "STATUS_LEN",
+        ))},
         "MAX_OFFSET": (1 << 63) - 1,
         "STDOUT_EOF_KEY": stdout_eof[0], "STDERR_EOF_KEY": stderr_eof[0], "EOF_KEY_END": stdout_eof[1],
         "COMPLETE_KEY_0": complete[0], "COMPLETE_KEY_1": complete[1], "FALSE_WORD": words(b"false")[0],
@@ -132,7 +162,7 @@ def derive(hepta, output):
         "source_inputs": {str(paths[key].relative_to(ROOT)): support.identity(data)
                           for key, data in inputs.items()},
         "syscall_edge": "linux-x86_64-borrowed-controller-dirfd",
-        "live_route": True, "terminal_archive_route": True, "default_route": False,
+        "live_route": True, "terminal_archive_route": True, "live_archive_route": True, "default_route": False,
         "archive_sha256_source": {"path": "examples/hia_bootstrap/sha256.hepta", **sha_identity},
     }))
     print(json.dumps({key: proof[key] for key in ("source", "functions", "blocks", "operations")},

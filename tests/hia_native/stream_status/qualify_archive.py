@@ -1,6 +1,6 @@
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Qualify the native terminal archive against real broker I/O and identity changes."""
+"""Qualify native archives against real broker I/O and identity changes."""
 import argparse
 import base64
 from contextlib import ExitStack
@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import select
 import shutil
 import signal
 import struct
@@ -42,12 +43,14 @@ def wait_for(predicate, description, timeout=5):
     raise TimeoutError(description)
 
 
-def start_native(elf, place, state, session, stream, offset, limit, inject):
+def start_native(elf, place, state, session, stream, offset, limit, inject, live):
     place.mkdir(mode=0o700)
-    frame = b"HIHARQ01" + session.encode() + b"\0" + struct.pack("<3Q", stream, offset, limit)
+    magic = b"HIHALQ01" if live else b"HIHARQ01"
+    frame = magic + session.encode() + b"\0" + struct.pack("<3Q", stream, offset, limit)
     (place / "stdin").write_bytes(frame)
     argv = ["/usr/bin/strace", "--kill-on-exit", "-qq", "-yy", "-s", "100", "-e",
-            "trace=execve,openat,fstat,newfstatat,pread64,write,socket,connect", "-o", str(place / "syscalls")]
+            "trace=execve,openat,fstat,newfstatat,fstatfs,pread64,read,write,socket,connect",
+            "-o", str(place / "syscalls")]
     if inject:
         argv += ["-e", "inject=" + inject]
     argv.append(str(elf))
@@ -76,10 +79,10 @@ def stop_child(pid):
 
 
 def native(elf, out, label, state, session, cases, *, stream=0, offset=0, limit=16384,
-           expected=(0, 0), reference=None, inject=None, mutate=None):
+           expected=(0, 0), reference=None, inject=None, mutate=None, live=False):
     place = out / label
     start = time.monotonic()
-    pid, argv = start_native(elf, place, state, session, stream, offset, limit, inject)
+    pid, argv = start_native(elf, place, state, session, stream, offset, limit, inject, live)
     status = None
 
     def finished():
@@ -105,6 +108,8 @@ def native(elf, out, label, state, session, cases, *, stream=0, offset=0, limit=
     details = {"argv": argv, "pid": pid, "exit": status, "elapsed": time.monotonic() - start,
                "raw_sha256": sha256(raw).hexdigest(), "trace_sha256": sha256(trace).hexdigest()}
     record(place / "process.json", details)
+    if callable(reference):
+        reference = reference()
     body = b"" if reference is None else canonical(reference)
     if reference is not None:
         (place / "expected.json").write_bytes(body)
@@ -118,6 +123,8 @@ def native(elf, out, label, state, session, cases, *, stream=0, offset=0, limit=
     assert not any(line.startswith(b"write(") and not line.startswith(b"write(1<") for line in lines)
     if expected == (3, 4):
         assert not any(b"stdout.log" in line or b"stderr.log" in line for line in lines)
+    if not live or (reference and reference["status"]["state"] == "exited" and not mutate):
+        assert not any(b'"/proc"' in line for line in lines)
     if inject:
         assert b"INJECTED" in trace or b"DELAYED" in trace
     cases[label] = details
@@ -136,6 +143,14 @@ def original(out, broker, state, session, label, operation, **arguments):
     return json.loads(stdout)
 
 
+def compare_live(elf, output, cases, fixture, broker, state, session, label, *, selected=0, offset=0, limit=16384):
+    reference = original(fixture, broker, state, session, "old-" + label, "read",
+                         stream=("stdout", "stderr")[selected], offset=offset, limit=max(1, min(16384, limit)))
+    native(elf, output, label, state, session, cases, stream=selected, offset=offset, limit=limit,
+           reference=reference, live=True)
+    return reference
+
+
 def make_archive(elf, output, repo, cases):
     fixture = output / "fixture"
     fixture.mkdir(mode=0o700)
@@ -150,10 +165,14 @@ def make_archive(elf, output, repo, cases):
     broker = load_module("archive_broker_oracle", broker_file)
     sender = load_module("archive_sender_oracle", repo / "deploy/stream_handoff.py")
     payload = (
-        "import sys\n"
-        r"assert sys.stdin.buffer.read() == b'archive\n'" "\n"
+        "import os, sys\n"
+        r"assert sys.stdin.buffer.readline() == b'archive\n'" "\n"
         "sys.stdout.buffer.write(bytes(range(256)) * 161)\n"
-        r"sys.stderr.buffer.write(b'live\0stderr\n')"
+        "sys.stdout.buffer.flush()\n"
+        r"sys.stderr.buffer.write(b'live\0stderr\n')" "\n"
+        "sys.stderr.buffer.flush()\n"
+        "os.close(2)\n"
+        "assert sys.stdin.buffer.readline() == b''"
     )
     app_cmd = [sys.executable, "-I", "-S", "-B", "-c", payload]
     daemon_cmd = [sys.executable, "-I", "-S", "-B", str(broker_file), "--daemon", str(job)]
@@ -164,12 +183,18 @@ def make_archive(elf, output, repo, cases):
         request = {"schema": "native-stream-handoff-v1", "session_id": session, "socket_root": str(sockets),
                    "application_identities": [broker.identity(app.pid)], "created_unix_ms": time.time_ns() // 1_000_000}
         broker.atomic(job / "request.json", request, True)
+        def live_read(label, **options):
+            return compare_live(elf, output, cases, fixture, broker_file, st, session, label, **options)
+        early = live_read("live-before-state")
+        assert early["status"]["state"] == "waiting_for_owner" and early["status"]["all_applications_alive"]
+        assert "session_id" not in early["status"]
         daemon = stack.enter_context(subprocess.Popen(daemon_cmd, cwd=fixture,
             stdout=stack.enter_context((fixture / "daemon.stdout").open("xb")),
             stderr=stack.enter_context((fixture / "daemon.stderr").open("xb"))))
         stack.callback(lambda: daemon.kill() if daemon.poll() is None else None)
         wait_for((job / "ready.json").is_file, "original broker readiness")
         native(elf, output, "waiting", st, session, cases, expected=(3, 4))
+        assert live_read("live-waiting")["status"]["all_applications_alive"]
         descriptors = {"stdin_writer": app.stdin.fileno(), "stdout_reader": app.stdout.fileno(),
                        "stderr_reader": app.stderr.fileno()}
         histories = {"stdout": b"archive:stdout\0" * 1100, "stderr": b"archive:stderr\xff"}
@@ -186,11 +211,38 @@ def make_archive(elf, output, repo, cases):
         for pipe in (app.stdin, app.stdout, app.stderr):
             pipe.close()
         native(elf, output, "accepted", st, session, cases, expected=(3, 4))
+        assert live_read("live-seeded")["status"]["state"] == "accepted"
         write = original(fixture, broker_file, st, session, "original-write", "write",
                          request_id="archive-qualify-01", data_base64=base64.b64encode(b"archive\n").decode())
         assert write["state"] == "confirmed" and write["bytes_written"] == 8
-        assert original(fixture, broker_file, st, session, "original-close", "close")["state"] == "input_closed"
-        assert app.wait(timeout=6) == daemon.wait(timeout=6) == 0
+        wait_for(lambda: broker.connect_control(job, {"op": "status"}).get("stderr_eof") is True,
+                 "real application stderr closed while waiting for stdin EOF")
+        archived = live_read("live-early-stderr-eof", selected=1)
+        assert not archived["status"]["stderr_eof"] and not archived["eof"]
+        assert archived["status"]["all_applications_alive"] and archived["status"]["stderr_available"] == 27
+        assert live_read("live-cross-seed", offset=len(histories["stdout"]) - 5, limit=16)["next_offset"] == (
+            len(histories["stdout"]) + 11
+        )
+        live_copy = output / "live-copy"
+        shutil.copytree(st, live_copy)
+        copied_job = live_copy / job.relative_to(st)
+        for name in ("state.json", "stderr.log"):
+            selected = copied_job / name
+            replacement = copied_job / "replacement"
+            shutil.copy2(selected, replacement)
+            native(elf, output, "live-replace-" + name.split(".")[0], live_copy, session, cases,
+                   expected=(2, 7), live=True, limit=64, inject="pread64:delay_exit=650ms:when=3",
+                   mutate=lambda: replacement.replace(selected))
+
+        def finish_application():
+            close = original(fixture, broker_file, st, session, "original-close", "close")
+            assert close["state"] == "input_closed"
+            assert app.wait(timeout=6) == daemon.wait(timeout=6) == 0
+
+        native(elf, output, "live-final-publication-race", st, session, cases, live=True, limit=64,
+               inject="pread64:delay_exit=1s:when=3", mutate=finish_application,
+               reference=lambda: original(fixture, broker_file, st, session, "old-final-race", "read", limit=64))
+        assert live_read("live-frame-final")["status"]["state"] == "exited"
         record(fixture / "actual-processes.json",
                {"app": {"argv": app_cmd, "pid": app.pid, "exit": app.returncode},
                 "broker": {"argv": daemon_cmd, "pid": daemon.pid, "exit": daemon.returncode},
@@ -198,6 +250,70 @@ def make_archive(elf, output, repo, cases):
     assert (job / "stdout.log").read_bytes() == histories["stdout"] + bytes(range(256)) * 161
     assert (job / "stderr.log").read_bytes() == histories["stderr"] + b"live\0stderr\n"
     return fixture, st, job, session, broker_file, len(histories["stdout"])
+
+
+def qualify_process_liveness(elf, out, cases, broker_file):
+    broker = load_module("liveness_broker_oracle", broker_file)
+    fixture = out / "identities"
+    fixture.mkdir(mode=0o700)
+    state = fixture / "state"
+    session = "stream-" + sha256(os.fsencode(fixture)).hexdigest()
+    job = state / "stream_handoffs" / session
+    job.mkdir(mode=0o700, parents=True)
+    pids_source = Path(__file__).with_name("fixture_application.py")
+    command = [sys.executable, "-I", "-S", "-B", str(pids_source)]
+    with subprocess.Popen(command, cwd=fixture, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE) as app:
+        try:
+            assert select.select([app.stdout], [], [], 5)[0]
+            raw = app.stdout.readline()
+            (fixture / "actual-pids.json").write_bytes(raw)
+            pids = json.loads(raw)
+            identities = [broker.identity(pid) for pid in [app.pid, *pids["workers"]]]
+            assert len(identities) == 64 and pids["leader"] == app.pid
+            for label, rows in (
+                ("64-current", identities),
+                ("mismatched-start", [{**identities[0], "start_ticks": identities[0]["start_ticks"] + 1}]),
+                ("mismatched-boot", [{**identities[0], "boot_id": "00000000-0000-0000-0000-000000000000"}]),
+                ("different-uid", [{**identities[0], "uid": identities[0]["uid"] + 1}]),
+            ):
+                broker.atomic(job / "request.json", {"schema": "native-stream-handoff-v1",
+                    "session_id": session, "application_identities": rows})
+                comparison = compare_live(elf, out, cases, fixture, broker_file, state, session, label)
+                assert comparison["status"]["all_applications_alive"] == (label == "64-current")
+            stdout, stderr = app.communicate(b"63-workers\n", timeout=6)
+            (fixture / "application.stdout").write_bytes(stdout)
+            (fixture / "application.stderr").write_bytes(stderr)
+            assert app.returncode == 0
+        finally:
+            if app.poll() is None:
+                app.stdin.close()
+                try:
+                    app.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    app.kill()
+                    app.wait(timeout=4)
+    record(fixture / "process.json", {"argv": command, "pid": app.pid, "exit": app.returncode})
+
+    child_cmd = [sys.executable, "-I", "-S", "-B", "-c", "import sys; sys.stdin.buffer.read(1)"]
+    with subprocess.Popen(child_cmd, stdin=subprocess.PIPE) as child:
+        try:
+            row = broker.identity(child.pid)
+            child.stdin.write(b"x")
+            child.stdin.close()
+            stat = Path("/proc") / str(child.pid) / "stat"
+            wait_for(lambda: stat.read_bytes().rsplit(b") ", 1)[1][:1] == b"Z", "unreaped fixture child")
+            broker.atomic(job / "request.json", {"schema": "native-stream-handoff-v1",
+                "session_id": session, "application_identities": [row]})
+            for label in ("zombie", "reaped"):
+                comparison = compare_live(elf, out, cases, fixture, broker_file, state, session, label)
+                assert comparison["status"]["application_status"] == [{"identity": row, "alive": False}]
+                assert child.wait(timeout=6) == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=4)
+    record(fixture / "zombie-process.json", {"argv": child_cmd, "pid": child.pid, "exit": child.returncode})
 
 
 def main():
@@ -213,8 +329,9 @@ def main():
     digest = sha256(elf.read_bytes()).hexdigest()
     assert digest == json.loads((package / "PACKAGE.json").read_bytes())["elf_sha256"]
     cases = {}
-    fixture, state, job, session, broker, history_size = make_archive(
-        elf, out, Path(__file__).resolve().parents[3], cases)
+    repo = Path(__file__).resolve().parents[3]
+    fixture, state, job, session, broker, history_size = make_archive(elf, out, repo, cases)
+    qualify_process_liveness(elf, out, cases, broker)
 
     def check(label, directory, selected=0, offset=0, limit=16384, **options):
         if "expected" not in options:
@@ -297,7 +414,7 @@ def main():
     check("same-size-mutation", directory, expected=(2, 7), inject="pread64:delay_exit=700ms:when=3",
           mutate=change_in_place)
 
-    result = {"scope": "original app and Unix broker, terminal archive only; not a deployed MCP route",
+    result = {"scope": "original app and Unix broker, terminal and live archive; not a deployed MCP route",
               "app": json.loads((fixture / "actual-processes.json").read_bytes()),
               "elf_sha256": digest, "cases": cases, "provider_calls": 0}
     record(out / "RESULT.json", result)

@@ -1,0 +1,228 @@
+# The original read operation derives live metadata from persisted state and
+# fresh process observations. The live socket never participates in this path.
+def save_archive_identities(w:mutbuf,body:u64,end:u64) -> bool:
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    size=array_size(w,ids,end)
+    if size<=2 or size>16384:
+        return False
+    copy_range(w,w,ARCHIVE_IDS,ids,size)
+    put(w,M_ID_END,ARCHIVE_IDS+size-1)
+    put(w,M_ID_AT,ARCHIVE_IDS+1)
+    return True
+
+def open_live_archive_state(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,M_ACTIVE)!=0:
+        return reply(o,2,7,0)
+    put(w,M_ACTIVE,1)
+    put(w,40,STATE_NAME)
+    return open_record(o,w)
+
+def live_archive_base(o:mutbuf,w:mutbuf,missing:u64) -> u32:
+    put(w,M_STATE_MISSING,missing)
+    if missing==1:
+        end=archive_waiting(w,VALUE+32)
+        put(w,VALUE+16,end-VALUE-32)
+    else:
+        body=VALUE+32
+        end=body+get(w,VALUE+16)
+        state=top_field(w,body,end,STATE_KEY,0,0,5)
+        if live_state(w,state,end)==False or same_archive_identities(w,body,end)==False:
+            return reply(o,2,8,0)
+        copy_range(w,w,ARCHIVE_STATE_STAT,STAT,144)
+    if get(w,VALUE+16)+get(w,M_ID_END)-ARCHIVE_IDS+4096>MAX:
+        return reply(o,2,6,0)
+    put(w,M_RENDER,archive_live_begin(w,RAW))
+    put(w,M_ALL,1)
+    return action(o,w,50,19,0,0,0,0)
+
+def live_archive(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==50:
+        valid_boot=result==37 and byte(w,PROC_BOOT+36)==10
+        put(w,M_BOOT_OK,choose(valid_boot,1,0))
+        return next_process(o,w)
+    if phase==51:
+        save_process(w,choose(process_alive(w,result),1,0))
+        return next_process(o,w)
+    if phase==52:
+        if result==MISSING:
+            put(w,M_STDOUT,0)
+        elif result==0 and archive_log_stat(w,POST):
+            put(w,M_STDOUT,get(w,POST+48))
+            copy_range(w,w,LIVE_STDOUT_STAT,POST,144)
+        else:
+            return reply(o,2,16,0)
+        return action(o,w,53,5,get(w,32),STDERR_NAME,POST,0)
+    if phase==53:
+        if result==MISSING:
+            put(w,M_STDERR,0)
+        elif result==0 and archive_log_stat(w,POST):
+            put(w,M_STDERR,get(w,POST+48))
+            copy_range(w,w,LIVE_STDERR_STAT,POST,144)
+        else:
+            return reply(o,2,16,0)
+        return canonical_live_archive(o,w)
+    if phase==54:
+        if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or get(w,VALUE+16)>MAX:
+            return reply(o,2,8,0)
+        return archive_begin(o,w)
+    if phase==55:
+        if result==0:
+            return promote_archive_final(o,w)
+        if result!=MISSING:
+            return reply(o,2,7,0)
+        return action(o,w,56,5,get(w,32),STATE_NAME,POST,0)
+    if phase==56:
+        if get(w,M_STATE_MISSING)==1:
+            if result!=MISSING:
+                return reply(o,2,7,0)
+        elif result!=0 or same_record(w,ARCHIVE_STATE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,57,5,get(w,32),STDOUT_NAME,POST,0)
+    if phase==57:
+        if archive_log_same(w,LIVE_STDOUT_STAT,result)==False:
+            return reply(o,2,7,0)
+        return action(o,w,58,5,get(w,32),STDERR_NAME,POST,0)
+    if phase==58:
+        if archive_log_same(w,LIVE_STDERR_STAT,result)==False:
+            return reply(o,2,7,0)
+        return action(o,w,59,5,get(w,32),FINAL,POST,0)
+    if phase==59:
+        if result==0:
+            return promote_archive_final(o,w)
+        if result!=MISSING:
+            return reply(o,2,7,0)
+        return archive_response(o,w)
+    return reply(o,2,9,0)
+
+def promote_archive_final(o:mutbuf,w:mutbuf) -> u32:
+    # A final was published during observation; discard the live snapshot
+    # and run the original terminal admission before using any of its bytes.
+    put(w,M_ACTIVE,2)
+    put(w,232,0)
+    put(w,224,0)
+    put(w,216,0)
+    put(w,208,0)
+    put(w,240,0)
+    put(w,40,FINAL)
+    return open_record(o,w)
+
+def archive_log_stat(w:mutbuf,at:u64) -> bool:
+    return private_file(w,at,32768) and get(w,at+16)==1 and get(w,at+48)<=MAX_OFFSET
+
+def archive_log_same(w:mutbuf,slot:u64,result:u64) -> bool:
+    if get(w,slot+16)==0:
+        return result==MISSING
+    return result==0 and same_record(w,slot,POST)
+
+def same_archive_identities(w:mutbuf,body:u64,end:u64) -> bool:
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    size=array_size(w,ids,end)
+    return size==get(w,M_ID_END)-ARCHIVE_IDS+1 and bytes_equal(w,ids,ARCHIVE_IDS,size)
+
+def report_archive_live_end(o:mutbuf,w:mutbuf) -> u32:
+    return action(o,w,55,5,get(w,32),FINAL,POST,0)
+
+def next_process(o:mutbuf,w:mutbuf) -> u32:
+    end=get(w,M_ID_END)
+    at=get(w,M_ID_AT)
+    while at<end:
+        stop=json_span_end(w,at,end)
+        if byte(w,at)!=123 or stop<=at or get(w,M_ROW_COUNT)>=64:
+            return reply(o,2,8,0)
+        pid=read_pid(w,top_field(w,at,stop,PID_KEY,0,0,3),stop)
+        uid=archive_json_number(w,top_field(w,at,stop,ARCHIVE_UID_KEY,0,0,3),stop)
+        ticks=archive_json_number(w,top_field(w,at,stop,ARCHIVE_TICKS_0,ARCHIVE_TICKS_1,0,11),stop)
+        boot=top_field(w,at,stop,ARCHIVE_BOOT_KEY,0,0,7)
+        if pid<=1 or uid>4294967295 or ticks==BAD_NUMBER or boot==0 or boot+37>=stop or byte(w,boot)!=34 or byte(w,boot+37)!=34:
+            return reply(o,2,8,0)
+        put(w,M_ROW_START,at)
+        put(w,M_ROW_END,stop)
+        put(w,M_ID_AT,stop+1)
+        if uid==get(w,16) and get(w,M_BOOT_OK)==1 and bytes_equal(w,boot+1,PROC_BOOT,36):
+            put(w,M_PID,pid)
+            put(w,M_TICKS,ticks)
+            last=archive_decimal(w,PROC_PATH,pid)
+            store(w,last,0)
+            return action(o,w,51,20,0,0,0,0)
+        save_process(w,0)
+        at=get(w,M_ID_AT)
+    if get(w,M_ROW_COUNT)==0 or at!=end+1:
+        return reply(o,2,8,0)
+    return action(o,w,52,5,get(w,32),STDOUT_NAME,POST,0)
+
+def archive_json_number(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0:
+        return BAD_NUMBER
+    stop=decimal_end(w,at,end)
+    if stop==end or delimiter(w,stop)==False:
+        return BAD_NUMBER
+    return proc_decimal(w,at,stop)
+
+def save_process(w:mutbuf,alive:u64) -> bool:
+    at=get(w,M_RENDER)
+    if get(w,M_ROW_COUNT)!=0:
+        store(w,at,44)
+        at=at+1
+    at=archive_process_row(w,at)
+    at=archive_boolean(w,at,alive)
+    at=archive_identity(w,at)
+    start=get(w,M_ROW_START)
+    size=get(w,M_ROW_END)-start
+    copy_range(w,w,at,start,size)
+    at=at+size
+    store(w,at,125)
+    put(w,M_RENDER,at+1)
+    put(w,M_ALL,get(w,M_ALL)&alive)
+    put(w,M_ROW_COUNT,get(w,M_ROW_COUNT)+1)
+    return True
+
+def canonical_live_archive(o:mutbuf,w:mutbuf) -> u32:
+    at=archive_live_all(w,get(w,M_RENDER))
+    at=archive_boolean(w,at,get(w,M_ALL))
+    at=archive_live_stdout(w,at)
+    at=archive_decimal(w,at,get(w,M_STDOUT))
+    at=archive_live_stderr(w,at)
+    at=archive_decimal(w,at,get(w,M_STDERR))
+    end=VALUE+32+get(w,VALUE+16)
+    key=VALUE+33
+    while key<end-1:
+        quote=quoted_end(w,key+1,end)
+        stop=json_span_end(w,quote+2,end)
+        if byte(w,key)!=34 or stop<=quote+2 or stop>=end:
+            return reply(o,2,8,0)
+        if archive_computed_key(w,key+1,quote-key-1)==False:
+            store(w,at,44)
+            copy_range(w,w,at+1,key,stop-key)
+            at=at+1+stop-key
+        key=stop+1
+    store(w,at,125)
+    extent=at+1-RAW
+    put(w,RAW-24,JSON_REQUEST)
+    put(w,RAW-16,1)
+    put(w,RAW-8,extent)
+    return action(o,w,54,6,extent+24,0,0,0)
+
+def archive_computed_key(w:mutbuf,key:u64,size:u64) -> bool:
+    if size==22:
+        return key_matches(w,key,ALL_KEY_0,ALL_KEY_1,ALL_KEY_2,size)
+    if size==18:
+        return key_matches(w,key,APP_STATUS_KEY_0,APP_STATUS_KEY_1,APP_STATUS_KEY_2,size)
+    if size==16:
+        return key_matches(w,key,OUT_AVAIL_KEY_0,AVAIL_KEY_1,0,size) or key_matches(w,key,ERR_AVAIL_KEY_0,AVAIL_KEY_1,0,size)
+    return False
+
+def json_span_end(w:mutbuf,at:u64,end:u64) -> u64:
+    depth=0
+    while at<end:
+        c=byte(w,at)
+        if c==34:
+            at=quoted_end(w,at+1,end)
+        elif c==123 or c==91:
+            depth=depth+1
+        elif c==125 or c==93 or c==44:
+            if depth==0:
+                return at
+            if c!=44:
+                depth=depth-1
+        at=at+1
+    return at
