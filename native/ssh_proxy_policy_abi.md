@@ -304,8 +304,10 @@ the descriptor channel, and a later reused descriptor is not a replacement
 for a missing standard stream.
 If a diagnostic is required before an FD transfer, a failed write closes
 the TCP socket without attempting to send it. A quiet successful handoff
-still needs only the Unix channel. A failed handoff itself is a separate
-status-2 error and never starts a second dial.
+still needs only the Unix channel. An interrupted Linux `sendmsg` is
+retried on the same channel because `EINTR` means no message was sent.
+Other handoff errors exit 2. No handoff outcome starts a second dial or
+sends a second descriptor.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
@@ -317,7 +319,8 @@ bytes with the original under terminal geometry and colour controls.
 actual TCP/FD custody for show, probe, quiet and verbose modes.
 `qualify_ssh_proxy_output_failures.py` compares those outcomes with real
 closed pipes, a full nonblocking pipe, `/dev/full`, a disconnected client,
-and descriptors closed before launch.
+and descriptors closed before launch. It also interrupts the first
+`sendmsg` before transfer and checks that only one FD is delivered.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the

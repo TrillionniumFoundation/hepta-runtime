@@ -36,13 +36,16 @@ def failed_output(fault):
         yield writer
 
 
-def invoke(args, name, prefix, flags, inventory, peer, fault, target, absent=None):
+def invoke(args, name, prefix, flags, inventory, peer, fault, target, absent=None, *, interrupt_send=False):
     stem = args.evidence / name
     if absent:
         setup = {"stdout": "exec 1>&-;", "stderr": "exec 2>&-;", "both": "exec 1>&- 2>&-;"}[absent]
         prefix = ["/bin/sh", "-c", setup + ' exec "$@"', "absent-stdio", *prefix]
     argv = [support["TRACE"], "--kill-on-exit", "-ff", "-e", "trace=connect,sendmsg,write,writev,execve",
-            "-o", str(stem) + ".trace", *prefix, "--inventory", str(inventory), "--peer", peer, *flags]
+            "-o", str(stem) + ".trace"]
+    if interrupt_send:
+        argv.extend(["-e", "inject=sendmsg:error=EINTR:when=1"])
+    argv.extend([*prefix, "--inventory", str(inventory), "--peer", peer, *flags])
     stem.with_suffix(".argv.json").write_text(json.dumps(argv) + "\n")
     with ExitStack() as open_fd:
         stdout = stderr = subprocess.PIPE
@@ -92,8 +95,11 @@ def invoke(args, name, prefix, flags, inventory, peer, fault, target, absent=Non
     assert traces, name
     lines = [line for trace in traces for line in trace.read_text().splitlines()]
     tcp = sum(line.startswith("connect(") and "sa_family=AF_INET" in line for line in lines)
-    sends = sum(line.startswith("sendmsg(") and "SCM_RIGHTS" in line for line in lines)
-    return child.returncode, output, errors, tcp, sends, received
+    sends = [line for line in lines if line.startswith("sendmsg(") and "SCM_RIGHTS" in line]
+    if interrupt_send:
+        assert len(sends) == 2 and "= -1 EINTR" in sends[0] and "(INJECTED)" in sends[0], sends
+        assert sends[1].endswith(" = 1"), sends
+    return child.returncode, output, errors, tcp, len(sends), received
 
 
 def main():
@@ -150,6 +156,13 @@ def main():
             compare("quiet-pass", fault, "channel-stderr", [], "two", (0, b"", b"", 1, 1, 1))
         compare("handoff-disconnect", "closed-socket", "channel", [], "two",
                 (2, b"", b'{"error": "[Errno 32] Broken pipe", "peer": "two"}\n', 1, 1, 0))
+
+        for arm, program in arms.items():
+            name = "handoff-interrupted-" + arm
+            result = invoke(args, name, program, [], inventory, "two", None, "channel-listening",
+                            interrupt_send=True)
+            assert result == (0, b"", b"", 1, 2, 1), (name, result)
+            results[name] = {"exit": 0, "tcp": 1, "handoff_attempts": 2, "received": 1}
 
         for name, absent, flags, peer, status, dials in (
             ("absent-help", "stdout", ["--help"], "two", 0, 0),

@@ -549,7 +549,11 @@ static int pass_descriptor(int fd)
     header->cmsg_type = SCM_RIGHTS;
     header->cmsg_len = CMSG_LEN(sizeof(int));
     memcpy(CMSG_DATA(header), &fd, sizeof(fd));
-    ssize_t sent = sendmsg(STDOUT_FILENO, &message, MSG_NOSIGNAL);
+    // Linux returns EINTR only before any bytes or ancillary data were sent.
+    ssize_t sent;
+    do {
+        sent = sendmsg(STDOUT_FILENO, &message, MSG_NOSIGNAL);
+    } while (sent < 0 && errno == EINTR);
     if (sent == 1)
         return 0;
     if (sent >= 0)
