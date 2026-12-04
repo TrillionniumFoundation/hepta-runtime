@@ -1,0 +1,570 @@
+# Linux hardware acquisition. All path selection, directory decoding, ordering,
+# retry decisions and observation framing belong to this HIA program.
+# The transport only executes the requested read-only syscall and returns bytes.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<OUTPUT_BYTES or length(w)<WORK_BYTES:
+        return SHORT
+    if get(w,0)==0:
+        if length(s)!=32 or read64(s,0)!=REQUEST or read64(s,8)!=56 or read64(s,16)!=0 or read64(s,24)!=0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,OUT_AT,FACT_BASE+64)
+        put(w,RECORDS,0)
+        return issue(o,w,1,6,0,0,0)
+    if get(w,0)!=STATE or get(w,PHASE)==99:
+        return INVALID
+    if length(s)<64 or read64(s,0)!=ACK or read64(s,8)!=get(w,OP) or read64(s,16)!=get(w,SEQ):
+        return INVALID
+    if read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    rv=read64(s,24)
+    put(w,RV,rv)
+    phase=get(w,PHASE)
+    if phase==1:
+        if rv!=0 or length(s)!=80:
+            return INVALID
+        sec=read64(s,64)
+        ns=read64(s,72)
+        if ns>=1000000000 or sec>18446744073709551:
+            return INVALID
+        put(o,FACT_BASE,FACT_MAGIC)
+        put(o,FACT_BASE+24,sec)
+        put(o,FACT_BASE+32,ns)
+        return issue(o,w,2,7,0,0,0)
+    if phase==2:
+        if rv!=0 or length(s)!=454:
+            return INVALID
+        put(w,PATH_SIZE,0)
+        copy_range(w,s,FILE,64,390)
+        if append_fact(o,w,1,0,390)!=0:
+            return SHORT
+        put(w,STAGE,0)
+        put(w,INDEX,0)
+        return advance(o,w)
+    if phase>=10 and phase<=12:
+        return file_progress(s,o,w,phase,rv)
+    if phase>=20 and phase<=22:
+        return directory_progress(s,o,w,phase,rv)
+    if phase==30:
+        if rv==EINTR:
+            return issue(o,w,30,8,AT_FDCWD,0,0)
+        if rv==0:
+            if length(s)!=208:
+                return INVALID
+            mode=read32(s,88)
+            if (mode&61440)==16384:
+                if append_fact(o,w,400,0,0)!=0:
+                    return SHORT
+                put(w,STAGE,42)
+                put(w,FIELD,0)
+                return advance(o,w)
+        put(w,STAGE,43)
+        return advance(o,w)
+    if phase==31:
+        if rv==EINTR:
+            return issue(o,w,31,9,AT_FDCWD,0,0)
+        if rv==0:
+            if length(s)!=208:
+                return INVALID
+            if append_fact(o,w,200,0,0)!=0:
+                return SHORT
+            path_field(w,21)
+            put(w,STAGE,22)
+            return begin_file(o,w,290)
+        if rv<ERRBASE:
+            return INVALID
+        put(w,OUTER_POS,get(w,OUTER_POS)+1)
+        put(w,STAGE,21)
+        return advance(o,w)
+    return INVALID
+
+def issue(o:mutbuf,w:mutbuf,phase:u64,op:u64,a:u64,b:u64,c:u64) -> u32:
+    seq=get(w,SEQ)+1
+    if seq==0:
+        return INVALID
+    put(w,SEQ,seq)
+    put(w,PHASE,phase)
+    put(w,OP,op)
+    put(o,0,EFFECT)
+    put(o,8,op)
+    put(o,16,a)
+    put(o,24,b)
+    put(o,32,c)
+    put(o,40,seq)
+    if op==1 or op==8 or op==9:
+        size=get(w,PATH_SIZE)
+        if size>=4096:
+            return INVALID
+        copy_range(o,w,128,PATH,size)
+        store(o,128+size,0)
+    return WAIT
+
+def append_fact(o:mutbuf,w:mutbuf,kind:u64,status:u64,size:u64) -> u64:
+    at=get(w,OUT_AT)
+    pn=get(w,PATH_SIZE)
+    if pn>4095 or size>FILE_BYTES or at>length(o) or 48+pn+size>length(o)-at:
+        return 1
+    put(o,at,48+pn+size)
+    put(o,at+8,kind)
+    put(o,at+16,status)
+    put(o,at+24,pn)
+    put(o,at+32,size)
+    put(o,at+40,0)
+    copy_range(o,w,at+48,PATH,pn)
+    copy_range(o,w,at+48+pn,FILE,size)
+    put(w,OUT_AT,at+48+pn+size)
+    put(w,RECORDS,get(w,RECORDS)+1)
+    return 0
+
+def path_literal(w:mutbuf,key:u64) -> u64:
+    size=literal(w,PATH,key)
+    put(w,PATH_SIZE,size)
+    return 0
+
+def root_literal(w:mutbuf,key:u64) -> u64:
+    size=literal(w,ROOT_PATH,key)
+    put(w,ROOT_SIZE,size)
+    return 0
+
+def root_name(w:mutbuf,key:u64,table:u64,index:u64) -> u64:
+    size=literal(w,ROOT_PATH,key)
+    name=get(w,table+index*8)
+    count=get(w,name)
+    if size+count+2>4096:
+        return 1
+    store(w,ROOT_PATH+size,47)
+    copy_range(w,w,ROOT_PATH+size+1,name+8,count)
+    size=size+1+count
+    store(w,ROOT_PATH+size,0)
+    put(w,ROOT_SIZE,size)
+    return 0
+
+def path_root(w:mutbuf) -> u64:
+    size=get(w,ROOT_SIZE)
+    copy_range(w,w,PATH,ROOT_PATH,size)
+    store(w,PATH+size,0)
+    put(w,PATH_SIZE,size)
+    return 0
+
+def path_field(w:mutbuf,key:u64) -> u64:
+    size=get(w,ROOT_SIZE)
+    copy_range(w,w,PATH,ROOT_PATH,size)
+    store(w,PATH+size,47)
+    n=literal(w,PATH+size+1,key)
+    put(w,PATH_SIZE,size+1+n)
+    return 0
+
+def path_name(w:mutbuf,table:u64,index:u64) -> u64:
+    size=get(w,ROOT_SIZE)
+    name=get(w,table+index*8)
+    n=get(w,name)
+    if size+n+2>4096:
+        return 1
+    copy_range(w,w,PATH,ROOT_PATH,size)
+    store(w,PATH+size,47)
+    copy_range(w,w,PATH+size+1,name+8,n)
+    store(w,PATH+size+1+n,0)
+    put(w,PATH_SIZE,size+1+n)
+    return 0
+
+def begin_file(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    put(w,FILE_KIND,kind)
+    put(w,FILE_SIZE,0)
+    put(w,FILE_STATUS,0)
+    return issue(o,w,10,1,AT_FDCWD,524288,0)
+
+def file_progress(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,rv:u64) -> u32:
+    if phase==10:
+        if rv==EINTR:
+            return issue(o,w,10,1,AT_FDCWD,524288,0)
+        if rv>=ERRBASE:
+            put(w,FILE_STATUS,1)
+            if append_fact(o,w,get(w,FILE_KIND),1,0)!=0:
+                return SHORT
+            return advance(o,w)
+        if rv>2147483647:
+            return INVALID
+        put(w,FILE_FD,rv)
+        return issue(o,w,11,2,rv,65536,0)
+    if phase==11:
+        if rv==EINTR:
+            return issue(o,w,11,2,get(w,FILE_FD),65536,0)
+        if rv>=ERRBASE:
+            put(w,FILE_STATUS,1)
+            put(w,FILE_SIZE,0)
+            return issue(o,w,12,3,get(w,FILE_FD),0,0)
+        if rv>65536 or length(s)!=64+rv:
+            return INVALID
+        size=get(w,FILE_SIZE)
+        if rv>FILE_BYTES-size:
+            return SHORT
+        if rv>0:
+            copy_range(w,s,FILE+size,64,rv)
+            put(w,FILE_SIZE,size+rv)
+            return issue(o,w,11,2,get(w,FILE_FD),65536,0)
+        return issue(o,w,12,3,get(w,FILE_FD),0,0)
+    if rv!=0:
+        put(w,FILE_STATUS,1)
+        put(w,FILE_SIZE,0)
+    if append_fact(o,w,get(w,FILE_KIND),get(w,FILE_STATUS),get(w,FILE_SIZE))!=0:
+        return SHORT
+    return advance(o,w)
+
+def begin_directory(o:mutbuf,w:mutbuf,inner:u64,filter:u64) -> u32:
+    put(w,DIR_INNER,inner)
+    put(w,DIR_FILTER,filter)
+    put(w,DIR_COUNT,0)
+    put(w,DIR_USED,0)
+    return issue(o,w,20,1,AT_FDCWD,589824,0)
+
+def directory_progress(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,rv:u64) -> u32:
+    if phase==20:
+        if rv==EINTR:
+            return issue(o,w,20,1,AT_FDCWD,589824,0)
+        if rv>=ERRBASE:
+            return directory_done(o,w)
+        if rv>2147483647:
+            return INVALID
+        put(w,DIR_FD,rv)
+        return issue(o,w,21,4,rv,32768,0)
+    if phase==21:
+        if rv==EINTR:
+            return issue(o,w,21,4,get(w,DIR_FD),32768,0)
+        if rv>=ERRBASE or rv==0:
+            return issue(o,w,22,3,get(w,DIR_FD),0,0)
+        if rv>32768 or length(s)!=64+rv:
+            return INVALID
+        if collect_names(s,w,64,rv)!=0:
+            return SHORT
+        return issue(o,w,21,4,get(w,DIR_FD),32768,0)
+    return directory_done(o,w)
+
+def collect_names(s:readbuf,w:mutbuf,at:u64,size:u64) -> u64:
+    end=at+size
+    table=choose(get(w,DIR_INNER)==1,INNER_INDEX,OUTER_INDEX)
+    names=choose(get(w,DIR_INNER)==1,INNER_NAMES,OUTER_NAMES)
+    while at<end:
+        if end-at<20:
+            return 1
+        extent=byte(s,at+16)+byte(s,at+17)*256
+        if extent<20 or extent>end-at:
+            return 1
+        begin=at+19
+        last=begin
+        while last<at+extent and byte(s,last)!=0:
+            last=last+1
+        if last==at+extent or last-begin>255:
+            return 1
+        count=last-begin
+        rank=name_rank(s,begin,count,get(w,DIR_FILTER))
+        if rank<255:
+            total=get(w,DIR_COUNT)
+            used=get(w,DIR_USED)
+            if total>=65536 or used+count+9>NAMES_BYTES:
+                return 1
+            put(w,table+total*8,names+used)
+            put(w,names+used,count)
+            copy_range(w,s,names+used+8,begin,count)
+            store(w,names+used+8+count,0)
+            put(w,DIR_COUNT,total+1)
+            put(w,DIR_USED,used+count+9)
+        at=at+extent
+    return 0
+
+def name_rank(s:readbuf,at:u64,n:u64,filter:u64) -> u64:
+    if n==0 or byte(s,at)==46:
+        return 255
+    if filter==4:
+        return 0
+    if filter==1:
+        if n>=5 and byte(s,at)==104 and byte(s,at+1)==119 and byte(s,at+2)==109 and byte(s,at+3)==111 and byte(s,at+4)==110:
+            return 0
+        return 255
+    if filter==3:
+        if n>=5 and byte(s,at)==99 and byte(s,at+1)==97 and byte(s,at+2)==114 and byte(s,at+3)==100 and byte(s,at+4)>=48 and byte(s,at+4)<=57:
+            return 0
+        return 255
+    if n<9:
+        return 255
+    input=byte(s,at+n-6)==95 and byte(s,at+n-5)==105 and byte(s,at+n-4)==110 and byte(s,at+n-3)==112 and byte(s,at+n-2)==117 and byte(s,at+n-1)==116
+    if n>=10 and input and byte(s,at)==116 and byte(s,at+1)==101 and byte(s,at+2)==109 and byte(s,at+3)==112:
+        return 0
+    if n>=11 and byte(s,at)==112 and byte(s,at+1)==111 and byte(s,at+2)==119 and byte(s,at+3)==101 and byte(s,at+4)==114:
+        if input:
+            return 2
+        if n>=13 and byte(s,at+n-8)==95 and byte(s,at+n-7)==97 and byte(s,at+n-6)==118 and byte(s,at+n-5)==101 and byte(s,at+n-4)==114 and byte(s,at+n-3)==97 and byte(s,at+n-2)==103 and byte(s,at+n-1)==101:
+            return 1
+    if input and byte(s,at)==102 and byte(s,at+1)==97 and byte(s,at+2)==110:
+        return 3
+    if n>=10 and input and byte(s,at)==102 and byte(s,at+1)==114 and byte(s,at+2)==101 and byte(s,at+3)==113:
+        return 4
+    return 255
+
+def precedes(w:mutbuf,a:u64,b:u64,filter:u64) -> u64:
+    an=get(w,a)
+    bn=get(w,b)
+    ar=name_rank(w,a+8,an,filter)
+    br=name_rank(w,b+8,bn,filter)
+    if ar!=br:
+        return choose(ar<br,1,0)
+    i=0
+    while i<an and i<bn:
+        av=byte(w,a+8+i)
+        bv=byte(w,b+8+i)
+        if av!=bv:
+            return choose(av<bv,1,0)
+        i=i+1
+    return choose(an<bn,1,0)
+
+def swap(w:mutbuf,table:u64,a:u64,b:u64) -> u64:
+    saved=get(w,table+a*8)
+    put(w,table+a*8,get(w,table+b*8))
+    put(w,table+b*8,saved)
+    return 0
+
+def sift(w:mutbuf,table:u64,root:u64,end:u64,filter:u64) -> u64:
+    while root*2+1<end:
+        child=root*2+1
+        if child+1<end and precedes(w,get(w,table+child*8),get(w,table+(child+1)*8),filter)==1:
+            child=child+1
+        if precedes(w,get(w,table+root*8),get(w,table+child*8),filter)==0:
+            return 0
+        swap(w,table,root,child)
+        root=child
+    return 0
+
+def directory_done(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,DIR_COUNT)
+    table=choose(get(w,DIR_INNER)==1,INNER_INDEX,OUTER_INDEX)
+    root=n//2
+    while root>0:
+        root=root-1
+        sift(w,table,root,n,get(w,DIR_FILTER))
+    end=n
+    while end>1:
+        end=end-1
+        swap(w,table,0,end)
+        sift(w,table,0,end,get(w,DIR_FILTER))
+    if get(w,DIR_INNER)==1:
+        put(w,INNER_COUNT,n)
+        put(w,INNER_POS,0)
+    else:
+        put(w,OUTER_COUNT,n)
+        put(w,OUTER_POS,0)
+    return advance(o,w)
+
+def present_nonempty(w:mutbuf) -> u64:
+    if get(w,FILE_STATUS)!=0:
+        return 0
+    n=get(w,FILE_SIZE)
+    i=0
+    while i<n:
+        packed=decode(w,FILE+i,FILE+n)
+        if packed==BAD_UTF8:
+            return 1
+        if unicode_space(packed&4294967295)==0:
+            return 1
+        i=i+(packed>>32)
+    return 0
+
+def advance(o:mutbuf,w:mutbuf) -> u32:
+    stage=get(w,STAGE)
+    if stage==0:
+        index=get(w,INDEX)
+        if index<6:
+            path_literal(w,index)
+            put(w,INDEX,index+1)
+            return begin_file(o,w,10+index)
+        put(w,STAGE,10)
+        return advance(o,w)
+    if stage==10:
+        path_literal(w,10)
+        put(w,STAGE,11)
+        return begin_directory(o,w,0,1)
+    if stage==11:
+        pos=get(w,OUTER_POS)
+        if pos==get(w,OUTER_COUNT):
+            put(w,STAGE,20)
+            return advance(o,w)
+        if root_name(w,10,OUTER_INDEX,pos)!=0:
+            return INVALID
+        path_root(w)
+        if append_fact(o,w,100,0,0)!=0:
+            return SHORT
+        path_field(w,20)
+        put(w,STAGE,12)
+        return begin_file(o,w,101)
+    if stage==12:
+        path_root(w)
+        put(w,STAGE,13)
+        return begin_directory(o,w,1,2)
+    if stage==13:
+        pos=get(w,INNER_POS)
+        if pos==get(w,INNER_COUNT):
+            path_root(w)
+            if append_fact(o,w,199,0,0)!=0:
+                return SHORT
+            put(w,OUTER_POS,get(w,OUTER_POS)+1)
+            put(w,STAGE,11)
+            return advance(o,w)
+        if path_name(w,INNER_INDEX,pos)!=0:
+            return INVALID
+        put(w,INNER_POS,pos+1)
+        return begin_file(o,w,102)
+    if stage==20:
+        path_literal(w,11)
+        put(w,STAGE,21)
+        return begin_directory(o,w,0,3)
+    if stage==21:
+        pos=get(w,OUTER_POS)
+        if pos==get(w,OUTER_COUNT):
+            put(w,STAGE,30)
+            return advance(o,w)
+        if root_name(w,11,OUTER_INDEX,pos)!=0:
+            return INVALID
+        size=get(w,ROOT_SIZE)
+        store(w,ROOT_PATH+size,47)
+        count=literal(w,ROOT_PATH+size+1,22)
+        put(w,ROOT_SIZE,size+1+count)
+        path_root(w)
+        return issue(o,w,31,9,AT_FDCWD,0,0)
+    if stage==22:
+        if present_nonempty(w)==0:
+            put(w,STAGE,29)
+            return advance(o,w)
+        put(w,FIELD,0)
+        put(w,STAGE,23)
+        return advance(o,w)
+    if stage==23:
+        field=get(w,FIELD)
+        if field==9:
+            put(w,STAGE,29)
+            return advance(o,w)
+        path_field(w,21+field)
+        put(w,FIELD,field+1)
+        return begin_file(o,w,201+field)
+    if stage==29:
+        path_root(w)
+        if append_fact(o,w,299,0,0)!=0:
+            return SHORT
+        put(w,OUTER_POS,get(w,OUTER_POS)+1)
+        put(w,STAGE,21)
+        return advance(o,w)
+    if stage==30:
+        path_literal(w,12)
+        put(w,STAGE,31)
+        return begin_directory(o,w,0,4)
+    if stage==31:
+        pos=get(w,OUTER_POS)
+        if pos==get(w,OUTER_COUNT):
+            put(w,STAGE,40)
+            put(w,INDEX,0)
+            return advance(o,w)
+        if root_name(w,12,OUTER_INDEX,pos)!=0:
+            return INVALID
+        path_root(w)
+        if append_fact(o,w,300,0,0)!=0:
+            return SHORT
+        path_field(w,30)
+        put(w,STAGE,32)
+        return begin_file(o,w,301)
+    if stage==32:
+        path_root(w)
+        if append_fact(o,w,399,0,0)!=0:
+            return SHORT
+        put(w,OUTER_POS,get(w,OUTER_POS)+1)
+        put(w,STAGE,31)
+        return advance(o,w)
+    if stage==40:
+        index=get(w,INDEX)
+        if index==3:
+            put(w,INDEX,0)
+            put(w,STAGE,50)
+            return advance(o,w)
+        root_literal(w,13)
+        path_field(w,31+index)
+        size=get(w,PATH_SIZE)
+        copy_range(w,w,ROOT_PATH,PATH,size)
+        put(w,ROOT_SIZE,size)
+        return issue(o,w,30,8,AT_FDCWD,0,0)
+    if stage==42:
+        field=get(w,FIELD)
+        if field==4:
+            path_root(w)
+            if append_fact(o,w,499,0,0)!=0:
+                return SHORT
+            put(w,STAGE,43)
+            return advance(o,w)
+        path_field(w,40+field)
+        put(w,FIELD,field+1)
+        return begin_file(o,w,401+field)
+    if stage==43:
+        put(w,INDEX,get(w,INDEX)+1)
+        put(w,STAGE,40)
+        return advance(o,w)
+    if stage==50:
+        index=get(w,INDEX)
+        if index==5:
+            put(w,STAGE,60)
+            return advance(o,w)
+        root_literal(w,14)
+        key=choose(index<2,31+index,32+index)
+        path_field(w,key)
+        put(w,INDEX,index+1)
+        return begin_file(o,w,501+index)
+    if stage==60:
+        path_literal(w,15)
+        put(w,STAGE,61)
+        return begin_directory(o,w,0,4)
+    if stage==61:
+        pos=get(w,OUTER_POS)
+        while pos<get(w,OUTER_COUNT):
+            root_literal(w,15)
+            if path_name(w,OUTER_INDEX,pos)!=0:
+                return INVALID
+            if append_fact(o,w,600,0,0)!=0:
+                return SHORT
+            pos=pos+1
+        put(w,OUTER_POS,pos)
+        put(w,STAGE,70)
+        return advance(o,w)
+    if stage==70:
+        path_literal(w,16)
+        put(w,STAGE,71)
+        return begin_directory(o,w,0,4)
+    if stage==71:
+        pos=get(w,OUTER_POS)
+        if pos==get(w,OUTER_COUNT):
+            return finish(o,w)
+        if root_name(w,16,OUTER_INDEX,pos)!=0:
+            return INVALID
+        path_root(w)
+        if append_fact(o,w,700,0,0)!=0:
+            return SHORT
+        put(w,STAGE,72)
+        put(w,FIELD,0)
+        return advance(o,w)
+    if stage==72:
+        field=get(w,FIELD)
+        if field==6:
+            path_root(w)
+            if append_fact(o,w,799,0,0)!=0:
+                return SHORT
+            put(w,OUTER_POS,get(w,OUTER_POS)+1)
+            put(w,STAGE,71)
+            return advance(o,w)
+        path_field(w,50+field)
+        put(w,FIELD,field+1)
+        return begin_file(o,w,701+field)
+    return INVALID
+
+def finish(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,OUT_AT)-FACT_BASE
+    put(o,FACT_BASE+8,size)
+    put(o,FACT_BASE+16,get(w,RECORDS))
+    put(o,FACT_BASE+40,0)
+    put(o,FACT_BASE+48,0)
+    put(o,FACT_BASE+56,0)
+    copy_range(o,o,0,FACT_BASE,size)
+    put(w,PHASE,99)
+    return size
