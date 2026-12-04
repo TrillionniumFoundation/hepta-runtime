@@ -1,0 +1,114 @@
+{
+  "all_nine_forward_and_inverse_edits_full_byte_equal": true,
+  "all_other_top_level_functions_and_classes_full_text_equal": [
+    "require",
+    "pin",
+    "stamp",
+    "load_helper",
+    "verify_api",
+    "selected_outer",
+    "suffix",
+    "selected_tar",
+    "Retained",
+    "CompleteStream",
+    "process_start",
+    "scan_tar"
+  ],
+  "artifact_downloaded_or_executed_in_this_review": false,
+  "elapsed_ns": 20522167,
+  "four_complete_before_after_files": [
+    {
+      "after": {
+        "bytes": 22105,
+        "git_blob": "7fa8f5f8d93e6fabfdaf61e1b9c73171995f72c2",
+        "sha256": "eb130c63a398a97cbe9ad743fd7a3143f79cbf17ef00f7fa13636379b5d6886e"
+      },
+      "before": {
+        "bytes": 22003,
+        "git_blob": "72f311f1ec5337d9339ea2762bef17f11dfe0572",
+        "sha256": "e03df6660a8a18ff1f14922023314ddbcf664dd28be069c3241478c29163a244"
+      },
+      "path": ".github/scripts/read_fixed_failure.py"
+    },
+    {
+      "after": {
+        "bytes": 7790,
+        "git_blob": "5baef836189dd0c47e97fcc4c93283552eb1f9c3",
+        "sha256": "367c9d3c0f2b39282adea81dba138636eb2717f2bb0d875babf8c89c22b09260"
+      },
+      "before": {
+        "bytes": 7790,
+        "git_blob": "5baef836189dd0c47e97fcc4c93283552eb1f9c3",
+        "sha256": "367c9d3c0f2b39282adea81dba138636eb2717f2bb0d875babf8c89c22b09260"
+      },
+      "path": ".github/scripts/test_fixed_failure.py"
+    },
+    {
+      "after": {
+        "bytes": 24884,
+        "git_blob": "710432967953ad93d58dc91cf33997474515ef0c",
+        "sha256": "c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d"
+      },
+      "before": {
+        "bytes": 24884,
+        "git_blob": "710432967953ad93d58dc91cf33997474515ef0c",
+        "sha256": "c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d"
+      },
+      "path": ".github/scripts/transport_original_artifact.py"
+    },
+    {
+      "after": {
+        "bytes": 2059,
+        "git_blob": "f14608ee2b3f4cbbafb3a3e4dfd90a9b7c29e801",
+        "sha256": "2c7e01025e76a10856eb987b37ec1d58e0f1bc3b683a3ae1829ea0d13b50abad"
+      },
+      "before": {
+        "bytes": 2056,
+        "git_blob": "263ad7e2e44cde2e8f6c3431a992b432acb3297f",
+        "sha256": "155698c14f4303e940a1d088ec6dd826ba541e1473250aba8a0f256cdff68348"
+      },
+      "path": ".github/workflows/read-r8-fixed-batch-failure.yml"
+    }
+  ],
+  "helper_complete_bytes_unchanged_and_exact_pin_checked": true,
+  "manual_full_source_review_findings": [
+    "The loaded executable Python helper is fixed by complete byte length and SHA, and is the unchanged repository helper, not an archive member.",
+    "The official run/head/attempt/repository, failed job and failed step, and artifact ID/name/length/SHA are all checked before using the archive.",
+    "The full official ZIP is hashed before and after extraction; every outer member is CRC and SHA checked and its complete written bytes independently read back through anchored no-follow directory descriptors.",
+    "Only the fixed host zstd decoder is started for the inner tar; archived file names are data labels, regular payloads are fully hashed, and retained files use create-only flat names. Links and FIFOs are counted without following them.",
+    "The replacement stderr check selects exactly one outer stderr after whole-ZIP and per-member validation, records its complete observed length and SHA, and does not compare it to an unrelated older failure.",
+    "Readback success remains distinct from the original failure: old_batch_status=FAIL, batch_rerun=false, archive_programs_executed=false and native_qualification_promoted=false are preserved.",
+    "The absolute read deadline, bounded payload limits, decoder process-group cleanup, first-error preservation and terminal HOLD path are unchanged."
+  ],
+  "native_workload_run_or_qualification_promoted": false,
+  "only_changed_top_level_function": [
+    "main"
+  ],
+  "original_limits_unchanged": {
+    "cleanup_seconds": 3,
+    "logical_bytes": 17179869184,
+    "selected_member_bytes": 67108864,
+    "selected_total_bytes": 134217728,
+    "wall_seconds": 300,
+    "workflow_job_minutes": 10
+  },
+  "reader_or_tests_executed_in_this_review": false,
+  "review_document": {
+    "bytes": 3905,
+    "git_blob": "5be8c62f24438d83ae3432e7cf751688f2fca977",
+    "sha256": "924ead51f1d6ace1d09bd3b4deb32ccb8b84bba40e7582b480450210d4c2cfe1"
+  },
+  "schema": "hepta.runtime.fixed-failure-reader-independent-source-review.v1",
+  "scope_limit": "This is static permission to run the exact data reader; actual 1,093,679,272-byte official archive reading and diagnostics remain to be observed. No original execution result is changed.",
+  "six_controls_complete_bytes_unchanged": [
+    "DataReaderControls.test_complete_frozen_helper",
+    "DataReaderControls.test_exact_and_prefixed_nested_names",
+    "DataReaderControls.test_fixed_api_identity_and_each_original_failure_boundary",
+    "DataReaderControls.test_real_zstd_full_regular_hashes_and_no_link_or_fifo_follow",
+    "DataReaderControls.test_corrupt_real_decoder_is_failure_and_reaped",
+    "DataReaderControls.test_first_tar_error_survives_stdout_cleanup_error"
+  ],
+  "source_only": true,
+  "status": "GO_EXACT_DATA_ONLY_READER_SUCCESSOR",
+  "workflow_exactly_one_branch_literal_changed_forward_and_inverse": true
+}
