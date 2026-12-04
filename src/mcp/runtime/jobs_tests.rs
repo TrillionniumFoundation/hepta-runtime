@@ -2701,6 +2701,63 @@ fn audit_publication_syncs_real_file_then_parents_and_keeps_warm_file_barrier() 
 
 #[cfg(unix)]
 #[test]
+fn audit_publication_shared_inode_refuses_contention_active_intent_and_torn_tail() {
+	use std::os::unix::fs::symlink;
+
+	let root = tempfile::tempdir().unwrap();
+	let directory = root.path().join("audit");
+	std::fs::create_dir(&directory).unwrap();
+	let path = directory.join("events.jsonl");
+	let marker = directory.join(".hia-intent.active");
+	let reservation = directory.join("private-reservation");
+	let mut ready = None;
+	publication_append(&path, 0, &mut ready);
+
+	let baseline = std::fs::read(&path).unwrap();
+	let refuse = |ready: &mut Option<AuditReadiness>, reason: &str, expected: &[u8]| {
+		let error = append_audit_at_with(
+			publication_fixture(&path, 1),
+			ready,
+			|_| panic!("refused append must not synchronize the file"),
+			|_| panic!("refused append must not synchronize a directory"),
+		)
+		.unwrap_err();
+		assert!(error.to_string().contains(reason), "{error:#}");
+		assert!(ready.is_none());
+		assert_eq!(std::fs::read(&path).unwrap(), expected);
+	};
+
+	let contender = OpenOptions::new().append(true).open(&path).unwrap();
+	contender.try_lock().unwrap();
+	refuse(&mut ready, "ownership unavailable", &baseline);
+	contender.unlock().unwrap();
+
+	std::fs::write(&reservation, [0; 128]).unwrap();
+	std::fs::hard_link(&reservation, &marker).unwrap();
+	refuse(&mut ready, "pending native intent", &baseline);
+	std::fs::remove_file(&marker).unwrap();
+	symlink("missing-reservation", &marker).unwrap();
+	refuse(&mut ready, "pending native intent", &baseline);
+	std::fs::remove_file(&marker).unwrap();
+
+	// A prior refusal must release its kernel lock before another writer
+	// or retry enters. Neither refusal was allowed to modify prior bytes.
+	let mut torn = baseline;
+	let suffix = b"{\"interrupted\":";
+	OpenOptions::new()
+		.append(true)
+		.open(&path)
+		.unwrap()
+		.write_all(suffix)
+		.unwrap();
+	torn.extend_from_slice(suffix);
+	refuse(&mut ready, "incomplete record", &torn);
+	contender.try_lock().unwrap();
+	contender.unlock().unwrap();
+}
+
+#[cfg(unix)]
+#[test]
 fn audit_publication_barrier_failures_clear_readiness_and_retry_the_full_order() {
 	for failed_barrier in 0..3 {
 		let root = tempfile::tempdir().unwrap();

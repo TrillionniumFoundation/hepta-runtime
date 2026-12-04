@@ -22,8 +22,10 @@ class CurrentNativeCampaignTests(unittest.TestCase):
         self.document = {"schema": campaign.SCHEMA, "profile": campaign.PROFILE,
                          "target": "linux-x86_64", "hepta": self.selection}
         self.sources = {"runtime": {"commit": "3" * 40}, "hepta": {"commit": "1" * 40}}
-        self.parent = {"schema": "hepta.runtime.current-native-installed-consumer.v1",
+        self.parent = {"schema": "hepta.runtime.current-native-installed-consumer.v2",
             "status": "PASS", "cleanup_errors": [], "sources": self.sources,
+            "checks": {"current_mode8_and_complete_installed_profile_retained": True},
+            "worker_installation_admission": {"schema": "hepta.runtime.current-mode8-installation.v1"},
             "legacy_runtime_catalog_identical": True,
             "native_catalog_sha256": self.selection["catalog_sha256"],
             "legacy_runtime_catalog_sha256": self.selection["catalog_sha256"]}
@@ -104,6 +106,8 @@ class CurrentNativeCampaignTests(unittest.TestCase):
     def test_parent_cannot_relabel_catalogs_source_or_cleanup(self):
         variants = []
         for field, value in (("status", "HOLD"), ("schema", "old"),
+                            ("schema", "hepta.runtime.current-native-installed-consumer.v1"),
+                            ("checks", {}), ("worker_installation_admission", {}),
                             ("cleanup_errors", ["listener still alive"]),
                             ("legacy_runtime_catalog_identical", 1),
                             ("native_catalog_sha256", "0" * 64),

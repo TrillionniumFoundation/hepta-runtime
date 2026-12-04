@@ -1,6 +1,7 @@
 """Layer the audit-intent ownership check on the exact slot-82 continuation."""
 import argparse
 import ast
+import copy
 import hashlib
 import importlib.util
 import json
@@ -24,21 +25,59 @@ def section(source, name):
     node = next(node for node in ast.parse(source).body if getattr(node, "name", None) == name)
     return ast.get_source_segment(source, node)
 
+def composed_profile(runtime, captured):
+    def read(path):
+        raw = path.read_bytes()
+        captured[path] = raw
+        return raw
+    original_bytes = read(HERE / "PROFILE.json")
+    original = json.loads(original_bytes)
+    relation = json.loads(read(HERE / "COMPOSED_LAYOUT.json"))
+    parent = runtime / "authoring/public_audit_await"
+    parent_bytes = read(parent / "PROFILE.json")
+    parent_profile = json.loads(parent_bytes)
+    guard_bytes = read(parent / "node_layout.py")
+    if (original.get("schema") != "hepta.runtime.jobs-audit-intent-candidate.v1"
+            or relation.get("schema") != "hepta.runtime.jobs-audit-intent.composed-layout.v1"
+            or pin(original_bytes) != relation["original_profile"]
+            or pin(parent_bytes) != relation["continuation_profile"]
+            or pin(guard_bytes) != relation["node_layout_guard"]
+            or relation["node_layout_guard"] != parent_profile["node_layout_guard"]
+            or relation["audit_offsets"] != [3888, 3896, 3904, 3912]
+            or relation["final_combined_layout_required"] is not True):
+        raise ValueError("audit intent/layout source relation differs")
+    path = relation["storage_path"]
+    if (path != "scripts/runtime_mcp_task_storage.S"
+            or original["outer_close"]["mechanical_sources"][path]["after"] != relation["before"]
+            or parent_profile["assembly_projection"][path]["after"] != relation["after"]):
+        raise ValueError("audit intent/layout storage transition differs")
+    profile = copy.deepcopy(original)
+    profile["outer_close"]["mechanical_sources"][path]["after"] = relation["after"]
+    inverse = copy.deepcopy(profile)
+    inverse["outer_close"]["mechanical_sources"][path]["after"] = relation["before"]
+    if inverse != original:
+        raise ValueError("audit intent/layout profile inverse differs")
+    return profile, relation, parent_profile
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--hepta", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    profile = json.loads((HERE / "PROFILE.json").read_bytes())
-    if profile.get("schema") != "hepta.runtime.jobs-audit-intent-candidate.v1":
-        raise ValueError("unexpected intent candidate schema")
-    binding = profile["outer_close"]
-    if pin((HERE / "outer_stat_marker.S").read_bytes()) != binding["fixed_marker_kernel_body"]:
-        raise ValueError("fixed marker effect identity differs")
     runtime = args.runtime.resolve(strict=True)
+    captured = {Path(__file__): Path(__file__).read_bytes()}
+    profile, layout_relation, parent_profile = composed_profile(runtime, captured)
+    binding = profile["outer_close"]
+    marker_path = HERE / "outer_stat_marker.S"
+    marker_bytes = marker_path.read_bytes()
+    captured[marker_path] = marker_bytes
+    if pin(marker_bytes) != binding["fixed_marker_kernel_body"]:
+        raise ValueError("fixed marker effect identity differs")
     out = args.output.absolute()
     parent = runtime / "authoring/public_audit_await"
+    for path in (parent / "author.py", parent / "append.pseudo", parent / "scheduler.patch"):
+        captured[path] = path.read_bytes()
     subprocess.run([sys.executable, "-I", "-S", "-B", str(parent / "author.py"),
                     "--hepta", str(args.hepta), "--output", str(out)], check=True)
     report = json.loads((out / "REPRODUCTION.json").read_bytes())
@@ -47,11 +86,19 @@ def main():
     assert pin(old_image) == report["installed_candidate"] == binding["owner_program"]
     assert pin(old_pump) == report["projected_mechanical_sources"][PUMP]["after"] == binding["pump_source"]
 
-    base = json.loads((runtime / "native/jobs_audit_inode_append_composition.json").read_bytes())
+    composition_path = runtime / "native/jobs_audit_inode_append_composition.json"
+    captured[composition_path] = composition_path.read_bytes()
+    if pin(captured[composition_path]) != parent_profile["sources"][str(composition_path.relative_to(runtime))]:
+        raise ValueError("original audit composition differs")
+    base = json.loads(captured[composition_path])
+    support_path = runtime / "authoring/public_publication_v1/source_support.py"
+    captured[support_path] = support_path.read_bytes()
+    if pin(captured[support_path]) != parent_profile["sources"][str(support_path.relative_to(runtime))]:
+        raise ValueError("audit authoring support differs")
     spec = importlib.util.spec_from_file_location("audit_source_support",
              runtime / "authoring/public_publication_v1/source_support.py")
     support = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(support)
+    exec(compile(captured[support_path], str(support_path), "exec"), support.__dict__)
     api = support.tools(args.hepta.resolve(strict=True))
     names = dict(base["names"])
     # Retain the exact HIA name minted for error 9 by the previous projection.
@@ -61,7 +108,7 @@ def main():
         raise ValueError("outer projection contains unexpected new functions")
     names["error_literal_9"] = next(iter(new_names))
     constants = {**base["constants"], "STAT": 384, "STAMP": 1024, "TEMP_STAMP": 1440, "TOKEN": 1536}
-    pseudo = (parent / "append.pseudo").read_text()
+    pseudo = captured[parent / "append.pseudo"].decode()
     append = section(pseudo, "append_step")
     policy = once(append, """        end=read64(w,STAT+48)
         if end==0:""", """        put(w,632,read64(w,STAT+48))
@@ -94,7 +141,7 @@ def main():
     assert recovered_bytes == old_image
     asm = once(old_pump.decode(), "ja_stat_path:\n    JA_ZEROS 56,1",
                "ja_stat_path:\n    cmp qword ptr [r14 + 56], 0\n    jne ja_stat_intent_marker")
-    asm = once(asm, "\nja_open:\n", "\n" + (HERE / "outer_stat_marker.S").read_text() + "\nja_open:\n")
+    asm = once(asm, "\nja_open:\n", "\n" + marker_bytes.decode() + "\nja_open:\n")
     (out / IMAGE).write_bytes(source)
     (out / PUMP).write_bytes(asm.encode())
     report["installed_candidate"] = pin(source)
@@ -105,6 +152,11 @@ def main():
     report["owned_intent_guard"] = {"previous_source": pin(old_image), "previous_pump": pin(old_pump),
         "full_inverse_equal": True, "retained_functions": proof["retained_exact_functions"],
         "policy": "only ENOENT permits append past the fixed marker check under the same inode lock"}
+    for path, raw in captured.items():
+        if path.read_bytes() != raw:
+            raise ValueError("audit intent composition input changed: " + str(path))
+    report["owned_intent_guard"]["composed_layout"] = layout_relation
+    report["owned_intent_guard"]["composition_inputs_rechecked"] = True
     (out / "REPRODUCTION.json").write_text(json.dumps(report, sort_keys=True, indent=2)+"\n")
 
 if __name__ == "__main__":

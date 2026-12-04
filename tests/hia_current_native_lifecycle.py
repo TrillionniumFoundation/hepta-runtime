@@ -42,6 +42,7 @@ LAUNCH_ORACLE_SHA256 = "6f0836c7877dca4b0b9466375c52674b15524b226ee2fef8cfed1ce9
 PARENT_CHECKS = (
     "both_public_builds_installs_and_full_source_rebuilds",
     "ordinary_native_worker_install_and_nineteen_roles",
+    "current_mode8_and_complete_installed_profile_retained",
     "all_eleven_hia_tools_and_three_metadata_routes",
     "native_restart_exact_response_without_new_job",
     "native_owner_original_custody_pending_cancel_and_descriptor_recovery",
@@ -128,7 +129,7 @@ def release_package(path, expected_sha256):
 
 def validate_parent(value, runtime_head, hepta_head):
     require(type(value) is dict
-            and value.get("schema") == "hepta.runtime.current-native-installed-consumer.v1"
+            and value.get("schema") == "hepta.runtime.current-native-installed-consumer.v2"
             and value.get("status") == "PASS"
             and value.get("sources", {}).get("runtime", {}).get("commit") == runtime_head
             and value.get("sources", {}).get("hepta", {}).get("commit") == hepta_head
@@ -609,7 +610,7 @@ def main(argv=None):
     output.mkdir(mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
-    report = {"schema": "hepta.runtime.current-native-published-job-lifecycle.v1", "status": "HOLD",
+    report = {"schema": "hepta.runtime.current-native-published-job-lifecycle.v2", "status": "HOLD",
         "checks": {}, "commands": [], "cases": [], "auxiliary_calls": [], "transport_sessions": [], "cleanup_errors": [],
         "claims": {"actual_public_rpc_cancellation_after_publication": False,
             "actual_installed_native_durable_cancellation": False,
@@ -927,6 +928,7 @@ def main(argv=None):
         common = load_runtime(runtime, "hia_native_helper_mcp_integration.py")
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py")
         consumer = load_runtime(runtime, "hia_current_native_acceptance.py")
+        mode8 = load_runtime(runtime, "hia_current_native_installation.py")
         require(Path(__file__).absolute() == runtime / "tests/hia_current_native_lifecycle.py"
                 and Path(__file__).read_bytes() == subprocess.check_output(["git", "--no-replace-objects",
                     "-C", str(runtime), "show", args.expected_runtime_source + ":tests/hia_current_native_lifecycle.py"]),
@@ -973,11 +975,13 @@ def main(argv=None):
         for name in ("runtime-config.json", "worker.json", "hia-agent-worker"):
             capture(installation / name, 64 << 20)
         capture(manifest_path, 16384)
-        require(public.install_receipt(capture(parent_path.parent / "native-worker-install.stdout", 64 << 20),
-                    selected["package_sha256"]) == parent["worker_install_receipt"]
-                and public.trace_native_install(parent_path.parent / "native-worker-install.exec.trace",
-                    depot / "hia-worker-install") == parent["worker_install_trace"],
+        admission = mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer,
+            expected=parent["worker_installation_admission"])
+        require(admission["native_record"] == parent["worker_install_receipt"]
+                and admission["native_trace"]["execution"] == parent["worker_install_trace"],
                 "the actual native installer receipt or execution trace changed")
+        report["worker_installation_admission"] = admission
         capture(parent_path.parent / "native-worker-install.exec.trace", 64 << 20)
         report["installed_binding"] = binding
         report["distribution"] = selected
@@ -994,6 +998,9 @@ def main(argv=None):
                 "lifecycle configuration changed installed authority")
         report["private_config"] = {"path": str(config_path), **pin(config_path.read_bytes()),
                                     "only_changed_field": "state_dir"}
+        selected_profile = mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public)
+        report["current_installed_profile"] = selected_profile
         environment = {key: value for key, value in common.clean_environment().items()
                        if not key.startswith(("HIA_LOCAL_MCP_", "HEPTA_RUNTIME_WORKER_", "HEPTA_EFFECT_OWNER_"))}
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -1148,6 +1155,10 @@ def main(argv=None):
                 "actual native installation changed during lifecycle acceptance")
         report["checks"]["final_original_jobs_sources_and_installed_bytes_read_back"] = True
         report["watched_complete_inputs"] = watched
+        mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer, expected=admission)
+        require(mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public) == selected_profile, "lifecycle installed selection changed")
         report["status"] = "PASS"
     except BaseException as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}

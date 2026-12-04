@@ -1,0 +1,423 @@
+# Explicit Linux operator recovery, not the ordinary append path.
+# The trusted caller supplies its admitted state-root dirfd, never a log path.
+# Prepare preserves the whole stream but cannot truncate. Commit must present
+# the actual stream and snapshot identities from that prepared receipt.
+def recovery(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<16384 or length(o)<128:
+        return REFUSE
+    phase=get(w,0)
+    if phase==0:
+        if length(s)!=128 or read_input(s,0)!=REQUEST or read_input(s,8)>1:
+            return report(o,w,REFUSE)
+        operation=read_input(s,8)
+        put(w,184,operation)
+        index=16
+        while index<128:
+            word=read_input(s,index)
+            if operation==0 and word!=0:
+                return report(o,w,REFUSE)
+            put(w,2048+index,word)
+            index=index+8
+    if phase<20:
+        return inspect(o,w,phase)
+    if phase<40:
+        return snapshot(o,w,phase)
+    if phase<50:
+        return compare(o,w,phase)
+    if phase<60:
+        return duplicate(o,w,phase)
+    if phase<70:
+        return read_progress(o,w,phase)
+    return REFUSE
+
+def inspect(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    value=get(w,8)
+    if phase==0:
+        name_audit(w,256)
+        name_sink(w,272)
+        name_active(w,384)
+        return effect(o,w,1,107,0,0,0,0,0)
+    if phase==1:
+        if value>4294967295:
+            return REFUSE
+        put(w,24,value)
+        return descriptor_stat(o,w,11,get(w,16),944)
+    if phase==2:
+        if bad_fd(value):
+            return REFUSE
+        put(w,32,value)
+        return descriptor_stat(o,w,3,value,512)
+    if phase==3:
+        if value!=0 or safe_directory(w,512)==False:
+            return REFUSE
+        return effect(o,w,4,257,get(w,32),272,657410,0,12)
+    if phase==4:
+        if bad_fd(value):
+            return REFUSE
+        put(w,40,value)
+        return effect(o,w,5,73,value,6,0,0,0)
+    if phase==5:
+        if value==NEG4:
+            return effect(o,w,5,73,get(w,40),6,0,0,0)
+        if value!=0:
+            return REFUSE
+        return descriptor_stat(o,w,6,get(w,40),656)
+    if phase==6:
+        if value!=0 or safe_regular(w,656)==False:
+            return REFUSE
+        size=get(w,704)
+        if size>=SIGN:
+            return REFUSE
+        put(w,48,size)
+        if get(w,184)==1 and stream_matches(w)==False:
+            return REFUSE
+        return named_stat(o,w,7,get(w,32),272)
+    if phase==7:
+        if value!=0 or same_identity(w,656,944)==False or safe_regular(w,944)==False:
+            return REFUSE
+        return named_stat(o,w,8,get(w,16),256)
+    if phase==8:
+        if value!=0 or same_identity(w,512,944)==False or safe_directory(w,944)==False:
+            return REFUSE
+        return named_stat(o,w,10,get(w,32),384)
+    if phase==10:
+        if value!=NEG2:
+            return REFUSE
+        extent=get(w,48)
+        if extent==0:
+            return effect(o,w,12,75,get(w,40),0,0,0,0)
+        put(w,64,extent)
+        return tail_window(o,w)
+    if phase==9:
+        base=get(w,72)
+        count=get(w,96)
+        if base+count==get(w,48) and byte(w,4096+count-1)==10:
+            return effect(o,w,12,75,get(w,40),0,0,0,0)
+        i=count
+        while i>0:
+            i=i-1
+            if byte(w,4096+i)==10:
+                put(w,56,base+i+1)
+                return open_snapshot(o,w)
+        if base==0:
+            put(w,56,0)
+            return open_snapshot(o,w)
+        put(w,64,base)
+        return tail_window(o,w)
+    if phase==11:
+        if value!=0 or safe_directory(w,944)==False:
+            return REFUSE
+        return effect(o,w,2,257,get(w,16),256,720896,0,12)
+    if phase==12:
+        if value!=0 or get(w,184)!=0:
+            return REFUSE
+        return descriptor_stat(o,w,13,get(w,40),944)
+    if phase==13:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,14,get(w,32),272)
+    if phase==14:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,15,get(w,16),256)
+    if phase==15:
+        if value!=0 or safe_directory(w,944)==False or same_identity(w,512,944)==False:
+            return REFUSE
+        return named_stat(o,w,16,get(w,32),384)
+    if phase==16:
+        if value!=NEG2:
+            return REFUSE
+        return report(o,w,CLEAN)
+    return REFUSE
+
+def tail_window(o:mutbuf,w:mutbuf) -> u32:
+    end=get(w,64)
+    size=end
+    if size>4096:
+        size=4096
+    put(w,72,end-size)
+    return begin_read(o,w,get(w,40),4096,end-size,size,9)
+
+def open_snapshot(o:mutbuf,w:mutbuf) -> u32:
+    start=name_snapshot(w,288)
+    at=hex_word(w,start,get(w,656))
+    at=hex_word(w,at,get(w,664))
+    at=hex_word(w,at,get(w,48))
+    at=hex_word(w,at,get(w,56))
+    store(w,at,0)
+    if get(w,184)==1:
+        if get(w,56)!=get(w,2088):
+            return REFUSE
+        return effect(o,w,20,257,get(w,32),288,657408,0,12)
+    return effect(o,w,20,257,get(w,32),288,657474,384,12)
+
+def snapshot(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    value=get(w,8)
+    if phase==20:
+        if bad_fd(value):
+            return REFUSE
+        put(w,80,value)
+        return descriptor_stat(o,w,21,value,800)
+    if phase==21:
+        if value!=0 or safe_regular(w,800)==False or same_identity(w,656,800):
+            return REFUSE
+        old=get(w,848)
+        if get(w,184)==1:
+            if old!=get(w,48) or snapshot_matches(w,800)==False:
+                return REFUSE
+            return effect(o,w,23,75,get(w,80),0,0,0,0)
+        if old>get(w,48):
+            return REFUSE
+        put(w,160,old)
+        return begin_compare(o,w,old,22)
+    if phase==22:
+        put(w,168,get(w,160))
+        return copy_next(o,w)
+    if phase==23:
+        if value!=0:
+            return REFUSE
+        return effect(o,w,24,74,get(w,32),0,0,0,0)
+    if phase==24:
+        if value!=0:
+            return REFUSE
+        return begin_compare(o,w,get(w,48),25)
+    if phase==25:
+        return descriptor_stat(o,w,26,get(w,40),944)
+    if phase==26:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,27,get(w,32),272)
+    if phase==27:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,28,get(w,32),288)
+    if phase==28:
+        if value!=0 or safe_regular(w,944)==False or same_identity(w,800,944)==False or get(w,992)!=get(w,48):
+            return REFUSE
+        if get(w,184)==1 and snapshot_matches(w,944)==False:
+            return REFUSE
+        remember_snapshot(w,944)
+        return named_stat(o,w,29,get(w,16),256)
+    if phase==29:
+        if value!=0 or safe_directory(w,944)==False or same_identity(w,512,944)==False:
+            return REFUSE
+        return named_stat(o,w,32,get(w,32),384)
+    if phase==30:
+        if value!=0:
+            return REFUSE
+        return effect(o,w,31,75,get(w,40),0,0,0,0)
+    if phase==31:
+        if value!=0:
+            return report(o,w,UNKNOWN)
+        return descriptor_stat(o,w,33,get(w,40),1152)
+    if phase==32:
+        if value!=NEG2:
+            return REFUSE
+        if get(w,184)==0:
+            return report(o,w,PREPARED)
+        return effect(o,w,30,77,get(w,40),get(w,56),0,0,0)
+    if phase==33:
+        if value!=0 or safe_regular(w,1152)==False or same_identity(w,656,1152)==False or get(w,1200)!=get(w,56):
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,34,get(w,32),272)
+    if phase==34:
+        if value!=0 or safe_regular(w,944)==False or post_truncate_matches(w)==False:
+            return report(o,w,UNKNOWN)
+        return descriptor_stat(o,w,35,get(w,80),944)
+    if phase==35:
+        if value!=0 or safe_regular(w,944)==False or same_identity(w,800,944)==False or get(w,992)!=get(w,48) or snapshot_matches(w,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,36,get(w,32),288)
+    if phase==36:
+        if value!=0 or safe_regular(w,944)==False or same_identity(w,800,944)==False or get(w,992)!=get(w,48) or snapshot_matches(w,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,37,get(w,16),256)
+    if phase==37:
+        if value!=0 or safe_directory(w,944)==False or same_identity(w,512,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,38,get(w,32),384)
+    if phase==38:
+        if value!=NEG2:
+            return report(o,w,UNKNOWN)
+        return report(o,w,RECOVERED)
+    return REFUSE
+
+def begin_compare(o:mutbuf,w:mutbuf,size:u64,next:u64) -> u32:
+    put(w,136,size)
+    put(w,144,0)
+    put(w,152,next)
+    return compare_next(o,w)
+
+def compare_next(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,144)
+    last=get(w,136)
+    if at==last:
+        put(w,0,get(w,152))
+        return AGAIN
+    size=window(last-at)
+    return begin_read(o,w,get(w,40),4096,at,size,40)
+
+def compare(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==40:
+        return begin_read(o,w,get(w,80),8192,get(w,144),get(w,96),41)
+    if phase==41:
+        count=get(w,96)
+        i=0
+        while i<count:
+            if byte(w,4096+i)!=byte(w,8192+i):
+                return REFUSE
+            i=i+1
+        put(w,144,get(w,144)+count)
+        return compare_next(o,w)
+    return REFUSE
+
+def copy_next(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,168)
+    last=get(w,48)
+    if at==last:
+        return effect(o,w,23,75,get(w,80),0,0,0,0)
+    return begin_read(o,w,get(w,40),4096,at,window(last-at),50)
+
+def duplicate(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==50:
+        put(w,176,0)
+        return write_progress(o,w)
+    if phase==51:
+        value=get(w,8)
+        if value==NEG4:
+            return write_progress(o,w)
+        done=get(w,176)
+        count=get(w,96)
+        if value==0 or value>count-done:
+            return REFUSE
+        done=done+value
+        put(w,176,done)
+        if done!=count:
+            return write_progress(o,w)
+        put(w,168,get(w,168)+done)
+        return copy_next(o,w)
+    return REFUSE
+
+def write_progress(o:mutbuf,w:mutbuf) -> u32:
+    done=get(w,176)
+    return effect(o,w,51,18,get(w,80),4096+done,get(w,96)-done,get(w,168)+done,12)
+
+def begin_read(o:mutbuf,w:mutbuf,fd:u64,buffer:u64,at:u64,count:u64,next:u64) -> u32:
+    put(w,88,fd)
+    put(w,96,count)
+    put(w,104,buffer)
+    put(w,112,at)
+    put(w,120,0)
+    put(w,128,next)
+    return read_call(o,w)
+
+def read_call(o:mutbuf,w:mutbuf) -> u32:
+    done=get(w,120)
+    return effect(o,w,60,17,get(w,88),get(w,104)+done,get(w,96)-done,get(w,112)+done,12)
+
+def read_progress(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==60:
+        value=get(w,8)
+        if value==NEG4:
+            return read_call(o,w)
+        done=get(w,120)
+        count=get(w,96)
+        if value==0 or value>count-done:
+            return REFUSE
+        done=done+value
+        put(w,120,done)
+        if done!=count:
+            return read_call(o,w)
+        put(w,0,get(w,128))
+        return AGAIN
+    return REFUSE
+
+def unchanged(w:mutbuf) -> bool:
+    return same_identity(w,656,944) and get(w,704)==get(w,992) and get(w,744)==get(w,1032) and get(w,752)==get(w,1040) and get(w,760)==get(w,1048) and get(w,768)==get(w,1056)
+
+def post_truncate_matches(w:mutbuf) -> bool:
+    return same_identity(w,1152,944) and get(w,1200)==get(w,992) and get(w,1240)==get(w,1032) and get(w,1248)==get(w,1040) and get(w,1256)==get(w,1048) and get(w,1264)==get(w,1056)
+
+def window(n:u64) -> u64:
+    if n>4096:
+        return 4096
+    return n
+
+def safe_regular(w:mutbuf,at:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    return mode&61440==32768 and mode&511==384 and get(w,at+16)==1 and get(w,at+24)>>32==get(w,24)
+
+def safe_directory(w:mutbuf,at:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    return mode&61440==16384 and mode&63==0 and get(w,at+24)>>32==get(w,24)
+
+def same_identity(w:mutbuf,a:u64,b:u64) -> bool:
+    return get(w,a)==get(w,b) and get(w,a+8)==get(w,b+8)
+
+def bad_fd(word:u64) -> bool:
+    return word<3 or word>=2147483648
+
+def descriptor_stat(o:mutbuf,w:mutbuf,next:u64,fd:u64,at:u64) -> u32:
+    return effect(o,w,next,5,fd,at,0,0,12)
+
+def named_stat(o:mutbuf,w:mutbuf,next:u64,fd:u64,name:u64) -> u32:
+    return effect(o,w,next,262,fd,name,944,256,60)
+
+def effect(o:mutbuf,w:mutbuf,next:u64,number:u64,a:u64,b:u64,c:u64,d:u64,pointers:u64) -> u32:
+    put(w,0,next)
+    put(o,0,number)
+    put(o,8,a)
+    put(o,16,b)
+    put(o,24,c)
+    put(o,32,d)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,pointers)
+    return EFFECT
+
+def hex_word(w:mutbuf,at:u64,value:u64) -> u64:
+    i=16
+    while i!=0:
+        i=i-1
+        sample=(value>>(i*4))&15
+        if sample<10:
+            store(w,at,48+sample)
+        else:
+            store(w,at,87+sample)
+        at=at+1
+    store(w,at,45)
+    return at+1
+
+# Request and receipt identity words follow the same offsets. Keep source
+# status pinned before any read and snapshot status after full verification.
+def stream_matches(w:mutbuf) -> bool:
+    return get(w,656)==get(w,2064) and get(w,664)==get(w,2072) and get(w,48)==get(w,2080) and get(w,744)==get(w,2096) and get(w,752)==get(w,2104) and get(w,760)==get(w,2112) and get(w,768)==get(w,2120)
+
+def snapshot_matches(w:mutbuf,at:u64) -> bool:
+    return get(w,at)==get(w,2128) and get(w,at+8)==get(w,2136) and get(w,at+88)==get(w,2144) and get(w,at+96)==get(w,2152) and get(w,at+104)==get(w,2160) and get(w,at+112)==get(w,2168)
+
+def remember_snapshot(w:mutbuf,at:u64) -> u64:
+    put(w,1440,get(w,at))
+    put(w,1448,get(w,at+8))
+    put(w,1456,get(w,at+88))
+    put(w,1464,get(w,at+96))
+    put(w,1472,get(w,at+104))
+    put(w,1480,get(w,at+112))
+    return 0
+
+def report(o:mutbuf,w:mutbuf,status:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,get(w,656))
+    put(o,24,get(w,664))
+    put(o,32,get(w,48))
+    put(o,40,get(w,56))
+    put(o,48,get(w,744))
+    put(o,56,get(w,752))
+    put(o,64,get(w,760))
+    put(o,72,get(w,768))
+    index=0
+    while index<48:
+        put(o,80+index,get(w,1440+index))
+        index=index+8
+    return status
