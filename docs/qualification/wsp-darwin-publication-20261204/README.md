@@ -63,7 +63,7 @@ all-targets, Clippy and release gates.
 | Standalone privacy harness | 11/11 PASS | Real explicit/inherited ACLs, absent ACL, observed zero-entry normalization, and a native non-filesystem descriptor error |
 | Actual Runtime owner subset, earlier two attempts | 44/45 PASS each | Fixture used a `/var` symlink, then mixed physical and logical source/root spellings; both refusals were preserved |
 | Actual Runtime owner subset, final | **45/45 PASS** | Actual artifact, cohort, guard journal, private readers and sidecar; 2114 unrelated tests skipped |
-| Linux owner regression | PENDING INDEPENDENT RECEIPT | Separate Linux source overlay; its exact base and any other source changes must be recorded |
+| Linux owner regression | **39/39 PASS** | Independent Rust 1.95.0 / nextest 0.9.137 run; QR commit `f8fef63c` plus the exact 13 Rust files from this port; 2524 unrelated tests skipped |
 | Current source ledger | PASS; 29/29 tests PASS | Source projection consistency only; historical raw references were not reauthenticated |
 
 The final actual-owner run took 153.139437291 seconds including the incremental
@@ -74,6 +74,23 @@ The final standalone binary has SHA256
 its build took 0.28857425 seconds, storage checks 1.70317225 seconds and privacy
 checks 0.911582375 seconds. These are measured process/test times, not a claim
 that earlier builds, source preparation or review had zero cost.
+
+The independent Linux run used the complete 623-file manifest in
+`evidence/linux/source-complete-manifest.json`. Every Rust file changed by this
+port matches its candidate digest. The starting tree also contains the separate
+QR change at `f8fef63c51564386f16c7b07d9b0eda1829a8b04`, and 73 original base
+compile-time fixtures were restored. This is a combined-source regression, not
+an exact build of this PR alone. The noncompiled REA ledger was excluded; its
+combined-source projection still needs regeneration if both PRs are merged.
+
+Linux compilation took 441.714459840 seconds. The final nextest driver took
+40.104364498 seconds including locked registry metadata preparation; the 39
+tests took 11.081 seconds. Its 100,877,512-byte test binary has SHA256
+`9a5bf043d44c3ec238b5aaa1ab7aa638c9532b4034ddc9dc7050395094bce363`.
+The full file set, file digests and binary digest were unchanged after testing.
+An earlier offline metadata attempt failed before running tests; the successful
+driver allowed locked registry downloads. The original failures and cancellations
+are recorded in [LINUX_QUALIFICATION.md](LINUX_QUALIFICATION.md) and the evidence.
 
 The final test receipts, source manifest and binary hashes are the authority for
 the exact candidate used. `runtime_patch_manifest.json` binds every production
@@ -162,6 +179,6 @@ same-UID actor capable of restoring metadata or controlling the process.
 
 See [DESIGN.md](DESIGN.md), [official_sources.json](official_sources.json), and
 [official_acl_sources.json](official_acl_sources.json) for the source-level
-reasoning. Exported evidence replaces the operator home prefix with
-`<operator-home>` and records both the captured and exported hashes; model bytes
+reasoning. Exported evidence replaces operator home prefixes and the Linux host
+name with explicit placeholders and records both captured and exported hashes; model bytes
 are synthetic and no private trading data are included.

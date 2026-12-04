@@ -1,6 +1,6 @@
 # Retained unsuccessful attempts and cost accounting
 
-No attempt below is counted as an owner pass. The final qualified owner result
+Unsuccessful attempts below are not counted as owner passes. The final Mac owner result
 is `owner-tests-006.json` with 45/45 passed. All owner attempts use disposable
 source/build directories and never modify the installed controller.
 
@@ -33,3 +33,25 @@ The Mac lib-test build emitted 14 warnings in pre-existing Linux-only REA
 checkpoint/parser scaffolding and lint expectations. No warning was hidden or
 changed into a pass. This package claims its explicit filtered nextest result,
 not an all-target `clippy -D warnings` result or the repository's full CI matrix.
+
+## Independent Linux follow-up
+
+The independent Linux source overlay passed 39/39 owner tests with no retries.
+Its source includes the separate QR commit and excludes the noncompiled REA
+ledger; see `LINUX_QUALIFICATION.md` for the exact binding.
+
+Preparation failures remain failures. The first nextest installation exhausted
+the system temporary-directory quota (exit 101; 384.343255568 seconds). Two
+owner builds were deliberately cancelled (exit -15; completed elapsed receipts
+unavailable) while restoring original tracked fixtures and moving temporary
+files into the isolated task directory. A subsequent offline build missed the
+locked `aho-corasick` archive (exit 101; 0.128708362 seconds). The first nextest
+attempt missed `aead` during its all-features metadata query (exit 102;
+0.336403450 seconds), before any test ran. The final locked driver allowed
+registry downloads and then ran all 39 selected tests.
+
+The successful owner build took 441.714459840 seconds, and the successful test
+driver took 40.104364498 seconds, of which nextest reported 11.081 seconds for
+tests. These timings exclude source recovery, review, transfer and cancelled
+work. Original receipts, exact job identifiers and unknown durations are retained
+in `evidence/linux/failures.json`; no missing duration is imputed as zero.

@@ -85,5 +85,63 @@
     "Earlier standalone baseline builds and probes are separately preserved; the totals above are not the entire research or development wall time.",
     "Source preparation, transfers, reviews, ledger checks, and metadata/hash captures are separate work, not included in build_and_nextest_seconds."
   ],
-  "claim": "No claim of zero-gradient compute savings or model quality follows from these storage timings."
+  "claim": "No claim of zero-gradient compute savings or model quality follows from these storage timings.",
+  "independent_linux": {
+    "source_commit": "f8fef63c51564386f16c7b07d9b0eda1829a8b04",
+    "source_mix": "QR source f8fef63 plus Darwin 13 Rust files; 73 base 0d649 compile fixtures; noncompiled ledger not applied",
+    "source_manifest_sha256": "2051e28b020d0886294c6bfc4a4291cedb8484f6c40f212b36b3f6b8b75a0c45",
+    "successful_build_seconds": 441.71445984003367,
+    "successful_nextest_driver_seconds": 40.10436449799454,
+    "reported_test_seconds": 11.081,
+    "tests_passed": 39,
+    "pretest_attempts": [
+      {
+        "job_id": "1a24024ac47-e37d-87da",
+        "stage": "nextest tooling install v1",
+        "state": "failed",
+        "exit_code": 101,
+        "elapsed_seconds": 384.3432555680047,
+        "reason": "aws-lc C compiler could not write /tmp: Disk quota exceeded",
+        "receipt": "nextest-install-result.json"
+      },
+      {
+        "job_id": "1a240274b64-e37d-87f5",
+        "stage": "owner build v1",
+        "state": "cancelled",
+        "exit_code": -15,
+        "elapsed_seconds": null,
+        "reason": "Stopped during dependency preparation to add missing tracked compile fixtures; no tests executed",
+        "terminal_state_observed_unix_ms": 1796372854121
+      },
+      {
+        "job_id": "1a2402ccd80-e37d-8849",
+        "stage": "owner build v2",
+        "state": "cancelled",
+        "exit_code": -15,
+        "elapsed_seconds": null,
+        "reason": "Stopped before qualification to move TMPDIR to task-local workspace after /tmp quota diagnosis; no tests executed",
+        "terminal_state_observed_unix_ms": 1796373072016
+      },
+      {
+        "job_id": "1a2402e5c08-e37d-8869",
+        "stage": "owner build v3",
+        "state": "failed",
+        "exit_code": 101,
+        "elapsed_seconds": 0.1287083619972691,
+        "reason": "Offline Cargo metadata/dependency cache miss: aho-corasick 1.1.5",
+        "receipt": "owner-build-v3-result.json"
+      },
+      {
+        "job_id": "1a2403bc7b5-e37d-8938",
+        "stage": "nextest run v1 metadata",
+        "state": "failed",
+        "exit_code": 102,
+        "elapsed_seconds": 0.33640344999730587,
+        "reason": "nextest metadata requests --all-features even for selected no-default-features build; offline cache miss aead 0.6.1 before any test",
+        "receipt": "owner-nextest-result.json"
+      }
+    ],
+    "cancelled_elapsed_unknown": true,
+    "total_development_cost_not_claimed": true
+  }
 }
