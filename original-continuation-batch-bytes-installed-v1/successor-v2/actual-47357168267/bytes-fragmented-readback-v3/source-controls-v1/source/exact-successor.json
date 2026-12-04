@@ -1,0 +1,109 @@
+{
+  "schema": "hepta.runtime.fixed-bytes-fragments-metadata-successor.v3",
+  "reader": {
+    "before": {
+      "bytes": 39410,
+      "sha256": "85104c311235deb127ffcf4ec4f325d790cac2dab5a8c40e0319944e65a0c8eb",
+      "git_blob": "c9ae8c7ee99a711955112117e50bc08204a61755"
+    },
+    "after": {
+      "bytes": 43282,
+      "sha256": "29b5c0e9435f02704329dcf9d4e2ae80aabfbd67bf036e47c45ff56c901e8052",
+      "git_blob": "c64c557d9b2b0f06560884f575caac2de7fb4cb4"
+    },
+    "edits": [
+      {
+        "before": "def final_retention_bound(helper, root, report, budget, fragments):",
+        "after": "\ndef bound_api(helper, path, out, budget, commands):\n    \"\"\"Bind the semantic API object to its complete original transport stdout.\"\"\"\n    count = len(commands)\n    value = helper.api(path, out, budget, commands)\n    require(len(commands) == count + 1, \"API transport command count differs\")\n    budget.remaining()\n    raw = helper.read_regular(out, helper.MAX_API)\n    require({key: pin(raw)[key] for key in (\"bytes\", \"sha256\")} == commands[-1][\"stdout\"],\n            \"semantic API raw bytes differ from original command stdout\")\n    require(helper.strict_json(raw) == value, \"semantic API object differs from retained raw bytes\")\n    budget.remaining()\n    return value\n\ndef metadata_expectations(report, saved_report=None):\n    \"\"\"Use already observed identities, never new identities from the final reread.\"\"\"\n    paths = ((\"original-run.json\", \"actions/runs/\" + str(RUN)),\n             (\"original-jobs.json\", \"actions/runs/\" + str(RUN) + \"/jobs?per_page=100&filter=latest\"),\n             (\"original-artifact.json\", \"actions/artifacts/\" + str(ARTIFACT[\"id\"])),\n             (\"original-commit.json\", \"git/commits/\" + HEAD),\n             (\"original.zip\", \"actions/artifacts/\" + str(ARTIFACT[\"id\"]) + \"/zip\"))\n    rows = report.get(\"commands\")\n    require(type(rows) is list and len(rows) == len(paths),\n            \"complete original metadata command inventory required\")\n    expected = {}\n    def checked(value, keys, label):\n        require(type(value) is dict and set(value) == set(keys)\n                and type(value[\"bytes\"]) is int and value[\"bytes\"] >= 0\n                and type(value[\"sha256\"]) is str and len(value[\"sha256\"]) == 64\n                and all(c in \"0123456789abcdef\" for c in value[\"sha256\"]),\n                \"invalid original metadata pin: \" + label)\n        if \"git_blob\" in keys:\n            require(type(value[\"git_blob\"]) is str and len(value[\"git_blob\"]) == 40\n                    and all(c in \"0123456789abcdef\" for c in value[\"git_blob\"]),\n                    \"invalid original metadata Git pin: \" + label)\n        return dict(value)\n    for (name, path), row in zip(paths, rows):\n        require(type(row) is dict and row.get(\"argv\") == [\"gh\", \"api\", \"repos/\" + REPOSITORY + \"/\" + path]\n                and type(row.get(\"returncode\")) is int and row[\"returncode\"] == 0\n                and row.get(\"reaped\") is True,\n                \"original metadata command identity or terminal differs\")\n        stdout = checked(row.get(\"stdout\"), (\"bytes\", \"sha256\"), name)\n        stderr = checked(row.get(\"stderr\"), (\"bytes\", \"sha256\"), name + \".stderr\")\n        if name == \"original.zip\":\n            require(stdout == {key: ARTIFACT[key] for key in (\"bytes\", \"sha256\")},\n                    \"original ZIP download command pin differs\")\n        else:\n            expected[name] = stdout\n        expected[name + \".stderr\"] = stderr\n    for name, field in ((\"complete-member-inventory.json\", \"inventory_report\"),\n                        (\"fragment-index.json\", \"fragment_index\")):\n        expected[name] = checked(report.get(field), (\"bytes\", \"sha256\", \"git_blob\"), name)\n    report_pin = pin((json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode())\n    if saved_report is not None:\n        require(checked(saved_report, (\"bytes\", \"sha256\"), \"saved report\")\n                == {key: report_pin[key] for key in (\"bytes\", \"sha256\")},\n                \"saved report pin differs from the complete semantic report\")\n    expected[\"report.json\"] = report_pin\n    return expected\n\ndef final_retention_bound(helper, root, report, budget, fragments, saved_report=None):",
+        "count": 1
+      },
+      {
+        "before": "    encoded = fragments.encoded\n    members = []\n    with helper.AnchoredDirectory(root) as anchor:",
+        "after": "    expected = metadata_expectations(report, saved_report)\n    require(set(expected) == metadata, \"complete bound metadata namespace differs\")\n    encoded = fragments.encoded\n    members = []\n    with helper.AnchoredDirectory(root) as anchor:",
+        "count": 1
+      },
+      {
+        "before": "            encoded += 4 * ((identity[\"bytes\"] + 2) // 3)\n",
+        "after": "            require(all(identity[key] == value for key, value in expected[name].items()),\n                    \"retained metadata differs from original bound pin: \" + name)\n            encoded += 4 * ((identity[\"bytes\"] + 2) // 3)\n",
+        "count": 1
+      },
+      {
+        "before": "retention = final_retention_bound(helper, root, report, budget, fragments)",
+        "after": "retention = final_retention_bound(helper, root, report, budget, fragments, saved)",
+        "count": 1
+      },
+      {
+        "before": "run = helper.api(",
+        "after": "run = bound_api(helper, ",
+        "count": 1
+      },
+      {
+        "before": "jobs = helper.api(",
+        "after": "jobs = bound_api(helper, ",
+        "count": 1
+      },
+      {
+        "before": "artifact = helper.api(",
+        "after": "artifact = bound_api(helper, ",
+        "count": 1
+      },
+      {
+        "before": "commit = helper.api(",
+        "after": "commit = bound_api(helper, ",
+        "count": 1
+      }
+    ]
+  },
+  "tests": {
+    "before": {
+      "bytes": 19039,
+      "sha256": "9fd7717de59bc40d9e5f8a495891bb57abd59c0367c5769619cbf0fad6470b72",
+      "git_blob": "8e81a02760f08b9dc01d6b8f393c34fa6c6ec899"
+    },
+    "after": {
+      "bytes": 26318,
+      "sha256": "75dd1efbe696a9b5dabbbb94d9da702c0e5743e12cdcdce5e215ebfac2d322b7",
+      "git_blob": "f3fdde03d5b5c4dc29a0d5c4319b2510f4a5bbe9"
+    },
+    "edits": [
+      {
+        "before": "\n\nclass FragmentControls(unittest.TestCase):",
+        "after": "\n\ndef mock_transport_commands(root):\n    \"\"\"Synthetic source-control rows; no network or native command was executed.\"\"\"\n    paths = ((\"original-run.json\", \"actions/runs/\" + str(r.RUN)),\n             (\"original-jobs.json\", \"actions/runs/\" + str(r.RUN) + \"/jobs?per_page=100&filter=latest\"),\n             (\"original-artifact.json\", \"actions/artifacts/\" + str(r.ARTIFACT[\"id\"])),\n             (\"original-commit.json\", \"git/commits/\" + r.HEAD),\n             (\"original.zip\", \"actions/artifacts/\" + str(r.ARTIFACT[\"id\"]) + \"/zip\"))\n    rows = []\n    for name, path in paths:\n        stdout = ({key: r.ARTIFACT[key] for key in (\"bytes\", \"sha256\")} if name == \"original.zip\"\n                  else helper_pin((root / name).read_bytes()))\n        rows.append({\"argv\": [\"gh\", \"api\", \"repos/\" + r.REPOSITORY + \"/\" + path],\n                     \"returncode\": 0, \"reaped\": True, \"stdout\": stdout,\n                     \"stderr\": helper_pin((root / (name + \".stderr\")).read_bytes())})\n    return rows\n\ndef helper_pin(raw):\n    return {key: r.pin(raw)[key] for key in (\"bytes\", \"sha256\")}\n\n\nclass FragmentControls(unittest.TestCase):",
+        "count": 1
+      },
+      {
+        "before": "        report['status']='COMPLETE_FIXED_BYTES_FRAGMENTED_READBACK';report['error']=None\n",
+        "after": "        report['commands']=mock_transport_commands(self.root)\n        report['status']='COMPLETE_FIXED_BYTES_FRAGMENTED_READBACK';report['error']=None\n",
+        "count": 1
+      },
+      {
+        "before": "    def test_original_semantic_api_and_budget_definitions_are_byte_identical(self):",
+        "after": "\n    def complete_metadata_fixture(self):\n        roots, _ = build_zip(self.archive)\n        store, report = self.scan(roots)\n        for name in (\"original-run.json\", \"original-jobs.json\", \"original-artifact.json\", \"original-commit.json\"):\n            (self.root / name).write_bytes(b'{}\\n')\n            (self.root / (name + \".stderr\")).write_bytes(b'')\n        (self.root / \"original.zip.stderr\").write_bytes(b'')\n        report.update(status=\"COMPLETE_FIXED_BYTES_FRAGMENTED_READBACK\", error=None,\n                      commands=mock_transport_commands(self.root))\n        return store, report\n\n    def test_each_saved_metadata_content_change_refuses_its_original_pin(self):\n        store, report = self.complete_metadata_fixture()\n        with contextlib.redirect_stdout(io.StringIO()):\n            self.assertTrue(r.final_receipt(helper, self.root, report, store.budget, store))\n        saved = helper_pin((self.root / \"report.json\").read_bytes())\n        expected = r.metadata_expectations(report, saved)\n        self.assertEqual(len(expected), 12)\n        for name in sorted(expected):\n            path = self.root / name\n            raw = path.read_bytes()\n            changed = bytes([raw[0] ^ 1]) + raw[1:] if raw else b'x'\n            path.write_bytes(changed)\n            try:\n                with self.subTest(name=name), self.assertRaisesRegex(ValueError, \"original bound pin: \" + name):\n                    r.final_retention_bound(helper, self.root, report, store.budget, store, saved)\n            finally:\n                path.write_bytes(raw)\n        self.assertEqual(len(r.final_retention_bound(\n            helper, self.root, report, store.budget, store, saved)[\"metadata\"]), 12)\n\n    def test_missing_or_changed_command_binding_and_saved_report_pin_refuse(self):\n        store, report = self.complete_metadata_fixture()\n        saved = helper_pin((json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode())\n        for index in range(5):\n            for field, value in ((\"argv\", [\"gh\", \"api\", \"repos/unbound/resource\"]),\n                                 (\"returncode\", 1), (\"reaped\", False),\n                                 (\"stdout\", {\"bytes\": 1, \"sha256\": \"invalid\"}),\n                                 (\"stderr\", {\"bytes\": True, \"sha256\": \"0\" * 64})):\n                changed = copy.deepcopy(report)\n                changed[\"commands\"][index][field] = value\n                with self.subTest(index=index, field=field), self.assertRaises(ValueError):\n                    r.metadata_expectations(changed, saved)\n        for rows in (None, [], report[\"commands\"][:-1], report[\"commands\"] + [report[\"commands\"][0]]):\n            changed = copy.deepcopy(report); changed[\"commands\"] = rows\n            with self.subTest(rows=rows), self.assertRaises(ValueError):\n                r.metadata_expectations(changed, saved)\n        changed = dict(saved); changed[\"sha256\"] = \"0\" * 64\n        with self.assertRaisesRegex(ValueError, \"saved report pin differs\"):\n            r.metadata_expectations(report, changed)\n        for field in (\"inventory_report\", \"fragment_index\"):\n            changed = copy.deepcopy(report); changed[field][\"git_blob\"] = \"invalid\"\n            with self.subTest(field=field), self.assertRaises(ValueError):\n                r.metadata_expectations(changed, saved)\n\n    def test_api_semantic_raw_must_equal_original_download_stdout(self):\n        out = self.root / \"api.json\"\n        original = b'{\"verified\":true}\\n'\n        changed = b'{\"verified\":false}\\n'\n        commands = []\n        def api(path, target, budget, rows):\n            target.write_bytes(changed)\n            rows.append({\"stdout\": helper_pin(original)})\n            return helper.strict_json(changed)\n        with mock.patch.object(helper, \"api\", side_effect=api):\n            with self.assertRaisesRegex(ValueError, \"original command stdout\"):\n                r.bound_api(helper, \"fixed-api\", out, r.Budget(r.time.monotonic_ns()), commands)\n\n    def test_api_parsed_object_and_command_count_are_bound(self):\n        out = self.root / \"api.json\"\n        raw = b'{\"verified\":true}\\n'\n        for extra, value, accepted in ((False, {\"verified\": False}, False),\n                                       (True, {\"verified\": True}, False),\n                                       (False, {\"verified\": True}, True)):\n            commands = []\n            def api(path, target, budget, rows):\n                target.write_bytes(raw)\n                rows.append({\"stdout\": helper_pin(raw)})\n                if extra:\n                    rows.append({\"stdout\": helper_pin(raw)})\n                return value\n            with self.subTest(extra=extra, value=value), mock.patch.object(helper, \"api\", side_effect=api):\n                if accepted:\n                    self.assertEqual(r.bound_api(helper, \"fixed-api\", out,\n                        r.Budget(r.time.monotonic_ns()), commands), value)\n                else:\n                    with self.assertRaises(ValueError):\n                        r.bound_api(helper, \"fixed-api\", out, r.Budget(r.time.monotonic_ns()), commands)\n\n    def test_final_report_content_swap_after_save_keeps_terminal_hold(self):\n        store, report = self.complete_metadata_fixture()\n        original_durable = helper.durable_json\n        original_report_pin = helper_pin((json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode())\n        def swapped(path, value):\n            saved = original_durable(path, value)\n            if path.name == \"report.json\":\n                path.write_bytes(b'{\"status\":\"unverified replacement\"}\\n')\n            return saved\n        with mock.patch.object(helper, \"durable_json\", side_effect=swapped), \\\n             contextlib.redirect_stdout(io.StringIO()):\n            self.assertFalse(r.final_receipt(helper, self.root, report, store.budget, store))\n        terminal = helper.strict_json((self.root / \"terminal-hold.json\").read_bytes())\n        self.assertEqual(terminal[\"first_report\"], original_report_pin)\n        self.assertIn(\"original bound pin: report.json\", terminal[\"terminal_error\"][\"message\"])\n        self.assertFalse(terminal[\"completed_within_budget\"])\n\n\n    def test_original_semantic_api_and_budget_definitions_are_byte_identical(self):",
+        "count": 1
+      }
+    ]
+  },
+  "runner_identity_only": [
+    [
+      "len(expected)!=20 or len(set(expected))!=20",
+      "len(expected)!=25 or len(set(expected))!=25"
+    ],
+    [
+      "exact 20 source methods required",
+      "exact 25 source methods required"
+    ],
+    [
+      "\\nRan 20 tests",
+      "\\nRan 25 tests"
+    ]
+  ],
+  "prior_unpublished_candidate": "7cd1209fe87a78f6b748e9ae4d3442f64b44ea9d",
+  "original_limits": {
+    "wall": 300,
+    "cleanup": 3,
+    "encoded_fragment": 67108864,
+    "total_encoded": 134217728,
+    "decoded": 17179869184
+  },
+  "native_execution": false
+}
