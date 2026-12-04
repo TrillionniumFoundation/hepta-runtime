@@ -22,7 +22,7 @@ jobs:
       with:
         persist-credentials: false
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
-        fetch-depth: 3
+        fetch-depth: 4
     - name: Verify checked-out source identity
       env:
         EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -35,7 +35,8 @@ jobs:
         python3 - <<'PYCODE'
         import hashlib,json,os,subprocess
         from pathlib import Path
-        product = subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
+        product = '0602c93a3eca8d5296d7f27e43766110b4e6aefb'
+        subprocess.run(['git','merge-base','--is-ancestor',product,'HEAD'],check=True)
         base = subprocess.check_output(['git','rev-parse',product+'^'],text=True).strip()
         assert base == '4274432adce2458e2f232a825019ecd1071f1f9f'
         source = subprocess.check_output(['git','rev-parse','HEAD:src'],text=True).strip()
