@@ -36,6 +36,14 @@ MAIN_PRODUCT_MAP_PIN = {"bytes": 19534,
 MAIN_PRODUCT_FILES = ("src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
     "src/mcp/hia_scoped_proof_fixture.json", "tests/hia_native_helper_mcp_integration.py",
     "tests/test_hia_native_helper_mcp_integration.py")
+ENVIRONMENT_PRODUCT_MAP = '.github/scripts/hia_runtime_environment_source_relation.json'
+ENVIRONMENT_PRODUCT_MAP_PIN = {'bytes': 49632, 'sha256': 'dcb8f8991af30162d6700f4604d689e82897b63929d83fe1b9c90da7da73f1f3', 'git_blob': '8cf0acc934ceb1c48c159d7e623a144b29d400db', 'mode': 420}
+ENVIRONMENT_CURRENT_COMMIT = '8ae0d76dfcf00b4ca04ec8e00a4b7a028535db1d'
+ENVIRONMENT_PREVIOUS_COMMIT = '0a7727ea05da105dc13269b87c437d8f38c682f3'
+ENVIRONMENT_PRODUCT_FILES = ('src/mcp/hia_provider.rs', 'src/mcp/hia_provider_tests.rs', 'src/mcp/rea_provider.rs', 'src/mcp/runtime/jobs.rs', 'src/mcp/runtime/jobs_environment_profile_tests.rs', 'src/mcp/runtime/jobs_native_profile_tests.rs', 'src/mcp/runtime/jobs_security_tests.rs', 'src/mcp/runtime/jobs_tests.rs', 'src/mcp/runtime/operator.rs', 'src/mcp/weight.rs')
+ENVIRONMENT_ADDED_FILE = 'src/mcp/runtime/jobs_environment_profile_tests.rs'
+ENVIRONMENT_CURRENT_PINS = {'src/mcp/hia_provider.rs': {'bytes': 32763, 'sha256': '0237036710d7d14c27b2478c8a32e5203ee0f34f016ae25ee4e9b4d7953834bb', 'git_blob': '1f1f98c105f74e84ca6fb555e1699b8d512df9a2', 'mode': 420}, 'src/mcp/hia_provider_tests.rs': {'bytes': 31783, 'sha256': 'dec5488cb48078f5863b73b5bce30f592ca9314d9e9e95c36ffe48ef81d773be', 'git_blob': '7c71b126610a7d2a5d63865853dd7fed3a67916d', 'mode': 420}, 'src/mcp/rea_provider.rs': {'bytes': 25568, 'sha256': '49274117e038a068b5a838af64055496e1d17f4fd52eddfd16b3ab485d8d521e', 'git_blob': 'fb71509200a1e94a3e69db1bcb3af457f632c0ed', 'mode': 420}, 'src/mcp/runtime/jobs.rs': {'bytes': 265465, 'sha256': 'b81b28705d0375383f9c4f89f9e9f64749a937ab6f9972af86a078cd501f9671', 'git_blob': '99c776397d3db2dbf8f2e2fc3910cfc15c11322e', 'mode': 420}, 'src/mcp/runtime/jobs_environment_profile_tests.rs': {'bytes': 7364, 'sha256': '604a68fb05ec397a34942cb726ebad7dce883bb7325a7074ec73c99278eb313f', 'git_blob': 'b1d63a0b8b2553193162b7b6047749569f40e270', 'mode': 420}, 'src/mcp/runtime/jobs_native_profile_tests.rs': {'bytes': 11399, 'sha256': '2c4e639f3676776257b04f3db5637fb5dd50bbde1e5bfa22d2a24844a7a913de', 'git_blob': '2a713f52e4d2ee6d9e1f47b9fe2c4d5d89688a2c', 'mode': 420}, 'src/mcp/runtime/jobs_security_tests.rs': {'bytes': 32160, 'sha256': '988a87acc91be0e0a779d63016e2f8981ccace5bc898279d6c5fc630829d37f9', 'git_blob': 'd16f745c30156c31e5298e59c4cb4791c841fc3a', 'mode': 420}, 'src/mcp/runtime/jobs_tests.rs': {'bytes': 108605, 'sha256': '90f1fc5978e6b71016acfae810868a23da0e460197ca8af73146d868cbe67fff', 'git_blob': '6f40fdc95174f4ba9c7428beefe2a47c3372aea6', 'mode': 420}, 'src/mcp/runtime/operator.rs': {'bytes': 11467, 'sha256': '21d56dacd4c8b4c6b27fc5d2d73c0a0eddd629d7429bab0a488d558a3d1d0361', 'git_blob': '02847eb3758196b60722396d67aca0c69c628a90', 'mode': 420}, 'src/mcp/weight.rs': {'bytes': 27693, 'sha256': 'f70e58599d1ae59a6eca9259109dee734fc7daf98d8d17ca83fb269e9f9cfd1b', 'git_blob': '0a861b23844a69af43d4bd7dff63a5cbf72d7108', 'mode': 420}}
+ENVIRONMENT_PREVIOUS_PINS = {'src/mcp/hia_provider.rs': {'bytes': 32077, 'sha256': 'a758a36772a8661addfc3c5b7da2ae6757ca9a341468faae823d591bdf342e88', 'git_blob': 'fc6b0052733e59e4096df518a6a8673f2511ea40', 'mode': 420}, 'src/mcp/hia_provider_tests.rs': {'bytes': 28732, 'sha256': '511a076ef7cb535ab246bb09444714d23a0b2d6627e5a815fbe96512757c6ea9', 'git_blob': '1cac4f06259140f1e21066fed162f7b4fc58e0b2', 'mode': 420}, 'src/mcp/rea_provider.rs': {'bytes': 25535, 'sha256': 'c3a440361c7bcc45b6ea8673f4fb0a8988cd524bcac2530d64597660bbe1a7aa', 'git_blob': '8e3f9b19321a2d26c7a6469debb2f28becdaf70d', 'mode': 420}, 'src/mcp/runtime/jobs.rs': {'bytes': 262681, 'sha256': 'f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c', 'git_blob': '2cd807df3c1c705d3106eeb1d1a6b1c4cc1bc557', 'mode': 420}, 'src/mcp/runtime/jobs_environment_profile_tests.rs': {'absent': True}, 'src/mcp/runtime/jobs_native_profile_tests.rs': {'bytes': 10073, 'sha256': '77c3ddf796a82570ef4106539b37cf89a341a78678cf0e1bd084cfd75474d929', 'git_blob': 'df6ed1b89f490a75f035fd3646784ee0f8b08049', 'mode': 420}, 'src/mcp/runtime/jobs_security_tests.rs': {'bytes': 32061, 'sha256': '4882b7d40a7baeabc1d05c8195c5f0db3e934e7d8df208c75443049831be2341', 'git_blob': 'c784de4c00e6d8db236190a98e6b49ebccdfaca1', 'mode': 420}, 'src/mcp/runtime/jobs_tests.rs': {'bytes': 108539, 'sha256': '9c2eaac996c9a1f162f913dc24a9e469e0df3bbd6f32889c03da790acdb4fcc3', 'git_blob': '988cfb41864e3dde9bbb9f9c86f96ef7810de526', 'mode': 420}, 'src/mcp/runtime/operator.rs': {'bytes': 11434, 'sha256': 'f9adf20f5cb6bdcfd15f993c1a548c5f35936fc060e0844a22742025b0afcaa3', 'git_blob': '26579ea30c56784a2291dd0aa9c677fabb49ecc8', 'mode': 420}, 'src/mcp/weight.rs': {'bytes': 27627, 'sha256': '6da2c5667469cb76bd8c61bf69b25ba9a39d376bf966b1a30eaddcbb20852f6a', 'git_blob': '7b122f4e5bac2f29be1c1b07a7eb240df287579a', 'mode': 420}}
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -243,6 +251,15 @@ def historical_products(source):
     for name in helper["files"]:
         current, mode = regular(source, name)
         complete_actual[name] = {**pin(current), "mode": mode}
+    physical_actual = dict(complete_actual)
+    environment_files, environment_relation = ({}, None)
+    if complete_actual["src/mcp/runtime/jobs.rs"] == ENVIRONMENT_CURRENT_PINS["src/mcp/runtime/jobs.rs"]:
+        environment_files, environment_relation = historical_environment_inputs(source)
+        require(environment_relation["source_profile"] == "current-8ae0d76",
+                "explicit-environment helper requires the current complete tuple")
+        complete_actual["src/mcp/runtime/jobs.rs"] = {
+            **pin(environment_files["src/mcp/runtime/jobs.rs"]),
+            "mode": complete_actual["src/mcp/runtime/jobs.rs"]["mode"]}
     helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
     legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
                      and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
@@ -256,6 +273,8 @@ def historical_products(source):
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
         current, mode = regular(source, name)
+        require({**pin(current), "mode": mode} == physical_actual[name], "production source changed before inverse")
+        current = environment_files.get(name, current)
         require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
         previous = current
         if frozen:
@@ -275,7 +294,13 @@ def historical_products(source):
         require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
                 "complete current production forward replay differs: " + name)
         restored[name] = previous
-    return restored, {"relation": pin(raw),
+    if environment_relation is not None:
+        require(historical_environment_inputs(source) == (environment_files, environment_relation),
+                "explicit-environment helper source changed at terminal readback")
+    return restored, {**({"environment_input_relation": environment_relation,
+                         "physical_current_files": physical_actual,
+                         "composition_input_files": complete_actual} if environment_relation is not None else {}),
+                      "relation": pin(raw),
                       "source_pair": "frozen-current-" + relation["current_product_source_commit"][:7]
                       if frozen else "retained-6a4b29a",
                       "current_product_source_commit": relation["current_product_source_commit"] if frozen
@@ -405,6 +430,126 @@ def _main_source_content(root, name):
             os.close(descriptor)
 
 
+def _environment_added_content(source):
+    """Bind real absence to the opened parent inventory, never an empty file."""
+    path = source / ENVIRONMENT_ADDED_FILE
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        _, _, physical = _main_source_content(source, "src/mcp/runtime/jobs.rs")
+        parent = next(row for row in physical["parents"] if row["path"] == "src/mcp/runtime")
+        require(Path(ENVIRONMENT_ADDED_FILE).name not in parent["names"],
+                "environment added source absence differs from its parent inventory")
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return None, {"absent": True}, {"file": None, "parents": physical["parents"]}
+        raise ValueError("environment added source appeared during absence capture")
+    return _main_source_content(source, ENVIRONMENT_ADDED_FILE)
+
+
+def _environment_capture(source):
+    result = {ENVIRONMENT_PRODUCT_MAP: _main_source_content(source, ENVIRONMENT_PRODUCT_MAP)}
+    for name in ENVIRONMENT_PRODUCT_FILES:
+        result[name] = (_environment_added_content(source) if name == ENVIRONMENT_ADDED_FILE
+                        else _main_source_content(source, name))
+    return result
+
+
+def historical_environment_inputs(source):
+    """Compose exactly 8ae's ten files with 0a's nine files and real absence.
+
+    This returns historical admission bytes, not a product implementation or a
+    qualification. The current source and every opened parent retain their own
+    physical identities; generated preimages are recorded separately.
+    """
+    captured = _environment_capture(source)
+    raw, identity, _ = captured[ENVIRONMENT_PRODUCT_MAP]
+    require(identity == ENVIRONMENT_PRODUCT_MAP_PIN,
+            "complete frozen explicit-environment input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.explicit-environment-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == ENVIRONMENT_CURRENT_COMMIT
+            and relation["historical_input_commit"] == ENVIRONMENT_PREVIOUS_COMMIT
+            and relation["frozen_helper_relation"] == {"path": HELPER_PRODUCT_MAP, **HELPER_PRODUCT_MAP_PIN}
+            and relation["frozen_main_relation"] == {"path": MAIN_PRODUCT_MAP, **MAIN_PRODUCT_MAP_PIN}
+            and set(relation["files"]) == set(ENVIRONMENT_PRODUCT_FILES)
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated")),
+            "explicit-environment input relation scope changed")
+    actual = {name: captured[name][1] for name in ENVIRONMENT_PRODUCT_FILES}
+    current = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(current != retained, "explicit-environment source tuple differs from the complete ten-file relation")
+    restored = {}
+    for name, row in relation["files"].items():
+        data, identity, _ = captured[name]
+        if name == ENVIRONMENT_ADDED_FILE:
+            require(row["historical_input"] == {"absent": True}
+                    and type(row["added_source"]) is str and row["added_source"]
+                    and {**pin(row["added_source"].encode()), "mode": 0o644} == row["current"]
+                    and (data is None if retained else data == row["added_source"].encode()),
+                    "explicit-environment added-file whole inverse or forward differs")
+            restored[name] = None
+            continue
+        previous = data
+        if current:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(after) == edit["count"],
+                        "explicit-environment complete inverse occurrence differs")
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": identity["mode"]} == row["historical_input"],
+                "explicit-environment whole historical source differs")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"],
+                    "explicit-environment complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": identity["mode"]} == row["current"]
+                and (not current or replay == data), "explicit-environment whole forward source differs")
+        restored[name] = previous
+    require(_environment_capture(source) == captured,
+            "explicit-environment source or relation changed at terminal readback")
+    return restored, {"relation": captured[ENVIRONMENT_PRODUCT_MAP][1],
+        "source_profile": "current-8ae0d76" if current else "retained-0a7727e",
+        "current_product_source_commit": ENVIRONMENT_CURRENT_COMMIT if current else ENVIRONMENT_PREVIOUS_COMMIT,
+        "relation_current_product_source_commit": ENVIRONMENT_CURRENT_COMMIT,
+        "historical_input_commit": ENVIRONMENT_PREVIOUS_COMMIT,
+        "current_files": actual,
+        "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "physical_input_custody": {name: captured[name][2] for name in captured},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False}
+
+
+def _environment_inputs_for_mapping(source):
+    """Keep original input domains separate; never let a current tuple fall back."""
+    try:
+        (source / ENVIRONMENT_PRODUCT_MAP).lstat()
+    except FileNotFoundError:
+        # Published old sources and the original retained controls have no new
+        # relation. Any actual new file (or the added path, even empty) requires
+        # the complete relation; the old reader may not normalize a mixed tuple.
+        for name, expected in ENVIRONMENT_CURRENT_PINS.items():
+            try:
+                (source / name).lstat()
+            except FileNotFoundError:
+                continue
+            raw, mode = regular(source, name)
+            if name == ENVIRONMENT_ADDED_FILE or pin(raw) == {k: expected[k] for k in ("bytes", "sha256", "git_blob")}:
+                raise ValueError("explicit-environment current source is missing its complete relation")
+            if name not in ("src/mcp/runtime/jobs.rs", "src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs"):
+                require({**pin(raw), "mode": mode} == ENVIRONMENT_PREVIOUS_PINS[name],
+                        "explicit-environment unreviewed source cannot use the original domain")
+        return {}, None
+    return historical_environment_inputs(source)
+
+
 def historical_main_composition(source):
     """Map one complete reviewed main tuple solely for the unchanged old reader.
 
@@ -426,13 +571,21 @@ def historical_main_composition(source):
                                                        "historical_pass_relabelled", "production_activated"))
             and set(relation["files"]) == set(MAIN_PRODUCT_FILES),
             "main-composition input relation scope changed")
-    actual = {name: captured[name][1] for name in MAIN_PRODUCT_FILES}
+    environment_files, environment_relation = ({}, None)
+    if any(captured[name][1] == ENVIRONMENT_CURRENT_PINS[name]
+           for name in ("src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs")):
+        environment_files, environment_relation = historical_environment_inputs(source)
+        require(environment_relation["source_profile"] == "current-8ae0d76",
+                "explicit-environment main requires the current complete tuple")
+    main_input = {name: environment_files.get(name, captured[name][0]) for name in MAIN_PRODUCT_FILES}
+    actual = {name: {**pin(main_input[name]), "mode": captured[name][1]["mode"]}
+              for name in MAIN_PRODUCT_FILES}
     current = all(actual[name] == row["current"] for name, row in relation["files"].items())
     retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
     require(current != retained, "main-composition source tuple differs from complete frozen relation")
     restored = {}
     for name, row in relation["files"].items():
-        raw, identity, _ = captured[name]
+        raw, identity = main_input[name], captured[name][1]
         previous = raw
         if current:
             for edit in reversed(row["edits"]):
@@ -453,7 +606,13 @@ def historical_main_composition(source):
         restored[name] = previous
     require({name: _main_source_content(source, name) for name in names} == captured,
             "main-composition source or relation changed at terminal readback")
-    return restored, {"relation": captured[MAIN_PRODUCT_MAP][1],
+    if environment_relation is not None:
+        require(historical_environment_inputs(source) == (environment_files, environment_relation),
+                "explicit-environment main source changed at terminal readback")
+    return restored, {**({"environment_input_relation": environment_relation,
+                         "physical_current_files": {name: captured[name][1] for name in MAIN_PRODUCT_FILES},
+                         "composition_input_files": actual} if environment_relation is not None else {}),
+        "relation": captured[MAIN_PRODUCT_MAP][1],
         "source_pair": "current-b304384" if current else "retained-bb07377",
         "current_product_source_commit": relation["current_product_source_commit"] if current
             else relation["historical_input_commit"],
@@ -520,21 +679,29 @@ def normalize_source(source, output, evidence):
             and not evidence.is_symlink() and not evidence.is_relative_to(source)
             and not evidence.is_relative_to(output), "fresh independent source evidence required")
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
+    environment_files, environment_relation = _environment_inputs_for_mapping(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
     main_files, main_relation = historical_main_composition(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
+    restore = {**environment_files, **workflows, **products, **catalogs, **cwd_files, **main_files}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
-        expected[name] = {**pin(raw), "mode": before[name]["mode"]}
+        if raw is None:
+            require(name == ENVIRONMENT_ADDED_FILE and environment_relation is not None,
+                    "only the exact added environment control may map to absence")
+            expected.pop(name, None)
+        else:
+            expected[name] = {**pin(raw), "mode": before[name]["mode"]}
     output.mkdir(mode=0o700)
     evidence.mkdir(mode=0o700)
     for name, identity in before.items():
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == identity, "current source changed before copy: " + name)
+        if name in restore and restore[name] is None:
+            continue
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
@@ -551,9 +718,13 @@ def normalize_source(source, output, evidence):
             "operator cwd input relation changed at terminal readback")
     require(historical_main_composition(source) == (main_files, main_relation),
             "main-composition input relation changed at terminal readback")
+    require(_environment_inputs_for_mapping(source) == (environment_files, environment_relation),
+            "explicit-environment input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v6",
+        "schema": ("hepta.runtime.native-preparation-source-map.v7" if environment_relation is not None
+                   else "hepta.runtime.native-preparation-source-map.v6"),
+        **({"explicit_environment_input_relation": environment_relation} if environment_relation is not None else {}),
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -575,7 +746,10 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v6"
+    environment_files, environment_relation = _environment_inputs_for_mapping(source)
+    expected_schema = ("hepta.runtime.native-preparation-source-map.v7" if environment_relation is not None
+                       else "hepta.runtime.native-preparation-source-map.v6")
+    require(receipt["schema"] == expected_schema
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -590,9 +764,14 @@ def verify_source_map(source, historical_input, evidence):
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
     main_files, main_relation = historical_main_composition(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
+    restore = {**environment_files, **workflows, **products, **catalogs, **cwd_files, **main_files}
     for name, raw in restore.items():
-        expected[name] = {**pin(raw), "mode": current[name]["mode"]}
+        if raw is None:
+            require(name == ENVIRONMENT_ADDED_FILE and environment_relation is not None,
+                    "only the exact added environment control may map to absence")
+            expected.pop(name, None)
+        else:
+            expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
             and snapshot(historical_input) == expected, "source-map complete inventory changed")
     require(receipt["source_files"] == len(current) and receipt["current_launcher"] == current[SELF]
@@ -604,6 +783,11 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["operator_cwd_input_relation"] == cwd_relation
             and receipt["main_composition_input_relation"] == main_relation,
             "source-map current identity changed")
+    require(_environment_inputs_for_mapping(source) == (environment_files, environment_relation),
+            "explicit-environment input relation changed at terminal readback")
+    require((receipt.get("explicit_environment_input_relation") == environment_relation
+             if environment_relation is not None else "explicit_environment_input_relation" not in receipt),
+            "source-map explicit-environment identity changed")
     return receipt
 
 

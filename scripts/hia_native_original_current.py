@@ -18,9 +18,9 @@ import types
 
 ROOT = Path(__file__).absolute().parents[1]
 SELF = "scripts/hia_native_original_current.py"
-PREPARATION = {"path": ".github/scripts/hia_native_prepare.py", "bytes": 57999,
-    "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
-    "git_blob": "715ad252483b51612305d061a29d38859f2538f1"}
+PREPARATION = {"path": ".github/scripts/hia_native_prepare.py", "bytes": 74280,
+    "sha256": "a6365543ad9f5438b6994a1c001f54f8dea2aeec8fdc92d04df549b93f475ec8",
+    "git_blob": "35f5d9f815967e82068a080f4dabc14c31f61153"}
 READERS = {
     "compare_hia_runtime_rust": {
         "path": "scripts/compare_hia_runtime_rust.py", "bytes": 199224,

@@ -23,11 +23,11 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
 _preparation_raw = _preparation_path.read_bytes()
-if (len(_preparation_raw) != 57999
+if (len(_preparation_raw) != 74280
         or hashlib.sha256(_preparation_raw).hexdigest()
-        != "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
-        or hashlib.sha1(b"blob 57999\0" + _preparation_raw).hexdigest()
-        != "715ad252483b51612305d061a29d38859f2538f1"):
+        != "a6365543ad9f5438b6994a1c001f54f8dea2aeec8fdc92d04df549b93f475ec8"
+        or hashlib.sha1(b"blob 74280\0" + _preparation_raw).hexdigest()
+        != "35f5d9f815967e82068a080f4dabc14c31f61153"):
     raise ValueError("partition requires the complete fixed preparation source")
 preparation = type(sys)("_partition_actual_preparation")
 preparation.__file__ = str(_preparation_path)
@@ -96,14 +96,15 @@ PIPELINE_RELATION_PIN = {"bytes": 20297,
     "git_blob": "2a40d40990e89f14117433d7dde8f332f927be45"}
 
 BUILD_RELATION = "hia_native_partition_build_source.json"
-BUILD_RELATION_PIN = {"bytes": 64438,
-    "sha256": "b422b4539964f6927ee821b8ec5e2571b16ff5d6d01baddc1fa46078442a71d1",
-    "git_blob": "a2521cc4073db27dca441e225cd02ee1e3127d5d"}
+BUILD_RELATION_PIN = {"bytes": 118084,
+    "sha256": "6eef0f61dfd3ae135f0cbb5a65012bc6bde544e8e3eea1798295f2467685d70b",
+    "git_blob": "c96a649550e321ff9180f6129486078d53278366"}
 BUILD_PIPELINE_SHA256 = "e59fe9480b8dec64b1499223e04c3067efe80afcd083e84d5f9b0047b24ecef1"
 BUILD_EXECUTION_FILES = ("scripts/hia_native_build_source.py", "scripts/hia_native_build_lanes.py",
                          ".github/scripts/hia_native_prepare.py", "scripts/hia_native_original_current.py",
                          "scripts/hia_native_rust_pipeline.py", "scripts/compare_hia_runtime_rust.py",
-                         ".github/scripts/hia_runtime_main_source_relation.json")
+                         ".github/scripts/hia_runtime_main_source_relation.json",
+                         '.github/scripts/hia_runtime_environment_source_relation.json')
 
 
 def _source_stamp(info):
@@ -214,7 +215,7 @@ def _build_relation(raw):
     preparation.require(preparation.pin(raw) == BUILD_RELATION_PIN,
                         "complete current build source relation changed")
     value = json.loads(raw)
-    preparation.require(value["schema"] == "hepta.runtime.native-partition-build-source-relation.v2"
+    preparation.require(value["schema"] == "hepta.runtime.native-partition-build-source-relation.v3"
         and value["historical_pipeline_source_commit"] == "f737e28f5dafa862b5993f246074e224c87b61d1"
         and value["previous_pipeline_source_commit"] == "cf5a1bfa5b047d6aa5373b97f8065ff45ddc8a80"
         and value["current_pipeline_source_commit"] == "07fd25b654df0534d3a132de80f54bf7a49dd47a"
@@ -222,6 +223,10 @@ def _build_relation(raw):
         and value["main_composition_input_profile"] == "main-proof-selection-b304384-historical-inputs-v1"
         and value["main_composition_input_relation"] == {"path": preparation.MAIN_PRODUCT_MAP,
             **{key: preparation.MAIN_PRODUCT_MAP_PIN[key] for key in ("bytes", "sha256", "git_blob")}}
+        and value["environment_composition_input_profile"] == "explicit-environment-8ae0d76-historical-inputs-v1"
+        and value["environment_composition_input_relation"] == {"path": preparation.ENVIRONMENT_PRODUCT_MAP,
+            **{key: preparation.ENVIRONMENT_PRODUCT_MAP_PIN[key] for key in ("bytes", "sha256", "git_blob")}}
+        and value["previous_environment_execution_source_commit"] == "0a7727ea05da105dc13269b87c437d8f38c682f3"
         and value["previous_execution_source_commit"] == "b304384adc70cfd61b542732d1d5f886f573deef"
         and set(value["execution_source_relations"]) == {
             ".github/scripts/hia_native_prepare.py", "scripts/hia_native_build_source.py",
@@ -391,6 +396,7 @@ def _build_source_identity(source):
                 "current_original_reader_profile": relation["current_original_reader_profile"],
                 "current_import_policy": "no-bytecode-complete-directories-v1",
                 "main_composition_input_profile": relation["main_composition_input_profile"],
+                "environment_composition_input_profile": relation["environment_composition_input_profile"],
                 "original_reader_bodies_modified": False,
                 "source_identity_only": True, "current_pipeline_qualified": False,
                 "current_workflow_qualified": False, "historical_pass_relabelled": False}}
