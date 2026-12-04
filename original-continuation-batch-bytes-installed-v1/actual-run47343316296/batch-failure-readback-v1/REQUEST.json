@@ -1,0 +1,91 @@
+{
+  "schema": "hepta.runtime.fixed-batch-failure-readback.request.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "branch": "evidence/hia-r8-batch-original-failure-readback-20261204-a0c846c577cc-v1",
+  "state": "AWAITING_ROOT_SOURCE_REVIEW_NOT_PUBLISHED",
+  "candidate": "c0ac154298370a61888141cc2efeffc4c73d0c62",
+  "tree": "e12cce3fada60e57c009a5bb5f8afb0f073e2a7c",
+  "sole_parent": "5f75b2755599cb84c201456bf0463b5bb9f17bbc",
+  "base_tree": "39c20cc21270b2a52f36ae85af74d08ed7e9d1dd",
+  "operations": [
+    "fresh exact branch ref; only if absent create at sole_parent",
+    "fresh ref must equal sole_parent; update_ref expected_sha=sole_parent force=false candidate once",
+    "fresh head and observe only this exact workflow/run; uncertain acknowledgment permits read-only reconciliation"
+  ],
+  "files": [
+    {
+      "path": ".github/scripts/read_fixed_failure.py",
+      "name": "read_fixed_failure.py",
+      "bytes": 22003,
+      "sha256": "e03df6660a8a18ff1f14922023314ddbcf664dd28be069c3241478c29163a244",
+      "git_blob": "72f311f1ec5337d9339ea2762bef17f11dfe0572"
+    },
+    {
+      "path": ".github/scripts/test_fixed_failure.py",
+      "name": "test_fixed_failure.py",
+      "bytes": 7790,
+      "sha256": "367c9d3c0f2b39282adea81dba138636eb2717f2bb0d875babf8c89c22b09260",
+      "git_blob": "5baef836189dd0c47e97fcc4c93283552eb1f9c3"
+    },
+    {
+      "path": ".github/scripts/transport_original_artifact.py",
+      "name": "transport_original_artifact.py",
+      "bytes": 24884,
+      "sha256": "c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d",
+      "git_blob": "710432967953ad93d58dc91cf33997474515ef0c"
+    },
+    {
+      "path": ".github/workflows/read-r8-fixed-batch-failure.yml",
+      "name": "workflow.yml",
+      "bytes": 2056,
+      "sha256": "155698c14f4303e940a1d088ec6dd826ba541e1473250aba8a0f256cdff68348",
+      "git_blob": "263ad7e2e44cde2e8f6c3431a992b432acb3297f"
+    }
+  ],
+  "fixed_input": {
+    "run": 47343316296,
+    "job": 145079026616,
+    "attempt": 1,
+    "head": "5f75b2755599cb84c201456bf0463b5bb9f17bbc",
+    "artifact": 15847427674,
+    "zip_bytes": 688538143,
+    "zip_sha256": "b5b7e8349812aadbfa6c68bfa0f2e02db1a47dc045f1ed393d9b8b55d51fb2dd",
+    "outer_stderr": {
+      "bytes": 1786,
+      "sha256": "c04a91bb6ad14fa6c2d027c9e9833cdfc6f815601c9a22d5282431d78117e833"
+    }
+  },
+  "controls": {
+    "actual_test_count": 6,
+    "actual_exit_code": 0,
+    "unittest_seconds": 0.039,
+    "tool_wall_seconds": 0.065765498,
+    "stdout": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "stderr": "698a2c8fc139961e4e359281c18180863373ea93",
+    "scope": "data-only local exact helper loading, fixed API refusal, real zstd full member/hash and link/fifo no-follow, corrupt stream reap, first-error preservation"
+  },
+  "budgets": {
+    "reader_absolute_seconds": 300,
+    "decoder_cleanup_seconds": 3,
+    "observer_job_minutes": 10,
+    "selected_member_bytes": 67108864,
+    "total_selected_bytes": 134217728,
+    "logical_bytes": 17179869184
+  },
+  "scope": {
+    "new_native_runs": false,
+    "archive_member_execution": false,
+    "archive_member_extraction": false,
+    "outer_regular_zip_staging": true,
+    "links_followed": false,
+    "original_batch_failure_preserved": true,
+    "old_collector900_not_rerun": true,
+    "bytes_diagnostic_separate": true,
+    "only_contents_actions_read": true
+  },
+  "custody": {
+    "complete_transport_and_original_failures_commit": "00dfc44b24ec5268b5c0d8d27d9d02f31afdfc4f",
+    "batch_full_log": "fb9fe6062b9d7fe4e43978b03887e3a200050dcc",
+    "bytes_full_log": "7adc5cc8c13e143e46c6d1e521a2b6559279f73a"
+  }
+}

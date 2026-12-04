@@ -1,0 +1,49 @@
+name: Read fixed original failed batch artifact completely
+on:
+  push:
+    branches:
+      - evidence/hia-r8-batch-original-failure-readback-20261204-a0c846c577cc-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    name: Read one fixed original batch failure without executing members
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/read_fixed_failure.py
+            .github/scripts/test_fixed_failure.py
+            .github/scripts/transport_original_artifact.py
+          sparse-checkout-cone-mode: false
+      - name: Check fixed data-only reader boundaries
+        env:
+          FIXED_TRANSPORT_SOURCE: ${{ github.workspace }}/.github/scripts/transport_original_artifact.py
+        run: python3 -I -B .github/scripts/test_fixed_failure.py
+      - name: Read complete original ZIP and every Unix member
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -I -B .github/scripts/read_fixed_failure.py
+          --transport-source .github/scripts/transport_original_artifact.py
+          --output "$RUNNER_TEMP/fixed-batch-failure-readback"
+      - name: Retain complete inventories and original selected bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-fixed-original-batch-failure-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fixed-batch-failure-readback/*.json
+            ${{ runner.temp }}/fixed-batch-failure-readback/*.jsonl
+            ${{ runner.temp }}/fixed-batch-failure-readback/*.stderr
+            ${{ runner.temp }}/fixed-batch-failure-readback/selected/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
