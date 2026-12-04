@@ -730,7 +730,36 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
-        self.assertEqual(len(self.added_native), 14)
+        self.assertEqual(self.added_native, {
+            'native/config_identity_native_jobs.hepta',
+            'native/config_json_span_native_jobs.hepta',
+            'native/config_validation_span_native_jobs.hepta',
+            'native/config_validation_span_native_jobs_current_catalog.hepta',
+            'native/host_processes_call.hepta',
+            'native/host_processes_config.hepta',
+            'native/host_processes_config_native_jobs.hepta',
+            'native/host_processes_linux.hepta',
+            'native/host_processes_params.hepta',
+            'native/host_processes_result.hepta',
+            'native/host_processes_result_error.hepta',
+            'native/host_processes_result_pretty.hepta',
+            'native/host_processes_wire.hepta',
+            'native/mcp_service_inherited_controller_state_v1.hepta',
+            'native/public_hia_raw_config_digest_v1.hepta',
+            'native/public_hia_worker_frontend_v1.hepta',
+            'native/public_hia_worker_gateway_v1.hepta',
+            'native/public_hia_worker_result_v1.hepta',
+            'native/public_service_frontend.hepta',
+            'native/public_service_gateway.hepta',
+            'native/public_service_params.hepta',
+            'native/public_service_pretty.hepta',
+            'native/public_service_wire.hepta',
+            'native/rea_profiles_value_native_jobs.hepta',
+            'native/service_status_capture_io.hepta',
+            'native/service_status_command.hepta',
+            'native/service_status_controller.hepta',
+            'native/service_status_observation.hepta',
+        })
 
     def test_complete_successor_physical_projection_preserves_every_original_domain(self):
         before = prepare.snapshot(self.source)
@@ -779,6 +808,10 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         prepare.historical_native_graph(self.source)
         for name in (prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
+                     'native/config_json_span_native_jobs.hepta',
+                     'native/config_validation_span_native_jobs_current_catalog.hepta',
+                     'native/config_identity_native_jobs.hepta',
+                     'native/rea_profiles_value_native_jobs.hepta',
                      *self.replacements,
                      *(replacement["fixture"] for replacement in self.replacements.values())):
             path = self.source / name
