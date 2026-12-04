@@ -162,9 +162,11 @@ Malformed frames and insufficient capacity publish nothing to the output buffer.
 The diagnostic image accepts `HSPCLQ01` followed by the argument count
 (not including argv[0]), then one `(offset, byte length)` pair per argument.
 This entry retains the original plain 80-column presentation for existing
-callers. The Linux capsule uses `HSPCLQ02`: the same count, followed by two
-words for observed stdout columns (zero when unavailable) and stdout TTY
-(0 or 1). Five string pairs precede the argv pairs in the order `COLUMNS`,
+callers. `HSPCLQ02` adds two words for observed stdout columns (zero when
+unavailable) and stdout TTY (0 or 1). The Linux capsule uses `HSPCLQ03`:
+the same fields, plus a word at offset 32 with bits 0 and 1 set for stdout
+and stderr descriptors present at startup. Five string pairs precede the
+argv pairs in the two terminal frames, in the order `COLUMNS`,
 `PYTHON_COLORS`, `NO_COLOR`, `FORCE_COLOR`, `TERM`. Missing settings are
 empty strings. Offsets index the full input and the payload contains exactly
 the listed strings in order, each with a single terminating NUL. All words
@@ -178,11 +180,15 @@ narrow wrapping and the CPython 3.14 ANSI theme, without opening an inventory.
 Both help and command errors consult stdout for terminal presentation, even
 when the error itself is written to stderr.
 
-The reply is `HSPCLP01` and six words: status (0 parsed, 1 help, 2 command
+The legacy reply is `HSPCLP01` and six words: status (0 parsed, 1 help, 2 command
 error), path offset, peer offset, port (same sentinel values as the inventory
 owner), mode (0 fd-pass, 1 show, 2 probe), and verbose flag. A successful parse
 has only the 56-byte header; help/error add the exact newline-terminated
 wire for stdout/stderr. Offsets may start within an argument for `--name=value`.
+For `HSPCLQ03`, the `HSPCLP02` reply adds a destination word (0 no output,
+1 stdout, 2 stderr) at offset 56 before any text. If stdout is absent help
+uses stderr; if stderr is absent a command error sends only usage to stdout.
+When both are absent, neither writes. Status does not change.
 The workspace needs 24 KiB plus six times the argv payload size and 2 KiB
 for text, covering escape expansion without reducing the kernel argv limit.
 
@@ -291,6 +297,11 @@ ANSI environment precedence. Other locales/themes, interpreter resource
 limits and system diagnostics on other platforms are not covered.
 For the qualified buffered CLI paths, a sink that rejects output ends the
 invocation with status 120, not SIGPIPE or a successful result.
+An absent descriptor at startup is distinct from a failed write. Show and
+probe can finish with no stdout; their inventory errors use stdout only
+when stderr is absent. In fd-pass mode, stderr is never substituted with
+the descriptor channel, and a later reused descriptor is not a replacement
+for a missing standard stream.
 If a diagnostic is required before an FD transfer, a failed write closes
 the TCP socket without attempting to send it. A quiet successful handoff
 still needs only the Unix channel. A failed handoff itself is a separate
@@ -305,7 +316,8 @@ bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
 actual TCP/FD custody for show, probe, quiet and verbose modes.
 `qualify_ssh_proxy_output_failures.py` compares those outcomes with real
-closed pipes, a full nonblocking pipe, `/dev/full`, and a disconnected client.
+closed pipes, a full nonblocking pipe, `/dev/full`, a disconnected client,
+and descriptors closed before launch.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the

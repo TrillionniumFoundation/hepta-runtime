@@ -36,10 +36,13 @@ enum {
     ERROR_INTEGER_RESOURCE,
     DIAG_PAYLOAD_MAX = INVENTORY_MAX + 1024, PORT_OUT_OF_RANGE = 65536,
     MODE_FDPASS = 0, MODE_SHOW = 1, MODE_PROBE = 2,
-    CLI_HEADER = 32, CLI_ROW = 16, CLI_REPLY = 56, CLI_SCRATCH_PREFIX = 24576,
+    CLI_HEADER = 40, CLI_ROW = 16, CLI_REPLY = 64, CLI_SCRATCH_PREFIX = 24576,
+    STDOUT_PRESENT = 1, STDERR_PRESENT = 2,
     ERR_GENERIC = 0, ERR_CLOSED, ERR_BAD_BANNER, ERR_BANNER_LIMIT,
     ERR_TIMEOUT, ERR_BANNER_TIMEOUT,
 };
+
+static unsigned int standard_streams;
 
 // The exact flat HIA image is linked in an RX section as one SysV ABI entry.
 extern uint64_t hepta_ssh_proxy_policy(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
@@ -227,10 +230,11 @@ static unsigned char *pack_argv(int argc, char **argv, size_t *size, size_t *pay
         return NULL;
     struct winsize geometry = {0};
     int columns = ioctl(STDOUT_FILENO, TIOCGWINSZ, &geometry) == 0 ? geometry.ws_col : 0;
-    memcpy(input, "HSPCLQ02", 8);
+    memcpy(input, "HSPCLQ03", 8);
     put(input + 8, (uint64_t)argc);
     put(input + 16, (uint64_t)columns);
     put(input + 24, isatty(STDOUT_FILENO) == 1);
+    put(input + 32, standard_streams);
     size_t pos = *payload;
     for (size_t i = 0; i < count; ++i)
         pos = pack_cli_item(input, CLI_HEADER + i * CLI_ROW, pos, settings[i]);
@@ -241,7 +245,28 @@ static unsigned char *pack_argv(int argc, char **argv, size_t *size, size_t *pay
 
 static int flush_bytes(FILE *stream, const void *bytes, size_t size)
 {
+    if (!stream)
+        return 0;
+    unsigned int destination = stream == stdout ? STDOUT_PRESENT : STDERR_PRESENT;
+    if (!(standard_streams & destination)) {
+        // A later open/socket can reuse a descriptor absent at startup.
+        errno = EBADF;
+        return -1;
+    }
     return fwrite(bytes, 1, size, stream) == size && fflush(stream) == 0 ? 0 : -1;
+}
+
+static FILE *inspection_output(void)
+{
+    return standard_streams & STDOUT_PRESENT ? stdout : NULL;
+}
+
+static FILE *inventory_error_output(const struct inventory_options *config)
+{
+    // Never route a proxy failure message onto OpenSSH's descriptor channel.
+    if (config->mode == MODE_FDPASS || (standard_streams & STDERR_PRESENT))
+        return stderr;
+    return inspection_output();
 }
 
 static int output_failure(FILE *stream, int error);
@@ -257,14 +282,19 @@ static int inventory_args(const unsigned char *input, size_t size, size_t payloa
         return -1;
     uint64_t n = hepta_ssh_proxy_diagnostics(input, size, output, capacity, output + capacity, scratch);
     int status = -1;
-    if (n >= CLI_REPLY && n <= capacity && memcmp(output, "HSPCLP01", 8) == 0) {
+    if (n >= CLI_REPLY && n <= capacity && memcmp(output, "HSPCLP02", 8) == 0) {
         uint64_t state = word(output + 8);
-        if ((state == 1 || state == 2) && n > CLI_REPLY) {
-            FILE *stream = state == 1 ? stdout : stderr;
+        uint64_t destination = word(output + 56);
+        if ((state == 1 || state == 2) && destination == 0 && n == CLI_REPLY) {
+            status = (int)state;
+        } else if ((state == 1 || state == 2) && n > CLI_REPLY
+                   && (destination == STDOUT_PRESENT || destination == STDERR_PRESENT)
+                   && (standard_streams & destination)) {
+            FILE *stream = destination == STDOUT_PRESENT ? stdout : stderr;
             size_t text = (size_t)n - CLI_REPLY;
             status = flush_bytes(stream, output + CLI_REPLY, text) == 0
                 ? (int)state : output_failure(stream, errno);
-        } else if (state == 0 && n == CLI_REPLY) {
+        } else if (state == 0 && destination == 0 && n == CLI_REPLY) {
             uint64_t path = word(output + 16), peer = word(output + 24);
             uint64_t port = word(output + 32), mode = word(output + 40), verbose = word(output + 48);
             if (path >= payload && path < size && peer >= payload && peer < size
@@ -607,7 +637,7 @@ static int write_diagnostics(size_t size, FILE *stream)
     return flush_bytes(stream, output, (size_t)n) == 0 ? 0 : output_failure(stream, errno);
 }
 
-static int fatal_diagnostic(const char *peer, const void *message, size_t size, int kind,
+static int fatal_diagnostic(FILE *stream, const char *peer, const void *message, size_t size, int kind,
                             int error, const char *path)
 {
     size_t peer_size = peer ? strlen(peer) : 0;
@@ -626,27 +656,28 @@ static int fatal_diagnostic(const char *peer, const void *message, size_t size, 
         memcpy(diag_input + DIAG_HEADER + size, path, path_size);
     if (extra_peer)
         memcpy(diag_input + DIAG_HEADER + size + path_size, peer, extra_peer);
-    int status = write_diagnostics(DIAG_HEADER + size + path_size + extra_peer, stderr);
+    int status = write_diagnostics(DIAG_HEADER + size + path_size + extra_peer, stream);
     return status == OUTPUT_FAILURE ? status : 2;
 }
 
 static int fatal(const char *peer, const char *message)
 {
-    return fatal_diagnostic(peer, message, strlen(message), ERROR_TEXT, 0, NULL);
+    return fatal_diagnostic(stderr, peer, message, strlen(message), ERROR_TEXT, 0, NULL);
 }
 
 static int fatal_errno(const char *peer, int error)
 {
     const char *message = strerror(error);
-    return fatal_diagnostic(peer, message, strlen(message), ERROR_ERRNO, error, NULL);
+    return fatal_diagnostic(stderr, peer, message, strlen(message), ERROR_ERRNO, error, NULL);
 }
 
 static int fatal_inventory(const struct inventory_options *config, struct inventory_refusal refusal,
                            const char *path, int error)
 {
+    FILE *stream = inventory_error_output(config);
     if (refusal.kind == ERROR_PATH || refusal.kind == ERROR_ERRNO) {
         const char *message = strerror(error);
-        return fatal_diagnostic(config->peer, message, strlen(message), refusal.kind, error,
+        return fatal_diagnostic(stream, config->peer, message, strlen(message), refusal.kind, error,
                                 refusal.kind == ERROR_PATH ? path : NULL);
     }
     if (refusal.kind == ERROR_INTEGER_RESOURCE) {
@@ -654,7 +685,7 @@ static int fatal_inventory(const struct inventory_options *config, struct invent
             return 1;
         return output_failure(stderr, errno);
     }
-    return fatal_diagnostic(config->peer, refusal.message, refusal.size, refusal.kind, 0, NULL);
+    return fatal_diagnostic(stream, config->peer, refusal.message, refusal.size, refusal.kind, 0, NULL);
 }
 
 static int write_show(const char *peer, const unsigned char *plan, size_t count)
@@ -663,7 +694,7 @@ static int write_show(const char *peer, const unsigned char *plan, size_t count)
     put(diag_input + 16, count);
     put(diag_input + 40, word(plan + 24));
     memcpy(diag_input + DIAG_HEADER, plan + HEADER, count * ROW);
-    int status = write_diagnostics(DIAG_HEADER + count * ROW, stdout);
+    int status = write_diagnostics(DIAG_HEADER + count * ROW, inspection_output());
     return status < 0 ? 2 : status;
 }
 
@@ -681,7 +712,7 @@ static int write_report(const struct inventory_options *config, const unsigned c
     memcpy(diag_input + DIAG_HEADER, plan + HEADER, count * ROW);
     memcpy(diag_input + DIAG_HEADER + count * ROW, observed, attempts * sizeof(*observed));
     return write_diagnostics(DIAG_HEADER + count * ROW + attempts * sizeof(*observed),
-                             config->mode == MODE_PROBE ? stdout : stderr);
+                             config->mode == MODE_PROBE ? inspection_output() : stderr);
 }
 
 static int dial(const struct inventory_options *config, const unsigned char *plan, size_t count)
@@ -751,9 +782,9 @@ static int run_proxy(const struct inventory_options *config, int typed)
         if (inventory_peer(config->peer, &peer) < 0)
             return fatal(config->peer, "refused HIA argument frame");
         if (!peer)
-            return fatal_diagnostic(config->peer, NULL, 0, ERROR_PEER, 0, NULL);
+            return fatal_diagnostic(inventory_error_output(config), config->peer, NULL, 0, ERROR_PEER, 0, NULL);
         if (config->port == PORT_OUT_OF_RANGE)
-            return fatal_diagnostic(config->peer, NULL, 0, ERROR_PORT, 0, NULL);
+            return fatal_diagnostic(inventory_error_output(config), config->peer, NULL, 0, ERROR_PORT, 0, NULL);
     }
     unsigned char input[PLAN_MAX + 1], plan[PLAN_MAX];
     struct inventory_refusal refusal = {0};
@@ -791,6 +822,8 @@ int main(int argc, char **argv)
     sigemptyset(&no_sigpipe.sa_mask);
     if (sigaction(SIGPIPE, &no_sigpipe, NULL) < 0)
         return 2;
+    standard_streams = (fcntl(STDOUT_FILENO, F_GETFD) >= 0 ? STDOUT_PRESENT : 0)
+                     | (fcntl(STDERR_FILENO, F_GETFD) >= 0 ? STDERR_PRESENT : 0);
 
     // Explicit opt-in keeps a single public positional argument on the CLI
     // refusal path, not on the retained typed-plan qualification path.

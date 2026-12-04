@@ -1,7 +1,7 @@
 def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     if length(s) >= 8:
         magic = load(s, 0)
-        if magic == CLI_REQUEST or magic == CLI_TERMINAL:
+        if magic == CLI_REQUEST or magic == CLI_TERMINAL or magic == CLI_STREAMS:
             return cli(s, o, w)
     if length(s) < HEADER or load(s, 0) != REQUEST or load(s, 56) > 64:
         return INVALID

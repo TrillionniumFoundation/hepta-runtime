@@ -1,7 +1,7 @@
 # The capsule reports terminal facts without interpreting environment policy.
-def terminal_layout(s:readbuf, w:mutbuf) -> u64:
-    start = load(s, CLI_TTY_HEADER)
-    n = load(s, CLI_TTY_HEADER + 8)
+def terminal_layout(s:readbuf, w:mutbuf, rows:u64) -> u64:
+    start = load(s, rows)
+    n = load(s, rows + 8)
     columns = bounded_decimal_argument(s, w, start, start + n)
     if columns == 0 or columns == NONE:
         columns = load(s, 16)
@@ -10,7 +10,7 @@ def terminal_layout(s:readbuf, w:mutbuf) -> u64:
     # A two-column margin precedes all wrapping. Widths below zero behave
     # identically to zero here; text/option prose has its own minimum.
     put(w, CLI_WIDTH, choose(columns > 2, columns - 2, 0))
-    row = CLI_TTY_HEADER + 16
+    row = rows + 16
     offset = load(s, row)
     size = load(s, row + 8)
     if size == 1 and byte(s, offset) == 48:

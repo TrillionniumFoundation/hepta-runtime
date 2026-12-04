@@ -4,12 +4,15 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     if length(s) < CLI_HEADER:
         return INVALID
     argc = load(s, 8)
-    terminal = load(s, 0) == CLI_TERMINAL
-    rows = choose(terminal, CLI_TTY_HEADER, CLI_HEADER)
+    streams = load(s, 0) == CLI_STREAMS
+    terminal = streams or load(s, 0) == CLI_TERMINAL
+    rows = choose(streams, CLI_STREAM_HEADER, choose(terminal, CLI_TTY_HEADER, CLI_HEADER))
     argv = rows + choose(terminal, CLI_ENV_COUNT * 16, 0)
     if length(s) < argv or argc > (length(s) - argv) // 16:
         return INVALID
     if terminal and (load(s, 16) > 65535 or load(s, 24) > 1):
+        return INVALID
+    if streams and load(s, 32) > 3:
         return INVALID
     raw = argv + argc * 16
     if valid_argv(s, rows, raw) == False:
@@ -27,7 +30,7 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     put(w, CLI_WIDTH, 78)
     put(w, CLI_COLOR, 0)
     if terminal:
-        terminal_layout(s, w)
+        terminal_layout(s, w, rows)
     put(w, CLI_PATH, 0)
     put(w, CLI_PEER, 0)
     put(w, CLI_PORT, NONE)
@@ -36,18 +39,38 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     packed = parse_cli(s, w, argc, argv)
     status = packed & 3
     end = packed >> 2
+    destination = 0
+    reply = CLI_REPLY_HEADER
+    if streams:
+        reply = CLI_STREAM_REPLY_HEADER
+        destination = cli_destination(status, load(s, 32))
+        if destination == 0:
+            end = BEGIN
+        if status == 2 and destination == 1:
+            end = render_usage(w)
     size = end - BEGIN
-    if length(o) < CLI_REPLY_HEADER + size:
+    if length(o) < reply + size:
         return CAPACITY
-    put(o, 0, CLI_REPLY)
+    put(o, 0, choose(streams, CLI_STREAM_REPLY, CLI_REPLY))
     put(o, 8, status)
     put(o, 16, get(w, CLI_PATH))
     put(o, 24, get(w, CLI_PEER))
     put(o, 32, get(w, CLI_PORT))
     put(o, 40, get(w, CLI_MODE))
     put(o, 48, get(w, CLI_VERBOSE))
-    copy_range(o, w, CLI_REPLY_HEADER, BEGIN, size)
-    return CLI_REPLY_HEADER + size
+    if streams:
+        put(o, 56, destination)
+    copy_range(o, w, reply, BEGIN, size)
+    return reply + size
+
+# A missing standard descriptor is distinct from an existing stream that
+# fails on write. With no stderr, argparse sends only usage to stdout.
+def cli_destination(status:u64, available:u64) -> u64:
+    if status == 1:
+        return choose((available & 1) != 0, 1, available & 2)
+    if status == 2:
+        return choose((available & 2) != 0, 2, available & 1)
+    return 0
 
 def valid_argv(s:readbuf, row:u64, raw:u64) -> bool:
     end = raw

@@ -36,8 +36,11 @@ def failed_output(fault):
         yield writer
 
 
-def invoke(args, name, prefix, flags, inventory, peer, fault, target):
+def invoke(args, name, prefix, flags, inventory, peer, fault, target, absent=None):
     stem = args.evidence / name
+    if absent:
+        setup = {"stdout": "exec 1>&-;", "stderr": "exec 2>&-;", "both": "exec 1>&- 2>&-;"}[absent]
+        prefix = ["/bin/sh", "-c", setup + ' exec "$@"', "absent-stdio", *prefix]
     argv = [support["TRACE"], "--kill-on-exit", "-ff", "-e", "trace=connect,sendmsg,write,writev,execve",
             "-o", str(stem) + ".trace", *prefix, "--inventory", str(inventory), "--peer", peer, *flags]
     stem.with_suffix(".argv.json").write_text(json.dumps(argv) + "\n")
@@ -47,7 +50,7 @@ def invoke(args, name, prefix, flags, inventory, peer, fault, target):
             stdout = open_fd.enter_context(failed_output(fault))
         if target in ("stderr", "both", "channel-stderr"):
             stderr = open_fd.enter_context(failed_output(fault))
-        if target in ("channel", "channel-stderr"):
+        if target in ("channel", "channel-stderr", "channel-listening"):
             receiver, sender = socket.socketpair()
             open_fd.enter_context(receiver)
             open_fd.enter_context(sender)
@@ -64,7 +67,7 @@ def invoke(args, name, prefix, flags, inventory, peer, fault, target):
                 child.communicate()
                 raise
         received = 0
-        if target == "channel-stderr":
+        if target in ("channel-stderr", "channel-listening"):
             sender.close()
             data, descriptors, ancillary_flags, _ = socket.recv_fds(receiver, 1, 2)
             try:
@@ -147,8 +150,30 @@ def main():
             compare("quiet-pass", fault, "channel-stderr", [], "two", (0, b"", b"", 1, 1, 1))
         compare("handoff-disconnect", "closed-socket", "channel", [], "two",
                 (2, b"", b'{"error": "[Errno 32] Broken pipe", "peer": "two"}\n', 1, 1, 0))
+
+        for name, absent, flags, peer, status, dials in (
+            ("absent-help", "stdout", ["--help"], "two", 0, 0),
+            ("absent-cli-usage", "stderr", ["--unknown"], "two", 2, 0),
+            ("absent-show", "both", ["--show"], "two", 0, 0),
+            ("absent-inventory-error", "stderr", ["--show"], "missing", 2, 0),
+            ("absent-probe", "stdout", ["--probe"], "two", 0, 1),
+        ):
+            old = invoke(args, name + "-original", arms["original"], flags, inventory, peer, None, None, absent)
+            new = invoke(args, name + "-native", arms["native"], flags, inventory, peer, None, None, absent)
+            assert old == new and (new[0], *new[3:]) == (status, dials, 0, 0), name
+            results[name] = {"exit": status, "tcp": dials, "original_wire_equal": True}
+
+        # Missing stderr must never cause diagnostic text on the fd channel
+        # or defer a required diagnostic until after a descriptor transfer.
+        for name, flags, status, transfers in (
+            ("absent-stderr-verbose", ["--verbose"], 120, 0),
+            ("absent-stderr-quiet", [], 0, 1),
+        ):
+            result = invoke(args, name, arms["native"], flags, inventory, "two", None, "channel-listening", "stderr")
+            assert result == (status, b"", b"", 1, transfers, transfers), name
+            results[name] = {"exit": status, "tcp": 1, "handoff_attempts": transfers, "received": transfers}
     (args.evidence / "RESULT.json").write_text(json.dumps(results, indent=2) + "\n")
-    print(f"{len(results)} original/native Linux output and descriptor-custody controls passed")
+    print(f"{len(results)} Linux output and descriptor-custody controls passed")
 
 
 if __name__ == "__main__":
