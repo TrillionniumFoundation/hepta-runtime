@@ -1,0 +1,602 @@
+# Integer-only binary64 conversion for the original hardware number semantics.
+# Python authors this source; only the resulting HIA image handles observations.
+# Big integers use 160 little-endian 32-bit limbs stored in u64 slots.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<256 or length(w)<16384:
+        return SHORT
+    if length(s)<32 or read64(s,0)!=REQUEST or read64(s,24)!=0:
+        return INVALID
+    size=read64(s,16)
+    scale=read64(s,8)
+    if size!=length(s)-32 or size>8388608:
+        return INVALID
+    if scale!=1 and scale!=1000 and scale!=1000000:
+        return INVALID
+    status=parse_number(s,w,32,size)
+    bits=get(w,BITS)
+    if status==1:
+        bits=scale_number(bits,scale)
+        if (bits>>52)&2047==2047:
+            status=2
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,bits)
+    put(o,24,0)
+    if status!=1:
+        return 32
+    size=format_number(o,w,bits,32)
+    if size==0:
+        return INVALID
+    put(o,24,size)
+    return 32+size
+
+def bn_zero(w:mutbuf,a:u64) -> u64:
+    put(w,a,0)
+    return 0
+
+def bn_word(w:mutbuf,a:u64,value:u64) -> u64:
+    put(w,a+8,value&4294967295)
+    put(w,a+16,value>>32)
+    put(w,a,choose(value==0,0,choose(value>>32==0,1,2)))
+    return 0
+
+def bn_copy(w:mutbuf,a:u64,b:u64) -> u64:
+    count=get(w,a)
+    i=0
+    while i<=count:
+        put(w,b+i*8,get(w,a+i*8))
+        i=i+1
+    return 0
+
+def bn_mul(w:mutbuf,a:u64,factor:u64,add:u64) -> u64:
+    count=get(w,a)
+    i=0
+    carry=add
+    while i<count:
+        value=get(w,a+8+i*8)*factor+carry
+        put(w,a+8+i*8,value&4294967295)
+        carry=value>>32
+        i=i+1
+    if carry!=0:
+        if count>=160:
+            return 1
+        put(w,a+8+count*8,carry)
+        count=count+1
+    put(w,a,count)
+    return 0
+
+def bn_trim(w:mutbuf,a:u64) -> u64:
+    count=get(w,a)
+    while count!=0 and get(w,a+count*8)==0:
+        count=count-1
+    put(w,a,count)
+    return count
+
+def bn_bits(w:mutbuf,a:u64) -> u64:
+    count=get(w,a)
+    if count==0:
+        return 0
+    top=get(w,a+count*8)
+    result=(count-1)*32
+    while top!=0:
+        top=top>>1
+        result=result+1
+    return result
+
+def bn_compare(w:mutbuf,a:u64,b:u64) -> u64:
+    an=get(w,a)
+    bn=get(w,b)
+    if an<bn:
+        return 0
+    if an>bn:
+        return 2
+    while an!=0:
+        av=get(w,a+an*8)
+        bv=get(w,b+an*8)
+        if av<bv:
+            return 0
+        if av>bv:
+            return 2
+        an=an-1
+    return 1
+
+def bn_shift(w:mutbuf,a:u64,b:u64,bits:u64) -> u64:
+    count=get(w,a)
+    if count==0:
+        return bn_zero(w,b)
+    words=bits//32
+    shift=bits%32
+    if count+words>160:
+        return 1
+    i=0
+    while i<words:
+        put(w,b+8+i*8,0)
+        i=i+1
+    i=0
+    carry=0
+    while i<count:
+        value=(get(w,a+8+i*8)<<shift)|carry
+        put(w,b+8+(words+i)*8,value&4294967295)
+        carry=value>>32
+        i=i+1
+    count=count+words
+    if carry!=0:
+        if count>=160:
+            return 1
+        put(w,b+8+count*8,carry)
+        count=count+1
+    put(w,b,count)
+    return 0
+
+def bn_right(w:mutbuf,a:u64) -> u64:
+    i=get(w,a)
+    carry=0
+    while i!=0:
+        value=get(w,a+i*8)
+        put(w,a+i*8,(value>>1)|(carry<<31))
+        carry=value&1
+        i=i-1
+    bn_trim(w,a)
+    return 0
+
+def bn_subtract(w:mutbuf,a:u64,b:u64) -> u64:
+    count=get(w,a)
+    bn=get(w,b)
+    i=0
+    borrow=0
+    while i<count:
+        av=get(w,a+8+i*8)
+        bv=borrow
+        if i<bn:
+            bv=bv+get(w,b+8+i*8)
+        if av<bv:
+            put(w,a+8+i*8,av+4294967296-bv)
+            borrow=1
+        else:
+            put(w,a+8+i*8,av-bv)
+            borrow=0
+        i=i+1
+    bn_trim(w,a)
+    return borrow
+
+def bn_div_small(w:mutbuf,a:u64,divisor:u64) -> u64:
+    i=get(w,a)
+    rem=0
+    while i!=0:
+        value=(rem<<32)|get(w,a+i*8)
+        put(w,a+i*8,value//divisor)
+        rem=value%divisor
+        i=i-1
+    bn_trim(w,a)
+    return rem
+
+def utf_token(s:readbuf,at:u64,end:u64) -> u64:
+    value=decode(s,at,end)
+    if value==BAD_UTF8:
+        return 4295032829
+    return value
+
+def trimmed(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    end=start+size
+    at=start
+    first=end
+    last=end
+    while at<end:
+        value=utf_token(s,at,end)
+        width=value>>32
+        code=value&4294967295
+        if unicode_space(code)==0:
+            if first==end:
+                first=at
+            last=at+width
+        at=at+width
+    put(w,TEXT_START,first)
+    put(w,TEXT_END,last)
+    return choose(first==end,0,1)
+
+def ascii_lower(s:readbuf,at:u64) -> u64:
+    code=byte(s,at)
+    if code>=65 and code<=90:
+        return code+32
+    return code
+
+def special_number(s:readbuf,at:u64,end:u64) -> u64:
+    size=end-at
+    if size==3:
+        a=ascii_lower(s,at)
+        b=ascii_lower(s,at+1)
+        c=ascii_lower(s,at+2)
+        if a==110 and b==97 and c==110:
+            return 9221120237041090560
+        if a==105 and b==110 and c==102:
+            return 9218868437227405312
+    if size==8:
+        if ascii_lower(s,at)==105 and ascii_lower(s,at+1)==110 and ascii_lower(s,at+2)==102 and ascii_lower(s,at+3)==105 and ascii_lower(s,at+4)==110 and ascii_lower(s,at+5)==105 and ascii_lower(s,at+6)==116 and ascii_lower(s,at+7)==121:
+            return 9218868437227405312
+    return 0
+
+def next_digit(s:readbuf,at:u64,end:u64) -> u64:
+    if at>=end:
+        return 10
+    return decimal_digit(utf_token(s,at,end)&4294967295)
+
+def scan_exponent(s:readbuf,w:mutbuf,at:u64,end:u64) -> u64:
+    if at==end:
+        return 0
+    negative=0
+    code=byte(s,at)
+    if code==43 or code==45:
+        negative=choose(code==45,1,0)
+        at=at+1
+    seen=0
+    previous=0
+    exponent=0
+    while at<end:
+        token=utf_token(s,at,end)
+        code=token&4294967295
+        width=token>>32
+        digit=decimal_digit(code)
+        if digit<10:
+            if exponent<1000000000:
+                exponent=exponent*10+digit
+                if exponent>1000000000:
+                    exponent=1000000000
+            seen=1
+            previous=1
+        elif code==95 and previous==1 and next_digit(s,at+width,end)<10:
+            previous=0
+        else:
+            return 0
+        at=at+width
+    if seen==0:
+        return 0
+    put(w,EXP_POS,choose(negative==0,exponent,0))
+    put(w,EXP_NEG,choose(negative==1,exponent,0))
+    return 1
+
+def scan_decimal(s:readbuf,w:mutbuf,at:u64,end:u64) -> u64:
+    point=0
+    previous=0
+    seen=0
+    while at<end:
+        token=utf_token(s,at,end)
+        code=token&4294967295
+        width=token>>32
+        digit=decimal_digit(code)
+        if digit<10:
+            seen=1
+            previous=1
+            if point==1:
+                put(w,FRACTION,get(w,FRACTION)+1)
+            if digit!=0 or get(w,SIGNIFICANT)!=0:
+                count=get(w,SIGNIFICANT)+1
+                put(w,SIGNIFICANT,count)
+                if count<=1200:
+                    if bn_mul(w,BIG_N,10,digit)!=0:
+                        return 0
+                elif digit!=0:
+                    put(w,STICKY,1)
+        elif code==46 and point==0:
+            point=1
+            previous=0
+        elif code==95 and previous==1 and next_digit(s,at+width,end)<10:
+            previous=0
+        elif (code==101 or code==69) and seen==1:
+            return scan_exponent(s,w,at+width,end)
+        else:
+            return 0
+        at=at+width
+    return seen
+
+def parse_number(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    put(w,BITS,0)
+    put(w,SIGN,0)
+    put(w,FRACTION,0)
+    put(w,SIGNIFICANT,0)
+    put(w,STICKY,0)
+    put(w,EXP_POS,0)
+    put(w,EXP_NEG,0)
+    bn_zero(w,BIG_N)
+    if trimmed(s,w,start,size)==0:
+        return 0
+    at=get(w,TEXT_START)
+    end=get(w,TEXT_END)
+    code=byte(s,at)
+    if code==43 or code==45:
+        put(w,SIGN,choose(code==45,9223372036854775808,0))
+        at=at+1
+    special=special_number(s,at,end)
+    if special!=0:
+        put(w,BITS,special|get(w,SIGN))
+        return 2
+    if scan_decimal(s,w,at,end)==0:
+        return 0
+    count=get(w,SIGNIFICANT)
+    if count==0:
+        put(w,BITS,get(w,SIGN))
+        return 1
+    positive=count+get(w,EXP_POS)
+    negative=get(w,FRACTION)+get(w,EXP_NEG)+1
+    if positive>negative+308:
+        put(w,BITS,9218868437227405312|get(w,SIGN))
+        return 2
+    if positive+324<negative:
+        put(w,BITS,get(w,SIGN))
+        return 1
+    omitted=0
+    if count>1200:
+        omitted=count-1200
+    positive=omitted+get(w,EXP_POS)
+    negative=get(w,FRACTION)+get(w,EXP_NEG)
+    bn_word(w,BIG_D,1)
+    if positive>=negative:
+        times=positive-negative
+        while times!=0:
+            if bn_mul(w,BIG_N,10,0)!=0:
+                return 0
+            times=times-1
+    else:
+        times=negative-positive
+        while times!=0:
+            if bn_mul(w,BIG_D,10,0)!=0:
+                return 0
+            times=times-1
+    bits=ratio_to_bits(w)|get(w,SIGN)
+    put(w,BITS,bits)
+    if (bits>>52)&2047==2047:
+        return 2
+    return 1
+
+def ratio_to_bits(w:mutbuf) -> u64:
+    exponent=2048+bn_bits(w,BIG_N)-bn_bits(w,BIG_D)
+    if exponent>=2048:
+        bn_shift(w,BIG_D,BIG_TMP,exponent-2048)
+        if bn_compare(w,BIG_N,BIG_TMP)==0:
+            exponent=exponent-1
+    else:
+        bn_shift(w,BIG_N,BIG_TMP,2048-exponent)
+        if bn_compare(w,BIG_TMP,BIG_D)==0:
+            exponent=exponent-1
+    quantum=choose(exponent>=1026,exponent-52,974)
+    if quantum>=2048:
+        bn_shift(w,BIG_D,BIG_TMP,quantum-2048)
+        bn_copy(w,BIG_TMP,BIG_D)
+    else:
+        bn_shift(w,BIG_N,BIG_TMP,2048-quantum)
+        bn_copy(w,BIG_TMP,BIG_N)
+    nbits=bn_bits(w,BIG_N)
+    dbits=bn_bits(w,BIG_D)
+    q=0
+    if nbits>=dbits:
+        shift=nbits-dbits
+        bn_shift(w,BIG_D,BIG_SHIFT,shift)
+        i=shift+1
+        while i!=0:
+            i=i-1
+            if bn_compare(w,BIG_N,BIG_SHIFT)!=0:
+                bn_subtract(w,BIG_N,BIG_SHIFT)
+                q=q|(1<<i)
+            bn_right(w,BIG_SHIFT)
+    bn_shift(w,BIG_N,BIG_TMP,1)
+    compare=bn_compare(w,BIG_TMP,BIG_D)
+    if compare==2 or (compare==1 and ((q&1)==1 or get(w,STICKY)==1)):
+        q=q+1
+    if q>=9007199254740992:
+        q=q>>1
+        quantum=quantum+1
+    if q<4503599627370496:
+        return q
+    exponent=quantum-973
+    if exponent>=2047:
+        return 9218868437227405312
+    return (exponent<<52)|(q&4503599627370495)
+
+def scale_number(bits:u64,scale:u64) -> u64:
+    if scale==1:
+        return bits
+    sign=bits&9223372036854775808
+    exponent=(bits>>52)&2047
+    m=bits&4503599627370495
+    quantum=974
+    if exponent!=0:
+        m=m|4503599627370496
+        quantum=exponent+973
+    if m==0:
+        return bits
+    k=choose(scale==1000,10,20)
+    q=((m//scale)<<k)+(((m%scale)<<k)//scale)
+    if q>=9007199254740992:
+        k=k-1
+    if k>quantum-974:
+        k=quantum-974
+    rem=(m%scale)<<k
+    q=((m//scale)<<k)+(rem//scale)
+    rem=rem%scale
+    quantum=quantum-k
+    if rem*2>scale or (rem*2==scale and (q&1)==1):
+        q=q+1
+    if q>=9007199254740992:
+        q=q>>1
+        quantum=quantum+1
+    if q<4503599627370496:
+        return sign|q
+    return sign|((quantum-973)<<52)|(q&4503599627370495)
+
+def small_decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    size=0
+    while value>=10:
+        store(o,at+size,48+value%10)
+        value=value//10
+        size=size+1
+    store(o,at+size,48+value)
+    size=size+1
+    i=0
+    while i<size//2:
+        a=byte(o,at+i)
+        b=byte(o,at+size-1-i)
+        store(o,at+i,b)
+        store(o,at+size-1-i,a)
+        i=i+1
+    return size
+
+def exact_decimal(w:mutbuf,bits:u64) -> u64:
+    exponent=(bits>>52)&2047
+    m=bits&4503599627370495
+    quantum=974
+    if exponent!=0:
+        m=m|4503599627370496
+        quantum=exponent+973
+    bn_word(w,BIG_N,m)
+    scale=10000
+    if quantum>=2048:
+        bn_shift(w,BIG_N,BIG_TMP,quantum-2048)
+        bn_copy(w,BIG_TMP,BIG_N)
+    else:
+        i=2048-quantum
+        scale=10000+i
+        while i!=0:
+            bn_mul(w,BIG_N,5,0)
+            i=i-1
+    size=0
+    while get(w,BIG_N)!=0:
+        digit=bn_div_small(w,BIG_N,10)
+        store(w,EXACT_DIGITS+size,48+digit)
+        size=size+1
+    i=0
+    while i<size//2:
+        a=byte(w,EXACT_DIGITS+i)
+        b=byte(w,EXACT_DIGITS+size-1-i)
+        store(w,EXACT_DIGITS+i,b)
+        store(w,EXACT_DIGITS+size-1-i,a)
+        i=i+1
+    while size>1 and byte(w,EXACT_DIGITS+size-1)==48:
+        size=size-1
+        scale=scale-1
+    put(w,FMT_SCALE,scale)
+    put(w,FMT_SIZE,size)
+    return size
+
+def candidate(o:mutbuf,at:u64,q:u64,power:u64) -> u64:
+    size=small_decimal(o,at,q)
+    store(o,at+size,101)
+    size=size+1
+    if power<10000:
+        store(o,at+size,45)
+        size=size+1
+        power=10000-power
+    else:
+        power=power-10000
+    return size+small_decimal(o,at+size,power)
+
+def candidate_matches(o:mutbuf,w:mutbuf,q:u64,power:u64,bits:u64) -> u64:
+    size=candidate(o,128,q,power)
+    status=parse_number(o,w,128,size)
+    return choose(status==1 and get(w,BITS)==bits,1,0)
+
+def shortest(o:mutbuf,w:mutbuf,bits:u64) -> u64:
+    size=exact_decimal(w,bits)
+    scale=get(w,FMT_SCALE)
+    prefix=0
+    p=1
+    while p<=17 and p<=size:
+        prefix=prefix*10+byte(w,EXACT_DIGITS+p-1)-48
+        power=20000+size-scale-p
+        round_up=0
+        if p<size:
+            digit=byte(w,EXACT_DIGITS+p)
+            if digit>53:
+                round_up=1
+            elif digit==53:
+                i=p+1
+                nonzero=0
+                while i<size:
+                    if byte(w,EXACT_DIGITS+i)!=48:
+                        nonzero=1
+                    i=i+1
+                round_up=choose(nonzero==1 or (prefix&1)==1,1,0)
+        first=prefix+round_up
+        if candidate_matches(o,w,first,power,bits)==1:
+            put(w,FMT_Q,first)
+            put(w,FMT_POWER,power)
+            return 1
+        second=prefix+choose(round_up==0,1,0)
+        if p<size and candidate_matches(o,w,second,power,bits)==1:
+            put(w,FMT_Q,second)
+            put(w,FMT_POWER,power)
+            return 1
+        p=p+1
+    return 0
+
+def format_number(o:mutbuf,w:mutbuf,bits:u64,at:u64) -> u64:
+    original=at
+    if bits>>63!=0:
+        store(o,at,45)
+        at=at+1
+    value=bits&9223372036854775807
+    if value==0:
+        store(o,at,48)
+        store(o,at+1,46)
+        store(o,at+2,48)
+        return at+3-original
+    if shortest(o,w,value)==0:
+        return 0
+    q=get(w,FMT_Q)
+    power=get(w,FMT_POWER)
+    while q>=10 and q%10==0:
+        q=q//10
+        power=power+1
+    size=small_decimal(o,128,q)
+    exponent=power+size-1
+    if exponent<9996 or exponent>=10016:
+        store(o,at,byte(o,128))
+        at=at+1
+        if size>1:
+            store(o,at,46)
+            at=at+1
+            copy_range(o,o,at,129,size-1)
+            at=at+size-1
+        store(o,at,101)
+        at=at+1
+        if exponent>=10000:
+            store(o,at,43)
+            exponent=exponent-10000
+        else:
+            store(o,at,45)
+            exponent=10000-exponent
+        at=at+1
+        if exponent<10:
+            store(o,at,48)
+            at=at+1
+        at=at+small_decimal(o,at,exponent)
+    elif exponent<10000:
+        store(o,at,48)
+        store(o,at+1,46)
+        at=at+2
+        zeros=9999-exponent
+        while zeros!=0:
+            store(o,at,48)
+            at=at+1
+            zeros=zeros-1
+        copy_range(o,o,at,128,size)
+        at=at+size
+    else:
+        before=exponent-9999
+        if before>=size:
+            copy_range(o,o,at,128,size)
+            at=at+size
+            zeros=before-size
+            while zeros!=0:
+                store(o,at,48)
+                at=at+1
+                zeros=zeros-1
+            store(o,at,46)
+            store(o,at+1,48)
+            at=at+2
+        else:
+            copy_range(o,o,at,128,before)
+            at=at+before
+            store(o,at,46)
+            at=at+1
+            copy_range(o,o,at,128+before,size-before)
+            at=at+size-before
+    return at-original
