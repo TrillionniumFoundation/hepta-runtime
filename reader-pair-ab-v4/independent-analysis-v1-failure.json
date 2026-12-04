@@ -1,0 +1,13 @@
+{
+  "schema": "hia.independent-data-analysis-observer-failure.v1",
+  "status": "ANALYZER_SCHEMA_MISMATCH_ORIGINAL_AB_UNCHANGED",
+  "actual_tool_outcome": {
+    "chunk_id": "81b942",
+    "wall_time_seconds": 0.215075449,
+    "exit_code": 1,
+    "original_token_count": 126,
+    "output": "Traceback (most recent call last):\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/analyze_ab_v4_original.py\", line 73, in <module>\n    require(pin(stderr_raw)==controls['stderr'] and pin(stdout_raw)==controls['stdout'] and not stdout_raw,'full control streams differ')\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/analyze_ab_v4_original.py\", line 13, in require\n    if not value: raise ValueError(message)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: full control streams differ\n"
+  },
+  "cause": "Independent analyzer compared its bytes/sha256/git_blob pin dictionary directly against the actual source-controls stream record schema bytes/sha256/text. Original source controls and both AB arms remain actual success. Correction compares full bytes and sha256 plus complete text roundtrip; original artifacts are unchanged."
+}
+
