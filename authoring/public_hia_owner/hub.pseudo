@@ -121,7 +121,9 @@ def admit_request(s:readbuf, w:mutbuf) -> u64:
     if present == 1:
         if capabilities < 2 or byte(s, 144 + arguments) != 123 or byte(s, 143 + arguments + capabilities) != 125:
             return 0
-    if version == 3 and present == 0:
+    # Retain the original direct-descriptor component rejection. The public
+    # validated frontend represents an empty ClientCapabilities as absent.
+    if profile == 1 and version == 3 and present == 0:
         return 0
     copy_input(s, w, 144 + arguments + capabilities, H_NAME, name)
     selected = tool_id(w, H_NAME, name)
@@ -625,12 +627,15 @@ def prepare_writer(s:readbuf, w:mutbuf) -> bool:
     at = text_quote(w, at)
     at = text_arguments(w, at)
     at = copy_state(w, REQUEST + 48, at, get(w, row + 56))
-    if get(w, row + 72) != 0:
+    if get(w, row + 72) != 0 or get(w, row + 16) == 2:
         if get(w, row + 16) == 2:
             at = text_inline_modern(w, at)
         else:
             at = text_inline_legacy(w, at)
-        at = copy_state(w, REQUEST + 48 + get(w, row + 56), at, get(w, row + 64))
+        if get(w, row + 72) != 0:
+            at = copy_state(w, REQUEST + 48 + get(w, row + 56), at, get(w, row + 64))
+        else:
+            at = text_empty_object(w, at)
         at = text_close_object(w, at)
     at = text_call_end(w, at)
     if at > RESPONSE:

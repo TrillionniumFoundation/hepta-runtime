@@ -16,6 +16,7 @@ SOURCE_PIN = {"bytes": 147439, "sha256": "0ef9fb3fb78e03f695ddad302adff0cdcf24d2
 CATALOG = "tests/hia_native/catalog_policy_ci/source/catalog-input.json"
 CATALOG_PIN = {"bytes": 776697, "sha256": "d150e2a180b9faaccb8f10414cbc83c9b3278efa39802c2e65123d0056c125fd"}
 UNKNOWN = b'{"code":-32602,"message":"Unknown tool"}'
+WIRE_REFUSAL = b'{"code":-32602,"message":"HIA native wire admission refused"}'
 
 
 def require(value, message):
@@ -55,10 +56,14 @@ def classifiers(names, owners):
                "    value = 0", "    index = 0", "    while index < size:",
                "        value = value | (byte(s, at + index) << (index * 8))",
                "        index = index + 1", "    return value", "",
-               "def registry_unknown(w:mutbuf, at:u64) -> u64:"]
-    for index, value in enumerate(UNKNOWN):
-        output.append(f"    store(w, at + {index}, {value})")
-    output += [f"    return {len(UNKNOWN)}", ""]
+               "def registry_error(w:mutbuf, at:u64, refused:bool) -> u64:",
+               "    if refused:", "        return registry_wire_refusal(w, at)",
+               "    return registry_unknown(w, at)", ""]
+    for name, raw in (("registry_unknown", UNKNOWN), ("registry_wire_refusal", WIRE_REFUSAL)):
+        output.append("def " + name + "(w:mutbuf, at:u64) -> u64:")
+        for index, value in enumerate(raw):
+            output.append(f"    store(w, at + {index}, {value})")
+        output += [f"    return {len(raw)}", ""]
     return "\n".join(output)
 
 
@@ -100,6 +105,11 @@ def outputs(runtime, hepta):
             require(name in names and name not in registered, "Registry tool is foreign or duplicated.")
             registered[name] = slot["local"]
     require(sorted(locals_seen) == list(range(len(locals_seen))), "Registry local slots are not dense.")
+    hia_names = {"hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
+                 "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
+    require({name for name, local in registered.items() if local == 0} == hia_names,
+            "The original HIA wire admission domain differs.")
+
     renamed, magic_changes = support.renamed(api, original,
         {"HEXWGQ02": "HRLYRQ01", "HEXWGQ03": "HRLYRQ01",
          "HEXWGS01": "HRLYST01", "HEXWGA01": "HRLYAC01"}, "runtime_public_hia_owner_registry")
@@ -126,7 +136,7 @@ def outputs(runtime, hepta):
     version_compare = next(op for op in blocks["b12"]["ops"] if op["out"] == [{"name": "v87", "type": "bool"}])
     require(version_constant["attrs"] == {"value": 1} and version_compare["op"] == "compare.ne"
             and version_compare["args"] == ["v79", "v86"], "Retained version check differs.")
-    version_constant["attrs"]["value"] = 3
+    version_constant["attrs"]["value"] = 5
     version_compare["op"] = "compare.gt"
     args_compare = next(op for op in blocks["b17"]["ops"] if op["out"] == [{"name": "v148", "type": "bool"}])
     require(args_compare["op"] == "compare.ne" and args_compare["args"] == ["v133", "v147"],
@@ -159,7 +169,7 @@ def outputs(runtime, hepta):
         op["attrs"]["value"] = old
     require(inverse == baseline_doc and render(inverse).encode() == original,
             "Complete original continuation source inverse differs.")
-    report = {"schema": "hepta.runtime.public-hia-owner.registry-author.v1",
+    report = {"schema": "hepta.runtime.public-hia-owner.registry-author.v2",
               **stats, "source": PIN(raw), "aliases": aliases, "baseline": SOURCE_PIN,
               "inputs": {SOURCE: SOURCE_PIN, CATALOG: CATALOG_PIN,
                          "native/extract_gateway_composition.json": PIN(composition_raw),
@@ -176,6 +186,10 @@ def outputs(runtime, hepta):
                   for name in ("child", "reserve", "request_grow", "pending_grow", "admit_growth", "delivery_again")},
               "raw_result_object_preserved": True, "raw_jsonrpc_error_preserved": True,
               "unknown_tool_error_preserved": UNKNOWN.decode(),
+              "original_hia_wire_error": WIRE_REFUSAL.decode(),
+              "original_hia_wire_max_bytes": 8388608,
+              "request_versions": [2, 3, 4, 5], "forwarded_leaf_versions": [2, 3],
+              "raw_line_metadata_suffix_bytes": 8, "leaf_header_bytes": 48,
               "public_native_execution_qualified": False, "actual_worker_execution_qualified": False,
               "full_declared_domain_business_qualified": False}
     return {"native/public_hia_owner_registry.hepta": raw,

@@ -31,21 +31,24 @@
     "put": "f35",
     "region": "f18",
     "region_capacity": "f19",
-    "registry_bank_0": "f40",
-    "registry_bank_1": "f41",
-    "registry_bank_2": "f42",
-    "registry_bank_3": "f43",
-    "registry_bank_4": "f44",
-    "registry_bank_5": "f45",
-    "registry_bank_6": "f46",
-    "registry_bank_7": "f47",
-    "registry_bank_8": "f48",
-    "registry_name": "f39",
-    "registry_owner": "f49",
-    "registry_uint": "f50",
-    "registry_unknown": "f51",
-    "relay_args_invalid": "f38",
+    "registry_bank_0": "f41",
+    "registry_bank_1": "f42",
+    "registry_bank_2": "f43",
+    "registry_bank_3": "f44",
+    "registry_bank_4": "f45",
+    "registry_bank_5": "f46",
+    "registry_bank_6": "f47",
+    "registry_bank_7": "f48",
+    "registry_bank_8": "f49",
+    "registry_error": "f52",
+    "registry_name": "f40",
+    "registry_owner": "f50",
+    "registry_uint": "f51",
+    "registry_unknown": "f53",
+    "registry_wire_refusal": "f54",
+    "relay_args_invalid": "f39",
     "relay_header_invalid": "f37",
+    "relay_policy": "f38",
     "reply": "f20",
     "request_grow": "f22",
     "reserve": "f21",
@@ -55,14 +58,14 @@
     "valid_params": "f36"
   },
   "author": {
-    "bytes": 12472,
-    "sha256": "5b549ebc5786ea08c726c57a4f28908a8943ca167b3b25a320f0c9c0e14ba95a"
+    "bytes": 13491,
+    "sha256": "0905089d4579a414ffac368f2c01b4bb86f5f6b6f4615673c159892f73c64ebf"
   },
   "baseline": {
     "bytes": 147439,
     "sha256": "0ef9fb3fb78e03f695ddad302adff0cdcf24d2cef3c2ad3df3a5ae294265eb49"
   },
-  "blocks": 949,
+  "blocks": 971,
   "declared_names": [
     "batch_edit",
     "binary_patch_inode",
@@ -201,12 +204,16 @@
     "worksheet_edit",
     "worksheet_recalculate"
   ],
+  "forwarded_leaf_versions": [
+    2,
+    3
+  ],
   "full_declared_domain_business_qualified": false,
-  "functions": 52,
+  "functions": 55,
   "inputs": {
     "authoring/public_hia_owner/registry.pseudo": {
-      "bytes": 2763,
-      "sha256": "48cc67125c85be07ef4417f575c484291f77748ee7d76e84bfa83534834a6478"
+      "bytes": 3596,
+      "sha256": "a9227ca58f0f561f1e282e8c443ba422db1dd429635ab90a65b37539c9861ba1"
     },
     "authoring/public_hia_owner/registry_owners.json": {
       "bytes": 609,
@@ -229,7 +236,8 @@
       "sha256": "d150e2a180b9faaccb8f10414cbc83c9b3278efa39802c2e65123d0056c125fd"
     }
   },
-  "operations": 5057,
+  "leaf_header_bytes": 48,
+  "operations": 5421,
   "original_complete_source_inverse": true,
   "original_entry_block_changes": {
     "b12": {
@@ -355,7 +363,7 @@
           {
             "args": [],
             "attrs": {
-              "value": 3
+              "value": 5
             },
             "op": "const",
             "out": [
@@ -694,7 +702,7 @@
               "v127"
             ],
             "attrs": {
-              "function": "f38"
+              "function": "f39"
             },
             "op": "call",
             "out": [
@@ -1017,6 +1025,8 @@
     }
   },
   "original_entry_inverse": true,
+  "original_hia_wire_error": "{\"code\":-32602,\"message\":\"HIA native wire admission refused\"}",
+  "original_hia_wire_max_bytes": 8388608,
   "original_private_magic_changes": [
     [
       "f0",
@@ -1140,11 +1150,12 @@
     ]
   ],
   "pseudo": {
-    "bytes": 30228,
-    "sha256": "ead76cee4dd1fa55915ebadf98b995e15cb478a1e78dcf7bff4c3f9a66955fdb"
+    "bytes": 32894,
+    "sha256": "f698b7559d6c949c1bf71f717cb327c5f537e9a68fef2f879e34ae196834c8b9"
   },
   "public_native_execution_qualified": false,
   "raw_jsonrpc_error_preserved": true,
+  "raw_line_metadata_suffix_bytes": 8,
   "raw_result_object_preserved": true,
   "registered_owner_names": [
     "hia_adopt",
@@ -1191,6 +1202,12 @@
       }
     ]
   },
+  "request_versions": [
+    2,
+    3,
+    4,
+    5
+  ],
   "retained_control_functions": {
     "admit_growth": "00bf3468e6473e305b05a68e4ed3c52a9aee34356fcc85197494626963de025a",
     "child": "aa40963fbc9dac03ee1fec146510b587be414be5906f40961873677d64de50ed",
@@ -1199,10 +1216,10 @@
     "request_grow": "92e76d82ed741fe6541cfefc2e8562b308adde1e8d551313448329fb4334a0ac",
     "reserve": "e1113822f1b121cab837411f9a5a2a60a91ac2485f343038eb99c711273f5299"
   },
-  "schema": "hepta.runtime.public-hia-owner.registry-author.v1",
+  "schema": "hepta.runtime.public-hia-owner.registry-author.v2",
   "source": {
-    "bytes": 276961,
-    "sha256": "940dd585a1fc200ab5dd93ec16c0ef88b73a4f038ec2954a4672a5a3b33811c7"
+    "bytes": 292214,
+    "sha256": "25d6506efd1331a3052918198191d20b697b10b4e1e04b5c838fc813089aa37c"
   },
   "unknown_tool_error_preserved": "{\"code\":-32602,\"message\":\"Unknown tool\"}"
 }

@@ -21,7 +21,7 @@ TOOLS = ("hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect
          "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback")
 HELPERS = r'''
 def relay_extent(w:mutbuf, old_size:u64) -> u64:
-    extra=choose(get(w,112)==23,get(w,region(w,2)+56),0)
+    extra=choose(get(w,112)==23,get(w,region(w,2)+56)+8,0)
     if old_size>MAXIMUM-extra:
         return MAXIMUM
     return old_size+extra
@@ -31,9 +31,10 @@ def relay_fields(w:mutbuf, old_size:u64) -> u64:
         at=region(w,0)
         original=region(w,2)
         name_size=get(w,original+56)
-        put(w,at+8,choose(get(w,88)!=0,3,2))
+        put(w,at+8,choose(get(w,88)!=0,5,4))
         put(w,at+40,name_size)
         copy_range(w,w,at+old_size,original+192+get(w,original+48),name_size)
+        put(w,at+old_size+name_size,get(w,24))
     return 0
 '''
 
@@ -148,7 +149,7 @@ def result_key(w:mutbuf,at:u64) -> u64:
     by_name["f103"].clear()
     by_name["f103"].update(retained_selector)
     # Keep every original frame operation. Only the new relay extent and its
-    # appended name are supplied by typed helpers before reserve and child.
+    # appended name and raw input length are supplied by typed helpers before reserve and child.
     frame = by_name["f100"]
     reserve_count = child_count = 0
     frame_edits = []
@@ -196,7 +197,7 @@ def result_key(w:mutbuf,at:u64) -> u64:
         if name not in changed_names:
             support.require(by_name[name] == original, "Unrelated original function changed: " + name)
             retained[name] = support.SHA(support.CANON(original))
-    proof.update(schema="hepta.runtime.public-hia-owner.frontend-author.v2",
+    proof.update(schema="hepta.runtime.public-hia-owner.frontend-author.v3",
         source=support.identity(result), **stats, baseline=BASE_PIN, aliases=names,
         changed_functions=sorted(changed_names), retained_exact_functions=retained,
         relocated_exact_functions={"f29": "f103"}, frame_edits=frame_edits,
@@ -204,7 +205,9 @@ def result_key(w:mutbuf,at:u64) -> u64:
         source_catalog={"path": CATALOG, **support.identity(catalog_raw)},
         public_selector=23, global_registry_slot=98,
         request_magic="HRLYRQ01", request_header_bytes=48,
-        request_versions=[2, 3], appended_payload="exact decoded original tool name",
+        request_versions=[4, 5], appended_payload="exact decoded original tool name, then original raw request length u64",
+        raw_request_length_source="complete predecessor f73 b10 stores length(s) at workspace+24",
+        leaf_request_versions=[2, 3], leaf_header_unchanged=True,
         result_header_bytes=64, result_envelope_kinds=["result", "error"],
         original_result_bytes_copied=True, source_edits=edits,
         native_public_route_qualified=False, actual_worker_execution_qualified=False,

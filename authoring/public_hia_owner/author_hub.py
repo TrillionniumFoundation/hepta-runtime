@@ -119,6 +119,8 @@ def outputs(runtime, hepta, compiler):
         "request": {"magic": "HRLYHQ01", "header_bytes": 96,
                     "version1": "qualified direct raw-descriptor component profile",
                     "version2": "public opaque tokens with original-registry trusted raw-descriptor metadata",
+                    "public_empty_modern_capabilities": "validated empty capability capture is forwarded as explicit inline object",
+                    "original_version1_empty_modern_rejection_preserved": True,
                     "payload": ["original HRLYRQ01", "original captured configuration", "canonical state path"]},
         "public_request": {"header_bytes": 48, "arguments_length_offset": 16,
                            "capabilities_present_offset": 24, "capabilities_length_offset": 32,
