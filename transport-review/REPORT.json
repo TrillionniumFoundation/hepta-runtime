@@ -1,0 +1,138 @@
+{
+  "schema": "runtime-ssh-error-classification-source-review-v1",
+  "scope": "Read-only source review; no product changes, remote job actions, automatic retries or deployed-image qualification.",
+  "runtime": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "source_commit": "7e85dbfa7aff2c99fad1c2cb31ea9f7c9ee9d9d7",
+    "staged_same_src_commit": "3b623b54cc5326736f6e23a5ca826f0de7c68326",
+    "staged_src_tree": "8bff88d3c3a6ba43b00d61398b64530d2278c607"
+  },
+  "reported_live_observation": {
+    "source": "Root agent report; not independently reproduced by this review",
+    "operations": [
+      "file_info",
+      "process_read",
+      "binary_read"
+    ],
+    "concurrent_reads": "2-4",
+    "diagnostic": "remote helper on rog-ts failed with 255; Connection closed by 10.77.0.1 port 22",
+    "reported_structured_error_code": "INVALID_ARGUMENT",
+    "bounded_read_retry": "Root reports one same-job/fixed-version read succeeded; no remote task restarted."
+  },
+  "confirmed_source_paths": [
+    {
+      "file": "ssh.rs",
+      "git_blob": "741b68b2b13ed56c47abdf5ad90d51682b608256",
+      "sites": [
+        "parse_file_observation:242-263",
+        "run_job_observation:393-448",
+        "decode_remote_json:721-743"
+      ],
+      "finding": "Nonzero helper status is converted to an untyped anyhow error containing status/stdout/stderr. No 255 transport subtype is assigned in these paths."
+    },
+    {
+      "file": "server.rs",
+      "git_blob": "a5b06332214309280756e942a2c0b517ecca8435",
+      "sites": [
+        "process_read:3157-3163",
+        "file_info:3341-3347",
+        "binary_read:3360-3366"
+      ],
+      "finding": "Each method returns Result<String,String> and maps execution errors to error.to_string(). All three tool annotations declare read_only_hint=true and idempotent_hint=true."
+    },
+    {
+      "file": "ssh_direct.rs",
+      "git_blob": "610c0dfe11b3c607d4bbed05ef29b2dbf9c2b38b",
+      "sites": [
+        "capture:313-359",
+        "capture_owned:532-562"
+      ],
+      "finding": "Original owner capture waits and returns Output, retains original deadline/cleanup custody, and explicitly rejects automatic retry on cancellation/deadline/unknown owner outcome. This review did not change those guarantees."
+    }
+  ],
+  "sdk_release_source": {
+    "repository": "modelcontextprotocol/rust-sdk",
+    "tag": "rmcp-v3.9.0",
+    "tag_object": "5b571d81de9baff8ce9e31f7ca27ae40ace7ad53",
+    "commit": "5596a8a0bba2a1ec5519cc855cdadf23e4dcecdc",
+    "cargo_lock_git_blob": "b66ea794c5880070025755926241382fe2486989",
+    "locked_crate_checksum": "d24a7e92f4bcaa36b97fa93c4fa7ca8f3e669eced949345b3462dba333c7f909",
+    "sites": [
+      "handler/server/tool.rs:IntoCallToolResult for Result<T,E>",
+      "model/content.rs:IntoContents for String",
+      "model.rs:CallToolResult::success"
+    ],
+    "finding": "Err(String) is converted to text content with is_error=true, structured_content=None. The reviewed SDK conversion does not emit INVALID_ARGUMENT. Parameter deserialization separately uses ErrorData::invalid_params.",
+    "qualification_limit": "Official matching release source was read in full. The registry crate archive checksum was not independently downloaded/recomputed and the installed live binary identity was not established in this review."
+  },
+  "conclusion": {
+    "confirmed": "These Runtime source handlers erase execution error type and do not supply a transport error classification in the MCP tool result.",
+    "unresolved": "The exact deployed post-tool-result mapping that creates reported INVALID_ARGUMENT is outside the source boundary demonstrated here; no attribution to SDK invalid_params is warranted.",
+    "no_false_closure": "This report is a source localization, not an implemented fix, wire-level reproduction or product acceptance PASS."
+  },
+  "candidate_followup_constraints": [
+    "Preserve a typed remote-helper/transport failure through the Runtime boundary before serializing caller-visible structured error details.",
+    "Do not equate exit 255 alone with a proven SSH transport failure; a remote command can also exit 255. Retain the original exit status and diagnostic/stage evidence.",
+    "Distinguish transport interruption, helper/application failure, invalid caller arguments, cancellation/deadline and unknown remote outcome.",
+    "Retain existing read-only operation, explicit configured host, original job identity, offset/limit and expected-version constraints. Any caller retry must remain bounded by the original policy and preserve the first failure evidence.",
+    "Do not automatically retry process_start or other mutations. Reaping a local SSH process does not prove the remote mutation never occurred.",
+    "Do not change the frozen R9 source relation or its path counts merely to include this unimplemented follow-up; coordinate exact changes and rederive if it becomes product scope."
+  ],
+  "complete_source_manifest": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 90202,
+      "git_blob": "b66ea794c5880070025755926241382fe2486989",
+      "sha256": "b868d2529f17dfb78ba390e078eb281a98d9850e4eaa12245739fec43ec97823"
+    },
+    {
+      "path": "binary.rs",
+      "bytes": 8188,
+      "git_blob": "7195d29297e018be1b640f6ad5caab02738a87a5",
+      "sha256": "648d724a2bf3fbab5a08d66b80af170728d46459eb0c9f5b0a323c5fd366595a"
+    },
+    {
+      "path": "rmcp-3.9.0-content.rs",
+      "bytes": 15045,
+      "git_blob": "11b2f0e5358a7881d4f19f82acdbf1d66fe7a342",
+      "sha256": "dee55056d587a4c4ee56114526167bb8cc7af8eebb4fc621465913330fe622b4"
+    },
+    {
+      "path": "rmcp-3.9.0-model.rs",
+      "bytes": 225570,
+      "git_blob": "5a493d45e4a7e95f3ce2a477cb4d7f5180342f6e",
+      "sha256": "ac438543401b6b9d60021fc044dcf27b446df9539e837c6fecdf16a670091b9a"
+    },
+    {
+      "path": "rmcp-3.9.0-release-tag.json",
+      "bytes": 760,
+      "git_blob": "add3d8e6703d91ffe65061532d5cf68f376873bc",
+      "sha256": "bc11d0586e34b13eb1ac0daa86bada5c670aab20388864c11cdb283cba06b1d9"
+    },
+    {
+      "path": "rmcp-3.9.0-tool.rs",
+      "bytes": 13965,
+      "git_blob": "54de5fa119baaacc3e9dadfa9a8ca1d8bccff04b",
+      "sha256": "8249f076e95dec0c29e3a4ed244afdd246839259beb39284c45ca4136c2a7457"
+    },
+    {
+      "path": "server.rs",
+      "bytes": 199432,
+      "git_blob": "a5b06332214309280756e942a2c0b517ecca8435",
+      "sha256": "3ce6b92fc80cec812a0cc5088332cdc3bd42cd3dc2caa2b20adf6b92bea4f10e"
+    },
+    {
+      "path": "ssh.rs",
+      "bytes": 24240,
+      "git_blob": "741b68b2b13ed56c47abdf5ad90d51682b608256",
+      "sha256": "4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+    },
+    {
+      "path": "ssh_direct.rs",
+      "bytes": 19289,
+      "git_blob": "610c0dfe11b3c607d4bbed05ef29b2dbf9c2b38b",
+      "sha256": "3f37ddf55a1b0d643639b630817c1fdba16d1c68dc65d2822a77f09ab1ab93f3"
+    }
+  ],
+  "verification": "All local reviewed Runtime files recomputed their exact listed Git blob IDs. External SDK files were fully retained with Git blob IDs and SHA256. No executable behavioral tests were run for this source review."
+}
