@@ -50,11 +50,11 @@ NATIVE_BINDING_PRIOR_PIN = {"bytes": 324359, "sha256": "a890e50040e5101278cae632
                             "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95"}
 NATIVE_PUBLIC_PRIOR_ROOT = "authoring/public_hia_worker_v1/public_base/"
 NATIVE_PUBLIC_BINDING = 'native/runtime_mcp_sources.json'
-NATIVE_PUBLIC_BINDING_PIN = {'bytes': 388842, 'sha256': '85e54258b3cbe88666ae36974b700ed2877744e2092baef1d7b2b97dffa651a2', 'git_blob': '6c2355e0c253bdf2fb14fc2df2b0faa4cb2daebc'}
+NATIVE_PUBLIC_BINDING_PIN = {'bytes': 426916, 'sha256': 'f33263c2c7d5be404a63b0b05077664b07cac5384799b24f839bd08f62ca27af', 'git_blob': 'be1fb931425b10b7a7125e831c2f201d8a12fa92'}
 NATIVE_PUBLIC_HELPER = 'scripts/hia_native_public_source.py'
-NATIVE_PUBLIC_HELPER_PIN = {'bytes': 17598, 'sha256': '8e372eb19993f229f21bdf847a69b40c5ab4e3192c44fd1f99d758fd7b885c3b', 'git_blob': 'ca525b4a20193406c3173cef1d833d193d3aaa1a'}
+NATIVE_PUBLIC_HELPER_PIN = {'bytes': 17598, 'sha256': '97e20376b742fda3c14c05a87a0278632998829de0c17fb09748fee4d47a7152', 'git_blob': '9c519bc50e99c9b8d013c6e2d6747cce2fc5a08c'}
 NATIVE_PUBLIC_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
-NATIVE_PUBLIC_MAP_PIN = {'bytes': 123177, 'sha256': 'b4ec3d16756f2edf63c6227fa37e6d37b12815c02ece22f68dd4a69658ffbb21', 'git_blob': '7d9d796319e86e6fe3833c2ff72d44cb382bcd4a'}
+NATIVE_PUBLIC_MAP_PIN = {'bytes': 178770, 'sha256': 'af1d77544d6b4d5a47c2b3cc6f52379d8823bd3963cee556a213839538394ddc', 'git_blob': 'd681909ff815da8741c5b3309b3051d6958955fb'}
 NATIVE_CATALOG_HELPER = "scripts/hia_native_current_catalog.py"
 NATIVE_CATALOG_HELPER_PIN = {"bytes": 14907, "sha256": "71467327081a446cc0437234ff90f964e395b112dffb004da7db4886afbeab85",
                              "git_blob": "ea823a331c7d78125a6a01849b07996b1a0a6bef"}
