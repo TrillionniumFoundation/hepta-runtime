@@ -129,6 +129,31 @@ def snapshot(root):
     return result
 
 
+def bind_source_snapshot(sources, captured):
+    """Join the earlier complete Git-byte capture to the exact tar inventory.
+
+    This is file custody only. Source qualification still requires the receiving
+    original Git/source reader; a transport success never grants it.
+    """
+    require(set(sources) == set(SOURCES), "source snapshot labels differ")
+    total = 0
+    for label, (_, commit, tree) in SOURCES.items():
+        source_row = sources[label]
+        require((source_row["commit"], source_row["tree"]) == (commit, tree),
+                "source snapshot tuple differs")
+        tracked = source_row["tracked"]
+        require(type(tracked) is dict and bool(tracked), "complete tracked source required")
+        for name, earlier in tracked.items():
+            target = label + "/" + name
+            require(target in captured["files"], "tracked source missing from payload snapshot")
+            current = captured["files"][target]
+            require(all(current[key] == earlier[key]
+                        for key in ("bytes", "sha256", "mode", "physical")),
+                    "tracked source changed between Git admission and payload snapshot: " + target)
+            total += 1
+    return total
+
+
 def wheel_record(path):
     require(path.suffix == ".whl", "only complete wheels admitted")
     row = identity(path)
@@ -189,8 +214,11 @@ def main():
         require(all(name in wheels and wheels[name]["version"] == version for name, version in REQUIRED.items()), "fixed observer requirements differ")
         report["wheels"] = wheels
         report["sources"] = {label: source(payload / label, *spec) for label, spec in SOURCES.items()}
-        report["source_manifest"] = document(output / "SOURCE-MANIFEST.json", report.pop("sources"))
+        admitted_sources = report.pop("sources")
+        report["source_manifest"] = document(output / "SOURCE-MANIFEST.json", admitted_sources)
         before = snapshot(payload)
+        report["tracked_source_snapshot_files"] = bind_source_snapshot(admitted_sources, before)
+        report["complete_tracked_source_snapshot_physical_bound"] = True
         report["payload_inventory"] = document(output / "PAYLOAD-INVENTORY.json", before)
         archive_path = output / "public-common-inputs.tar.gz"
         with tarfile.open(archive_path, "w:gz", compresslevel=1, format=tarfile.PAX_FORMAT) as archive:

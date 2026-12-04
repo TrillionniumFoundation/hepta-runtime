@@ -161,5 +161,74 @@ class FilesystemControls(unittest.TestCase):
         self.assertNotEqual(M.snapshot(self.root), before)
 
 
+
+class SourceSnapshotControls(unittest.TestCase):
+    """Small real files, explicitly not Git/source or product qualification."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.sources = {}
+        for label, (_, commit, tree) in M.SOURCES.items():
+            folder = self.root / label
+            folder.mkdir()
+            path = folder / "source.py"
+            path.write_bytes(b"complete tracked source bytes")
+            path.chmod(0o644)
+            self.sources[label] = {"commit": commit, "tree": tree,
+                "tracked": {"source.py": M.identity(path, git_blob=True)}}
+        self.path = self.root / "runtime/source.py"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_complete_captured_files_join_actual_snapshot(self):
+        self.assertEqual(M.bind_source_snapshot(self.sources, M.snapshot(self.root)), 2)
+
+    def test_missing_captured_source_is_refused(self):
+        self.path.unlink()
+        with self.assertRaisesRegex(ValueError, "missing from payload"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_changed_complete_bytes_are_refused(self):
+        self.path.write_bytes(b"complete altered source bytes")
+        with self.assertRaisesRegex(ValueError, "changed between"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_same_bytes_replacement_is_refused(self):
+        replacement = self.root / "replacement"
+        replacement.write_bytes(self.path.read_bytes())
+        replacement.chmod(0o644)
+        replacement.replace(self.path)
+        with self.assertRaisesRegex(ValueError, "changed between"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_mode_change_is_refused(self):
+        self.path.chmod(0o400)
+        with self.assertRaisesRegex(ValueError, "changed between"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_bytes_restored_after_write_are_still_refused(self):
+        original = self.path.read_bytes()
+        self.path.write_bytes(b"temporary distinct bytes")
+        self.path.write_bytes(original)
+        with self.assertRaisesRegex(ValueError, "changed between"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_wrong_source_tuple_is_refused(self):
+        self.sources["runtime"]["commit"] = "0" * 40
+        with self.assertRaisesRegex(ValueError, "tuple"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_source_label_change_is_refused(self):
+        self.sources["other"] = self.sources.pop("hepta")
+        with self.assertRaisesRegex(ValueError, "labels"):
+            M.bind_source_snapshot(self.sources, M.snapshot(self.root))
+
+    def test_exact_integer_physical_fields_cannot_be_rounded(self):
+        before = M.snapshot(self.root)
+        before["files"]["runtime/source.py"]["physical"][-1] += 1
+        with self.assertRaisesRegex(ValueError, "changed between"):
+            M.bind_source_snapshot(self.sources, before)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
