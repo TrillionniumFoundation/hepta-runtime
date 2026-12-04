@@ -224,6 +224,14 @@ available to roll back to. It neither changes SSH configuration nor
 executes the staged file. The mounted bundle's own `SHA256SUMS` is not an
 independent identity for this operation.
 
+Exit 0 confirms that the file and destination directory were synced. Exit 1
+means staging failed before creating the requested destination; a previous
+occupant, if any, remains untouched. Exit 3 means this invocation created
+the destination link, but could not confirm durability or finish cleanup.
+Do not activate that path or assume it is absent. Retain it for inspection
+and rerun staging at a fresh private path with the same trusted pins. The
+tool never unlinks a destination that another process could have observed.
+
 For independent authoring reproduction and standalone-module qualification:
 From the Runtime checkout, set `hepta` to the checked-out compiler root
 accepted by `scripts/hia_native_build.py` and `out` to a new private directory.

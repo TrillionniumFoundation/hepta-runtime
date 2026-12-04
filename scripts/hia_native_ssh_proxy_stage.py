@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify an SSH proxy build receipt and stage its capsule at a new path."""
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -73,37 +74,48 @@ def capsule_snapshot(bundle, expected_commit, expected_manifest_sha):
         os.close(directory)
 
 
+class PublicationUnconfirmed(OSError):
+    """The destination was linked, but the staging operation could not finish."""
+
+
 def publish(output, raw):
-    # Keep the scratch inode in a private directory, even when the destination
-    # parent is writable by another user. Link is atomic and never replaces.
+    # Use a private scratch directory on the destination filesystem. Link is
+    # atomic and never replaces an existing destination.
     if not output.name:
         raise ValueError("a new capsule filename is required")
     parent = os.open(output.parent, DIRECTORY_FLAGS)
+    linked = False
+
+    def sync_link():
+        if linked:
+            os.fsync(parent)
+
     try:
-        scratch = ".ssh-proxy-stage-" + secrets.token_hex(16)
-        os.mkdir(scratch, mode=0o700, dir_fd=parent)
-        try:
+        with ExitStack() as cleanup:
+            cleanup.callback(os.close, parent)
+            # Sync after attempting scratch removal, even if cleanup fails.
+            cleanup.callback(sync_link)
+            scratch = ".ssh-proxy-stage-" + secrets.token_hex(16)
+            os.mkdir(scratch, mode=0o700, dir_fd=parent)
+            cleanup.callback(os.rmdir, scratch, dir_fd=parent)
             folder = os.open(scratch, DIRECTORY_FLAGS, dir_fd=parent)
-            try:
-                fd = os.open(CAPSULE, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC,
-                             0o600, dir_fd=folder)
-                try:
-                    with os.fdopen(fd, "wb") as handle:
-                        handle.write(raw)
-                        handle.flush()
-                        os.fchmod(handle.fileno(), 0o500)
-                        os.fsync(handle.fileno())
-                    os.link(CAPSULE, output.name, src_dir_fd=folder, dst_dir_fd=parent,
-                            follow_symlinks=False)
-                finally:
-                    os.unlink(CAPSULE, dir_fd=folder)
-            finally:
-                os.close(folder)
-        finally:
-            os.rmdir(scratch, dir_fd=parent)
-        os.fsync(parent)
-    finally:
-        os.close(parent)
+            cleanup.callback(os.close, folder)
+            fd = os.open(CAPSULE, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600, dir_fd=folder)
+            cleanup.callback(os.unlink, CAPSULE, dir_fd=folder)
+            cleanup.callback(os.close, fd)
+            with os.fdopen(fd, "wb", closefd=False) as handle:
+                handle.write(raw)
+                handle.flush()
+                os.fchmod(fd, 0o500)
+                os.fsync(fd)
+            os.link(CAPSULE, output.name, src_dir_fd=folder, dst_dir_fd=parent, follow_symlinks=False)
+            linked = True
+    except OSError as error:
+        if linked:
+            # Do not unlink a visible destination: another process may
+            # already have observed it or replaced the directory entry.
+            raise PublicationUnconfirmed(str(error)) from error
+        raise
 
 
 def main():
@@ -116,6 +128,9 @@ def main():
     try:
         manifest, raw = capsule_snapshot(args.bundle, args.runtime_commit, args.manifest_sha256)
         publish(args.output, raw)
+    except PublicationUnconfirmed as error:
+        parser.exit(3, f"SSH proxy staging linked {args.output!s}, but durability or cleanup is unconfirmed: "
+                    f"{error}\nUse a different staging path before activation.\n")
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         parser.exit(1, f"SSH proxy staging refused: {error}\n")
     print(json.dumps({"staged": str(args.output), "runtime_commit": args.runtime_commit,
