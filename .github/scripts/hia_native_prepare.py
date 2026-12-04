@@ -27,6 +27,10 @@ PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c76
                    "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57"}
 HELPER_PRODUCT_MAP = ".github/scripts/hia_runtime_helper_source_relation.json"
 HELPER_PRODUCT_MAP_PIN = {'bytes': 7546, 'sha256': '6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17', 'git_blob': 'a0b04e5036de3061498d6b2a7504e903173b983b'}
+AUDIT_PRODUCT_MAP = ".github/scripts/hia_runtime_audit_source_relation.json"
+AUDIT_PRODUCT_COMMIT = "75564edd0b690242cc4cf821e8f8eef2526b9155"
+AUDIT_PRODUCT_MAP_PIN = {"bytes": 11999, "sha256": "a46644fc4fcf697998e451e179f12e243683cae53102c165cb9c2ba5644fa497",
+                         "git_blob": "74dadab7f9a54b181b8328533820cd28aceb47b0"}
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -285,9 +289,9 @@ RUNTIME_REFERENCE_PRIOR_PINS = {
         "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b"},
 }
 RUNTIME_REFERENCE_CURRENT_PINS = {
-    "src/mcp/hia_provider.rs": {"bytes": 32746,
-        "sha256": "7ba6f9001de0ec73f1e85bd76507fc189587a90615f4b914ba518b06a86d9262",
-        "git_blob": "d7562230659995c3a768fa73b7f715b7e1b3d2d3"},
+    "src/mcp/hia_provider.rs": {"bytes": 33603,
+        "sha256": "95dc45f0d47ee441a5ae945561fb501385d63f656c86248430fec0cc6a835c8a",
+        "git_blob": "a435f3077b30c7d7b2da9c55a74b80d39116cd0e"},
     "src/mcp/runtime/config.rs": {"bytes": 29552,
         "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc",
         "git_blob": "99cdba73115841250adc382daee852620e1ca7ec"},
@@ -458,9 +462,9 @@ def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
     The original relation and its fixed identity remain unchanged. The helper
-    freeze separately binds all three admission inputs, including mod.rs, so
-    neither a mixed tuple nor an unreviewed helper registration can fall back
-    to the two-file relation.
+    and audit freezes each bind all three admission inputs, including mod.rs.
+    Mixed tuples and unreviewed helper registration cannot use the two-file
+    relation.
     """
     raw, _ = regular(source, PRODUCT_MAP)
     require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
@@ -486,19 +490,37 @@ def historical_products(source):
             and all(helper["files"][name]["historical_input"] == row["historical_input"]
                     for name, row in relation["files"].items()),
             "helper input relation scope changed")
+    audit_raw, _ = regular(source, AUDIT_PRODUCT_MAP)
+    require(pin(audit_raw) == AUDIT_PRODUCT_MAP_PIN, "complete frozen audit input relation changed")
+    audit = json.loads(audit_raw)
+    require(audit["schema"] == helper["schema"]
+            and audit["current_product_source_commit"] == AUDIT_PRODUCT_COMMIT
+            and audit["historical_input_commit"] == helper["historical_input_commit"]
+            and audit["historical_admission_only"] is True
+            and all(audit[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(audit["files"]) == set(helper["files"])
+            and all(audit["files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in helper["files"].items())
+            and all(audit["files"][name] == helper["files"][name]
+                    for name in ("src/mcp/mod.rs", "src/mcp/server.rs")),
+            "audit input relation scope changed")
     complete_actual = {}
     for name in helper["files"]:
         current, mode = regular(source, name)
         complete_actual[name] = {**pin(current), "mode": mode}
     helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
+    audit_frozen = all(complete_actual[name] == row["current"] for name, row in audit["files"].items())
     legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
                      and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
     retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
-    require(sum((helper_frozen, legacy_frozen, retained)) == 1,
+    require(sum((audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,
             "production source tuple differs from complete frozen input relations")
-    if helper_frozen:
+    if audit_frozen:
+        relation, raw = audit, audit_raw
+    elif helper_frozen:
         relation, raw = helper, helper_raw
-    frozen = helper_frozen or legacy_frozen
+    frozen = audit_frozen or helper_frozen or legacy_frozen
     restored = {}
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
@@ -791,7 +813,7 @@ def historical_runtime_references(source):
     require(successor != retained, "runtime reference source tuple differs from complete frozen profiles")
     return restored, {
         "schema": "hepta.runtime.reference131-historical-input-relation.v1",
-        "source_profile": "current-402031" if successor else "retained-reference131",
+        "source_profile": "current-pending-owner" if successor else "retained-reference131",
         "original_reference_authority": {**pin(profile_raw), "mode": profile_mode},
         "complete_original_reference_domain": 131,
         "current_files": actual,

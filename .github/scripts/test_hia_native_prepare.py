@@ -108,7 +108,8 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
+                     prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP,
+                     *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
             target = self.source / name
@@ -516,6 +517,48 @@ class HelperProductInputControls(unittest.TestCase):
             prepare.verify_source_map(self.source, output, evidence)
 
 
+class AuditProductInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.mapping = json.loads((self.source / prepare.AUDIT_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.mapping["files"].items():
+            path = self.source / name
+            raw = self.original[name] = path.read_bytes()
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            path.write_bytes(raw)
+
+    def test_audit_tuple_maps_and_reads_back_the_complete_original_input(self):
+        output, evidence = self.base / "audit-historical-input", self.base / "audit-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["product_input_relation"]
+        self.assertEqual(relation["current_product_source_commit"], prepare.AUDIT_PRODUCT_COMMIT)
+        self.assertTrue(relation["historical_admission_only"])
+        self.assertFalse(relation["current_product_qualified"])
+        for name, original in self.original.items():
+            self.assertEqual((output / name).read_bytes(), original)
+            self.assertEqual(relation["current_files"][name], self.mapping["files"][name]["current"])
+
+    def test_audit_jobs_cannot_fall_back_to_the_legacy_server_tuple(self):
+        (self.source / "src/mcp/server.rs").write_bytes(self.original["src/mcp/server.rs"])
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+
+    def test_audit_source_and_its_self_described_pin_cannot_change_together(self):
+        name = "src/mcp/runtime/jobs.rs"
+        path = self.source / name
+        changed = path.read_bytes() + b"\n// unreviewed audit source\n"
+        path.write_bytes(changed)
+        self.mapping["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        (self.source / prepare.AUDIT_PRODUCT_MAP).write_text(json.dumps(self.mapping))
+        with self.assertRaisesRegex(ValueError, "complete frozen audit input relation changed"):
+            prepare.historical_products(self.source)
+
+
 class NativeGraphInputControls(unittest.TestCase):
     """Use the whole real graph and its original reader, including refusals."""
 
@@ -899,7 +942,7 @@ class RuntimeReferenceInputControls(unittest.TestCase):
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
         relation = receipt["runtime_reference_input_relation"]
-        self.assertEqual(relation["source_profile"], "current-402031")
+        self.assertEqual(relation["source_profile"], "current-pending-owner")
         self.assertEqual(relation["complete_original_reference_domain"], 131)
         profile = json.loads((self.source / prepare.RUNTIME_REFERENCE_PROFILE).read_bytes())
         for name, expected in prepare.RUNTIME_REFERENCE_PRIOR_PINS.items():

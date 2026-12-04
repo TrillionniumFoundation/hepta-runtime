@@ -1,0 +1,243 @@
+# Source lock and final identity checks use the inspector's exact ABI.
+# All output bytes go to a private anonymous sealable file, never to a path.
+def export_evidence(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    if phase<70:
+        return inspect_intent(s,o,w)
+    return export_step(o,w,phase)
+
+def inspect_report(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,48)>MAX_AUDIT:
+        return REFUSE
+    return descriptor_stat(o,w,70,4,944)
+
+def export_step(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==70:
+        if result!=0 or safe_output(w,944)==False or get(w,992)!=0:
+            return REFUSE
+        put(w,OUTPUT_DEV,get(w,944))
+        put(w,OUTPUT_INO,get(w,952))
+        return seal_effect(o,w,71,1034,0)
+    if phase==71:
+        if result!=0:
+            return REFUSE
+        put(w,OUTPUT_READY,1)
+        if get(w,MARKER_PRESENT)==0:
+            return start_bundle(o,w)
+        put(w,MARKER_KIND,2)
+        if readable_marker(w)==False:
+            return start_bundle(o,w)
+        if get(w,MARKER_STAT+48)>MAX_MARKER:
+            return REFUSE
+        return effect(o,w,72,257,get(w,32),384,657408,0,12)
+    if phase==72:
+        if bad_fd(result):
+            return REFUSE
+        put(w,80,result)
+        return descriptor_stat(o,w,73,result,944)
+    if phase==73:
+        if result!=0 or same_stat(w,MARKER_STAT,944)==False:
+            return REFUSE
+        put(w,MARKER_KIND,1)
+        put(w,MARKER_BYTES,get(w,MARKER_STAT+48))
+        return start_bundle(o,w)
+    if phase==74:
+        return export_chunk_ready(o,w)
+    if phase==75:
+        return export_write_progress(o,w)
+    if phase==76:
+        return compare_chunk(o,w)
+    if phase==77:
+        if result==NEG4:
+            return seal_effect(o,w,77,1033,15)
+        if result!=0:
+            return REFUSE
+        return seal_effect(o,w,78,1034,0)
+    if phase==78:
+        if result!=15:
+            return REFUSE
+        put(w,COMPARE_MODE,1)
+        return restart_sections(o,w)
+    if phase==79:
+        if result!=0 or safe_output(w,944)==False or get(w,944)!=get(w,OUTPUT_DEV) or get(w,952)!=get(w,OUTPUT_INO) or get(w,992)!=get(w,ARCHIVE_BYTES):
+            return REFUSE
+        return named_stat(o,w,81,get(w,32),272)
+    if phase==85:
+        return export_next(o,w)
+    if phase>=81 and phase<=84:
+        return export_recheck(o,w,phase)
+    return REFUSE
+
+def safe_output(w:mutbuf,at:u64) -> bool:
+    return get(w,at+16)==0 and get(w,at+24)&4294967295==33152 and get(w,at+24)>>32==get(w,24)
+
+def readable_marker(w:mutbuf) -> bool:
+    links=get(w,MARKER_STAT+16)
+    # A hard link is not a grant to copy unrelated private bytes. When
+    # another name exists, export only a validated header for this audit.
+    return get(w,MARKER_STAT+24)&4294967295==33152 and get(w,MARKER_STAT+24)>>32==get(w,24) and (links==1 or (links==2 and get(w,HEADER_BOUND)!=0))
+
+def seal_effect(o:mutbuf,w:mutbuf,phase:u64,command:u64,flags:u64) -> u32:
+    return effect(o,w,phase,72,4,command,flags,0,0)
+
+def start_bundle(o:mutbuf,w:mutbuf) -> u32:
+    count=0
+    if get(w,ALIAS_VERIFIED)!=0:
+        count=get(w,HOST_SIZE)+87
+    put(w,ALIAS_BYTES,count)
+    total=BUNDLE_HEADER_SIZE+get(w,48)+get(w,MARKER_BYTES)+count
+    put(w,ARCHIVE_BYTES,total)
+    build_bundle_header(w)
+    return restart_sections(o,w)
+
+def build_bundle_header(w:mutbuf) -> u64:
+    index=0
+    while index<BUNDLE_HEADER_SIZE:
+        put(w,BUNDLE_HEADER+index,0)
+        index=index+8
+    put(w,BUNDLE_HEADER,BUNDLE_MAGIC)
+    put(w,BUNDLE_HEADER+8,BUNDLE_HEADER_SIZE)
+    put(w,BUNDLE_HEADER+16,get(w,ARCHIVE_BYTES))
+    put(w,BUNDLE_HEADER+24,get(w,48))
+    put(w,BUNDLE_HEADER+32,get(w,MARKER_BYTES))
+    put(w,BUNDLE_HEADER+40,get(w,ALIAS_BYTES))
+    put(w,BUNDLE_HEADER+48,get(w,RESULT))
+    put(w,BUNDLE_HEADER+56,get(w,MARKER_KIND))
+    put(w,BUNDLE_HEADER+64,get(w,656))
+    put(w,BUNDLE_HEADER+72,get(w,664))
+    put(w,BUNDLE_HEADER+80,get(w,MARKER_STAT))
+    put(w,BUNDLE_HEADER+88,get(w,MARKER_STAT+8))
+    put(w,BUNDLE_HEADER+96,get(w,MARKER_STAT+16))
+    put(w,BUNDLE_HEADER+104,get(w,MARKER_STAT+24))
+    put(w,BUNDLE_HEADER+112,get(w,MARKER_STAT+48))
+    put(w,BUNDLE_HEADER+120,get(w,MARKER_STAT+88))
+    put(w,BUNDLE_HEADER+128,get(w,MARKER_STAT+96))
+    put(w,BUNDLE_HEADER+136,get(w,MARKER_STAT+104))
+    put(w,BUNDLE_HEADER+144,get(w,MARKER_STAT+112))
+    put(w,BUNDLE_HEADER+152,get(w,744))
+    put(w,BUNDLE_HEADER+160,get(w,752))
+    put(w,BUNDLE_HEADER+168,get(w,760))
+    put(w,BUNDLE_HEADER+176,get(w,768))
+    put(w,BUNDLE_HEADER+184,get(w,512))
+    put(w,BUNDLE_HEADER+192,get(w,520))
+    return 0
+
+def restart_sections(o:mutbuf,w:mutbuf) -> u32:
+    put(w,SECTION,0)
+    put(w,SECTION_OFFSET,0)
+    put(w,BUNDLE_OFFSET,0)
+    return export_next(o,w)
+
+def export_next(o:mutbuf,w:mutbuf) -> u32:
+    section=get(w,SECTION)
+    if section==0:
+        return buffered_section(o,w,BUNDLE_HEADER,BUNDLE_HEADER_SIZE)
+    if section==1:
+        return streamed_section(o,w,get(w,40),get(w,48))
+    if section==2:
+        return streamed_section(o,w,get(w,80),get(w,MARKER_BYTES))
+    if section==3:
+        return buffered_section(o,w,RESERVATION_NAME,get(w,ALIAS_BYTES))
+    if get(w,BUNDLE_OFFSET)!=get(w,ARCHIVE_BYTES):
+        return REFUSE
+    if get(w,COMPARE_MODE)==0:
+        return seal_effect(o,w,77,1033,15)
+    return descriptor_stat(o,w,79,4,944)
+
+def next_section(w:mutbuf) -> u32:
+    put(w,SECTION,get(w,SECTION)+1)
+    put(w,SECTION_OFFSET,0)
+    put(w,0,85)
+    return AGAIN
+
+def buffered_section(o:mutbuf,w:mutbuf,buffer:u64,size:u64) -> u32:
+    if get(w,SECTION_OFFSET)==size:
+        return next_section(w)
+    put(w,CHUNK_BUFFER,buffer)
+    put(w,CHUNK_SIZE,size)
+    return export_chunk_ready(o,w)
+
+def streamed_section(o:mutbuf,w:mutbuf,fd:u64,size:u64) -> u32:
+    offset=get(w,SECTION_OFFSET)
+    if offset==size:
+        return next_section(w)
+    count=window(size-offset)
+    put(w,CHUNK_BUFFER,J_READ)
+    put(w,CHUNK_SIZE,count)
+    return begin_read(o,w,fd,J_READ,offset,count,74)
+
+def export_chunk_ready(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,COMPARE_MODE)!=0:
+        return begin_read(o,w,4,VERIFY_BUFFER,get(w,BUNDLE_OFFSET),get(w,CHUNK_SIZE),76)
+    put(w,CHUNK_DONE,0)
+    return export_write(o,w)
+
+def export_write(o:mutbuf,w:mutbuf) -> u32:
+    done=get(w,CHUNK_DONE)
+    return effect(o,w,75,18,4,get(w,CHUNK_BUFFER)+done,get(w,CHUNK_SIZE)-done,get(w,BUNDLE_OFFSET)+done,12)
+
+def export_write_progress(o:mutbuf,w:mutbuf) -> u32:
+    result=get(w,8)
+    if result==NEG4:
+        return export_write(o,w)
+    done=get(w,CHUNK_DONE)
+    count=get(w,CHUNK_SIZE)
+    if result==0 or result>count-done:
+        return REFUSE
+    put(w,CHUNK_DONE,done+result)
+    if done+result<count:
+        return export_write(o,w)
+    return complete_chunk(o,w)
+
+def compare_chunk(o:mutbuf,w:mutbuf) -> u32:
+    if same_bytes(w,VERIFY_BUFFER,get(w,CHUNK_BUFFER),get(w,CHUNK_SIZE))==False:
+        return REFUSE
+    return complete_chunk(o,w)
+
+def complete_chunk(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,CHUNK_SIZE)
+    put(w,BUNDLE_OFFSET,get(w,BUNDLE_OFFSET)+count)
+    put(w,SECTION_OFFSET,get(w,SECTION_OFFSET)+count)
+    return export_next(o,w)
+
+def export_recheck(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==81:
+        if result!=0 or same_stat(w,656,944)==False:
+            return REFUSE
+        return named_stat(o,w,82,3,256)
+    if phase==82:
+        if result!=0 or same_stat(w,512,944)==False:
+            return REFUSE
+        if get(w,ALIAS_BYTES)!=0:
+            return named_stat(o,w,83,get(w,32),RESERVATION_NAME)
+        return named_stat(o,w,84,get(w,32),384)
+    if phase==83:
+        if result!=0 or same_stat(w,MARKER_STAT,944)==False:
+            return REFUSE
+        return named_stat(o,w,84,get(w,32),384)
+    if get(w,MARKER_PRESENT)==0 and result==NEG2:
+        return bundle_receipt(o,w)
+    if get(w,MARKER_PRESENT)!=0 and result==0 and same_stat(w,MARKER_STAT,944):
+        return bundle_receipt(o,w)
+    return REFUSE
+
+def bundle_receipt(o:mutbuf,w:mutbuf) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,get(w,ARCHIVE_BYTES))
+    put(o,24,get(w,48))
+    put(o,32,get(w,MARKER_BYTES))
+    put(o,40,get(w,ALIAS_BYTES))
+    put(o,48,get(w,RESULT))
+    put(o,56,get(w,MARKER_KIND))
+    put(o,64,get(w,OUTPUT_DEV))
+    put(o,72,get(w,OUTPUT_INO))
+    put(o,80,get(w,656))
+    put(o,88,get(w,664))
+    put(o,96,get(w,MARKER_STAT))
+    put(o,104,get(w,MARKER_STAT+8))
+    put(o,112,15)
+    put(o,120,0)
+    return 0

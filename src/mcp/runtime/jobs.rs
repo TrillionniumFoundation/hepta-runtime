@@ -2041,6 +2041,43 @@ impl AuditBinding {
 		Ok(binding)
 	}
 
+	fn require_appendable_tail(&self) -> Result<()> {
+		use std::os::fd::AsRawFd;
+		use std::os::unix::fs::FileExt;
+
+		// Inspect the fixed marker through the held audit directory, not a
+		// mutable pathname. Even a dangling symlink must block an append.
+		loop {
+			let mut marker = std::mem::MaybeUninit::<libc::stat>::uninit();
+			let result = unsafe {
+				libc::fstatat(
+					self.audit_directory.as_raw_fd(),
+					c".hia-intent.active".as_ptr(),
+					marker.as_mut_ptr(),
+					libc::AT_SYMLINK_NOFOLLOW,
+				)
+			};
+			if result == 0 {
+				bail!("audit sink has a pending native intent; retry its owning request");
+			}
+			let error = std::io::Error::last_os_error();
+			match error.kind() {
+				std::io::ErrorKind::Interrupted => continue,
+				std::io::ErrorKind::NotFound => break,
+				_ => return Err(error).context("inspect pending native audit intent"),
+			}
+		}
+
+		if let Some(last) = self.file.metadata()?.len().checked_sub(1) {
+			let mut byte = [0];
+			self.file.read_exact_at(&mut byte, last)?;
+			if byte != [b'\n'] {
+				bail!("audit sink has an incomplete record; preserved for recovery");
+			}
+		}
+		Ok(())
+	}
+
 	fn validate(&self) -> Result<()> {
 		let file_identity = audit_inode(&self.file.metadata()?);
 		if audit_inode(&std::fs::metadata(&self.path)?) != file_identity
@@ -2181,6 +2218,7 @@ fn open_audit_append(path: &Path) -> Result<File> {
 	{
 		use std::os::unix::fs::OpenOptionsExt;
 		options
+			.read(true)
 			.mode(0o600)
 			.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);
 	}
@@ -2192,6 +2230,12 @@ fn open_audit_append(path: &Path) -> Result<File> {
 	#[cfg(unix)]
 	{
 		use std::os::unix::fs::{MetadataExt, PermissionsExt};
+		// Match the HIA writers' inode flock. The legacy caller has no
+		// interruptible audit continuation; refuse contention rather than
+		// retaining a blocked request or appending outside the protocol.
+		file.try_lock()
+			.context("audit sink ownership unavailable")?;
+		let metadata = file.metadata()?;
 		if metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {
 			bail!("audit sink must not be hard-linked: {}", path.display());
 		}
@@ -2232,6 +2276,7 @@ fn append_audit_at_with(
 		// freshly opened matching binding cannot restore warm authorization.
 		AuditBinding::open(prepared.path, file)?
 	};
+	binding.require_appendable_tail()?;
 	binding.file.write_all(&prepared.line)?;
 	// The existing per-event fdatasync remains mandatory on both paths.
 	synchronize_file(&binding.file)?;
@@ -2239,6 +2284,12 @@ fn append_audit_at_with(
 		binding.synchronize_directories(&mut synchronize_directory)?;
 	}
 	binding.validate()?;
+	// Retained descriptors keep publication identities, not write ownership.
+	// Before successful unlock, every error drops the locked file instead.
+	binding
+		.file
+		.unlock()
+		.context("release audit sink ownership")?;
 	*readiness = Some(AuditReadiness { binding });
 	Ok(())
 }
