@@ -1,0 +1,15 @@
+# Exact 0a7727 / c379 common prerequisites
+
+Runtime 0a7727ea05da105dc13269b87c437d8f38c682f3 (tree 73517c4b4313dad8d7eece4bd9d3463026717e01) selects Hepta c3796719e1a57028d33ae3de28a67a39c14466d1 (tree b12552eafd58fa5fe742761ad9228889cde56f2c). The source child changes only the two complete source strings in the existing selector. The full original candidate and catalog readers admitted all eleven tool contracts.
+
+Preparation job 1a2411b1111-e37d-9a6e succeeded in 142.652534912 seconds. It copied Python 3.12.14 to a new task venv, admitted and copied the complete previously frozen wheel bytes, installed only the fixed offline dependencies, and checked out both new exact sources independently under umask 022. Original source trees were not modified; no product or model execution occurred.
+
+The first source/environment reader job 1a241234f6e-e37d-9af0 failed at its own first file read because the upload tool had created the observer with mode 0660. Its original complete failure remains retained. The existing no-group-write requirement was kept. The corrected job 1a24125747c-e37d-9b1a captured the separately frozen v2 source bytes into a new O_EXCL mode-0400 private file, verified them completely, then executed the same reader. Only the separate observer output path changed; all source, mode, directory and terminal checks remained.
+
+The corrected reader succeeded in 17.125815144 seconds. It read all 29,881 Runtime and 8,696 Hepta source files against complete Git blob/mode identities, checked the original Runtime checkout reader, admitted all three catalogs, and read the complete private/base interpreter and dependency trees. It repeated all actual file bytes, modes, directory names and physical identities at the end. The full report is 6495 bytes, SHA256 60c8bd9e16abb0a48e1d858904ae1dca5914866def6118303613766987506381.
+
+Full original inventories remain at the exact private task paths recorded in the report, with whole-byte hashes: SOURCE-INVENTORY.json 23512372 bytes / 0fa7ac198c17696479c583f281020ac46c1f022bd607fe7ef1ee426cd1c15e5f; ORIGINAL-SOURCE-INVENTORY.json 15489731 bytes / 36965a23a149d3471ecb5bab1164278ded05abc74daf6bc28bb264e11e78f80d; ENVIRONMENT-INVENTORY.json 3192790 bytes / 624e86577cc83653072e1e601b84bce420bbf0fd0ea13f57092b87b20615c39f. These large inventory contents are not embedded by this small prerequisite checkpoint.
+
+Fresh release run 47337595887 / job 145056840818 is separate and was still running when these prerequisites completed. The fresh archive/manifest and complete source/installation must be admitted again before the original 19800-second common campaign. This evidence claims no complete installation, Rust MCP, adoption, rollback, cold recovery, Agent or held-out evaluation PASS.
+
+The retained historical F/D workflow 47337595704 / job 145056839758 stopped at current_source_has_no_published_bootstrap_distribution for its unchanged fd79239/null-D tuple. Its native and MCP stages were not run. It is not the c379 current committed-root profile. All original failures and budgets remain unchanged.
