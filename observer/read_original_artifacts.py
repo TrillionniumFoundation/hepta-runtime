@@ -3,8 +3,8 @@ import base64, gzip, hashlib, json, os, pathlib, stat, struct, subprocess, time,
 
 REPO = "TrillionniumFoundation/hepta-runtime"
 HEAD = "6f91f697f1025281f428267b1a871d46bc71fdec"
-ITEMS = [{"label":"r8-common-push-cold","run":47237816883,"job":144721305832,"artifact":15790650762,"bytes":321628213,"sha256":"0be88f3c8909c0a5fbab96811651feea9da8419a987754c9f68e287fe0510c1a","conclusion":"failure"},{"label":"r8-current-source-admission","run":47239181793,"job":144725945738,"artifact":15790383387,"bytes":21654,"sha256":"9117f3cdc61ccf8e82a8fbb569d1f505d03615610f75c8268930ebcdb8e5fcec","conclusion":"success"}]
-OUT = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-r8-original-readback"
+ITEMS = [{"label":"r8-common-pr-success","run":47237870595,"job":144721536528,"artifact":15792662622,"bytes":1429105955,"sha256":"da70d91b1a4a8b2c3a03fec08f2edf756380c788ac5f2448f63f31683fa9b069","conclusion":"success"}]
+OUT = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-r8-common-pr-success-readback"
 OUT.mkdir(mode=0o700, exist_ok=False)
 START = time.monotonic_ns()
 
