@@ -1,0 +1,47 @@
+def query(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)>=24:
+        if load(s,0)==REQUEST and load(s,8)==13:
+            return health_config(s,o,w)
+    return retained_health_query(s,o,w)
+
+def health_config(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=13 or load(s,16)!=length(s)-24:
+        return INVALID
+    if load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0 or load(s,56)!=0:
+        return INVALID
+    size=load(s,48)
+    if size!=length(s)-64 or valid_utf8(s,64,size)==0:
+        return INVALID
+    if length(o)<32:
+        return CAPACITY
+    if get(w,24)==0:
+        return binary_result(s,o,w,1,0,0)
+    host=binary_named_host(s,w,size)
+    if host==0:
+        return health_missing_host(o)
+    base=region(w,2)+24
+    platform=get(w,base+host+280)
+    target_size=get(w,base+host+232)
+    if platform>1 or target_size>=4294901704:
+        return INVALID
+    if length(o)<56+target_size:
+        return growth(o,2,56+target_size)
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,24+target_size)
+    put(o,32,HEALTH_CONFIG)
+    put(o,40,platform)
+    put(o,48,target_size)
+    copy_range(o,w,56,base+get(w,base+host+224),target_size)
+    return 56+target_size
+
+def health_missing_host(o:mutbuf) -> u64:
+    if length(o)<32+MISSING_SIZE:
+        return growth(o,2,32+MISSING_SIZE)
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,0)
+    put(o,24,MISSING_SIZE)
+    health_missing_literal(o,32)
+    return 32+MISSING_SIZE

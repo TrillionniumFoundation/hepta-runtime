@@ -1,0 +1,121 @@
+{
+  "budgets": {
+    "archive_controls_job_minutes": 5,
+    "canonical_archive_pipeline_total_seconds": 120,
+    "collector_job_minutes": 20,
+    "native_partition_job_minutes": 15,
+    "prepare_job_minutes": 20,
+    "shell_job_minutes": 20
+  },
+  "controls": [
+    {
+      "evidence_relative": "source-and-schedule-controls-v2",
+      "exit_code": 0,
+      "process_seconds": 9.187377646099776,
+      "stderr_sha256": "bf42efade200f90ffdbe00085ac4390804b98567c01cec2c4351875a97f21764",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": ".github/scripts/test_hia_native_prepare.py",
+      "test_sha256": "7a98c7fc6ec63fc61e82ddaa65775df0e0ceb14cee74988db6c5514f8a2c43fa",
+      "tests": 24,
+      "unittest_seconds": 9.027
+    },
+    {
+      "evidence_relative": "source-and-schedule-controls-v2",
+      "exit_code": 0,
+      "process_seconds": 1.8190414339769632,
+      "stderr_sha256": "7baa3968e3bbdb99e93a91008158b5eb42a7d06cc60b8f8bc96fee11e8dd6c2c",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": ".github/scripts/test_hia_native_prepare_transport.py",
+      "test_sha256": "fef7b90a0fbfcab188e20b7168cefc78d45d0c4f2a72f64c10366bb963481c21",
+      "tests": 16,
+      "unittest_seconds": 1.693
+    },
+    {
+      "evidence_relative": "short-controls-v1",
+      "exit_code": 0,
+      "process_seconds": 4.228555262088776,
+      "stderr_sha256": "70e2a506894434d77e9cd7907b234253c1d517b9384add95501bf1c87bdf20e8",
+      "stdout_sha256": "078f6b6817c01abbaeab5e5fde07fec58598452484808436d0a3c09a67eec7c7",
+      "test": ".github/scripts/test_hia_native_archive.py",
+      "test_sha256": "1b1ed0eebde5887db4ccc6d7d42f2dd44e67e9528aaaa37abb8fb017ef4a8fee",
+      "tests": 8,
+      "unittest_seconds": 4.098
+    },
+    {
+      "evidence_relative": "short-controls-v1",
+      "exit_code": 0,
+      "process_seconds": 55.39230360207148,
+      "stderr_sha256": "d3919e969571d0efc3f22ac279c81c3fc82503212b1c48f0f50a21c6246bf879",
+      "stdout_sha256": "f062793971bba57f36afdd51429118855ae4a490aa9a00657c5e00b6e0280431",
+      "test": ".github/scripts/test_hia_native_archive_owner.py",
+      "test_sha256": "c15e70a6581d94fdb153cba5a4ed69ffc6064dfa997d122e7e471a2f8d1a1d78",
+      "tests": 7,
+      "unittest_seconds": 55.222
+    },
+    {
+      "evidence_relative": "schedule-controls-v3",
+      "exit_code": 0,
+      "process_seconds": 4.027741429861635,
+      "stderr_sha256": "1336aa159528b8d9c2967e208775883e50fccbea7080a74c6fac4e4a3ebc7080",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": ".github/scripts/test_hia_shell_gate.py",
+      "test_sha256": "e2e84adb3b590cef10e9d54857f54a0256dd816d82e6cbf925ea14e2cd89e46d",
+      "tests": 7,
+      "unittest_seconds": 2.671
+    },
+    {
+      "evidence_relative": "schedule-controls-v3",
+      "exit_code": 0,
+      "process_seconds": 5.12844377104193,
+      "stderr_sha256": "de06ad0de86022ed71e8864321bd515071398291cb39b4059a6e3252014a77a8",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test": ".github/scripts/test_hia_native_partition.py",
+      "test_sha256": "ec762cd5b5ab6a8df34ce7e730403d09b2eb8b0655880b7d7b0abe0c92c967aa",
+      "tests": 15,
+      "unittest_seconds": 3.808
+    }
+  ],
+  "created_utc": "2026-12-01T19:39:31.617806+00:00",
+  "full_current_head_qualification": false,
+  "local_evidence_root": "/tmp/hia-runtime-parallel-evidence-64be-v1",
+  "old_archive_test_file_byte_identical": true,
+  "parallel_archive_original_method_asts_identical": [
+    "test_complete_unix_members_and_full_payloads",
+    "test_large_sparse_logical_bytes_are_retained",
+    "test_socket_omission_remains_incomplete",
+    "test_timeout_reaps_descendant_compressor_sessions",
+    "test_truncated_frame_is_refused_by_real_reader"
+  ],
+  "parents": [
+    "696a448d234b44823f774de554b4806ecbc31239",
+    "93133549c5c45f7c0a1e965b7eaa615a5fb1548a"
+  ],
+  "predecessor_696a": {
+    "aggregate_status_at_review": "in_progress",
+    "all_features_passed": 2681,
+    "native_partitions_passed": 11,
+    "native_pr_run": 46704167796,
+    "no_default_features_passed": 2639,
+    "original_groups_passed": 8,
+    "rust_pr_run": 46704167925,
+    "shell_original_job": "cancelled_at_outer_20_minutes"
+  },
+  "predecessor_failure_archive": {
+    "archive_bytes": 1409363465,
+    "archive_members": 110282,
+    "archive_sha256": "44b55f6d9173f837bebc3d685e8e661aaec5283fd69d798e3dff296209fcebba",
+    "archive_status": "complete",
+    "artifact": 15525881416,
+    "complete_pipeline_seconds": 21.144886042,
+    "recipe_exit": -9,
+    "recipe_job": 142877171893,
+    "recipe_status": "failed",
+    "recipe_timeout_seconds": 180,
+    "scope": "This is retained failure evidence, not a qualification pass.",
+    "workflow_run": 46704152960
+  },
+  "product_source_unchanged": true,
+  "schema": "hia-runtime-parallel-integration-review-v1",
+  "scope": "Normal integration of complete Shell, native partition and archive-owner work from PRs 270, 272 and 273; current Rust product source is unchanged.",
+  "total_short_controls_passed": 77
+}

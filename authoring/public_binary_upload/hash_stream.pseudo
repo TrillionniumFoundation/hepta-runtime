@@ -1,0 +1,76 @@
+def hash_stream_start(o:mutbuf,w:mutbuf,mode:u64,next:u64) -> u64:
+    total=get(w,64)
+    if mode==2:
+        total=total+1+get(w,336)
+    put(w,416,mode)
+    put(w,424,0)
+    put(w,432,total)
+    put(w,440,next)
+    put(w,448,0)
+    put(w,CHILD,CODEC_TAG)
+    put(w,CHILD+8,3)
+    put(w,CHILD+16,0)
+    return write_request(w,o,4,2,2,0,0,0,CHILD,24)
+
+def hash_stream_flow(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    mode=get(w,416)
+    if mode!=1 and mode!=2:
+        return INVALID
+    if phase==6:
+        if get(w,40)!=32 or get(w,48)!=32:
+            return INVALID
+        index=0
+        while index<32:
+            value=byte(w,WRITE_REPLY+index)
+            high=value>>4
+            low=value&15
+            if high<10:
+                high=high+48
+            else:
+                high=high+87
+            if low<10:
+                low=low+48
+            else:
+                low=low+87
+            store(w,2048+index*2,high)
+            store(w,2049+index*2,low)
+            index=index+1
+        put(w,8,get(w,440))
+        return NEXT
+    if phase!=4 and phase!=5 and phase!=7:
+        return INVALID
+    if phase!=7:
+        if get(w,40)!=128 or get(w,48)!=128 or get(w,WRITE_REPLY)!=SHA_STATE_TAG:
+            return INVALID
+        if phase==5:
+            if get(w,448)>get(w,432)-get(w,424):
+                return INVALID
+            put(w,424,get(w,424)+get(w,448))
+        copy_within(w,2048,WRITE_REPLY,128)
+        put(w,8,7)
+        return NEXT
+    put(w,CHILD,CODEC_TAG)
+    put(w,CHILD+16,0)
+    copy_within(w,CHILD+24,2048,128)
+    if get(w,424)==get(w,432):
+        put(w,CHILD+8,5)
+        return write_request(w,o,6,2,2,0,0,0,CHILD,152)
+    count=get(w,432)-get(w,424)
+    if count>1048576:
+        count=1048576
+    position=get(w,424)
+    if mode==1:
+        copy_within(w,CHILD+152,NAME+position,count)
+    else:
+        first=0
+        if position<get(w,64)+1:
+            first=get(w,64)+1-position
+            if first>count:
+                first=count
+            copy_within(w,CHILD+152,NAME+position,first)
+        if first<count:
+            copy_within(w,CHILD+152+first,UPLOAD_ID+position+first-get(w,64)-1,count-first)
+    put(w,448,count)
+    put(w,CHILD+8,4)
+    return write_request(w,o,5,2,2,0,0,0,CHILD,152+count)
