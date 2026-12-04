@@ -1,0 +1,34 @@
+{
+  "after": {
+    "bytes": 32298,
+    "git_blob": "1804528303feda792317e6fd66eb585e91381bc3",
+    "sha256": "41769919081f48c4e37d207b89811545e7888b5455023fa64d55fa784b7d3a5f"
+  },
+  "before": {
+    "bytes": 30793,
+    "git_blob": "25353f4a07bb128bebae114eaf3c439e1f255487",
+    "sha256": "e78083090520f15976ddb90219f6bfc7919ea5b6d5e727cca407f8c5091afaea"
+  },
+  "edits": [
+    {
+      "after": "REAL_OS_PROFILE = \"hepta.runtime.shell-real-os-esrch.v1\"\nCONTINUATION_PROFILE = \"hepta.runtime.original-continuation.v1\"\n",
+      "before": "REAL_OS_PROFILE = \"hepta.runtime.shell-real-os-esrch.v1\"\n"
+    },
+    {
+      "after": "    parser.add_argument(\"--original-continuation-profile\", choices=(CONTINUATION_PROFILE,))\n    parser.add_argument(\"--continuation-proof-root\", type=Path)\n    parser.add_argument(\"--continuation-job-name\")\n    parser.add_argument(\"--continuation-checkout\")\n    parser.add_argument(\"--source\", type=Path, required=True)\n",
+      "before": "    parser.add_argument(\"--source\", type=Path, required=True)\n"
+    },
+    {
+      "after": "    continuation_values = (args.continuation_proof_root, args.continuation_job_name, args.continuation_checkout)\n    require((bool(args.original_continuation_profile) and all(continuation_values))\n            or (not args.original_continuation_profile and not any(continuation_values)),\n            \"the explicit continuation profile requires all current identity inputs\")\n    require(not args.original_continuation_profile or args.entry == \"original\",\n            \"continuation cannot select a native producer or partition\")\n    source = args.source.absolute()\n",
+      "before": "    source = args.source.absolute()\n"
+    },
+    {
+      "after": "            if args.original_continuation_profile:\n                import hia_native_original_continuation as continuation\n                require(continuation.PROFILE == CONTINUATION_PROFILE, \"unknown continuation profile\")\n                chosen = contexts.enter_context(continuation.Binding(\n                    entry, source, output, fs_binding.view_selection, arguments,\n                    proof_root=args.continuation_proof_root, job_name=args.continuation_job_name,\n                    observed_checkout=args.continuation_checkout,\n                    token=os.environ.get(\"CONTINUATION_ACTIONS_TOKEN\", \"\")))\n                required.append(chosen)\n            sys.argv = [entry.__file__, *arguments]\n",
+      "before": "            sys.argv = [entry.__file__, *arguments]\n"
+    }
+  ],
+  "native_gate_executed": false,
+  "original_functions_unchanged_except_main": true,
+  "schema": "explicit-original-continuation-dispatcher-exact-edits.v1",
+  "whole_forward_inverse_equal": true
+}

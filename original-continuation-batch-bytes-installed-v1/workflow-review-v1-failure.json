@@ -1,0 +1,14 @@
+{
+  "schema": "hepta.runtime.continuation-workflow-review-failure.v1",
+  "status": "HOLD",
+  "native_executed": false,
+  "workflow_launched": false,
+  "phase": "mechanical installed argv comparison",
+  "error_type": "ValueError",
+  "error": "substring not found",
+  "before_condition": "run.index('            --control-source ', first)",
+  "actual_yaml_run_indent_spaces": 2,
+  "correction": "Use the actual two-space YAML block value indentation in the mechanical reader; candidate workflow and all production sources unchanged.",
+  "original_reader": "check_workflow_v1.py",
+  "original_traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-batch-continuation-v1/check_workflow.py\", line 153, in <module>\n    if __name__==\"__main__\":main()\n                            ^^^^^^\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-batch-continuation-v1/check_workflow.py\", line 122, in main\n    rows[\"installed\"]=compare_steps(installed,jobs[\"current_installed\"],installed=True)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-batch-continuation-v1/check_workflow.py\", line 74, in compare_steps\n    last=run.index('            --control-source ',first)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: substring not found\n"
+}

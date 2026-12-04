@@ -1,0 +1,69 @@
+{
+  "source_edits": [
+    {
+      "before": "The new run receives byte-identical payloads. Original cancelled API labels are\nretained, and all original source, shard, owner and semantic readers still run.",
+      "after": "The new run receives byte-identical payloads from the completed collector run.\nIts failed overall API label and both failed groups remain unchanged. The six\nsuccessful original groups are transported, never reexecuted or relabelled."
+    },
+    {
+      "before": "ORIGINAL_RUN = 47239181793",
+      "after": "ORIGINAL_RUN = 47315807199\nORIGINAL_HEAD = 'a02ac3c02af21e49dd51cbb7d577b70fd86a5c38'\nORIGINAL_CONCLUSION = 'failure'"
+    },
+    {
+      "before": "KEYS = {'build', 'prepared-source', 'toolchain', 'source', 'owner-system', 'owner-view',\n        *('shard-' + g for g in ('storage', 'batch_planning', 'batch_effects', 'text', 'shell',\n                                'view_components', 'view', 'json', 'execution', 'config', 'system'))}",
+      "after": "KEYS = {'build', 'prepared-source', 'toolchain', 'source', 'complete-transport', 'reader-seal',\n        *('shard-' + g for g in ('storage', 'batch_planning', 'batch_effects', 'text', 'shell',\n                                'view_components', 'view', 'json', 'execution', 'config', 'system')),\n        *('original-' + g for g in ('config', 'state', 'system', 'json', 'storage', 'services'))}"
+    },
+    {
+      "before": "value['schema'] == 'hepta.runtime.r8-original-artifact-continuation.v1'",
+      "after": "value['schema'] == 'hepta.runtime.r8-completed-collector-continuation.v1'"
+    },
+    {
+      "before": "value['original_invocation'] == INVOCATION and value['original_run_api_conclusion'] == 'cancelled'",
+      "after": "value['original_invocation'] == INVOCATION and value['original_run_api_conclusion'] == ORIGINAL_CONCLUSION"
+    },
+    {
+      "before": "len(items) == len(KEYS) == 17 and {x['key'] for x in items} == KEYS\n            and len({x['id'] for x in items}) == 17 and len({x['name'] for x in items}) == 17",
+      "after": "len(items) == len(KEYS) == 23 and {x['key'] for x in items} == KEYS\n            and len({x['id'] for x in items}) == 23 and len({x['name'] for x in items}) == 23"
+    },
+    {
+      "before": "and RUNTIME + '-' + INVOCATION in item['name'], 'invalid fixed artifact entry')",
+      "after": "and ((item['key'] != 'reader-seal' and RUNTIME + '-' + INVOCATION in item['name'])\n                     or (item['key'] == 'reader-seal' and item['name'] ==\n                         'hia-r8-original-reader-job900-' + ORIGINAL_HEAD + '-' + str(ORIGINAL_RUN) + '-1')),\n                'invalid fixed artifact entry')"
+    },
+    {
+      "before": "run['id'] == ORIGINAL_RUN and run['head_sha'] == RUNTIME and run['run_attempt'] == 1\n            and run['status'] == 'completed' and run['conclusion'] == 'cancelled',\n            'original cancelled run identity changed'",
+      "after": "run['id'] == ORIGINAL_RUN and run['head_sha'] == ORIGINAL_HEAD and run['run_attempt'] == 1\n            and run['status'] == 'completed' and run['conclusion'] == ORIGINAL_CONCLUSION,\n            'original completed collector run identity changed'"
+    },
+    {
+      "before": "artifact['workflow_run']['head_sha'] == RUNTIME",
+      "after": "artifact['workflow_run']['head_sha'] == ORIGINAL_HEAD"
+    },
+    {
+      "before": "'original_api_conclusion': 'cancelled', 'manifest': pin(raw), 'commands': commands,",
+      "after": "'original_api_conclusion': ORIGINAL_CONCLUSION, 'manifest': pin(raw), 'commands': commands,"
+    }
+  ],
+  "test_edits": [
+    {
+      "before": "def test_api_original_cancelled_label_retained_and_no_foreign_artifact(self):",
+      "after": "def test_api_original_failed_label_retained_and_no_foreign_artifact(self):"
+    },
+    {
+      "before": "'head_sha': m.RUNTIME, 'run_attempt': 1,",
+      "after": "'head_sha': m.ORIGINAL_HEAD, 'run_attempt': 1,"
+    },
+    {
+      "before": "'status': 'completed', 'conclusion': 'cancelled', 'repository':",
+      "after": "'status': 'completed', 'conclusion': m.ORIGINAL_CONCLUSION, 'repository':"
+    },
+    {
+      "before": "run['conclusion'] = 'cancelled'",
+      "after": "run['conclusion'] = m.ORIGINAL_CONCLUSION"
+    }
+  ],
+  "whole_source_inverse_equal": true,
+  "whole_test_inverse_equal": true,
+  "original_source_git": "5c167fdfd70349084ea97e5d51a92691836716a0",
+  "original_test_git": "11e26075712de2116b5e3026a2a4c4014af82eb6",
+  "budget_seconds": 300,
+  "cleanup_seconds": 3,
+  "changed_semantics": "fixed completed collector artifact identity only; all data-only extraction/whole ZIP CRC/SHA/held directory/full leaf readback code unchanged"
+}
