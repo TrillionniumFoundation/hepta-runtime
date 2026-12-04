@@ -91,7 +91,7 @@ def read_sources(root):
         actual = pin(raw)
         require(stamp(first) == stamp(last) == stamp(current)
                 and stat.S_IMODE(first.st_mode) == int(mode, 8) & 0o777
-                and actual["git_blob"] == object_id.decode(), "physical source differs from exact checked-out Git")
+                and actual["git_blob"] == object_id, "physical source differs from exact checked-out Git")
         result[path] = {**actual, "mode": stat.S_IMODE(first.st_mode)}
     require(len(result) == 515, "complete race-fix source extent changed")
     return dict(sorted(result.items()))

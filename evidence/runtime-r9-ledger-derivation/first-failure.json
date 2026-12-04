@@ -1,0 +1,48 @@
+{
+  "schema": "hepta.runtime.r9-ledger-preflight-failure.v1",
+  "delivery": "6d114c20af417d60c558c888f1589b2a64dcdbdf",
+  "run": 47261026767,
+  "job": 144800210155,
+  "raw_job_log_blob": "40e81614a5d2085c6e0f9f2b456e4b44f8a0ba6e",
+  "full_report": {
+    "failure": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/preparation/.github/scripts/runtime_r9_ledger_derivation.py\", line 171, in main\n    before = read_sources(root)\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/preparation/.github/scripts/runtime_r9_ledger_derivation.py\", line 94, in read_sources\n    and actual[\"git_blob\"] == object_id.decode(), \"physical source differs from exact checked-out Git\")\n                              ^^^^^^^^^^^^^^^^\nAttributeError: 'str' object has no attribute 'decode'. Did you mean: 'encode'?\n",
+    "installed_image_qualified": false,
+    "original_runtime_19_gates_qualified": false,
+    "product": "7e85dbfa7aff2c99fad1c2cb31ea9f7c9ee9d9d7",
+    "product_tree": "56ba60340e704d531c0dda8851136f31e9100d14",
+    "production_activated": false,
+    "schema": "hepta.runtime.r9-ledger-projection-preflight.v1",
+    "status": "FAIL",
+    "upstream_behavior_parity_claimed": false
+  },
+  "artifacts": {
+    "total_count": 1,
+    "artifacts": [
+      {
+        "id": 15806356365,
+        "node_id": "MDg6QXJ0aWZhY3QxNTgwNjM1NjM2NQ==",
+        "name": "runtime-r9-ledger-derivation-6d114c20af417d60c558c888f1589b2a64dcdbdf",
+        "size_in_bytes": 651,
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15806356365",
+        "archive_download_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15806356365/zip",
+        "expired": false,
+        "digest": "sha256:5439086359973c7f99c4665eda5af20623497f31ddb46481651e76658b346dc5",
+        "created_at": "2026-12-04T03:41:45Z",
+        "updated_at": "2026-12-04T03:41:45Z",
+        "expires_at": "2026-12-18T03:41:44Z",
+        "workflow_run": {
+          "id": 47261026767,
+          "repository_id": 1400900949,
+          "head_repository_id": 1400900949,
+          "head_branch": "evidence/runtime-r9-ledger-derivation-20261204-a0c846c577cc-v1",
+          "head_sha": "6d114c20af417d60c558c888f1589b2a64dcdbdf"
+        }
+      }
+    ]
+  },
+  "actual_failure_scope": "new data-only driver string decode before original unit29 or mapping; no product or frozen ledger mutated",
+  "fix": {
+    "old": "and actual[\"git_blob\"] == object_id.decode(), \"physical source differs from exact checked-out Git\")",
+    "new": "and actual[\"git_blob\"] == object_id, \"physical source differs from exact checked-out Git\")"
+  }
+}
