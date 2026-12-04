@@ -55,6 +55,9 @@ TUPLE_SOURCE_MAP_PIN = {"bytes": 4243,
     "git_blob": "16e043bb5b272692a279edd75baa6f5549a0901e", "mode": 0o644}
 INSTALLED_SELECTOR = ".github/hia-current-native-candidate.json"
 TUPLE_SOURCE_FILES = (".github/hia-common-source-tuple.json", INSTALLED_SELECTOR)
+URI_SOURCE_MAP = "tests/fixtures/hia_runtime_remote_uri_source_relation_v1.json"
+URI_SOURCE_MAP_PIN = {"bytes":6620,"sha256":"1f7e8d597a6090c4a5f9b236a8a5e44e0837d3eac8faa9894dd2e11a1ace6438","git_blob":"d89655ac9b34ba7c5c1fc7772a20fdfa8316b089","mode":420}
+URI_SOURCE_FILES = ("src/mcp/fs/remote.rs", "src/mcp/fs/remote_tests.rs")
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -825,6 +828,91 @@ def historical_catalog(source):
     }
 
 
+def historical_remote_uri_source(source):
+    """Restore only the reviewed URI pair for the unchanged historical reader.
+
+    Current Rust builds keep the authority-first parser and its complete tests.
+    This inverse ends at the exact 9e input of the original reference restore;
+    it does not change that restore, its 53-path authority or any product claim.
+    """
+    names = (URI_SOURCE_MAP, *URI_SOURCE_FILES)
+    captured = {name: _main_source_content(source, name) for name in names}
+    require(captured[URI_SOURCE_MAP][1] == URI_SOURCE_MAP_PIN,
+            "complete frozen remote URI source relation changed")
+    relation = json.loads(captured[URI_SOURCE_MAP][0])
+    require(set(relation) == {
+                "schema", "current_file_source_commit", "historical_input_commit",
+                "historical_admission_only", "current_product_qualified",
+                "current_workflow_qualified", "historical_pass_relabelled",
+                "production_activated", "files"}
+            and relation["schema"] == "hepta.runtime.remote-uri-historical-input-relation.v1"
+            and relation["current_file_source_commit"] == "c2100cf5f87e9842cb245e493ce15f1a06522321"
+            and relation["historical_input_commit"] == "9e13ee817116668ecc5b6118bee7813ee188e78b"
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in
+                    ("current_product_qualified", "current_workflow_qualified",
+                     "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(URI_SOURCE_FILES),
+            "remote URI source relation scope changed")
+    for _, identity, physical in captured.values():
+        require(identity["mode"] == 0o644 and physical["file"][3] == os.geteuid()
+                and physical["file"][5] == 1,
+                "remote URI inputs must be owned single-link regular mode-0644 files")
+    actual = {name: captured[name][1] for name in URI_SOURCE_FILES}
+    current = all(actual[name] == row["current"] for name, row in relation["files"].items())
+    retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
+    require(current != retained, "remote URI pair differs from both complete source profiles")
+    restored = {}
+    for name, row in relation["files"].items():
+        raw, identity, _ = captured[name]
+        previous = raw
+        require(set(row) == {"current", "historical_input", "edits"}
+                and type(row["edits"]) is list and row["edits"],
+                "remote URI complete edit relation differs")
+        for edit in row["edits"]:
+            require(set(edit) == {"historical", "current", "count"}
+                    and type(edit["historical"]) is str and edit["historical"]
+                    and type(edit["current"]) is str and edit["current"]
+                    and type(edit["count"]) is int and edit["count"] > 0,
+                    "remote URI edit requires nonempty bytes and positive integer occurrences")
+        if current:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(previous.count(after) == edit["count"],
+                        "remote URI complete inverse occurrence differs")
+                previous = previous.replace(after, before)
+        require({**pin(previous), "mode": identity["mode"]} == row["historical_input"],
+                "complete historical remote URI input differs")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(replay.count(before) == edit["count"],
+                    "remote URI complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": identity["mode"]} == row["current"]
+                and (not current or replay == raw),
+                "complete current remote URI forward replay differs")
+        restored[name] = previous
+    require({name: _main_source_content(source, name) for name in names} == captured,
+            "remote URI source, relation or physical parent changed at terminal readback")
+    return restored, {
+        "schema": "hepta.runtime.remote-uri-input-mapping.v1",
+        "relation": {"path": URI_SOURCE_MAP, **captured[URI_SOURCE_MAP][1]},
+        "source_profile": "current-c2100cf5" if current else "retained-9e13ee81",
+        "current_file_source_commit": relation["current_file_source_commit"] if current
+            else relation["historical_input_commit"],
+        "relation_current_file_source_commit": relation["current_file_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": actual,
+        "historical_input_files": {name: row["historical_input"]
+                                   for name, row in relation["files"].items()},
+        "physical_input_custody": {name: captured[name][2] for name in names},
+        "historical_admission_only": True, "native_or_rust_executed": False,
+        "current_product_qualified": False, "current_workflow_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def normalize_source(source, output, evidence):
     """Copy all selected bytes; map exact workflow, product and catalog inputs."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
@@ -843,7 +931,9 @@ def normalize_source(source, output, evidence):
     main_files, main_relation = historical_main_composition(source)
     tuple_files, tuple_relation = historical_native_tuple_source(source)
     owner_files, owner_relation = historical_owner_source(source)
-    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files, **owner_files}
+    uri_files, uri_relation = historical_remote_uri_source(source)
+    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files,
+               **owner_files, **uri_files}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -873,6 +963,8 @@ def normalize_source(source, output, evidence):
             "owner execution input changed at terminal readback")
     require(historical_native_tuple_source(source) == (tuple_files, tuple_relation),
             "native selector input changed at terminal readback")
+    require(historical_remote_uri_source(source) == (uri_files, uri_relation),
+            "remote URI input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
         "schema": "hepta.runtime.native-preparation-source-map.v6",
@@ -887,6 +979,7 @@ def normalize_source(source, output, evidence):
         "main_composition_input_relation": main_relation,
         "owner_execution_input_relation": owner_relation,
         "native_tuple_input_relation": tuple_relation,
+        "remote_uri_input_relation": uri_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -916,7 +1009,9 @@ def verify_source_map(source, historical_input, evidence):
     main_files, main_relation = historical_main_composition(source)
     tuple_files, tuple_relation = historical_native_tuple_source(source)
     owner_files, owner_relation = historical_owner_source(source)
-    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files, **owner_files}
+    uri_files, uri_relation = historical_remote_uri_source(source)
+    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files,
+               **owner_files, **uri_files}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -930,8 +1025,11 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["operator_cwd_input_relation"] == cwd_relation
             and receipt["main_composition_input_relation"] == main_relation
             and receipt["owner_execution_input_relation"] == owner_relation
-            and receipt["native_tuple_input_relation"] == tuple_relation,
+            and receipt["native_tuple_input_relation"] == tuple_relation
+            and receipt["remote_uri_input_relation"] == uri_relation,
             "source-map current identity changed")
+    require(historical_remote_uri_source(source) == (uri_files, uri_relation),
+            "remote URI input relation changed at terminal source-map readback")
     return receipt
 
 

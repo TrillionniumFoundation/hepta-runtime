@@ -112,7 +112,8 @@ class HistoricalInputControls(unittest.TestCase):
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
         main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
-        for name in [prepare.OWNER_CONTROLS_WORKFLOW_RELATION,
+        for name in [prepare.URI_SOURCE_MAP, *prepare.URI_SOURCE_FILES,
+                     prepare.OWNER_CONTROLS_WORKFLOW_RELATION,
                      prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
                      prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
                      prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
@@ -1453,7 +1454,8 @@ class RetainedOwnerInputControls(unittest.TestCase):
 
 def load_tests(loader, tests, pattern):
     suites = [tests]
-    for name in ("test_hia_native_tuple_source", "test_hia_owner_controls_workflow"):
+    for name in ("test_hia_native_tuple_source", "test_hia_owner_controls_workflow",
+                 "test_hia_remote_uri_source"):
         path = ROOT / "tests/fixtures" / (name + ".py")
         spec = importlib.util.spec_from_file_location(name + "_controls", path)
         module = importlib.util.module_from_spec(spec)
