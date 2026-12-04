@@ -166,24 +166,43 @@ jobs:
             > "$RUNNER_TEMP/current325-build/restore.stdout" 2> "$RUNNER_TEMP/current325-build/restore.stderr" || status=$?
           cat "$RUNNER_TEMP/current325-build/restore.stdout" "$RUNNER_TEMP/current325-build/restore.stderr"
           exit "$status"
+      - name: Configure the original GNU hash linker layout
+        id: linker
+        run: |
+          set -euo pipefail
+          python -I -B runtime/.github/scripts/hia_current_public_build.py linker \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/current325-build/linker-profile" --invocation "$INVOCATION" \
+            --github-output "$GITHUB_OUTPUT"
       - name: Construct a fresh fixed development bootstrap from d3e
+        env:
+          LINKER_PROFILE_SHA256: ${{ steps.linker.outputs.linker_sha256 }}
         run: |
           set -euo pipefail
           status=0
-          python -I -S -B runtime/scripts/hia_native_build.py \
-            --hepta "$GITHUB_WORKSPACE/legacy-compiler" --build-root "$RUNNER_TEMP/current325-build/legacy-bootstrap" \
+          python -I -B runtime/.github/scripts/hia_current_public_build.py with-linker \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/current325-build/linker-profile" --invocation "$INVOCATION" \
+            --linker-sha256 "$LINKER_PROFILE_SHA256" --kind bootstrap \
+            --legacy "$GITHUB_WORKSPACE/legacy-compiler" --build-output "$RUNNER_TEMP/current325-build/legacy-bootstrap" \
+            --receipt "$RUNNER_TEMP/current325-build/legacy-bootstrap.command.json" \
             > "$RUNNER_TEMP/current325-build/legacy-bootstrap.stdout" 2> "$RUNNER_TEMP/current325-build/legacy-bootstrap.stderr" || status=$?
           cat "$RUNNER_TEMP/current325-build/legacy-bootstrap.stdout" "$RUNNER_TEMP/current325-build/legacy-bootstrap.stderr"
           exit "$status"
       - name: Execute the complete current default graph with all members freshly compiled
+        env:
+          LINKER_PROFILE_SHA256: ${{ steps.linker.outputs.linker_sha256 }}
         run: |
           set -euo pipefail
           status=0
-          python -I -B runtime/scripts/hia_native_runtime_mcp_build.py \
-            --source "$GITHUB_WORKSPACE/runtime" --hepta "$GITHUB_WORKSPACE/legacy-compiler" \
+          python -I -B runtime/.github/scripts/hia_current_public_build.py with-linker \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/current325-build/linker-profile" --invocation "$INVOCATION" \
+            --linker-sha256 "$LINKER_PROFILE_SHA256" --kind graph --legacy "$GITHUB_WORKSPACE/legacy-compiler" \
             --bootstrap "$RUNNER_TEMP/current325-build/legacy-bootstrap/bootstrap" \
-            --service-hepta "$GITHUB_WORKSPACE/service-compiler" --service-cold "$RUNNER_TEMP/current325-cold/cold.json" \
-            --output "$RUNNER_TEMP/current325-build/current-graph" \
+            --service "$GITHUB_WORKSPACE/service-compiler" --cold "$RUNNER_TEMP/current325-cold/cold.json" \
+            --build-output "$RUNNER_TEMP/current325-build/current-graph" \
+            --receipt "$RUNNER_TEMP/current325-build/current-graph.command.json" \
             > "$RUNNER_TEMP/current325-build/current-graph.stdout" 2> "$RUNNER_TEMP/current325-build/current-graph.stderr" || status=$?
           cat "$RUNNER_TEMP/current325-build/current-graph.stdout" "$RUNNER_TEMP/current325-build/current-graph.stderr"
           exit "$status"

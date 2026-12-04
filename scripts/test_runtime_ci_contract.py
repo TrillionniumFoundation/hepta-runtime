@@ -613,10 +613,10 @@ class CurrentPublicCommandTests(unittest.TestCase):
         self.assertNotIn("run-id:", self.source)
         self.assertNotIn("--reuse-manifests", self.source)
 
-    def test_actual_workflow_commands_pass_original_entrypoints_and_propagate_failures(self):
+    def test_actual_workflow_commands_select_the_bound_profile_and_propagate_failures(self):
         commands = (
-            ("Construct a fresh fixed development bootstrap from d3e", "scripts/hia_native_build.py", ["-I", "-S", "-B"]),
-            ("Execute the complete current default graph with all members freshly compiled", "scripts/hia_native_runtime_mcp_build.py", ["-I", "-B"]),
+            ("Construct a fresh fixed development bootstrap from d3e", "bootstrap"),
+            ("Execute the complete current default graph with all members freshly compiled", "graph"),
         )
         with tempfile.TemporaryDirectory(prefix="hia-current-command-") as temporary:
             root = Path(temporary)
@@ -629,28 +629,32 @@ class CurrentPublicCommandTests(unittest.TestCase):
             wrapper.chmod(0o700)
             record = root / "commands.jsonl"
             environment = dict(os.environ, PATH=str(root / "bin") + os.pathsep + os.environ["PATH"],
-                RUNNER_TEMP=str(root), GITHUB_WORKSPACE=str(root), COMMAND_RECORD=str(record))
-            for name, entry, flags in commands:
+                RUNNER_TEMP=str(root), GITHUB_WORKSPACE=str(root), COMMAND_RECORD=str(record),
+                RUNTIME_SOURCE_SHA="a" * 40, INVOCATION="123-1", LINKER_PROFILE_SHA256="b" * 64)
+            for name, kind in commands:
                 for status in (0, 17):
-                    with self.subTest(entry=entry, status=status):
+                    with self.subTest(kind=kind, status=status):
                         result = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", self.script(name)],
                             env=dict(environment, COMMAND_EXIT=str(status)), cwd=root,
                             capture_output=True, text=True, timeout=5, check=False)
                         self.assertEqual(result.returncode, status, result.stderr)
                         self.assertIn("original-command-fixture", result.stdout)
                         arguments = json.loads(record.read_text().splitlines()[-1])
-                        self.assertEqual(arguments[:len(flags) + 1], flags + ["runtime/" + entry])
-                        options = dict(zip(arguments[len(flags) + 1::2], arguments[len(flags) + 2::2]))
-                        if entry.endswith("mcp_build.py"):
-                            self.assertEqual(options, {"--source": str(root / "runtime"),
-                                "--hepta": str(root / "legacy-compiler"),
-                                "--bootstrap": str(root / "current325-build/legacy-bootstrap/bootstrap"),
-                                "--service-hepta": str(root / "service-compiler"),
-                                "--service-cold": str(root / "current325-cold/cold.json"),
-                                "--output": str(root / "current325-build/current-graph")})
-                        else:
-                            self.assertEqual(options, {"--hepta": str(root / "legacy-compiler"),
-                                "--build-root": str(root / "current325-build/legacy-bootstrap")})
+                        self.assertEqual(arguments[:4], ["-I", "-B",
+                            "runtime/.github/scripts/hia_current_public_build.py", "with-linker"])
+                        options = dict(zip(arguments[4::2], arguments[5::2]))
+                        build = "current-graph" if kind == "graph" else "legacy-bootstrap"
+                        expected = {"--runtime": str(root / "runtime"), "--expected-runtime": "a" * 40,
+                            "--output": str(root / "current325-build/linker-profile"), "--invocation": "123-1",
+                            "--linker-sha256": "b" * 64, "--kind": kind,
+                            "--legacy": str(root / "legacy-compiler"),
+                            "--build-output": str(root / "current325-build" / build),
+                            "--receipt": str(root / "current325-build" / (build + ".command.json"))}
+                        if kind == "graph":
+                            expected.update({"--bootstrap": str(root / "current325-build/legacy-bootstrap/bootstrap"),
+                                "--service": str(root / "service-compiler"),
+                                "--cold": str(root / "current325-cold/cold.json")})
+                        self.assertEqual(options, expected)
 
     def test_all_multiline_workflow_scripts_are_actual_valid_bash(self):
         blocks = re.findall(r"^        run: \|\n((?:          .*\n|\n)+)", self.source, re.MULTILINE)
@@ -713,6 +717,293 @@ class CurrentPublicCommandTests(unittest.TestCase):
             path.chmod(0o755)
             with self.assertRaisesRegex(ValueError, "physical Runtime input differs"):
                 self.driver.committed_file(root, head, "input.py")
+
+
+class CurrentPublicLinkerTests(unittest.TestCase):
+    """Real local ELF/tools; only the unrelated Runtime source reader is a fixture."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("current_public_linker", CURRENT_DRIVER)
+        cls.driver = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.driver)
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-linker-control-")
+        self.root = Path(self.temporary.name).resolve()
+        self.addCleanup(self.temporary.cleanup)
+        self.addCleanup(self.writable)
+        self.identity = {"runtime_commit": "a" * 40, "fixture": "source reader only"}
+        patcher = mock.patch.object(self.driver, "runtime_identity", return_value=self.identity)
+        self.identity_mock = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.profile = self.root / "profile with spaces"
+        self.digest = self.driver.configure_linker(self.root, "a" * 40, self.profile, "123-1")
+        self.document = self.driver.decode((self.profile / self.driver.LINKER_MANIFEST).read_bytes())
+        self.real = Path(self.document["private_linker"]["resolved_path"])
+        self.linker = self.profile / "inputs/bin/ld"
+
+    def writable(self):
+        for parent, names, _ in os.walk(self.root, followlinks=False):
+            Path(parent).chmod(0o700)
+            for name in names:
+                path = Path(parent) / name
+                if not path.is_symlink():
+                    path.chmod(0o700)
+
+    def verify(self, invocation="123-1", digest=None):
+        return self.driver.verify_linker(self.root, "a" * 40, self.profile, invocation,
+                                        digest or self.digest)
+
+    def assemble(self, source, output):
+        assembly = output.with_suffix(".S")
+        obj = output.with_suffix(".o")
+        assembly.write_bytes(source)
+        subprocess.run(["/usr/bin/as", "--64", "-o", str(obj), str(assembly)],
+                       capture_output=True, timeout=10, check=True)
+        subprocess.run(["/usr/bin/ld", "-nostdlib", "--build-id=none", "-z", "noexecstack",
+                        "-e", "_start", "-o", str(output), str(obj)],
+                       capture_output=True, timeout=10, check=True)
+        return output
+
+    def fixture_runtime(self, status=0, mutate=None):
+        runtime = self.root / "runtime"
+        (runtime / "scripts").mkdir(parents=True, exist_ok=True)
+        record = self.root / "original-child.json"
+        source = ("import json, os, sys\nfrom pathlib import Path\n"
+                  "record = {'argv': sys.argv, 'environment': dict(os.environ), "
+                  "'cwd': os.getcwd(), 'pid': os.getpid(), 'isolated': sys.flags.isolated, "
+                  "'no_site': sys.flags.no_site, 'bytecode_disabled': sys.dont_write_bytecode}\n"
+                  "Path(" + repr(str(record)) + ").write_text(json.dumps(record, sort_keys=True))\n")
+        if mutate:
+            source += ("target = Path(" + repr(str(mutate)) + ")\n"
+                       "target.chmod(0o755)\n"
+                       "with target.open('ab') as stream: stream.write(b'changed during original command')\n")
+        source += "raise SystemExit(" + repr(status) + ")\n"
+        for name in ("hia_native_build.py", "hia_native_runtime_mcp_build.py"):
+            (runtime / "scripts" / name).write_text(source)
+        for name in ("legacy", "bootstrap", "service"):
+            (self.root / name).mkdir(exist_ok=True)
+        (self.root / "cold.json").write_text("{}\n")
+        return runtime, record
+
+    def run_original(self, runtime, kind, label):
+        receipt = self.root / (label + ".receipt.json")
+        result = self.driver.run_with_linker(runtime, "a" * 40, self.profile, "123-1", self.digest,
+            kind, self.root / "legacy", self.root / "bootstrap" if kind == "graph" else None,
+            self.root / "service" if kind == "graph" else None,
+            self.root / "cold.json" if kind == "graph" else None, self.root / (label + ".build"), receipt)
+        return result, receipt
+
+    def test_profile_binds_complete_real_tool_and_original_paths_modes_and_versions(self):
+        document = self.verify()
+        self.assertEqual(document["private_linker"]["file"], document["original_linker"]["file"])
+        self.assertEqual(self.real.read_bytes(), Path(document["original_linker"]["resolved_path"]).read_bytes())
+        self.assertEqual(document["private_linker"]["mode"], 0o555)
+        self.assertEqual(document["driver"]["mode"], 0o555)
+        self.assertEqual(document["driver"]["version_output"], document["original_linker"]["version_output"])
+        self.assertEqual([path.name for path in self.linker.parent.iterdir()], ["ld"])
+        self.assertEqual(document["construction"][0]["argv"][0], document["assembler"]["resolved_path"])
+        self.assertEqual(document["construction"][1]["argv"][0], str(self.real))
+        self.assertTrue(all(item["returncode"] == 0 for item in document["construction"]))
+        self.assertFalse(document["qualification_granted_by_configuration"])
+
+    def test_native_exec_forwards_argv_envp_and_the_same_pid_without_a_shell(self):
+        observer = self.root / "argv env observer"
+        self.assemble(b""".intel_syntax noprefix
+.section .text
+.global _start
+_start:
+    mov r13, QWORD PTR [rsp]
+    lea r12, [rsp+8]
+    mov eax, 39
+    syscall
+    push r13
+    push rax
+    mov rsi, rsp
+    mov edx, 16
+    mov edi, 1
+    mov eax, 1
+    syscall
+    add rsp, 16
+    xor r14d, r14d
+.Lnext:
+    mov rsi, QWORD PTR [r12]
+    add r12, 8
+    test rsi, rsi
+    jnz .Lstring
+    inc r14d
+    cmp r14d, 2
+    jb .Lnext
+    xor edi, edi
+    mov eax, 60
+    syscall
+.Lstring:
+    xor edx, edx
+.Llength:
+    cmp BYTE PTR [rsi+rdx], 0
+    lea rdx, [rdx+1]
+    jne .Llength
+    mov edi, 1
+    mov eax, 1
+    syscall
+    jmp .Lnext
+.section .note.GNU-stack,"",@progbits
+""", observer)
+        shim = self.assemble(self.driver.linker_source(observer), self.root / "native ld shim")
+        arguments = ["", "path with spaces", "--hash-style=both", "line\nbreak", "\u03bb"]
+        environment = {"CONTROL_ENV": "value with spaces\nand newline", "EMPTY": "", "PATH": "/nonexistent"}
+        with subprocess.Popen([str(shim), *arguments], env=environment, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as process:
+            stdout, stderr = process.communicate(timeout=5)
+            self.assertEqual(process.returncode, 0)
+            self.assertEqual(stderr, b"")
+            self.assertEqual(int.from_bytes(stdout[:8], "little"), process.pid)
+        count = int.from_bytes(stdout[8:16], "little")
+        strings = stdout[16:].split(b"\0")[:-1]
+        self.assertEqual(count, len(arguments) + 2)
+        self.assertEqual(strings[:count], list(map(os.fsencode,
+            [str(observer), "--hash-style=gnu", *arguments])))
+        self.assertEqual(set(strings[count:]), {os.fsencode(key + "=" + value)
+                                              for key, value in environment.items()})
+
+    def test_original_explicit_hash_style_wins_and_space_arguments_remain_distinct(self):
+        assembly = self.root / "original shared object.S"
+        obj = self.root / "original shared object.o"
+        assembly.write_text(".text\n.globl retained_symbol\nretained_symbol:\n ret\n"
+                            '.section .note.GNU-stack,"",@progbits\n')
+        subprocess.run(["/usr/bin/as", "--64", "-o", str(obj), str(assembly)],
+                       capture_output=True, timeout=10, check=True)
+        for flag, sysv in (([], False), (["--hash-style=both"], True)):
+            with self.subTest(original_flag=flag):
+                output = self.root / ("both layout.so" if sysv else "gnu layout.so")
+                result = subprocess.run([str(self.linker), "-shared", "--build-id=none", *flag,
+                    "-o", str(output), str(obj)], capture_output=True, timeout=10, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                sections = subprocess.check_output(["/usr/bin/readelf", "--wide", "--sections", str(output)],
+                                                   timeout=10).decode()
+                self.assertRegex(sections, r"\s\.gnu\.hash\s")
+                self.assertEqual(re.search(r"\s\.hash\s", sections) is not None, sysv)
+        self.verify()
+
+    def test_missing_or_non_native_system_tool_is_refused_before_profile_creation(self):
+        invalid = self.root / "not a native linker"
+        invalid.write_text("#!/bin/sh\nprintf 'GNU ld fixture\\n'\n")
+        invalid.chmod(0o755)
+        for tool in (self.root / "missing linker", invalid):
+            with self.subTest(tool=tool):
+                output = self.root / "refused configuration"
+                with mock.patch.object(self.driver, "SYSTEM_LINKER", tool):
+                    with self.assertRaises((ValueError, FileNotFoundError)):
+                        self.driver.configure_linker(self.root, "a" * 40, output, "123-1")
+                self.assertFalse(output.exists())
+
+    def test_real_linker_driver_and_modes_are_physically_rechecked(self):
+        for target, change in ((self.real, "bytes"), (self.linker, "bytes"),
+                               (self.real, "mode"), (self.linker, "mode")):
+            with self.subTest(target=target.name, change=change):
+                original = target.read_bytes()
+                target.chmod(0o755)
+                if change == "bytes":
+                    target.write_bytes(original + b"altered complete tool bytes")
+                    target.chmod(0o555)
+                with self.assertRaisesRegex(ValueError, "complete private linker input changed"):
+                    self.verify()
+                target.chmod(0o755)
+                target.write_bytes(original)
+                target.chmod(0o555)
+                self.verify()
+
+    def test_missing_real_tool_refuses_and_exec_failure_returns_127(self):
+        self.real.parent.chmod(0o755)
+        self.real.unlink()
+        self.real.parent.chmod(0o555)
+        result = subprocess.run([str(self.linker), "--version"], capture_output=True, timeout=5, check=False)
+        self.assertEqual(result.returncode, 127)
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_symlink_noncanonical_path_and_extra_input_are_refused(self):
+        alias = self.root / "profile alias"
+        alias.symlink_to(self.profile, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.driver.verify_linker(self.root, "a" * 40, alias, "123-1", self.digest)
+        with self.assertRaises(ValueError):
+            self.driver.configure_linker(self.root, "a" * 40, self.profile / ".." / "other", "123-1")
+        self.linker.parent.chmod(0o755)
+        extra = self.linker.parent / "as"
+        extra.symlink_to("/usr/bin/as")
+        self.linker.parent.chmod(0o555)
+        with self.assertRaises(ValueError):
+            self.verify()
+        self.linker.parent.chmod(0o755)
+        extra.unlink()
+        extra.write_bytes(b"unexpected PATH tool")
+        self.linker.parent.chmod(0o555)
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_source_run_digest_and_unknown_manifest_fields_refuse(self):
+        with self.assertRaisesRegex(ValueError, "source, invocation or configuration differs"):
+            self.verify(invocation="123-2")
+        with self.assertRaisesRegex(ValueError, "manifest differs"):
+            self.verify(digest="0" * 64)
+        self.identity_mock.return_value = {"runtime_commit": "b" * 40}
+        with self.assertRaisesRegex(ValueError, "source, invocation or configuration differs"):
+            self.verify()
+        self.identity_mock.return_value = self.identity
+        document = dict(self.document, unknown_field="not admitted")
+        manifest = self.profile / self.driver.LINKER_MANIFEST
+        manifest.chmod(0o644)
+        raw = self.driver.canonical(document)
+        manifest.write_bytes(raw)
+        manifest.chmod(0o444)
+        with self.assertRaisesRegex(ValueError, "profile fields differ"):
+            self.verify(digest=hashlib.sha256(raw).hexdigest())
+
+    def test_actual_original_commands_preserve_flags_arguments_environment_and_exit(self):
+        for kind in ("bootstrap", "graph"):
+            for status in (0, 17):
+                with self.subTest(kind=kind, status=status):
+                    runtime, observed = self.fixture_runtime(status)
+                    result, receipt = self.run_original(runtime, kind, kind + str(status))
+                    self.assertEqual(result, status)
+                    child = json.loads(observed.read_text())
+                    name = "hia_native_build.py" if kind == "bootstrap" else "hia_native_runtime_mcp_build.py"
+                    arguments = [str(runtime / "scripts" / name)]
+                    if kind == "bootstrap":
+                        arguments += ["--hepta", str(self.root / "legacy"), "--build-root",
+                                      str(self.root / (kind + str(status) + ".build"))]
+                    else:
+                        arguments += ["--source", str(runtime), "--hepta", str(self.root / "legacy"),
+                            "--bootstrap", str(self.root / "bootstrap"), "--service-hepta",
+                            str(self.root / "service"), "--service-cold", str(self.root / "cold.json"),
+                            "--output", str(self.root / (kind + str(status) + ".build"))]
+                    self.assertEqual(child["argv"], arguments)
+                    self.assertEqual(child["isolated"], 1)
+                    self.assertEqual(child["no_site"], int(kind == "bootstrap"))
+                    self.assertTrue(child["bytecode_disabled"])
+                    self.assertEqual(child["cwd"], os.getcwd())
+                    environment = dict(os.environ)
+                    environment["PATH"] = str(self.profile / "inputs/bin") + os.pathsep + environment.get("PATH", "")
+                    self.assertEqual(child["environment"], environment)
+                    record = json.loads(receipt.read_text())
+                    flags = ["-I", "-S", "-B"] if kind == "bootstrap" else ["-I", "-B"]
+                    self.assertEqual(record["command"], [sys.executable, *flags, *arguments])
+                    self.assertEqual(record["returncode"], status)
+                    self.assertTrue(record["terminal_linker_readback"])
+                    self.assertEqual(record["private_linker"]["file"], self.document["original_linker"]["file"])
+                    self.assertFalse(record["qualification_granted_by_configuration"])
+
+    def test_terminal_real_tool_mutation_refuses_even_after_successful_original_child(self):
+        runtime, observed = self.fixture_runtime(mutate=self.real)
+        with self.assertRaisesRegex(ValueError, "complete private linker input changed"):
+            self.run_original(runtime, "bootstrap", "terminal-mutation")
+        self.assertTrue(observed.exists())
+        record = json.loads((self.root / "terminal-mutation.receipt.json").read_text())
+        self.assertEqual(record["returncode"], 0)
+        self.assertFalse(record["terminal_linker_readback"])
+        self.assertEqual(record["terminal_error"]["type"], "ValueError")
 
 
 if __name__ == "__main__":

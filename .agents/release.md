@@ -152,6 +152,27 @@ compiles, 64 fresh service compiles, eight fresh service helper compiles and
 eight freshly packed Worker images. Passing source inventory alone is not this
 build result.
 
+The graph job explicitly selects the GNU hash layout used by the original
+retained health actor. It copies the complete resolved system GNU linker into a
+private read-only input directory and builds a small native ELF entrypoint that
+executes that exact copy with the default argument `--hash-style=gnu` followed
+by every original argument. An original explicit option, including the seed
+compiler's `--hash-style=both`, retains its precedence. Only the original build
+subprocesses receive this private directory at the front of `PATH`; that
+directory contains only `ld`. The native entrypoint preserves the environment
+and process identity through `execve`.
+
+The configuration records the full original and copied linker bytes, resolved
+paths, modes, version output, native entrypoint, assembly and construction
+commands. Its complete manifest is bound to the selected Runtime source and
+this workflow run/attempt. The driver physically rereads those inputs before
+and after each original bootstrap or graph command and records the exact
+command, effective configuration and exit status. The real linker copy must
+work with the runner's existing dynamic loader; no replacement library or
+alternate linker fallback is selected. Historical source projections and
+complete actor byte expectations stay unchanged. Linker configuration controls
+do not qualify a compiler or product.
+
 The first job reads the complete cold inputs through `CurrentServiceCompiler`
 before archiving every cold file, hidden file, empty directory, original path
 and permission mode. The transfer manifest binds the exact Runtime commit/tree,
