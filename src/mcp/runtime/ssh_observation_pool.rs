@@ -449,7 +449,7 @@ fn process_identity(pid: u32) -> Result<ProcessIdentity> {
 		.nth(19)
 		.context("observation child birth unavailable")?
 		.parse()?;
-	let exe = std::fs::metadata(root.join("exe"))?;
+	let exe = std::fs::metadata(root.join("exe")).map_err(postspawn::executable_metadata_error)?;
 	Ok(ProcessIdentity {
 		birth,
 		uid: std::fs::metadata(&root)?.uid(),
@@ -876,15 +876,8 @@ impl Core {
 		// The child has not escaped spawn; shutdown joins owner work before
 		// reaping its ledger. Keep every proc read and try_wait under the same
 		// Child lock used by wait/stop, including the initial observation.
-		let (mut identity, mut terminal) = {
-			let mut child = owned.child.lock().await;
-			let identity = process_identity(pid).ok();
-			let terminal = child
-				.try_wait()
-				.map(|status| status.is_some())
-				.map_err(anyhow::Error::from);
-			(identity, terminal)
-		};
+		let (mut identity, mut terminal) =
+			postspawn::initial_identity(&owned, deadline, cancel, &self.stop).await;
 		if owned.pidfd.is_some() && terminal.as_ref().is_ok_and(|done| !*done) {
 			if let Some(anchor) = identity.as_ref().filter(|value| {
 				value.argv.is_empty()
