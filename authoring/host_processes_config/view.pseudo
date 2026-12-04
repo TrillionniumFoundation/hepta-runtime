@@ -1,0 +1,16 @@
+def view_raw64(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def view_wide(at:usize) -> u64:
+    return at
+
+def view_byte(s:readbuf,at:usize) -> u8:
+    return byte(s,view_raw64(s,8)+64+view_wide(at))
+
+def view_length(s:readbuf) -> usize:
+    return length(s)-view_raw64(s,8)-64

@@ -1,0 +1,134 @@
+{"canonical_json":"{\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":7,\"host\":\"rog\",\"limit\":8}","input_is_map":true,"ok":true,"value":{"after_pid":7,"host":"rog","limit":8}}
+{"canonical_json":"{\"host\":\"\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"","limit":64}}
+{"canonical_json":"{\"host\":\"  rog  \"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"  rog  ","limit":64}}
+{"canonical_json":"{\"host\":\"主机🙂é\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"主机🙂é","limit":64}}
+{"canonical_json":"{\"host\":\"\\u0000\\n\\r\\t\\\"\\\\\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"\u0000\n\r\t\"\\","limit":64}}
+{"canonical_json":"{\"host\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr","limit":64}}
+{"canonical_json":"{\"host\":\"éé\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"éé","limit":64}}
+{"canonical_json":"{\"host\":\"  \"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"  ","limit":64}}
+{"canonical_json":"{\"host\":null}","error":"invalid type: null, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":true}","error":"invalid type: boolean `true`, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":1}","error":"invalid type: integer `1`, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":1.5}","error":"invalid type: floating point `1.5`, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":[]}","error":"invalid type: sequence, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":{}}","error":"invalid type: map, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{}","error":"missing field `host`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":0,\"limit\":64}","error":"missing field `host`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":0,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":1,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":1,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":2147483647,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":2147483647,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":2147483648,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":2147483648,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":4294967294,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":4294967294,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":4294967295,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":4294967295,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":4294967296,\"host\":\"rog\"}","error":"invalid value: integer `4294967296`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":-1,\"host\":\"rog\"}","error":"invalid value: integer `-1`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":-2147483648,\"host\":\"rog\"}","error":"invalid value: integer `-2147483648`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":-9223372036854775808,\"host\":\"rog\"}","error":"invalid value: integer `-9223372036854775808`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":18446744073709551615,\"host\":\"rog\"}","error":"invalid value: integer `18446744073709551615`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1.8446744073709552e+19,\"host\":\"rog\"}","error":"invalid type: floating point `1.8446744073709552e+19`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":0}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":1}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":1}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":64}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":127}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":127}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":128}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":129}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":255}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":32768}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":65534}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":65535}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":65536}","error":"invalid value: integer `65536`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":-1}","error":"invalid value: integer `-1`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":-32768}","error":"invalid value: integer `-32768`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":18446744073709551615}","error":"invalid value: integer `18446744073709551615`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":null,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":true,\"host\":\"rog\"}","error":"invalid type: boolean `true`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":false,\"host\":\"rog\"}","error":"invalid type: boolean `false`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":\"1\",\"host\":\"rog\"}","error":"invalid type: string \"1\", expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":\"\",\"host\":\"rog\"}","error":"invalid type: string \"\", expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":[],\"host\":\"rog\"}","error":"invalid type: sequence, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":{},\"host\":\"rog\"}","error":"invalid type: map, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":0.0,\"host\":\"rog\"}","error":"invalid type: floating point `0.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1.0,\"host\":\"rog\"}","error":"invalid type: floating point `1.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1.5,\"host\":\"rog\"}","error":"invalid type: floating point `1.5`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":-0.0,\"host\":\"rog\"}","error":"invalid type: floating point `-0.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":-0.0,\"host\":\"rog\"}","error":"invalid type: floating point `-0.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1.0,\"host\":\"rog\"}","error":"invalid type: floating point `1.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":0.1,\"host\":\"rog\"}","error":"invalid type: floating point `0.1`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1e+20,\"host\":\"rog\"}","error":"invalid type: floating point `1e+20`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1e-300,\"host\":\"rog\"}","error":"invalid type: floating point `1e-300`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":1.8446744073709552e+19,\"host\":\"rog\"}","error":"invalid type: floating point `1.8446744073709552e+19`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":4294967295.0,\"host\":\"rog\"}","error":"invalid type: floating point `4294967295.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":65535.0,\"host\":\"rog\"}","error":"invalid type: floating point `65535.0`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":null}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":true}","error":"invalid type: boolean `true`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":false}","error":"invalid type: boolean `false`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":\"1\"}","error":"invalid type: string \"1\", expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":\"\"}","error":"invalid type: string \"\", expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":[]}","error":"invalid type: sequence, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":{}}","error":"invalid type: map, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":0.0}","error":"invalid type: floating point `0.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1.0}","error":"invalid type: floating point `1.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1.5}","error":"invalid type: floating point `1.5`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":-0.0}","error":"invalid type: floating point `-0.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":-0.0}","error":"invalid type: floating point `-0.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1.0}","error":"invalid type: floating point `1.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":0.1}","error":"invalid type: floating point `0.1`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1e+20}","error":"invalid type: floating point `1e+20`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1e-300}","error":"invalid type: floating point `1e-300`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":1.8446744073709552e+19}","error":"invalid type: floating point `1.8446744073709552e+19`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":4294967295.0}","error":"invalid type: floating point `4294967295.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":65535.0}","error":"invalid type: floating point `65535.0`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":null,\"host\":\"rog\",\"limit\":null}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":4294967295,\"host\":\"rog\",\"limit\":65535}","input_is_map":true,"ok":true,"value":{"after_pid":4294967295,"host":"rog","limit":128}}
+{"canonical_json":"{\"\":1,\"host\":\"rog\"}","error":"unknown field ``, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"x\":1}","error":"unknown field `x`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"Host\":1,\"host\":\"rog\"}","error":"unknown field `Host`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"hоst\":1}","error":"unknown field `hоst`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"主机\":1}","error":"unknown field `主机`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"\\u0000\":1,\"host\":\"rog\"}","error":"unknown field `\u0000`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"a\\\"b\":1,\"host\":\"rog\"}","error":"unknown field `a\"b`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"a`b\":1,\"host\":\"rog\"}","error":"unknown field `a`b`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid_extra\":1,\"host\":\"rog\"}","error":"unknown field `after_pid_extra`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"limit_extra\":1}","error":"unknown field `limit_extra`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"a\":1,\"host\":null}","error":"unknown field `a`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":true,\"host\":null}","error":"invalid type: boolean `true`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":true}","error":"invalid type: boolean `true`, expected u32","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"x\":1}","error":"unknown field `x`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":null,\"z\":1}","error":"invalid type: null, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"a\":0,\"host\":\"rog\",\"limit\":false}","error":"unknown field `a`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"after_pid\":9,\"host\":\"rog\",\"limit\":2}","input_is_map":true,"ok":true,"value":{"after_pid":9,"host":"rog","limit":2}}
+{"canonical_json":"{\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"host\":\"🙂\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"🙂","limit":64}}
+{"canonical_json":"{\"host\":\"last\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"last","limit":64}}
+{"canonical_json":"{\"host\":null}","error":"invalid type: null, expected a string","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"host\":\"last\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"last","limit":64}}
+{"canonical_json":"{\"after_pid\":null,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"{\"after_pid\":5,\"host\":\"rog\"}","input_is_map":true,"ok":true,"value":{"after_pid":5,"host":"rog","limit":64}}
+{"canonical_json":"{\"host\":\"rog\",\"limit\":false}","error":"invalid type: boolean `false`, expected u16","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"{\"host\":\"rog\",\"x\":2}","error":"unknown field `x`, expected one of `host`, `after_pid`, `limit`","error_stage":"params","input_is_map":true,"ok":false}
+{"canonical_json":"[]","error":"invalid length 0, expected struct HostProcessesParams with 3 elements","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"[\"rog\"]","input_is_map":false,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"[\"rog\",7]","input_is_map":false,"ok":true,"value":{"after_pid":7,"host":"rog","limit":64}}
+{"canonical_json":"[\"rog\",7,2]","input_is_map":false,"ok":true,"value":{"after_pid":7,"host":"rog","limit":2}}
+{"canonical_json":"[\"rog\",null,null]","input_is_map":false,"ok":true,"value":{"after_pid":0,"host":"rog","limit":64}}
+{"canonical_json":"[\"rog\",0,65535]","input_is_map":false,"ok":true,"value":{"after_pid":0,"host":"rog","limit":128}}
+{"canonical_json":"[\"rog\",0,1,2]","error":"invalid length 4, expected fewer elements in array","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"[null,0,1]","error":"invalid type: null, expected a string","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"null","error":"invalid type: null, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"true","error":"invalid type: boolean `true`, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"false","error":"invalid type: boolean `false`, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"\"rog\"","error":"invalid type: string \"rog\", expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"12","error":"invalid type: integer `12`, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"-1","error":"invalid type: integer `-1`, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":"1.5","error":"invalid type: floating point `1.5`, expected struct HostProcessesParams","error_stage":"params","input_is_map":false,"ok":false}
+{"canonical_json":null,"error":"EOF while parsing a value at line 1 column 0","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"EOF while parsing a value at line 1 column 8","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"trailing comma at line 1 column 15","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"trailing characters at line 1 column 16","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"unexpected end of hex escape at line 1 column 16","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"lone leading surrogate in hex escape at line 1 column 15","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"number out of range at line 1 column 27","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"invalid escape at line 1 column 11","error_stage":"json_parse","input_is_map":null,"ok":false}
+{"canonical_json":null,"error":"key must be a string at line 1 column 2","error_stage":"json_parse","input_is_map":null,"ok":false}

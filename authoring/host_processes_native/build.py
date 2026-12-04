@@ -46,7 +46,7 @@ def main():
     sys.path.insert(0, str(adapter.parent))
     spec = importlib.util.spec_from_file_location("current_host_processes_compiler", adapter)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    exec(compile(adapter_bytes, str(adapter), "exec"), module.__dict__)
     compiler = module.CurrentServiceCompiler(args.runtime.resolve(strict=True),
         args.hepta.resolve(strict=True), args.cold_receipt.resolve(strict=True), output)
     manifest_path = compiler.compile("host-processes-linux", source_path,

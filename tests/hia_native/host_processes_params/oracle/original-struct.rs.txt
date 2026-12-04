@@ -1,0 +1,10 @@
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HostProcessesParams {
+	pub host: String,
+	#[serde(default)]
+	pub after_pid: Option<u32>,
+	/// At most 128 process records per response.
+	#[serde(default)]
+	pub limit: Option<u16>,
+}

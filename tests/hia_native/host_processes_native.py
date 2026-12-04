@@ -249,7 +249,7 @@ class FrozenPath:
 def original_result(original_path, fixture, after, limit):
     spec = importlib.util.spec_from_file_location("original_process_ops_reference", original_path)
     original = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(original)
+    exec(compile(original_path.read_bytes(), str(original_path), "exec"), original.__dict__)
     original.pathlib = SimpleNamespace(Path=lambda value: FrozenPath(fixture, value))
     original.time = SimpleNamespace(time=lambda: STAMP / 1000)
     value = original.list_processes(dict(after_pid=after, limit=limit))
@@ -378,7 +378,7 @@ def frozen_controls(native, original_path):
 def real_controls(executable, original_path, output):
     spec = importlib.util.spec_from_file_location("live_process_ops_reference", original_path)
     original = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(original)
+    exec(compile(original_path.read_bytes(), str(original_path), "exec"), original.__dict__)
     rows = []
     for index, (after, limit) in enumerate([(0, 16), (1, 1), (0, 128), (4294967295, 128)]):
         before = original.list_processes(dict(after_pid=after, limit=limit))
@@ -426,7 +426,7 @@ def real_controls(executable, original_path, output):
 def actual_close_faults(executable, original_path, output):
     spec = importlib.util.spec_from_file_location("close_fault_original_reference", original_path)
     original = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(original)
+    exec(compile(original_path.read_bytes(), str(original_path), "exec"), original.__dict__)
     records = original.list_processes(dict(after_pid=0, limit=2))["processes"]
     assert len(records) == 2
     expected_next = records[1]

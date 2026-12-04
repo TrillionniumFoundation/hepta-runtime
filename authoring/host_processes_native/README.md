@@ -28,7 +28,7 @@ source SHA-256 is
 The executable SHA-256 is
 `a3f50913bab8034a939359a7646abaa0eddb66d33ea3c1754322608a423715b4`.
 The exact native image, source, compiler, transport and executable identities
-are recorded in `qualification/`.
+are recorded in `qualification/`; `qualification/v5/` contains the latest run.
 
 ## Private request and effect ABI
 
@@ -113,6 +113,10 @@ it does not relax the retained `NativeBuild` gate or create a replacement seed.
 The build captures source, transport and compiler-adapter bytes, compares the
 compiler's source manifest and copied source against those bytes, and rechecks
 the captured inputs before publishing the receipt.
+Directly pinned Python modules are executed from those captured bytes instead
+of an import cache. The original Python oracle is likewise loaded from its
+verified source, preventing a timestamp-valid stale bytecode cache from
+silently replacing the bytes named by the evidence.
 
 Example, with paths set to the intended qualified installations and fresh
 output directories:
@@ -142,7 +146,10 @@ or original-oracle identities that differ from the composition metadata.
 The committed qualification was run on ROG with D6056
 (`6056b159a3a9201017976f9f2d6b37910c72ac51`) and its existing admitted B3. Durable
 job `1a241c44d1f-e37d-a5eb` completed authoring, compilation and qualification
-with exit 0. The actual generated source and receipts were read back with a
+with exit 0. After enforcing captured-byte module execution, the v5 authoring
+and durable build/qualification job `1a241cd2499-e37d-a6eb` passed the same full
+controls and reproduced the identical HIA source, native image and ELF. The
+actual generated source and receipts were read back with a
 pinned file version and verified SHA-256; no unavailable local compiler checkout
 was recreated under another owner's identity.
 
@@ -170,3 +177,6 @@ run logs remain in the isolated ROG task directory identified by the receipts.
 An earlier v3 qualification assertion counted a reused numeric fd before the
 injected close; that test bug was corrected, and both the failed observation
 and the later successful run are retained in `READBACK.json`.
+The v5 receipt also retains an initial orchestration-path typo that failed with
+`ENOENT` before loading the compiler; the successful retry used the exact pinned
+v4 product adapter. The earlier qualification records remain unchanged.

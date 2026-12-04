@@ -60,7 +60,8 @@ def author(runtime: Path, hepta: Path):
     source = runtime / "authoring/public_publication_v1/source_support.py"
     spec = importlib.util.spec_from_file_location("host_processes_source_support", source)
     support = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(support)
+    support_bytes = source.read_bytes()
+    exec(compile(support_bytes, str(source), "exec"), support.__dict__)
     api = support.tools(hepta)
     Builder, compact, total_functions, _, _ = api
     pseudo = (HERE / "list.pseudo").read_text()
@@ -85,6 +86,7 @@ def author(runtime: Path, hepta: Path):
     metadata = dict(schema="hepta.runtime.host-processes-linux.author.v1",
         source=support.identity(raw), **stats, names=names, constants=CONSTANTS,
         author=support.identity(Path(__file__).read_bytes()),
+        source_support=support.identity(support_bytes),
         pseudo=support.identity(pseudo.encode()),
         original=support.identity((runtime / "src/mcp/runtime/process_ops.py").read_bytes()),
         input=dict(bytes=32, magic="HPNQ0001", words=["magic", "after_pid", "limit", "reserved_zero"]),
@@ -92,6 +94,8 @@ def author(runtime: Path, hepta: Path):
         platform="linux-x86_64", public_registered=False, darwin_implemented=False,
         runtime_python_required=False, runtime_rust_required=False,
         source_author_only=True, native_executed=False)
+    if source.read_bytes() != support_bytes:
+        raise ValueError("source authoring support changed during generation")
     return raw, support.ENCODE(metadata)
 
 
