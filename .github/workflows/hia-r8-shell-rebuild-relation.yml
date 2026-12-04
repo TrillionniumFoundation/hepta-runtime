@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /.github/scripts/generate_r8_shell_rebuild_relation_v5.py
+            /.github/scripts/generate_r8_shell_rebuild_relation_v6.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: '564ed860ddb3cd8561ce3255b3bc26050bbf7a12'
@@ -178,11 +178,13 @@ jobs:
             /tests/test_hia_native_helper_mcp_integration.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 'a53a6a7692f5c129c5e897f90f3a5bdcaf84e571'
+          ref: '4274432adce2458e2f232a825019ecd1071f1f9f'
           path: product
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/hia-common-source-tuple.json
+            /.github/hia-current-native-source-tuple.json
             /.github/scripts/hia_current_native_ci.py
             /.github/scripts/hia_native_collector_workflow.py
             /.github/scripts/hia_native_observer_pipeline.py
@@ -206,21 +208,21 @@ jobs:
         run: |
           set -euo pipefail
           umask 022
-          python3 -I -B observer/.github/scripts/generate_r8_shell_rebuild_relation_v5.py \
+          python3 -I -B observer/.github/scripts/generate_r8_shell_rebuild_relation_v6.py \
             --base "$GITHUB_WORKSPACE/base" \
             --product "$GITHUB_WORKSPACE/product" \
-            --output "$RUNNER_TEMP/r8-shell-rebuild-v5-final-r-relation"
+            --output "$RUNNER_TEMP/r8-shell-rebuild-v6-final-r-relation"
       - name: Retain complete relation, source bytes, original streams and receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r8-shell-rebuild-v5-final-source-relation-${{ github.sha }}
+          name: r8-shell-rebuild-v6-final-source-relation-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/r8-shell-rebuild-v5-final-r-relation/report*.json
-            ${{ runner.temp }}/r8-shell-rebuild-v5-final-r-relation/complete-packet.json
-            ${{ runner.temp }}/r8-shell-rebuild-v5-final-r-relation/*.stdout
-            ${{ runner.temp }}/r8-shell-rebuild-v5-final-r-relation/*.stderr
-            ${{ runner.temp }}/r8-shell-rebuild-v5-final-r-relation/derived-consumer.patch
+            ${{ runner.temp }}/r8-shell-rebuild-v6-final-r-relation/report*.json
+            ${{ runner.temp }}/r8-shell-rebuild-v6-final-r-relation/complete-packet.json
+            ${{ runner.temp }}/r8-shell-rebuild-v6-final-r-relation/*.stdout
+            ${{ runner.temp }}/r8-shell-rebuild-v6-final-r-relation/*.stderr
+            ${{ runner.temp }}/r8-shell-rebuild-v6-final-r-relation/derived-consumer.patch
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
