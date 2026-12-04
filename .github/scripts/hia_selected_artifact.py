@@ -77,7 +77,9 @@ def main():
     parser.add_argument("--expected-digest",required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--member",action="append",default=[])
+    parser.add_argument("--member-bytes",type=int,default=2*1024**2)
     args=parser.parse_args()
+    assert 0 < args.member_bytes <= 32*1024**2
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",args.repository):
         raise ValueError("invalid repository")
     token=os.environ.get("GITHUB_TOKEN")
@@ -137,15 +139,20 @@ def main():
         assert set(args.member)<=set(names)
         for name in args.member:
             info=archive.getinfo(name)
-            assert info.file_size<=2*1024**2 and info.compress_size<=2*1024**2
-            raw=archive.read(info)  # complete decompression and ZIP CRC validation
-            assert len(raw)==info.file_size
+            assert info.file_size<=args.member_bytes and info.compress_size<=args.member_bytes
             target=out/"selected"/name
             target.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-            with target.open("xb") as output:
-                output.write(raw)
-            result["selected_members"].append({"name":name,"bytes":len(raw),
-                "sha256":sha256(raw).hexdigest(),"zip_crc32":f"{info.CRC:08x}"})
+            digest, count=sha256(), 0
+            with archive.open(info) as source, target.open("xb") as output:
+                while raw:=source.read(65536):
+                    count+=len(raw)
+                    assert count<=args.member_bytes
+                    digest.update(raw)
+                    output.write(raw)
+            # Reaching member EOF verifies the complete original ZIP CRC.
+            assert count==info.file_size
+            result["selected_members"].append({"name":name,"bytes":count,
+                "sha256":digest.hexdigest(),"zip_crc32":f"{info.CRC:08x}"})
     result["downloaded_bytes"]=stream.downloaded
     result["range_requests"]=stream.requests
     (out/"selected-readback.json").write_text(json.dumps(result,indent=2)+"\n")

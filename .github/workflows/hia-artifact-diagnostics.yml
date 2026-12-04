@@ -38,15 +38,15 @@ jobs:
                          'archive-owner.process.json', 'archive-owner.stdout', 'archive-owner.stderr',
                          'tar.process.json', 'tar.stderr', 'compression.stderr',
                          'archive-stream-copy.json', 'archive-stream-copy.stderr',
-                         'archive-readback.stderr', 'archive-members.stderr']
+                         'archive-readback.stderr', 'archive-members.stderr', 'archive-members.stdout']
           observed = {entry['name']: entry for entry in index}
           chosen = [name for name in exact_roots if name in observed]
           assert 'manifest.json' in chosen and 'archive-owner.process.json' in chosen
-          assert all(observed[name]['bytes'] <= 2 * 1024**2 for name in chosen)
+          assert all(observed[name]['bytes'] <= (32 if name == 'archive-members.stdout' else 2) * 1024**2 for name in chosen)
           print(json.dumps({'observed_selected_names': chosen,
                             'absent_optional_names': sorted(set(exact_roots) - set(chosen))}), flush=True)
           selected = sum((['--member', name] for name in chosen), [])
-          subprocess.run(base + ['--output', 'artifact-selected'] + selected, check=True)
+          subprocess.run(base + ['--output', 'artifact-selected', '--member-bytes', '33554432'] + selected, check=True)
           PY
       - name: Preserve bounded readback and complete directory
         if: always()
