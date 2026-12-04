@@ -1,0 +1,72 @@
+name: Original entry finite environment boundaries
+
+on:
+  push:
+    branches: [evidence/hia-original-entry-environment-20261204-b1359]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-environment-boundaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the fixed finite observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: |
+            tests
+      - name: Checkout the exact original Hepta process owner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: original-hepta
+          ref: c3796719e1a57028d33ae3de28a67a39c14466d1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/hia_selfhost_process_owner.py
+          sparse-checkout-cone-mode: false
+      - name: Install the original observer interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Install the same native syscall observer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace
+      - name: Acquire the completed diagnostic artifact once
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-entry-environment-acquisition"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15868533583 > "$RUNNER_TEMP/hia-entry-environment-acquisition/metadata.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15868533583/zip > "$RUNNER_TEMP/hia-entry-environment-acquisition/original.zip"
+      - name: Bind all original archive bytes and five unchanged native roles
+        run: |
+          python -I -B observer/tests/hia_original_entry_environment_artifact.py \
+            --archive "$RUNNER_TEMP/hia-entry-environment-acquisition/original.zip" \
+            --metadata "$RUNNER_TEMP/hia-entry-environment-acquisition/metadata.json" \
+            --observer "$GITHUB_WORKSPACE/observer/tests/hia_original_entry_environment.py" \
+            --owner "$GITHUB_WORKSPACE/original-hepta/tools/hia_selfhost_process_owner.py" \
+            --output "$RUNNER_TEMP/hia-entry-environment-boundaries"
+      - name: Execute eleven finite original-image boundaries under the original 120 plus 3 owner
+        run: |
+          python -I -B "$RUNNER_TEMP/hia-entry-environment-boundaries/runtime-entry-environment-controls-v1/observe_original_environment.py" \
+            --output "$RUNNER_TEMP/hia-entry-environment-boundaries/runtime-entry-environment-controls-v1/run"
+      - name: Preserve every intent, original response, native witness and complete trace
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-entry-environment-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hia-entry-environment-acquisition/metadata.json
+            ${{ runner.temp }}/hia-entry-environment-boundaries/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
