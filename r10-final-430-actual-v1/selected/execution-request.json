@@ -1,0 +1,15 @@
+{
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "from pathlib import Path;import sys,json,hashlib,os;meta=json.load(sys.stdin);root=Path(sys.argv[1]);os.umask(0o022);rows=meta[\"inputs\"];data=[Path(row[\"path\"]).read_bytes() for row in rows];assert all(len(raw)==row[\"pin\"][\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"pin\"][\"sha256\"] for row,raw in zip(rows,data));root.mkdir(mode=0o700);[(root/name).write_bytes(raw) for name,raw in zip((\"input.json.gz\",\"run_final_430.py\"),data)];[(root/name).chmod(0o644) for name in (\"input.json.gz\",\"run_final_430.py\")];print(json.dumps({\"stage\":\"SOURCE_CONTROL_INPUTS_STAGED\",\"inputs\":[row[\"pin\"] for row in rows],\"final_runtime\":meta[\"final_runtime\"]}),flush=True);os.execv(sys.executable,[sys.executable,\"-I\",\"-B\",str(root/\"run_final_430.py\"),rows[0][\"pin\"][\"sha256\"]])",
+    "/home/alex/HeptaRuntimeTasks/hia-r10-final-430-source-controls-a0c846c577cc-v1"
+  ],
+  "cwd": "/home/alex",
+  "executable": "/usr/bin/python3",
+  "host": "pocket4",
+  "idempotency_key": "hia-r10-final-430-source-controls-a0c846c577cc-v1",
+  "stdin": "{\"inputs\":[{\"name\":\"input.json.gz\",\"path\":\"/home/alex/HeptaRuntimeTasks/hia-r10-final-430-source-controls-a0c846c577cc-v1.input.json.gz\",\"pin\":{\"bytes\":879085,\"sha256\":\"68cbff5350c80359689695c5c91926b0eacb99c90f13393d180bad397ff004ec\",\"git_blob\":\"6c6503943619bd5dd33575d1398820706487bf1d\"},\"base64_characters\":1172116,\"expected_version\":\"absent\"},{\"name\":\"run_final_430.py\",\"path\":\"/home/alex/HeptaRuntimeTasks/hia-r10-final-430-source-controls-a0c846c577cc-v1.controller.py\",\"pin\":{\"bytes\":22610,\"sha256\":\"5921e8ace3d2e4701a44c390a9b961807f1f8d999da4f22a0b9194a689ff1606\",\"git_blob\":\"3d9b21843471b969efab76ed643bf27889dea405\"},\"base64_characters\":30148,\"expected_version\":\"absent\"}],\"final_runtime\":\"01ab246fa19ce190db2969c1956d425c265bbbcc\"}",
+  "timeout_seconds": 360
+}
