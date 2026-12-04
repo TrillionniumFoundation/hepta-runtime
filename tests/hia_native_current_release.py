@@ -510,7 +510,7 @@ def native_release_set_identity(hepta, source_bootstrap, package, finalize_recei
             "compiler_sha256": binding["compiler_sha256"]}),
             "current installed identity helper differs from its source, image or admitted B3")
     rebuild = evidence / "installed-rebuild"
-    rebuild.mkdir(mode=0o700)
+    require(not os.path.lexists(rebuild), "current installed rebuild output must not exist")
     rebuild_entry = installed / "hia-release-build"
     require(pin(_owned_bytes(rebuild_entry, 64 << 20, mode=0o500))
             == {key: members["hia-release-build"][key] for key in ("bytes", "sha256")},

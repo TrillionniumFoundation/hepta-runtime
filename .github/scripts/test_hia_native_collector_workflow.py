@@ -24,7 +24,7 @@ class WorkflowTests(unittest.TestCase):
         self.shard=(ROOT/ci.CURRENT_SHARD).read_bytes()
 
     def test_whole_runtime_and_nested_original_bytes_are_exactly_recovered(self):
-        original=(ROOT/ci.ORIGINAL_WORKFLOW).read_bytes()
+        original,_selection=w.regular_materializer_original((ROOT/ci.ORIGINAL_WORKFLOW).read_bytes())
         restored=w.transform("runtime",self.runtime,inverse=True)
         jobs=restored[restored.index(b"jobs:\n"):].replace(ci.SELECTED_HEAD.encode(),ci.ORIGINAL_HEAD.encode())
         self.assertEqual(jobs,original[original.index(b"jobs:\n"):])
