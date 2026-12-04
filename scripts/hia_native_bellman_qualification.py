@@ -64,6 +64,9 @@ def exact(actual, expected, message):
 REVIEWED_TARGET_TREES = {
     ORIGINAL_COMMIT: ("76652098f4b5bcad487071f2eaefd82d7fed219c", "82b2e890a91cad1b43fcd7e1da9ca92c8650d67f"),
     "d3d75c30719db966b004756f610007a7c723729e": ("612e145513961556ac8844b5cc978f9b5175e4d4", "9dfb8f0bba9c9334964b93ad1c3b89f586f67e8f"),
+    # Reviewed main changes only HIA provider/proof handling. The complete
+    # Bellman source and Cargo references still pass the original blob checks.
+    "0d6496483b0119bc8a55ee08779ac4e4d4ec0366": ("d6b9a47719781b41a9660420ba44b2311b9ef63f", "b78acd008c93ff70b05896ea963c31ffa1f77529"),
 }
 
 def verify_target_revision(target):
