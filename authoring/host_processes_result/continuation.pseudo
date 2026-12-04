@@ -1,0 +1,137 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if valid_input(s)==False:
+        return INVALID
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if get(w,0)==0:
+        clear(w,0,1024)
+        put(w,0,STATE)
+        put(w,384,4096)
+    if get(w,0)!=STATE:
+        return INVALID
+    phase=get(w,8)
+    if phase==0:
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        copy_range(w,s,1024,0,64)
+        initial=choose(load(s,8)==1 or load(s,32)!=0,4,1)
+        return prepare_result(s,o,w,initial)
+    if get(w,24)!=length(s):
+        return INVALID
+    i=0
+    while i<64:
+        if get(w,1024+i)!=load(s,i):
+            return INVALID
+        i=i+8
+    if admit_growth(o,w)==False:
+        return INVALID
+    if phase==99:
+        return finish_result(o,w,get(w,176),get(w,184),get(w,192))
+    if phase>=101 and phase<=104:
+        return prepare_result(s,o,w,phase-100)
+    if phase<1 or phase>4:
+        return INVALID
+    if get(w,256)!=ACTION or get(w,264)!=get(w,16) or get(w,320)!=get(w,16):
+        return INVALID
+    if get(w,272)!=get(w,48) or get(w,272)!=phase-1 or get(w,280)>1:
+        return INVALID
+    if get(w,288)!=region(w,0) or get(w,296)!=get(w,56):
+        return INVALID
+    if get(w,304)!=region(w,1) or get(w,312)!=region_capacity(w,1):
+        return INVALID
+    if get(w,336)!=0 or get(w,344)!=0 or get(w,360)!=0:
+        return INVALID
+    code=get(w,328)
+    if code==DELIVERY:
+        return delivery_again(o,w)
+    size=get(w,352)
+    if size>region_capacity(w,1):
+        return INVALID
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,8,0)
+        return code
+    if code!=size:
+        return INVALID
+    at=region(w,1)
+    if phase==1:
+        if size<64 or get(w,at)!=DIAG_RESULT or get(w,at+8)>1:
+            return INVALID
+        if get(w,at+40)!=size-64 or get(w,at+48)!=0 or get(w,at+56)!=0:
+            return INVALID
+        if get(w,at+8)==1:
+            if get(w,at+16)<1 or get(w,at+16)>3 or size==64:
+                return INVALID
+            return finish_result(o,w,1,at+64,size-64)
+        i=16
+        while i<48:
+            if get(w,at+i)!=0:
+                return INVALID
+            i=i+8
+        return prepare_result(s,o,w,2)
+    if phase==2:
+        if size==0 or size>67108864:
+            return INVALID
+        if reserve(w,2,size)==0:
+            return pending_grow(o,w)
+        copy_range(w,w,region(w,2),region(w,1),size)
+        put(w,232,size)
+        return prepare_result(s,o,w,3)
+    if phase==3:
+        if size==0:
+            return INVALID
+        return finish_result(o,w,0,at,size)
+    if size<32 or get(w,at)!=MESSAGE or get(w,at+8)!=1 or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return INVALID
+    return finish_result(o,w,1,at+32,size-32)
+
+def prepare_result(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    put(w,8,100+phase)
+    if reserve(w,1,256)==0:
+        return pending_grow(o,w)
+    if phase<=2:
+        size=load(s,40)
+        if reserve(w,0,24+size)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,choose(phase==1,DIAG_REQUEST,VALUE_REQUEST))
+        put(w,at+8,1)
+        put(w,at+16,size)
+        copy_range(w,s,at+24,64,size)
+        return child(w,phase-1,24+size,phase)
+    if phase==3:
+        size=get(w,232)
+        if reserve(w,0,24+size)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,PRETTY_REQUEST)
+        put(w,at+8,1)
+        put(w,at+16,size)
+        copy_range(w,w,at+24,region(w,2),size)
+        return child(w,2,24+size,3)
+    if phase!=4:
+        return INVALID
+    if reserve(w,0,length(s))==0:
+        return pending_grow(o,w)
+    copy_range(w,s,region(w,0),0,length(s))
+    return child(w,3,length(s),4)
+
+def finish_result(o:mutbuf,w:mutbuf,status:u64,at:u64,size:u64) -> u32:
+    code=widen(finish(o,w,status,at,size))
+    if code==32:
+        return 32+size
+    return code
+
+def clear(w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        put(w,at+i,0)
+        i=i+8
+    return 0
+
+def widen(value:u64) -> u64:
+    return value

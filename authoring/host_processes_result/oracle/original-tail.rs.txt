@@ -1,0 +1,10 @@
+fn project(output: std::process::Output) -> Result<String> {
+	if !output.status.success() {
+		bail!(
+			"operator process request failed (do not blindly retry a signal): {}",
+			String::from_utf8_lossy(&output.stderr)
+		);
+	}
+	let value: Value = serde_json::from_slice(&output.stdout)?;
+	Ok(serde_json::to_string_pretty(&value)?)
+}
