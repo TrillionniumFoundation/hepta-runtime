@@ -1,0 +1,60 @@
+name: HIA exact public common input transport
+
+on:
+  push:
+    branches:
+      - evidence/hia-common-public-inputs-20261204-b1359
+
+permissions:
+  contents: read
+
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the immutable transport observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+      - name: Checkout the exact qualified-release Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0a7727ea05da105dc13269b87c437d8f38c682f3
+          path: payload/runtime
+          persist-credentials: false
+      - name: Checkout the matching complete Hepta source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: c3796719e1a57028d33ae3de28a67a39c14466d1
+          path: payload/hepta
+          persist-credentials: false
+      - name: Select only the original observer Python version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Acquire wheels for the fixed observer requirements
+        run: |
+          mkdir "$GITHUB_WORKSPACE/payload/wheels"
+          python -I -B -m pip download --no-cache-dir --only-binary=:all: \
+            --dest "$GITHUB_WORKSPACE/payload/wheels" \
+            z3-solver==4.15.4.0 jsonschema==4.26.0 setuptools==78.1.1 wheel==0.46.3
+      - name: Capture all public source bytes and verified observer inputs
+        run: |
+          python -I -B observer/.github/scripts/hia_common_public_inputs.py \
+            --payload "$GITHUB_WORKSPACE/payload" \
+            --output "$RUNNER_TEMP/hia-exact-public-inputs"
+      - name: Retain the complete transport and original outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-exact-public-inputs-${{ github.sha }}
+          path: ${{ runner.temp }}/hia-exact-public-inputs/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+          compression-level: 0
