@@ -10,6 +10,9 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if magic==WRITE_REQUEST:
         if length(s)<96 or length(s)>65760:
             return 2
+    elif magic==ENCODED_REQUEST:
+        if length(s)<104 or length(s)>92392:
+            return 2
     elif magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
         if length(s)!=104:
             return 2
@@ -19,7 +22,7 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         copy_range(w,s,SESSION,8,72)
         if valid_session_name(w,SESSION)==False:
             return reply(o,2,1,0)
-        if magic==WRITE_REQUEST or magic==CLOSE_REQUEST:
+        if magic==WRITE_REQUEST or magic==CLOSE_REQUEST or magic==ENCODED_REQUEST:
             put(w,72,1)
             return begin_effect(s,o,w,magic)
         if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:

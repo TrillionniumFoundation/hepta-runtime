@@ -8,6 +8,9 @@
 .equ LIST_FRAME,16
 .equ WRITE_HEADER,96
 .equ WRITE_CAP,65536
+.equ ENCODED_HEADER,104
+.equ ENCODED_CAP,90*1024
+.equ ENCODED_MAGIC,0x3130514557484948
 .equ WRITE_MAGIC,0x3130515257484948
 .equ LIST_MAGIC,0x313051494c484948
 .equ ARCHIVE_MAGIC,0x3130515241484948
@@ -28,6 +31,7 @@
 .equ E_MODE,3024
 .equ E_COUNT,3040
 .equ E_SIZE,3056
+.equ E_CODEC,RAW+WRITE_CAP
 .equ PACKET,128*1024
 .equ JSON_WORK,64*1024*1024
 .equ BASE,256
@@ -98,30 +102,46 @@ read_frame:
 check_archive_frame:
     cmp ebx, WRITE_HEADER
     je write_extent
+    cmp ebx, ENCODED_HEADER
+    jne check_session_frame
+    movabs rax, ENCODED_MAGIC
+    cmp [r12], rax
+    je encoded_extent
+    jmp read_eof
+check_session_frame:
     cmp ebx, FRAME
     jne read_eof
     movabs rax, ARCHIVE_MAGIC
     cmp [r12], rax
-    je archive_frame
+    je long_header
     movabs rax, LIVE_ARCHIVE_MAGIC
     cmp [r12], rax
-    je archive_frame
+    je long_header
+    movabs rax, ENCODED_MAGIC
+    cmp [r12], rax
+    je long_header
     movabs rax, WRITE_MAGIC
     cmp [r12], rax
     jne read_eof
     mov ebx, WRITE_HEADER
     jmp read_frame
-archive_frame:
-    mov ebx, ARCHIVE_FRAME
+long_header:
+    mov ebx, ARCHIVE_FRAME          /* also the encoded-effect header */
     jmp read_frame
+encoded_extent:
+    mov edx, ENCODED_CAP
+    jmp payload_extent
 write_extent:
+    mov edx, WRITE_CAP
+payload_extent:
     mov rax, [r12 + 80]
     cmp rax, 128
     ja invalid
     mov rcx, [r12 + 88]
-    cmp rcx, WRITE_CAP
+    cmp rcx, rdx
     ja invalid
-    lea rbx, [rax + rcx + WRITE_HEADER]
+    add rbx, rax
+    add rbx, rcx
     cmp r13, rbx
     jb read_frame
 read_eof:
@@ -194,6 +214,8 @@ effect:
     je probe_process
     cmp qword ptr [r14], 27
     je hash_input
+    cmp qword ptr [r14], 28
+    je decode_input
     cmp qword ptr [r14], 21
     jae list_effect
     cmp qword ptr [r14], 11
@@ -408,9 +430,7 @@ hash_archive:
     ja invalid
     jmp hash_raw
 hash_input:
-    movabs rax, WRITE_MAGIC
-    cmp [r12], rax
-    jne invalid
+    call check_write_magic
     cmp qword ptr [r15 + E_MODE], 2
     jne invalid
     cmp rdi, WRITE_CAP
@@ -426,6 +446,33 @@ hash_raw:
     mov r9d, SHA_WORK
     call sha_image
     jmp effect_result
+decode_input:
+    movabs rax, ENCODED_MAGIC
+    cmp [r12], rax
+    jne invalid
+    cmp qword ptr [r15 + E_MODE], 2
+    jne invalid
+    cmp rdi, 24
+    jb invalid
+    cmp rdi, ENCODED_CAP + 24
+    ja invalid
+    mov rsi, rdi
+    lea rdi, [r15 + E_CODEC]
+    lea rdx, [r15 + RAW]
+    mov ecx, WRITE_CAP
+    lea r8, [rip + sha_work]        /* decode has no workspace writes */
+    xor r9d, r9d
+    call codec_image
+    jmp effect_result
+check_write_magic:
+    movabs rax, WRITE_MAGIC
+    cmp [r12], rax
+    je write_magic_ok
+    movabs rax, ENCODED_MAGIC
+    cmp [r12], rax
+    jne invalid
+write_magic_ok:
+    ret
 open_proc_boot:
     cmp qword ptr [r15 + M_ENABLED], 1
     jne invalid
@@ -776,9 +823,7 @@ send_status:
     je fixed_status
     cmp qword ptr [r15 + E_MODE], 1
     je fixed_close
-    movabs rax, WRITE_MAGIC
-    cmp [r12], rax
-    jne invalid
+    call check_write_magic
     cmp qword ptr [r15 + E_MODE], 2
     jne invalid
     lea rsi, [r15 + L_BODY]
@@ -918,9 +963,13 @@ json_image:
 .p2align 4
 sha_image:
     .incbin "sha.bin"
+.section .text.codec,"ax",@progbits
+.p2align 4
+codec_image:
+    .incbin "codec.bin"
 .bss
 .p2align 4
-request: .skip WRITE_HEADER+128+WRITE_CAP
+request: .skip ENCODED_HEADER+128+ENCODED_CAP
 trailing: .skip 1
 .p2align 4
 action: .skip 64

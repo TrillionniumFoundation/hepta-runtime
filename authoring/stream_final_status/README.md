@@ -44,11 +44,19 @@ EOF must follow the frame; the variable write extent is described below.
   no terminators. The ID is 8–128 ASCII alphanumeric, underscore or
   hyphen bytes; input may be empty and must be at most 65,536 bytes. The
   capsule computes the SHA-256 and encodes the binary bytes for the broker.
-  The public caller must validate/decode its bounded base64 input and
-  complete the existing effect audit before entering either effect frame.
-  A live effect uses the admitted session directory on fd 4, not the
-  list's socket parent. No caller-supplied path, operation string or file
-  descriptor data appears on the socket.
+- `HIHWEQ01` uses the same fields, except that the second length is the
+  encoded Base64 extent (at most 92,160 bytes) and a third u64 selects the
+  approved decode grammar before the ID and Base64. The retained HIA
+  codec enforces the 65,536-byte decoded bound. Policy 8 preserves the
+  original Desktop CPython 3.12.3 grammar; policy 9 preserves the original
+  ROG CPython 3.14.4 grammar. The trusted controller selects policy for
+  the deployed original contract, not the public caller or a fallback
+  chosen after a failed decode.
+
+The real controller must complete the existing effect audit before
+entering an effect frame. A live effect uses the admitted session
+directory on fd 4, not the list's socket parent. No caller-supplied path,
+operation string or file descriptor data appears on the socket.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
 reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
@@ -124,8 +132,9 @@ connection, and 256 KiB result gate including the legacy JSON wire size.
 Run `author.py --hepta HEPTA --output SOURCES`, compile
 `SOURCES/stream_final_status.hepta` using the admitted native compiler as a
 `history.v1` callable image, then use `package.py --help` to supply the author
-receipt and three image manifests with independently recorded SHA-256 pins:
-the status image, existing `serde_json_span.hepta` image, and admitted
+receipt and four image manifests with independently recorded SHA-256 pins:
+the status image, existing `serde_json_span.hepta` image, the retained
+`binary_codec.hepta` image, and admitted
 `examples/hia_bootstrap/sha256.hepta` built as `history.v1` by the same
 compiler as the status image. These images and the fixed syscall carrier
 form a static ELF. Python is build and qualification tooling only
@@ -150,6 +159,6 @@ private output path and runs real pipe backpressure, broker ownership,
 lost acknowledgement, deduplication and EOF controls.
 
 This does not register an MCP route or change the existing broker.
-Controller fd admission, public base64 admission/audit and route
+Controller fd admission, trusted public Base64 profile selection, audit and route
 integration, native prepare and descriptor ownership, and public effect
 qualification still need to be completed.

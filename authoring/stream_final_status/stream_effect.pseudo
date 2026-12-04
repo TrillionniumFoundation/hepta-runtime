@@ -1,16 +1,16 @@
-# The controller has already performed the public effect audit and decoded
-# base64. This capsule cannot open stdin or mutate the write journal itself.
+# The controller has already performed the public effect audit. This
+# capsule cannot open stdin or mutate the write journal itself.
 def begin_effect(s:readbuf,o:mutbuf,w:mutbuf,magic:u64) -> u32:
     if magic==CLOSE_REQUEST:
         put(w,E_MODE,1)
         return start_session(o,w)
-    if length(s)<96:
-        return reply(o,2,18,0)
+    encoded=magic==ENCODED_REQUEST
+    header=choose(encoded,104,96)
     id=read64(s,80)
     count=read64(s,88)
-    if id<8 or id>128 or count>65536 or length(s)!=96+id+count:
+    if id<8 or id>128 or count>choose(encoded,92160,65536) or length(s)!=header+id+count:
         return reply(o,2,18,0)
-    copy_range(w,s,E_ID,96,id)
+    copy_range(w,s,E_ID,header,id)
     i=0
     while i<id:
         c=byte(w,E_ID+i)
@@ -19,11 +19,25 @@ def begin_effect(s:readbuf,o:mutbuf,w:mutbuf,magic:u64) -> u32:
         i=i+1
     put(w,E_MODE,2)
     put(w,E_IDLEN,id)
+    if encoded:
+        policy=read64(s,96)
+        if policy!=8 and policy!=9:
+            return reply(o,2,18,0)
+        put(w,E_CODEC,CODEC_REQUEST)
+        put(w,E_CODEC+8,policy)
+        put(w,E_CODEC+16,0)
+        copy_range(w,s,E_CODEC+24,header+id,count)
+        return action(o,w,83,28,count+24,0,0,0)
     put(w,E_COUNT,count)
-    copy_range(w,s,RAW,96+id,count)
+    copy_range(w,s,RAW,header+id,count)
     return action(o,w,80,27,count,0,0,0)
 
 def effect_step(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==83:
+        if result>65536:
+            return reply(o,2,18,0)
+        put(w,E_COUNT,result)
+        return action(o,w,80,27,result,0,0,0)
     if phase==80:
         if result!=32:
             return reply(o,2,18,0)

@@ -58,9 +58,9 @@ def run(command, output, receipts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("authored", "status-manifest", "json-manifest", "sha-manifest", "output"):
+    for name in ("authored", "status-manifest", "json-manifest", "sha-manifest", "codec-manifest", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
-    for name in ("author-sha256", "status-sha256", "json-sha256", "sha-sha256"):
+    for name in ("author-sha256", "status-sha256", "json-sha256", "sha-sha256", "codec-sha256"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
 
@@ -82,14 +82,17 @@ def main():
                                        bindings["native/serde_json_span.hepta"]["sha256"])
     hasher, hash_manifest = load_image(args.sha_manifest, args.sha_sha256,
                                        authored["archive_sha256_source"]["sha256"])
-    if (hash_manifest.get("qualification") != "original_native_cold_admission"
-            or hash_manifest["compiler_commit"] != status_manifest["compiler_commit"]):
-        raise ValueError("SHA-256 image is not bound to the admitted status compiler")
+    codec, codec_manifest = load_image(args.codec_manifest, args.codec_sha256,
+                                      bindings["native/binary_codec.hepta"]["sha256"])
+    for helper in (hash_manifest, codec_manifest):
+        if (helper.get("qualification") != "original_native_cold_admission"
+                or helper["compiler_commit"] != status_manifest["compiler_commit"]):
+            raise ValueError("Byte owner is not bound to the admitted status compiler")
     kernel = pinned(HERE / "kernel.S", bindings["authoring/stream_final_status/kernel.S"]["sha256"])
 
     output = args.output.absolute()
     output.mkdir(mode=0o700)
-    for name, raw in (("status.bin", status), ("json.bin", value), ("sha.bin", hasher), ("kernel.S", kernel)):
+    for name, raw in (("status.bin", status), ("json.bin", value), ("sha.bin", hasher), ("codec.bin", codec), ("kernel.S", kernel)):
         (output / name).write_bytes(raw)
     executable = output / "hia-stream-final-status"
     receipts = []
@@ -112,7 +115,7 @@ def main():
               "terminal_archive": True, "live_archive": bool(authored.get("live_archive_route")),
               "stream_list": bool(authored.get("list_route")),
               "private_stream_effect": bool(authored.get("private_effect_route")),
-              "sha_image_sha256": digest(hasher), "public_activation": False}
+              "sha_image_sha256": digest(hasher), "codec_image_sha256": digest(codec), "public_activation": False}
     (output / "PACKAGE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(json.dumps(report, sort_keys=True))
 

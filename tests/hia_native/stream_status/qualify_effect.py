@@ -106,6 +106,12 @@ def command(session, key=None, payload=b""):
     return b"HIHWRQ01" + session.encode() + b"\0" + struct.pack("<2Q",len(key),len(payload)) + key + payload
 
 
+def encoded_command(session, key, payload, profile):
+    key = key.encode()
+    return (b"HIHWEQ01" + session.encode() + b"\0" + struct.pack("<3Q",len(key),len(payload),profile)
+            + key + payload)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", type=Path, required=True)
@@ -184,6 +190,9 @@ while not Path('exit-now').is_file():
             cases[label] = receipt
             return value, raw
 
+        def encoded(label, key, data, policy, **options):
+            return apply(label, frame=encoded_command(job.name,key,data,policy), **options)
+
         def original(label, tool, key=None, data=b"", error=None):
             params = {"session_id":job.name}
             if key:
@@ -208,6 +217,12 @@ while not Path('exit-now').is_file():
         apply("truncated",frame=command(job.name,"truncated",b"abc")[:-1],expected=(64,0),sends=0)
         apply("trailing",frame=command(job.name)+b"x",expected=(64,0),sends=0)
         apply("exceeds-64k","too-large",bytes(65537),expected=(64,0),sends=0)
+        encoded("exceeds-90k-envelope","wirebound",b"A"*(90*1024+1),9,expected=(64,0),sends=0)
+        encoded("exceeds-decoded-64k","bodybound",base64.b64encode(bytes(65537)),9,expected=(2,18),sends=0)
+        encoded("strict-surplus","strict_01",b"AAAA=",9,expected=(2,18),sends=0)
+        encoded("desktop-partial-surplus","desktop_1",b"AA===",8,expected=(2,18),sends=0)
+        encoded("invalid-alphabet","base64_01",b"Zm8_",9,expected=(2,18),sends=0)
+        encoded("invalid-policy","policy_01",b"",10,expected=(2,18),sends=0)
         apply("wrong-dir","unbound_1",b"x",socket_dir=sockets,expected=(2,10),sends=0)
         ready_raw = ready.read_bytes()
         wrong = json.loads(ready_raw)
@@ -229,7 +244,15 @@ while not Path('exit-now').is_file():
         assert journal.read_bytes() == retained
         empty, _ = apply("empty","empty_01")
         assert empty["bytes_written"] == 0 and empty["state"] == "confirmed" and not empty["reused"]
-        assert apply("empty-reuse","empty_01")[1] == original("empty-reuse","write","empty_01")
+        assert encoded("empty-reuse","empty_01",b"",9)[1] == original("empty-reuse","write","empty_01")
+        host_bytes = b"\x00\x00\x00"
+        one, _ = encoded("desktop-compatible-surplus","linux_01",b"AAAA=",8)
+        assert one["bytes_written"] == 3 and one["sha256"] == sha256(host_bytes).hexdigest()
+        assert apply("desktop-reuse-as-raw","linux_01",host_bytes)[1] == original("desktop-reuse","write","linux_01",host_bytes)
+        pad, _ = encoded("strict-noncanonical-pad","padbits1",b"Zh==",9)
+        assert pad["bytes_written"] == 1 and pad["sha256"] == sha256(b"f").hexdigest()
+        assert encoded("strict-reuse-canonical","padbits1",b"Zg==",9)[1] == original("strict-reuse","write","padbits1",b"f")
+        encoded_prefix = host_bytes + b"f"
         mixed = b"native\0stdin\xff\n"
         receipt, _ = apply("native-confirmed","real_001",mixed,inject=["sendto:error=EINTR:when=1"])
         assert receipt["bytes_written"] == len(mixed) and receipt["sha256"] == sha256(mixed).hexdigest()
@@ -248,12 +271,13 @@ while not Path('exit-now').is_file():
         assert journal.read_bytes() == before
         large = bytes(range(256))*256
         # Leave a clean 4096-byte slot so this test also observes a nonzero partial write.
-        (out/"prefix-pending").write_text(str(len(mixed+lost)))
+        consumed = encoded_prefix + mixed + lost
+        (out/"prefix-pending").write_text(str(len(consumed)))
         (out/"prefix-pending").rename(out/"prefix-size")
         prefix = out/"drained-prefix"
-        fixture.wait_for(lambda:prefix.is_file() and prefix.stat().st_size==len(mixed+lost),"real app drained prefix")
-        assert prefix.read_bytes() == mixed+lost
-        part, _ = apply("partial-64k","partial_1",large)
+        fixture.wait_for(lambda:prefix.is_file() and prefix.stat().st_size==len(consumed),"real app drained prefix")
+        assert prefix.read_bytes() == consumed
+        part, _ = encoded("partial-64k","partial_1",base64.b64encode(large),9)
         assert part["state"] == "partial_or_uncertain" and part["bytes_written"] == 4096
         assert 4.9 < cases["partial-64k"]["elapsed"] < 8.0
         before = journal.read_bytes()
