@@ -132,19 +132,41 @@ effect:
     cmp eax, 73                       /* flock */
     je flock_only
     cmp eax, 74                       /* fsync */
-    je no_more_arguments
+    je sync_audit_directory
     cmp eax, 75                       /* fdatasync */
-    je no_more_arguments
+    je sync_audit_file
     cmp eax, 77                       /* ftruncate */
-    je scalar_effect
+    je truncate_audit
     jmp invalid
 uid_only:
     test rdi, rdi
     jne invalid
     jmp no_more_arguments
 flock_only:
+    cmp rdi, [r15 + 40]
+    jne invalid
     cmp rsi, 6
     jne invalid
+    jmp scalar_effect
+sync_audit_directory:
+    cmp rdi, [r15 + 32]
+    jne invalid
+    jmp no_more_arguments
+sync_audit_file:
+    cmp rdi, [r15 + 40]
+    je no_more_arguments
+    cmp rdi, [r15 + 80]
+    jne invalid
+    jmp no_more_arguments
+truncate_audit:
+    cmp rdi, [r15 + 40]
+    jne invalid
+    cmp qword ptr [r15 + 184], 1
+    jne invalid
+    cmp rsi, [r15 + 56]
+    jne invalid
+    cmp rsi, [r15 + 48]
+    jae invalid
     jmp scalar_effect
 no_more_arguments:
     test rsi, rsi
@@ -158,6 +180,15 @@ scalar_effect:
     jne invalid
     jmp run_effect
 descriptor_stat:
+    cmp rdi, 3
+    je stat_buffer
+    cmp rdi, [r15 + 32]
+    je stat_buffer
+    cmp rdi, [r15 + 40]
+    je stat_buffer
+    cmp rdi, [r15 + 80]
+    jne invalid
+stat_buffer:
     cmp qword ptr [r14 + 56], 12
     jne invalid
     cmp rsi, WORK_BYTES - 144
@@ -182,28 +213,112 @@ path_at:
     jne invalid
 checked_name:
     cmp rsi, 256
-    jb invalid
+    je audit_name
+    cmp rdi, [r15 + 32]
+    jne invalid
+    cmp rsi, 272
+    je sink_name
+    cmp rsi, 288
+    je sidecar_name
     cmp rsi, 384
-    ja invalid
+    jne invalid
+    cmp eax, 262
+    jne invalid
+    lea rbx, [rip + marker_literal]
+    jmp fixed_name
+audit_name:
+    cmp rdi, 3
+    jne invalid
+    lea rbx, [rip + audit_literal]
+    cmp eax, 262
+    je fixed_name
+    cmp rdx, 720896                   /* directory, nofollow, cloexec */
+    jne invalid
+    jmp mode_zero
+sink_name:
+    lea rbx, [rip + sink_literal]
+    cmp eax, 262
+    je fixed_name
+    cmp rdx, 657410                   /* read/write, nonblock, nofollow, cloexec */
+    jne invalid
+mode_zero:
+    test r10, r10
+    jne invalid
+fixed_name:
     add rsi, r15
-    /* Names are literals and the only synthesized name is a local sidecar.
-     * The mechanics reject path separators and require an in-buffer NUL. */
     xor ecx, ecx
-check_name_byte:
-    mov bl, [rsi + rcx]
-    test bl, bl
-    jz run_effect
-    cmp bl, 47
-    je invalid
+literal_byte:
+    mov r8b, [rbx + rcx]
+    cmp [rsi + rcx], r8b
+    jne invalid
     inc ecx
-    cmp ecx, 128
-    jb check_name_byte
-    jmp invalid
+    test r8b, r8b
+    jne literal_byte
+    jmp run_effect
+sidecar_name:
+    cmp eax, 262
+    je check_sidecar
+    cmp rdx, 657408                   /* read-only snapshot */
+    je sidecar_read
+    cmp rdx, 657474                   /* prepare may create a private snapshot */
+    jne invalid
+    cmp r10, 384
+    jne invalid
+    jmp check_sidecar
+sidecar_read:
+    test r10, r10
+    jne invalid
+check_sidecar:
+    add rsi, r15
+    lea rbx, [rip + sidecar_literal]
+    xor ecx, ecx
+sidecar_prefix_byte:
+    mov r8b, [rbx + rcx]
+    cmp [rsi + rcx], r8b
+    jne invalid
+    inc ecx
+    cmp ecx, 20
+    jb sidecar_prefix_byte
+    lea rbx, [rsi + 20]
+    mov r11d, 4
+sidecar_group:
+    mov ecx, 16
+sidecar_hex:
+    mov r8b, [rbx]
+    cmp r8b, '0'
+    jb invalid
+    cmp r8b, '9'
+    jbe next_hex
+    cmp r8b, 'a'
+    jb invalid
+    cmp r8b, 'f'
+    ja invalid
+next_hex:
+    inc rbx
+    dec ecx
+    jnz sidecar_hex
+    cmp byte ptr [rbx], '-'
+    jne invalid
+    inc rbx
+    dec r11d
+    jnz sidecar_group
+    cmp byte ptr [rbx], 0
+    jne invalid
+    jmp run_effect
 positioned_io:
+    cmp rdi, [r15 + 80]
+    je positioned_buffer
+    cmp eax, 17
+    jne invalid
+    cmp rdi, [r15 + 40]
+    jne invalid
+positioned_buffer:
     cmp qword ptr [r14 + 56], 12
     jne invalid
     cmp rsi, 4096
     jb invalid
+    cmp rsi, 12288
+    jae invalid
     test rdx, rdx
     jz invalid
     cmp rdx, 4096
@@ -215,6 +330,7 @@ positioned_io:
     js invalid
     add rsi, r15
 run_effect:
+    xor r8d, r8d
     syscall
     mov [r15 + 8], rax
     jmp advance
@@ -224,6 +340,11 @@ exit:
     mov eax, 60
     syscall
     ud2
+
+audit_literal: .asciz "audit"
+sink_literal: .asciz "events.jsonl"
+marker_literal: .asciz ".hia-intent.active"
+sidecar_literal: .ascii ".events-recovery-v1-"
 
 .balign 16
 recovery_image:
