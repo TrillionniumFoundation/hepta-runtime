@@ -112,6 +112,107 @@ def encoded_command(session, key, payload, profile):
             + key + payload)
 
 
+def post_send_error_controls(binary, out):
+    """Actual pipe/record failures must not turn an applied effect into refusal."""
+    root = Path(__file__).resolve().parents[3]
+    broker_file = root/"src/mcp/runtime/stream_broker.py"
+    old = module("effect_error_broker", broker_file)
+    transfer = module("effect_error_owner", root/"deploy/stream_handoff.py")
+    out.mkdir(mode=0o700)
+    cases = {}
+    for number, kind in enumerate(("partial-write", "closed-input"), 101):
+        place = out/str(number)
+        place.mkdir(mode=0o700)
+        state, sockets = place/"t", place/"s"
+        state.mkdir(mode=0o700)
+        sockets.mkdir(mode=0o700)
+        if kind == "partial-write":
+            app_code = """import os, time
+from pathlib import Path
+data = b''
+while len(data) < 4096:
+    data += os.read(0, 4096-len(data))
+Path('consumed').write_bytes(data)
+os.close(0)
+while not Path('finish').is_file():
+    time.sleep(.01)
+"""
+        else:
+            app_code = """import os, time
+from pathlib import Path
+data = b''
+while True:
+    chunk = os.read(0, 4096)
+    if not chunk:
+        break
+    data += chunk
+Path('observed-eof').write_bytes(data)
+while not Path('finish').is_file():
+    time.sleep(.01)
+"""
+        with ExitStack() as resources:
+            app = resources.enter_context(subprocess.Popen(
+                [sys.executable,"-I","-S","-B","-c",app_code], cwd=place,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+            resources.callback(lambda: app.kill() if app.poll() is None else None)
+            assert fcntl.fcntl(app.stdin.fileno(),fcntl.F_SETPIPE_SZ,4096) == 4096
+            job, endpoint = listing.make_session(state,sockets,old,number,[old.identity(app.pid)])
+            endpoint.mkdir(mode=0o700)
+            assert len(os.fsencode(endpoint/"control.sock")) < 108, "use a short private output path"
+            broker_argv = [sys.executable,"-I","-S","-B",str(broker_file),"--daemon",str(job)]
+            broker = resources.enter_context(subprocess.Popen(
+                broker_argv, cwd=place,
+                stdout=resources.enter_context((place/"broker.stdout").open("xb")),
+                stderr=resources.enter_context((place/"broker.stderr").open("xb"))))
+            resources.callback(lambda: broker.kill() if broker.poll() is None else None)
+            fixture.wait_for((job/"ready.json").is_file,"post-send error broker ready")
+            accepted = transfer.transfer(endpoint/"handoff.sock",job.name,
+                {"stdin_writer":app.stdin.fileno(),"stdout_reader":app.stdout.fileno(),
+                 "stderr_reader":app.stderr.fileno()},[app.pid],acknowledge_quiesced_io=True)
+            fixture.record(place/"transfer.json",accepted)
+            for stream in (app.stdin,app.stdout,app.stderr):
+                stream.close()
+            if kind == "partial-write":
+                payload = bytes(range(256))*256
+                frame = command(job.name,"write_error_01",payload)
+                _, _, sent = native(binary,place/"first",state,endpoint,frame,expected=(2,19))
+                # A real application consumed a full pipe page before closing
+                # its reader; write_all then raised EPIPE after that effect.
+                assert (place/"consumed").read_bytes() == payload[:4096]
+                journal = (job/"input_receipts.jsonl").read_bytes()
+                retained, = [json.loads(row) for row in journal.splitlines()]
+                assert retained["state"] == "intent" and "bytes_written" not in retained
+                retry, _, recovered = native(binary,place/"same-id",state,endpoint,frame)
+                assert retry == {**retained,"reused":True}
+                assert (job/"input_receipts.jsonl").read_bytes() == journal
+                observed = {"application_bytes":4096,"retained_state":"intent",
+                            "same_id_reused_without_write":True}
+            else:
+                # Block the actual atomic state publication after the broker
+                # closes its owned writer. No broker code or syscall is mocked.
+                collision = job/("state.json.new-"+str(broker.pid))
+                collision.write_text("controlled existing staging inode\n")
+                frame = command(job.name)
+                _, _, sent = native(binary,place/"first",state,endpoint,frame,expected=(2,19))
+                fixture.wait_for((place/"observed-eof").is_file,"real application observed EOF")
+                assert (place/"observed-eof").read_bytes() == b""
+                assert json.loads((job/"state.json").read_bytes())["stdin_closed"] is False
+                collision.unlink()
+                retry, _, recovered = native(binary,place/"same-close",state,endpoint,frame)
+                assert retry == {"session_id":job.name,"state":"input_closed"}
+                assert json.loads((job/"state.json").read_bytes())["stdin_closed"] is True
+                observed = {"application_observed_eof":True,"state_publication_failed":True,
+                            "same_close_recovered":True}
+            (place/"finish").touch()
+            assert app.wait(timeout=5) == broker.wait(timeout=5) == 0
+            cases[kind] = {"first":sent,"recovery":recovered,"observed":observed,
+                           "app":{"pid":app.pid,"exit":app.returncode},
+                           "broker":{"pid":broker.pid,"exit":broker.returncode,"argv":broker_argv}}
+            fixture.record(place/"RESULT.json",cases[kind])
+    fixture.record(out/"RESULT.json",cases)
+    return cases
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", type=Path, required=True)
@@ -208,8 +309,8 @@ while not Path('exit-now').is_file():
             assert not result.get("isError"), reply
             return content["text"].encode()
 
-        no_effect = (2,20)
-        apply("before-owner","preowner_1",b"unchanged",expected=no_effect)
+        broker_error = (2,19)
+        apply("before-owner","preowner_1",b"unchanged",expected=broker_error)
         original("before-owner","write","preowner_1",b"unchanged",error="closed or not accepted")
         assert journal.read_bytes() == retained
         apply("invalid-id","q invalid",expected=(2,18),sends=0)
@@ -258,7 +359,7 @@ while not Path('exit-now').is_file():
         assert receipt["bytes_written"] == len(mixed) and receipt["sha256"] == sha256(mixed).hexdigest()
         before = journal.read_bytes()
         assert apply("native-reuse","real_001",mixed)[1] == original("native-reuse","write","real_001",mixed)
-        apply("reused-different","real_001",b"other",expected=no_effect)
+        apply("reused-different","real_001",b"other",expected=broker_error)
         assert journal.read_bytes() == before
         lost = b"committed once despite lost reply"
         apply("lost-reply","lost_001",lost,expected=(2,19),inject=["recvfrom:error=EIO:when=1"])
@@ -289,7 +390,7 @@ while not Path('exit-now').is_file():
         assert apply("close-live")[1] == original("close-live","close")
         after = json.loads(original("after-close","status"))
         assert after["state"] == "accepted" and after["stdin_closed"] and after["all_applications_alive"]
-        apply("write-after-close","closed_1",expected=no_effect)
+        apply("write-after-close","closed_1",expected=broker_error)
         assert journal.read_bytes() == before
         (out/"drain").touch(exist_ok=False)
         received = out/"received"
@@ -299,15 +400,17 @@ while not Path('exit-now').is_file():
         assert app.wait(timeout=6) == broker.wait(timeout=6) == 0
         assert (job/"stdout.log").read_bytes() == b"real EOF\n"
         assert apply("close-final",sends=0)[1] == original("close-final","close")
-        apply("write-final","closed_2",expected=no_effect,sends=0)
+        apply("write-final","closed_2",expected=(2,20),sends=0)
         for member in ("input_receipts.jsonl","handoff_receipt.json","final.json","stdout.log"):
             (out/("retained-"+member)).write_bytes((job/member).read_bytes())
         process = {"app":{"pid":app.pid,"exit":app.returncode,"argv":app_argv},
                    "broker":{"pid":broker.pid,"exit":broker.returncode,"argv":broker_argv}}
-    fixture.record(out/"RESULT.json",{"elf_sha256":digest,"cases":cases,"legacy_public":public,
+    errors = post_send_error_controls(binary,out/"errors")
+    fixture.record(out/"RESULT.json",{"elf_sha256":digest,"cases":cases,"post_send_errors":errors,"legacy_public":public,
                    "mcp":mcp_run,"actual_processes":process,"provider_calls":0,
                    "scope":"private HIA effects, original live broker journal and independent original MCP"})
-    print(json.dumps({"cases":len(cases),"legacy_public":len(public),"elf_sha256":digest}))
+    print(json.dumps({"cases":len(cases),"post_send_errors":len(errors),
+                      "legacy_public":len(public),"elf_sha256":digest}))
 
 
 if __name__ == "__main__":

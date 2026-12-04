@@ -137,7 +137,7 @@ def derive(hepta, output):
         ))},
         "APPLICATIONS": applications, "PACKET": 128 * 1024,
         "CLOSE_REQUEST": support.WORD("HIHCLQ01"), "WRITE_REQUEST": support.WORD("HIHWRQ01"),
-        **{f"E_{name}": 3024 + i * 8 for i, name in enumerate(("MODE", "IDLEN", "COUNT", "SENT", "SIZE", "REFUSED"))},
+        **{f"E_{name}": 3024 + i * 8 for i, name in enumerate(("MODE", "IDLEN", "COUNT", "SENT", "SIZE"))},
         "E_ID": 3072, "E_CODEC": raw + 65536,
         "ENCODED_REQUEST": support.WORD("HIHWEQ01"), "CODEC_REQUEST": support.WORD("HRCODEC1"),
         "E_SHA": words(b"sha256")[0], "E_LENGTH": words(b"length")[0], "E_REUSED": words(b"reused")[0],

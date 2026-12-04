@@ -70,9 +70,10 @@ def effect_final(o:mutbuf,w:mutbuf) -> u32:
 
 def effect_value(o:mutbuf,w:mutbuf,body:u64,end:u64) -> u32:
     err=top_field(w,body,end,ERROR_KEY,0,0,5)
-    if err==body+9 and byte(w,err)==34 and quoted_end(w,err+1,end)+2==end:
-        put(w,E_REFUSED,1)
-        return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
+    # The original broker catches errors after write/close as well as before
+    # them. An error reply cannot establish that the sent effect did not run.
+    if err!=0:
+        return reply(o,2,19,0)
     state=top_field(w,body,end,STATE_KEY,0,0,5)
     if get(w,E_MODE)==1:
         if bound_session(w,body,end)==False or state==0 or state+14>=end or get(w,state)!=E_INPUT_0 or get(w,state+8)&281474976710655!=E_INPUT_1:
