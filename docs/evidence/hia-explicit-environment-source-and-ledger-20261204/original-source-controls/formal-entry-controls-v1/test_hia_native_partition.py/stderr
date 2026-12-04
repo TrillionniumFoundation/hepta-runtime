@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/.github/scripts/test_hia_native_partition.py", line 17, in <module>
+    import qualify_hia_runtime_native as q
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/qualify_hia_runtime_native.py", line 57, in <module>
+    BATCH_PLAN_FOLDER = batch_recipe.value("plan", "FOLDER")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/hia_native_batch_recipe.py", line 166, in value
+    return _request(dict(operation="value", module=module, name=name))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/hia_native_batch_recipe.py", line 139, in _request
+    before = receipt()
+             ^^^^^^^^^
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/hia_native_batch_recipe.py", line 76, in receipt
+    raise ValueError("original batch recipe physical file inventory changed")
+ValueError: original batch recipe physical file inventory changed

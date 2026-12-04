@@ -1,0 +1,288 @@
+{
+  "current_commit": "8ae0d76dfcf00b4ca04ec8e00a4b7a028535db1d",
+  "files": {
+    "src/mcp/hia_provider.rs": {
+      "current": {
+        "bytes": 32763,
+        "git_blob": "1f1f98c105f74e84ca6fb555e1699b8d512df9a2",
+        "mode": 420,
+        "sha256": "0237036710d7d14c27b2478c8a32e5203ee0f34f016ae25ee4e9b4d7953834bb"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub native_helpers_manifest: Option<String>,\n\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub native_helpers_sha256: Option<String>,\n\t#[serde(default = \"default_timeout\")]\n\tpub timeout_seconds: u64,\n\t#[serde(default = \"default_memory\")]\n\tpub memory_max_bytes: u64,\n\t/// Explicit selection is part of the durable profile and process binding.\n\t/// An omitted field retains the original inherited-environment identity.\n\t#[serde(\n\t\tdefault,\n\t\tskip_serializing_if = \"Option::is_none\",\n\t\tdeserialize_with = \"super::runtime::jobs::deserialize_hia_environment_profile\"\n\t)]\n\tpub hia_environment_profile: Option<super::runtime::jobs::HiaEnvironmentProfile>,\n}\n\nfn default_timeout() -> u64 {\n\t120\n}\nfn default_memory() -> u64 {\n\t1024 * 1024 * 1024\n}\n",
+          "historical": "\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub native_helpers_manifest: Option<String>,\n\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub native_helpers_sha256: Option<String>,\n\t#[serde(default = \"default_timeout\")]\n\tpub timeout_seconds: u64,\n\t#[serde(default = \"default_memory\")]\n\tpub memory_max_bytes: u64,\n}\n\nfn default_timeout() -> u64 {\n\t120\n}\nfn default_memory() -> u64 {\n\t1024 * 1024 * 1024\n}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\treturn Ok(());\n\t};\n\tif !valid_name(&profile.host) {\n\t\tbail!(\"invalid HIA worker host alias\");\n\t}\n\tlet host = config.host(&profile.host)?;\n\tif host.platform != Platform::Linux || !host.allow_execute || !host.allow_write {\n\t\tbail!(\"HIA worker requires an executing, writable configured Linux host\");\n\t}\n\tif profile.hia_environment_profile.is_some()\n\t\t&& (host.native_jobs.is_none()\n\t\t\t|| host.execution_mode != super::runtime::config::ExecutionMode::Operator)\n\t{\n\t\tbail!(\"explicit HIA environment requires a configured native operator host\");\n\t}\n\tif ![\n\t\t&profile.worker_sha256,\n\t\t&profile.backend_sha256,\n\t\t&profile.catalog_sha256,\n\t]\n\t.into_iter()\n\t.all(|digest| super::rea_provider::is_sha256(digest))\n",
+          "historical": "\t\treturn Ok(());\n\t};\n\tif !valid_name(&profile.host) {\n\t\tbail!(\"invalid HIA worker host alias\");\n\t}\n\tlet host = config.host(&profile.host)?;\n\tif host.platform != Platform::Linux || !host.allow_execute || !host.allow_write {\n\t\tbail!(\"HIA worker requires an executing, writable configured Linux host\");\n\t}\n\tif ![\n\t\t&profile.worker_sha256,\n\t\t&profile.backend_sha256,\n\t\t&profile.catalog_sha256,\n\t]\n\t.into_iter()\n\t.all(|digest| super::rea_provider::is_sha256(digest))\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\t(\"LC_ALL\".into(), \"C.UTF-8\".into()),\n\t\t\t// Preserve the original caller spelling even when path resolution\n\t\t\t// normalizes a registered SSH URI before sending it to the worker.\n\t\t\t(\n\t\t\t\t\"HIA_TRANSPORT_ARGUMENTS_SHA256\".into(),\n\t\t\t\ttransport_arguments_sha256,\n\t\t\t),\n\t\t]),\n\t\thia_environment_profile: profile.hia_environment_profile,\n\t\tstdin: Some(stdin),\n\t\ttimeout_seconds: Some(profile.timeout_seconds),\n\t\tidempotency_key: Some(key),\n\t\tnice: Some(0),\n\t\tcpu_quota_percent: Some(100),\n\t\tmemory_max_bytes: Some(profile.memory_max_bytes),\n\t};\n\tOk(PreparedRequest {\n",
+          "historical": "\t\t\t(\"LC_ALL\".into(), \"C.UTF-8\".into()),\n\t\t\t// Preserve the original caller spelling even when path resolution\n\t\t\t// normalizes a registered SSH URI before sending it to the worker.\n\t\t\t(\n\t\t\t\t\"HIA_TRANSPORT_ARGUMENTS_SHA256\".into(),\n\t\t\t\ttransport_arguments_sha256,\n\t\t\t),\n\t\t]),\n\t\tstdin: Some(stdin),\n\t\ttimeout_seconds: Some(profile.timeout_seconds),\n\t\tidempotency_key: Some(key),\n\t\tnice: Some(0),\n\t\tcpu_quota_percent: Some(100),\n\t\tmemory_max_bytes: Some(profile.memory_max_bytes),\n\t};\n\tOk(PreparedRequest {\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 32077,
+        "git_blob": "fc6b0052733e59e4096df518a6a8673f2511ea40",
+        "mode": 420,
+        "sha256": "a758a36772a8661addfc3c5b7da2ae6757ca9a341468faae823d591bdf342e88"
+      }
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "current": {
+        "bytes": 31783,
+        "git_blob": "7c71b126610a7d2a5d63865853dd7fed3a67916d",
+        "mode": 420,
+        "sha256": "dec5488cb48078f5863b73b5bce30f592ca9314d9e9e95c36ffe48ef81d773be"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Request ownership, installation binding and hostile-report regressions.\n\nuse super::*;\n\nfn explicit_environment_config() -> RuntimeConfig {\n\tlet mut value = serde_json::to_value(config()).unwrap();\n\tlet mut roles = serde_json::Map::new();\n\tfor (field, role) in [\n\t\t(\"entry\", \"hia-job-entry\"),\n\t\t(\"submit\", \"hia-job-submit\"),\n\t\t(\"observation\", \"hia-job-observation\"),\n\t\t(\"cancel\", \"hia-job-cancel\"),\n\t\t(\"launcher\", \"hia-job-launch\"),\n\t] {\n\t\troles.insert(\n\t\t\tfield.into(),\n\t\t\tjson!({\"executable\":format!(\"/installed/{role}\"),\"sha256\":\"a\".repeat(64)}),\n\t\t);\n\t}\n\tvalue[\"hosts\"][\"worker\"][\"execution_mode\"] = json!(\"operator\");\n\tvalue[\"hosts\"][\"worker\"][\"native_jobs\"] = Value::Object(roles);\n\tvalue[\"hia_worker\"][\"hia_environment_profile\"] = json!(\"explicit-request-v1\");\n\tserde_json::from_value(value).unwrap()\n}\n\n#[test]\nfn explicit_environment_profile_binds_worker_and_process_identities() {\n\tlet original = prepare_request(\n\t\t&config(),\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\tlet selected = prepare_request(\n\t\t&explicit_environment_config(),\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\tlet repeat = prepare_request(\n\t\t&explicit_environment_config(),\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\tassert_eq!(\n\t\toriginal.params.idempotency_key,\n\t\tselected.params.idempotency_key\n\t);\n\tassert_eq!(\n\t\tselected.params.idempotency_key,\n\t\trepeat.params.idempotency_key\n\t);\n\tassert_eq!(selected.params.stdin, repeat.params.stdin);\n\tassert_eq!(selected.params.env, original.params.env);\n\tassert_eq!(\n\t\tselected.params.hia_environment_profile,\n\t\tSome(super::super::runtime::jobs::HiaEnvironmentProfile::ExplicitRequestV1)\n\t);\n\tassert_ne!(\n\t\toriginal.worker.profile_sha256,\n\t\tselected.worker.profile_sha256\n\t);\n\tassert_ne!(\n\t\toriginal.worker.request_sha256,\n\t\tselected.worker.request_sha256\n\t);\n\tassert_ne!(\n\t\tsuper::super::runtime::jobs::request_digest(&original.params).unwrap(),\n\t\tsuper::super::runtime::jobs::request_digest(&selected.params).unwrap()\n\t);\n\tlet mut changed = selected.params.clone();\n\tchanged.hia_environment_profile = None;\n\tassert_ne!(\n\t\tsuper::super::runtime::jobs::request_digest(&changed).unwrap(),\n\t\tsuper::super::runtime::jobs::request_digest(&selected.params).unwrap()\n\t);\n}\n\n#[test]\nfn explicit_environment_profile_rejects_null_unknown_and_host_fallback() {\n\tfor invalid in [\n\t\tValue::Null,\n\t\tjson!(false),\n\t\tjson!(0),\n\t\tjson!(\"inherit-v1\"),\n\t\tjson!({}),\n\t] {\n\t\tlet mut value = serde_json::to_value(config()).unwrap();\n\t\tvalue[\"hia_worker\"][\"hia_environment_profile\"] = invalid;\n\t\tassert!(serde_json::from_value::<RuntimeConfig>(value).is_err());\n\t}\n\tlet mut selected = explicit_environment_config();\n\tassert!(validate_profile(&selected).is_ok());\n\tselected.hosts.get_mut(\"worker\").unwrap().native_jobs = None;\n\tassert!(validate_profile(&selected).is_err());\n\tlet mut selected = explicit_environment_config();\n\tselected.hosts.get_mut(\"worker\").unwrap().execution_mode =\n\t\tsuper::super::runtime::config::ExecutionMode::Isolated;\n\tassert!(validate_profile(&selected).is_err());\n}\n\nfn config() -> RuntimeConfig {\n\tserde_json::from_value(json!({\n\t\t\"state_dir\":\"/controller/state\", \"hosts\":{\"worker\":{\n\t\t\t\"ssh_target\":\"configured-worker\", \"remote_state_dir\":\"/srv/jobs\", \"platform\":\"linux\",\n\t\t\t\"allow_execute\":true, \"allow_write\":true,\n\t\t\t\"allowed_read_path_prefixes\":[\"/srv\", \"/usr/bin\"],\n\t\t\t\"allowed_write_path_prefixes\":[\"/srv/hia-state\"],\n",
+          "historical": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Request ownership, installation binding and hostile-report regressions.\n\nuse super::*;\n\nfn config() -> RuntimeConfig {\n\tserde_json::from_value(json!({\n\t\t\"state_dir\":\"/controller/state\", \"hosts\":{\"worker\":{\n\t\t\t\"ssh_target\":\"configured-worker\", \"remote_state_dir\":\"/srv/jobs\", \"platform\":\"linux\",\n\t\t\t\"allow_execute\":true, \"allow_write\":true,\n\t\t\t\"allowed_read_path_prefixes\":[\"/srv\", \"/usr/bin\"],\n\t\t\t\"allowed_write_path_prefixes\":[\"/srv/hia-state\"],\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 28732,
+        "git_blob": "1cac4f06259140f1e21066fed162f7b4fc58e0b2",
+        "mode": 420,
+        "sha256": "511a076ef7cb535ab246bb09444714d23a0b2d6627e5a815fbe96512757c6ea9"
+      }
+    },
+    "src/mcp/rea_provider.rs": {
+      "current": {
+        "bytes": 25568,
+        "git_blob": "fb71509200a1e94a3e69db1bcb3af457f632c0ed",
+        "mode": 420,
+        "sha256": "49274117e038a068b5a838af64055496e1d17f4fd52eddfd16b3ab485d8d521e"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t// must collide at the existing owner instead of launching a fresh analysis.\n\tlet key = sha256(\n\t\tserde_json::to_string(&json!({\n\t\t\t\"profile\":worker.request.profile,\"key\":worker.request.idempotency_key\n\t\t}))?\n\t\t.as_bytes(),\n\t);\n\tOk(ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: worker.profile.host.clone(),\n\t\texecutable: worker.profile.runtime_executable.clone(),\n\t\targs: vec![\"rea-static-worker\".into()],\n\t\tcwd: Some(worker.profile.working_directory.clone()),\n\t\tenv: BTreeMap::from([\n\t\t\t(\"LC_ALL\".into(), \"C\".into()),\n\t\t\t(\"TOKIO_WORKER_THREADS\".into(), \"1\".into()),\n\t\t]),\n",
+          "historical": "\t// must collide at the existing owner instead of launching a fresh analysis.\n\tlet key = sha256(\n\t\tserde_json::to_string(&json!({\n\t\t\t\"profile\":worker.request.profile,\"key\":worker.request.idempotency_key\n\t\t}))?\n\t\t.as_bytes(),\n\t);\n\tOk(ProcessStartParams {\n\t\thost: worker.profile.host.clone(),\n\t\texecutable: worker.profile.runtime_executable.clone(),\n\t\targs: vec![\"rea-static-worker\".into()],\n\t\tcwd: Some(worker.profile.working_directory.clone()),\n\t\tenv: BTreeMap::from([\n\t\t\t(\"LC_ALL\".into(), \"C\".into()),\n\t\t\t(\"TOKIO_WORKER_THREADS\".into(), \"1\".into()),\n\t\t]),\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 25535,
+        "git_blob": "8e3f9b19321a2d26c7a6469debb2f28becdaf70d",
+        "mode": 420,
+        "sha256": "c3a440361c7bcc45b6ea8673f4fb0a8988cd524bcac2530d64597660bbe1a7aa"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 265465,
+        "git_blob": "99c776397d3db2dbf8f2e2fc3910cfc15c11322e",
+        "mode": 420,
+        "sha256": "b81b28705d0375383f9c4f89f9e9f64749a937ab6f9972af86a078cd501f9671"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "static REGISTRY_ACCESS: RwLock<()> = RwLock::new(());\nconst MAX_REUSE_HITS: usize = 4096;\nconst MAX_IDEMPOTENCY_SCAN_ATTEMPTS: usize = 3;\nconst MAX_CACHED_RECORD_BYTES: u64 = 1024 * 1024;\nconst MAX_JOB_RECORD_BYTES: u64 = 4 * 1024 * 1024;\nconst MAX_STDIN_BYTES: usize = 1024 * 1024;\nconst MAX_LOG_READ_BYTES: u64 = 16 * 1024;\n\n/// Administrator-admitted native workload environment semantics.\n#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]\npub enum HiaEnvironmentProfile {\n\t#[serde(rename = \"explicit-request-v1\")]\n\tExplicitRequestV1,\n}\n\n// Missing preserves the original identity. Explicit null must not silently\n// select inheritance when the caller intended a bounded native environment.\npub(crate) fn deserialize_hia_environment_profile<'de, D>(\n\tdeserializer: D,\n) -> std::result::Result<Option<HiaEnvironmentProfile>, D::Error>\nwhere\n\tD: serde::Deserializer<'de>,\n{\n\tHiaEnvironmentProfile::deserialize(deserializer).map(Some)\n}\n\n#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]\n#[serde(deny_unknown_fields)]\npub struct ProcessStartParams {\n\t/// Configured host name, never a raw SSH destination.\n\tpub host: String,\n\t/// Executable path or command name. Shell syntax is not accepted.\n\tpub executable: String,\n\t#[serde(default)]\n\tpub args: Vec<String>,\n\t#[serde(default)]\n\tpub cwd: Option<String>,\n\t#[serde(default)]\n\tpub env: BTreeMap<String, String>,\n\t/// Optional native Linux environment selection. explicit-request-v1 uses\n\t/// only env and the two native owner fields; omission preserves inheritance.\n\t#[serde(\n\t\tdefault,\n\t\tskip_serializing_if = \"Option::is_none\",\n\t\tdeserialize_with = \"deserialize_hia_environment_profile\"\n\t)]\n\t#[schemars(with = \"HiaEnvironmentProfile\")]\n\tpub hia_environment_profile: Option<HiaEnvironmentProfile>,\n\t/// Optional standard input written once at process start (max 1 MiB).\n\t#[serde(default)]\n\tpub stdin: Option<String>,\n\t/// Optional process timeout. The remote supervisor terminates the process group.\n\t#[serde(default)]\n\tpub timeout_seconds: Option<u64>,\n\t/// Mandatory stable operation key; exact retries reconcile the original durable job.\n\t#[schemars(required)]\n",
+          "historical": "static REGISTRY_ACCESS: RwLock<()> = RwLock::new(());\nconst MAX_REUSE_HITS: usize = 4096;\nconst MAX_IDEMPOTENCY_SCAN_ATTEMPTS: usize = 3;\nconst MAX_CACHED_RECORD_BYTES: u64 = 1024 * 1024;\nconst MAX_JOB_RECORD_BYTES: u64 = 4 * 1024 * 1024;\nconst MAX_STDIN_BYTES: usize = 1024 * 1024;\nconst MAX_LOG_READ_BYTES: u64 = 16 * 1024;\n\n#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]\n#[serde(deny_unknown_fields)]\npub struct ProcessStartParams {\n\t/// Configured host name, never a raw SSH destination.\n\tpub host: String,\n\t/// Executable path or command name. Shell syntax is not accepted.\n\tpub executable: String,\n\t#[serde(default)]\n\tpub args: Vec<String>,\n\t#[serde(default)]\n\tpub cwd: Option<String>,\n\t#[serde(default)]\n\tpub env: BTreeMap<String, String>,\n\t/// Optional standard input written once at process start (max 1 MiB).\n\t#[serde(default)]\n\tpub stdin: Option<String>,\n\t/// Optional process timeout. The remote supervisor terminates the process group.\n\t#[serde(default)]\n\tpub timeout_seconds: Option<u64>,\n\t/// Mandatory stable operation key; exact retries reconcile the original durable job.\n\t#[schemars(required)]\n"
+        },
+        {
+          "count": 1,
+          "current": "// Borrow potentially large input while retaining exactly its original JSON bytes.\n#[derive(Serialize)]\nstruct RequestBinding<'a> {\n\targs: &'a [String],\n\tcpu_quota_percent: Option<u16>,\n\tcwd: Option<&'a str>,\n\tenv: &'a BTreeMap<String, String>,\n\texecutable: &'a str,\n\t#[serde(skip_serializing_if = \"Option::is_none\")]\n\thia_environment_profile: Option<HiaEnvironmentProfile>,\n\thost: &'a str,\n\tmemory_max_bytes: Option<u64>,\n\tnice: Option<u8>,\n\tstdin: Option<&'a str>,\n\ttimeout_seconds: Option<u64>,\n}\nfn request_binding(params: &ProcessStartParams) -> RequestBinding<'_> {\n\tRequestBinding {\n\t\targs: &params.args,\n\t\tcpu_quota_percent: params.cpu_quota_percent,\n\t\tcwd: params.cwd.as_deref(),\n\t\tenv: &params.env,\n\t\texecutable: &params.executable,\n\t\thia_environment_profile: params.hia_environment_profile,\n\t\thost: &params.host,\n\t\tmemory_max_bytes: params.memory_max_bytes,\n\t\tnice: params.nice,\n\t\tstdin: params.stdin.as_deref(),\n\t\ttimeout_seconds: params.timeout_seconds,\n\t}\n}\nstruct RequestHashWriter(Sha256);\n",
+          "historical": "// Borrow potentially large input while retaining exactly its original JSON bytes.\n#[derive(Serialize)]\nstruct RequestBinding<'a> {\n\targs: &'a [String],\n\tcpu_quota_percent: Option<u16>,\n\tcwd: Option<&'a str>,\n\tenv: &'a BTreeMap<String, String>,\n\texecutable: &'a str,\n\thost: &'a str,\n\tmemory_max_bytes: Option<u64>,\n\tnice: Option<u8>,\n\tstdin: Option<&'a str>,\n\ttimeout_seconds: Option<u64>,\n}\nfn request_binding(params: &ProcessStartParams) -> RequestBinding<'_> {\n\tRequestBinding {\n\t\targs: &params.args,\n\t\tcpu_quota_percent: params.cpu_quota_percent,\n\t\tcwd: params.cwd.as_deref(),\n\t\tenv: &params.env,\n\t\texecutable: &params.executable,\n\t\thost: &params.host,\n\t\tmemory_max_bytes: params.memory_max_bytes,\n\t\tnice: params.nice,\n\t\tstdin: params.stdin.as_deref(),\n\t\ttimeout_seconds: params.timeout_seconds,\n\t}\n}\nstruct RequestHashWriter(Sha256);\n"
+        },
+        {
+          "count": 1,
+          "current": "          \"atomic_identity\":atomic_identity,\"supervisor_pid\":pid,\n          \"termination_confirmed\":False,\"reconcile_via\":\"process_status\"}, sort_keys=True))\nfinally:\n    if fd is not None: os.close(fd)\n    if image is not None: image.close()\n    if writer is not None: writer.close()\n\"#;\n\nfn validate_hia_environment_profile(host: &HostConfig, params: &ProcessStartParams) -> Result<()> {\n\tif params.hia_environment_profile.is_none() {\n\t\treturn Ok(());\n\t}\n\tif host.platform != Platform::Linux\n\t\t|| host.execution_mode != ExecutionMode::Operator\n\t\t|| host.native_jobs.is_none()\n\t{\n\t\tbail!(\"explicit HIA environment requires an admitted native Linux operator host\");\n\t}\n\t// Two entries belong to the native owner. Preserve the original 64-entry\n\t// workload bound and 8192-byte entry bound before publishing a new intent.\n\tif params.env.len() > 62 {\n\t\tbail!(\"explicit HIA environment permits at most 62 requested entries\");\n\t}\n\tfor (key, value) in &params.env {\n\t\tif matches!(\n\t\t\tkey.as_str(),\n\t\t\t\"INVOCATION_ID\"\n\t\t\t\t| \"HEPTA_RUNTIME_JOB_ID\"\n\t\t\t\t| \"HEPTA_RUNTIME_WORKER_ENTRY_FD\"\n\t\t\t\t| \"HEPTA_RUNTIME_ENGINE_SCRATCH\"\n\t\t) {\n\t\t\tbail!(\"explicit HIA environment cannot override native owner field {key}\");\n\t\t}\n\t\tif value.contains('\\0')\n\t\t\t|| key\n\t\t\t\t.len()\n\t\t\t\t.checked_add(value.len())\n\t\t\t\t.and_then(|size| size.checked_add(1))\n\t\t\t\t.is_none_or(|size| size > 8192)\n\t\t{\n\t\t\tbail!(\"explicit HIA environment entry exceeds its original native bound\");\n\t\t}\n\t}\n\tOk(())\n}\n\nfn validate_start(params: &ProcessStartParams) -> Result<()> {\n\tmatch params.idempotency_key.as_deref() {\n\t\tSome(key) if !key.trim().is_empty() && key.len() <= 256 => {}\n\t\t_ => bail!(\"idempotency_key is mandatory and must contain 1..256 nonblank bytes\"),\n\t}\n\tcheck_execution(\n\t\t&params.host,\n\t\t&params.executable,\n\t\t&params.args,\n\t\tparams.cwd.as_deref(),\n\t\tfalse,\n\t)?;\n\tcheck_environment(&params.host, &params.env)?;\n\tvalidate_hia_environment_profile(runtime_config()?.host(&params.host)?, params)?;\n\tif params.args.len() > 256 {\n\t\tbail!(\"at most 256 arguments are allowed\");\n\t}\n\tif params.env.len() > 128 {\n\t\tbail!(\"at most 128 environment variables are allowed\");\n\t}\n\tfor key in params.env.keys() {\n\t\tlet valid = !key.is_empty()\n",
+          "historical": "          \"atomic_identity\":atomic_identity,\"supervisor_pid\":pid,\n          \"termination_confirmed\":False,\"reconcile_via\":\"process_status\"}, sort_keys=True))\nfinally:\n    if fd is not None: os.close(fd)\n    if image is not None: image.close()\n    if writer is not None: writer.close()\n\"#;\n\nfn validate_start(params: &ProcessStartParams) -> Result<()> {\n\tmatch params.idempotency_key.as_deref() {\n\t\tSome(key) if !key.trim().is_empty() && key.len() <= 256 => {}\n\t\t_ => bail!(\"idempotency_key is mandatory and must contain 1..256 nonblank bytes\"),\n\t}\n\tcheck_execution(\n\t\t&params.host,\n\t\t&params.executable,\n\t\t&params.args,\n\t\tparams.cwd.as_deref(),\n\t\tfalse,\n\t)?;\n\tcheck_environment(&params.host, &params.env)?;\n\tif params.args.len() > 256 {\n\t\tbail!(\"at most 256 arguments are allowed\");\n\t}\n\tif params.env.len() > 128 {\n\t\tbail!(\"at most 128 environment variables are allowed\");\n\t}\n\tfor key in params.env.keys() {\n\t\tlet valid = !key.is_empty()\n"
+        },
+        {
+          "count": 1,
+          "current": "\tparams: &ProcessStartParams,\n) -> Result<Value> {\n\tif host.native_jobs.is_some() && record.system_jobctl {\n\t\tbail!(\n\t\t\t\"native-only job profile does not admit legacy system jobctl submission; no fallback\"\n\t\t);\n\t}\n\tlet native = super::native_jobs::admit(host)?;\n\tif params.hia_environment_profile.is_some() && native.is_none() {\n\t\tbail!(\"explicit HIA environment requires admitted native submission; no fallback\");\n\t}\n\tlet mut request = json!({\n\t\t\"job_id\": record.id,\n\t\t\"job_dir\": record.remote_job_dir,\n\t\t\"request_digest\": record.request_digest,\n\t\t\"unit\": record.unit,\n\t\t\"request_fingerprint\": record.request_digest.clone().unwrap_or_else(|| format!(\"{:016x}\", record.request_fingerprint)),\n\t\t\"platform\": host.platform,\n\t\t\"execution_mode\": record.execution_mode,\n\t\t\"executable\": params.executable,\n",
+          "historical": "\tparams: &ProcessStartParams,\n) -> Result<Value> {\n\tif host.native_jobs.is_some() && record.system_jobctl {\n\t\tbail!(\n\t\t\t\"native-only job profile does not admit legacy system jobctl submission; no fallback\"\n\t\t);\n\t}\n\tlet native = super::native_jobs::admit(host)?;\n\tlet request = json!({\n\t\t\"job_id\": record.id,\n\t\t\"job_dir\": record.remote_job_dir,\n\t\t\"request_digest\": record.request_digest,\n\t\t\"unit\": record.unit,\n\t\t\"request_fingerprint\": record.request_digest.clone().unwrap_or_else(|| format!(\"{:016x}\", record.request_fingerprint)),\n\t\t\"platform\": host.platform,\n\t\t\"execution_mode\": record.execution_mode,\n\t\t\"executable\": params.executable,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\"stdin\": params.stdin,\n\t\t\"timeout_seconds\": params.timeout_seconds,\n\t\t\"nice\": params.nice.unwrap_or(0),\n\t\t\"cpu_quota_percent\": params.cpu_quota_percent,\n\t\t\"memory_max_bytes\": params.memory_max_bytes,\n\t\t\"allow_job_network\": host.allow_job_network,\n\t\t\"allow_detached_fallback\": host.allow_detached_fallback,\n\t});\n\tif let Some(profile) = params.hia_environment_profile {\n\t\trequest[\"hia_environment_profile\"] = serde_json::to_value(profile)?;\n\t}\n\t#[cfg(target_os = \"linux\")]\n\t{\n\t\tuse crate::mcp::hia_request_prepare as hia;\n\t\tif hia::launch_ack_selected(record.idempotency_key.as_deref()) {\n\t\t\t// An explicitly selected but invalid image must not permit a\n\t\t\t// new remote effect before the acknowledgement owner is admitted.\n\t\t\thia::launch_ack_image()?;\n\t\t}\n",
+          "historical": "\t\t\"stdin\": params.stdin,\n\t\t\"timeout_seconds\": params.timeout_seconds,\n\t\t\"nice\": params.nice.unwrap_or(0),\n\t\t\"cpu_quota_percent\": params.cpu_quota_percent,\n\t\t\"memory_max_bytes\": params.memory_max_bytes,\n\t\t\"allow_job_network\": host.allow_job_network,\n\t\t\"allow_detached_fallback\": host.allow_detached_fallback,\n\t});\n\t#[cfg(target_os = \"linux\")]\n\tlet mut request = request;\n\t#[cfg(target_os = \"linux\")]\n\t{\n\t\tuse crate::mcp::hia_request_prepare as hia;\n\t\tif hia::launch_ack_selected(record.idempotency_key.as_deref()) {\n\t\t\t// An explicitly selected but invalid image must not permit a\n\t\t\t// new remote effect before the acknowledgement owner is admitted.\n\t\t\thia::launch_ack_image()?;\n\t\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\tOk(text)\n}\n\n#[cfg(test)]\n#[path = \"jobs_tests.rs\"]\nmod tests;\n\n#[cfg(test)]\n#[path = \"jobs_environment_profile_tests.rs\"]\nmod environment_profile_tests;\n\n#[cfg(test)]\n#[path = \"jobs_registry_decode_tests.rs\"]\nmod registry_decode_tests;\n\n#[cfg(test)]\n#[path = \"jobs_inventory_streaming_tests.rs\"]\nmod inventory_streaming_tests;\n\n#[cfg(test)]\n",
+          "historical": "\tOk(text)\n}\n\n#[cfg(test)]\n#[path = \"jobs_tests.rs\"]\nmod tests;\n\n#[cfg(test)]\n#[path = \"jobs_registry_decode_tests.rs\"]\nmod registry_decode_tests;\n\n#[cfg(test)]\n#[path = \"jobs_inventory_streaming_tests.rs\"]\nmod inventory_streaming_tests;\n\n#[cfg(test)]\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 262681,
+        "git_blob": "2cd807df3c1c705d3106eeb1d1a6b1c4cc1bc557",
+        "mode": 420,
+        "sha256": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c"
+      }
+    },
+    "src/mcp/runtime/jobs_environment_profile_tests.rs": {
+      "added_source": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Exact opt-in environment identity and pre-effect admission controls.\nuse super::*;\n\nfn request() -> ProcessStartParams {\n\tserde_json::from_value(json!({\n\t\t\"host\": \"worker\", \"executable\": \"/usr/bin/true\",\n\t\t\"idempotency_key\": \"same-original-operation\"\n\t}))\n\t.unwrap()\n}\n\nfn host() -> HostConfig {\n\tlet mut roles = serde_json::Map::new();\n\tfor (field, role) in [\n\t\t(\"entry\", \"hia-job-entry\"),\n\t\t(\"submit\", \"hia-job-submit\"),\n\t\t(\"observation\", \"hia-job-observation\"),\n\t\t(\"cancel\", \"hia-job-cancel\"),\n\t\t(\"launcher\", \"hia-job-launch\"),\n\t] {\n\t\troles.insert(\n\t\t\tfield.into(),\n\t\t\tjson!({\"executable\":format!(\"/installed/{role}\"),\"sha256\":\"a\".repeat(64)}),\n\t\t);\n\t}\n\tserde_json::from_value(json!({\n\t\t\"ssh_target\":\"never-connect.invalid\", \"remote_state_dir\":\"/state\",\n\t\t\"platform\":\"linux\", \"execution_mode\":\"operator\", \"native_jobs\":roles\n\t}))\n\t.unwrap()\n}\n\n#[test]\nfn explicit_environment_requires_exact_present_string() {\n\tlet original = request();\n\tassert_eq!(original.hia_environment_profile, None);\n\tassert!(serde_json::to_value(&original)\n\t\t.unwrap()\n\t\t.get(\"hia_environment_profile\")\n\t\t.is_none());\n\tfor invalid in [\n\t\tValue::Null,\n\t\tjson!(false),\n\t\tjson!(true),\n\t\tjson!(0),\n\t\tjson!(\"inherit-v1\"),\n\t\tjson!(\"\"),\n\t\tjson!({}),\n\t\tjson!([]),\n\t] {\n\t\tlet mut value = serde_json::to_value(&original).unwrap();\n\t\tvalue[\"hia_environment_profile\"] = invalid.clone();\n\t\tassert!(\n\t\t\tserde_json::from_value::<ProcessStartParams>(value).is_err(),\n\t\t\t\"{invalid}\"\n\t\t);\n\t}\n\tlet mut value = serde_json::to_value(&original).unwrap();\n\tvalue[\"hia_environment_profile\"] = json!(\"explicit-request-v1\");\n\tlet selected: ProcessStartParams = serde_json::from_value(value).unwrap();\n\tassert_eq!(\n\t\tselected.hia_environment_profile,\n\t\tSome(HiaEnvironmentProfile::ExplicitRequestV1)\n\t);\n\tassert_eq!(\n\t\tserde_json::to_value(selected).unwrap()[\"hia_environment_profile\"],\n\t\tjson!(\"explicit-request-v1\")\n\t);\n\tlet duplicate = r#\"{\"host\":\"worker\",\"executable\":\"/usr/bin/true\",\"hia_environment_profile\":\"explicit-request-v1\",\"hia_environment_profile\":\"explicit-request-v1\"}\"#;\n\tassert!(serde_json::from_str::<ProcessStartParams>(duplicate).is_err());\n}\n\n#[test]\nfn explicit_environment_schema_is_optional_and_nonnullable() {\n\tlet schema = serde_json::to_value(schemars::schema_for!(ProcessStartParams)).unwrap();\n\tassert!(!schema[\"required\"]\n\t\t.as_array()\n\t\t.unwrap()\n\t\t.contains(&json!(\"hia_environment_profile\")));\n\tlet property = &schema[\"properties\"][\"hia_environment_profile\"];\n\tlet reference = property[\"$ref\"].as_str().unwrap();\n\tlet definition = schema\n\t\t.pointer(reference.strip_prefix('#').unwrap())\n\t\t.unwrap();\n\tassert_eq!(definition[\"type\"], json!(\"string\"));\n\tassert_eq!(definition[\"enum\"], json!([\"explicit-request-v1\"]));\n\tassert!(property.get(\"anyOf\").is_none());\n}\n\n#[test]\nfn explicit_environment_changes_full_binding_and_cannot_match_old_request() {\n\tlet original = request();\n\tlet old_bytes = serde_json::to_vec(&request_binding(&original)).unwrap();\n\tlet old_digest = request_digest(&original).unwrap();\n\tlet mut selected = original.clone();\n\tselected.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);\n\tlet mut independent: Value = serde_json::from_slice(&old_bytes).unwrap();\n\tindependent[\"hia_environment_profile\"] = json!(\"explicit-request-v1\");\n\tlet selected_bytes = serde_json::to_vec(&request_binding(&selected)).unwrap();\n\tassert_eq!(selected_bytes, serde_json::to_vec(&independent).unwrap());\n\tassert_eq!(\n\t\tString::from_utf8(selected_bytes.clone()).unwrap(),\n\t\tr#\"{\"args\":[],\"cpu_quota_percent\":null,\"cwd\":null,\"env\":{},\"executable\":\"/usr/bin/true\",\"hia_environment_profile\":\"explicit-request-v1\",\"host\":\"worker\",\"memory_max_bytes\":null,\"nice\":null,\"stdin\":null,\"timeout_seconds\":null}\"#\n\t);\n\tlet selected_digest = request_digest(&selected).unwrap();\n\tassert_ne!(old_digest, selected_digest);\n\tlet expected = Sha256::digest(selected_bytes)\n\t\t.iter()\n\t\t.map(|byte| format!(\"{byte:02x}\"))\n\t\t.collect::<String>();\n\tassert_eq!(selected_digest, expected);\n\tlet mut record: JobRecord = serde_json::from_value(json!({\n\t\t\"id\":\"original-job\",\"host\":\"worker\",\"ssh_target\":\"never-connect.invalid\",\n\t\t\"unit\":\"original-unit\",\"remote_job_dir\":\"/state/jobs/original-job\",\n\t\t\"executable\":\"/usr/bin/true\",\"args\":[],\"cwd\":null,\"env_keys\":[],\n\t\t\"created_unix_ms\":1,\"idempotency_key\":\"same-original-operation\",\n\t\t\"request_fingerprint\":fingerprint(&old_digest),\"request_digest\":old_digest,\n\t\t\"launch_state\":\"launched\",\"execution_mode\":\"operator\"\n\t}))\n\t.unwrap();\n\tassert!(matches_request(&record, &request_digest(&original).unwrap()).unwrap());\n\tassert!(!matches_request(&record, &selected_digest).unwrap());\n\trecord.request_fingerprint = fingerprint(&selected_digest);\n\trecord.request_digest = Some(selected_digest.clone());\n\tassert!(matches_request(&record, &selected_digest).unwrap());\n\tassert!(!matches_request(&record, &request_digest(&original).unwrap()).unwrap());\n\tselected.hia_environment_profile = None;\n\tassert_eq!(\n\t\tserde_json::to_vec(&request_binding(&selected)).unwrap(),\n\t\told_bytes\n\t);\n}\n\n#[test]\nfn explicit_environment_requires_native_operator_host_before_effects() {\n\tlet mut params = request();\n\tlet mut selected_host = host();\n\tassert!(validate_hia_environment_profile(&selected_host, &params).is_ok());\n\tparams.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);\n\tassert!(validate_hia_environment_profile(&selected_host, &params).is_ok());\n\tselected_host.native_jobs = None;\n\tassert!(validate_hia_environment_profile(&selected_host, &params).is_err());\n\tlet mut isolated = host();\n\tisolated.execution_mode = ExecutionMode::Isolated;\n\tassert!(validate_hia_environment_profile(&isolated, &params).is_err());\n\tlet mut changed = host();\n\tchanged.platform = Platform::Macos;\n\tassert!(validate_hia_environment_profile(&changed, &params).is_err());\n\tparams.hia_environment_profile = None;\n\tassert!(validate_hia_environment_profile(&changed, &params).is_ok());\n}\n\n#[test]\nfn explicit_environment_preserves_64_and_8192_native_bounds() {\n\tlet mut params = request();\n\tparams.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);\n\tparams.env = (0..62)\n\t\t.map(|index| (format!(\"K{index}\"), \"value\".into()))\n\t\t.collect();\n\tassert!(validate_hia_environment_profile(&host(), &params).is_ok());\n\tparams.env.insert(\"ONE_TOO_MANY\".into(), \"value\".into());\n\tassert!(validate_hia_environment_profile(&host(), &params).is_err());\n\tparams.env = BTreeMap::from([(\"K\".into(), \"x\".repeat(8190))]);\n\tassert!(validate_hia_environment_profile(&host(), &params).is_ok());\n\tparams.env.get_mut(\"K\").unwrap().push('x');\n\tassert!(validate_hia_environment_profile(&host(), &params).is_err());\n\tparams.env = BTreeMap::from([(\"K\".into(), \"before\\0after\".into())]);\n\tassert!(validate_hia_environment_profile(&host(), &params).is_err());\n}\n\n#[test]\nfn explicit_environment_cannot_replace_owner_or_invocation_fields() {\n\tlet mut params = request();\n\tparams.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);\n\tfor key in [\n\t\t\"INVOCATION_ID\",\n\t\t\"HEPTA_RUNTIME_JOB_ID\",\n\t\t\"HEPTA_RUNTIME_WORKER_ENTRY_FD\",\n\t\t\"HEPTA_RUNTIME_ENGINE_SCRATCH\",\n\t] {\n\t\tparams.env = BTreeMap::from([(key.into(), \"forged\".into())]);\n\t\tassert!(\n\t\t\tvalidate_hia_environment_profile(&host(), &params).is_err(),\n\t\t\t\"{key}\"\n\t\t);\n\t}\n}\n",
+      "current": {
+        "bytes": 7364,
+        "git_blob": "b1d63a0b8b2553193162b7b6047749569f40e270",
+        "mode": 420,
+        "sha256": "604a68fb05ec397a34942cb726ebad7dce883bb7325a7074ec73c99278eb313f"
+      },
+      "historical_input": {
+        "absent": true
+      }
+    },
+    "src/mcp/runtime/jobs_native_profile_tests.rs": {
+      "current": {
+        "bytes": 11399,
+        "git_blob": "2a713f52e4d2ee6d9e1f47b9fe2c4d5d89688a2c",
+        "mode": 420,
+        "sha256": "2c4e639f3676776257b04f3db5637fb5dd50bbde1e5bfa22d2a24844a7a913de"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\t\trecord.request_digest.as_deref().unwrap()\n\t\t\t);\n\t\t\tif let Some(stdin) = stdin {\n\t\t\t\tassert!(payload.ends_with(stdin.as_bytes()));\n\t\t\t}\n\t\t}\n\t}\n\n\t// The selected environment travels in the original full request binding and\n\t// the original submit metadata; ordinary callers above retain their bytes.\n\tlet mut explicit = params(Some(\"explicit-public-request\"), Some(\"original input\\n\"));\n\texplicit.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);\n\tlet explicit_record = record(&explicit);\n\tlet request = launch_request(&host, &explicit_record, &explicit).unwrap();\n\tassert_eq!(request[\"hia_environment_profile\"], \"explicit-request-v1\");\n\tlet prepared = prepare(&host, NativeJobOperation::Submit(&request)).unwrap();\n\tlet frame = prepared.input.wire().unwrap();\n\tlet payload = &frame[96 + word(&frame, 16) as usize..];\n\tlet metadata: Value =\n\t\tserde_json::from_slice(&payload[64..64 + word(payload, 8) as usize]).unwrap();\n\tassert_eq!(metadata[\"hia_environment_profile\"], \"explicit-request-v1\");\n\tassert_eq!(\n\t\tmetadata[\"request_digest\"],\n\t\trequest_digest(&explicit).unwrap()\n\t);\n\tassert_eq!(metadata[\"env\"], json!(explicit.env));\n\tassert!(payload.ends_with(b\"original input\\n\"));\n\tlet mut old_environment = explicit.clone();\n\told_environment.hia_environment_profile = None;\n\tassert_ne!(\n\t\trequest_digest(&old_environment).unwrap(),\n\t\trequest_digest(&explicit).unwrap()\n\t);\n\tassert!(launch_request(&legacy, &explicit_record, &explicit).is_err());\n\n\t// Even an unused role must match; the native-only selection never falls back.\n\tfor role in [\"entry\", \"submit\", \"observation\", \"cancel\", \"launcher\"] {\n\t\tlet mut invalid = serde_json::to_value(&host).unwrap();\n\t\tinvalid[\"native_jobs\"][role][\"sha256\"] = json!(\"0\".repeat(64));\n\t\tlet invalid: HostConfig = serde_json::from_value(invalid).unwrap();\n\t\tassert!(\n\t\t\tlaunch_request(&invalid, &initial_record, &initial_params).is_err(),\n\t\t\t\"role {role}\"\n",
+          "historical": "\t\t\t\trecord.request_digest.as_deref().unwrap()\n\t\t\t);\n\t\t\tif let Some(stdin) = stdin {\n\t\t\t\tassert!(payload.ends_with(stdin.as_bytes()));\n\t\t\t}\n\t\t}\n\t}\n\n\t// Even an unused role must match; the native-only selection never falls back.\n\tfor role in [\"entry\", \"submit\", \"observation\", \"cancel\", \"launcher\"] {\n\t\tlet mut invalid = serde_json::to_value(&host).unwrap();\n\t\tinvalid[\"native_jobs\"][role][\"sha256\"] = json!(\"0\".repeat(64));\n\t\tlet invalid: HostConfig = serde_json::from_value(invalid).unwrap();\n\t\tassert!(\n\t\t\tlaunch_request(&invalid, &initial_record, &initial_params).is_err(),\n\t\t\t\"role {role}\"\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 10073,
+        "git_blob": "df6ed1b89f490a75f035fd3646784ee0f8b08049",
+        "mode": 420,
+        "sha256": "77c3ddf796a82570ef4106539b37cf89a341a78678cf0e1bd084cfd75474d929"
+      }
+    },
+    "src/mcp/runtime/jobs_security_tests.rs": {
+      "current": {
+        "bytes": 32160,
+        "git_blob": "d16f745c30156c31e5298e59c4cb4791c841fc3a",
+        "mode": 420,
+        "sha256": "988a87acc91be0e0a779d63016e2f8981ccace5bc898279d6c5fc630829d37f9"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\tlet b = next_job_id();\n\tassert_ne!(a, b);\n\tassert!(valid_name(&a));\n}\n\n#[test]\nfn fingerprint_binds_stdin_and_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: Some(\"/tmp\".into()),\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(10),\n\t\tidempotency_key: Some(\"key\".into()),\n",
+          "historical": "\tlet b = next_job_id();\n\tassert_ne!(a, b);\n\tassert!(valid_name(&a));\n}\n\n#[test]\nfn fingerprint_binds_stdin_and_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: Some(\"/tmp\".into()),\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(10),\n\t\tidempotency_key: Some(\"key\".into()),\n"
+        },
+        {
+          "count": 1,
+          "current": "\tlet schema = serde_json::to_value(rmcp::schemars::schema_for!(ProcessStartParams)).unwrap();\n\tlet required = schema[\"required\"].as_array().unwrap();\n\tassert!(required.contains(&json!(\"idempotency_key\")));\n}\n\n#[test]\nfn starts_without_stable_idempotency_are_denied_before_external_effects() {\n\tlet mut params = ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: None,\n\t\tidempotency_key: None,\n",
+          "historical": "\tlet schema = serde_json::to_value(rmcp::schemars::schema_for!(ProcessStartParams)).unwrap();\n\tlet required = schema[\"required\"].as_array().unwrap();\n\tassert!(required.contains(&json!(\"idempotency_key\")));\n}\n\n#[test]\nfn starts_without_stable_idempotency_are_denied_before_external_effects() {\n\tlet mut params = ProcessStartParams {\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: None,\n\t\tidempotency_key: None,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tlet error = validate_start(&params).unwrap_err();\n\t\tassert!(error.to_string().contains(\"idempotency_key\"), \"{error}\");\n\t}\n}\n\n#[test]\nfn full_request_binding_changes_with_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: Some(\"first\".into()),\n\t\ttimeout_seconds: None,\n\t\tidempotency_key: Some(\"key\".into()),\n",
+          "historical": "\t\tlet error = validate_start(&params).unwrap_err();\n\t\tassert!(error.to_string().contains(\"idempotency_key\"), \"{error}\");\n\t}\n}\n\n#[test]\nfn full_request_binding_changes_with_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: Some(\"first\".into()),\n\t\ttimeout_seconds: None,\n\t\tidempotency_key: Some(\"key\".into()),\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 32061,
+        "git_blob": "c784de4c00e6d8db236190a98e6b49ebccdfaca1",
+        "mode": 420,
+        "sha256": "4882b7d40a7baeabc1d05c8195c5f0db3e934e7d8df208c75443049831be2341"
+      }
+    },
+    "src/mcp/runtime/jobs_tests.rs": {
+      "current": {
+        "bytes": 108605,
+        "git_blob": "6f40fdc95174f4ba9c7428beefe2a47c3372aea6",
+        "mode": 420,
+        "sha256": "90f1fc5978e6b71016acfae810868a23da0e460197ca8af73146d868cbe67fff"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Regression tests for jobs.\nuse super::*;\n\n#[test]\nfn macos_detached_resource_bounds_reject_before_new_job_identity() {\n\tlet mut params = ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: \"mac\".into(),\n\t\texecutable: \"/usr/bin/python3\".into(),\n\t\targs: vec![\"-c\".into(), \"print(42)\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(30),\n\t\tidempotency_key: Some(\"keep-original-identity\".into()),\n",
+          "historical": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Regression tests for jobs.\nuse super::*;\n\n#[test]\nfn macos_detached_resource_bounds_reject_before_new_job_identity() {\n\tlet mut params = ProcessStartParams {\n\t\thost: \"mac\".into(),\n\t\texecutable: \"/usr/bin/python3\".into(),\n\t\targs: vec![\"-c\".into(), \"print(42)\".into()],\n\t\tcwd: None,\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(30),\n\t\tidempotency_key: Some(\"keep-original-identity\".into()),\n"
+        },
+        {
+          "count": 1,
+          "current": "\tlet b = next_job_id();\n\tassert_ne!(a, b);\n\tassert!(valid_name(&a));\n}\n\n#[test]\nfn fingerprint_binds_stdin_and_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: Some(\"/tmp\".into()),\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(10),\n\t\tidempotency_key: Some(\"key\".into()),\n",
+          "historical": "\tlet b = next_job_id();\n\tassert_ne!(a, b);\n\tassert!(valid_name(&a));\n}\n\n#[test]\nfn fingerprint_binds_stdin_and_resource_limits() {\n\tlet mut base = ProcessStartParams {\n\t\thost: \"rog\".into(),\n\t\texecutable: \"/usr/bin/printf\".into(),\n\t\targs: vec![\"ok\".into()],\n\t\tcwd: Some(\"/tmp\".into()),\n\t\tenv: BTreeMap::new(),\n\t\tstdin: None,\n\t\ttimeout_seconds: Some(10),\n\t\tidempotency_key: Some(\"key\".into()),\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 108539,
+        "git_blob": "988cfb41864e3dde9bbb9f9c86f96ef7810de526",
+        "mode": 420,
+        "sha256": "9c2eaac996c9a1f162f913dc24a9e469e0df3bbd6f32889c03da790acdb4fcc3"
+      }
+    },
+    "src/mcp/runtime/operator.rs": {
+      "current": {
+        "bytes": 11467,
+        "git_blob": "02847eb3758196b60722396d67aca0c69c628a90",
+        "mode": 420,
+        "sha256": "21d56dacd4c8b4c6b27fc5d2d73c0a0eddd629d7429bab0a488d558a3d1d0361"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "}\n\npub async fn shell_start(params: ShellStartParams) -> Result<String> {\n\toperator_host(&params.host)?;\n\tif params.command.len() > 65536 || params.command.contains('\\0') {\n\t\tbail!(\"shell source must not contain NUL and is limited to 64 KiB\");\n\t}\n\tstart_job(ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: params.host,\n\t\texecutable: params.shell.unwrap_or_else(|| \"/bin/sh\".into()),\n\t\targs: vec![\"-c\".into(), params.command],\n\t\tcwd: params.cwd,\n\t\tenv: params.env,\n\t\tstdin: None,\n\t\ttimeout_seconds: params.timeout_seconds,\n\t\tidempotency_key: params.idempotency_key,\n",
+          "historical": "}\n\npub async fn shell_start(params: ShellStartParams) -> Result<String> {\n\toperator_host(&params.host)?;\n\tif params.command.len() > 65536 || params.command.contains('\\0') {\n\t\tbail!(\"shell source must not contain NUL and is limited to 64 KiB\");\n\t}\n\tstart_job(ProcessStartParams {\n\t\thost: params.host,\n\t\texecutable: params.shell.unwrap_or_else(|| \"/bin/sh\".into()),\n\t\targs: vec![\"-c\".into(), params.command],\n\t\tcwd: params.cwd,\n\t\tenv: params.env,\n\t\tstdin: None,\n\t\ttimeout_seconds: params.timeout_seconds,\n\t\tidempotency_key: params.idempotency_key,\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 11434,
+        "git_blob": "26579ea30c56784a2291dd0aa9c677fabb49ecc8",
+        "mode": 420,
+        "sha256": "f9adf20f5cb6bdcfd15f993c1a548c5f35936fc060e0844a22742025b0afcaa3"
+      }
+    },
+    "src/mcp/weight.rs": {
+      "current": {
+        "bytes": 27693,
+        "git_blob": "0a861b23844a69af43d4bd7dff63a5cbf72d7108",
+        "mode": 420,
+        "sha256": "f70e58599d1ae59a6eca9259109dee734fc7daf98d8d17ca83fb269e9f9cfd1b"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "}\n\nfn worker_start(intent: &SessionIntent) -> Result<ProcessStartParams> {\n\tlet p = &intent.profile;\n\tlet threads = intent.worker_request[\"params\"][\"cpu_threads\"]\n\t\t.as_u64()\n\t\t.ok_or_else(|| anyhow!(\"stored thread budget missing\"))?;\n\tOk(ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: p.host.clone(),\n\t\texecutable: p.python_executable.clone(),\n\t\targs: with_package_pin(\n\t\t\tp,\n\t\t\tvec![\n\t\t\t\tp.worker_path.clone(),\n\t\t\t\t\"--serve\".into(),\n\t\t\t\t\"--socket\".into(),\n",
+          "historical": "}\n\nfn worker_start(intent: &SessionIntent) -> Result<ProcessStartParams> {\n\tlet p = &intent.profile;\n\tlet threads = intent.worker_request[\"params\"][\"cpu_threads\"]\n\t\t.as_u64()\n\t\t.ok_or_else(|| anyhow!(\"stored thread budget missing\"))?;\n\tOk(ProcessStartParams {\n\t\thost: p.host.clone(),\n\t\texecutable: p.python_executable.clone(),\n\t\targs: with_package_pin(\n\t\t\tp,\n\t\t\tvec![\n\t\t\t\tp.worker_path.clone(),\n\t\t\t\t\"--serve\".into(),\n\t\t\t\t\"--socket\".into(),\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t)\n\t};\n\tlet mut env = thread_env(1, &p.worker_sha256);\n\tif p.native_client.is_some() {\n\t\t// A transport helper does not need one Tokio worker for every host CPU.\n\t\tenv.insert(\"TOKIO_WORKER_THREADS\".into(), \"1\".into());\n\t}\n\tOk(ProcessStartParams {\n\t\thia_environment_profile: None,\n\t\thost: p.host.clone(),\n\t\texecutable,\n\t\targs,\n\t\tcwd: Some(p.session_root.clone()),\n\t\tenv,\n\t\tstdin: Some(bounded_request(request)?),\n\t\t// Native admission bounds stdin (5s), code pins (30s), connection (30s)\n\t\t// and the exchange separately. Python compatibility keeps its old job spec.\n",
+          "historical": "\t\t)\n\t};\n\tlet mut env = thread_env(1, &p.worker_sha256);\n\tif p.native_client.is_some() {\n\t\t// A transport helper does not need one Tokio worker for every host CPU.\n\t\tenv.insert(\"TOKIO_WORKER_THREADS\".into(), \"1\".into());\n\t}\n\tOk(ProcessStartParams {\n\t\thost: p.host.clone(),\n\t\texecutable,\n\t\targs,\n\t\tcwd: Some(p.session_root.clone()),\n\t\tenv,\n\t\tstdin: Some(bounded_request(request)?),\n\t\t// Native admission bounds stdin (5s), code pins (30s), connection (30s)\n\t\t// and the exchange separately. Python compatibility keeps its old job spec.\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 27627,
+        "git_blob": "7b122f4e5bac2f29be1c1b07a7eb240df287579a",
+        "mode": 420,
+        "sha256": "6da2c5667469cb76bd8c61bf69b25ba9a39d376bf966b1a30eaddcbb20852f6a"
+      }
+    }
+  },
+  "new_test_module": {
+    "bytes": 81640,
+    "git_blob": "fdb1652b514fdcc1aebabfd1f9bbb44607db0f67",
+    "sha256": "b580f759328efeb95a66afbb203ec9712df76e1275aacf80de01c273fd2d9105"
+  },
+  "normalizer": {
+    "bytes": 74280,
+    "git_blob": "35f5d9f815967e82068a080f4dabc14c31f61153",
+    "sha256": "a6365543ad9f5438b6994a1c001f54f8dea2aeec8fdc92d04df549b93f475ec8"
+  },
+  "old_test_module": {
+    "bytes": 60879,
+    "git_blob": "65c7f463e16b8b4a05402e30df6def586b409b62",
+    "sha256": "7929aa2404238c499ad98fd4fb55380d8a11b075451ecc22cffb8d7e410f4064"
+  },
+  "original_normalizer": {
+    "bytes": 57999,
+    "git_blob": "715ad252483b51612305d061a29d38859f2538f1",
+    "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
+  },
+  "original_test_methods_identical": 55,
+  "previous_commit": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+  "relation": {
+    "bytes": 49632,
+    "git_blob": "8cf0acc934ceb1c48c159d7e623a144b29d400db",
+    "sha256": "dcb8f8991af30162d6700f4604d689e82897b63929d83fe1b9c90da7da73f1f3"
+  }
+}

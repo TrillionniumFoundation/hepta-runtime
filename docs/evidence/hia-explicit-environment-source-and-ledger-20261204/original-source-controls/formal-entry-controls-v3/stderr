@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/.github/scripts/test_hia_native_partition.py", line 17, in <module>
+    import qualify_hia_runtime_native as q
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/qualify_hia_runtime_native.py", line 73, in <module>
+    import hia_native_config_qualification as config_qualification
+  File "/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/scripts/hia_native_config_qualification.py", line 12, in <module>
+    PROFILE=json.loads((Path(__file__).resolve().parents[1]/"native/config_regex_profile.json").read_bytes())
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/b1359c98bba6/runtime-environment-source-map-20261204-b1359-v1/source/native/config_regex_profile.json'
