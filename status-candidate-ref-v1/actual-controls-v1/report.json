@@ -1,0 +1,191 @@
+{
+  "after": {
+    "bytes": 21266,
+    "git_blob": "2a29d4fef0a354458e3a42ae0c48a66f4130df94",
+    "sha256": "b78ef713f8340afe01a8669154dad91764a05621e924c6458adc005b50cb4884"
+  },
+  "all_source_nine_fields_before_after_equal": true,
+  "before": {
+    "bytes": 19563,
+    "git_blob": "41b77042ac4960a10e92b256fad896d6796024c7",
+    "sha256": "4f5c2e79c23014cf7febfb7f90234c725e02693c85bad40a0c5c76991b0531f0"
+  },
+  "exact_edits": [
+    {
+      "after": "import urllib.parse\n",
+      "after_lines": [
+        19,
+        20
+      ],
+      "before": "",
+      "before_lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "after": "                  \"| Repository | Main | Candidate head | Observation |\",\n",
+      "after_lines": [
+        197,
+        198
+      ],
+      "before": "                  \"| Repository | Main | Candidate PR head | Observation |\",\n",
+      "before_lines": [
+        196,
+        197
+      ]
+    },
+    {
+      "after": "        has_pr, has_ref = \"candidate_pr\" in track, \"candidate_ref\" in track\n        require(has_pr != has_ref, \"exactly one candidate PR or branch ref is required\")\n        number, reference, run_ids = track.get(\"candidate_pr\"), track.get(\"candidate_ref\"), track.get(\"run_ids\")\n        if has_pr:\n            require(type(number) is int and number > 0, \"candidate PR number is invalid\")\n        else:\n            require(isinstance(reference, str) and reference.startswith(\"refs/heads/\")\n                    and not reference.endswith((\"/\", \".\"))\n                    and \"..\" not in reference and \"@{\" not in reference\n                    and not any(ord(c) < 33 or ord(c) == 127 or c in \"~^:?*[\\\\\" for c in reference)\n                    and all(part and not part.startswith(\".\") and not part.endswith(\".lock\")\n                            for part in reference.split(\"/\")), \"candidate branch ref is invalid\")\n",
+      "after_lines": [
+        262,
+        274
+      ],
+      "before": "        number, run_ids = track.get(\"candidate_pr\"), track.get(\"run_ids\")\n        require(type(number) is int and number > 0, \"candidate PR number is invalid\")\n",
+      "before_lines": [
+        261,
+        263
+      ]
+    },
+    {
+      "after": "        selector = {\"candidate_pr\": number} if has_pr else {\"candidate_ref\": reference}\n        snapshot = {\"complete\": False, **selector, \"runs\": []}\n",
+      "after_lines": [
+        277,
+        279
+      ],
+      "before": "        snapshot = {\"complete\": False, \"candidate_pr\": number, \"runs\": []}\n",
+      "before_lines": [
+        266,
+        267
+      ]
+    },
+    {
+      "after": "            if has_ref:\n                candidate = fetch(base + \"/git/ref/\" + urllib.parse.quote(reference[len(\"refs/\"):], safe=\"/\"))\n                require(type(candidate) is dict and candidate.get(\"ref\") == reference,\n                        \"GitHub returned a different branch ref\")\n                target = candidate.get(\"object\")\n                require(type(target) is dict and target.get(\"type\") == \"commit\",\n                        \"GitHub branch ref does not identify a commit\")\n                for sha in (main[\"sha\"], target.get(\"sha\")):\n                    require(isinstance(sha, str) and COMMIT.fullmatch(sha), \"GitHub returned an invalid commit\")\n                snapshot.update(main_head=main[\"sha\"], main_tree=main[\"commit\"][\"tree\"][\"sha\"],\n                                candidate_head=target[\"sha\"])\n            else:\n                pr = fetch(base + f\"/pulls/{number}\")\n                for sha in (main[\"sha\"], pr[\"head\"][\"sha\"]):\n                    require(isinstance(sha, str) and COMMIT.fullmatch(sha), \"GitHub returned an invalid commit\")\n                snapshot.update(main_head=main[\"sha\"], main_tree=main[\"commit\"][\"tree\"][\"sha\"],\n                                candidate_head=pr[\"head\"][\"sha\"], candidate_base=pr[\"base\"][\"sha\"])\n",
+      "after_lines": [
+        282,
+        299
+      ],
+      "before": "            pr = fetch(base + f\"/pulls/{number}\")\n            for sha in (main[\"sha\"], pr[\"head\"][\"sha\"]):\n                require(isinstance(sha, str) and COMMIT.fullmatch(sha), \"GitHub returned an invalid commit\")\n            snapshot.update(main_head=main[\"sha\"], main_tree=main[\"commit\"][\"tree\"][\"sha\"],\n                            candidate_head=pr[\"head\"][\"sha\"], candidate_base=pr[\"base\"][\"sha\"])\n",
+      "before_lines": [
+        270,
+        275
+      ]
+    }
+  ],
+  "gate_or_native_execution": false,
+  "groups": [
+    {
+      "actual_unique_ok": 17,
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "/tmp/runtime-status-candidate-ref-v1/candidate/tests/test_hia_current_status.py",
+        "-v"
+      ],
+      "budget_seconds": 60,
+      "cases": [
+        "test_changed_checker_catalog_or_installed_image_breaks_binding (__main__.CurrentStatusTests.test_changed_checker_catalog_or_installed_image_breaks_binding) ... ok",
+        "test_complete_matching_ledger_closes (__main__.CurrentStatusTests.test_complete_matching_ledger_closes) ... ok",
+        "test_duplicate_json_fields_are_refused (__main__.CurrentStatusTests.test_duplicate_json_fields_are_refused) ... ok",
+        "test_duplicates_incomplete_and_nonfinite_are_refused (__main__.CurrentStatusTests.test_duplicates_incomplete_and_nonfinite_are_refused) ... ok",
+        "test_elapsed_over_original_budget_fails (__main__.CurrentStatusTests.test_elapsed_over_original_budget_fails) ... ok",
+        "test_failed_skipped_cancelled_running_and_unknown_never_close (__main__.CurrentStatusTests.test_failed_skipped_cancelled_running_and_unknown_never_close) ... ok",
+        "test_live_candidate_drift_does_not_inherit_frozen_results (__main__.CurrentStatusTests.test_live_candidate_drift_does_not_inherit_frozen_results) ... ok",
+        "test_live_observation_reads_all_job_pages_without_promoting_gate (__main__.CurrentStatusTests.test_live_observation_reads_all_job_pages_without_promoting_gate) ... ok",
+        "test_missing_artifact_cannot_be_passed_with_matching_null_digest (__main__.CurrentStatusTests.test_missing_artifact_cannot_be_passed_with_matching_null_digest) ... ok",
+        "test_new_head_does_not_inherit_predecessor_pass (__main__.CurrentStatusTests.test_new_head_does_not_inherit_predecessor_pass) ... ok",
+        "test_omitting_a_gate_never_closes (__main__.CurrentStatusTests.test_omitting_a_gate_never_closes) ... ok",
+        "test_original_evidence_is_required (__main__.CurrentStatusTests.test_original_evidence_is_required) ... ok",
+        "test_page_preserves_failures_and_escapes_table_cells (__main__.CurrentStatusTests.test_page_preserves_failures_and_escapes_table_cells) ... ok",
+        "test_relabelling_relaxed_envelope_as_original_is_refused (__main__.CurrentStatusTests.test_relabelling_relaxed_envelope_as_original_is_refused) ... ok",
+        "test_relaxed_timeout_fails_even_if_elapsed_is_short (__main__.CurrentStatusTests.test_relaxed_timeout_fails_even_if_elapsed_is_short) ... ok",
+        "test_truncated_live_job_inventory_remains_open (__main__.CurrentStatusTests.test_truncated_live_job_inventory_remains_open) ... ok",
+        "test_unavailable_live_observation_preserves_original_failures (__main__.CurrentStatusTests.test_unavailable_live_observation_preserves_original_failures) ... ok"
+      ],
+      "cleanup_seconds": 3,
+      "elapsed_ns": "83039810",
+      "exit_code": 0,
+      "expected": 17,
+      "pass": true,
+      "pid": 3,
+      "process_group_absent": true,
+      "starttime": "2139702",
+      "stderr": {
+        "bytes": 2468,
+        "git_blob": "3220e6f29639af20c2ad38772adc751864151c69",
+        "sha256": "1d5b619a539e8a25a3e7360d6c6060c8f814e38409c17d5ae5398f62ceb745d6"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false
+    },
+    {
+      "actual_unique_ok": 13,
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "/tmp/runtime-status-candidate-ref-v1/candidate/tests/test_hia_current_status_refs.py",
+        "-v"
+      ],
+      "budget_seconds": 60,
+      "cases": [
+        "test_404_and_permission_failure_do_not_reuse_a_stale_snapshot (__main__.CandidateRefTests.test_404_and_permission_failure_do_not_reuse_a_stale_snapshot) ... ok",
+        "test_branch_observation_and_pr_observation_coexist_across_repositories (__main__.CandidateRefTests.test_branch_observation_and_pr_observation_coexist_across_repositories) ... ok",
+        "test_exact_ref_and_all_original_job_pages (__main__.CandidateRefTests.test_exact_ref_and_all_original_job_pages) ... ok",
+        "test_invalid_commit_sha_is_incomplete (__main__.CandidateRefTests.test_invalid_commit_sha_is_incomplete) ... ok",
+        "test_invalid_ref_paths_are_rejected_before_io (__main__.CandidateRefTests.test_invalid_ref_paths_are_rejected_before_io) ... ok",
+        "test_neutral_candidate_head_column (__main__.CandidateRefTests.test_neutral_candidate_head_column) ... ok",
+        "test_no_selector_is_rejected_before_io (__main__.CandidateRefTests.test_no_selector_is_rejected_before_io) ... ok",
+        "test_non_commit_or_missing_target_is_incomplete (__main__.CandidateRefTests.test_non_commit_or_missing_target_is_incomplete) ... ok",
+        "test_ref_drift_still_fails_the_original_frozen_comparison (__main__.CandidateRefTests.test_ref_drift_still_fails_the_original_frozen_comparison) ... ok",
+        "test_ref_observation_cannot_promote_failed_or_unknown_artifacts (__main__.CandidateRefTests.test_ref_observation_cannot_promote_failed_or_unknown_artifacts) ... ok",
+        "test_ref_url_escaping_preserves_the_exact_returned_ref (__main__.CandidateRefTests.test_ref_url_escaping_preserves_the_exact_returned_ref) ... ok",
+        "test_two_selectors_even_when_one_null_are_rejected_before_io (__main__.CandidateRefTests.test_two_selectors_even_when_one_null_are_rejected_before_io) ... ok",
+        "test_wrong_returned_ref_is_incomplete (__main__.CandidateRefTests.test_wrong_returned_ref_is_incomplete) ... ok"
+      ],
+      "cleanup_seconds": 3,
+      "elapsed_ns": "115896063",
+      "exit_code": 0,
+      "expected": 13,
+      "pass": true,
+      "pid": 4,
+      "process_group_absent": true,
+      "starttime": "2139710",
+      "stderr": {
+        "bytes": 1881,
+        "git_blob": "081dd0b5b417adce1acaef9d1c80aa94dc424a54",
+        "sha256": "f62e13aa282d7042a8bbf0feabe9d3800c958b927a55c1985d0465ac16733854"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false
+    }
+  ],
+  "live_api_called_by_controls": false,
+  "original_assess_gate_assess_and_closure_whole_unchanged": true,
+  "original_tests_whole_unchanged": true,
+  "schema": "hepta.runtime.status-candidate-ref-source-controls.v1",
+  "status": "PASS",
+  "unchanged_definitions": [
+    "require",
+    "canonical",
+    "digest",
+    "unique_object",
+    "load",
+    "validate",
+    "assess_gate",
+    "assess",
+    "cell",
+    "github_json",
+    "main"
+  ],
+  "whole_forward_inverse_equal": true
+}
