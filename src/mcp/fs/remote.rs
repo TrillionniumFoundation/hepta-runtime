@@ -174,20 +174,18 @@ pub fn parse_path_source(path: &str) -> PathSource {
 		return PathSource::Local(PathBuf::from(path));
 	};
 
-	// Split user from host part
-	let (user, host_part, user_explicit) = match rest.find('@') {
-		Some(idx) => (rest[..idx].to_string(), &rest[idx + 1..], true),
+	// Path components may contain '@'; only the authority can select an SSH user.
+	let (authority, remote_path) = match rest.find('/') {
+		Some(idx) => (&rest[..idx], &rest[idx..]),
+		None => (rest, "/~"),
+	};
+	let (user, host_port, user_explicit) = match authority.find('@') {
+		Some(idx) => (authority[..idx].to_string(), &authority[idx + 1..], true),
 		None => (
 			std::env::var("USER").unwrap_or_else(|_| "root".to_string()),
-			rest,
+			authority,
 			false,
 		),
-	};
-
-	// Split host:port from path (first '/' separates)
-	let (host_port, remote_path) = match host_part.find('/') {
-		Some(idx) => (&host_part[..idx], &host_part[idx..]),
-		None => (host_part, "/~"),
 	};
 
 	// Split host from port — handle IPv6 brackets

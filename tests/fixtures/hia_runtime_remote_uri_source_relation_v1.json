@@ -1,0 +1,54 @@
+{
+  "current_file_source_commit": "c2100cf5f87e9842cb245e493ce15f1a06522321",
+  "current_product_qualified": false,
+  "current_workflow_qualified": false,
+  "files": {
+    "src/mcp/fs/remote.rs": {
+      "current": {
+        "bytes": 48233,
+        "git_blob": "84f1c842d8944b829cb26528ba03c7b34f3eee2d",
+        "mode": 420,
+        "sha256": "a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t// Path components may contain '@'; only the authority can select an SSH user.\n\tlet (authority, remote_path) = match rest.find('/') {\n\t\tSome(idx) => (&rest[..idx], &rest[idx..]),\n\t\tNone => (rest, \"/~\"),\n\t};\n\tlet (user, host_port, user_explicit) = match authority.find('@') {\n\t\tSome(idx) => (authority[..idx].to_string(), &authority[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\tauthority,\n\t\t\tfalse,\n\t\t),\n\t};\n\n",
+          "historical": "\t// Split user from host part\n\tlet (user, host_part, user_explicit) = match rest.find('@') {\n\t\tSome(idx) => (rest[..idx].to_string(), &rest[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\trest,\n\t\t\tfalse,\n\t\t),\n\t};\n\n\t// Split host:port from path (first '/' separates)\n\tlet (host_port, remote_path) = match host_part.find('/') {\n\t\tSome(idx) => (&host_part[..idx], &host_part[idx..]),\n\t\tNone => (host_part, \"/~\"),\n\t};\n\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 48236,
+        "git_blob": "cb53bc65bd966d405b8313c06fc13ea381df6293",
+        "mode": 420,
+        "sha256": "a23f810f20d684b2a72cdf40e6fa4f4c3186237fa281ea3a8dcbeeed5039d888"
+      }
+    },
+    "src/mcp/fs/remote_tests.rs": {
+      "current": {
+        "bytes": 18280,
+        "git_blob": "be191b362dfc6d94c7df5401f8787bd408aabe68",
+        "mode": 420,
+        "sha256": "ae2ac23604c20fc4d4f470397a12d6efb165e620aeacfe737b1f056388d6f76f"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\tassert!(!resolve_path_source(\"src/main.rs\", Path::new(\"/tmp/w\")).is_remote());\n}\n\n#[test]\nfn remote_path_at_signs_do_not_change_authority_or_override_flags() {\n\tlet default_user = std::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string());\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tfor (authority, expected_host, expected_port, explicit_user, explicit_port) in [\n\t\t\t(\"ai395\", \"ai395\", 22, None, false),\n\t\t\t(\"alice@ai395\", \"ai395\", 22, Some(\"alice\"), false),\n\t\t\t(\"ai395:2222\", \"ai395\", 2222, None, true),\n\t\t\t(\"alice@ai395:2222\", \"ai395\", 2222, Some(\"alice\"), true),\n\t\t\t(\"[2001:db8::1]\", \"2001:db8::1\", 22, None, false),\n\t\t\t(\"[2001:db8::1]:2222\", \"2001:db8::1\", 2222, None, true),\n\t\t\t(\n\t\t\t\t\"alice@[2001:db8::1]:2222\",\n\t\t\t\t\"2001:db8::1\",\n\t\t\t\t2222,\n\t\t\t\tSome(\"alice\"),\n\t\t\t\ttrue,\n\t\t\t),\n\t\t] {\n\t\t\tfor expected_path in [\n\t\t\t\tconcat!(\n\t\t\t\t\t\"/sys/fs/cgroup/user.slice/user-1000.slice/\",\n\t\t\t\t\t\"user@1000.service/app.slice/\",\n\t\t\t\t\t\"hepta-runtime-job-1a241e24f14-e37d-a892.service/memory.current\"\n\t\t\t\t),\n\t\t\t\t\"/one@two/three@four/file@five\",\n\t\t\t\t\"/@leading@multiple/@trailing/\",\n\t\t\t\t\"/literal%40encoded/at@here:2222\",\n\t\t\t] {\n\t\t\t\tlet url = format!(\"{scheme}://{authority}{expected_path}\");\n\t\t\t\tlet source = parse_path_source(&url);\n\t\t\t\tlet PathSource::Remote {\n\t\t\t\t\thost,\n\t\t\t\t\tport,\n\t\t\t\t\tuser,\n\t\t\t\t\tpath,\n\t\t\t\t\tuser_explicit,\n\t\t\t\t\tport_explicit,\n\t\t\t\t} = &source\n\t\t\t\telse {\n\t\t\t\t\tpanic!(\"expected remote source: {url}\");\n\t\t\t\t};\n\t\t\t\tassert_eq!(host, expected_host, \"{url}\");\n\t\t\t\tassert_eq!(*port, expected_port, \"{url}\");\n\t\t\t\tassert_eq!(user, explicit_user.unwrap_or(&default_user), \"{url}\");\n\t\t\t\tassert_eq!(path, expected_path, \"{url}\");\n\t\t\t\tassert_eq!(*user_explicit, explicit_user.is_some(), \"{url}\");\n\t\t\t\tassert_eq!(*port_explicit, explicit_port, \"{url}\");\n\t\t\t\tassert_eq!(source.sftp_path(), expected_path);\n\t\t\t\tassert_eq!(\n\t\t\t\t\tsource.display(),\n\t\t\t\t\tformat!(\"ssh://{authority}{expected_path}\")\n\t\t\t\t);\n\t\t\t}\n\t\t}\n\t}\n}\n\n#[test]\nfn remote_authority_without_path_keeps_home_default_and_explicit_parts() {\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tfor (authority, expected_host, expected_port, explicit_user, explicit_port) in [\n\t\t\t(\"ai395\", \"ai395\", 22, false, false),\n\t\t\t(\"alice@ai395:2222\", \"ai395\", 2222, true, true),\n\t\t\t(\"[::1]\", \"::1\", 22, false, false),\n\t\t\t(\"alice@[::1]:2222\", \"::1\", 2222, true, true),\n\t\t] {\n\t\t\tlet source = parse_path_source(&format!(\"{scheme}://{authority}\"));\n\t\t\tlet PathSource::Remote {\n\t\t\t\thost,\n\t\t\t\tport,\n\t\t\t\tpath,\n\t\t\t\tuser_explicit,\n\t\t\t\tport_explicit,\n\t\t\t\t..\n\t\t\t} = &source\n\t\t\telse {\n\t\t\t\tpanic!(\"expected remote source\");\n\t\t\t};\n\t\t\tassert_eq!(host, expected_host);\n\t\t\tassert_eq!(*port, expected_port);\n\t\t\tassert_eq!(path, \"/~\");\n\t\t\tassert_eq!(*user_explicit, explicit_user);\n\t\t\tassert_eq!(*port_explicit, explicit_port);\n\t\t\tassert_eq!(source.sftp_path(), \".\");\n\t\t}\n\t}\n}\n\n#[test]\nfn at_signs_in_remote_workdir_and_relative_path_preserve_original_host() {\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tlet workdir = PathBuf::from(format!(\"{scheme}://ai395/root@owner/sub@group\"));\n\t\tlet source = resolve_path_source(\"file@name\", &workdir);\n\t\tlet PathSource::Remote {\n\t\t\thost,\n\t\t\tpath,\n\t\t\tuser_explicit,\n\t\t\tport_explicit,\n\t\t\t..\n\t\t} = source\n\t\telse {\n\t\t\tpanic!(\"expected remote source\");\n\t\t};\n\t\tassert_eq!(host, \"ai395\");\n\t\tassert_eq!(path, \"/root@owner/sub@group/file@name\");\n\t\tassert!(!user_explicit && !port_explicit);\n\t}\n}\n",
+          "historical": "\tassert!(!resolve_path_source(\"src/main.rs\", Path::new(\"/tmp/w\")).is_remote());\n}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 15051,
+        "git_blob": "232a49c630407d7cd3fbb1af2ff629a620bc7543",
+        "mode": 420,
+        "sha256": "8382ba53ab3182cc2cef842543bb0e0a30f7fd88b7b7780501622d2d09067bbc"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_input_commit": "9e13ee817116668ecc5b6118bee7813ee188e78b",
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "schema": "hepta.runtime.remote-uri-historical-input-relation.v1"
+}
