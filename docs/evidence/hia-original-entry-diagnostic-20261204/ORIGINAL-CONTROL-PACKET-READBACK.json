@@ -1,0 +1,69 @@
+{
+  "interpretation": "Both exact packets frame the original query and complete installed authorities correctly. Packet integrity alone does not explain missing started state or convert cancel 65 into cleanup.",
+  "job_replays": 0,
+  "observations": {
+    "native-control-1.stdin": {
+      "bytes": 310,
+      "header_words": [
+        1,
+        0,
+        0,
+        16384,
+        110,
+        19,
+        37,
+        64,
+        63
+      ],
+      "magic": "HIAJOBQ1",
+      "query": {
+        "job_dir": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/owner-state/jobs/1a241b0d8ea-17bd6-1",
+        "job_id": "1a241b0d8ea-17bd6-1",
+        "request_digest": "fdd146487313375859805019370d295e5db244e937a3c05e3ebae56d4c173efc",
+        "unit": "hepta-runtime-job-1a241b0d8ea-17bd6-1"
+      },
+      "same_original_record_query": true,
+      "sha256": "b35dd2c7134650396a165bf9ea9c386ccf7cfc9c081a7f83459f308296b931f0"
+    },
+    "native-control-2.stdin": {
+      "bytes": 508989,
+      "complete_original_roles": {
+        "hia-job-receipt": {
+          "bytes": 187327,
+          "sha256": "8e1a74c42f54ebe24dbddc4476e33eb4a11b7e178899142ff1c86754ea4c24d2"
+        },
+        "hia-worker-prepare": {
+          "bytes": 321288,
+          "sha256": "9f225ac172ca158621efc5bd26ef4e9358bc2920a53925f52cdc447c68404e3d"
+        }
+      },
+      "header_words": [
+        1000000000,
+        321288,
+        187327,
+        0,
+        110,
+        19,
+        37,
+        64,
+        0
+      ],
+      "magic": "HIAJCQ02",
+      "native_cancel_grace_nanoseconds": 1000000000,
+      "query": {
+        "job_dir": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/owner-state/jobs/1a241b0d8ea-17bd6-1",
+        "job_id": "1a241b0d8ea-17bd6-1",
+        "request_digest": "fdd146487313375859805019370d295e5db244e937a3c05e3ebae56d4c173efc",
+        "unit": "hepta-runtime-job-1a241b0d8ea-17bd6-1"
+      },
+      "same_original_record_query": true,
+      "sha256": "169081c308474b233742cadf7c2da255411dba7871880114e2e012675a5031c4"
+    }
+  },
+  "original_native_job": "1a241b0d8ea-17bd6-1",
+  "original_request_classification_changed": false,
+  "passed": true,
+  "product_executions": 0,
+  "schema": "hepta.runtime.original-control-packet-readback.v1",
+  "ssh_connections": 0
+}

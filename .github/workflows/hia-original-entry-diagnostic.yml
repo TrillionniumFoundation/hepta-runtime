@@ -1,0 +1,81 @@
+name: Original public native entry startup diagnostic
+
+on:
+  push:
+    branches: [evidence/hia-original-entry-diagnostic-20261204-b1359]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  diagnose-original-entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout this fixed diagnostic source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: |
+            tests
+      - name: Checkout the exact original Runtime SSH owner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: original-runtime
+          ref: 0a7727ea05da105dc13269b87c437d8f38c682f3
+          persist-credentials: false
+          sparse-checkout: |
+            tests
+      - name: Checkout the exact original Hepta process owner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: original-hepta
+          ref: c3796719e1a57028d33ae3de28a67a39c14466d1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/hia_selfhost_process_owner.py
+          sparse-checkout-cone-mode: false
+      - name: Install the original observer interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Install existing native observation and local SSH prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace openssh-client openssh-server
+      - name: Execute finite file and wire controls without native products
+        run: python -I -B observer/tests/test_hia_original_entry_diagnostic.py
+      - name: Acquire only the exact retained original artifact
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-original-entry-artifact"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 \
+            > "$RUNNER_TEMP/hia-original-entry-artifact/metadata.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852/zip \
+            > "$RUNNER_TEMP/hia-original-entry-artifact/original.zip"
+      - name: Observe one new harmless startup with the eight exact original public roles
+        run: |
+          umask 022
+          python -I -B observer/tests/hia_original_entry_diagnostic.py \
+            --archive "$RUNNER_TEMP/hia-original-entry-artifact/original.zip" \
+            --common "$GITHUB_WORKSPACE/original-runtime/tests/hia_native_helper_mcp_integration.py" \
+            --owner "$GITHUB_WORKSPACE/original-hepta/tools/hia_selfhost_process_owner.py" \
+            --output "$RUNNER_TEMP/hia-original-entry-diagnostic"
+      - name: Preserve every original response and complete diagnostic trace
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-entry-diagnostic-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hia-original-entry-artifact/metadata.json
+            ${{ runner.temp }}/hia-original-entry-diagnostic/
+            !${{ runner.temp }}/hia-original-entry-diagnostic/private/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
